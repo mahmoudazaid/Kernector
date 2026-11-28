@@ -2240,3 +2240,137 @@ def test_reconcile_does_not_delete_same_scope_when_failures() -> None:
     assert response.removed_count == 0
     assert catalog.get(_reference("gone")) is not None
     assert identities._records[_reference("gone")].state == "active"
+
+
+def test_reconcile_tombstones_identities_outside_fully_listed_scopes() -> None:
+    identities = InMemorySourceIdentityStore()
+    fa = SourceIdentity(
+        reference=_reference("fa"),
+        connector_id=CONN,
+        scope="gdrive:root:A",
+        external_id="gdrive:file:fa",
+        locator="fa.md",
+        state="active",
+        first_seen_at=FIRST_SEEN,
+        last_seen_at=FIRST_SEEN,
+        removed_at=None,
+    )
+    fb = SourceIdentity(
+        reference=_reference("fb"),
+        connector_id=CONN,
+        scope="gdrive:root:B",
+        external_id="gdrive:file:fb",
+        locator="fb.md",
+        state="active",
+        first_seen_at=FIRST_SEEN,
+        last_seen_at=FIRST_SEEN,
+        removed_at=None,
+    )
+    identities.upsert(fa)
+    identities.upsert(fb)
+    catalog = InMemoryDocumentCatalog()
+    listed_fa = dataclasses.replace(
+        _listed_identity("fa", external_id="gdrive:file:fa", file_name="fa.md"),
+        scope="gdrive:root:A",
+    )
+    listed_fb = dataclasses.replace(
+        _listed_identity("fb", external_id="gdrive:file:fb", file_name="fb.md"),
+        scope="gdrive:root:B",
+    )
+    catalog.upsert(_row(listed_fa, connector_id=CONN))
+    catalog.upsert(_row(listed_fb, connector_id=CONN))
+    connector = RecordingConnector((listed_fb,), {"fb": _source(listed_fb)})
+    response = _identity_use_case(
+        connector,
+        catalog,
+        identities,
+        reconcile_missing=True,
+        fully_listed_scopes=frozenset({"gdrive:root:B"}),
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert response.removed_count == 1
+    assert catalog.get(_reference("fa")) is None
+    assert catalog.get(_reference("fb")) is not None
+    assert identities._records[_reference("fa")].state == "removed"
+    assert identities._records[_reference("fb")].state == "active"
+
+
+def test_jira_cross_project_move_remints_source_id() -> None:
+    old_ref = SourceReference("site/ENG:ENG-1", SourceType.JIRA)
+    new_ref = SourceReference("site/OPS:OPS-5", SourceType.JIRA)
+    external_id = "jira:site:issue:100"
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(
+        SourceIdentity(
+            reference=old_ref,
+            connector_id=CONN,
+            scope="jira:site:project:ENG",
+            external_id=external_id,
+            locator="ENG-1",
+            state="active",
+            first_seen_at=FIRST_SEEN,
+            last_seen_at=FIRST_SEEN,
+            removed_at=None,
+        )
+    )
+    old_doc = ConnectorDocument(
+        reference=old_ref,
+        file_name="ENG-1.md",
+        revision="1",
+        external_id=external_id,
+        scope="jira:site:project:ENG",
+        locator="ENG-1",
+        extra={"connector_id": CONN},
+    )
+    listed = ConnectorDocument(
+        reference=new_ref,
+        file_name="OPS-5.md",
+        revision="2",
+        external_id=external_id,
+        scope="jira:site:project:OPS",
+        locator="OPS-5",
+        extra={"connector_id": CONN},
+    )
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_row(old_doc, connector_id=CONN))
+    source = SourceDocument(
+        SourceMetadata(
+            new_ref,
+            title="OPS-5",
+            provider="jira",
+            content_format="markdown",
+            extra={"connector_id": CONN},
+        ),
+        "moved issue body",
+    )
+    connector = RecordingConnector((listed,), {"site/OPS:OPS-5": source})
+    ingest = RecordingIngest(chunk_count=2)
+    response = SyncConnectorDocuments(
+        connector=connector,
+        catalog=catalog,
+        ingest_factory=lambda: ingest,
+        now=FixedClock(NOW),
+        processing_profile=PROFILE,
+        identity_store=identities,
+        connector_id=CONN,
+        fully_listed_scopes=frozenset({"jira:site:project:OPS"}),
+        reconcile_missing=True,
+        reconcile_source_types=frozenset({SourceType.JIRA}),
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert response.outcomes[0].source_id == "site/OPS:OPS-5"
+    assert catalog.get(old_ref) is None
+    assert catalog.get(new_ref) is not None
+    active = [
+        row
+        for row in identities.for_connection(CONN)
+        if row.state == "active"
+    ]
+    assert len(active) == 1
+    assert active[0].reference == new_ref
+    assert active[0].external_id == external_id
+    assert active[0].scope == "jira:site:project:OPS"
+    assert active[0].first_seen_at == FIRST_SEEN
+    retired = identities._records[old_ref]
+    assert retired.state == "removed"
+    assert retired.external_id is None

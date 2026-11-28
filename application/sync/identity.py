@@ -5,20 +5,28 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from domain.knowledge import ConnectorDocument, SourceIdentity, SourceReference
+from domain.knowledge import (
+    ConnectorDocument,
+    SourceIdentity,
+    SourceReference,
+    SourceType,
+)
 
 
 @dataclass(frozen=True, slots=True)
 class IdentityResolution:
     """Result of resolving one listed connector document.
 
-    ``logical_reference`` is set on success. ``error`` is a stable machine
-    code on fail-closed outcomes (``ambiguous_identity``, ``external_id_rebind``).
+    ``logical_reference`` is set on success. ``previous_reference`` is set when
+    the logical key remints (Jira project/key moves). ``error`` is a stable
+    machine code on fail-closed outcomes (``ambiguous_identity``,
+    ``external_id_rebind``).
     """
 
     listed_reference: SourceReference
     logical_reference: SourceReference | None
     previous_locator: str | None
+    previous_reference: SourceReference | None
     restored: bool
     error: str | None
 
@@ -39,6 +47,10 @@ def resolve_identities(
 
     Ambiguous matches and attempts to rebind an existing logical reference to a
     different ``external_id`` fail closed.
+
+    Jira ``source_id`` encodes mutable project/key, so an ``external_id`` match
+    remints the logical reference to the listed id when it changes. Drive and
+    other providers keep the prior logical reference.
     """
     by_external = _index_by_external(bound)
     active_by_scope_locator = _index_active_by_scope_locator(bound)
@@ -72,10 +84,22 @@ def _resolve_one(
             return _failed(listed_reference, "ambiguous_identity")
         if len(matches) == 1:
             identity = matches[0]
+            if (
+                listed_reference.source_type == SourceType.JIRA
+                and listed_reference != identity.reference
+            ):
+                return _success(
+                    listed_reference,
+                    listed_reference,
+                    previous_locator=_previous_locator(identity, document),
+                    previous_reference=identity.reference,
+                    restored=identity.state == "removed",
+                )
             return _success(
                 listed_reference,
                 identity.reference,
                 previous_locator=_previous_locator(identity, document),
+                previous_reference=None,
                 restored=identity.state == "removed",
             )
 
@@ -96,6 +120,7 @@ def _resolve_one(
                 listed_reference,
                 identity.reference,
                 previous_locator=_previous_locator(identity, document),
+                previous_reference=None,
                 restored=False,
             )
 
@@ -111,6 +136,7 @@ def _resolve_one(
             listed_reference,
             listed_reference,
             previous_locator=_previous_locator(existing, document),
+            previous_reference=None,
             restored=existing.state == "removed",
         )
 
@@ -119,6 +145,7 @@ def _resolve_one(
             listed_reference,
             listed_reference,
             previous_locator=None,
+            previous_reference=None,
             restored=False,
         )
 
@@ -126,6 +153,7 @@ def _resolve_one(
         listed_reference,
         listed_reference,
         previous_locator=None,
+        previous_reference=None,
         restored=False,
     )
 
@@ -144,12 +172,14 @@ def _success(
     logical_reference: SourceReference,
     *,
     previous_locator: str | None,
+    previous_reference: SourceReference | None,
     restored: bool,
 ) -> IdentityResolution:
     return IdentityResolution(
         listed_reference=listed_reference,
         logical_reference=logical_reference,
         previous_locator=previous_locator,
+        previous_reference=previous_reference,
         restored=restored,
         error=None,
     )
@@ -160,6 +190,7 @@ def _failed(listed_reference: SourceReference, error: str) -> IdentityResolution
         listed_reference=listed_reference,
         logical_reference=None,
         previous_locator=None,
+        previous_reference=None,
         restored=False,
         error=error,
     )

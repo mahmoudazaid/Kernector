@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from application.sync_identity import IdentityResolution, resolve_identities
+from application.sync.identity import IdentityResolution, resolve_identities
 from domain.knowledge import (
     ConnectorDocument,
     SourceIdentity,
@@ -28,9 +28,10 @@ def _doc(
     locator: str | None = None,
     renamed_from: str | None = None,
     file_name: str = "notes.txt",
+    source_type: str = SourceType.GOOGLE_DRIVE,
 ) -> ConnectorDocument:
     return ConnectorDocument(
-        reference=_ref(source_id),
+        reference=_ref(source_id, source_type),
         file_name=file_name,
         revision="1",
         external_id=external_id,
@@ -47,9 +48,10 @@ def _bound(
     locator: str = "notes.txt",
     state: str = "active",
     scope: str = SCOPE,
+    source_type: str = SourceType.GOOGLE_DRIVE,
 ) -> SourceIdentity:
     return SourceIdentity(
-        reference=_ref(source_id),
+        reference=_ref(source_id, source_type),
         connector_id=CONN,
         scope=scope,
         external_id=external_id,
@@ -70,6 +72,7 @@ def test_resolve_matches_external_id_and_keeps_logical_reference() -> None:
             listed_reference=_ref("new-key"),
             logical_reference=_ref("old-key"),
             previous_locator="notes.txt",
+            previous_reference=None,
             restored=False,
             error=None,
         ),
@@ -212,3 +215,35 @@ def test_reject_rebinding_external_id_when_listed_ref_mismatches_without_match_p
     result = resolve_identities(listed, bound, catalogued=())
     assert result[0].error == "external_id_rebind"
     assert result[0].logical_reference is None
+
+
+def test_jira_external_id_remints_logical_reference_on_project_move() -> None:
+    listed = (
+        _doc(
+            "site/OPS:OPS-5",
+            external_id="jira:site:issue:100",
+            scope="jira:site:project:OPS",
+            locator="OPS-5",
+            source_type=SourceType.JIRA,
+        ),
+    )
+    bound = (
+        _bound(
+            "site/ENG:ENG-1",
+            external_id="jira:site:issue:100",
+            locator="ENG-1",
+            scope="jira:site:project:ENG",
+            source_type=SourceType.JIRA,
+        ),
+    )
+    result = resolve_identities(listed, bound, catalogued=())
+    assert result == (
+        IdentityResolution(
+            listed_reference=_ref("site/OPS:OPS-5", SourceType.JIRA),
+            logical_reference=_ref("site/OPS:OPS-5", SourceType.JIRA),
+            previous_locator="ENG-1",
+            previous_reference=_ref("site/ENG:ENG-1", SourceType.JIRA),
+            restored=False,
+            error=None,
+        ),
+    )

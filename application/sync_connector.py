@@ -19,7 +19,7 @@ from application.errors import ApplicationValidationError
 from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
 from application.relationship.transport import strip_transport_extra
-from application.sync_identity import IdentityResolution, resolve_identities
+from application.sync.identity import IdentityResolution, resolve_identities
 from domain.errors import (
     ConnectorAuthError,
     ConnectorError,
@@ -251,10 +251,21 @@ class SyncConnectorDocuments:
                 error_type="IdentityResolutionError",
             )
         logical = resolution.logical_reference
+        previous_ref = resolution.previous_reference
+        previous_identity = (
+            bound_by_ref.get(previous_ref)
+            if previous_ref is not None
+            else bound_by_ref.get(logical)
+        )
+        if previous_ref is not None and previous_ref != logical:
+            self._retire_reminted_identity(
+                previous_ref,
+                previous_identity=previous_identity,
+                existing=existing,
+            )
         logical_document = dataclasses.replace(document, reference=logical)
         was_removed = (
-            bound_by_ref.get(logical) is not None
-            and bound_by_ref[logical].state == "removed"
+            previous_identity is not None and previous_identity.state == "removed"
         ) or resolution.restored
         outcome = self._sync_one(logical_document, existing.get(logical))
         if outcome.status is ConnectorSyncStatus.FAILED:
@@ -264,7 +275,7 @@ class SyncConnectorDocuments:
             )
         identity = self._bind_identity(
             logical_document,
-            previous=bound_by_ref.get(logical),
+            previous=previous_identity,
         )
         status = outcome.status
         if (
@@ -279,6 +290,40 @@ class SyncConnectorDocuments:
             outcome,
             status=status,
             previous_locator=resolution.previous_locator,
+        )
+
+    def _retire_reminted_identity(
+        self,
+        previous_ref: SourceReference,
+        *,
+        previous_identity: SourceIdentity | None,
+        existing: dict[SourceReference, CatalogDocument],
+    ) -> None:
+        """Drop catalog/vectors for a reminted key and release its external_id."""
+        assert self._identity_store is not None
+        row = existing.get(previous_ref)
+        if row is not None:
+            if self._vector_store_factory is not None:
+                self._vector_store_factory().delete_source(row.reference)
+            self._catalog.delete(row.reference)
+            if self._artifact_sync is not None:
+                self._artifact_sync.on_removed(row.reference)
+            existing.pop(previous_ref, None)
+        if previous_identity is None:
+            return
+        now = self._now()
+        self._identity_store.upsert(
+            SourceIdentity(
+                reference=previous_identity.reference,
+                connector_id=previous_identity.connector_id,
+                scope=previous_identity.scope,
+                external_id=None,
+                locator=previous_identity.locator,
+                state="removed",
+                first_seen_at=previous_identity.first_seen_at,
+                last_seen_at=now,
+                removed_at=now,
+            )
         )
 
     def _bind_identity(
@@ -734,13 +779,18 @@ class SyncConnectorDocuments:
         for identity in sorted(bound, key=lambda item: item.reference.source_id):
             if identity.state != "active":
                 continue
-            if identity.scope not in self._fully_listed_scopes:
-                continue
             if identity.reference.source_type not in self._reconcile_source_types:
                 continue
-            if identity.reference.source_id in seen_ids:
+            scope_selected = identity.scope in self._fully_listed_scopes
+            # Scopes outside fully_listed_scopes are deselected (Drive folder
+            # drops, Jira project deselect). Tombstone them; do not leave
+            # bound catalog rows searchable indefinitely.
+            if scope_selected and identity.reference.source_id in seen_ids:
                 continue
-            if has_failures and identity.scope in failed_scopes:
+            if scope_selected and has_failures and identity.scope in failed_scopes:
+                continue
+            if not scope_selected and identity.reference.source_id in seen_ids:
+                # Listed under a different scope this run; remint handles it.
                 continue
             row = existing.get(identity.reference)
             if row is not None:

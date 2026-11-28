@@ -431,9 +431,7 @@ class SourceIdentity:
         if self.external_id is not None:
             _require_text(self.external_id, "external_id")
         if self.state not in _SOURCE_IDENTITY_STATES:
-            raise DomainValidationError(
-                f"state must be 'active' or 'removed', got {self.state!r}"
-            )
+            raise DomainValidationError("state must be 'active' or 'removed'")
         _require_aware_datetime(self.first_seen_at, "first_seen_at")
         _require_aware_datetime(self.last_seen_at, "last_seen_at")
         if self.last_seen_at < self.first_seen_at:
