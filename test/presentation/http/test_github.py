@@ -97,24 +97,28 @@ def test_sync_projects_updated_and_removed_counts() -> None:
         "skipped_count": 0,
         "failed_count": 0,
         "removed_count": 1,
+        "restored_count": 0,
         "outcomes": [
             {
                 "source_id": "a",
                 "status": "ingested",
                 "chunk_count": 2,
                 "error_type": None,
+                "previous_locator": None,
             },
             {
                 "source_id": "b",
                 "status": "updated",
                 "chunk_count": 3,
                 "error_type": None,
+                "previous_locator": None,
             },
             {
                 "source_id": "c",
                 "status": "removed",
                 "chunk_count": 0,
                 "error_type": None,
+                "previous_locator": None,
             },
         ],
     }

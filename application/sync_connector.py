@@ -19,6 +19,7 @@ from application.errors import ApplicationValidationError
 from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
 from application.relationship.transport import strip_transport_extra
+from application.sync_identity import IdentityResolution, resolve_identities
 from domain.errors import (
     ConnectorAuthError,
     ConnectorError,
@@ -31,6 +32,7 @@ from domain.knowledge import (
     ConnectorDocument,
     ProcessingProfile,
     SourceDocument,
+    SourceIdentity,
     SourceMetadata,
     SourceReference,
     fingerprint_metadata,
@@ -40,6 +42,7 @@ from domain.ports import (
     DocumentCatalog,
     KnowledgeConnector,
     MetadataDescribingConnector,
+    SourceIdentityStore,
     VectorStore,
 )
 
@@ -106,6 +109,12 @@ class SyncConnectorDocuments:
         vector_store_factory (Callable[[], VectorStore] | None): Lazy vector
             store getter used for reconcile deletes and metadata-only updates.
             Required when ``reconcile_missing`` is True.
+        identity_store (SourceIdentityStore | None): Durable identity map.
+            Must be set together with ``connector_id`` and
+            ``fully_listed_scopes`` (all-or-none).
+        connector_id (str | None): Connection id for identity-aware sync.
+        fully_listed_scopes (frozenset[str] | None): Trusted scopes fully
+            listed this run; used for identity-scope reconcile.
     """
 
     def __init__(
@@ -122,9 +131,23 @@ class SyncConnectorDocuments:
         reconcile_connector_ids: frozenset[str] = frozenset(),
         vector_store_factory: Callable[[], VectorStore] | None = None,
         artifact_sync: ArtifactSyncHook | None = None,
+        identity_store: SourceIdentityStore | None = None,
+        connector_id: str | None = None,
+        fully_listed_scopes: frozenset[str] | None = None,
     ) -> None:
         if reconcile_source_id_prefixes is None:
             reconcile_source_id_prefixes = frozenset()
+        identity_fields = (identity_store, connector_id, fully_listed_scopes)
+        identity_set = sum(field is not None for field in identity_fields)
+        if identity_set not in (0, 3):
+            raise ApplicationValidationError(
+                "identity_store, connector_id, and fully_listed_scopes must "
+                "be set together or all omitted"
+            )
+        if identity_store is not None:
+            assert connector_id is not None and fully_listed_scopes is not None
+            if not connector_id.strip():
+                raise ApplicationValidationError("connector_id must be non-empty")
         if reconcile_missing and vector_store_factory is None:
             raise ApplicationValidationError(
                 "vector_store_factory is required when reconcile_missing is True"
@@ -133,7 +156,7 @@ class SyncConnectorDocuments:
             raise ApplicationValidationError(
                 "reconcile_source_types must be non-empty when reconcile_missing is True"
             )
-        if reconcile_missing and not (
+        if reconcile_missing and identity_store is None and not (
             reconcile_source_id_prefixes or reconcile_connector_ids
         ):
             raise ApplicationValidationError(
@@ -152,6 +175,9 @@ class SyncConnectorDocuments:
         self._vector_store_factory = vector_store_factory
         self._artifact_sync = artifact_sync
         self._processing_fingerprint = processing_profile.fingerprint
+        self._identity_store = identity_store
+        self._connector_id = connector_id
+        self._fully_listed_scopes = fully_listed_scopes
 
     def execute(self) -> ConnectorSyncResponse:
         """Synchronize listed connector documents in listing order.
@@ -167,12 +193,122 @@ class SyncConnectorDocuments:
         """
         documents = self._connector.list_documents()
         existing = {row.reference: row for row in self._catalog.all()}
-        outcomes = [
-            self._sync_one(document, existing.get(document.reference))
-            for document in documents
-        ]
+        if self._identity_store is None:
+            outcomes = [
+                self._sync_one(document, existing.get(document.reference))
+                for document in documents
+            ]
+            removals = self._reconcile(documents, existing, outcomes)
+            return ConnectorSyncResponse(outcomes=(*outcomes, *removals))
+
+        outcomes = self._sync_with_identities(documents, existing)
         removals = self._reconcile(documents, existing, outcomes)
         return ConnectorSyncResponse(outcomes=(*outcomes, *removals))
+
+    def _sync_with_identities(
+        self,
+        documents: Sequence[ConnectorDocument],
+        existing: dict[SourceReference, CatalogDocument],
+    ) -> list[ConnectorSyncOutcome]:
+        assert self._identity_store is not None
+        assert self._connector_id is not None
+        bound = self._identity_store.for_connection(self._connector_id)
+        listed_types = {document.reference.source_type for document in documents}
+        catalogued = tuple(
+            reference
+            for reference, row in existing.items()
+            if row.connector_id == self._connector_id
+            or (
+                row.connector_id is None
+                and reference.source_type in listed_types
+            )
+        )
+        resolutions = resolve_identities(documents, bound, catalogued)
+        bound_by_ref = {identity.reference: identity for identity in bound}
+        outcomes: list[ConnectorSyncOutcome] = []
+        for document, resolution in zip(documents, resolutions, strict=True):
+            outcomes.append(
+                self._sync_resolved(
+                    document, resolution, existing, bound_by_ref
+                )
+            )
+        return outcomes
+
+    def _sync_resolved(
+        self,
+        document: ConnectorDocument,
+        resolution: IdentityResolution,
+        existing: dict[SourceReference, CatalogDocument],
+        bound_by_ref: dict[SourceReference, SourceIdentity],
+    ) -> ConnectorSyncOutcome:
+        assert self._identity_store is not None
+        assert self._connector_id is not None
+        if resolution.error is not None or resolution.logical_reference is None:
+            return ConnectorSyncOutcome(
+                source_id=document.source_id,
+                status=ConnectorSyncStatus.FAILED,
+                chunk_count=0,
+                error_type="IdentityResolutionError",
+            )
+        logical = resolution.logical_reference
+        logical_document = dataclasses.replace(document, reference=logical)
+        was_removed = (
+            bound_by_ref.get(logical) is not None
+            and bound_by_ref[logical].state == "removed"
+        ) or resolution.restored
+        outcome = self._sync_one(logical_document, existing.get(logical))
+        if outcome.status is ConnectorSyncStatus.FAILED:
+            return dataclasses.replace(
+                outcome,
+                previous_locator=resolution.previous_locator,
+            )
+        identity = self._bind_identity(
+            logical_document,
+            previous=bound_by_ref.get(logical),
+        )
+        status = outcome.status
+        if (
+            was_removed
+            and identity.state == "active"
+            and identity.removed_at is None
+            and status
+            is not ConnectorSyncStatus.FAILED
+        ):
+            status = ConnectorSyncStatus.RESTORED
+        return dataclasses.replace(
+            outcome,
+            status=status,
+            previous_locator=resolution.previous_locator,
+        )
+
+    def _bind_identity(
+        self,
+        document: ConnectorDocument,
+        *,
+        previous: SourceIdentity | None,
+    ) -> SourceIdentity:
+        assert self._identity_store is not None
+        assert self._connector_id is not None
+        now = self._now()
+        scope = document.scope
+        locator = document.locator or document.file_name
+        if scope is None:
+            raise ApplicationValidationError(
+                "listed documents require scope when identity sync is enabled"
+            )
+        identity = SourceIdentity(
+            reference=document.reference,
+            connector_id=self._connector_id,
+            scope=scope,
+            external_id=document.external_id,
+            locator=locator,
+            state="active",
+            first_seen_at=previous.first_seen_at if previous is not None else now,
+            last_seen_at=now,
+            removed_at=None,
+        )
+        self._identity_store.upsert(identity)
+        return identity
 
     def _ingest(self) -> IngestKnowledge:
         if self._shared_ingest is None:
@@ -518,6 +654,8 @@ class SyncConnectorDocuments:
         )
         if has_failures and not documents:
             return ()
+        if self._identity_store is not None:
+            return self._reconcile_by_identity(existing, outcomes, has_failures)
         listed = {document.reference for document in documents}
         listed_scopes = {
             scope
@@ -564,6 +702,108 @@ class SyncConnectorDocuments:
                     chunk_count=0,
                 )
             )
+        return tuple(removals)
+
+    def _reconcile_by_identity(
+        self,
+        existing: dict[SourceReference, CatalogDocument],
+        outcomes: Sequence[ConnectorSyncOutcome],
+        has_failures: bool,
+    ) -> tuple[ConnectorSyncOutcome, ...]:
+        assert self._identity_store is not None
+        assert self._connector_id is not None
+        assert self._fully_listed_scopes is not None
+        assert self._vector_store_factory is not None
+        bound = list(self._identity_store.for_connection(self._connector_id))
+        by_source_id = {
+            identity.reference.source_id: identity for identity in bound
+        }
+        seen_ids = {outcome.source_id for outcome in outcomes}
+        failed_scopes: set[str] = set()
+        if has_failures:
+            for outcome in outcomes:
+                if outcome.status is not ConnectorSyncStatus.FAILED:
+                    continue
+                identity = by_source_id.get(outcome.source_id)
+                if identity is not None:
+                    failed_scopes.add(identity.scope)
+        store = self._vector_store_factory()
+        removals: list[ConnectorSyncOutcome] = []
+        now = self._now()
+        tombstoned: set[SourceReference] = set()
+        for identity in sorted(bound, key=lambda item: item.reference.source_id):
+            if identity.state != "active":
+                continue
+            if identity.scope not in self._fully_listed_scopes:
+                continue
+            if identity.reference.source_type not in self._reconcile_source_types:
+                continue
+            if identity.reference.source_id in seen_ids:
+                continue
+            if has_failures and identity.scope in failed_scopes:
+                continue
+            row = existing.get(identity.reference)
+            if row is not None:
+                store.delete_source(row.reference)
+                self._catalog.delete(row.reference)
+                if self._artifact_sync is not None:
+                    self._artifact_sync.on_removed(row.reference)
+            self._identity_store.upsert(
+                SourceIdentity(
+                    reference=identity.reference,
+                    connector_id=identity.connector_id,
+                    scope=identity.scope,
+                    external_id=identity.external_id,
+                    locator=identity.locator,
+                    state="removed",
+                    first_seen_at=identity.first_seen_at,
+                    last_seen_at=now,
+                    removed_at=now,
+                )
+            )
+            tombstoned.add(identity.reference)
+            removals.append(
+                ConnectorSyncOutcome(
+                    source_id=identity.reference.source_id,
+                    status=ConnectorSyncStatus.REMOVED,
+                    chunk_count=0,
+                )
+            )
+        if not has_failures:
+            bound_refs = {identity.reference for identity in bound}
+            connector_ids = frozenset({self._connector_id})
+            prefixes = self._reconcile_source_id_prefixes
+            legacy = sorted(
+                (
+                    row
+                    for reference, row in existing.items()
+                    if reference.source_type in self._reconcile_source_types
+                    and reference.source_id not in seen_ids
+                    and reference not in tombstoned
+                    and reference not in bound_refs
+                    and _row_in_connector_scope(row, connector_ids)
+                    and (
+                        not prefixes
+                        or any(
+                            reference.source_id.startswith(prefix)
+                            for prefix in prefixes
+                        )
+                    )
+                ),
+                key=lambda row: row.reference.source_id,
+            )
+            for row in legacy:
+                store.delete_source(row.reference)
+                self._catalog.delete(row.reference)
+                if self._artifact_sync is not None:
+                    self._artifact_sync.on_removed(row.reference)
+                removals.append(
+                    ConnectorSyncOutcome(
+                        source_id=row.reference.source_id,
+                        status=ConnectorSyncStatus.REMOVED,
+                        chunk_count=0,
+                    )
+                )
         return tuple(removals)
 
     def _recover_ingest_failure(

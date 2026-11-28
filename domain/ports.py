@@ -12,6 +12,7 @@ from domain.knowledge import (
     EmbeddedChunk,
     ScoredChunk,
     SourceDocument,
+    SourceIdentity,
     SourceLocator,
     SourceMetadata,
     SourceReference,
@@ -345,6 +346,20 @@ class DocumentCatalog(Protocol):
             int: Matching catalog row count.
         """
         ...
+
+
+class SourceIdentityStore(Protocol):
+    """Durable map from logical source references to provider identity."""
+
+    def for_connection(self, connector_id: str) -> Sequence[SourceIdentity]:
+        """Return active and removed identities for ``connector_id``."""
+
+    def upsert(self, identity: SourceIdentity) -> None:
+        """Insert or replace the identity keyed by ``identity.reference``.
+
+        Callers must preserve ``first_seen_at`` across updates. Tombstone
+        transitions are expressed by upserting ``state='removed'``.
+        """
 
 
 class UploadBlobStore(Protocol):

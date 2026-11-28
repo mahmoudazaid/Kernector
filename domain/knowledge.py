@@ -7,8 +7,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from math import isfinite
+from typing import Literal
 
 from domain.errors import DomainValidationError
+
+SourceIdentityState = Literal["active", "removed"]
+_SOURCE_IDENTITY_STATES = frozenset({"active", "removed"})
 
 
 
@@ -359,6 +363,11 @@ class ConnectorDocument:
         content_hash (str | None): Provider hash of the raw bytes (Drive
             ``md5Checksum``, GitHub blob SHA) when the provider declares one.
             A change detector only, never an identity.
+        external_id (str | None): Provider-qualified immutable id when known.
+        scope (str | None): Connection-level container for reconcile eligibility.
+        locator (str | None): Mutable path, file name, or display key.
+        renamed_from (str | None): Prior locator when the connector has reliable
+            rename evidence.
     """
 
     reference: SourceReference
@@ -366,6 +375,10 @@ class ConnectorDocument:
     revision: str
     extra: Mapping[str, str] = field(default_factory=dict)
     content_hash: str | None = None
+    external_id: str | None = None
+    scope: str | None = None
+    locator: str | None = None
+    renamed_from: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
@@ -376,11 +389,68 @@ class ConnectorDocument:
         _require_text(self.revision, "revision")
         if self.content_hash is not None:
             _require_text(self.content_hash, "content_hash")
+        for name in ("external_id", "scope", "locator", "renamed_from"):
+            value = getattr(self, name)
+            if value is not None:
+                _require_text(value, name)
 
     @property
     def source_id(self) -> str:
         """The originating source identifier, preserved for traceability."""
         return self.reference.source_id
+
+
+@dataclass(frozen=True, slots=True)
+class SourceIdentity:
+    """Durable binding from a logical ``SourceReference`` to provider identity.
+
+    ``source_id`` on ``reference`` is opaque and minted once. ``external_id``
+    is the provider-qualified immutable id when the provider has one.
+    ``first_seen_at`` is set on first bind and must be preserved across upserts.
+    """
+
+    reference: SourceReference
+    connector_id: str
+    scope: str
+    external_id: str | None
+    locator: str
+    state: SourceIdentityState
+    first_seen_at: datetime
+    last_seen_at: datetime
+    removed_at: datetime | None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.reference, SourceReference):
+            raise DomainValidationError(
+                f"reference must be a SourceReference, "
+                f"got {type(self.reference).__name__}"
+            )
+        _require_text(self.connector_id, "connector_id")
+        _require_text(self.scope, "scope")
+        _require_text(self.locator, "locator")
+        if self.external_id is not None:
+            _require_text(self.external_id, "external_id")
+        if self.state not in _SOURCE_IDENTITY_STATES:
+            raise DomainValidationError(
+                f"state must be 'active' or 'removed', got {self.state!r}"
+            )
+        _require_aware_datetime(self.first_seen_at, "first_seen_at")
+        _require_aware_datetime(self.last_seen_at, "last_seen_at")
+        if self.last_seen_at < self.first_seen_at:
+            raise DomainValidationError(
+                "last_seen_at must be at or after first_seen_at"
+            )
+        if self.state == "active":
+            if self.removed_at is not None:
+                raise DomainValidationError(
+                    "removed_at must be None when state is active"
+                )
+        elif self.removed_at is None:
+            raise DomainValidationError(
+                "removed_at is required when state is removed"
+            )
+        else:
+            _require_aware_datetime(self.removed_at, "removed_at")
 
 
 @dataclass(frozen=True, slots=True)

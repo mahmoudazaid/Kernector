@@ -32,6 +32,7 @@ from domain.knowledge import (
     EmbeddedChunk,
     ProcessingProfile,
     SourceDocument,
+    SourceIdentity,
     SourceMetadata,
     SourceReference,
     SourceType,
@@ -39,7 +40,11 @@ from domain.knowledge import (
     fingerprint_text,
 )
 from infrastructure.vectorstore.dual_write import DualWriteVectorStore
-from test.document_doubles import FixedClock, InMemoryDocumentCatalog
+from test.document_doubles import (
+    FixedClock,
+    InMemoryDocumentCatalog,
+    InMemorySourceIdentityStore,
+)
 from test.doubles import (
     InMemoryLexicalIndex,
     InMemoryVectorStore,
@@ -1935,3 +1940,303 @@ def test_metadata_updated_counts_separately_from_other_statuses() -> None:
     assert response.updated_count == 0
     assert response.skipped_count == 0
     assert response.ingested_count == 0
+
+
+# --- Stable source identity (#383) ---
+
+CONN = "conn-drive-1"
+SCOPE = "gdrive:root:folder1"
+FIRST_SEEN = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def _listed_identity(
+    source_id: str = "file-1",
+    *,
+    file_name: str = "guide.md",
+    revision: str = "1",
+    external_id: str | None = "gdrive:file:file-1",
+    scope: str = SCOPE,
+    locator: str | None = None,
+    content_hash: str | None = None,
+) -> ConnectorDocument:
+    return ConnectorDocument(
+        reference=_reference(source_id),
+        file_name=file_name,
+        revision=revision,
+        content_hash=content_hash,
+        external_id=external_id,
+        scope=scope,
+        locator=locator or file_name,
+        extra={"connector_id": CONN},
+    )
+
+
+def _identity_row(
+    source_id: str,
+    *,
+    external_id: str | None = "gdrive:file:file-1",
+    locator: str = "guide.md",
+    state: str = "active",
+    removed_at: datetime | None = None,
+) -> SourceIdentity:
+    return SourceIdentity(
+        reference=_reference(source_id),
+        connector_id=CONN,
+        scope=SCOPE,
+        external_id=external_id,
+        locator=locator,
+        state=state,  # type: ignore[arg-type]
+        first_seen_at=FIRST_SEEN,
+        last_seen_at=FIRST_SEEN,
+        removed_at=removed_at,
+    )
+
+
+def _identity_use_case(
+    connector: RecordingConnector,
+    catalog: InMemoryDocumentCatalog,
+    identities: InMemorySourceIdentityStore,
+    *,
+    ingest: RecordingIngest | None = None,
+    reconcile_missing: bool = False,
+    fully_listed_scopes: frozenset[str] = frozenset({SCOPE}),
+    vector_store_factory: object | None = None,
+) -> SyncConnectorDocuments:
+    ingest = ingest or RecordingIngest()
+    kwargs: dict[str, object] = {}
+    if reconcile_missing:
+        kwargs["reconcile_missing"] = True
+        kwargs["reconcile_source_types"] = frozenset({SourceType.GOOGLE_DRIVE})
+        kwargs["vector_store_factory"] = vector_store_factory or (
+            lambda: InMemoryVectorStore()
+        )
+    return SyncConnectorDocuments(
+        connector=connector,
+        catalog=catalog,
+        ingest_factory=lambda: ingest,
+        now=FixedClock(NOW),
+        processing_profile=PROFILE,
+        identity_store=identities,
+        connector_id=CONN,
+        fully_listed_scopes=fully_listed_scopes,
+        **kwargs,  # type: ignore[arg-type]
+    )
+
+
+def test_identity_config_requires_all_or_none() -> None:
+    connector = RecordingConnector(())
+    catalog = InMemoryDocumentCatalog()
+    with pytest.raises(ApplicationValidationError, match="identity_store"):
+        SyncConnectorDocuments(
+            connector=connector,
+            catalog=catalog,
+            ingest_factory=lambda: RecordingIngest(),
+            now=FixedClock(NOW),
+            processing_profile=PROFILE,
+            identity_store=InMemorySourceIdentityStore(),
+            connector_id=CONN,
+        )
+
+
+def test_lazy_upgrade_binds_identity_and_skips_without_reembed() -> None:
+    listed = _listed_identity()
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_row(listed, connector_id=CONN))
+    identities = InMemorySourceIdentityStore()
+    ingest = RecordingIngest()
+    connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
+    response = _identity_use_case(
+        connector, catalog, identities, ingest=ingest
+    ).execute()
+    assert response.outcomes[0].status is ConnectorSyncStatus.SKIPPED
+    assert ingest.calls == []
+    assert connector.fetched == []
+    bound = identities.for_connection(CONN)
+    assert len(bound) == 1
+    assert bound[0].reference == listed.reference
+    assert bound[0].external_id == "gdrive:file:file-1"
+
+
+def test_catalog_without_identity_converges_to_same_logical_reference() -> None:
+    listed = _listed_identity()
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_row(listed, connector_id=CONN))
+    identities = InMemorySourceIdentityStore()
+    connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
+    first = _identity_use_case(connector, catalog, identities).execute()
+    second = _identity_use_case(connector, catalog, identities).execute()
+    assert first.outcomes[0].source_id == "file-1"
+    assert second.outcomes[0].source_id == "file-1"
+    assert second.outcomes[0].status is ConnectorSyncStatus.SKIPPED
+    assert len(identities.for_connection(CONN)) == 1
+
+
+def test_external_id_keeps_logical_reference_across_proposed_id_change() -> None:
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(
+        _identity_row("logical-1", locator="old-name.md", external_id="gdrive:file:abc")
+    )
+    catalog = InMemoryDocumentCatalog()
+    old = _listed_identity("logical-1", file_name="old-name.md", external_id="gdrive:file:abc")
+    catalog.upsert(_row(old, connector_id=CONN))
+    listed = _listed_identity(
+        "proposed-new",
+        file_name="new-name.md",
+        external_id="gdrive:file:abc",
+        locator="new-name.md",
+        revision="2",
+    )
+    source = _source(dataclasses.replace(listed, reference=_reference("logical-1")))
+    connector = RecordingConnector((listed,), {"logical-1": source})
+    ingest = RecordingIngest(chunk_count=2)
+    response = _identity_use_case(
+        connector, catalog, identities, ingest=ingest
+    ).execute()
+    outcome = response.outcomes[0]
+    assert outcome.source_id == "logical-1"
+    assert outcome.previous_locator == "old-name.md"
+    assert outcome.status is ConnectorSyncStatus.UPDATED
+    assert catalog.get(_reference("proposed-new")) is None
+    assert catalog.get(_reference("logical-1")) is not None
+    assert identities.for_connection(CONN)[0].locator == "new-name.md"
+
+
+def test_restored_overrides_status_after_successful_sync() -> None:
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(
+        _identity_row(
+            "file-1",
+            state="removed",
+            removed_at=FIRST_SEEN,
+        )
+    )
+    catalog = InMemoryDocumentCatalog()
+    listed = _listed_identity()
+    source = _source(listed)
+    connector = RecordingConnector((listed,), {listed.source_id: source})
+    response = _identity_use_case(connector, catalog, identities).execute()
+    outcome = response.outcomes[0]
+    assert outcome.status is ConnectorSyncStatus.RESTORED
+    assert response.restored_count == 1
+    bound = identities.for_connection(CONN)[0]
+    assert bound.state == "active"
+    assert bound.removed_at is None
+
+
+def test_failed_sync_leaves_removed_tombstone() -> None:
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(
+        _identity_row("file-1", state="removed", removed_at=FIRST_SEEN)
+    )
+    catalog = InMemoryDocumentCatalog()
+    listed = _listed_identity()
+    connector = RecordingConnector(
+        (listed,),
+        fetch_errors={"file-1": ConnectorError("gone")},
+    )
+    response = _identity_use_case(connector, catalog, identities).execute()
+    assert response.outcomes[0].status is ConnectorSyncStatus.FAILED
+    bound = identities.for_connection(CONN)[0]
+    assert bound.state == "removed"
+    assert bound.removed_at == FIRST_SEEN
+
+
+def test_reconcile_tombstones_missing_identity_in_fully_listed_scope() -> None:
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(_identity_row("gone", external_id="gdrive:file:gone"))
+    catalog = InMemoryDocumentCatalog()
+    gone = _listed_identity("gone", external_id="gdrive:file:gone")
+    catalog.upsert(_row(gone, connector_id=CONN))
+    connector = RecordingConnector(())
+    response = _identity_use_case(
+        connector,
+        catalog,
+        identities,
+        reconcile_missing=True,
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert response.removed_count == 1
+    assert response.outcomes[0].status is ConnectorSyncStatus.REMOVED
+    assert catalog.get(_reference("gone")) is None
+    bound = identities.for_connection(CONN)[0]
+    assert bound.state == "removed"
+    assert bound.removed_at is not None
+
+
+def test_reconcile_skips_other_connector_identities() -> None:
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(_identity_row("mine", external_id="gdrive:file:mine"))
+    other = SourceIdentity(
+        reference=_reference("theirs"),
+        connector_id="other-conn",
+        scope=SCOPE,
+        external_id="gdrive:file:theirs",
+        locator="theirs.md",
+        state="active",
+        first_seen_at=FIRST_SEEN,
+        last_seen_at=FIRST_SEEN,
+        removed_at=None,
+    )
+    identities.upsert(other)
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_row(_listed_identity("mine", external_id="gdrive:file:mine"), connector_id=CONN))
+    catalog.upsert(
+        _row(
+            _listed_identity("theirs", external_id="gdrive:file:theirs"),
+            connector_id="other-conn",
+        )
+    )
+    connector = RecordingConnector(())
+    response = _identity_use_case(
+        connector,
+        catalog,
+        identities,
+        reconcile_missing=True,
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert response.removed_count == 1
+    assert response.outcomes[0].source_id == "mine"
+    assert identities._records[_reference("theirs")].state == "active"
+
+
+def test_reconcile_does_not_delete_same_scope_when_failures() -> None:
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(_identity_row("ok", external_id="gdrive:file:ok", locator="ok.md"))
+    identities.upsert(
+        _identity_row("gone", external_id="gdrive:file:gone", locator="gone.md")
+    )
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(
+        _row(
+            _listed_identity("ok", external_id="gdrive:file:ok", file_name="ok.md"),
+            connector_id=CONN,
+            revision="1",
+        )
+    )
+    catalog.upsert(
+        _row(
+            _listed_identity("gone", external_id="gdrive:file:gone", file_name="gone.md"),
+            connector_id=CONN,
+        )
+    )
+    listed = _listed_identity(
+        "ok",
+        external_id="gdrive:file:ok",
+        file_name="ok.md",
+        revision="2",
+    )
+    connector = RecordingConnector(
+        (listed,),
+        fetch_errors={"ok": ConnectorError("boom")},
+    )
+    response = _identity_use_case(
+        connector,
+        catalog,
+        identities,
+        reconcile_missing=True,
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert response.outcomes[0].status is ConnectorSyncStatus.FAILED
+    assert response.removed_count == 0
+    assert catalog.get(_reference("gone")) is not None
+    assert identities._records[_reference("gone")].state == "active"

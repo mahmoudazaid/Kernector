@@ -78,10 +78,14 @@ class JiraIssueDocuments:
         self._client = client
         self._config = config
         self._issues: dict[str, tuple[str, Mapping[str, object]]] | None = None
+        self._issues_by_external_id: dict[
+            str, tuple[str, Mapping[str, object]]
+        ] | None = None
 
     def list_documents(self) -> Sequence[ConnectorDocument]:
         documents: list[ConnectorDocument] = []
         issues: dict[str, tuple[str, Mapping[str, object]]] = {}
+        by_external: dict[str, tuple[str, Mapping[str, object]]] = {}
         effective_page_size = self._config.page_size
         page_budget = _page_budget(self._config, effective_page_size)
         pages_fetched = 0
@@ -119,7 +123,10 @@ class JiraIssueDocuments:
                     document = self._document(project_key, issue)
                     if document.source_id in issues:
                         continue
-                    issues[document.source_id] = (project_key, issue)
+                    entry = (project_key, issue)
+                    issues[document.source_id] = entry
+                    if document.external_id is not None:
+                        by_external[document.external_id] = entry
                     documents.append(document)
                 if len(documents) > self._config.max_issues:
                     raise JiraIssueLimitExceededError()
@@ -127,13 +134,27 @@ class JiraIssueDocuments:
                     break
                 token = _next_token(page.next_page_token, seen_tokens)
         self._issues = issues
+        self._issues_by_external_id = by_external
         return tuple(documents)
 
     def fetch_document(self, document: ConnectorDocument) -> SourceDocument:
-        if self._issues is None or document.source_id not in self._issues:
+        needs_list = self._issues is None or (
+            document.source_id not in self._issues
+            and (
+                document.external_id is None
+                or self._issues_by_external_id is None
+                or document.external_id not in self._issues_by_external_id
+            )
+        )
+        if needs_list:
             self.list_documents()
         assert self._issues is not None
-        entry = self._issues.get(document.source_id)
+        assert self._issues_by_external_id is not None
+        entry = None
+        if document.external_id is not None:
+            entry = self._issues_by_external_id.get(document.external_id)
+        if entry is None:
+            entry = self._issues.get(document.source_id)
         if entry is None:
             raise ConnectorError(_MSG_REQUEST_FAILED)
         project_key, issue = entry
@@ -178,9 +199,12 @@ class JiraIssueDocuments:
         self, project_key: str, issue: Mapping[str, object]
     ) -> ConnectorDocument:
         key = _required_text(issue, "key")
+        issue_id = _required_text(issue, "id")
         fields = _fields_of(issue)
         site = self._config.site
         source_id = f"{project_source_id_prefix(site.instance_id, project_key)}{key}"
+        external_id = f"jira:{site.instance_id}:issue:{issue_id}"
+        scope = f"jira:{site.instance_id}:project:{project_key}"
         cloud_extra = (
             {"cloud_id": site.cloud_id} if self._config.deployment == "cloud" else {}
         )
@@ -199,9 +223,13 @@ class JiraIssueDocuments:
                 "jira_instance_id": site.instance_id,
                 "project_key": project_key,
                 "issue_key": key,
+                "jira_issue_id": issue_id,
                 "url": site.browse_url(key),
                 LINKS_FINGERPRINT_EXTRA_KEY: links_fingerprint,
             },
+            external_id=external_id,
+            scope=scope,
+            locator=key,
         )
 
     def _markdown(

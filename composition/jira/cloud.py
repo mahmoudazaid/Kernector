@@ -791,6 +791,12 @@ def sync_jira_oauth(
         try:
             from composition.artifact.container import build_artifact_sync
 
+            fully_listed_scopes = frozenset(
+                {
+                    f"jira:{site.instance_id}:project:{project_key}"
+                    for project_key in connection.project_keys
+                }
+            )
             return SyncConnectorDocuments(
                 connector=connector,
                 catalog=working,
@@ -800,10 +806,12 @@ def sync_jira_oauth(
                 processing_profile=_container.build_processing_profile(settings),
                 reconcile_missing=True,
                 reconcile_source_types=frozenset({SourceType.JIRA}),
-                reconcile_source_id_prefixes=frozenset({f"{site.cloud_id}/"}),
-                reconcile_connector_ids=frozenset({connector_id}),
+                reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
                 vector_store_factory=get_store,
                 artifact_sync=build_artifact_sync(settings),
+                identity_store=_container.build_source_identity_store(settings),
+                connector_id=connector_id,
+                fully_listed_scopes=fully_listed_scopes,
             ).execute()
         except _InfraIssueLimitExceededError as error:
             raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error
