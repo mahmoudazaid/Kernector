@@ -172,15 +172,24 @@ Automatic image rollback is **not** implemented. If a release is unhealthy:
 
 ## Local build (contributors)
 
-GHCR `stable` may not publish every CPU architecture yet. On Apple Silicon,
-`--pull always` can warn `no matching manifest for linux/arm64` and fall back
-to a local build. `migrate` / `api` / `mcp` share one image tag; only `api`
-declares `build` so Bake does not race three exports onto that tag.
+Published `stable` / `sha-*` tags are multi-arch (`linux/amd64` and
+`linux/arm64`). Prefer pull over a local build:
+
+```bash
+docker compose up -d --pull always
+```
+
+Confirm the registry manifest includes your platform:
+
+```bash
+docker buildx imagetools inspect ghcr.io/mahmoudazaid/kernector-api:stable
+```
+
+For unreleased Dockerfile changes, build from the checkout. `migrate` / `api` /
+`mcp` share one image tag; only `api` declares `build` so Bake does not race
+three exports onto that tag:
 
 ```bash
 docker compose build
 docker compose up -d
 ```
-
-Customers should prefer `--pull always` against GHCR tags rather than local
-builds when an image exists for their platform.
