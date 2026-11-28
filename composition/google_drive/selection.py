@@ -197,15 +197,14 @@ def create_google_drive_folder(
         map_google_error,
     )
 
-    factory = files_factory
-    if factory is None:
+    def default_factory(oauth_settings, refresh_token, scopes):
+        return build_oauth_drive_files(
+            oauth_settings,
+            refresh_token=refresh_token,
+            scopes=scopes,
+        )
 
-        def factory(oauth_settings, refresh_token, scopes):
-            return build_oauth_drive_files(
-                oauth_settings,
-                refresh_token=refresh_token,
-                scopes=scopes,
-            )
+    factory = default_factory if files_factory is None else files_factory
 
     try:
         files = factory(
