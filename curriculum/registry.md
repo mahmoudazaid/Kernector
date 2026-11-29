@@ -118,7 +118,6 @@ One independent check per course-worthy unit (theory and workshop). Criteria to 
 | Item | Treatment |
 |---|---|
 | pandas, watchdog (unused) | ignore |
-| `115.md` | ignore |
 | Streamlit skill trees under `.agents` / `.claude` | ignore |
 | pytest / CI | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (PR to `main`) |
 | Hybrid columns in `evaluate.py` | deferred |
