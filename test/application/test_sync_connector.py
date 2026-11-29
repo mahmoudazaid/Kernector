@@ -2374,3 +2374,115 @@ def test_jira_cross_project_move_remints_source_id() -> None:
     retired = identities._records[old_ref]
     assert retired.state == "removed"
     assert retired.external_id is None
+
+
+def test_jira_remint_failure_keeps_old_content_and_external_id() -> None:
+    old_ref = SourceReference("site/ENG:ENG-1", SourceType.JIRA)
+    new_ref = SourceReference("site/OPS:OPS-5", SourceType.JIRA)
+    external_id = "jira:site:issue:100"
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(
+        SourceIdentity(
+            reference=old_ref,
+            connector_id=CONN,
+            scope="jira:site:project:ENG",
+            external_id=external_id,
+            locator="ENG-1",
+            state="active",
+            first_seen_at=FIRST_SEEN,
+            last_seen_at=FIRST_SEEN,
+            removed_at=None,
+        )
+    )
+    old_doc = ConnectorDocument(
+        reference=old_ref,
+        file_name="ENG-1.md",
+        revision="1",
+        external_id=external_id,
+        scope="jira:site:project:ENG",
+        locator="ENG-1",
+        extra={"connector_id": CONN},
+    )
+    listed = ConnectorDocument(
+        reference=new_ref,
+        file_name="OPS-5.md",
+        revision="2",
+        external_id=external_id,
+        scope="jira:site:project:OPS",
+        locator="OPS-5",
+        extra={"connector_id": CONN},
+    )
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_row(old_doc, connector_id=CONN))
+    connector = RecordingConnector(
+        (listed,),
+        fetch_errors={"site/OPS:OPS-5": ConnectorError("transient")},
+    )
+    response = SyncConnectorDocuments(
+        connector=connector,
+        catalog=catalog,
+        ingest_factory=lambda: RecordingIngest(),
+        now=FixedClock(NOW),
+        processing_profile=PROFILE,
+        identity_store=identities,
+        connector_id=CONN,
+        fully_listed_scopes=frozenset({"jira:site:project:OPS"}),
+        reconcile_missing=True,
+        reconcile_source_types=frozenset({SourceType.JIRA}),
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert response.outcomes[0].status is ConnectorSyncStatus.FAILED
+    assert catalog.get(old_ref) is not None
+    assert catalog.get(old_ref).status is CatalogStatus.READY
+    bound = identities._records[old_ref]
+    assert bound.state == "active"
+    assert bound.external_id == external_id
+    assert bound.first_seen_at == FIRST_SEEN
+
+
+def test_reconcile_deselected_scope_without_row_does_not_count_removed() -> None:
+    identities = InMemorySourceIdentityStore()
+    fa = SourceIdentity(
+        reference=_reference("fa"),
+        connector_id=CONN,
+        scope="gdrive:root:A",
+        external_id="gdrive:file:fa",
+        locator="fa.md",
+        state="active",
+        first_seen_at=FIRST_SEEN,
+        last_seen_at=FIRST_SEEN,
+        removed_at=None,
+    )
+    fb = SourceIdentity(
+        reference=_reference("fb"),
+        connector_id=CONN,
+        scope="gdrive:root:B",
+        external_id="gdrive:file:fb",
+        locator="fb.md",
+        state="active",
+        first_seen_at=FIRST_SEEN,
+        last_seen_at=FIRST_SEEN,
+        removed_at=None,
+    )
+    identities.upsert(fa)
+    identities.upsert(fb)
+    catalog = InMemoryDocumentCatalog()
+    listed_fb = dataclasses.replace(
+        _listed_identity("fb", external_id="gdrive:file:fb", file_name="fb.md"),
+        scope="gdrive:root:B",
+    )
+    # Selection already purged fa; only fb remains in the catalog.
+    catalog.upsert(_row(listed_fb, connector_id=CONN))
+    connector = RecordingConnector((listed_fb,), {"fb": _source(listed_fb)})
+    response = _identity_use_case(
+        connector,
+        catalog,
+        identities,
+        reconcile_missing=True,
+        fully_listed_scopes=frozenset({"gdrive:root:B"}),
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert response.removed_count == 0
+    assert identities._records[_reference("fa")].state == "removed"
+    assert identities._records[_reference("fb")].state == "active"
+    assert catalog.get(_reference("fb")) is not None

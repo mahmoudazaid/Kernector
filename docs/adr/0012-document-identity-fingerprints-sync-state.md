@@ -57,10 +57,21 @@ name alone never merges two documents that have different external ids. Two
 Drive files with the same name under one root stay two identities.
 
 Reconcile deletes vectors and the catalog row but keeps the identity with
-`state=removed` and `removed_at`. When the same `external_id` reappears, sync
-restores the same logical reference (`restored`). Uploads are not bound in the
-map. New connectors must supply `external_id` when the provider has one. GitHub
-repository rename evidence remains [#384].
+`state=removed` and `removed_at`. When the same `external_id` reappears:
+
+- **Drive (and providers whose `source_id` is an immutable provider key):**
+  sync restores the same logical reference (`restored`).
+- **Jira (and providers whose `source_id` encodes a mutable location such as
+  project/key):** sync remints the logical reference to the listed
+  `source_id`, retires the old row (`state=removed`, `external_id=None`) only
+  after the new key syncs successfully, and preserves `first_seen_at` on the
+  new binding. Project association and deselect purge keep deriving membership
+  from `source_id`, so reminting is required when that location changes.
+
+Uploads are not bound in the map. New connectors must supply `external_id`
+when the provider has one, and must document whether their `source_id` is a
+stable logical key or a reminted location. GitHub repository rename evidence
+remains [#384].
 
 ### 2. Which fingerprint is used for what
 

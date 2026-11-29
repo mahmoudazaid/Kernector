@@ -257,21 +257,24 @@ class SyncConnectorDocuments:
             if previous_ref is not None
             else bound_by_ref.get(logical)
         )
-        if previous_ref is not None and previous_ref != logical:
-            self._retire_reminted_identity(
-                previous_ref,
-                previous_identity=previous_identity,
-                existing=existing,
-            )
         logical_document = dataclasses.replace(document, reference=logical)
         was_removed = (
             previous_identity is not None and previous_identity.state == "removed"
         ) or resolution.restored
+        # Sync the new key first. Retire the reminted key only after success so
+        # a transient failure does not delete searchable content or unbind
+        # external_id (which would mint a fresh identity on the next run).
         outcome = self._sync_one(logical_document, existing.get(logical))
         if outcome.status is ConnectorSyncStatus.FAILED:
             return dataclasses.replace(
                 outcome,
                 previous_locator=resolution.previous_locator,
+            )
+        if previous_ref is not None and previous_ref != logical:
+            self._retire_reminted_identity(
+                previous_ref,
+                previous_identity=previous_identity,
+                existing=existing,
             )
         identity = self._bind_identity(
             logical_document,
@@ -700,7 +703,9 @@ class SyncConnectorDocuments:
         if has_failures and not documents:
             return ()
         if self._identity_store is not None:
-            return self._reconcile_by_identity(existing, outcomes, has_failures)
+            return self._reconcile_by_identity(
+                documents, existing, outcomes, has_failures
+            )
         listed = {document.reference for document in documents}
         listed_scopes = {
             scope
@@ -751,6 +756,7 @@ class SyncConnectorDocuments:
 
     def _reconcile_by_identity(
         self,
+        documents: Sequence[ConnectorDocument],
         existing: dict[SourceReference, CatalogDocument],
         outcomes: Sequence[ConnectorSyncOutcome],
         has_failures: bool,
@@ -764,6 +770,11 @@ class SyncConnectorDocuments:
             identity.reference.source_id: identity for identity in bound
         }
         seen_ids = {outcome.source_id for outcome in outcomes}
+        listed_external_ids = {
+            document.external_id
+            for document in documents
+            if document.external_id is not None
+        }
         failed_scopes: set[str] = set()
         if has_failures:
             for outcome in outcomes:
@@ -792,12 +803,22 @@ class SyncConnectorDocuments:
             if not scope_selected and identity.reference.source_id in seen_ids:
                 # Listed under a different scope this run; remint handles it.
                 continue
+            if (
+                not scope_selected
+                and identity.external_id is not None
+                and identity.external_id in listed_external_ids
+            ):
+                # Remint attempted this run (possibly failed). Keep the old
+                # binding until a successful remint retires it.
+                continue
             row = existing.get(identity.reference)
+            deleted_row = False
             if row is not None:
                 store.delete_source(row.reference)
                 self._catalog.delete(row.reference)
                 if self._artifact_sync is not None:
                     self._artifact_sync.on_removed(row.reference)
+                deleted_row = True
             self._identity_store.upsert(
                 SourceIdentity(
                     reference=identity.reference,
@@ -812,13 +833,16 @@ class SyncConnectorDocuments:
                 )
             )
             tombstoned.add(identity.reference)
-            removals.append(
-                ConnectorSyncOutcome(
-                    source_id=identity.reference.source_id,
-                    status=ConnectorSyncStatus.REMOVED,
-                    chunk_count=0,
+            # Selection may already have purged the catalog row; only count a
+            # REMOVED outcome when this sync actually deleted one.
+            if deleted_row:
+                removals.append(
+                    ConnectorSyncOutcome(
+                        source_id=identity.reference.source_id,
+                        status=ConnectorSyncStatus.REMOVED,
+                        chunk_count=0,
+                    )
                 )
-            )
         if not has_failures:
             bound_refs = {identity.reference for identity in bound}
             connector_ids = frozenset({self._connector_id})
