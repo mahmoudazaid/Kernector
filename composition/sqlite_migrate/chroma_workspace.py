@@ -118,22 +118,30 @@ def migrate_chroma_workspace(
             already_published=True,
         )
 
+    # Decide "already published" from the layout marker above. A non-empty
+    # target alone is not enough: opening the workspace store before migrate
+    # creates vendor files with zero chunks and must not write the marker.
     legacy_present = is_legacy_unscoped_root(root)
     if target.exists() and any(target.iterdir()):
-        if legacy_present:
-            count = _verify_staged_store(target, collection)
-            if count == 0:
-                raise ChromaMigrateError(
-                    "workspace store already exists but is empty while legacy "
-                    "unscoped data is still present; refusing to publish marker"
-                )
-        marker.write_text(f"owner={owner}\n", encoding="utf-8")
         count = _verify_staged_store(target, collection)
-        return ChromaMigrateResult(
-            owner_workspace_id=owner,
-            published_path=target,
-            chunk_count=count,
-            already_published=True,
+        if legacy_present and count == 0:
+            raise ChromaMigrateError(
+                "workspace store already exists but is empty while legacy "
+                "unscoped data is still present; refusing to publish marker"
+            )
+        if not legacy_present:
+            marker.write_text(f"owner={owner}\n", encoding="utf-8")
+            return ChromaMigrateResult(
+                owner_workspace_id=owner,
+                published_path=target,
+                chunk_count=count,
+                already_published=True,
+            )
+        # Non-empty target alongside legacy data: refuse so operators can
+        # inspect both trees rather than silently skipping migration.
+        raise ChromaMigrateError(
+            "workspace store already exists while legacy unscoped data is still "
+            "present; refusing to publish marker"
         )
 
     if not legacy_present:

@@ -552,15 +552,21 @@ def build_retrieve_knowledge(
 
             # Resolver may raise DocumentOperationError / ProjectStoreError;
             # index may raise CatalogError / OSError for a bad SQLite path.
-            resolve_projects = build_resolve_projects_for_source(
-                settings, workspace_id=workspace_id
-            )
-            artifact_index = build_artifact_index(
-                settings, workspace_id=workspace_id
-            )
-            artifact_lookup = build_lookup_artifacts(
-                settings, workspace_id=workspace_id
-            )
+            # Pass workspace_id only when set so one-arg test stubs keep working.
+            if workspace_id is None:
+                resolve_projects = build_resolve_projects_for_source(settings)
+                artifact_index = build_artifact_index(settings)
+                artifact_lookup = build_lookup_artifacts(settings)
+            else:
+                resolve_projects = build_resolve_projects_for_source(
+                    settings, workspace_id=workspace_id
+                )
+                artifact_index = build_artifact_index(
+                    settings, workspace_id=workspace_id
+                )
+                artifact_lookup = build_lookup_artifacts(
+                    settings, workspace_id=workspace_id
+                )
             project_ids_for = resolve_projects.execute
             descriptor_for = artifact_index.get
         except (
@@ -623,11 +629,10 @@ def build_rewrite_and_retrieve_knowledge(
         ChatConfigError,
     ) as exc:
         raise ConfigurationError(str(exc)) from exc
-    retrieve = build_retrieve_knowledge(
-        settings,
-        vector_store=vector_store,
-        workspace_id=workspace_id,
-    )
+    retrieve_kwargs: dict[str, object] = {"vector_store": vector_store}
+    if workspace_id is not None:
+        retrieve_kwargs["workspace_id"] = workspace_id
+    retrieve = build_retrieve_knowledge(settings, **retrieve_kwargs)
     return RewriteAndRetrieveKnowledge(
         rewriter,
         retrieve,
@@ -1109,10 +1114,12 @@ def build_ask_knowledge(
         chat_model = build_chat_model(settings)
     if prompt_repository is None:
         prompt_repository = build_prompt_repository(settings)
+    rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
+    if workspace_id is not None:
+        rewrite_kwargs["workspace_id"] = workspace_id
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
         settings,
-        vector_store=vector_store,
-        workspace_id=workspace_id,
+        **rewrite_kwargs,
     )
     return AskKnowledge(
         rewrite_and_retrieve,
@@ -1276,10 +1283,12 @@ def _relevant_retrieve(
     fusion; this binder keeps already-qualified hits and does not re-apply the
     raw cosine threshold to fused ranking scores.
     """
+    rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
+    if workspace_id is not None:
+        rewrite_kwargs["workspace_id"] = workspace_id
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
         settings,
-        vector_store=vector_store,
-        workspace_id=workspace_id,
+        **rewrite_kwargs,
     )
     threshold = settings.retrieval.relevance_threshold
     limit = settings.retrieval.limit
@@ -1365,14 +1374,16 @@ def build_tool_augmented_ask(
         max_input_length=settings.max_input_length,
     )
 
+    ask_kwargs: dict[str, object] = {
+        "chat_model": chat_model,
+        "vector_store": vector_store,
+        "prompt_repository": prompt_repository,
+    }
+    if workspace_id is not None:
+        ask_kwargs["workspace_id"] = workspace_id
+
     if not software_delivery_tools_enabled(settings):
-        ask = build_ask_knowledge(
-            settings,
-            chat_model=chat_model,
-            vector_store=vector_store,
-            prompt_repository=prompt_repository,
-            workspace_id=workspace_id,
-        )
+        ask = build_ask_knowledge(settings, **ask_kwargs)
 
         return CorrelatedAsk(
             ToolAugmentedAsk(
@@ -1389,13 +1400,8 @@ def build_tool_augmented_ask(
     # hybrid BM25 hydration runs at most once when the caller did not inject.
     if vector_store is None:
         vector_store = build_vector_store(settings)
-    ask = build_ask_knowledge(
-        settings,
-        chat_model=chat_model,
-        vector_store=vector_store,
-        prompt_repository=prompt_repository,
-        workspace_id=workspace_id,
-    )
+        ask_kwargs["vector_store"] = vector_store
+    ask = build_ask_knowledge(settings, **ask_kwargs)
 
     drafts = None
     grounded_ask = None
@@ -1443,12 +1449,11 @@ def build_tool_augmented_ask(
         # Accumulates ReAct model turns plus any tool ChatModel calls.
         model_calls = RecordingChatModel(chat_model, accumulate=True)
         citation_channel = RetrievalCitationChannel()
+        rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
+        if workspace_id is not None:
+            rewrite_kwargs["workspace_id"] = workspace_id
         retrieve_tool = RetrieveKnowledgeTool(
-            build_rewrite_and_retrieve_knowledge(
-                settings,
-                vector_store=vector_store,
-                workspace_id=workspace_id,
-            ),
+            build_rewrite_and_retrieve_knowledge(settings, **rewrite_kwargs),
             citation_channel,
             retrieval_limit=settings.retrieval.limit,
             max_input_length=settings.max_input_length,
@@ -1491,12 +1496,11 @@ def build_tool_augmented_ask(
         # Drive export stays retrieval-free: omit retrieve_tool here.
         # Pass retrieve_tool into build_agent_orchestrate only for evidence
         # multi-tool workflows that opt in.
+        relevant_kwargs: dict[str, object] = {"vector_store": vector_store}
+        if workspace_id is not None:
+            relevant_kwargs["workspace_id"] = workspace_id
         runner = PackSoftwareDeliveryChat(
-            retrieve=_relevant_retrieve(
-                settings,
-                vector_store=vector_store,
-                workspace_id=workspace_id,
-            ),
+            retrieve=_relevant_retrieve(settings, **relevant_kwargs),
             invoke=build_opaque_invoke(settings, chat_model=model_calls),
             orchestrate=build_agent_orchestrate(
                 tool_agent,

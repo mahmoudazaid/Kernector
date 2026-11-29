@@ -119,17 +119,32 @@ def test_refuses_when_no_legacy_root(migrate_env: Path) -> None:
 
 
 def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path) -> None:
+    """Opening the workspace store before migrate must not skip legacy data."""
+    from composition.container import build_chroma_vector_store
+
     root = migrate_env
-    _seed_legacy(root)
-    target = workspace_chroma_persist_path(root, "local")
-    ChromaVectorStore(
-        ChromaSettings(
-            persist_path=target,
-            collection="kernector_knowledge",
-        )
-    )
+    seeded = _seed_legacy(root)
     settings = load_settings()
+    # First serve path: opens PersistentClient under <root>/<hex(owner)>.
+    build_chroma_vector_store(settings)
+    target = workspace_chroma_persist_path(root, "local")
+    assert target.exists() and any(target.iterdir())
+    assert is_legacy_unscoped_root(root)
+    assert len(
+        ChromaVectorStore(
+            ChromaSettings(
+                persist_path=target,
+                collection="kernector_knowledge",
+            )
+        ).list_embedded_chunks()
+    ) == 0
 
     with pytest.raises(ChromaMigrateError, match="workspace store already exists"):
         migrate_chroma_workspace(settings, claimed_owner="local")
     assert not (root / LAYOUT_MARKER).exists()
+    assert is_legacy_unscoped_root(root)
+    assert len(
+        ChromaVectorStore(
+            ChromaSettings(persist_path=root, collection="kernector_knowledge")
+        ).list_embedded_chunks()
+    ) == seeded

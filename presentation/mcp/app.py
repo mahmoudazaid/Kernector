@@ -580,8 +580,9 @@ def create_mcp_app(
 
     runtime = settings or load_runtime_settings()
     mcp_cfg = mcp_settings or load_mcp_settings()
-    # workspace_id remains an optional test seam; product auth uses the
-    # profile's trusted workspace after membership verification (#448).
+    # workspace_id remains an optional test seam. Product MCP auth still
+    # requires profile.workspace_id == DOCUMENT_CATALOG_WORKSPACE_ID until
+    # every registered tool binds to the caller workspace (#448/#449).
     _ = workspace_id
 
     if registry is None:

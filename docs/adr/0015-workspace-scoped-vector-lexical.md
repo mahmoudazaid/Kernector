@@ -37,14 +37,19 @@ collapse `Acme` and `acme` if the raw id were the directory name.
    cannot be verified: refuse migrate; rebuild that workspace only
    (empty dir + re-ingest/re-sync/re-upload).
 
-4. **Selective process-bound guard** — Chat, MCP search, upload ingest/replace/
-   delete, and reindex bind all deps to the trusted workspace and do not require
-   equality with the env catalog id. Connector OAuth/sync/disconnect/selection/
-   purge paths retain the env-bound `403` until [#449](https://github.com/mahmoudazaid/Kernector/issues/449).
+4. **Selective process-bound guard** — HTTP chat and upload ingest/replace/delete
+   bind catalog/vector/artifact deps to the trusted caller workspace and do not
+   require equality with the env catalog id. MCP auth and MCP search remain
+   process-bound to `DOCUMENT_CATALOG_WORKSPACE_ID` until every registered MCP
+   tool is caller-workspace aware. Test Design HTTP/MCP and connector
+   OAuth/sync/disconnect/selection/purge paths retain the env-bound `403` until
+   [#449](https://github.com/mahmoudazaid/Kernector/issues/449).
 
-5. **BM25 after Chroma-only reindex** — `reindex_filter_metadata` rewrites Chroma
-   without DualWrite. Callers must invalidate the workspace vector-store cache
-   so the next build re-hydrates BM25.
+5. **BM25 after Chroma-only reindex** — `presentation.cli.reindex_filter_metadata`
+   rewrites Chroma without DualWrite. There is no HTTP reindex route. Restart
+   the API/MCP process after reindex so DualWrite/BM25 re-hydrates from the
+   rewritten Chroma collection (cross-process cache invalidation is not
+   available).
 
 6. **Project filtering is not isolation** — Association post-filters remain for
    project scope inside a workspace. They are not a substitute for
