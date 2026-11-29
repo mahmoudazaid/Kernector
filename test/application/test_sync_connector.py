@@ -2438,6 +2438,76 @@ def test_jira_remint_failure_keeps_old_content_and_external_id() -> None:
     assert bound.state == "active"
     assert bound.external_id == external_id
     assert bound.first_seen_at == FIRST_SEEN
+    assert response.removed_count == 0
+
+
+def test_jira_remint_failure_keeps_old_row_when_both_projects_selected() -> None:
+    old_ref = SourceReference("site/ENG:ENG-1", SourceType.JIRA)
+    new_ref = SourceReference("site/OPS:OPS-5", SourceType.JIRA)
+    external_id = "jira:site:issue:100"
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(
+        SourceIdentity(
+            reference=old_ref,
+            connector_id=CONN,
+            scope="jira:site:project:ENG",
+            external_id=external_id,
+            locator="ENG-1",
+            state="active",
+            first_seen_at=FIRST_SEEN,
+            last_seen_at=FIRST_SEEN,
+            removed_at=None,
+        )
+    )
+    old_doc = ConnectorDocument(
+        reference=old_ref,
+        file_name="ENG-1.md",
+        revision="1",
+        external_id=external_id,
+        scope="jira:site:project:ENG",
+        locator="ENG-1",
+        extra={"connector_id": CONN},
+    )
+    listed = ConnectorDocument(
+        reference=new_ref,
+        file_name="OPS-5.md",
+        revision="2",
+        external_id=external_id,
+        scope="jira:site:project:OPS",
+        locator="OPS-5",
+        extra={"connector_id": CONN},
+    )
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_row(old_doc, connector_id=CONN))
+    connector = RecordingConnector(
+        (listed,),
+        fetch_errors={"site/OPS:OPS-5": ConnectorError("transient")},
+    )
+    response = SyncConnectorDocuments(
+        connector=connector,
+        catalog=catalog,
+        ingest_factory=lambda: RecordingIngest(),
+        now=FixedClock(NOW),
+        processing_profile=PROFILE,
+        identity_store=identities,
+        connector_id=CONN,
+        fully_listed_scopes=frozenset(
+            {"jira:site:project:ENG", "jira:site:project:OPS"}
+        ),
+        reconcile_missing=True,
+        reconcile_source_types=frozenset({SourceType.JIRA}),
+        vector_store_factory=lambda: InMemoryVectorStore(),
+    ).execute()
+    assert [outcome.status for outcome in response.outcomes] == [
+        ConnectorSyncStatus.FAILED
+    ]
+    assert response.removed_count == 0
+    assert catalog.get(old_ref) is not None
+    assert catalog.get(old_ref).status is CatalogStatus.READY
+    bound = identities._records[old_ref]
+    assert bound.state == "active"
+    assert bound.external_id == external_id
+    assert bound.first_seen_at == FIRST_SEEN
 
 
 def test_reconcile_deselected_scope_without_row_does_not_count_removed() -> None:

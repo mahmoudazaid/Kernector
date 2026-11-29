@@ -804,12 +804,12 @@ class SyncConnectorDocuments:
                 # Listed under a different scope this run; remint handles it.
                 continue
             if (
-                not scope_selected
-                and identity.external_id is not None
+                identity.external_id is not None
                 and identity.external_id in listed_external_ids
             ):
-                # Remint attempted this run (possibly failed). Keep the old
-                # binding until a successful remint retires it.
+                # Listed this run under any scope (including remint between two
+                # selected projects). Keep the old binding until a successful
+                # remint retires it — a failed remint must not look like a delete.
                 continue
             row = existing.get(identity.reference)
             deleted_row = False
