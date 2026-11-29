@@ -267,24 +267,28 @@ def test_google_drive_sync_returns_ingested_skipped_failed() -> None:
         "skipped_count": 2,
         "failed_count": 0,
         "removed_count": 0,
+        "restored_count": 0,
         "outcomes": [
             {
                 "source_id": "drive:file-1",
                 "status": "ingested",
                 "chunk_count": 3,
                 "error_type": None,
+                "previous_locator": None,
             },
             {
                 "source_id": "drive:file-2",
                 "status": "skipped",
                 "chunk_count": 1,
                 "error_type": None,
+                "previous_locator": None,
             },
             {
                 "source_id": "drive:file-3",
                 "status": "skipped",
                 "chunk_count": 2,
                 "error_type": None,
+                "previous_locator": None,
             },
         ],
     }
@@ -760,11 +764,13 @@ def test_google_drive_sync_projects_metadata_updated_outcomes() -> None:
 
     assert body["metadata_updated_count"] == 1
     assert body["updated_count"] == 0
+    assert body["restored_count"] == 0
     assert body["outcomes"] == [
         {
             "source_id": "drive:renamed",
             "status": "metadata_updated",
             "chunk_count": 6,
             "error_type": None,
+            "previous_locator": None,
         }
     ]

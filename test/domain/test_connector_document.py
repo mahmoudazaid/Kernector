@@ -106,3 +106,48 @@ def test_connector_document_rejects_blank_content_hash(blank: str) -> None:
             revision="1",
             content_hash=blank,
         )
+
+
+def test_connector_document_identity_fields_default_to_none() -> None:
+    document = ConnectorDocument(
+        reference=_reference(),
+        file_name="guide.md",
+        revision="1",
+    )
+    assert document.external_id is None
+    assert document.scope is None
+    assert document.locator is None
+    assert document.renamed_from is None
+
+
+def test_connector_document_accepts_identity_fields() -> None:
+    document = ConnectorDocument(
+        reference=_reference(),
+        file_name="guide.md",
+        revision="1",
+        external_id="gdrive:file:abc",
+        scope="gdrive:root:folder1",
+        locator="guide.md",
+        renamed_from="old-guide.md",
+    )
+    assert document.external_id == "gdrive:file:abc"
+    assert document.scope == "gdrive:root:folder1"
+    assert document.locator == "guide.md"
+    assert document.renamed_from == "old-guide.md"
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    ["external_id", "scope", "locator", "renamed_from"],
+)
+@pytest.mark.parametrize("blank", BLANK)
+def test_connector_document_rejects_blank_identity_fields(
+    field_name: str, blank: str
+) -> None:
+    with pytest.raises(DomainValidationError, match=field_name):
+        ConnectorDocument(
+            reference=_reference(),
+            file_name="guide.md",
+            revision="1",
+            **{field_name: blank},
+        )

@@ -757,6 +757,7 @@ class ConnectorSyncStatus(StrEnum):
     SKIPPED = "skipped"
     FAILED = "failed"
     REMOVED = "removed"
+    RESTORED = "restored"
 
 
 @dataclass(frozen=True, slots=True)
@@ -767,19 +768,22 @@ class ConnectorSyncOutcome:
     exception messages or provider payload text.
 
     Args:
-        source_id (str): Connector identity of the listed document.
+        source_id (str): Logical connector identity of the document.
         status (ConnectorSyncStatus): Ingested, updated, metadata-updated,
-            skipped, failed, or removed.
+            skipped, failed, removed, or restored.
         chunk_count (int): Chunks stored for ingested/updated/metadata-updated/
-            skipped rows;
+            skipped/restored rows;
             ``0`` when failed or removed.
         error_type (str | None): Exception class name when ``status`` is failed.
+        previous_locator (str | None): Prior locator when identity resolution
+            detected a rename or move.
     """
 
     source_id: str
     status: ConnectorSyncStatus
     chunk_count: int
     error_type: str | None = None
+    previous_locator: str | None = None
 
     def __post_init__(self) -> None:
         _require_text(self.source_id, "source_id")
@@ -791,6 +795,8 @@ class ConnectorSyncOutcome:
         _require_chunk_count(self.chunk_count)
         if self.error_type is not None:
             _require_text(self.error_type, "error_type")
+        if self.previous_locator is not None:
+            _require_text(self.previous_locator, "previous_locator")
 
 
 @dataclass(frozen=True, slots=True)
@@ -869,4 +875,13 @@ class ConnectorSyncResponse:
             1
             for outcome in self.outcomes
             if outcome.status is ConnectorSyncStatus.REMOVED
+        )
+
+    @property
+    def restored_count(self) -> int:
+        """Number of previously removed identities restored in this run."""
+        return sum(
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.RESTORED
         )

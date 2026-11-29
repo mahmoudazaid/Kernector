@@ -180,11 +180,18 @@ class GoogleDriveConnector:
         visited_folders: set[str] = set()
         try:
             for folder_id in self._folder_ids:
-                self._collect_folder(folder_id, documents, visited_folders)
+                self._collect_folder(
+                    folder_id,
+                    documents,
+                    visited_folders,
+                    root_id=folder_id,
+                )
             for file_id in self._file_ids:
                 if file_id in documents:
                     continue
-                document = self._document_from_id(file_id)
+                document = self._document_from_id(
+                    file_id, scope=_drive_file_scope(file_id)
+                )
                 if document is not None:
                     documents[document.source_id] = document
         except ConnectorError:
@@ -264,6 +271,8 @@ class GoogleDriveConnector:
         folder_id: str,
         documents: dict[str, ConnectorDocument],
         visited: set[str],
+        *,
+        root_id: str,
     ) -> None:
         if folder_id in visited:
             return
@@ -283,7 +292,9 @@ class GoogleDriveConnector:
                         if self._recursive and child_id:
                             child_folders.append(child_id)
                         continue
-                    document = _document_from_file(entry)
+                    document = _document_from_file(
+                        entry, scope=_drive_root_scope(root_id)
+                    )
                     if document is not None and document.source_id not in documents:
                         documents[document.source_id] = document
                 next_token = payload.get("nextPageToken")
@@ -294,7 +305,9 @@ class GoogleDriveConnector:
                 page_token = next_token
             if self._recursive:
                 for child_id in child_folders:
-                    self._collect_folder(child_id, documents, visited)
+                    self._collect_folder(
+                        child_id, documents, visited, root_id=root_id
+                    )
         except HttpError as error:
             raise _map_google_error(error) from error
 
@@ -311,7 +324,9 @@ class GoogleDriveConnector:
         )
         return _execute(request)
 
-    def _document_from_id(self, file_id: str) -> ConnectorDocument | None:
+    def _document_from_id(
+        self, file_id: str, *, scope: str
+    ) -> ConnectorDocument | None:
         try:
             entry = self._get_file(file_id)
         except HttpError as error:
@@ -320,7 +335,7 @@ class GoogleDriveConnector:
             return None
         if entry.get("mimeType") == _FOLDER_MIME:
             return None
-        return _document_from_file(entry)
+        return _document_from_file(entry, scope=scope)
 
     def _get_file(self, file_id: str) -> Mapping[str, object]:
         request = self._files.get(
@@ -488,7 +503,19 @@ def _browse_item_from_file(entry: object) -> DriveBrowseItem:
     )
 
 
-def _document_from_file(entry: object) -> ConnectorDocument | None:
+def _drive_root_scope(folder_id: str) -> str:
+    return f"gdrive:root:{folder_id}"
+
+
+def _drive_file_scope(file_id: str) -> str:
+    return f"gdrive:file:{file_id}"
+
+
+def _drive_external_id(file_id: str) -> str:
+    return f"gdrive:file:{file_id}"
+
+
+def _document_from_file(entry: object, *, scope: str) -> ConnectorDocument | None:
     if not isinstance(entry, Mapping):
         raise ConnectorError(_MSG_REQUEST_FAILED)
     if entry.get("trashed") is True:
@@ -527,6 +554,9 @@ def _document_from_file(entry: object) -> ConnectorDocument | None:
         revision=revision,
         extra=extra,
         content_hash=content_hash,
+        external_id=_drive_external_id(file_id),
+        scope=scope,
+        locator=file_name,
     )
 
 

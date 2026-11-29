@@ -438,10 +438,17 @@ class ConnectorSyncOutcomeResponse(BaseModel):
 
     source_id: str
     status: Literal[
-        "ingested", "updated", "metadata_updated", "skipped", "failed", "removed"
+        "ingested",
+        "updated",
+        "metadata_updated",
+        "skipped",
+        "failed",
+        "removed",
+        "restored",
     ]
     chunk_count: int
     error_type: str | None = None
+    previous_locator: str | None = None
 
 
 class GoogleDriveSyncResponse(BaseModel):
@@ -453,6 +460,7 @@ class GoogleDriveSyncResponse(BaseModel):
     skipped_count: int
     failed_count: int
     removed_count: int = 0
+    restored_count: int = 0
     outcomes: list[ConnectorSyncOutcomeResponse]
 
 
@@ -475,12 +483,14 @@ def connector_sync_response(
         skipped_count=response.skipped_count,
         failed_count=response.failed_count,
         removed_count=response.removed_count,
+        restored_count=response.restored_count,
         outcomes=[
             ConnectorSyncOutcomeResponse(
                 source_id=outcome.source_id,
                 status=outcome.status.value,
                 chunk_count=outcome.chunk_count,
                 error_type=outcome.error_type,
+                previous_locator=outcome.previous_locator,
             )
             for outcome in response.outcomes
         ],

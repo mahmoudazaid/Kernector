@@ -1473,6 +1473,8 @@ export interface components {
       chunk_count: number;
       /** Error Type */
       error_type?: string | null;
+      /** Previous Locator */
+      previous_locator?: string | null;
       /** Source Id */
       source_id: string;
       /**
@@ -1485,7 +1487,8 @@ export interface components {
         | "metadata_updated"
         | "skipped"
         | "failed"
-        | "removed";
+        | "removed"
+        | "restored";
     };
     /**
      * CoverageGapResponse
@@ -1896,6 +1899,11 @@ export interface components {
        * @default 0
        */
       removed_count: number;
+      /**
+       * Restored Count
+       * @default 0
+       */
+      restored_count: number;
       /** Skipped Count */
       skipped_count: number;
       /**
@@ -2066,6 +2074,11 @@ export interface components {
        * @default 0
        */
       removed_count: number;
+      /**
+       * Restored Count
+       * @default 0
+       */
+      restored_count: number;
       /** Skipped Count */
       skipped_count: number;
       /**
@@ -2263,6 +2276,11 @@ export interface components {
        * @default 0
        */
       removed_count: number;
+      /**
+       * Restored Count
+       * @default 0
+       */
+      restored_count: number;
       /** Skipped Count */
       skipped_count: number;
       /**

@@ -154,6 +154,10 @@ def sync_google_drive_oauth(
             file_ids=tuple(item.id for item in connection.files),
             recursive=True,
         )
+        fully_listed_scopes = frozenset(
+            {f"gdrive:root:{item.id}" for item in connection.folders}
+            | {f"gdrive:file:{item.id}" for item in connection.files}
+        )
         result = sync_google_drive(
             settings,
             connector=connector,
@@ -161,13 +165,18 @@ def sync_google_drive_oauth(
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
             reconcile_missing=True,
+            fully_listed_scopes=fully_listed_scopes,
         )
     except ConnectorSyncError as error:
         if isinstance(error.__cause__, ConnectorAuthError):
             mark_drive_reauth(tokens_store, error)
         raise
     new_count = result.ingested_count
-    updated_count = result.updated_count + result.metadata_updated_count
+    updated_count = (
+        result.updated_count
+        + result.metadata_updated_count
+        + result.restored_count
+    )
     synced_at = datetime.now(timezone.utc).isoformat()
     tokens_store.mutate(
         lambda current: None
@@ -227,6 +236,9 @@ def sync_google_drive(
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
     reconcile_missing: bool = False,
+    fully_listed_scopes: frozenset[str] | None = None,
+    connector_id: str = "google_drive",
+    identity_store=None,
 ) -> ConnectorSyncResponse:
     """Synchronize the configured Drive folder into the knowledge base.
 
@@ -242,6 +254,9 @@ def sync_google_drive(
             used by ingest instead of constructing the store up front.
         reconcile_missing (bool): When True, remove Google Drive catalog rows
             absent from the current listing (OAuth Hub sync).
+        fully_listed_scopes (frozenset[str] | None): Trusted Drive scopes listed
+            this run. When omitted, derived from ``settings.google_drive.folder_id``.
+        connector_id (str): Stable connection id for the identity map.
 
     Returns:
         ConnectorSyncResponse: Per-document outcomes in listing order.
@@ -260,15 +275,24 @@ def sync_google_drive(
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
         )
-
         reconcile_kwargs: dict[str, object] = {}
         if reconcile_missing:
-            # Empty prefix matches every source_id; scoped by source_type only.
             reconcile_kwargs = {
                 "reconcile_missing": True,
                 "reconcile_source_types": frozenset({SourceType.GOOGLE_DRIVE}),
-                "reconcile_source_id_prefixes": frozenset({""}),
             }
+        identity_kwargs: dict[str, object] = {}
+        if fully_listed_scopes is not None:
+            if identity_store is None:
+                identity_store = _container.build_source_identity_store(settings)
+            identity_kwargs = {
+                "identity_store": identity_store,
+                "connector_id": connector_id,
+                "fully_listed_scopes": fully_listed_scopes,
+            }
+        elif reconcile_missing:
+            # Legacy prefix scope when identity wiring is not enabled.
+            reconcile_kwargs["reconcile_source_id_prefixes"] = frozenset({""})
 
         from composition.artifact.container import build_artifact_sync
 
@@ -282,6 +306,7 @@ def sync_google_drive(
             processing_profile=_container.build_processing_profile(settings),
             vector_store_factory=get_store,
             artifact_sync=build_artifact_sync(settings),
+            **identity_kwargs,
             **reconcile_kwargs,
         ).execute()
     except ConnectorError as error:

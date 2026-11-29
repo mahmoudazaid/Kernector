@@ -285,6 +285,11 @@ def test_list_follows_two_pages_and_shared_drive_flags() -> None:
     assert [document.source_id for document in documents] == ["a", "b"]
     assert documents[0].reference.source_type == SourceType.GOOGLE_DRIVE
     assert documents[1].revision == "9"
+    assert documents[0].external_id == "gdrive:file:a"
+    assert documents[0].scope == f"gdrive:root:{FOLDER}"
+    assert documents[0].locator == "a.txt"
+    assert documents[1].external_id == "gdrive:file:b"
+    assert documents[1].locator == "b.md"
     assert len(files.list_calls) == 2
     first, second = files.list_calls
     assert first["q"] == f"'{FOLDER}' in parents and trashed = false"
