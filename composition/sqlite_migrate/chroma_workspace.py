@@ -39,15 +39,12 @@ def is_legacy_unscoped_root(root: Path) -> bool:
     marker = root / LAYOUT_MARKER
     if marker.exists():
         return False
-    # Vendor persist artifacts at root (not only workspace hex dirs / staging).
     vendor_names = ("chroma.sqlite3", "chroma.sqlite3-wal", "chroma.sqlite3-shm")
     if any((root / name).exists() for name in vendor_names):
         return True
-    # Older layouts may use a nested collection folder without sqlite at root.
     children = [p for p in root.iterdir() if not p.name.startswith(".")]
     if not children:
         return False
-    # If every child looks like a hex workspace dir, treat as already laid out.
     hex_only = all(
         len(p.name) >= 2 and all(c in "0123456789abcdef" for c in p.name) and p.is_dir()
         for p in children
@@ -98,11 +95,7 @@ def migrate_chroma_workspace(
     *,
     claimed_owner: str,
 ) -> ChromaMigrateResult:
-    """Stage → verify → publish legacy root into the owning workspace directory.
-
-    Preserves the legacy root until publish succeeds. Retryable: partial staging
-    is cleaned and redone. Never migrates when ownership cannot be verified.
-    """
+    """Stage → verify → publish legacy root into the owning workspace directory."""
     owner = verify_historical_ownership(
         settings=settings, claimed_owner=claimed_owner
     )
@@ -111,9 +104,12 @@ def migrate_chroma_workspace(
     target = workspace_chroma_persist_path(root, owner)
     marker = root / LAYOUT_MARKER
 
-    if target.exists() and any(target.iterdir()):
-        if not marker.exists():
-            marker.write_text(f"owner={owner}\n", encoding="utf-8")
+    if marker.exists():
+        if not target.exists() or not any(target.iterdir()):
+            raise ChromaMigrateError(
+                "workspace layout marker exists but the published workspace store "
+                "is missing or empty"
+            )
         count = _verify_staged_store(target, collection)
         return ChromaMigrateResult(
             owner_workspace_id=owner,
@@ -122,7 +118,25 @@ def migrate_chroma_workspace(
             already_published=True,
         )
 
-    if not is_legacy_unscoped_root(root):
+    legacy_present = is_legacy_unscoped_root(root)
+    if target.exists() and any(target.iterdir()):
+        if legacy_present:
+            count = _verify_staged_store(target, collection)
+            if count == 0:
+                raise ChromaMigrateError(
+                    "workspace store already exists but is empty while legacy "
+                    "unscoped data is still present; refusing to publish marker"
+                )
+        marker.write_text(f"owner={owner}\n", encoding="utf-8")
+        count = _verify_staged_store(target, collection)
+        return ChromaMigrateResult(
+            owner_workspace_id=owner,
+            published_path=target,
+            chunk_count=count,
+            already_published=True,
+        )
+
+    if not legacy_present:
         raise ChromaMigrateError(
             "no legacy unscoped Chroma root to migrate; "
             "use workspace-scoped rebuild when ownership cannot be verified"
@@ -135,7 +149,6 @@ def migrate_chroma_workspace(
         shutil.rmtree(staging_root)
     staging_root.mkdir(parents=True, exist_ok=True)
 
-    # Copy legacy vendor contents into staging, excluding staging/marker/targets.
     staged.mkdir(parents=True, exist_ok=True)
     for child in root.iterdir():
         if child.name in {STAGING_DIRNAME, LAYOUT_MARKER, dir_name}:

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from composition.chroma_migrate import (
+from composition.sqlite_migrate.chroma_workspace import (
     ChromaMigrateError,
     LAYOUT_MARKER,
     STAGING_DIRNAME,
@@ -116,3 +116,20 @@ def test_refuses_when_no_legacy_root(migrate_env: Path) -> None:
     settings = load_settings()
     with pytest.raises(ChromaMigrateError, match="no legacy"):
         migrate_chroma_workspace(settings, claimed_owner="local")
+
+
+def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path) -> None:
+    root = migrate_env
+    _seed_legacy(root)
+    target = workspace_chroma_persist_path(root, "local")
+    ChromaVectorStore(
+        ChromaSettings(
+            persist_path=target,
+            collection="kernector_knowledge",
+        )
+    )
+    settings = load_settings()
+
+    with pytest.raises(ChromaMigrateError, match="workspace store already exists"):
+        migrate_chroma_workspace(settings, claimed_owner="local")
+    assert not (root / LAYOUT_MARKER).exists()

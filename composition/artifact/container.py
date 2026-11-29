@@ -88,16 +88,20 @@ def build_artifact_extractor() -> CompositeArtifactDescriptorExtractor:
     )
 
 
-def build_lookup_artifacts(settings: Settings) -> LookupArtifacts:
+def build_lookup_artifacts(
+    settings: Settings, *, workspace_id: str | None = None
+) -> LookupArtifacts:
     from composition.container import _require_workspace_id
 
-    catalog = SqlDocumentCatalog(
-        _require_catalog_sql_path(settings),
-        _require_workspace_id(settings),
+    bound = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
     )
-    resolve = build_resolve_projects_for_source(settings)
+    catalog = SqlDocumentCatalog(_require_catalog_sql_path(settings), bound)
+    resolve = build_resolve_projects_for_source(settings, workspace_id=workspace_id)
     return LookupArtifacts(
-        build_artifact_index(settings),
+        build_artifact_index(settings, workspace_id=workspace_id),
         catalog,
         project_ids_for=resolve.execute,
     )
@@ -118,8 +122,12 @@ def remove_artifact_descriptors(
         store.clear_record_watermark(reference)
 
 
-def build_artifact_sync(settings: Settings) -> SyncArtifactDescriptors:
-    resolve_components = build_resolve_components_for_source(settings)
+def build_artifact_sync(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SyncArtifactDescriptors:
+    resolve_components = build_resolve_components_for_source(
+        settings, workspace_id=workspace_id
+    )
 
     def component_ids_for(reference: SourceReference) -> tuple[str, ...]:
         ids: list[str] = []
@@ -146,10 +154,12 @@ def build_artifact_sync(settings: Settings) -> SyncArtifactDescriptors:
 
     return SyncArtifactDescriptors(
         build_artifact_extractor(),
-        build_artifact_index(settings),
+        build_artifact_index(settings, workspace_id=workspace_id),
         classify=classify,
         rules=rules,
         facts_for=facts_for,
         component_ids_for=component_ids_for,
-        relationships=build_relationship_recorders(settings),
+        relationships=build_relationship_recorders(
+            settings, workspace_id=workspace_id
+        ),
     )

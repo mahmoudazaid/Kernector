@@ -17,7 +17,7 @@ from collections.abc import Callable, Sequence
 
 from application.errors import ConfigurationError
 from composition import load_runtime_settings
-from composition.chroma_migrate import (
+from composition.sqlite_migrate.chroma_workspace import (
     ChromaMigrateError,
     ChromaMigrateResult,
     migrate_chroma_workspace,

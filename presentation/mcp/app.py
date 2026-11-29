@@ -620,6 +620,13 @@ def create_mcp_app(
             )
         except Exception:
             return None
+        bound_workspace = runtime.document_catalog.workspace_id
+        if (
+            bound_workspace is None
+            or not str(bound_workspace).strip()
+            or profile.workspace_id != str(bound_workspace).strip()
+        ):
+            return None
         policy = build_project_access_policy(
             runtime, workspace_id=profile.workspace_id
         )

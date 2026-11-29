@@ -494,7 +494,10 @@ def build_ingest_knowledge(
 
 
 def build_retrieve_knowledge(
-    settings: Settings, *, vector_store: VectorStore | None = None
+    settings: Settings,
+    *,
+    vector_store: VectorStore | None = None,
+    workspace_id: str | None = None,
 ) -> RetrieveKnowledge:
     """Wire the retrieve use case from the loaded settings.
 
@@ -549,9 +552,15 @@ def build_retrieve_knowledge(
 
             # Resolver may raise DocumentOperationError / ProjectStoreError;
             # index may raise CatalogError / OSError for a bad SQLite path.
-            resolve_projects = build_resolve_projects_for_source(settings)
-            artifact_index = build_artifact_index(settings)
-            artifact_lookup = build_lookup_artifacts(settings)
+            resolve_projects = build_resolve_projects_for_source(
+                settings, workspace_id=workspace_id
+            )
+            artifact_index = build_artifact_index(
+                settings, workspace_id=workspace_id
+            )
+            artifact_lookup = build_lookup_artifacts(
+                settings, workspace_id=workspace_id
+            )
             project_ids_for = resolve_projects.execute
             descriptor_for = artifact_index.get
         except (
@@ -583,7 +592,10 @@ def build_retrieve_knowledge(
 
 
 def build_rewrite_and_retrieve_knowledge(
-    settings: Settings, *, vector_store: VectorStore | None = None
+    settings: Settings,
+    *,
+    vector_store: VectorStore | None = None,
+    workspace_id: str | None = None,
 ) -> RewriteAndRetrieveKnowledge:
     """Wire rewrite-then-retrieve from the loaded settings.
 
@@ -611,7 +623,11 @@ def build_rewrite_and_retrieve_knowledge(
         ChatConfigError,
     ) as exc:
         raise ConfigurationError(str(exc)) from exc
-    retrieve = build_retrieve_knowledge(settings, vector_store=vector_store)
+    retrieve = build_retrieve_knowledge(
+        settings,
+        vector_store=vector_store,
+        workspace_id=workspace_id,
+    )
     return RewriteAndRetrieveKnowledge(
         rewriter,
         retrieve,
@@ -1082,6 +1098,7 @@ def build_ask_knowledge(
     chat_model: ChatModel | None = None,
     vector_store: VectorStore | None = None,
     prompt_repository: PromptRepository | None = None,
+    workspace_id: str | None = None,
 ) -> AskKnowledge:
     """Wire grounded ask from rewrite/retrieve, the ask service, and prompts.
 
@@ -1093,7 +1110,9 @@ def build_ask_knowledge(
     if prompt_repository is None:
         prompt_repository = build_prompt_repository(settings)
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
-        settings, vector_store=vector_store
+        settings,
+        vector_store=vector_store,
+        workspace_id=workspace_id,
     )
     return AskKnowledge(
         rewrite_and_retrieve,
@@ -1239,7 +1258,10 @@ class _ToolsUnavailableRunner:
 
 
 def _relevant_retrieve(
-    settings: Settings, *, vector_store: VectorStore | None = None
+    settings: Settings,
+    *,
+    vector_store: VectorStore | None = None,
+    workspace_id: str | None = None,
 ) -> Callable[[str], tuple[ScoredChunk, ...]]:
     """Bind filter-less cross-source retrieval with the relevance threshold.
 
@@ -1255,7 +1277,9 @@ def _relevant_retrieve(
     raw cosine threshold to fused ranking scores.
     """
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
-        settings, vector_store=vector_store
+        settings,
+        vector_store=vector_store,
+        workspace_id=workspace_id,
     )
     threshold = settings.retrieval.relevance_threshold
     limit = settings.retrieval.limit
@@ -1286,6 +1310,7 @@ def build_tool_augmented_ask(
     short_term_memory: object | None = None,
     client_source_locator: object | None = None,
     clarification_context_store: ClarificationContextStore | None = None,
+    workspace_id: str | None = None,
 ) -> GroundedAsk:
     """Wire grounded ask with TurnRouter, AskGeneral, and pack workflow signals.
 
@@ -1346,6 +1371,7 @@ def build_tool_augmented_ask(
             chat_model=chat_model,
             vector_store=vector_store,
             prompt_repository=prompt_repository,
+            workspace_id=workspace_id,
         )
 
         return CorrelatedAsk(
@@ -1368,6 +1394,7 @@ def build_tool_augmented_ask(
         chat_model=chat_model,
         vector_store=vector_store,
         prompt_repository=prompt_repository,
+        workspace_id=workspace_id,
     )
 
     drafts = None
@@ -1418,7 +1445,9 @@ def build_tool_augmented_ask(
         citation_channel = RetrievalCitationChannel()
         retrieve_tool = RetrieveKnowledgeTool(
             build_rewrite_and_retrieve_knowledge(
-                settings, vector_store=vector_store
+                settings,
+                vector_store=vector_store,
+                workspace_id=workspace_id,
             ),
             citation_channel,
             retrieval_limit=settings.retrieval.limit,
@@ -1463,7 +1492,11 @@ def build_tool_augmented_ask(
         # Pass retrieve_tool into build_agent_orchestrate only for evidence
         # multi-tool workflows that opt in.
         runner = PackSoftwareDeliveryChat(
-            retrieve=_relevant_retrieve(settings, vector_store=vector_store),
+            retrieve=_relevant_retrieve(
+                settings,
+                vector_store=vector_store,
+                workspace_id=workspace_id,
+            ),
             invoke=build_opaque_invoke(settings, chat_model=model_calls),
             orchestrate=build_agent_orchestrate(
                 tool_agent,

@@ -285,7 +285,7 @@ def get_clarification_context_store() -> ClarificationContextStore:
 
 def get_ask_factory(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
     vector_store: Annotated[VectorStore, Depends(get_vector_store)],
     prompt_repository: Annotated[PromptRepository, Depends(get_prompt_repository)],
     short_term_memory: Annotated[
@@ -322,6 +322,7 @@ def get_ask_factory(
             short_term_memory=short_term_memory,
             client_source_locator=source_locator,
             clarification_context_store=clarification_context_store,
+            workspace_id=caller.workspace_id,
         )
 
     return factory
@@ -381,6 +382,7 @@ def get_document_operations(
             payload,
             catalog=get_document_catalog_for(workspace_id),
             vector_store=get_vector_store_for(workspace_id),
+            workspace_id=workspace_id,
         )
 
     def replace(
@@ -392,6 +394,7 @@ def get_document_operations(
             payload,
             catalog=get_document_catalog_for(workspace_id),
             vector_store=get_vector_store_for(workspace_id),
+            workspace_id=workspace_id,
         )
 
     def delete(reference: SourceReference) -> None:
@@ -400,6 +403,7 @@ def get_document_operations(
             reference,
             catalog=get_document_catalog_for(workspace_id),
             vector_store=get_vector_store_for(workspace_id),
+            workspace_id=workspace_id,
         )
 
     def content(source_id: str) -> tuple[CatalogDocument, UploadPayload]:
@@ -407,6 +411,7 @@ def get_document_operations(
             settings,
             source_id,
             catalog=get_document_catalog_for(workspace_id),
+            workspace_id=workspace_id,
         )
 
     def list_chunks(
@@ -420,6 +425,7 @@ def get_document_operations(
             reference,
             catalog=get_document_catalog_for(workspace_id),
             vector_store=get_vector_store_for(workspace_id),
+            workspace_id=workspace_id,
             limit=limit,
             offset=offset,
         )
@@ -1025,11 +1031,12 @@ JiraSelectionWriteDep = Annotated[
 
 def get_test_design_facade(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> TestDesignFacade:
     """Build the test-design facade for this request (pack gated at call time)."""
     from composition.container import build_test_design_facade
 
+    require_process_bound_workspace(caller, settings)
     return build_test_design_facade(settings)
 
 
@@ -1141,17 +1148,33 @@ def get_project_access_policy(caller: TrustedCallerDep):
 ProjectAccessPolicyDep = Annotated[object, Depends(get_project_access_policy)]
 
 
-@lru_cache(maxsize=1)
-def _list_artifact_relationships_cached():
+_list_artifact_relationships: dict[str, object] = {}
+
+
+def _list_artifact_relationships_cached(workspace_id: str | None = None):
+    """Clear or return cached artifact relationships use case by workspace."""
+    if workspace_id is None:
+        _list_artifact_relationships.clear()
+        return None
     from composition.relationship.container import build_list_artifact_relationships
 
-    return build_list_artifact_relationships(get_settings())
+    cached = _list_artifact_relationships.get(workspace_id)
+    if cached is None:
+        cached = build_list_artifact_relationships(
+            get_settings(), workspace_id=workspace_id
+        )
+        _list_artifact_relationships[workspace_id] = cached
+    return cached
 
 
-def get_list_artifact_relationships(_caller: TrustedCallerDep):
+_list_artifact_relationships_cached.cache_clear = (  # type: ignore[attr-defined]
+    _list_artifact_relationships.clear
+)
+
+
+def get_list_artifact_relationships(caller: TrustedCallerDep):
     """Artifact relationship list after trusted caller resolution (#447)."""
-    _ = _caller
-    return _list_artifact_relationships_cached()
+    return _list_artifact_relationships_cached(caller.workspace_id)
 
 
 ListArtifactRelationshipsDep = Annotated[

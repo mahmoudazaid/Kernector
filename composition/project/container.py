@@ -125,21 +125,31 @@ def build_resolve_projects_for_source(
     """Wire document-to-project resolution over the catalog."""
     from composition.container import build_document_catalog
 
+    if workspace_id is None:
+        catalog = build_document_catalog(settings)
+    else:
+        catalog = build_document_catalog(settings, workspace_id=workspace_id)
     return ResolveProjectsForSource(
         store=build_project_store(settings, workspace_id=workspace_id),
-        catalog=build_document_catalog(settings, workspace_id=workspace_id),
+        catalog=catalog,
         resolvers=build_scope_resolvers(),
     )
 
 
 def build_resolve_components_for_source(
     settings: Settings,
+    *,
+    workspace_id: str | None = None,
 ) -> ResolveComponentsForSource:
     """Wire document-to-component resolution over the catalog."""
     from composition.container import build_document_catalog
 
+    if workspace_id is None:
+        catalog = build_document_catalog(settings)
+    else:
+        catalog = build_document_catalog(settings, workspace_id=workspace_id)
     return ResolveComponentsForSource(
-        store=build_project_store(settings),
-        catalog=build_document_catalog(settings),
+        store=build_project_store(settings, workspace_id=workspace_id),
+        catalog=catalog,
         resolvers=build_scope_resolvers(),
     )

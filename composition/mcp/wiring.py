@@ -99,13 +99,10 @@ def _search_knowledge_tool(
     settings: Settings, retrieve: RetrieveProvider
 ) -> SearchKnowledgeTool:
     from composition.container import _catalog_workspace_ready
-    from composition.mcp.access import current_caller
 
     project_ids_for = None
     descriptor_for = None
-    caller = current_caller()
-    workspace_id = None if caller is None else caller.workspace_id
-    if _catalog_workspace_ready(settings) or workspace_id is not None:
+    if _catalog_workspace_ready(settings):
         try:
             from application.errors import ConfigurationError
             from composition.artifact.container import build_artifact_index
@@ -114,10 +111,8 @@ def _search_knowledge_tool(
             from infrastructure.catalog.errors import CatalogError
             from infrastructure.project.sql_store import ProjectStoreError
 
-            resolve = build_resolve_projects_for_source(
-                settings, workspace_id=workspace_id
-            )
-            index = build_artifact_index(settings, workspace_id=workspace_id)
+            resolve = build_resolve_projects_for_source(settings)
+            index = build_artifact_index(settings)
             project_ids_for = resolve.execute
             descriptor_for = index.get
         except (
@@ -137,14 +132,9 @@ def _search_knowledge_tool(
 
 
 def _project_list_tool(settings: Settings) -> ProjectListTool:
-    from composition.mcp.access import current_caller
     from composition.project.container import build_project_use_cases
 
-    caller = current_caller()
-    workspace_id = None if caller is None else caller.workspace_id
-    return ProjectListTool(
-        build_project_use_cases(settings, workspace_id=workspace_id).list
-    )
+    return ProjectListTool(build_project_use_cases(settings).list)
 
 
 def _project_relationships_tool(settings: Settings) -> ProjectRelationshipsTool:
