@@ -197,15 +197,14 @@ def create_google_drive_folder(
         map_google_error,
     )
 
-    factory = files_factory
-    if factory is None:
+    def default_factory(oauth_settings, refresh_token, scopes):
+        return build_oauth_drive_files(
+            oauth_settings,
+            refresh_token=refresh_token,
+            scopes=scopes,
+        )
 
-        def factory(oauth_settings, refresh_token, scopes):
-            return build_oauth_drive_files(
-                oauth_settings,
-                refresh_token=refresh_token,
-                scopes=scopes,
-            )
+    factory = default_factory if files_factory is None else files_factory
 
     try:
         files = factory(
@@ -302,7 +301,8 @@ def put_google_drive_selection(
     Dropped exact file selections are purged from the catalog immediately.
     Clearing every root purges all Google Drive documents. Folder drops that
     leave remaining roots are cleaned up by the next OAuth sync reconcile,
-    which only runs after a complete listing (inaccessible selected roots raise).
+    which tombstones identities whose ``gdrive:root:…`` scope is no longer
+    selected (inaccessible selected roots raise before reconcile runs).
 
     Args:
         settings (Settings): Loaded environment settings.

@@ -62,11 +62,13 @@ from domain.ports import (
     DocumentCatalog,
     EmbeddingModel,
     PromptRepository,
+    SourceIdentityStore,
     UploadBlobStore,
     VectorStore,
 )
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
+from infrastructure.catalog.sql_source_identities import SqlSourceIdentityStore
 from infrastructure.catalog.workspace import WORKSPACE_ID_CONTRACT, parse_workspace_id
 from infrastructure.project.sql_store import ProjectStoreError
 from infrastructure.config import (
@@ -942,6 +944,36 @@ def build_document_catalog(settings: Settings) -> DocumentCatalog:
         )
     try:
         return SqlDocumentCatalog(catalog.sql_path, workspace_id)
+    except CatalogError as error:
+        raise DocumentOperationError(str(error)) from error
+    except OSError as error:
+        raise DocumentOperationError(str(error)) from error
+
+
+def build_source_identity_store(settings: Settings) -> SourceIdentityStore:
+    """Build the workspace-bound SQL source identity adapter.
+
+    Uses the same catalog SQLite path and workspace id as the document catalog.
+    """
+    _reject_retired_catalog_env()
+    catalog = settings.document_catalog
+    if catalog.sql_path is None:
+        raise ConfigurationError(
+            "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
+            "data/catalog/catalog.sqlite default"
+        )
+    try:
+        workspace_id = parse_workspace_id(catalog.workspace_id)
+    except ValueError as error:
+        raise ConfigurationError(
+            f"DOCUMENT_CATALOG_WORKSPACE_ID {error}"
+        ) from error
+    if workspace_id is None:
+        raise ConfigurationError(
+            f"DOCUMENT_CATALOG_WORKSPACE_ID is required; it {WORKSPACE_ID_CONTRACT}"
+        )
+    try:
+        return SqlSourceIdentityStore(catalog.sql_path, workspace_id)
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
     except OSError as error:

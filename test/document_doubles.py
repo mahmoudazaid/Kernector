@@ -10,6 +10,7 @@ from domain.knowledge import (
     CatalogStatus,
     ProcessingProfile,
     SourceDocument,
+    SourceIdentity,
     SourceReference,
     SourceType,
     UploadPayload,
@@ -66,6 +67,60 @@ class InMemoryDocumentCatalog:
                 continue
             total += 1
         return total
+
+
+class InMemorySourceIdentityStore:
+    """Dict-backed SourceIdentityStore for application tests."""
+
+    def __init__(self) -> None:
+        self._records: dict[SourceReference, SourceIdentity] = {}
+        self.fail_on_upsert: bool = False
+
+    def for_connection(self, connector_id: str) -> Sequence[SourceIdentity]:
+        return tuple(
+            identity
+            for identity in self._records.values()
+            if identity.connector_id == connector_id
+        )
+
+    def upsert(self, identity: SourceIdentity) -> None:
+        if self.fail_on_upsert:
+            raise RuntimeError("identity upsert failed")
+        if identity.external_id is not None:
+            for existing in self._records.values():
+                if (
+                    existing.connector_id == identity.connector_id
+                    and existing.external_id == identity.external_id
+                    and existing.reference != identity.reference
+                ):
+                    raise RuntimeError(
+                        "external_id is already bound to another source reference"
+                    )
+        previous = self._records.get(identity.reference)
+        if previous is not None:
+            identity = SourceIdentity(
+                reference=identity.reference,
+                connector_id=identity.connector_id,
+                scope=identity.scope,
+                external_id=identity.external_id,
+                locator=identity.locator,
+                state=identity.state,
+                first_seen_at=previous.first_seen_at,
+                last_seen_at=identity.last_seen_at,
+                removed_at=identity.removed_at,
+            )
+        if identity.state == "active" and identity.external_id is None:
+            for existing in self._records.values():
+                if (
+                    existing.reference != identity.reference
+                    and existing.connector_id == identity.connector_id
+                    and existing.scope == identity.scope
+                    and existing.locator == identity.locator
+                    and existing.state == "active"
+                    and existing.external_id is None
+                ):
+                    raise RuntimeError("active locator already bound")
+        self._records[identity.reference] = identity
 
 
 class InMemoryUploadBlobStore:

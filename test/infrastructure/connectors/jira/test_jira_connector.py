@@ -101,11 +101,15 @@ def test_lists_selected_project_issues_with_stable_identity_and_revision() -> No
     ]
     first = documents[0]
     assert first.file_name == "KAN-1.md"
+    assert first.external_id == f"jira:{CLOUD_ID}:issue:KAN1"
+    assert first.scope == f"jira:{CLOUD_ID}:project:KAN"
+    assert first.locator == "KAN-1"
     assert first.extra["connector_id"] == "conn-1"
     assert first.extra["cloud_id"] == CLOUD_ID
     assert first.extra["jira_instance_id"] == CLOUD_ID
     assert first.extra["project_key"] == "KAN"
     assert first.extra["issue_key"] == "KAN-1"
+    assert first.extra["jira_issue_id"] == "KAN1"
     assert first.extra["url"] == "https://acme.atlassian.net/browse/KAN-1"
     assert "kernector.links_fingerprint.v1" in first.extra
     assert client.search_calls == [('project = "KAN" ORDER BY key ASC', None)]
@@ -402,7 +406,10 @@ def test_fetch_of_unlisted_issue_fails_per_document() -> None:
     connector = _connector(client)
     [document] = connector.list_documents()
     missing = dataclasses.replace(
-        document, reference=SourceReference(f"{CLOUD_ID}/KAN:KAN-404", SourceType.JIRA)
+        document,
+        reference=SourceReference(f"{CLOUD_ID}/KAN:KAN-404", SourceType.JIRA),
+        external_id=f"jira:{CLOUD_ID}:issue:missing-404",
+        locator="KAN-404",
     )
 
     with pytest.raises(ConnectorError) as caught:

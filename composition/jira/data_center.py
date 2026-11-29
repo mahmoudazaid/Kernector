@@ -406,6 +406,12 @@ def sync(
     )
     from composition.artifact.container import build_artifact_sync
 
+    fully_listed_scopes = frozenset(
+        {
+            f"jira:{site.instance_id}:project:{project_key}"
+            for project_key in state.project_keys
+        }
+    )
     sync_documents = SyncConnectorDocuments(
         connector=JiraKnowledgeConnector(client, config),
         catalog=working,
@@ -416,9 +422,11 @@ def sync(
         reconcile_missing=True,
         reconcile_source_types=frozenset({SourceType.JIRA}),
         reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
-        reconcile_connector_ids=frozenset({connector_id}),
         vector_store_factory=get_store,
         artifact_sync=build_artifact_sync(settings),
+        identity_store=_container.build_source_identity_store(settings),
+        connector_id=connector_id,
+        fully_listed_scopes=fully_listed_scopes,
     )
     try:
         result = authenticated_call(store, sync_documents.execute)
@@ -435,7 +443,9 @@ def sync(
             last_synced_at=synced_at,
             last_sync_new=result.ingested_count,
             last_sync_updated=(
-                result.updated_count + result.metadata_updated_count
+                result.updated_count
+                + result.metadata_updated_count
+                + result.restored_count
             ),
             last_sync_unchanged=result.skipped_count,
             last_sync_removed=result.removed_count,
