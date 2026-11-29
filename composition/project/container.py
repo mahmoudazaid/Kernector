@@ -24,6 +24,9 @@ from composition.project.vocabulary import build_context_vocabulary
 from domain.knowledge import SourceType
 from domain.project.ports import SourceScopeResolver
 from infrastructure.config import Settings
+from infrastructure.connectors.google_drive.project_scope import (
+    GoogleDriveSourceScopeResolver,
+)
 from infrastructure.connectors.github.project_scope import GitHubSourceScopeResolver
 from infrastructure.connectors.jira.project_scope import JiraSourceScopeResolver
 from infrastructure.project.sql_store import SqlProjectStore
@@ -42,11 +45,14 @@ class ProjectUseCases:
     coverage: ProjectContextCoverage
 
 
-def build_scope_resolvers() -> Mapping[str, SourceScopeResolver]:
+def build_scope_resolvers(*, drive_identity_store=None) -> Mapping[str, SourceScopeResolver]:
     """Return connector scope resolvers keyed by catalog ``source_type``."""
     return {
         str(SourceType.GITHUB): GitHubSourceScopeResolver(),
         str(SourceType.JIRA): JiraSourceScopeResolver(),
+        str(SourceType.GOOGLE_DRIVE): GoogleDriveSourceScopeResolver(
+            identity_store=drive_identity_store
+        ),
     }
 
 
@@ -103,11 +109,14 @@ def build_project_use_cases(settings: Settings) -> ProjectUseCases:
 def build_resolve_projects_for_source(settings: Settings) -> ResolveProjectsForSource:
     """Wire document-to-project resolution over the catalog."""
     from composition.container import build_document_catalog
+    from composition.container import build_source_identity_store
 
     return ResolveProjectsForSource(
         store=build_project_store(settings),
         catalog=build_document_catalog(settings),
-        resolvers=build_scope_resolvers(),
+        resolvers=build_scope_resolvers(
+            drive_identity_store=build_source_identity_store(settings)
+        ),
     )
 
 
@@ -116,9 +125,12 @@ def build_resolve_components_for_source(
 ) -> ResolveComponentsForSource:
     """Wire document-to-component resolution over the catalog."""
     from composition.container import build_document_catalog
+    from composition.container import build_source_identity_store
 
     return ResolveComponentsForSource(
         store=build_project_store(settings),
         catalog=build_document_catalog(settings),
-        resolvers=build_scope_resolvers(),
+        resolvers=build_scope_resolvers(
+            drive_identity_store=build_source_identity_store(settings)
+        ),
     )

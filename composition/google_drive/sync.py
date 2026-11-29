@@ -15,6 +15,7 @@ from application.sync_connector import SyncConnectorDocuments
 from composition import container as _container
 from composition.errors import ConnectorSyncError
 from composition.google_drive.connection import (
+    DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
     mark_drive_reauth,
     require_drive_grant,
 )
@@ -158,6 +159,9 @@ def sync_google_drive_oauth(
             {f"gdrive:root:{item.id}" for item in connection.folders}
             | {f"gdrive:file:{item.id}" for item in connection.files}
         )
+        connection_id = getattr(
+            connection, "connection_id", DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
+        )
         result = sync_google_drive(
             settings,
             connector=connector,
@@ -166,6 +170,7 @@ def sync_google_drive_oauth(
             vector_store_factory=vector_store_factory,
             reconcile_missing=True,
             fully_listed_scopes=fully_listed_scopes,
+            connector_id=connection_id,
         )
     except ConnectorSyncError as error:
         if isinstance(error.__cause__, ConnectorAuthError):

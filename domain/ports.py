@@ -1,9 +1,10 @@
 """Ports: the interfaces infrastructure must satisfy."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 from domain.artifacts import Artifact, ArtifactReceipt
+from domain.google_drive_oauth import DriveOAuthConnection, WorkspaceDriveSelection
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
@@ -619,4 +620,76 @@ class RunProvenanceLookup(Protocol):
 
     def get(self, request_id: str) -> RunProvenance | None:
         """Return server-side provenance for ``request_id``, or ``None``."""
+        ...
+
+
+class DriveOAuthConnectionStore(Protocol):
+    """Company/deployment-owned Drive OAuth connections keyed by ``connection_id``."""
+
+    def load(self, connection_id: str) -> DriveOAuthConnection | None:
+        """Return the stored connection, or ``None`` when missing."""
+        ...
+
+    def save(self, connection: DriveOAuthConnection) -> DriveOAuthConnection:
+        """Insert or replace ``connection`` and return the stored value."""
+        ...
+
+    def clear(self, connection_id: str) -> bool:
+        """Delete ``connection_id``. Return whether a row was removed."""
+        ...
+
+    def list(self) -> tuple[DriveOAuthConnection, ...]:
+        """Return all stored company/deployment-owned Drive connections."""
+        ...
+
+    def mutate(
+        self,
+        connection_id: str,
+        mutator: Callable[
+            [DriveOAuthConnection | None],
+            DriveOAuthConnection | None,
+        ],
+    ) -> DriveOAuthConnection | None:
+        """Atomically read, transform, and persist the connection."""
+        ...
+
+
+class DriveOAuthStateStore(Protocol):
+    """Single-use OAuth state bound to trusted identity and management context."""
+
+    def issue(
+        self,
+        *,
+        user_id: str,
+        connection_id: str,
+        management_context: str,
+    ) -> str:
+        """Create a single-use token bound to the trusted caller and context."""
+        ...
+
+    def consume(
+        self,
+        token: str | None,
+        *,
+        user_id: str,
+        connection_id: str,
+        management_context: str,
+    ) -> bool:
+        """Consume ``token`` once when it matches the trusted caller and context."""
+        ...
+
+
+class WorkspaceDriveSelectionStore(Protocol):
+    """Workspace-owned Drive selection/access keyed by ``connection_id``."""
+
+    def load(self, connection_id: str) -> WorkspaceDriveSelection | None:
+        """Return the stored selection, or ``None`` when missing."""
+        ...
+
+    def save(self, selection: WorkspaceDriveSelection) -> WorkspaceDriveSelection:
+        """Insert or replace ``selection`` and return the stored value."""
+        ...
+
+    def clear(self, connection_id: str) -> bool:
+        """Delete the selection for ``connection_id``. Return whether removed."""
         ...
