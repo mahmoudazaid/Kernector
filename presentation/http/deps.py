@@ -108,13 +108,11 @@ def get_trusted_caller(
     request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> ProjectAccessCaller:
-    """Resolve membership-backed caller before product dependencies (#447).
+    """Resolve membership-backed caller before product dependencies (#447/#448).
 
     Raises:
         HTTPException: 401 when unauthenticated; 403 when authenticated but
-            without a usable trusted workspace selection/membership, or when
-            the trusted workspace differs from this process-bound catalog
-            workspace (until #448).
+            without a usable trusted workspace selection/membership.
     """
     store = build_auth_store(settings)
     resolved = resolve_session(
@@ -124,7 +122,6 @@ def get_trusted_caller(
         raise HTTPException(
             status_code=401, detail="Authentication is required."
         )
-    bound = process_bound_workspace_id_from_settings(settings)
     try:
         bootstrap = bootstrap_workspace_id_from_settings(settings)
         caller = resolve_caller_for_principal(
@@ -132,8 +129,6 @@ def get_trusted_caller(
             store,
             session_selected_workspace_id=resolved.selected_workspace_id,
             bootstrap_workspace_id=bootstrap,
-            # Until #448, prefer the process-bound workspace among memberships.
-            preferred_workspace_id=bound,
         )
     except NoActiveMembershipError as error:
         raise HTTPException(
@@ -145,29 +140,102 @@ def get_trusted_caller(
             status_code=403,
             detail="Workspace selection is required.",
         ) from error
-
-    # Until #448, catalog/vector/connectors are process-bound to env workspace.
-    if bound is not None and caller.workspace_id != bound:
-        raise HTTPException(
-            status_code=403,
-            detail="Workspace is not available on this service.",
-        )
     return caller
 
 
 TrustedCallerDep = Annotated[ProjectAccessCaller, Depends(get_trusted_caller)]
 
 
-@lru_cache(maxsize=1)
-def get_vector_store() -> VectorStore:
-    """Process-cached vector store (hybrid BM25 hydrate once per process)."""
-    return build_vector_store(get_settings())
+def require_process_bound_workspace(
+    caller: ProjectAccessCaller,
+    settings: Settings,
+) -> str:
+    """Require trusted workspace equals env-bound catalog workspace (#449 pending).
+
+    Connector OAuth/sync/purge paths stay process-bound until grant stores are
+    workspace-scoped. Raises 403 when the trusted caller workspace differs.
+    """
+    bound = process_bound_workspace_id_from_settings(settings)
+    if bound is None or caller.workspace_id != bound:
+        raise HTTPException(
+            status_code=403,
+            detail="Workspace is not available on this service.",
+        )
+    return bound
 
 
-@lru_cache(maxsize=1)
-def get_document_catalog() -> DocumentCatalog:
-    """Process-cached document catalog (one SQLite/JSON adapter per process)."""
-    return build_document_catalog(get_settings())
+_vector_stores: dict[str, VectorStore] = {}
+_document_catalogs: dict[str, DocumentCatalog] = {}
+
+
+def get_vector_store_for(workspace_id: str) -> VectorStore:
+    """Process-cached DualWrite/Chroma bound to exact *workspace_id* (#448)."""
+    store = _vector_stores.get(workspace_id)
+    if store is None:
+        store = build_vector_store(get_settings(), workspace_id=workspace_id)
+        _vector_stores[workspace_id] = store
+    return store
+
+
+def get_document_catalog_for(workspace_id: str) -> DocumentCatalog:
+    """Process-cached catalog bound to exact *workspace_id* (#448)."""
+    catalog = _document_catalogs.get(workspace_id)
+    if catalog is None:
+        catalog = build_document_catalog(
+            get_settings(), workspace_id=workspace_id
+        )
+        _document_catalogs[workspace_id] = catalog
+    return catalog
+
+
+def invalidate_vector_store_cache(workspace_id: str | None = None) -> None:
+    """Drop cached DualWrite/BM25 for one workspace, or all workspaces."""
+    if workspace_id is None:
+        _vector_stores.clear()
+        return
+    _vector_stores.pop(workspace_id, None)
+
+
+def invalidate_document_catalog_cache(workspace_id: str | None = None) -> None:
+    """Drop cached document catalogs for one workspace, or all workspaces."""
+    if workspace_id is None:
+        _document_catalogs.clear()
+        return
+    _document_catalogs.pop(workspace_id, None)
+
+
+def get_vector_store(caller: TrustedCallerDep) -> VectorStore:
+    """Workspace-bound vector store for the trusted caller (#448)."""
+    return get_vector_store_for(caller.workspace_id)
+
+
+def get_document_catalog(caller: TrustedCallerDep) -> DocumentCatalog:
+    """Workspace-bound document catalog for the trusted caller (#448)."""
+    return get_document_catalog_for(caller.workspace_id)
+
+
+def get_env_vector_store() -> VectorStore:
+    """Env-bound vector store for connector paths retained until #449."""
+    settings = get_settings()
+    bound = process_bound_workspace_id_from_settings(settings)
+    if bound is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Workspace is not available on this service.",
+        )
+    return get_vector_store_for(bound)
+
+
+def get_env_document_catalog() -> DocumentCatalog:
+    """Env-bound catalog for connector paths retained until #449."""
+    settings = get_settings()
+    bound = process_bound_workspace_id_from_settings(settings)
+    if bound is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Workspace is not available on this service.",
+        )
+    return get_document_catalog_for(bound)
 
 
 @lru_cache(maxsize=1)
@@ -297,24 +365,22 @@ class DocumentOperations:
 
 def get_document_operations(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> DocumentOperations:
-    """Bind list/create/replace/delete to settings and a lazy vector store.
+    """Bind list/create/replace/delete to the trusted caller workspace (#448).
 
     The store is not built here — catalog ``list`` must work without embedding
-    credentials. Mutating operations and ``list_chunks`` resolve the process-wide
-    ``get_vector_store`` cache on first use (DualWrite forwards chunk listing to
-    Chroma without BM25). The process-cached catalog is resolved on first use so
-    a missing catalog still maps to ``DocumentOperationError`` instead of failing
-    dependency resolution.
+    credentials. Mutating operations and ``list_chunks`` resolve the
+    workspace-keyed vector/catalog cache on first use.
     """
+    workspace_id = caller.workspace_id
 
     def create(payload: UploadPayload) -> CatalogDocument:
         return create_uploaded_document(
             settings,
             payload,
-            catalog=get_document_catalog(),
-            vector_store=get_vector_store(),
+            catalog=get_document_catalog_for(workspace_id),
+            vector_store=get_vector_store_for(workspace_id),
         )
 
     def replace(
@@ -324,23 +390,23 @@ def get_document_operations(
             settings,
             reference,
             payload,
-            catalog=get_document_catalog(),
-            vector_store=get_vector_store(),
+            catalog=get_document_catalog_for(workspace_id),
+            vector_store=get_vector_store_for(workspace_id),
         )
 
     def delete(reference: SourceReference) -> None:
         delete_uploaded_document(
             settings,
             reference,
-            catalog=get_document_catalog(),
-            vector_store=get_vector_store(),
+            catalog=get_document_catalog_for(workspace_id),
+            vector_store=get_vector_store_for(workspace_id),
         )
 
     def content(source_id: str) -> tuple[CatalogDocument, UploadPayload]:
         return get_uploaded_document_content(
             settings,
             source_id,
-            catalog=get_document_catalog(),
+            catalog=get_document_catalog_for(workspace_id),
         )
 
     def list_chunks(
@@ -352,15 +418,15 @@ def get_document_operations(
         return list_uploaded_document_chunks(
             settings,
             reference,
-            catalog=get_document_catalog(),
-            vector_store=get_vector_store(),
+            catalog=get_document_catalog_for(workspace_id),
+            vector_store=get_vector_store_for(workspace_id),
             limit=limit,
             offset=offset,
         )
 
     return DocumentOperations(
         list=lambda: list_uploaded_documents(
-            settings, catalog=get_document_catalog()
+            settings, catalog=get_document_catalog_for(workspace_id)
         ),
         list_chunks=list_chunks,
         create=create,
@@ -374,38 +440,42 @@ def get_document_operations(
 
 def get_google_drive_status(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> GoogleDriveStatus:
     """Report Drive configuration presence and extra availability."""
+    require_process_bound_workspace(caller, settings)
     return google_drive_status(
-        settings, catalog_factory=get_document_catalog
+        settings, catalog_factory=get_env_document_catalog
     )
 
 
 def get_github_status(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> GitHubStatus:
     """Report GitHub configuration presence and extra availability."""
-    return github_status(settings, catalog_factory=get_document_catalog)
+    require_process_bound_workspace(caller, settings)
+    return github_status(settings, catalog_factory=get_env_document_catalog)
 
 
 def get_google_drive_sync(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a Drive sync callable that builds the vector store lazily.
 
     The store is not built here — unconfigured POST must 409 without embedding
     credentials. After the not-connected / reauth / selection guards,
     ``sync_google_drive_oauth`` reuses the process-cached DualWrite/BM25 store.
+    Connector paths stay env-bound until #449.
     """
+    require_process_bound_workspace(caller, settings)
 
     def sync() -> ConnectorSyncResponse:
         return sync_google_drive_oauth(
             settings,
-            catalog_factory=get_document_catalog,
-            vector_store_factory=get_vector_store,
+            catalog_factory=get_env_document_catalog,
+            vector_store_factory=get_env_vector_store,
         )
 
     return sync
@@ -413,15 +483,16 @@ def get_google_drive_sync(
 
 def get_github_sync(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a GitHub sync callable that builds the vector store lazily."""
+    require_process_bound_workspace(caller, settings)
 
     def sync() -> ConnectorSyncResponse:
         return sync_github_oauth(
             settings,
-            catalog_factory=get_document_catalog,
-            vector_store_factory=get_vector_store,
+            catalog_factory=get_env_document_catalog,
+            vector_store_factory=get_env_vector_store,
         )
 
     return sync
@@ -429,15 +500,16 @@ def get_github_sync(
 
 def get_google_drive_oauth_start(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], str]:
     """Return a callable that issues CSRF state and builds Google's auth URL."""
+    require_process_bound_workspace(caller, settings)
 
     def start() -> str:
         return start_google_drive_oauth(
             settings,
-            user_id=_caller.principal.user_id,
-            workspace_id=_caller.workspace_id,
+            user_id=caller.principal.user_id,
+            workspace_id=caller.workspace_id,
         )
 
     return start
@@ -445,15 +517,16 @@ def get_google_drive_oauth_start(
 
 def get_github_oauth_start(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], str]:
     """Return a callable that issues CSRF state and builds GitHub's auth URL."""
+    require_process_bound_workspace(caller, settings)
 
     def start() -> str:
         return start_github_oauth(
             settings,
-            user_id=_caller.principal.user_id,
-            workspace_id=_caller.workspace_id,
+            user_id=caller.principal.user_id,
+            workspace_id=caller.workspace_id,
         )
 
     return start
@@ -461,9 +534,10 @@ def get_github_oauth_start(
 
 def get_google_drive_oauth_callback(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[str | None, str | None, str | None], str]:
     """Return a callable that completes the OAuth callback."""
+    require_process_bound_workspace(caller, settings)
 
     def complete(
         state: str | None, code: str | None, error: str | None
@@ -473,8 +547,8 @@ def get_google_drive_oauth_callback(
             state=state,
             code=code,
             error=error,
-            user_id=_caller.principal.user_id,
-            workspace_id=_caller.workspace_id,
+            user_id=caller.principal.user_id,
+            workspace_id=caller.workspace_id,
         )
 
     return complete
@@ -482,9 +556,10 @@ def get_google_drive_oauth_callback(
 
 def get_github_oauth_callback(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[str | None, str | None, str | None], str]:
     """Return a callable that completes the GitHub OAuth callback."""
+    require_process_bound_workspace(caller, settings)
 
     def complete(
         state: str | None, code: str | None, error: str | None
@@ -494,8 +569,8 @@ def get_github_oauth_callback(
             state=state,
             code=code,
             error=error,
-            user_id=_caller.principal.user_id,
-            workspace_id=_caller.workspace_id,
+            user_id=caller.principal.user_id,
+            workspace_id=caller.workspace_id,
         )
 
     return complete
@@ -503,9 +578,10 @@ def get_github_oauth_callback(
 
 def get_google_drive_disconnect(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that revokes and deletes the stored user grant."""
+    require_process_bound_workspace(caller, settings)
 
     def disconnect() -> None:
         disconnect_google_drive_oauth(settings)
@@ -515,9 +591,10 @@ def get_google_drive_disconnect(
 
 def get_github_disconnect(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that revokes and deletes the stored GitHub grant."""
+    require_process_bound_workspace(caller, settings)
 
     def disconnect() -> None:
         disconnect_github_oauth(settings)
@@ -527,9 +604,10 @@ def get_github_disconnect(
 
 def get_google_drive_browse(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., GoogleDriveBrowsePage]:
     """Return a Drive picker listing callable bound to this process."""
+    require_process_bound_workspace(caller, settings)
 
     def browse(
         *,
@@ -551,9 +629,10 @@ def get_google_drive_browse(
 
 def get_google_drive_create_folder(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., GoogleDriveBrowseItem]:
     """Return a Drive folder-create callable bound to this process."""
+    require_process_bound_workspace(caller, settings)
 
     def create(
         *,
@@ -571,9 +650,10 @@ def get_google_drive_create_folder(
 
 def get_google_drive_selection_read(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], GoogleDriveSelection]:
     """Return a callable that loads the saved Drive selection."""
+    require_process_bound_workspace(caller, settings)
 
     def load() -> GoogleDriveSelection:
         return get_google_drive_selection(settings)
@@ -583,9 +663,10 @@ def get_google_drive_selection_read(
 
 def get_google_drive_selection_write(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., GoogleDriveSelection]:
     """Return a callable that validates and replaces the saved Drive selection."""
+    require_process_bound_workspace(caller, settings)
 
     def save(
         *,
@@ -601,9 +682,10 @@ def get_google_drive_selection_write(
 
 def get_github_repo_list(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., GitHubRepoPage]:
     """Return a GitHub repository listing callable for the Hub picker."""
+    require_process_bound_workspace(caller, settings)
 
     def list_repos(*, page: int = 1) -> GitHubRepoPage:
         return list_github_repositories(settings, page=page)
@@ -613,9 +695,10 @@ def get_github_repo_list(
 
 def get_github_project_list(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., GitHubProjectPage]:
     """Return a GitHub ProjectV2 listing callable for the Hub picker."""
+    require_process_bound_workspace(caller, settings)
 
     def list_projects(
         *,
@@ -631,9 +714,10 @@ def get_github_project_list(
 
 def get_github_selection_read(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], GitHubSelection]:
     """Return a callable that loads the saved GitHub selection."""
+    require_process_bound_workspace(caller, settings)
 
     def load() -> GitHubSelection:
         return get_github_selection(settings)
@@ -643,9 +727,10 @@ def get_github_selection_read(
 
 def get_github_selection_write(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., GitHubSelection]:
     """Return a callable that validates and replaces the saved GitHub selection."""
+    require_process_bound_workspace(caller, settings)
 
     def save(
         *,
@@ -697,23 +782,25 @@ def get_github_selection_write(
 
 def get_jira_status(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian."""
-    return jira_status(settings, catalog_factory=get_document_catalog)
+    require_process_bound_workspace(caller, settings)
+    return jira_status(settings, catalog_factory=get_env_document_catalog)
 
 
 def get_jira_sync(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a Jira sync callable that builds the vector store lazily."""
+    require_process_bound_workspace(caller, settings)
 
     def sync() -> ConnectorSyncResponse:
         return sync_jira_oauth(
             settings,
-            catalog_factory=get_document_catalog,
-            vector_store_factory=get_vector_store,
+            catalog_factory=get_env_document_catalog,
+            vector_store_factory=get_env_vector_store,
         )
 
     return sync
@@ -721,15 +808,16 @@ def get_jira_sync(
 
 def get_jira_oauth_start(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], str]:
     """Return a callable that issues CSRF state and builds Atlassian's auth URL."""
+    require_process_bound_workspace(caller, settings)
 
     def start() -> str:
         return start_jira_oauth(
             settings,
-            user_id=_caller.principal.user_id,
-            workspace_id=_caller.workspace_id,
+            user_id=caller.principal.user_id,
+            workspace_id=caller.workspace_id,
         )
 
     return start
@@ -737,9 +825,10 @@ def get_jira_oauth_start(
 
 def get_jira_oauth_callback(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[str | None, str | None, str | None], str]:
     """Return a callable that completes the Atlassian OAuth callback."""
+    require_process_bound_workspace(caller, settings)
 
     def complete(state: str | None, code: str | None, error: str | None) -> str:
         return complete_jira_oauth(
@@ -747,8 +836,8 @@ def get_jira_oauth_callback(
             state=state,
             code=code,
             error=error,
-            user_id=_caller.principal.user_id,
-            workspace_id=_caller.workspace_id,
+            user_id=caller.principal.user_id,
+            workspace_id=caller.workspace_id,
         )
 
     return complete
@@ -756,15 +845,16 @@ def get_jira_oauth_callback(
 
 def get_jira_disconnect(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that deletes the grant and purges Jira documents."""
+    require_process_bound_workspace(caller, settings)
 
     def disconnect() -> None:
         disconnect_jira_oauth(
             settings,
-            catalog_factory=get_document_catalog,
-            vector_store_factory=get_vector_store,
+            catalog_factory=get_env_document_catalog,
+            vector_store_factory=get_env_vector_store,
         )
 
     return disconnect
@@ -772,9 +862,10 @@ def get_jira_disconnect(
 
 def get_jira_site_list(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], tuple[JiraSiteItem, ...]]:
     """Return a callable listing Jira sites the grant can read."""
+    require_process_bound_workspace(caller, settings)
 
     def list_sites() -> tuple[JiraSiteItem, ...]:
         return list_jira_sites(settings)
@@ -784,16 +875,17 @@ def get_jira_site_list(
 
 def get_jira_site_write(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that selects a Jira site (switching purges documents)."""
+    require_process_bound_workspace(caller, settings)
 
     def save(*, cloud_id: str) -> JiraSelection:
         return put_jira_site(
             settings,
             cloud_id=cloud_id,
-            catalog_factory=get_document_catalog,
-            vector_store_factory=get_vector_store,
+            catalog_factory=get_env_document_catalog,
+            vector_store_factory=get_env_vector_store,
         )
 
     return save
@@ -801,9 +893,10 @@ def get_jira_site_write(
 
 def get_jira_project_list(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., JiraProjectPage]:
     """Return a Jira project listing callable for the Hub picker."""
+    require_process_bound_workspace(caller, settings)
 
     def list_projects(*, start_at: int = 0) -> JiraProjectPage:
         return list_jira_projects(settings, start_at=start_at)
@@ -813,9 +906,10 @@ def get_jira_project_list(
 
 def get_jira_selection_read(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[[], JiraSelection]:
     """Return a callable that loads the saved Jira selection."""
+    require_process_bound_workspace(caller, settings)
 
     def load() -> JiraSelection:
         return get_jira_selection(settings)
@@ -825,16 +919,17 @@ def get_jira_selection_read(
 
 def get_jira_selection_write(
     settings: Annotated[Settings, Depends(get_settings)],
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that validates and replaces the Jira project selection."""
+    require_process_bound_workspace(caller, settings)
 
     def save(*, project_keys: list[str]) -> JiraSelection:
         return put_jira_selection(
             settings,
             project_keys=project_keys,
-            catalog_factory=get_document_catalog,
-            vector_store_factory=get_vector_store,
+            catalog_factory=get_env_document_catalog,
+            vector_store_factory=get_env_vector_store,
         )
 
     return save
@@ -991,36 +1086,56 @@ GetResponseFeedbackDep = Annotated[
 ]
 
 
-@lru_cache(maxsize=1)
-def _project_use_cases_cached():
-    from composition.project.container import build_project_use_cases
-
-    return build_project_use_cases(get_settings())
+_project_use_cases: dict[str, object] = {}
+_project_access_policies: dict[str, object] = {}
 
 
-def get_project_use_cases(_caller: TrustedCallerDep):
-    """Project use cases after trusted caller resolution (#447)."""
-    _ = _caller
-    return _project_use_cases_cached()
+def _project_use_cases_cached(workspace_id: str | None = None):
+    """Clear or return cached project use cases (tests pass None to clear)."""
+    if workspace_id is None:
+        _project_use_cases.clear()
+        return None
+    cached = _project_use_cases.get(workspace_id)
+    if cached is None:
+        from composition.project.container import build_project_use_cases
+
+        cached = build_project_use_cases(
+            get_settings(), workspace_id=workspace_id
+        )
+        _project_use_cases[workspace_id] = cached
+    return cached
+
+
+def get_project_use_cases(caller: TrustedCallerDep):
+    """Project use cases bound to the trusted caller workspace (#448)."""
+    return _project_use_cases_cached(caller.workspace_id)
 
 
 ProjectUseCasesDep = Annotated[object, Depends(get_project_use_cases)]
 
 
-@lru_cache(maxsize=1)
-def _project_access_policy_cached():
-    from composition.auth import build_project_access_policy
+def _project_access_policy_cached(workspace_id: str | None = None):
+    """Clear or return cached project access policy (tests pass None to clear)."""
+    if workspace_id is None:
+        _project_access_policies.clear()
+        return None
+    cached = _project_access_policies.get(workspace_id)
+    if cached is None:
+        from composition.auth import build_project_access_policy
 
-    return build_project_access_policy(get_settings())
+        cached = build_project_access_policy(
+            get_settings(), workspace_id=workspace_id
+        )
+        _project_access_policies[workspace_id] = cached
+    return cached
 
 
-def get_project_access_policy(_caller: TrustedCallerDep):
-    """Membership/grant project isolation policy after trusted caller (#447).
+def get_project_access_policy(caller: TrustedCallerDep):
+    """Membership/grant project isolation policy for trusted workspace (#448).
 
     ``can_read`` is a project-scope isolation gate, not write/action RBAC (#456).
     """
-    _ = _caller
-    return _project_access_policy_cached()
+    return _project_access_policy_cached(caller.workspace_id)
 
 
 ProjectAccessPolicyDep = Annotated[object, Depends(get_project_access_policy)]

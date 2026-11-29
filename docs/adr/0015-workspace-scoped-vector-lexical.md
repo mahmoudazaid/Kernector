@@ -1,0 +1,68 @@
+# ADR 0015: Workspace-scoped Chroma and lexical retrieval
+
+## Status
+
+Accepted
+
+## Context
+
+[#448](https://github.com/mahmoudazaid/Kernector/issues/448) requires vector and
+lexical stores to isolate by trusted `workspace_id`. Project filtering (#373)
+is not a cross-workspace security boundary. Trusted selection lands in
+[ADR 0014](0014-trusted-workspace-context.md) / #447.
+
+[ADR 0006](0006-workspace-scope-identity.md) keeps ports unscoped and binds one
+workspace per adapter at composition. Chroma collection names are capped at 63
+characters while `workspace_id` may be 64 characters, so embedding the raw id
+in the collection name is unsafe. Case-insensitive filesystems would also
+collapse `Acme` and `acme` if the raw id were the directory name.
+
+## Decision
+
+1. **Persist directory per workspace** — Under `CHROMA_PERSIST_PATH`, each
+   workspace uses `{root}/{case_safe_dir}/` with the existing `CHROMA_COLLECTION`
+   name. `case_safe_dir` is an injective encoding of the exact workspace id
+   (UTF-8 hex) so case variants stay distinct on APFS/Windows.
+
+2. **Ports stay unscoped** — `VectorStore` / `LexicalIndex` do not take
+   `workspace_id`. Composition binds path + DualWrite/BM25 at construction.
+   BM25 hydrates only from that workspace’s Chroma collection. Process caches
+   key by the exact `workspace_id` string.
+
+3. **Offline migration only** — Request paths never relocate data. Operators
+   run `presentation.cli.migrate_chroma_workspace --owner <id>` where `--owner`
+   must equal `DOCUMENT_CATALOG_WORKSPACE_ID`. Flow: stage copy → verify open →
+   publish into the workspace directory → write layout marker. Legacy root is
+   preserved until publish. Interrupted runs are retryable. When ownership
+   cannot be verified: refuse migrate; rebuild that workspace only
+   (empty dir + re-ingest/re-sync/re-upload).
+
+4. **Selective process-bound guard** — Chat, MCP search, upload ingest/replace/
+   delete, and reindex bind all deps to the trusted workspace and do not require
+   equality with the env catalog id. Connector OAuth/sync/disconnect/selection/
+   purge paths retain the env-bound `403` until [#449](https://github.com/mahmoudazaid/Kernector/issues/449).
+
+5. **BM25 after Chroma-only reindex** — `reindex_filter_metadata` rewrites Chroma
+   without DualWrite. Callers must invalidate the workspace vector-store cache
+   so the next build re-hydrates BM25.
+
+6. **Project filtering is not isolation** — Association post-filters remain for
+   project scope inside a workspace. They are not a substitute for
+   workspace-bound stores.
+
+## Consequences
+
+- Operators migrating from a single shared Chroma root must run the offline
+  migrate CLI (or rebuild) before relying on multi-workspace retrieval.
+- Connector grant stores remain process-bound until #449.
+- ADR 0014’s temporary preferred-env auto-pick among multiple memberships is
+  retired for product HTTP; session selection is required when memberships > 1
+  (unless bootstrap mode).
+
+## Related docs
+
+- [ADR 0006](0006-workspace-scope-identity.md)
+- [ADR 0014](0014-trusted-workspace-context.md)
+- [#448](https://github.com/mahmoudazaid/Kernector/issues/448)
+- [#447](https://github.com/mahmoudazaid/Kernector/issues/447)
+- [#449](https://github.com/mahmoudazaid/Kernector/issues/449)

@@ -59,9 +59,15 @@ def component_forming_kinds(
     )
 
 
-def build_project_store(settings: Settings) -> SqlProjectStore:
-    """Return the project store bound to ``DOCUMENT_CATALOG_WORKSPACE_ID``."""
+def build_project_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SqlProjectStore:
+    """Return the project store bound to a trusted workspace.
+
+    When *workspace_id* is omitted, uses ``DOCUMENT_CATALOG_WORKSPACE_ID``.
+    """
     from composition.container import _require_workspace_id
+    from infrastructure.catalog.workspace import parse_workspace_id, WORKSPACE_ID_CONTRACT
 
     path = settings.document_catalog.sql_path
     if path is None:
@@ -69,12 +75,25 @@ def build_project_store(settings: Settings) -> SqlProjectStore:
             "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
             "data/catalog/catalog.sqlite default"
         )
-    return SqlProjectStore(path, _require_workspace_id(settings))
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
+    return SqlProjectStore(path, bound)
 
 
-def build_project_use_cases(settings: Settings) -> ProjectUseCases:
+def build_project_use_cases(
+    settings: Settings, *, workspace_id: str | None = None
+) -> ProjectUseCases:
     """Wire the project use cases for HTTP and MCP."""
-    store = build_project_store(settings)
+    store = build_project_store(settings, workspace_id=workspace_id)
     vocabulary = build_context_vocabulary(settings)
     resolvers = build_scope_resolvers()
     connectors = ConfiguredConnectorScopeKinds(settings, resolvers)
@@ -100,13 +119,15 @@ def build_project_use_cases(settings: Settings) -> ProjectUseCases:
     )
 
 
-def build_resolve_projects_for_source(settings: Settings) -> ResolveProjectsForSource:
+def build_resolve_projects_for_source(
+    settings: Settings, *, workspace_id: str | None = None
+) -> ResolveProjectsForSource:
     """Wire document-to-project resolution over the catalog."""
     from composition.container import build_document_catalog
 
     return ResolveProjectsForSource(
-        store=build_project_store(settings),
-        catalog=build_document_catalog(settings),
+        store=build_project_store(settings, workspace_id=workspace_id),
+        catalog=build_document_catalog(settings, workspace_id=workspace_id),
         resolvers=build_scope_resolvers(),
     )
 

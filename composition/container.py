@@ -73,6 +73,7 @@ from infrastructure.catalog.workspace import WORKSPACE_ID_CONTRACT, parse_worksp
 from infrastructure.project.sql_store import ProjectStoreError
 from infrastructure.config import (
     AnthropicSettings,
+    ChromaSettings,
     GeminiSettings,
     OllamaSettings,
     OpenAISettings,
@@ -124,6 +125,7 @@ from infrastructure.prompts.markdown_repository import MarkdownPromptRepository
 from infrastructure.lexical.bm25 import Bm25LexicalIndex
 from infrastructure.vectorstore.chroma import ChromaVectorStore
 from infrastructure.vectorstore.dual_write import DualWriteVectorStore
+from infrastructure.vectorstore.workspace_path import workspace_chroma_persist_path
 
 if TYPE_CHECKING:
     from composition.test_design.facade import TestDesignFacade
@@ -391,13 +393,46 @@ def build_embedding_model(
     raise UnknownProviderError("Unknown provider.")
 
 
-def build_chroma_vector_store(settings: Settings) -> ChromaVectorStore:
-    """Return Chroma only (no BM25 hydrate). For chunk listing and similar reads."""
-    return ChromaVectorStore(settings.chroma)
+def chroma_settings_for_workspace(
+    settings: Settings, workspace_id: str
+) -> ChromaSettings:
+    """Bind Chroma settings to a case-safe persist directory for *workspace_id*."""
+    try:
+        persist_path = workspace_chroma_persist_path(
+            settings.chroma.persist_path, workspace_id
+        )
+    except ValueError as error:
+        raise ConfigurationError(str(error)) from error
+    return ChromaSettings(
+        persist_path=persist_path,
+        collection=settings.chroma.collection,
+    )
 
 
-def build_vector_store(settings: Settings) -> VectorStore:
-    chroma = build_chroma_vector_store(settings)
+def build_chroma_vector_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> ChromaVectorStore:
+    """Return Chroma only (no BM25 hydrate). For chunk listing and similar reads.
+
+    When *workspace_id* is omitted, binds to ``DOCUMENT_CATALOG_WORKSPACE_ID``.
+    """
+    bound = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
+    )
+    return ChromaVectorStore(chroma_settings_for_workspace(settings, bound))
+
+
+def build_vector_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> VectorStore:
+    """Build a workspace-bound vector store (DualWrite when hybrid is enabled).
+
+    Pure factory: each call returns a fresh instance. Process caching by
+    workspace belongs in presentation deps (#448).
+    """
+    chroma = build_chroma_vector_store(settings, workspace_id=workspace_id)
     if not settings.retrieval.hybrid_enabled:
         return chroma
     if settings.retrieval.hybrid_alpha == 0.0:
@@ -873,13 +908,16 @@ def _jira_cloud_oauth_ready(settings: Settings) -> bool:
     return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
 
 
-def reindex_filter_metadata(settings: Settings) -> int:
+def reindex_filter_metadata(
+    settings: Settings, *, workspace_id: str | None = None
+) -> int:
     """Promote stored ``extra`` keys so metadata filters work on legacy records.
 
-    Opens the configured Chroma collection directly (not via ``build_vector_store``)
-    and rewrites every record's metadata without re-embedding. Safe to run
-    repeatedly. Hybrid/BM25 hydration is intentionally skipped: reindex is
-    Chroma-specific and does not need a lexical index.
+    Opens the workspace-bound Chroma collection directly (not via
+    ``build_vector_store``) and rewrites every record's metadata without
+    re-embedding. Safe to run repeatedly. Hybrid/BM25 hydration is intentionally
+    skipped here; callers that cache DualWrite stores must invalidate that
+    workspace cache after reindex so the next build re-hydrates BM25 (#448).
 
     Returns:
         The number of records rewritten.
@@ -887,7 +925,7 @@ def reindex_filter_metadata(settings: Settings) -> int:
     Raises:
         ChromaStoreError: The adapter could not read or rewrite the collection.
     """
-    store = ChromaVectorStore(settings.chroma)
+    store = build_chroma_vector_store(settings, workspace_id=workspace_id)
     return store.reindex_filter_metadata()
 
 
@@ -909,20 +947,22 @@ def _reject_retired_catalog_env() -> None:
                 )
 
 
-def build_document_catalog(settings: Settings) -> DocumentCatalog:
+def build_document_catalog(
+    settings: Settings, *, workspace_id: str | None = None
+) -> DocumentCatalog:
     """Build the workspace-bound SQL catalog adapter.
 
     Args:
-        settings (Settings): Runtime catalog configuration with a
-            ``sql_path`` and optional ``workspace_id`` (validated here).
+        settings: Runtime catalog configuration with a ``sql_path``.
+        workspace_id: Trusted workspace to bind. When omitted, uses
+            ``DOCUMENT_CATALOG_WORKSPACE_ID``.
 
     Returns:
-        DocumentCatalog: ``SqlDocumentCatalog`` bound to the configured workspace.
+        DocumentCatalog: ``SqlDocumentCatalog`` bound to one workspace.
 
     Raises:
-        ConfigurationError: ``DOCUMENT_CATALOG_SQL_PATH`` or
-            ``DOCUMENT_CATALOG_WORKSPACE_ID`` is absent or invalid, or a retired
-            catalog env key is still set.
+        ConfigurationError: ``DOCUMENT_CATALOG_SQL_PATH`` or workspace id is
+            absent or invalid, or a retired catalog env key is still set.
         DocumentOperationError: The SQLite file or schema is unusable.
     """
     _reject_retired_catalog_env()
@@ -932,18 +972,19 @@ def build_document_catalog(settings: Settings) -> DocumentCatalog:
             "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
             "data/catalog/catalog.sqlite default"
         )
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
     try:
-        workspace_id = parse_workspace_id(catalog.workspace_id)
-    except ValueError as error:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID {error}"
-        ) from error
-    if workspace_id is None:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID is required; it {WORKSPACE_ID_CONTRACT}"
-        )
-    try:
-        return SqlDocumentCatalog(catalog.sql_path, workspace_id)
+        return SqlDocumentCatalog(catalog.sql_path, bound)
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
     except OSError as error:

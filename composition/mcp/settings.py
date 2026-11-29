@@ -26,17 +26,35 @@ def build_mcp_registry_for_runtime(
 
     Retrieve/Chroma is deferred until ``core.search_knowledge`` is invoked so
     Admin catalog listing does not contend with a second PersistentClient.
+    When *retrieve* is omitted, each invocation binds to the trusted MCP
+    caller's ``workspace_id`` (#448).
     """
-    from composition.container import build_chat_model, build_retrieve_knowledge
+    from composition.container import (
+        build_chat_model,
+        build_retrieve_knowledge,
+        build_vector_store,
+    )
+    from composition.mcp.access import current_caller
 
-    retrieve_holder: list[RetrieveKnowledge | None] = [retrieve]
+    fixed_retrieve = retrieve
+    retrieve_by_workspace: dict[str, RetrieveKnowledge] = {}
 
     def _lazy_retrieve() -> RetrieveKnowledge:
-        if retrieve_holder[0] is None:
-            retrieve_holder[0] = build_retrieve_knowledge(settings)
-        active = retrieve_holder[0]
-        assert active is not None
-        return active
+        if fixed_retrieve is not None:
+            return fixed_retrieve
+        caller = current_caller()
+        if caller is None:
+            # Tests / admin paths without a bound caller: env workspace.
+            if "" not in retrieve_by_workspace:
+                retrieve_by_workspace[""] = build_retrieve_knowledge(settings)
+            return retrieve_by_workspace[""]
+        workspace_id = caller.workspace_id
+        cached = retrieve_by_workspace.get(workspace_id)
+        if cached is None:
+            store = build_vector_store(settings, workspace_id=workspace_id)
+            cached = build_retrieve_knowledge(settings, vector_store=store)
+            retrieve_by_workspace[workspace_id] = cached
+        return cached
 
     def _factory() -> ChatModel:
         if chat_model_factory is not None:
@@ -45,7 +63,7 @@ def build_mcp_registry_for_runtime(
 
     return build_mcp_tool_registry(
         settings,
-        retrieve=retrieve if retrieve is not None else _lazy_retrieve,
+        retrieve=_lazy_retrieve,
         chat_model_factory=_factory,
     )
 

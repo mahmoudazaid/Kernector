@@ -54,12 +54,27 @@ class CompositeArtifactDescriptorExtractor:
         return None
 
 
-def build_artifact_index(settings: Settings) -> SqlArtifactIndex:
+def build_artifact_index(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SqlArtifactIndex:
     from composition.container import _require_workspace_id
+    from infrastructure.catalog.workspace import parse_workspace_id, WORKSPACE_ID_CONTRACT
+    from application.errors import ConfigurationError
 
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
     return SqlArtifactIndex(
         _require_catalog_sql_path(settings),
-        _require_workspace_id(settings),
+        bound,
     )
 
 

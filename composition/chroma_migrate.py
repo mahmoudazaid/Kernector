@@ -1,0 +1,192 @@
+"""Offline ownership-verified Chroma workspace layout migration (#448)."""
+
+from __future__ import annotations
+
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from infrastructure.catalog.workspace import require_workspace_id
+from infrastructure.config import ChromaSettings, Settings
+from infrastructure.vectorstore.chroma import ChromaVectorStore
+from infrastructure.vectorstore.workspace_path import (
+    workspace_chroma_dir_name,
+    workspace_chroma_persist_path,
+)
+
+LAYOUT_MARKER = ".kernector-chroma-workspace-layout-v1"
+STAGING_DIRNAME = ".migrate-staging"
+
+
+class ChromaMigrateError(RuntimeError):
+    """Offline Chroma workspace migration failed."""
+
+
+@dataclass(frozen=True, slots=True)
+class ChromaMigrateResult:
+    """Outcome of a migrate attempt."""
+
+    owner_workspace_id: str
+    published_path: Path
+    chunk_count: int
+    already_published: bool = False
+
+
+def is_legacy_unscoped_root(root: Path) -> bool:
+    """Return whether *root* looks like a pre-#448 unscoped Chroma persist tree."""
+    if not root.is_dir():
+        return False
+    marker = root / LAYOUT_MARKER
+    if marker.exists():
+        return False
+    # Vendor persist artifacts at root (not only workspace hex dirs / staging).
+    vendor_names = ("chroma.sqlite3", "chroma.sqlite3-wal", "chroma.sqlite3-shm")
+    if any((root / name).exists() for name in vendor_names):
+        return True
+    # Older layouts may use a nested collection folder without sqlite at root.
+    children = [p for p in root.iterdir() if not p.name.startswith(".")]
+    if not children:
+        return False
+    # If every child looks like a hex workspace dir, treat as already laid out.
+    hex_only = all(
+        len(p.name) >= 2 and all(c in "0123456789abcdef" for c in p.name) and p.is_dir()
+        for p in children
+    )
+    return not hex_only
+
+
+def verify_historical_ownership(
+    *,
+    settings: Settings,
+    claimed_owner: str,
+) -> str:
+    """Require *claimed_owner* to match env ``DOCUMENT_CATALOG_WORKSPACE_ID``."""
+    try:
+        claimed = require_workspace_id(claimed_owner)
+    except ValueError as error:
+        raise ChromaMigrateError(f"invalid --owner: {error}") from error
+    env_raw = settings.document_catalog.workspace_id
+    if env_raw is None or not str(env_raw).strip():
+        raise ChromaMigrateError(
+            "DOCUMENT_CATALOG_WORKSPACE_ID is required to verify historical ownership"
+        )
+    try:
+        env_owner = require_workspace_id(str(env_raw))
+    except ValueError as error:
+        raise ChromaMigrateError(
+            f"DOCUMENT_CATALOG_WORKSPACE_ID invalid: {error}"
+        ) from error
+    if claimed != env_owner:
+        raise ChromaMigrateError(
+            "ownership cannot be verified: --owner must equal "
+            "DOCUMENT_CATALOG_WORKSPACE_ID"
+        )
+    return claimed
+
+
+def _verify_staged_store(staged: Path, collection: str) -> int:
+    """Open staged Chroma and return embedded chunk count."""
+    store = ChromaVectorStore(
+        ChromaSettings(persist_path=staged, collection=collection)
+    )
+    chunks = store.list_embedded_chunks()
+    return len(chunks)
+
+
+def migrate_chroma_workspace(
+    settings: Settings,
+    *,
+    claimed_owner: str,
+) -> ChromaMigrateResult:
+    """Stage → verify → publish legacy root into the owning workspace directory.
+
+    Preserves the legacy root until publish succeeds. Retryable: partial staging
+    is cleaned and redone. Never migrates when ownership cannot be verified.
+    """
+    owner = verify_historical_ownership(
+        settings=settings, claimed_owner=claimed_owner
+    )
+    root = settings.chroma.persist_path.resolve()
+    collection = settings.chroma.collection
+    target = workspace_chroma_persist_path(root, owner)
+    marker = root / LAYOUT_MARKER
+
+    if target.exists() and any(target.iterdir()):
+        if not marker.exists():
+            marker.write_text(f"owner={owner}\n", encoding="utf-8")
+        count = _verify_staged_store(target, collection)
+        return ChromaMigrateResult(
+            owner_workspace_id=owner,
+            published_path=target,
+            chunk_count=count,
+            already_published=True,
+        )
+
+    if not is_legacy_unscoped_root(root):
+        raise ChromaMigrateError(
+            "no legacy unscoped Chroma root to migrate; "
+            "use workspace-scoped rebuild when ownership cannot be verified"
+        )
+
+    staging_root = root / STAGING_DIRNAME
+    dir_name = workspace_chroma_dir_name(owner)
+    staged = staging_root / dir_name
+    if staging_root.exists():
+        shutil.rmtree(staging_root)
+    staging_root.mkdir(parents=True, exist_ok=True)
+
+    # Copy legacy vendor contents into staging, excluding staging/marker/targets.
+    staged.mkdir(parents=True, exist_ok=True)
+    for child in root.iterdir():
+        if child.name in {STAGING_DIRNAME, LAYOUT_MARKER, dir_name}:
+            continue
+        if child.name.startswith(".migrate-"):
+            continue
+        dest = staged / child.name
+        if child.is_dir():
+            shutil.copytree(child, dest)
+        else:
+            shutil.copy2(child, dest)
+
+    try:
+        chunk_count = _verify_staged_store(staged, collection)
+    except Exception as error:
+        shutil.rmtree(staging_root, ignore_errors=True)
+        raise ChromaMigrateError(
+            f"staged Chroma failed verification: {error}"
+        ) from error
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        shutil.rmtree(target)
+    staged.rename(target)
+    shutil.rmtree(staging_root, ignore_errors=True)
+    marker.write_text(f"owner={owner}\n", encoding="utf-8")
+    return ChromaMigrateResult(
+        owner_workspace_id=owner,
+        published_path=target,
+        chunk_count=chunk_count,
+        already_published=False,
+    )
+
+
+def workspace_scoped_rebuild_hint(workspace_id: str) -> str:
+    """Operator guidance when ownership cannot be verified."""
+    return (
+        f"Ownership unverified for workspace {workspace_id!r}. "
+        "Do not migrate. Create an empty workspace Chroma directory, clear that "
+        "workspace's READY catalog rows if needed, then re-ingest/re-sync/"
+        "re-upload for that workspace only."
+    )
+
+
+__all__ = (
+    "ChromaMigrateError",
+    "ChromaMigrateResult",
+    "LAYOUT_MARKER",
+    "STAGING_DIRNAME",
+    "is_legacy_unscoped_root",
+    "migrate_chroma_workspace",
+    "verify_historical_ownership",
+    "workspace_scoped_rebuild_hint",
+)
