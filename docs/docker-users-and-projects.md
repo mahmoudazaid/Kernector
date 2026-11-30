@@ -47,19 +47,20 @@ A user cannot use product APIs until they have membership in
 read/write granted projects; cannot create projects). Creating projects over
 HTTP requires `workspace.projects.manage` (`workspace_admin` or System Admin).
 
-**Empty catalog (no projects yet)** — membership only; a `workspace_admin`
-can create the first project after login:
+**Empty catalog (no projects yet)** — membership only. Pass
+`--role workspace_admin` so the operator can create the first project after
+login (`member` cannot `POST /api/v1/projects`):
 
 ```bash
 docker compose exec api python -m presentation.cli.grant_workspace_access \
-  --username alice --all-existing-projects
+  --username alice --all-existing-projects --role workspace_admin
 ```
 
 **Grant every project that exists right now:**
 
 ```bash
 docker compose exec api python -m presentation.cli.grant_workspace_access \
-  --username alice --all-existing-projects
+  --username alice --all-existing-projects --role workspace_admin
 ```
 
 **Grant specific projects** (ids look like `prj_…`):
@@ -67,6 +68,7 @@ docker compose exec api python -m presentation.cli.grant_workspace_access \
 ```bash
 docker compose exec api python -m presentation.cli.grant_workspace_access \
   --username alice \
+  --role member \
   --project-id prj_aaa \
   --project-id prj_bbb
 ```
@@ -122,11 +124,13 @@ MEMBER_ONE=prj_beta_id
 
 docker compose exec api python -m presentation.cli.grant_workspace_access \
   --username admin \
+  --role workspace_admin \
   --project-id "${ADMIN_BOTH[0]}" \
   --project-id "${ADMIN_BOTH[1]}"
 
 docker compose exec api python -m presentation.cli.grant_workspace_access \
   --username member \
+  --role member \
   --project-id "$MEMBER_ONE"
 ```
 
@@ -142,14 +146,14 @@ docker compose up -d
 
 docker compose exec api python -m presentation.cli.create_user --username admin
 docker compose exec api python -m presentation.cli.grant_workspace_access \
-  --username admin --all-existing-projects
+  --username admin --all-existing-projects --role workspace_admin
 
 # Sign in at http://localhost:3000 as admin, create projects (UI or curl above),
 # then grant other users:
 
 docker compose exec api python -m presentation.cli.create_user --username member
 docker compose exec api python -m presentation.cli.grant_workspace_access \
-  --username member --project-id prj_…
+  --username member --role member --project-id prj_…
 ```
 
 See also [Self-hosted Docker Compose](self-hosted-docker.md).

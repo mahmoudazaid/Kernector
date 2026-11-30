@@ -36,10 +36,12 @@ def test_grants_explicit_project_ids(capsys) -> None:
         username: str,
         project_ids: tuple[str, ...] | None,
         all_existing_projects: bool,
+        role: str = "member",
     ) -> _Result:
         assert username == "alice"
         assert project_ids == ("prj_one", "prj_two")
         assert all_existing_projects is False
+        assert role == "member"
         return _Result(
             username="alice",
             user_id="usr_alice",
@@ -71,9 +73,11 @@ def test_all_existing_projects_flag(capsys) -> None:
         username: str,
         project_ids: tuple[str, ...] | None,
         all_existing_projects: bool,
+        role: str = "member",
     ) -> _Result:
         assert project_ids is None
         assert all_existing_projects is True
+        assert role == "member"
         return _Result(
             username="alice",
             user_id="usr_alice",
@@ -89,12 +93,43 @@ def test_all_existing_projects_flag(capsys) -> None:
     assert "prj_a" in capsys.readouterr().out
 
 
+def test_role_workspace_admin_flag(capsys) -> None:
+    def grant(
+        *,
+        username: str,
+        project_ids: tuple[str, ...] | None,
+        all_existing_projects: bool,
+        role: str = "member",
+    ) -> _Result:
+        assert role == "workspace_admin"
+        assert all_existing_projects is True
+        return _Result(
+            username="alice",
+            user_id="usr_alice",
+            workspace_id="ws_acme",
+            project_ids=(),
+        )
+
+    code = cli.main(
+        [
+            "--username",
+            "alice",
+            "--all-existing-projects",
+            "--role",
+            "workspace_admin",
+        ],
+        grant_access=grant,
+    )
+    assert code == 0
+
+
 def test_surfaces_configuration_error_without_partial_claim(capsys) -> None:
     def boom(
         *,
         username: str,
         project_ids: tuple[str, ...] | None,
         all_existing_projects: bool,
+        role: str = "member",
     ) -> _Result:
         raise ConfigurationError("unknown project")
 

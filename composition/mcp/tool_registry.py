@@ -40,6 +40,16 @@ GENERIC_ERROR_CODE = "internal_error"
 VALIDATION_ERROR_CODE = "validation_error"
 APPROVAL_REQUIRED_CODE = "approval_required"
 APPROVAL_DECLINED_CODE = "approval_declined"
+
+# Tools that only need project.read (auth already dual-checks read). Everything
+# else requires can_write_project before invoke (#456 / ADR 0016).
+_READ_ONLY_MCP_TOOLS = frozenset(
+    {
+        "core.search_knowledge",
+        "core.project_list",
+        "core.project_relationships",
+    }
+)
 # A tool may set an optional ``approval_hints(arguments)`` method (not on the
 # ``Tool`` port) returning ``ApprovalHints`` for the approval prompt. It only
 # runs for tools the approval policy lists (ADR 0010).
@@ -385,9 +395,12 @@ class McpToolRegistry:
                 args_schema.model_validate(args)
             except Exception as error:
                 return _schema_validation_error(error)
+        # Mutating tools need project.write; core read tools are allowlisted.
+        if tool_id not in _READ_ONLY_MCP_TOOLS and not getattr(
+            caller, "can_write_project", True
+        ):
+            return _tool_unavailable()
         if self._approval_policy.requires_approval(tool_id):
-            if not getattr(caller, "can_write_project", True):
-                return _tool_unavailable()
             denied = self._approve(caller, tool_id, tool, args, approve)
             if denied is not None:
                 return denied

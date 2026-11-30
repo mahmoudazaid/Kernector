@@ -206,6 +206,7 @@ def grant_workspace_access(
     username: str,
     project_ids: tuple[str, ...] | None = None,
     all_existing_projects: bool = False,
+    role: str = "member",
     settings: Settings | None = None,
     auth_store: SqlAuthStore | None = None,
     project_store: object | None = None,
@@ -219,6 +220,9 @@ def grant_workspace_access(
         all_existing_projects (bool): When True, grant the current workspace
             project snapshot (membership only when empty). Never implied by
             an omitted project list.
+        role (str): Workspace membership role (``workspace_admin``, ``member``,
+            or ``viewer``). Default ``member``. Use ``workspace_admin`` so the
+            operator can ``POST /api/v1/projects`` (#456).
         settings (Settings | None): Optional settings override.
         auth_store (SqlAuthStore | None): Test seam for the auth SQLite store.
         project_store (object | None): Test seam for the workspace project store.
@@ -280,12 +284,12 @@ def grant_workspace_access(
 
         if selected:
             store.grant_membership_with_projects(
-                user.user_id, bound_workspace, selected
+                user.user_id, bound_workspace, selected, role=role
             )
         else:
-            # Empty workspace snapshot: membership only so the operator can
-            # create the first project via authenticated HTTP (#447).
-            store.grant_membership(user.user_id, bound_workspace)
+            # Empty workspace snapshot: membership only so a workspace_admin
+            # can create the first project via authenticated HTTP (#447/#456).
+            store.grant_membership(user.user_id, bound_workspace, role=role)
     except ConfigurationError:
         raise
     except UserNotFoundError as error:

@@ -29,11 +29,11 @@ def mutate_workspace_membership(
     """Authorize then apply set/disable/revoke/regrant for one membership."""
     existing = store.get_membership(target_user_id, trusted_workspace_id)
     role_for_check = target_role
-    if action in ("disable", "revoke") and existing is not None:
-        role_for_check = existing.role
-    if action == "regrant" and existing is not None and target_role == "member":
-        # Regrant restores the requested role (default member).
-        role_for_check = target_role
+    existing_role: str | None = None
+    if existing is not None:
+        existing_role = existing.role
+        if action in ("disable", "revoke"):
+            role_for_check = existing.role
 
     assert_can_mutate_membership(
         policy,
@@ -43,6 +43,7 @@ def mutate_workspace_membership(
         actor_user_id=actor_user_id,
         target_user_id=target_user_id,
         action=action,
+        existing_role=existing_role if action in ("set", "regrant") else None,
     )
 
     if action == "set":
@@ -61,4 +62,4 @@ def mutate_workspace_membership(
         return store.disable_membership(target_user_id, trusted_workspace_id)
     if action == "revoke":
         return store.revoke_membership(target_user_id, trusted_workspace_id)
-    raise MembershipMutationDenied(f"unknown action {action!r}")
+    raise MembershipMutationDenied(f"unknown action {action}")

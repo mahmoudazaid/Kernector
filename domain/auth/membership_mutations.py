@@ -44,18 +44,21 @@ def assert_can_mutate_membership(
     actor_user_id: str,
     target_user_id: str,
     action: MembershipMutationAction = "set",
+    existing_role: str | None = None,
 ) -> None:
     """Raise ``MembershipMutationDenied`` when the mutation is not allowed.
 
     Uses trusted workspace scope only. ``target_role`` for disable/revoke is the
-    role being operated on (regrant restores only grantable targets).
+    role being operated on (regrant restores only grantable targets). For
+    ``set``/``regrant`` on an existing row, *existing_role* must also be
+    grantable so an actor cannot demote a role they may not manage.
     """
     del action  # same matrix for set/disable/revoke/regrant
     scope = AuthScope.workspace(trusted_workspace_id)
     if not policy.allows(assignments, "workspace.memberships.manage", scope):
         raise MembershipMutationDenied("membership mutation not permitted")
 
-    if target_role == "system_admin":
+    if target_role == "system_admin" or existing_role == "system_admin":
         raise MembershipMutationDenied(
             "cannot assign system_admin via workspace membership"
         )
@@ -65,9 +68,13 @@ def assert_can_mutate_membership(
         raise MembershipMutationDenied("membership mutation not permitted")
 
     allowed = grantable_target_roles(actor_role)
+    if existing_role is not None and existing_role not in allowed:
+        raise MembershipMutationDenied(
+            "existing membership role is not grantable by actor"
+        )
     if target_role not in allowed:
         raise MembershipMutationDenied(
-            f"role {target_role!r} is not grantable by {actor_role}"
+            f"role {target_role} is not grantable by {actor_role}"
         )
 
     if (

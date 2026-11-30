@@ -53,6 +53,28 @@ def test_workspace_admin_cannot_regrant_workspace_admin(tmp_path: Path) -> None:
     assert store.get_membership(target.user_id, "ws_a").role == "member"
 
 
+def test_workspace_admin_cannot_demote_another_workspace_admin_via_set(
+    tmp_path: Path,
+) -> None:
+    store = SqlAuthStore(tmp_path / "auth.sqlite")
+    admin = store.create_user("admin", "secret-a")
+    peer = store.create_user("peer", "secret-b")
+    store.grant_membership(admin.user_id, "ws_a", role="workspace_admin")
+    store.grant_membership(peer.user_id, "ws_a", role="workspace_admin")
+    with pytest.raises(MembershipMutationDenied):
+        mutate_workspace_membership(
+            store=store,
+            policy=CatalogAuthorizationPolicy(),
+            assignments=RoleAssignments(workspace_roles={"ws_a": "workspace_admin"}),
+            trusted_workspace_id="ws_a",
+            actor_user_id=admin.user_id,
+            target_user_id=peer.user_id,
+            action="set",
+            target_role="viewer",
+        )
+    assert store.get_membership(peer.user_id, "ws_a").role == "workspace_admin"
+
+
 def test_inactive_membership_does_not_authorize_mutations(tmp_path: Path) -> None:
     store = SqlAuthStore(tmp_path / "auth.sqlite")
     admin = store.create_user("admin", "secret-a")

@@ -575,6 +575,8 @@ class SqlAuthStore:
         principal_id: str,
         workspace_id: str,
         project_ids: tuple[str, ...],
+        *,
+        role: str = MEMBER_ROLE,
     ) -> tuple[WorkspaceMembership, tuple[ProjectGrant, ...]]:
         """Atomically ensure active membership and active grants for *project_ids*.
 
@@ -583,6 +585,7 @@ class SqlAuthStore:
         principal is missing.
         """
         workspace_id = require_workspace_id(workspace_id)
+        role = _normalize_workspace_role(role)
         if self.get_user(principal_id) is None:
             raise UserNotFoundError("user not found")
         cleaned: list[str] = []
@@ -603,7 +606,7 @@ class SqlAuthStore:
                     "ON CONFLICT(principal_id, workspace_id) DO UPDATE SET "
                     "role = excluded.role, status = 'active', "
                     "updated_at = excluded.updated_at",
-                    (principal_id, workspace_id, MEMBER_ROLE, now, now),
+                    (principal_id, workspace_id, role, now, now),
                 )
                 for project_id in cleaned:
                     connection.execute(

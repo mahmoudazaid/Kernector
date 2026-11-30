@@ -74,6 +74,15 @@ def main(
             "Never implied by omitting --project-id."
         ),
     )
+    parser.add_argument(
+        "--role",
+        choices=("workspace_admin", "member", "viewer"),
+        default="member",
+        help=(
+            "Workspace membership role (default: member). "
+            "Use workspace_admin to create projects over HTTP (#456)."
+        ),
+    )
     try:
         args = parser.parse_args(raw)
     except SystemExit as error:
@@ -94,6 +103,7 @@ def main(
             username=args.username,
             project_ids=project_ids,
             all_existing_projects=args.all_existing_projects,
+            role=args.role,
         )
     except ConfigurationError as error:
         print(str(error), file=sys.stderr)
