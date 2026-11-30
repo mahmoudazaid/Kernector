@@ -136,6 +136,9 @@ docker compose exec api python -m presentation.cli.grant_workspace_access \
 
 Re-run `grant_workspace_access` when you add projects and need to extend a
 user’s grants (`--all-existing-projects` or extra `--project-id` values).
+Omitting `--role` keeps the existing membership role (it does not demote a
+`workspace_admin` back to `member`). Pass `--role` only when intentionally
+changing the role.
 
 ---
 

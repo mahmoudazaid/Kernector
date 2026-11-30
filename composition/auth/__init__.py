@@ -199,6 +199,7 @@ class WorkspaceAccessGrant:
     user_id: str
     workspace_id: str
     project_ids: tuple[str, ...]
+    role: str = "member"
 
 
 def grant_workspace_access(
@@ -206,7 +207,7 @@ def grant_workspace_access(
     username: str,
     project_ids: tuple[str, ...] | None = None,
     all_existing_projects: bool = False,
-    role: str = "member",
+    role: str | None = None,
     settings: Settings | None = None,
     auth_store: SqlAuthStore | None = None,
     project_store: object | None = None,
@@ -220,8 +221,10 @@ def grant_workspace_access(
         all_existing_projects (bool): When True, grant the current workspace
             project snapshot (membership only when empty). Never implied by
             an omitted project list.
-        role (str): Workspace membership role (``workspace_admin``, ``member``,
-            or ``viewer``). Default ``member``. Use ``workspace_admin`` so the
+        role (str | None): Workspace membership role (``workspace_admin``,
+            ``member``, or ``viewer``). When omitted, new memberships default
+            to ``member`` and existing memberships keep their current role
+            (re-runs do not silently demote). Use ``workspace_admin`` so the
             operator can ``POST /api/v1/projects`` (#456).
         settings (Settings | None): Optional settings override.
         auth_store (SqlAuthStore | None): Test seam for the auth SQLite store.
@@ -282,14 +285,24 @@ def grant_workspace_access(
         if user is None:
             raise ConfigurationError("user not found")
 
+        effective_role = role
+        if effective_role is None:
+            existing = store.get_membership(user.user_id, bound_workspace)
+            if existing is not None:
+                effective_role = existing.role
+            else:
+                effective_role = "member"
+
         if selected:
             store.grant_membership_with_projects(
-                user.user_id, bound_workspace, selected, role=role
+                user.user_id, bound_workspace, selected, role=effective_role
             )
         else:
             # Empty workspace snapshot: membership only so a workspace_admin
             # can create the first project via authenticated HTTP (#447/#456).
-            store.grant_membership(user.user_id, bound_workspace, role=role)
+            store.grant_membership(
+                user.user_id, bound_workspace, role=effective_role
+            )
     except ConfigurationError:
         raise
     except UserNotFoundError as error:
@@ -302,6 +315,7 @@ def grant_workspace_access(
         user_id=user.user_id,
         workspace_id=bound_workspace,
         project_ids=selected,
+        role=effective_role,
     )
 
 

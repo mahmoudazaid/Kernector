@@ -14,6 +14,7 @@ class _Result:
     user_id: str
     workspace_id: str
     project_ids: tuple[str, ...]
+    role: str = "member"
 
 
 def test_requires_project_ids_or_all_existing_flag(capsys) -> None:
@@ -36,17 +37,18 @@ def test_grants_explicit_project_ids(capsys) -> None:
         username: str,
         project_ids: tuple[str, ...] | None,
         all_existing_projects: bool,
-        role: str = "member",
+        role: str | None = None,
     ) -> _Result:
         assert username == "alice"
         assert project_ids == ("prj_one", "prj_two")
         assert all_existing_projects is False
-        assert role == "member"
+        assert role is None
         return _Result(
             username="alice",
             user_id="usr_alice",
             workspace_id="ws_acme",
             project_ids=("prj_one", "prj_two"),
+            role="member",
         )
 
     code = cli.main(
@@ -73,16 +75,17 @@ def test_all_existing_projects_flag(capsys) -> None:
         username: str,
         project_ids: tuple[str, ...] | None,
         all_existing_projects: bool,
-        role: str = "member",
+        role: str | None = None,
     ) -> _Result:
         assert project_ids is None
         assert all_existing_projects is True
-        assert role == "member"
+        assert role is None
         return _Result(
             username="alice",
             user_id="usr_alice",
             workspace_id="ws_acme",
             project_ids=("prj_a",),
+            role="member",
         )
 
     code = cli.main(
@@ -99,7 +102,7 @@ def test_role_workspace_admin_flag(capsys) -> None:
         username: str,
         project_ids: tuple[str, ...] | None,
         all_existing_projects: bool,
-        role: str = "member",
+        role: str | None = None,
     ) -> _Result:
         assert role == "workspace_admin"
         assert all_existing_projects is True
@@ -108,6 +111,7 @@ def test_role_workspace_admin_flag(capsys) -> None:
             user_id="usr_alice",
             workspace_id="ws_acme",
             project_ids=(),
+            role="workspace_admin",
         )
 
     code = cli.main(
@@ -121,6 +125,7 @@ def test_role_workspace_admin_flag(capsys) -> None:
         grant_access=grant,
     )
     assert code == 0
+    assert "role workspace_admin" in capsys.readouterr().out
 
 
 def test_surfaces_configuration_error_without_partial_claim(capsys) -> None:
@@ -129,7 +134,7 @@ def test_surfaces_configuration_error_without_partial_claim(capsys) -> None:
         username: str,
         project_ids: tuple[str, ...] | None,
         all_existing_projects: bool,
-        role: str = "member",
+        role: str | None = None,
     ) -> _Result:
         raise ConfigurationError("unknown project")
 

@@ -37,6 +37,9 @@ class GrantResult(Protocol):
     @property
     def project_ids(self) -> tuple[str, ...]: ...
 
+    @property
+    def role(self) -> str: ...
+
 
 def main(
     argv: Sequence[str] | None = None,
@@ -77,10 +80,11 @@ def main(
     parser.add_argument(
         "--role",
         choices=("workspace_admin", "member", "viewer"),
-        default="member",
+        default=None,
         help=(
-            "Workspace membership role (default: member). "
-            "Use workspace_admin to create projects over HTTP (#456)."
+            "Workspace membership role. Omit to keep an existing role "
+            "(new memberships default to member). Use workspace_admin so "
+            "the operator can create projects over HTTP (#456)."
         ),
     )
     try:
@@ -109,10 +113,11 @@ def main(
         print(str(error), file=sys.stderr)
         return 2
 
+    projects = ", ".join(result.project_ids) or "(none)"
     print(
-        f"Granted {result.username!r} ({result.user_id}) "
-        f"workspace {result.workspace_id!r} projects "
-        f"{', '.join(result.project_ids)}"
+        f"Granted {result.username} ({result.user_id}) "
+        f"workspace {result.workspace_id} role {result.role} "
+        f"projects {projects}"
     )
     return 0
 
