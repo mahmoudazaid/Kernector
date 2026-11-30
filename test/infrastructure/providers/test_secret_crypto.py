@@ -7,7 +7,6 @@ import base64
 import pytest
 
 from infrastructure.providers.secret_crypto import (
-    DeploymentSecretAad,
     SecretAad,
     SecretCrypto,
     SecretCryptoError,
@@ -91,25 +90,6 @@ def test_aad_swap_workspace_fails() -> None:
     envelope = crypto.encrypt(b"secret", aad=_aad(workspace_id="ws-a"))
     with pytest.raises(SecretCryptoError):
         crypto.decrypt(envelope, aad=_aad(workspace_id="ws-b"))
-
-
-def test_deployment_aad_round_trip_and_rejects_workspace_aad() -> None:
-    crypto = _crypto()
-    deployment = DeploymentSecretAad(
-        credential_id="cred_1",
-        provider="openrouter",
-        schema_version=1,
-        encryption_key_version=1,
-    )
-    envelope = crypto.encrypt(b"deploy-secret", aad=deployment)
-    assert crypto.decrypt(envelope, aad=deployment) == b"deploy-secret"
-    with pytest.raises(SecretCryptoError):
-        crypto.decrypt(envelope, aad=_aad())
-    # Workspace SecretAad encoding remains distinct / unchanged.
-    workspace = _aad()
-    assert workspace.encode() != deployment.encode()
-    assert b"kernector.credential.v1" in workspace.encode()
-    assert b"kernector.deployment.credential.v2" in deployment.encode()
 
 
 def test_aad_swap_schema_version_fails() -> None:

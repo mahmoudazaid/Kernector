@@ -8,24 +8,14 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from domain.providers.credentials import (
-    CredentialStatus,
-    DeploymentCredential,
-    WorkspaceCredential,
-)
+from domain.providers.credentials import CredentialStatus, WorkspaceCredential
 from infrastructure.catalog import _connection
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.catalog.sql_schema import apply_migrations
-from infrastructure.providers.secret_crypto import (
-    DeploymentSecretAad,
-    SecretAad,
-    SecretCrypto,
-    SecretEnvelope,
-)
+from infrastructure.providers.secret_crypto import SecretAad, SecretCrypto, SecretEnvelope
 
 # AAD schema version for credential envelopes (independent of catalog migration #).
 CREDENTIAL_AAD_SCHEMA_VERSION = 1
-DEPLOYMENT_CREDENTIAL_AAD_SCHEMA_VERSION = 1
 
 
 class CredentialVaultStoreError(RuntimeError):
@@ -112,71 +102,6 @@ def decrypt_secret(
     aad = build_aad(
         credential_id=credential_id,
         workspace_id=workspace_id,
-        provider=provider,
-        encryption_key_version=key_version,
-    )
-    envelope = SecretEnvelope(
-        ciphertext=ciphertext,
-        nonce=nonce,
-        key_version=key_version,
-    )
-    return crypto.decrypt(envelope, aad=aad).decode("utf-8")
-
-
-def deployment_metadata_from_row(row: sqlite3.Row) -> DeploymentCredential:
-    return DeploymentCredential(
-        credential_id=row["id"],
-        provider=row["provider"],
-        key_hint=row["key_hint"],
-        status=CredentialStatus(row["status"]),
-        encryption_key_version=int(row["encryption_key_version"]),
-        created_by=row["created_by"],
-        created_at=row["created_at"],
-        updated_at=row["updated_at"],
-        rotated_at=row["rotated_at"],
-    )
-
-
-def build_deployment_aad(
-    *,
-    credential_id: str,
-    provider: str,
-    encryption_key_version: int,
-) -> DeploymentSecretAad:
-    return DeploymentSecretAad(
-        credential_id=credential_id,
-        provider=provider,
-        schema_version=DEPLOYMENT_CREDENTIAL_AAD_SCHEMA_VERSION,
-        encryption_key_version=encryption_key_version,
-    )
-
-
-def encrypt_deployment_secret(
-    crypto: SecretCrypto,
-    plaintext_secret: str,
-    *,
-    credential_id: str,
-    provider: str,
-) -> SecretEnvelope:
-    aad = build_deployment_aad(
-        credential_id=credential_id,
-        provider=provider,
-        encryption_key_version=crypto.key_version,
-    )
-    return crypto.encrypt(plaintext_secret.encode("utf-8"), aad=aad)
-
-
-def decrypt_deployment_secret(
-    crypto: SecretCrypto,
-    *,
-    ciphertext: bytes,
-    nonce: bytes,
-    key_version: int,
-    credential_id: str,
-    provider: str,
-) -> str:
-    aad = build_deployment_aad(
-        credential_id=credential_id,
         provider=provider,
         encryption_key_version=key_version,
     )
