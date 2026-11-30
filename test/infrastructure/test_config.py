@@ -587,6 +587,21 @@ def test_google_oauth_token_path_that_resolves_into_repo_must_match_gitignore(
         load_settings()
 
 
+def test_google_oauth_valid_token_path_derives_gitignored_sqlite_store(
+    env: pytest.MonkeyPatch,
+) -> None:
+    env.setenv(
+        "GOOGLE_OAUTH_TOKEN_PATH",
+        str(PROJECT_ROOT / "data" / "google-oauth-connection.json"),
+    )
+    oauth = load_settings().google_oauth
+    sqlite = oauth.token_path.with_suffix(".sqlite")
+    assert sqlite.name.startswith("google-oauth-")
+    assert sqlite.name.endswith(".sqlite")
+    ignore = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
+    assert "**/google-oauth-*.sqlite*" in ignore
+
+
 def test_google_oauth_redirect_must_be_absolute_http(env: pytest.MonkeyPatch) -> None:
     env.setenv("GOOGLE_OAUTH_REDIRECT_URI", "/oauth/callback")
     with pytest.raises(ValueError, match="GOOGLE_OAUTH_REDIRECT_URI"):

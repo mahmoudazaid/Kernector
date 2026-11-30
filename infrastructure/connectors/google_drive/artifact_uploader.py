@@ -41,7 +41,7 @@ class GoogleDriveArtifactUploader:
         self,
         *,
         oauth_settings: GoogleOAuthSettings,
-        connection_store: GoogleOAuthConnectionStore,
+        connection_store: GoogleOAuthConnectionStore | object,
         files_factory: DriveFilesFactory | None = None,
         media_factory: MediaUploadFactory | None = None,
         load_connection: ConnectionLoader | None = None,
@@ -50,7 +50,10 @@ class GoogleDriveArtifactUploader:
         self._connection_store = connection_store
         self._files_factory = files_factory or _default_files_factory
         self._media_factory = media_factory or _default_media_factory
-        self._load_connection = load_connection or connection_store.load
+        if load_connection is not None:
+            self._load_connection = load_connection
+        else:
+            self._load_connection = connection_store.load  # type: ignore[attr-defined]
 
     def upload(self, artifact: Artifact, *, parent_id: str) -> ArtifactReceipt:
         """Upload ``artifact`` into ``parent_id`` after a fresh ``drive.file`` preflight."""

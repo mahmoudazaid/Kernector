@@ -196,6 +196,7 @@ def _connector(
     folder_ids: Sequence[str] | None = None,
     file_ids: Sequence[str] = (),
     recursive: bool = False,
+    connector_id: str | None = None,
 ) -> GoogleDriveConnector:
     caught = downloaders if downloaders is not None else []
 
@@ -213,6 +214,7 @@ def _connector(
         folder_ids=folder_ids,
         file_ids=file_ids,
         recursive=recursive,
+        connector_id=connector_id,
     )
 
 
@@ -271,6 +273,13 @@ def test_unreadable_credentials_raise_config_error_without_path_or_body(
     assert "could not be read" in message
 
 
+def test_list_stamps_connector_id_into_document_extra() -> None:
+    files = FakeDriveFiles([{"files": [_file("a", "a.txt")]}])
+    documents = _connector(files, connector_id="gdc_primary").list_documents()
+    assert len(documents) == 1
+    assert documents[0].extra["connector_id"] == "gdc_primary"
+
+
 def test_list_follows_two_pages_and_shared_drive_flags() -> None:
     files = FakeDriveFiles(
         [
@@ -290,6 +299,7 @@ def test_list_follows_two_pages_and_shared_drive_flags() -> None:
     assert documents[0].locator == "a.txt"
     assert documents[1].external_id == "gdrive:file:b"
     assert documents[1].locator == "b.md"
+    assert "connector_id" not in documents[0].extra
     assert len(files.list_calls) == 2
     first, second = files.list_calls
     assert first["q"] == f"'{FOLDER}' in parents and trashed = false"

@@ -119,6 +119,8 @@ class GoogleDriveConnector:
             ``settings.folder_id`` when set.
         file_ids (Sequence[str]): Exact Drive file IDs to include once.
         recursive (bool): Walk folder descendants. Defaults to False (CLI).
+        connector_id (str | None): Stable connection id stamped onto listed
+            ``ConnectorDocument.extra`` for catalog/project scope resolution.
 
     Raises:
         GoogleDriveConfigError: Folder ID is missing for the SA path, or
@@ -136,6 +138,7 @@ class GoogleDriveConnector:
         folder_ids: Sequence[str] | None = None,
         file_ids: Sequence[str] = (),
         recursive: bool = False,
+        connector_id: str | None = None,
     ) -> None:
         resolved_folders = _normalized_ids(folder_ids)
         if folder_ids is None:
@@ -158,6 +161,11 @@ class GoogleDriveConnector:
                 request,
                 chunksize=max_upload_bytes + 1,
             )
+        )
+        self._connector_id = (
+            connector_id.strip()
+            if isinstance(connector_id, str) and connector_id.strip()
+            else None
         )
 
     def list_documents(self) -> Sequence[ConnectorDocument]:
@@ -293,7 +301,9 @@ class GoogleDriveConnector:
                             child_folders.append(child_id)
                         continue
                     document = _document_from_file(
-                        entry, scope=_drive_root_scope(root_id)
+                        entry,
+                        scope=_drive_root_scope(root_id),
+                        connector_id=self._connector_id,
                     )
                     if document is not None and document.source_id not in documents:
                         documents[document.source_id] = document
@@ -335,7 +345,9 @@ class GoogleDriveConnector:
             return None
         if entry.get("mimeType") == _FOLDER_MIME:
             return None
-        return _document_from_file(entry, scope=scope)
+        return _document_from_file(
+            entry, scope=scope, connector_id=self._connector_id
+        )
 
     def _get_file(self, file_id: str) -> Mapping[str, object]:
         request = self._files.get(
@@ -515,7 +527,15 @@ def _drive_external_id(file_id: str) -> str:
     return f"gdrive:file:{file_id}"
 
 
-def _document_from_file(entry: object, *, scope: str) -> ConnectorDocument | None:
+def _connector_extra(connector_id: str | None) -> dict[str, str]:
+    if isinstance(connector_id, str) and connector_id.strip():
+        return {"connector_id": connector_id.strip()}
+    return {}
+
+
+def _document_from_file(
+    entry: object, *, scope: str, connector_id: str | None = None
+) -> ConnectorDocument | None:
     if not isinstance(entry, Mapping):
         raise ConnectorError(_MSG_REQUEST_FAILED)
     if entry.get("trashed") is True:
@@ -530,7 +550,7 @@ def _document_from_file(entry: object, *, scope: str) -> ConnectorDocument | Non
     file_id = _require_entry_text(entry, "id")
     file_name = _require_entry_text(entry, "name")
     revision = _revision_from_file(entry)
-    extra: dict[str, str] = {}
+    extra: dict[str, str] = {**_connector_extra(connector_id)}
     if isinstance(mime_type, str) and mime_type:
         extra["mime_type"] = mime_type
     size = entry.get("size")

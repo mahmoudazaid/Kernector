@@ -7,16 +7,26 @@ from pathlib import Path
 
 import pytest
 
+from application.project.associations import AssociateSource, AssociateSourceRequest
+from application.project.projects import CreateProject, CreateProjectRequest
+from composition.google_drive.connection import DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
 from composition.project.connectors import (
     ConfiguredConnectorScopeKinds,
     configured_connectors,
 )
 from composition.project.container import build_scope_resolvers
+from domain.google_drive.oauth import DriveOAuthConnection
+from domain.project.models import SourceScope
 from infrastructure.config import JiraDataCenterSettings, Settings, load_settings
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
     GitHubOAuthConnectionStore,
 )
+from infrastructure.connectors.google_drive.project_scope import (
+    DRIVE_FILE_SCOPE_KIND,
+    DRIVE_FOLDER_SCOPE_KIND,
+)
+from infrastructure.connectors.google_drive.sql_oauth import SqlDriveOAuthConnectionStore
 from infrastructure.connectors.jira.data_center_state import (
     JiraDataCenterState,
     JiraDataCenterStateStore,
@@ -25,6 +35,7 @@ from infrastructure.connectors.jira.oauth import (
     JiraOAuthConnection,
     JiraOAuthConnectionStore,
 )
+from test.application.project.project_fakes import InMemoryProjectStore
 
 
 @pytest.fixture
@@ -36,10 +47,28 @@ def settings(tmp_path: Path) -> Settings:
         github_oauth=replace(
             base.github_oauth, token_path=tmp_path / "github-oauth-connection.json"
         ),
+        google_oauth=replace(
+            base.google_oauth,
+            token_path=tmp_path / "google-oauth-connection.json",
+        ),
         jira_oauth=replace(
             base.jira_oauth, token_path=tmp_path / "jira-oauth-connection.json"
         ),
         jira_data_center=None,
+    )
+
+
+def _drive_oauth(settings: Settings) -> None:
+    SqlDriveOAuthConnectionStore(
+        settings.google_oauth.token_path.with_suffix(".sqlite")
+    ).save(
+        DriveOAuthConnection(
+            connection_id=DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
+            refresh_token="1//refresh-secret",
+            access_token="ya29.access-secret",
+            account_email="ada@example.com",
+            granted_scopes=frozenset({"https://www.googleapis.com/auth/drive.readonly"}),
+        )
     )
 
 
@@ -120,8 +149,49 @@ def test_data_center_mode_uses_its_state_instead_of_the_cloud_grant(
 def test_scope_kinds_are_keyed_by_the_connector_type(settings: Settings) -> None:
     _github_oauth(settings, "gh-1")
     _jira_oauth(settings, "jira-1")
+    _drive_oauth(settings)
     connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers())
 
     assert connectors.scope_kinds_for("gh-1") == frozenset({"repo"})
     assert connectors.scope_kinds_for("jira-1") == frozenset({"project_key"})
+    assert connectors.scope_kinds_for(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID) == frozenset(
+        {DRIVE_FOLDER_SCOPE_KIND, DRIVE_FILE_SCOPE_KIND}
+    )
     assert connectors.scope_kinds_for("no-such-connector") is None
+
+
+def test_connected_drive_grant_is_a_configured_connector(settings: Settings) -> None:
+    assert configured_connectors(settings) == {}
+    _drive_oauth(settings)
+
+    assert configured_connectors(settings) == {
+        DEFAULT_GOOGLE_DRIVE_CONNECTION_ID: "google_drive"
+    }
+
+
+def test_associate_source_accepts_drive_scopes_when_connected(
+    settings: Settings,
+) -> None:
+    _drive_oauth(settings)
+    store = InMemoryProjectStore()
+    project = CreateProject(store=store).execute(
+        CreateProjectRequest(name="Drive Proj", slug="drive-proj")
+    )
+    connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers())
+    associate = AssociateSource(store=store, connectors=connectors)
+    folder_scope = SourceScope(
+        DEFAULT_GOOGLE_DRIVE_CONNECTION_ID, DRIVE_FOLDER_SCOPE_KIND, "folder-7"
+    )
+    file_scope = SourceScope(
+        DEFAULT_GOOGLE_DRIVE_CONNECTION_ID, DRIVE_FILE_SCOPE_KIND, "file-1"
+    )
+
+    folder = associate.execute(
+        AssociateSourceRequest(project.project_id, folder_scope, (), "operator")
+    )
+    file_assoc = associate.execute(
+        AssociateSourceRequest(project.project_id, file_scope, (), "operator")
+    )
+
+    assert folder.scope == folder_scope
+    assert file_assoc.scope == file_scope

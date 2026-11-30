@@ -9,10 +9,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from composition.google_drive.connection import DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
 from domain.knowledge import SourceType
 from domain.project.ports import SourceScopeResolver
 from infrastructure.config import Settings
 from infrastructure.connectors.github.oauth import GitHubOAuthConnectionStore
+from infrastructure.connectors.google_drive.sql_oauth import SqlDriveOAuthConnectionStore
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
 from infrastructure.connectors.jira.oauth import JiraOAuthConnectionStore
 
@@ -21,6 +23,7 @@ def configured_connectors(settings: Settings) -> dict[str, str]:
     """Return ``connector_id`` to catalog ``source_type`` for configured connectors."""
     github = str(SourceType.GITHUB)
     jira = str(SourceType.JIRA)
+    drive = str(SourceType.GOOGLE_DRIVE)
     found: dict[str, str] = {}
     if settings.github.connector_id:
         found[settings.github.connector_id] = github
@@ -36,6 +39,11 @@ def configured_connectors(settings: Settings) -> dict[str, str]:
         state = JiraDataCenterStateStore(data_center.state_path).load()
         if state is not None and state.connector_id:
             found[state.connector_id] = jira
+    drive_connection = SqlDriveOAuthConnectionStore(
+        settings.google_oauth.token_path.with_suffix(".sqlite")
+    ).load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
+    if drive_connection is not None:
+        found[drive_connection.connection_id] = drive
     return found
 
 
