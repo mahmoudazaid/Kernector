@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from domain.errors import DomainValidationError
 
 _MAX_TEXT = 512
+_MAX_SECRET = 8192
 _REDACTED = "***"
 
 
-def _require_text(value: object, field_name: str) -> str:
+def _require_text(value: object, field_name: str, *, max_length: int = _MAX_TEXT) -> str:
     if not isinstance(value, str):
         raise DomainValidationError(
             f"{field_name} must be a string, got {type(value).__name__}"
@@ -18,13 +19,18 @@ def _require_text(value: object, field_name: str) -> str:
     text = value.strip()
     if not text:
         raise DomainValidationError(f"{field_name} must be non-empty")
-    if len(text) > _MAX_TEXT:
+    if len(text) > max_length:
         raise DomainValidationError(
-            f"{field_name} must be at most {_MAX_TEXT} characters"
+            f"{field_name} must be at most {max_length} characters"
         )
     if any(ord(char) < 32 or ord(char) == 127 for char in text):
         raise DomainValidationError(f"{field_name} must not contain control characters")
     return text
+
+
+def _require_secret(value: object, field_name: str) -> str:
+    """Validate OAuth tokens; Atlassian JWTs exceed the normal text cap."""
+    return _require_text(value, field_name, max_length=_MAX_SECRET)
 
 
 class ConnectionStoreDelete:
@@ -81,9 +87,9 @@ class JiraOAuthConnection:
 
     def __post_init__(self) -> None:
         if self.access_token is not None:
-            _require_text(self.access_token, "access_token")
+            _require_secret(self.access_token, "access_token")
         if self.refresh_token is not None:
-            _require_text(self.refresh_token, "refresh_token")
+            _require_secret(self.refresh_token, "refresh_token")
         if self.account_name is not None:
             _require_text(self.account_name, "account_name")
         if self.site is not None and not isinstance(self.site, JiraOAuthSite):
@@ -105,11 +111,11 @@ class JiraOAuthConnection:
     def __repr__(self) -> str:
         return (
             "JiraOAuthConnection("
-            f"access_token={_REDACTED!r}, refresh_token={_REDACTED!r}, "
-            f"account_name={self.account_name!r}, site={self.site!r}, "
-            f"project_keys={self.project_keys!r}, "
-            f"connector_id={self.connector_id!r}, "
-            f"last_synced_at={self.last_synced_at!r}, "
+            f"access_token='{_REDACTED}', refresh_token='{_REDACTED}', "
+            f"account_name={self.account_name}, site={self.site}, "
+            f"project_keys={self.project_keys}, "
+            f"connector_id={self.connector_id}, "
+            f"last_synced_at={self.last_synced_at}, "
             f"reauthorization_required={self.reauthorization_required})"
         )
 

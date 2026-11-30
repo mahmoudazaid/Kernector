@@ -99,13 +99,12 @@ def _legacy_token_path(settings: Settings) -> Path:
     return settings.jira_oauth.token_path
 
 
-def _mark_legacy_token_imported(path: Path) -> None:
-    target = Path(str(path) + ".imported")
+def _remove_legacy_token_file(path: Path) -> None:
     try:
-        path.replace(target)
+        path.unlink(missing_ok=True)
     except OSError:
         logger.warning(
-            "Failed to mark legacy Jira OAuth JSON as imported at %s",
+            "Failed to remove legacy Jira OAuth JSON at %s",
             path,
             exc_info=True,
         )
@@ -121,9 +120,8 @@ def _maybe_import_legacy_jira_oauth(settings: Settings) -> None:
     """One-time fail-closed import of legacy JSON into the trusted workspace.
 
     Malformed, empty, or ambiguous grants leave the file in place and require
-    reconnect. The legacy file is renamed ``*.imported`` only after a successful
-    catalog commit. Existing SQL rows for the trusted workspace are never
-    overwritten.
+    reconnect. The legacy file is deleted only after a successful catalog
+    commit. Existing SQL rows for the trusted workspace are never overwritten.
     """
     from infrastructure.connectors.jira.oauth import new_jira_connector_id
     from infrastructure.connectors.jira.sql_oauth import SqlJiraOAuthGrantStore
@@ -160,7 +158,7 @@ def _maybe_import_legacy_jira_oauth(settings: Settings) -> None:
 
     connector_id = legacy.connector_id or new_jira_connector_id()
     grant_store.save(workspace_id, replace(legacy, connector_id=connector_id))
-    _mark_legacy_token_imported(legacy_path)
+    _remove_legacy_token_file(legacy_path)
 
 
 def _jira_grant_store(settings: Settings):
@@ -381,10 +379,11 @@ def _is_auth_failure(error: BaseException) -> bool:
 
 
 def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
-    """Refresh under the grant lock and persist both rotated tokens atomically.
+    """Refresh outside the catalog write lock; persist rotated tokens atomically.
 
     Atlassian refresh tokens are single-use: when another caller already
-    rotated ``consumed``, the stored pair wins and no refresh is sent.
+    rotated ``consumed``, the stored pair wins and no refresh is sent. The
+    HTTP call never runs under ``BEGIN IMMEDIATE`` on ``catalog.sqlite``.
     """
     from infrastructure.connectors.jira.oauth import (
         JiraOAuthError,
@@ -393,7 +392,7 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
 
     outcome: dict[str, object] = {}
 
-    def _apply(current):
+    def _prepare(current):
         if current is None:
             outcome["error"] = JiraNotConnectedError("Jira is not connected")
             return None
@@ -406,17 +405,60 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
         if not current.refresh_token:
             outcome["error"] = JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
             return _without_tokens(current)
-        try:
-            grant = gateway.refresh(current.refresh_token)
-        except JiraOAuthInvalidGrantError:
+        outcome["to_refresh"] = current.refresh_token
+        return None
+
+    tokens.mutate(_prepare)
+    error = outcome.get("error")
+    if isinstance(error, Exception):
+        logger.info("Jira token refresh did not complete: %s", type(error).__name__)
+        raise error
+    pair = outcome.get("pair")
+    if isinstance(pair, tuple):
+        return pair
+    to_refresh = outcome.get("to_refresh")
+    assert isinstance(to_refresh, str)
+
+    try:
+        grant = gateway.refresh(to_refresh)
+    except JiraOAuthInvalidGrantError:
+
+        def _after_invalid(current):
+            if (
+                current is not None
+                and current.refresh_token != consumed
+                and current.access_token
+            ):
+                outcome["pair"] = (current.access_token, current.refresh_token)
+                return None
             outcome["error"] = JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
-            return _without_tokens(current)
-        except JiraOAuthError:
-            outcome["error"] = JiraConnectorError(_REQUEST_MESSAGE)
+            return None if current is None else _without_tokens(current)
+
+        tokens.mutate(_after_invalid)
+        error = outcome.get("error")
+        if isinstance(error, Exception):
+            logger.info("Jira token refresh did not complete: %s", type(error).__name__)
+            raise error
+        pair = outcome["pair"]
+        assert isinstance(pair, tuple)
+        return pair
+    except JiraOAuthError as refresh_error:
+        logger.info("Jira token refresh did not complete: %s", type(refresh_error).__name__)
+        raise JiraConnectorError(_REQUEST_MESSAGE) from refresh_error
+
+    if not grant.refresh_token:
+        tokens.mutate(
+            lambda current: None if current is None else _without_tokens(current)
+        )
+        raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
+
+    def _commit(current):
+        if current is None:
+            outcome["error"] = JiraNotConnectedError("Jira is not connected")
             return None
-        if not grant.refresh_token:
-            outcome["error"] = JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
-            return _without_tokens(current)
+        if current.refresh_token != to_refresh and current.access_token:
+            outcome["pair"] = (current.access_token, current.refresh_token)
+            return None
         outcome["pair"] = (grant.access_token, grant.refresh_token)
         return replace(
             current,
@@ -426,7 +468,7 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
             reauthorization_required=False,
         )
 
-    tokens.mutate(_apply)
+    tokens.mutate(_commit)
     error = outcome.get("error")
     if isinstance(error, Exception):
         logger.info("Jira token refresh did not complete: %s", type(error).__name__)

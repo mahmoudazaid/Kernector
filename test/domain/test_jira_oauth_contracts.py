@@ -72,6 +72,12 @@ def test_connection_rejects_blank_access_token_when_set() -> None:
         _connection(access_token="   ")
 
 
+def test_connection_accepts_long_atlassian_jwt_access_token() -> None:
+    token = "a" * 866
+    connection = _connection(access_token=token)
+    assert connection.access_token == token
+
+
 def test_delete_grant_sentinel_is_distinct_from_none() -> None:
     assert DELETE_GRANT is not None
     assert isinstance(DELETE_GRANT, ConnectionStoreDelete)

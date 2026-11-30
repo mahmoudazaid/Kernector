@@ -10,9 +10,11 @@ from composition.jira.cloud import (
     _maybe_import_legacy_jira_oauth,
     disconnect_jira_oauth,
 )
+from infrastructure.config import load_settings
 from infrastructure.connectors.jira.sql_oauth import SqlJiraOAuthGrantStore
 from test.composition.jira.jira_fakes import connection, jira_settings
-from infrastructure.config import load_settings
+from test.document_doubles import InMemoryDocumentCatalog
+from test.doubles import InMemoryVectorStore
 
 
 def _write_legacy(path: Path, **overrides: object) -> None:
@@ -40,7 +42,7 @@ def _write_legacy(path: Path, **overrides: object) -> None:
     path.write_text(json.dumps(payload), encoding="utf-8")
 
 
-def test_legacy_import_is_idempotent_and_renames_after_commit(tmp_path: Path) -> None:
+def test_legacy_import_is_idempotent_and_unlinks_after_commit(tmp_path: Path) -> None:
     settings = jira_settings(load_settings(), tmp_path)
     legacy = settings.jira_oauth.token_path
     _write_legacy(legacy)
@@ -51,8 +53,6 @@ def test_legacy_import_is_idempotent_and_renames_after_commit(tmp_path: Path) ->
     assert first is not None
     assert first.account_name == "Legacy"
     assert first.connector_id == "jira_legacy"
-    imported = Path(str(legacy) + ".imported")
-    assert imported.is_file()
     assert not legacy.exists()
 
     _write_legacy(legacy, account_name="attacker")
@@ -91,17 +91,18 @@ def test_empty_legacy_grant_is_preserved(tmp_path: Path) -> None:
     )
 
 
-def test_disconnect_does_not_reimport_renamed_legacy(tmp_path: Path) -> None:
+def test_disconnect_does_not_reimport_without_legacy_file(tmp_path: Path) -> None:
     settings = jira_settings(load_settings(), tmp_path)
     store = _bound_jira_grant_store(settings, workspace_id="ws_a")
     store.save(connection(account_name="current"))
-    legacy = settings.jira_oauth.token_path
-    _write_legacy(legacy)
-    imported = Path(str(legacy) + ".imported")
-    legacy.rename(imported)
 
-    disconnect_jira_oauth(settings, workspace_id="ws_a", connection_store=store)
+    disconnect_jira_oauth(
+        settings,
+        workspace_id="ws_a",
+        connection_store=store,
+        catalog=InMemoryDocumentCatalog(),
+        vector_store=InMemoryVectorStore(),
+    )
     _maybe_import_legacy_jira_oauth(settings)
 
     assert store.load() is None
-    assert imported.is_file()

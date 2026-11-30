@@ -44,8 +44,8 @@ Rules:
 - Existing SQL rows for the trusted workspace are never overwritten.
 - Malformed, empty, or unreadable JSON is left on disk; no partial import —
   **reconnect** through the Hub OAuth flow.
-- After a successful committed insert, the legacy file is renamed to
-  `*.imported` so it cannot be re-imported.
+- After a successful committed insert, the legacy file is deleted so tokens
+  are not left on disk outside the catalog store.
 - If no trusted workspace or catalog path is available, leave the JSON in place
   and reconnect.
 
