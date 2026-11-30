@@ -121,6 +121,44 @@ def test_noop_when_no_legacy_root(migrate_env: Path) -> None:
     assert not (root / LAYOUT_MARKER).exists()
 
 
+def test_refuses_already_published_when_legacy_root_changes(
+    migrate_env: Path,
+) -> None:
+    """Rollback windows that write the unscoped root must not stay silent."""
+    root = migrate_env
+    _seed_legacy(root)
+    settings = load_settings()
+    first = migrate_chroma_workspace(settings, claimed_owner="local")
+    assert first.already_published is False
+    marker = (root / LAYOUT_MARKER).read_text(encoding="utf-8")
+    assert "legacy_fingerprint=" in marker
+
+    again = migrate_chroma_workspace(settings, claimed_owner="local")
+    assert again.already_published is True
+
+    # Simulate a pre-#448 rollback image writing the unscoped root.
+    rolled_back = ChromaVectorStore(
+        ChromaSettings(persist_path=root, collection="kernector_knowledge")
+    )
+    rolled_back.upsert(
+        [
+            EmbeddedChunk(
+                chunk=DocumentChunk(
+                    metadata=SourceMetadata(
+                        SourceReference("doc-rollback", SourceType.KNOWLEDGE_DOCUMENT)
+                    ),
+                    index=0,
+                    content="written during rollback",
+                ),
+                vector=[0.0, 1.0, 0.0],
+            )
+        ]
+    )
+
+    with pytest.raises(ChromaMigrateError, match="legacy Chroma root changed"):
+        migrate_chroma_workspace(settings, claimed_owner="local")
+
+
 def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path) -> None:
     """Opening the workspace store before migrate must not skip legacy data."""
     from composition.container import build_chroma_vector_store

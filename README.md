@@ -772,8 +772,9 @@ deliberate remove. If ownership cannot be verified, do not migrate—rebuild
 that workspace only (empty its Chroma dir, clear its READY catalog rows,
 re-sync / re-upload).
 
-Connector OAuth/sync/purge paths remain env-bound until
-[#449](https://github.com/mahmoudazaid/Kernector/issues/449).
+GitHub OAuth/sync/purge is workspace-scoped
+([#449](https://github.com/mahmoudazaid/Kernector/issues/449)). Drive and Jira
+connector paths remain env-bound until their per-workspace grant stores ship.
 
 ### Changing the embedding model
 

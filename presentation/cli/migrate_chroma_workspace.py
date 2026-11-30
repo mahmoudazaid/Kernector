@@ -21,6 +21,7 @@ from composition.sqlite_migrate.chroma_workspace import (
     ChromaMigrateError,
     ChromaMigrateResult,
     is_ownership_migrate_error,
+    legacy_root_changed_hint,
     migrate_chroma_workspace,
     workspace_scoped_rebuild_hint,
     workspace_store_conflict_hint,
@@ -65,6 +66,10 @@ def main(
         message = str(error)
         if is_ownership_migrate_error(message):
             print(workspace_scoped_rebuild_hint(args.owner), file=sys.stderr)
+        elif "legacy chroma root changed" in message.casefold() or (
+            "legacy_fingerprint" in message.casefold()
+        ):
+            print(legacy_root_changed_hint(args.owner), file=sys.stderr)
         elif "already exists but is empty" in message.casefold():
             print(workspace_store_conflict_hint(args.owner), file=sys.stderr)
         elif "workspace store already exists" in message.casefold():

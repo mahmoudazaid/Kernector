@@ -173,6 +173,21 @@ Automatic image rollback is **not** implemented. If a release is unhealthy:
    untouched). Failed migrate logs also include `backups=N`.
 7. Restore from an external `tar` backup if the volume was damaged
 
+### Crossing the workspace-scoped Chroma release (#448)
+
+Pre-#448 images read and write the unscoped Chroma root and ignore the layout
+marker / workspace directory. If you roll back across that release, ingest
+during the rollback window, then re-upgrade:
+
+1. Stop the stack before repairing.
+2. Expect `migrate` to refuse `already_published` when the legacy root fingerprint
+   no longer matches (documents written only to the unscoped root while rolled
+   back). Do not ignore that failure.
+3. Merge those legacy-root documents into
+   `/data/chroma/<hex(DOCUMENT_CATALOG_WORKSPACE_ID)>`, or clear the affected
+   READY catalog rows and re-ingest/re-sync after a deliberate repair.
+4. Only then refresh the layout marker and rerun `docker compose up -d`.
+
 ## Local build (contributors)
 
 Published `stable` / `sha-*` tags are multi-arch (`linux/amd64` and

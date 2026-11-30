@@ -219,7 +219,7 @@ def get_document_catalog(caller: TrustedCallerDep) -> DocumentCatalog:
 
 
 def get_env_vector_store() -> VectorStore:
-    """Env-bound vector store for connector paths retained until #449."""
+    """Env-bound vector store for Drive/Jira paths still process-bound."""
     settings = get_settings()
     bound = process_bound_workspace_id_from_settings(settings)
     if bound is None:
@@ -231,7 +231,7 @@ def get_env_vector_store() -> VectorStore:
 
 
 def get_env_document_catalog() -> DocumentCatalog:
-    """Env-bound catalog for connector paths retained until #449."""
+    """Env-bound catalog for Drive/Jira paths still process-bound."""
     settings = get_settings()
     bound = process_bound_workspace_id_from_settings(settings)
     if bound is None:
@@ -481,7 +481,7 @@ def get_google_drive_sync(
     The store is not built here — unconfigured POST must 409 without embedding
     credentials. After the not-connected / reauth / selection guards,
     ``sync_google_drive_oauth`` reuses the process-cached DualWrite/BM25 store.
-    Connector paths stay env-bound until #449.
+    Drive connector paths stay env-bound until a per-workspace grant store ships.
     """
     require_process_bound_workspace(caller, settings)
 

@@ -94,6 +94,72 @@ def _verify_staged_store(staged: Path, collection: str) -> int:
     return store.count()
 
 
+def _legacy_root_fingerprint(root: Path, collection: str) -> str | None:
+    """Fingerprint unscoped root vendor DB + cheap collection count.
+
+    Nothing on the workspace layout writes the legacy root, so a change after
+    publish means a rolled-back pre-#448 image wrote during a rollback window.
+    """
+    db = root / "chroma.sqlite3"
+    if not db.is_file():
+        return None
+    st = db.stat()
+    mtime_ns = getattr(st, "st_mtime_ns", int(st.st_mtime * 1_000_000_000))
+    try:
+        count = _verify_staged_store(root, collection)
+    except Exception:
+        count = -1
+    return f"size={st.st_size};mtime_ns={mtime_ns};count={count}"
+
+
+def _read_layout_marker(marker: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for raw in marker.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip()
+    return values
+
+
+def _write_layout_marker(
+    marker: Path, *, owner: str, legacy_fingerprint: str | None
+) -> None:
+    lines = [f"owner={owner}"]
+    if legacy_fingerprint is not None:
+        lines.append(f"legacy_fingerprint={legacy_fingerprint}")
+    marker.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _assert_legacy_fingerprint_unchanged(
+    *,
+    marker: Path,
+    root: Path,
+    collection: str,
+) -> None:
+    """Fail closed when the unscoped root changed after layout publish."""
+    recorded = _read_layout_marker(marker).get("legacy_fingerprint")
+    current = _legacy_root_fingerprint(root, collection)
+    if recorded is None:
+        if current is None:
+            return
+        # Pre-fingerprint markers: refuse rather than stamp a post-rollback root.
+        raise ChromaMigrateError(
+            "legacy Chroma root is still present but the layout marker has no "
+            "legacy_fingerprint; refusing already_published after a possible "
+            "rollback window"
+        )
+    if current is None:
+        return
+    if current != recorded:
+        raise ChromaMigrateError(
+            "legacy Chroma root changed after workspace layout publish "
+            "(likely a rollback window wrote to the unscoped root); "
+            "refusing already_published"
+        )
+
+
 def migrate_chroma_workspace(
     settings: Settings,
     *,
@@ -114,6 +180,9 @@ def migrate_chroma_workspace(
                 "workspace layout marker exists but the published workspace store "
                 "is missing or empty"
             )
+        _assert_legacy_fingerprint_unchanged(
+            marker=marker, root=root, collection=collection
+        )
         count = _verify_staged_store(target, collection)
         return ChromaMigrateResult(
             owner_workspace_id=owner,
@@ -134,7 +203,11 @@ def migrate_chroma_workspace(
                 "unscoped data is still present; refusing to publish marker"
             )
         if not legacy_present:
-            marker.write_text(f"owner={owner}\n", encoding="utf-8")
+            _write_layout_marker(
+                marker,
+                owner=owner,
+                legacy_fingerprint=_legacy_root_fingerprint(root, collection),
+            )
             return ChromaMigrateResult(
                 owner_workspace_id=owner,
                 published_path=target,
@@ -157,6 +230,7 @@ def migrate_chroma_workspace(
             skipped_no_legacy=True,
         )
 
+    fingerprint = _legacy_root_fingerprint(root, collection)
     staging_root = root / STAGING_DIRNAME
     dir_name = workspace_chroma_dir_name(owner)
     staged = staging_root / dir_name
@@ -189,7 +263,9 @@ def migrate_chroma_workspace(
         shutil.rmtree(target)
     staged.rename(target)
     shutil.rmtree(staging_root, ignore_errors=True)
-    marker.write_text(f"owner={owner}\n", encoding="utf-8")
+    _write_layout_marker(
+        marker, owner=owner, legacy_fingerprint=fingerprint
+    )
     return ChromaMigrateResult(
         owner_workspace_id=owner,
         published_path=target,
@@ -237,6 +313,20 @@ def workspace_store_nonempty_conflict_hint(workspace_id: str) -> str:
     )
 
 
+def legacy_root_changed_hint(workspace_id: str) -> str:
+    """Operator guidance when a rollback window mutated the unscoped root."""
+    return (
+        f"Workspace {workspace_id!r} layout was already published, but the "
+        "unscoped Chroma root under CHROMA_PERSIST_PATH changed afterward "
+        "(typical after rolling back to a pre-#448 image that writes the "
+        "legacy root). Do not treat already_published as success. Stop "
+        "API/MCP/sync, merge any new legacy-root documents into the "
+        "workspace-scoped store (or clear those READY catalog rows and "
+        "re-ingest), refresh the layout marker fingerprint only after both "
+        "trees match, then rerun migrate."
+    )
+
+
 def is_ownership_migrate_error(message: str) -> bool:
     """Return True when *message* is an ownership-verification failure."""
     text = message.casefold()
@@ -258,6 +348,7 @@ __all__ = (
     "is_ownership_migrate_error",
     "migrate_chroma_workspace",
     "verify_historical_ownership",
+    "legacy_root_changed_hint",
     "workspace_scoped_rebuild_hint",
     "workspace_store_conflict_hint",
     "workspace_store_nonempty_conflict_hint",
