@@ -150,9 +150,10 @@ work. Workspace membership and explicit project grants live in `auth.sqlite`
 (#446): `MembershipStore` + `ProjectGrantStore`, default-deny
 `ProjectAccessPolicy` via `build_project_access_policy`, and operator bootstrap
 through `presentation.cli.grant_workspace_access`. #447 unblocks #269 and #449
-(trusted workspace binding input). Role
-strings are opaque (#456 owns RBAC evaluation). This is single-host SQLite
-only (#271 / #270 for multi-instance).
+(trusted workspace binding input). Action RBAC is ADR 0016 / #456
+(`AuthorizationPolicy`, `auth_system_roles`, dual-check with
+`ProjectAccessPolicy`). This is single-host SQLite only (#271 / #270 for
+multi-instance).
 
 ## Knowledge foundation
 

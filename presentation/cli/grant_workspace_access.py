@@ -37,6 +37,9 @@ class GrantResult(Protocol):
     @property
     def project_ids(self) -> tuple[str, ...]: ...
 
+    @property
+    def role(self) -> str: ...
+
 
 def main(
     argv: Sequence[str] | None = None,
@@ -74,6 +77,18 @@ def main(
             "Never implied by omitting --project-id."
         ),
     )
+    parser.add_argument(
+        "--role",
+        choices=("workspace_admin", "member"),
+        default=None,
+        help=(
+            "Workspace membership role. Omit to keep an existing role "
+            "(new memberships default to member). Use workspace_admin so "
+            "the operator can create projects over HTTP (#456). "
+            "viewer is not offered until HTTP write routes enforce "
+            "project.write (catalog role remains defined in ADR 0016)."
+        ),
+    )
     try:
         args = parser.parse_args(raw)
     except SystemExit as error:
@@ -94,15 +109,17 @@ def main(
             username=args.username,
             project_ids=project_ids,
             all_existing_projects=args.all_existing_projects,
+            role=args.role,
         )
     except ConfigurationError as error:
         print(str(error), file=sys.stderr)
         return 2
 
+    projects = ", ".join(result.project_ids) or "(none)"
     print(
-        f"Granted {result.username!r} ({result.user_id}) "
-        f"workspace {result.workspace_id!r} projects "
-        f"{', '.join(result.project_ids)}"
+        f"Granted {result.username} ({result.user_id}) "
+        f"workspace {result.workspace_id} role {result.role} "
+        f"projects {projects}"
     )
     return 0
 

@@ -7,15 +7,19 @@ from typing import Literal
 
 MembershipStatus = Literal["active", "disabled", "revoked"]
 ProjectGrantStatus = Literal["active", "revoked"]
+UserStatus = Literal["active", "disabled"]
+SystemRoleStatus = Literal["active", "disabled"]
 MEMBER_ROLE: Literal["member"] = "member"
+SYSTEM_ADMIN_ROLE: Literal["system_admin"] = "system_admin"
 
 
 @dataclass(frozen=True, slots=True)
 class WorkspaceMembership:
     """Principal membership in one workspace.
 
-    ``role`` is an opaque assignment string. Permission evaluation belongs to
-    #456; #446 only stores the value.
+    ``role`` is a workspace role string (``workspace_admin`` / ``member`` /
+    ``viewer``). Permission evaluation is ADR 0016 / #456; #446 stores the
+    value and project grants.
     """
 
     principal_id: str
@@ -35,6 +39,16 @@ class ProjectGrant:
 
 
 @dataclass(frozen=True, slots=True)
+class SystemRole:
+    """System-scoped role assignment (#456). Only ``system_admin`` is stored."""
+
+    user_id: str
+    role: str
+    status: SystemRoleStatus
+    granted_at: str
+
+
+@dataclass(frozen=True, slots=True)
 class StoredUser:
     """User row without a plaintext password."""
 
@@ -43,6 +57,7 @@ class StoredUser:
     password_hash: str
     created_at: str
     updated_at: str
+    status: UserStatus = "active"
 
 
 @dataclass(frozen=True, slots=True)

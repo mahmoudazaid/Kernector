@@ -118,10 +118,10 @@ uv run python -m presentation.cli.grant_workspace_access \
   --username alice --project-id prj_one --project-id prj_two
 
 # Snapshot every project present in the bound workspace right now.
-# On an empty catalog this grants membership only so you can create the
-# first project via authenticated HTTP (create then self-grants access):
+# On an empty catalog this grants membership only. Use --role workspace_admin
+# so the operator can create the first project via authenticated HTTP:
 uv run python -m presentation.cli.grant_workspace_access \
-  --username alice --all-existing-projects
+  --username alice --all-existing-projects --role workspace_admin
 ```
 
 **Docker Compose:** create the user inside the API container so it lands in
@@ -132,14 +132,14 @@ will not unlock Hub login after `docker compose up`. See
 ```bash
 docker compose exec api python -m presentation.cli.create_user --username alice
 docker compose exec api python -m presentation.cli.grant_workspace_access \
-  --username alice --all-existing-projects
+  --username alice --all-existing-projects --role workspace_admin
 ```
 
 Omitting both `--project-id` and `--all-existing-projects` is an error — it
 never means access to every project. Active membership alone does not grant
 projects; each grant is stored explicitly (#446). Permission/RBAC evaluation
-is #456. Trusted HTTP/MCP callers and authorization-before-retrieval are #447
-(ADR 0014); that story unblocks #269 and #449.
+is #456 (ADR 0016). Trusted HTTP/MCP callers and authorization-before-retrieval
+are #447 (ADR 0014); that story unblocks #269 and #449.
 
 Sign in at `/login`. Browser traffic to FastAPI (auth, preferences, and
 product `/api/v1/*` routes) goes through the Next.js same-origin BFF so the
