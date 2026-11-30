@@ -104,15 +104,37 @@ def test_documents_allow_trusted_workspace_other_than_process_bound(
     assert response.status_code == 200, response.text
 
 
-def test_documents_require_selection_among_multiple_memberships(
+def test_documents_prefer_process_bound_among_multiple_memberships(
     auth_env,
 ) -> None:
-    """#448: multi-membership without session selection requires selection."""
+    """#448: preferred-env auto-selects until the web workspace picker ships."""
     client = _client()
     store = build_auth_store(get_settings())
     user = store.create_user("multi", "secret-password")
     store.grant_membership(user.user_id, "test-workspace")
     store.grant_membership(user.user_id, "other-workspace")
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "multi", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    )
+    assert login.status_code == 200, login.text
+    response = client.get("/api/v1/documents")
+    assert response.status_code == 200, response.text
+
+
+def test_documents_require_selection_when_preferred_not_among_memberships(
+    auth_env,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#448: multi-membership still requires selection when preferred misses."""
+    monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "unbound-env")
+    get_settings.cache_clear()
+    client = _client()
+    store = build_auth_store(get_settings())
+    user = store.create_user("multi", "secret-password")
+    store.grant_membership(user.user_id, "ws-a")
+    store.grant_membership(user.user_id, "ws-b")
     login = client.post(
         "/api/v1/auth/login",
         json={"username": "multi", "password": "secret-password"},
