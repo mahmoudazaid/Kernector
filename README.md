@@ -773,8 +773,10 @@ that workspace only (empty its Chroma dir, clear its READY catalog rows,
 re-sync / re-upload).
 
 GitHub OAuth/sync/purge is workspace-scoped
-([#449](https://github.com/mahmoudazaid/Kernector/issues/449)). Drive and Jira
-connector paths remain env-bound until their per-workspace grant stores ship.
+([#449](https://github.com/mahmoudazaid/Kernector/issues/449)). Jira Cloud
+OAuth/sync/purge is workspace-scoped
+([#451](https://github.com/mahmoudazaid/Kernector/issues/451)). Drive connector
+paths remain env-bound until a per-workspace grant store ships.
 
 ### Changing the embedding model
 

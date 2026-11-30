@@ -19,17 +19,21 @@ from infrastructure.connectors.jira.client import (
     JiraProjectPage,
 )
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
+from composition.jira.cloud import WorkspaceBoundJiraGrantStore
 from infrastructure.connectors.jira.oauth import (
     AccessibleResource,
     JiraOAuthConnection,
-    JiraOAuthConnectionStore,
     JiraOAuthGrant,
-    JiraOAuthStateStore,
 )
 from infrastructure.connectors.jira.site import JiraSite
+from infrastructure.connectors.jira.sql_oauth import (
+    SqlJiraOAuthGrantStore,
+    SqlJiraOAuthStateStore,
+)
 
 SECRET = "atl-secret-token-value"
 READ = ("read:jira-work", "read:me")
+DEFAULT_WORKSPACE_ID = "ws_a"
 
 ACME = JiraSite(cloud_id="cloud-acme", site_url="https://acme.atlassian.net", name="Acme")
 BETA = JiraSite(cloud_id="cloud-beta", site_url="https://beta.atlassian.net", name="Beta")
@@ -42,8 +46,14 @@ def resource(site: JiraSite, scopes: Sequence[str] = READ) -> AccessibleResource
 
 
 def jira_settings(base: Settings, tmp_path: Path, **jira: object) -> Settings:
+    catalog = replace(
+        base.document_catalog,
+        sql_path=tmp_path / "catalog.sqlite",
+        workspace_id=DEFAULT_WORKSPACE_ID,
+    )
     return replace(
         base,
+        document_catalog=catalog,
         jira=JiraSettings(**jira),  # type: ignore[arg-type]
         jira_oauth=JiraOAuthSettings(
             client_id="client-id",
@@ -57,11 +67,15 @@ def jira_settings(base: Settings, tmp_path: Path, **jira: object) -> Settings:
     )
 
 
-def stores(settings: Settings) -> tuple[JiraOAuthStateStore, JiraOAuthConnectionStore]:
+def stores(
+    settings: Settings, *, workspace_id: str = DEFAULT_WORKSPACE_ID
+) -> tuple[SqlJiraOAuthStateStore, WorkspaceBoundJiraGrantStore]:
+    path = settings.document_catalog.sql_path
+    assert path is not None
     oauth = settings.jira_oauth
     return (
-        JiraOAuthStateStore(oauth.state_path, ttl_seconds=oauth.state_ttl_seconds),
-        JiraOAuthConnectionStore(oauth.token_path),
+        SqlJiraOAuthStateStore(path, ttl_seconds=oauth.state_ttl_seconds),
+        WorkspaceBoundJiraGrantStore(SqlJiraOAuthGrantStore(path), workspace_id),
     )
 
 

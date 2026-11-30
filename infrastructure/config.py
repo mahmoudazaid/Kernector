@@ -445,8 +445,10 @@ class JiraSettings:
 class JiraOAuthSettings:
     """Atlassian OAuth 2.0 (3LO) for the Jira connector.
 
-    Client secret is never exposed on HTTP responses. Token JSON is stored at
-    ``token_path`` and is not loaded into this dataclass.
+    Client secret is never exposed on HTTP responses. Live grants and CSRF
+    state are stored in catalog SQLite (``DOCUMENT_CATALOG_SQL_PATH``).
+    ``token_path`` is the legacy JSON import source only; ``state_path`` is
+    deprecated for live state.
     """
 
     client_id: str | None = None

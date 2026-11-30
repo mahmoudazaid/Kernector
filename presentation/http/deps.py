@@ -219,7 +219,7 @@ def get_document_catalog(caller: TrustedCallerDep) -> DocumentCatalog:
 
 
 def get_env_vector_store() -> VectorStore:
-    """Env-bound vector store for Drive/Jira paths still process-bound."""
+    """Env-bound vector store for Drive paths still process-bound."""
     settings = get_settings()
     bound = process_bound_workspace_id_from_settings(settings)
     if bound is None:
@@ -231,7 +231,7 @@ def get_env_vector_store() -> VectorStore:
 
 
 def get_env_document_catalog() -> DocumentCatalog:
-    """Env-bound catalog for Drive/Jira paths still process-bound."""
+    """Env-bound catalog for Drive paths still process-bound."""
     settings = get_settings()
     bound = process_bound_workspace_id_from_settings(settings)
     if bound is None:
@@ -812,8 +812,12 @@ def get_jira_status(
     caller: TrustedCallerDep,
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian."""
-    require_process_bound_workspace(caller, settings)
-    return jira_status(settings, catalog_factory=get_env_document_catalog)
+    workspace_id = caller.workspace_id
+    return jira_status(
+        settings,
+        workspace_id=workspace_id,
+        catalog=get_document_catalog_for(workspace_id),
+    )
 
 
 def get_jira_sync(
@@ -821,13 +825,14 @@ def get_jira_sync(
     caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a Jira sync callable that builds the vector store lazily."""
-    require_process_bound_workspace(caller, settings)
+    workspace_id = caller.workspace_id
 
     def sync() -> ConnectorSyncResponse:
         return sync_jira_oauth(
             settings,
-            catalog_factory=get_env_document_catalog,
-            vector_store_factory=get_env_vector_store,
+            workspace_id=workspace_id,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
 
     return sync
@@ -838,7 +843,6 @@ def get_jira_oauth_start(
     caller: TrustedCallerDep,
 ) -> Callable[[], str]:
     """Return a callable that issues CSRF state and builds Atlassian's auth URL."""
-    require_process_bound_workspace(caller, settings)
 
     def start() -> str:
         return start_jira_oauth(
@@ -855,7 +859,6 @@ def get_jira_oauth_callback(
     caller: TrustedCallerDep,
 ) -> Callable[[str | None, str | None, str | None], str]:
     """Return a callable that completes the Atlassian OAuth callback."""
-    require_process_bound_workspace(caller, settings)
 
     def complete(state: str | None, code: str | None, error: str | None) -> str:
         return complete_jira_oauth(
@@ -875,13 +878,14 @@ def get_jira_disconnect(
     caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that deletes the grant and purges Jira documents."""
-    require_process_bound_workspace(caller, settings)
+    workspace_id = caller.workspace_id
 
     def disconnect() -> None:
         disconnect_jira_oauth(
             settings,
-            catalog_factory=get_env_document_catalog,
-            vector_store_factory=get_env_vector_store,
+            workspace_id=workspace_id,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
 
     return disconnect
@@ -892,10 +896,9 @@ def get_jira_site_list(
     caller: TrustedCallerDep,
 ) -> Callable[[], tuple[JiraSiteItem, ...]]:
     """Return a callable listing Jira sites the grant can read."""
-    require_process_bound_workspace(caller, settings)
 
     def list_sites() -> tuple[JiraSiteItem, ...]:
-        return list_jira_sites(settings)
+        return list_jira_sites(settings, workspace_id=caller.workspace_id)
 
     return list_sites
 
@@ -905,14 +908,15 @@ def get_jira_site_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that selects a Jira site (switching purges documents)."""
-    require_process_bound_workspace(caller, settings)
+    workspace_id = caller.workspace_id
 
     def save(*, cloud_id: str) -> JiraSelection:
         return put_jira_site(
             settings,
+            workspace_id=workspace_id,
             cloud_id=cloud_id,
-            catalog_factory=get_env_document_catalog,
-            vector_store_factory=get_env_vector_store,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
 
     return save
@@ -923,10 +927,11 @@ def get_jira_project_list(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraProjectPage]:
     """Return a Jira project listing callable for the Hub picker."""
-    require_process_bound_workspace(caller, settings)
 
     def list_projects(*, start_at: int = 0) -> JiraProjectPage:
-        return list_jira_projects(settings, start_at=start_at)
+        return list_jira_projects(
+            settings, workspace_id=caller.workspace_id, start_at=start_at
+        )
 
     return list_projects
 
@@ -936,10 +941,9 @@ def get_jira_selection_read(
     caller: TrustedCallerDep,
 ) -> Callable[[], JiraSelection]:
     """Return a callable that loads the saved Jira selection."""
-    require_process_bound_workspace(caller, settings)
 
     def load() -> JiraSelection:
-        return get_jira_selection(settings)
+        return get_jira_selection(settings, workspace_id=caller.workspace_id)
 
     return load
 
@@ -949,14 +953,15 @@ def get_jira_selection_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that validates and replaces the Jira project selection."""
-    require_process_bound_workspace(caller, settings)
+    workspace_id = caller.workspace_id
 
     def save(*, project_keys: list[str]) -> JiraSelection:
         return put_jira_selection(
             settings,
+            workspace_id=workspace_id,
             project_keys=project_keys,
-            catalog_factory=get_env_document_catalog,
-            vector_store_factory=get_env_vector_store,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
 
     return save

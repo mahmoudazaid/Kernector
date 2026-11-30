@@ -32,10 +32,8 @@ from infrastructure.connectors.jira.data_center_state import (
     JiraDataCenterState,
     JiraDataCenterStateStore,
 )
-from infrastructure.connectors.jira.oauth import (
-    JiraOAuthConnection,
-    JiraOAuthConnectionStore,
-)
+from composition.jira.cloud import _bound_jira_grant_store
+from infrastructure.connectors.jira.oauth import JiraOAuthConnection
 from test.application.project.project_fakes import InMemoryProjectStore
 
 
@@ -44,6 +42,11 @@ def settings(tmp_path: Path) -> Settings:
     base = load_settings()
     return replace(
         base,
+        document_catalog=replace(
+            base.document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id="ws_a",
+        ),
         github=replace(base.github, connector_id=None),
         github_oauth=replace(
             base.github_oauth, token_path=tmp_path / "github-oauth-connection.json"
@@ -96,7 +99,7 @@ def _github_oauth(settings: Settings, connector_id: str | None) -> None:
 
 
 def _jira_oauth(settings: Settings, connector_id: str) -> None:
-    JiraOAuthConnectionStore(settings.jira_oauth.token_path).save(
+    _bound_jira_grant_store(settings, workspace_id="ws_a").save(
         JiraOAuthConnection("token", None, connector_id=connector_id)
     )
 

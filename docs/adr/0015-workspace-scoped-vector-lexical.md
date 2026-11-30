@@ -46,8 +46,10 @@ collapse `Acme` and `acme` if the raw id were the directory name.
    process-bound to `DOCUMENT_CATALOG_WORKSPACE_ID` until every registered MCP
    tool is caller-workspace aware. GitHub OAuth/sync/selection/purge is
    caller-workspace scoped ([#449](https://github.com/mahmoudazaid/Kernector/issues/449)).
-   Test Design HTTP/MCP and remaining connector paths (Drive, Jira) retain the
-   env-bound `403` until their per-workspace grant stores ship.
+   Jira Cloud OAuth/sync/selection/purge is caller-workspace scoped
+   ([#451](https://github.com/mahmoudazaid/Kernector/issues/451)). Test Design
+   HTTP/MCP and remaining Drive connector paths retain the env-bound `403`
+   until Drive's per-workspace grant store ships.
 
 5. **BM25 after Chroma-only reindex** — `presentation.cli.reindex_filter_metadata`
    rewrites Chroma without DualWrite. There is no HTTP reindex route. Restart
@@ -64,8 +66,8 @@ collapse `Acme` and `acme` if the raw id were the directory name.
 - Operators migrating from a single shared Chroma root must run the offline
   migrate CLI (Compose oneshot or rebuild) before relying on multi-workspace
   retrieval.
-- GitHub grant stores are workspace-scoped (#449). Drive/Jira grant stores
-  remain process-bound until their follow-on issues land.
+- GitHub (#449) and Jira Cloud (#451) grant stores are workspace-scoped. Drive
+  grant stores remain process-bound until their follow-on issue lands.
 - Until the web client ships a workspace picker (`PUT /api/v1/me/workspace`),
   product HTTP keeps ADR 0014’s preferred-env auto-pick among multiple
   memberships so multi-membership users are not locked out. Session selection
@@ -78,3 +80,4 @@ collapse `Acme` and `acme` if the raw id were the directory name.
 - [#448](https://github.com/mahmoudazaid/Kernector/issues/448)
 - [#447](https://github.com/mahmoudazaid/Kernector/issues/447)
 - [#449](https://github.com/mahmoudazaid/Kernector/issues/449)
+- [#451](https://github.com/mahmoudazaid/Kernector/issues/451)

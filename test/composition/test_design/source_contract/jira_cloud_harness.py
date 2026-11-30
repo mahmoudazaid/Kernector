@@ -13,7 +13,6 @@ from composition.test_design.sources import TestDesignSource
 from domain.errors import ConnectorAuthError, ConnectorNotFoundError
 from infrastructure.config import Settings, load_settings
 from infrastructure.connectors.jira.client import HttpJiraClient
-from infrastructure.connectors.jira.oauth import JiraOAuthConnectionStore
 from test.composition.jira.jira_fakes import ACME, FakeGateway, connection, jira_settings, stores
 
 SENTINEL_TOKEN = "SENTINEL-TOKEN-cloud-7f3a9c"
