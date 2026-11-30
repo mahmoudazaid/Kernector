@@ -1,6 +1,7 @@
 """Google Drive connector HTTP adapter — OAuth and status stubbed; no Google."""
 
 from types import SimpleNamespace
+from typing import cast
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -14,6 +15,7 @@ from application.contracts import (
 from application.errors import GoogleDriveNotConnectedError
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
+from infrastructure.config import Settings
 from presentation.http.schemas import GOOGLE_DRIVE_SELECTION_LIST_MAX
 from composition import (
     ConnectorSyncError,
@@ -85,9 +87,12 @@ def _status_json(**overrides: object) -> dict[str, object]:
     return payload
 
 
-def _bound_settings(workspace_id: str = "test-workspace") -> SimpleNamespace:
-    return SimpleNamespace(
-        document_catalog=SimpleNamespace(workspace_id=workspace_id)
+def _bound_settings(workspace_id: str = "test-workspace") -> Settings:
+    return cast(
+        Settings,
+        SimpleNamespace(
+            document_catalog=SimpleNamespace(workspace_id=workspace_id)
+        ),
     )
 
 
