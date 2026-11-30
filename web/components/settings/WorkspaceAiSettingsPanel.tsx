@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { LoadingState } from "@/components/states/LoadingState";
 import { Button } from "@/components/ui/Button";
+import { SoftSelect } from "@/components/ui/SoftSelect";
 import { ApiError, isAbortError } from "@/lib/api/errors";
 import {
   createAiCredential,
@@ -498,22 +499,25 @@ export function WorkspaceAiSettingsPanel({
             aria-labelledby={`${formId}-purpose`}
           >
             <h2 id={`${formId}-purpose`}>Purpose profile</h2>
-            <div className="kern-settings-field">
-              <label htmlFor={`${formId}-purpose-select`}>Purpose</label>
-              <select
+            {purposes.length > 0 ? (
+              <SoftSelect
                 id={`${formId}-purpose-select`}
-                className="kern-settings-input"
-                value={purpose}
-                onChange={(event) => setPurpose(event.target.value)}
-                disabled={busy || purposes.length === 0}
-              >
-                {purposes.map((item) => (
-                  <option key={item} value={item}>
-                    {PURPOSE_LABELS[item] ?? item}
-                  </option>
-                ))}
-              </select>
-            </div>
+                label="Purpose"
+                value={PURPOSE_LABELS[purpose] ?? purpose}
+                options={purposes.map((item) => PURPOSE_LABELS[item] ?? item)}
+                onChange={(label) => {
+                  const next =
+                    purposes.find(
+                      (item) => (PURPOSE_LABELS[item] ?? item) === label,
+                    ) ?? purpose;
+                  setPurpose(next);
+                }}
+              />
+            ) : (
+              <p className="kern-settings-hint">
+                No purposes are advertised for this provider.
+              </p>
+            )}
             <div className="kern-settings-field">
               <label htmlFor={`${formId}-model`}>Model id</label>
               <input

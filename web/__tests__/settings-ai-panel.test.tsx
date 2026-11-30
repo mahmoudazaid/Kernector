@@ -200,7 +200,7 @@ describe("WorkspaceAiSettingsPanel", () => {
       "type",
       "password",
     );
-    expect(screen.getByLabelText(/^purpose$/i)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /^purpose$/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/^model id$/i)).toBeInTheDocument();
   });
 });
