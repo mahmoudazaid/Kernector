@@ -50,20 +50,20 @@ _SECRET_KEYS = (
 
 
 def _status(**overrides: object) -> GoogleDriveStatus:
-    values = dict(
-        configured=False,
-        available=True,
-        connected=False,
-        oauth_ready=False,
-        account_email=None,
-        document_count=0,
-        folder_count=None,
-        last_sync=None,
-        reauthorization_required=False,
-        setup_required=False,
-        connection_state="disconnected",
-        sync_scope=None,
-    )
+    values: dict[str, object] = {
+        "configured": False,
+        "available": True,
+        "connected": False,
+        "oauth_ready": False,
+        "account_email": None,
+        "document_count": 0,
+        "folder_count": None,
+        "last_sync": None,
+        "reauthorization_required": False,
+        "setup_required": False,
+        "connection_state": "disconnected",
+        "sync_scope": None,
+    }
     values.update(overrides)
     return GoogleDriveStatus(**values)  # type: ignore[arg-type]
 
