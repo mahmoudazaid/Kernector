@@ -325,16 +325,17 @@ def get_ask_factory(
 
     from composition.providers.runtime import build_workspace_ai_runtime
 
-    ai_runtime = build_workspace_ai_runtime(
-        settings, workspace_id=caller.workspace_id
-    )
-
     def factory(
         runtime: ChatRuntimeRequest | None,
         *,
         source_locator: SourceLocatorView | None = None,
     ) -> GroundedAsk:
         ignore_client_model_overrides(runtime)
+        # Fresh runtime per ask so profile/credential changes apply within a
+        # long-lived worker without relying on process restart (#464).
+        ai_runtime = build_workspace_ai_runtime(
+            settings, workspace_id=caller.workspace_id
+        )
         chat_model = ai_runtime.chat_model()
         resolved = ai_runtime.resolved("chat")
         return build_tool_augmented_ask(
