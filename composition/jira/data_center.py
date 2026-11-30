@@ -417,27 +417,30 @@ def sync(
             for project_key in state.project_keys
         }
     )
-    sync_documents = SyncConnectorDocuments(
-        connector=JiraKnowledgeConnector(client, config),
-        catalog=working,
-        ingest_factory=lambda: _container.build_ingest_knowledge(
-            settings, vector_store=get_store(), workspace_id=workspace_id
-        ),
-        processing_profile=_container.build_processing_profile(
-            settings, workspace_id=workspace_id
-        ),
-        reconcile_missing=True,
-        reconcile_source_types=frozenset({SourceType.JIRA}),
-        reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
-        vector_store_factory=get_store,
-        artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
-        identity_store=_container.build_source_identity_store(
-            settings, workspace_id=workspace_id
-        ),
-        connector_id=connector_id,
-        fully_listed_scopes=fully_listed_scopes,
-    )
     try:
+        # Profile resolution runs at construction; keep it inside the sync
+        # boundary so missing/inactive embedding profiles become sync errors
+        # rather than unhandled 500s (#464).
+        sync_documents = SyncConnectorDocuments(
+            connector=JiraKnowledgeConnector(client, config),
+            catalog=working,
+            ingest_factory=lambda: _container.build_ingest_knowledge(
+                settings, vector_store=get_store(), workspace_id=workspace_id
+            ),
+            processing_profile=_container.build_processing_profile(
+                settings, workspace_id=workspace_id
+            ),
+            reconcile_missing=True,
+            reconcile_source_types=frozenset({SourceType.JIRA}),
+            reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
+            vector_store_factory=get_store,
+            artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
+            identity_store=_container.build_source_identity_store(
+                settings, workspace_id=workspace_id
+            ),
+            connector_id=connector_id,
+            fully_listed_scopes=fully_listed_scopes,
+        )
         result = authenticated_call(store, sync_documents.execute)
     except _InfraIssueLimitExceededError as error:
         raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error

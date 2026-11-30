@@ -84,7 +84,15 @@ class RecordingIngest:
 
 @pytest.fixture
 def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    settings = dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=TOKEN)
+    from dataclasses import replace
+
+    # dc_settings gates env AI fallback to ws_a; HTTP trusted caller must match
+    # so sync can resolve an embedding fingerprint without fail-open bypass.
+    settings = replace(
+        dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=TOKEN),
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id="test-workspace",
+    )
     server = FakeJiraServer()
     catalog = InMemoryDocumentCatalog()
     store = InMemoryVectorStore()
