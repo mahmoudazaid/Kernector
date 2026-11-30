@@ -169,14 +169,14 @@ def test_disconnect_clears_grant_and_purges_connector_docs(settings) -> None:
     store = InMemoryVectorStore()
 
     disconnect_jira_oauth(
-        settings, connection_store=tokens, catalog=catalog, vector_store=store
+        settings, workspace_id="ws_a", connection_store=tokens, catalog=catalog, vector_store=store
     )
 
     assert tokens.load() is None
     assert catalog.get(mine.reference) is None
     assert catalog.get(other.reference) is not None
     with pytest.raises(JiraNotConnectedError):
-        disconnect_jira_oauth(settings, connection_store=tokens, catalog=catalog)
+        disconnect_jira_oauth(settings, workspace_id="ws_a", connection_store=tokens, catalog=catalog)
 
 
 def test_disconnect_works_while_reauthorization_required(settings) -> None:
@@ -186,7 +186,7 @@ def test_disconnect_works_while_reauthorization_required(settings) -> None:
     catalog.upsert(_row("cloud-acme/ENG:ENG-1"))
 
     disconnect_jira_oauth(
-        settings, connection_store=tokens, catalog=catalog, vector_store=InMemoryVectorStore()
+        settings, workspace_id="ws_a", connection_store=tokens, catalog=catalog, vector_store=InMemoryVectorStore()
     )
 
     assert tokens.load() is None

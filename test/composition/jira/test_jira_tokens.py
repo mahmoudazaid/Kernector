@@ -42,7 +42,7 @@ def test_list_sites_uses_stored_token(settings) -> None:
     tokens = _setup(settings)
     gateway = FakeGateway(resources=[resource(BETA), resource(ACME)])
 
-    sites = list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+    sites = list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     assert [site.cloud_id for site in sites] == ["cloud-acme", "cloud-beta"]
     assert gateway.fetch_tokens == [f"{SECRET}-access-0"]
@@ -53,21 +53,21 @@ def test_list_sites_requires_connection(settings) -> None:
     _, tokens = stores(settings)
 
     with pytest.raises(JiraNotConnectedError):
-        list_jira_sites(settings, connection_store=tokens, gateway=FakeGateway())
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway())
 
 
 def test_list_sites_while_reauth_required(settings) -> None:
     tokens = _setup(settings, access_token=None, refresh_token=None, reauthorization_required=True)
 
     with pytest.raises(JiraReauthorizationRequiredError):
-        list_jira_sites(settings, connection_store=tokens, gateway=FakeGateway())
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway())
 
 
 def test_expired_access_token_is_refreshed_and_rotated_before_use(settings) -> None:
     tokens = _setup(settings, access_token_expires_at=0.0)
     gateway = FakeGateway()
 
-    list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+    list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     assert gateway.refresh_calls == [f"{SECRET}-refresh-0"]
     assert gateway.fetch_tokens == [f"{SECRET}-access-1"]
@@ -83,7 +83,7 @@ def test_rejected_access_token_refreshes_once_and_retries(settings) -> None:
     tokens = _setup(settings)
     gateway = FakeGateway(rejected_tokens={f"{SECRET}-access-0"})
 
-    list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+    list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     assert gateway.refresh_calls == [f"{SECRET}-refresh-0"]
     assert gateway.fetch_tokens == [f"{SECRET}-access-0", f"{SECRET}-access-1"]
@@ -105,7 +105,7 @@ def test_rotated_tokens_are_persisted_before_the_retry(settings) -> None:
 
     gateway = FakeGateway(rejected_tokens={f"{SECRET}-access-0"}, on_fetch=_on_fetch)
 
-    list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+    list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     assert seen == [f"{SECRET}-refresh-0", f"{SECRET}-refresh-1"]
 
@@ -118,7 +118,7 @@ def test_invalid_refresh_token_requires_reauth_without_leaking(
     gateway = FakeGateway(refresh_results=[JiraOAuthInvalidGrantError("rejected")])
 
     with pytest.raises(JiraReauthorizationRequiredError) as raised:
-        list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     stored = tokens.load()
     assert stored is not None
@@ -129,7 +129,11 @@ def test_invalid_refresh_token_requires_reauth_without_leaking(
     assert stored.connector_id == "conn-1"
     assert SECRET not in str(raised.value)
     assert SECRET not in caplog.text
-    assert SECRET not in Path(settings.jira_oauth.token_path).read_text()
+    assert SECRET not in repr(stored)
+    db_path = settings.document_catalog.sql_path
+    assert db_path is not None
+    raw = db_path.read_bytes()
+    assert SECRET.encode() not in raw
 
 
 def test_refresh_without_rotated_token_requires_reauth(settings) -> None:
@@ -139,7 +143,7 @@ def test_refresh_without_rotated_token_requires_reauth(settings) -> None:
     )
 
     with pytest.raises(JiraReauthorizationRequiredError):
-        list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     stored = tokens.load()
     assert stored is not None
@@ -153,7 +157,7 @@ def test_refresh_transport_failure_keeps_tokens(settings) -> None:
     gateway = FakeGateway(refresh_results=[JiraOAuthTransportError("down")])
 
     with pytest.raises(JiraConnectorError):
-        list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     stored = tokens.load()
     assert stored is not None
@@ -166,7 +170,7 @@ def test_retry_still_rejected_requires_reauth(settings) -> None:
     gateway = FakeGateway(rejected_tokens={f"{SECRET}-access-0", f"{SECRET}-access-1"})
 
     with pytest.raises(JiraReauthorizationRequiredError):
-        list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     stored = tokens.load()
     assert stored is not None
@@ -189,7 +193,7 @@ def test_lost_refresh_race_uses_the_winner_tokens(settings) -> None:
         rejected_tokens={f"{SECRET}-access-0"}, on_fetch=_concurrent_rotation
     )
 
-    list_jira_sites(settings, connection_store=tokens, gateway=gateway)
+    list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 
     assert gateway.refresh_calls == []
     assert gateway.fetch_tokens[-1] == f"{SECRET}-access-9"

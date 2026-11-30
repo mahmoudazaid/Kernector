@@ -5,6 +5,7 @@ from typing import Protocol, runtime_checkable
 
 from domain.artifacts import Artifact, ArtifactReceipt
 from domain.google_drive.oauth import DriveOAuthConnection, WorkspaceDriveSelection
+from domain.jira.oauth import ConnectionStoreDelete, JiraOAuthConnection
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
@@ -692,4 +693,62 @@ class WorkspaceDriveSelectionStore(Protocol):
 
     def clear(self, connection_id: str) -> bool:
         """Delete the selection for ``connection_id``. Return whether removed."""
+        ...
+
+
+class JiraOAuthGrantStore(Protocol):
+    """Workspace-scoped Jira Cloud OAuth grants keyed by trusted ``workspace_id``.
+
+    Rows are uniquely identified by ``(workspace_id, connector_id)``; the product
+    keeps one grant per workspace.
+    """
+
+    def load(self, workspace_id: str) -> JiraOAuthConnection | None:
+        """Return the stored grant, or ``None`` when disconnected."""
+        ...
+
+    def save(
+        self, workspace_id: str, connection: JiraOAuthConnection
+    ) -> JiraOAuthConnection:
+        """Insert or replace the grant for ``workspace_id`` and return it."""
+        ...
+
+    def clear(self, workspace_id: str) -> bool:
+        """Delete the grant for ``workspace_id``. Return whether a row was removed."""
+        ...
+
+    def mutate(
+        self,
+        workspace_id: str,
+        mutator: Callable[
+            [JiraOAuthConnection | None],
+            JiraOAuthConnection | ConnectionStoreDelete | None,
+        ],
+    ) -> JiraOAuthConnection | None:
+        """Atomically read, transform, and persist the grant.
+
+        Mutator return semantics:
+        - ``None``: no-op; leave the row unchanged and return the current value
+        - ``ConnectionStoreDelete`` / ``DELETE_GRANT``: delete the row
+        - ``JiraOAuthConnection``: upsert under ``workspace_id`` (preserves
+          ``connector_id`` when the mutator sets it)
+        """
+        ...
+
+
+class JiraOAuthStateStore(Protocol):
+    """Single-use OAuth state bound to ``(user_id, workspace_id, nonce)``."""
+
+    def issue(self, *, user_id: str, workspace_id: str) -> str:
+        """Create a single-use nonce bound to the trusted caller and workspace."""
+        ...
+
+    def consume(
+        self,
+        nonce: str | None,
+        *,
+        user_id: str,
+        workspace_id: str,
+    ) -> bool:
+        """Consume ``nonce`` once when it matches the trusted caller and workspace."""
         ...

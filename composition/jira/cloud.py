@@ -1,7 +1,8 @@
 """Jira connector composition: Atlassian 3LO grant, site/project selection, sync.
 
-One grant per workspace (#270 tracks multiple instances). Tokens never leave
-the grant file; errors crossing this boundary carry fixed, provider-neutral text.
+One grant per workspace (#451 SQLite / #270 tracks multiple instances). Tokens
+never leave the catalog grant store; errors crossing this boundary carry fixed,
+provider-neutral text.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import NoReturn, TypeVar
 
 from application.contracts import ConnectorSyncResponse
@@ -83,19 +85,145 @@ def _jira_oauth_ready(settings: Settings) -> bool:
     return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
 
 
-def _connection_store(settings: Settings):
+def _catalog_sqlite_path(settings: Settings) -> Path:
+    path = settings.document_catalog.sql_path
+    if path is None:
+        raise ConfigurationError(
+            "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
+            "data/catalog/catalog.sqlite default"
+        )
+    return path
+
+
+def _legacy_token_path(settings: Settings) -> Path:
+    return settings.jira_oauth.token_path
+
+
+def _mark_legacy_token_imported(path: Path) -> None:
+    target = Path(str(path) + ".imported")
+    try:
+        path.replace(target)
+    except OSError:
+        logger.warning(
+            "Failed to mark legacy Jira OAuth JSON as imported at %s",
+            path,
+            exc_info=True,
+        )
+
+
+def _load_legacy_jira_connection(settings: Settings):
     from infrastructure.connectors.jira.oauth import JiraOAuthConnectionStore
 
-    return JiraOAuthConnectionStore(settings.jira_oauth.token_path)
+    return JiraOAuthConnectionStore(_legacy_token_path(settings)).load()
+
+
+def _maybe_import_legacy_jira_oauth(settings: Settings) -> None:
+    """One-time fail-closed import of legacy JSON into the trusted workspace.
+
+    Malformed, empty, or ambiguous grants leave the file in place and require
+    reconnect. The legacy file is renamed ``*.imported`` only after a successful
+    catalog commit. Existing SQL rows for the trusted workspace are never
+    overwritten.
+    """
+    from infrastructure.connectors.jira.oauth import new_jira_connector_id
+    from infrastructure.connectors.jira.sql_oauth import SqlJiraOAuthGrantStore
+
+    try:
+        workspace_id = _container._require_workspace_id(settings)
+    except ConfigurationError:
+        return
+
+    try:
+        catalog_path = _catalog_sqlite_path(settings)
+    except ConfigurationError:
+        return
+
+    grant_store = SqlJiraOAuthGrantStore(catalog_path)
+    if grant_store.load(workspace_id) is not None:
+        return
+
+    legacy_path = _legacy_token_path(settings)
+    if not legacy_path.is_file():
+        return
+
+    try:
+        legacy = _load_legacy_jira_connection(settings)
+    except Exception:
+        logger.warning(
+            "Failed to read legacy Jira OAuth JSON at %s; leaving file in place",
+            legacy_path,
+            exc_info=True,
+        )
+        return
+    if legacy is None:
+        return
+
+    connector_id = legacy.connector_id or new_jira_connector_id()
+    grant_store.save(workspace_id, replace(legacy, connector_id=connector_id))
+    _mark_legacy_token_imported(legacy_path)
+
+
+def _jira_grant_store(settings: Settings):
+    from infrastructure.connectors.jira.sql_oauth import SqlJiraOAuthGrantStore
+
+    _maybe_import_legacy_jira_oauth(settings)
+    return SqlJiraOAuthGrantStore(_catalog_sqlite_path(settings))
 
 
 def _state_store(settings: Settings):
-    from infrastructure.connectors.jira.oauth import JiraOAuthStateStore
+    from infrastructure.connectors.jira.sql_oauth import SqlJiraOAuthStateStore
 
-    return JiraOAuthStateStore(
-        settings.jira_oauth.state_path,
+    _maybe_import_legacy_jira_oauth(settings)
+    return SqlJiraOAuthStateStore(
+        _catalog_sqlite_path(settings),
         ttl_seconds=settings.jira_oauth.state_ttl_seconds,
     )
+
+
+class WorkspaceBoundJiraGrantStore:
+    """Bind a workspace-keyed grant store to one trusted ``workspace_id``."""
+
+    def __init__(self, store, workspace_id: str) -> None:
+        self._store = store
+        self.workspace_id = workspace_id
+
+    def load(self):
+        return self._store.load(self.workspace_id)
+
+    def save(self, connection):
+        return self._store.save(self.workspace_id, connection)
+
+    def clear(self) -> bool:
+        return self._store.clear(self.workspace_id)
+
+    def mutate(self, mutator):
+        return self._store.mutate(self.workspace_id, mutator)
+
+
+def _bound_jira_grant_store(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    connection_store=None,
+):
+    store = (
+        connection_store
+        if connection_store is not None
+        else _jira_grant_store(settings)
+    )
+    if isinstance(store, WorkspaceBoundJiraGrantStore):
+        return store
+    from infrastructure.connectors.jira.sql_oauth import SqlJiraOAuthGrantStore
+
+    if isinstance(store, SqlJiraOAuthGrantStore):
+        return WorkspaceBoundJiraGrantStore(store, workspace_id)
+    # Duck-typed bound stores (tests) already expose load/save/mutate/clear.
+    if all(
+        callable(getattr(store, name, None))
+        for name in ("load", "save", "clear", "mutate")
+    ):
+        return store
+    return WorkspaceBoundJiraGrantStore(store, workspace_id)
 
 
 def _gateway(settings: Settings, gateway):
@@ -178,7 +306,9 @@ def complete_jira_oauth(
     )
 
     oauth_gateway = _gateway(settings, gateway)
-    tokens = connection_store if connection_store is not None else _connection_store(settings)
+    tokens = _bound_jira_grant_store(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     try:
         grant = oauth_gateway.exchange_code(code)
         sites = eligible_jira_sites(
@@ -217,8 +347,10 @@ def complete_jira_oauth(
     return _hub_redirect(settings, result="connected")
 
 
-def _require_grant(settings: Settings, connection_store):
-    tokens = connection_store if connection_store is not None else _connection_store(settings)
+def _require_grant(settings: Settings, *, workspace_id: str, connection_store=None):
+    tokens = _bound_jira_grant_store(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     connection = tokens.load()
     if connection is None:
         raise JiraNotConnectedError("Jira is not connected")
@@ -345,11 +477,17 @@ def _site_item(site) -> JiraSiteItem | None:
 
 
 def list_jira_sites(
-    settings: Settings, *, connection_store=None, gateway=None
+    settings: Settings,
+    *,
+    workspace_id: str,
+    connection_store=None,
+    gateway=None,
 ) -> tuple[JiraSiteItem, ...]:
     """List Jira sites the stored grant can read, for the Hub site step."""
     _reject_in_data_center(settings)
-    tokens, connection = _require_grant(settings, connection_store)
+    tokens, connection = _require_grant(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     oauth_gateway = _gateway(settings, gateway)
     sites = _with_access_token(
         tokens, connection, oauth_gateway, lambda token: _fetch_sites(oauth_gateway, token)
@@ -360,6 +498,7 @@ def list_jira_sites(
 def put_jira_site(
     settings: Settings,
     *,
+    workspace_id: str,
     cloud_id: str,
     connection_store=None,
     gateway=None,
@@ -373,7 +512,9 @@ def put_jira_site(
     wanted = cloud_id.strip() if isinstance(cloud_id, str) else ""
     if not wanted:
         raise InputRejectedError("A Jira site is required.")
-    tokens, connection = _require_grant(settings, connection_store)
+    tokens, connection = _require_grant(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     oauth_gateway = _gateway(settings, gateway)
     sites = _with_access_token(
         tokens, connection, oauth_gateway, lambda token: _fetch_sites(oauth_gateway, token)
@@ -445,6 +586,7 @@ def _require_site(connection):
 def list_jira_projects(
     settings: Settings,
     *,
+    workspace_id: str,
     start_at: int = 0,
     connection_store=None,
     gateway=None,
@@ -462,7 +604,9 @@ def list_jira_projects(
         )
     if start_at < 0:
         raise InputRejectedError("start_at must be zero or greater.")
-    tokens, connection = _require_grant(settings, connection_store)
+    tokens, connection = _require_grant(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     site = _require_site(connection)
     page_size = settings.jira.page_size
 
@@ -481,13 +625,17 @@ def list_jira_projects(
     )
 
 
-def get_jira_selection(settings: Settings, *, connection_store=None) -> JiraSelection:
+def get_jira_selection(
+    settings: Settings, *, workspace_id: str, connection_store=None
+) -> JiraSelection:
     """Return the saved site and project keys."""
     if _data_center(settings):
         from composition.jira import data_center as jira_data_center
 
         return jira_data_center.get_selection(settings, state_store=connection_store)
-    _tokens, connection = _require_grant(settings, connection_store)
+    _tokens, connection = _require_grant(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     return JiraSelection(
         site=_site_item(connection.site),
         project_keys=connection.project_keys,
@@ -509,6 +657,7 @@ def _normalize_project_keys(project_keys) -> tuple[str, ...]:
 def put_jira_selection(
     settings: Settings,
     *,
+    workspace_id: str,
     project_keys,
     connection_store=None,
     gateway=None,
@@ -535,7 +684,9 @@ def put_jira_selection(
     from infrastructure.connectors.jira.issue_documents import project_source_id_prefix
 
     keys = _normalize_project_keys(project_keys)
-    tokens, connection = _require_grant(settings, connection_store)
+    tokens, connection = _require_grant(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     site = _require_site(connection)
 
     def _validate(token: str) -> tuple[str, ...]:
@@ -669,6 +820,7 @@ def _document_count(
 def jira_status(
     settings: Settings,
     *,
+    workspace_id: str,
     catalog: DocumentCatalog | None = None,
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
 ) -> JiraStatus:
@@ -679,7 +831,7 @@ def jira_status(
         return jira_data_center.status(
             settings, catalog=catalog, catalog_factory=catalog_factory
         )
-    connection = _connection_store(settings).load()
+    connection = _bound_jira_grant_store(settings, workspace_id=workspace_id).load()
     available = importlib.util.find_spec("httpx") is not None
     oauth_ready = _jira_oauth_ready(settings)
     if connection is None:
@@ -726,6 +878,7 @@ def _ensure_connector_id(tokens, connection):
 def sync_jira_oauth(
     settings: Settings,
     *,
+    workspace_id: str,
     catalog: DocumentCatalog | None = None,
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
     vector_store: VectorStore | None = None,
@@ -759,7 +912,9 @@ def sync_jira_oauth(
     )
     from infrastructure.connectors.jira.issue_documents import JiraIssueConfig
 
-    tokens, connection = _require_grant(settings, connection_store)
+    tokens, connection = _require_grant(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     site = _require_site(connection)
     if not connection.project_keys:
         raise JiraSelectionRequiredError("Select Jira projects before syncing.")
@@ -848,6 +1003,7 @@ def sync_jira_oauth(
 def disconnect_jira_oauth(
     settings: Settings,
     *,
+    workspace_id: str,
     connection_store=None,
     catalog: DocumentCatalog | None = None,
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
@@ -871,7 +1027,9 @@ def disconnect_jira_oauth(
             vector_store_factory=vector_store_factory,
         )
         return
-    tokens = connection_store if connection_store is not None else _connection_store(settings)
+    tokens = _bound_jira_grant_store(
+        settings, workspace_id=workspace_id, connection_store=connection_store
+    )
     connection = tokens.load()
     if connection is None:
         raise JiraNotConnectedError("Jira is not connected")
