@@ -79,7 +79,11 @@ def test_mcp_chat_factory_builds_fresh_runtime_each_call(
 def test_mcp_search_rebuilds_runtime_through_contribution_cache(
     monkeypatch, tmp_path
 ) -> None:
-    """Fresh runtime even when ``McpToolContribution.get()`` caches the tool."""
+    """Fresh runtime even when ``McpToolContribution.get()`` caches the tool.
+
+    The vector store must stay process-cached (one Chroma/BM25 hydrate) while
+    the AI runtime is rebuilt per search.
+    """
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
     monkeypatch.setenv(
@@ -87,6 +91,8 @@ def test_mcp_search_rebuilds_runtime_through_contribution_cache(
     )
     settings = load_settings()
     built: list[str] = []
+    store_builds: list[object] = []
+    shared_store = object()
 
     def _runtime(_settings, *, workspace_id: str):
         label = f"rt-{len(built)}"
@@ -94,11 +100,13 @@ def test_mcp_search_rebuilds_runtime_through_contribution_cache(
         return _CountingRuntime(label)
 
     def _retrieve(_settings, **kwargs):
+        assert kwargs["vector_store"] is shared_store
         runtime = kwargs["ai_runtime"]
         return _LabeledRetrieve(runtime.label)
 
     def _store(_settings, **_kwargs):
-        return object()
+        store_builds.append(object())
+        return shared_store
 
     monkeypatch.setattr(
         "composition.providers.runtime.build_workspace_ai_runtime",
@@ -120,6 +128,7 @@ def test_mcp_search_rebuilds_runtime_through_contribution_cache(
     first_tool.run({"query": "beta"})
 
     assert built == ["rt-0", "rt-1"]
+    assert len(store_builds) == 1
 
 
 def test_search_knowledge_tool_resolves_factory_per_run() -> None:
