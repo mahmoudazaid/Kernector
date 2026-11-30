@@ -66,8 +66,8 @@ def select_trusted_workspace(
         - Multiple: prefer validated ``session_selected_workspace_id``; else
           auto-select ``preferred_workspace_id`` when it is an active
           membership; else require session selection (never trust a raw
-          client id as authorization). Product HTTP no longer passes the
-          env catalog id as preferred after #448.
+          client id as authorization). Product HTTP still passes the env
+          catalog id as preferred until the web workspace picker ships.
 
     Args:
         principal: Authenticated principal.

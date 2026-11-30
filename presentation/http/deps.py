@@ -124,11 +124,15 @@ def get_trusted_caller(
         )
     try:
         bootstrap = bootstrap_workspace_id_from_settings(settings)
+        # Keep preferred-env fallback until the web client has a workspace
+        # picker that calls PUT /api/v1/me/workspace (#448).
+        preferred = process_bound_workspace_id_from_settings(settings)
         caller = resolve_caller_for_principal(
             resolved.principal,
             store,
             session_selected_workspace_id=resolved.selected_workspace_id,
             bootstrap_workspace_id=bootstrap,
+            preferred_workspace_id=preferred,
         )
     except NoActiveMembershipError as error:
         raise HTTPException(

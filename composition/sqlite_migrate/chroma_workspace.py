@@ -201,13 +201,40 @@ def workspace_scoped_rebuild_hint(workspace_id: str) -> str:
     )
 
 
+def workspace_store_conflict_hint(workspace_id: str) -> str:
+    """Operator guidance when a pre-opened workspace store blocks migrate."""
+    return (
+        f"Ownership for workspace {workspace_id!r} was verified, but a "
+        "workspace-scoped Chroma directory already exists alongside legacy "
+        "root data (common after the upgraded API/MCP/sync opens the store "
+        "before migrate). Remove that empty workspace directory under "
+        "CHROMA_PERSIST_PATH, stop API/MCP/sync processes, then rerun "
+        "migrate. Do not clear READY catalog rows or re-ingest unless "
+        "ownership is unverified."
+    )
+
+
+def is_ownership_migrate_error(message: str) -> bool:
+    """Return True when *message* is an ownership-verification failure."""
+    text = message.casefold()
+    return (
+        "ownership cannot be verified" in text
+        or "document_catalog_workspace_id is required to verify historical ownership"
+        in text
+        or "document_catalog_workspace_id invalid" in text
+        or "invalid --owner:" in text
+    )
+
+
 __all__ = (
     "ChromaMigrateError",
     "ChromaMigrateResult",
     "LAYOUT_MARKER",
     "STAGING_DIRNAME",
     "is_legacy_unscoped_root",
+    "is_ownership_migrate_error",
     "migrate_chroma_workspace",
     "verify_historical_ownership",
     "workspace_scoped_rebuild_hint",
+    "workspace_store_conflict_hint",
 )

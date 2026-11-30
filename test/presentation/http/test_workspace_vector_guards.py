@@ -58,6 +58,27 @@ def test_documents_allowed_for_non_env_trusted_workspace(multi_ws_env) -> None:
     assert response.status_code == 200, response.text
 
 
+def test_multi_membership_prefers_env_workspace_until_web_picker(
+    multi_ws_env,
+) -> None:
+    """Preferred-env fallback keeps multi-membership logins usable (#448)."""
+    client = _client()
+    store = build_auth_store(get_settings())
+    user = store.create_user("alice", "secret-password")
+    store.grant_membership(user.user_id, "env_ws")
+    store.grant_membership(user.user_id, "other_ws")
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"username": "alice", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    )
+    assert response.status_code == 200, response.text
+    documents = client.get("/api/v1/documents")
+    projects = client.get("/api/v1/projects")
+    assert documents.status_code == 200, documents.text
+    assert projects.status_code == 200, projects.text
+
+
 def test_connector_sync_denied_for_non_env_workspace(multi_ws_env) -> None:
     client = _client()
     _login(client, workspace_id="other_ws")

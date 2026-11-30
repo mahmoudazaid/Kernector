@@ -60,9 +60,10 @@ collapse `Acme` and `acme` if the raw id were the directory name.
 - Operators migrating from a single shared Chroma root must run the offline
   migrate CLI (or rebuild) before relying on multi-workspace retrieval.
 - Connector grant stores remain process-bound until #449.
-- ADR 0014’s temporary preferred-env auto-pick among multiple memberships is
-  retired for product HTTP; session selection is required when memberships > 1
-  (unless bootstrap mode).
+- Until the web client ships a workspace picker (`PUT /api/v1/me/workspace`),
+  product HTTP keeps ADR 0014’s preferred-env auto-pick among multiple
+  memberships so multi-membership users are not locked out. Session selection
+  still overrides that preferred id when present.
 
 ## Related docs
 

@@ -749,19 +749,24 @@ filters. Under `CHROMA_PERSIST_PATH` (default `data/chroma`), each workspace
 uses a case-safe subdirectory (UTF-8 hex of the exact id) with the configured
 `CHROMA_COLLECTION` name. BM25 hydrates only from that workspace’s collection.
 
-**Migrate a legacy single-root Chroma tree** (offline, before multi-workspace
-serve):
+**Migrate a legacy single-root Chroma tree** (offline, before the upgraded
+API/MCP/sync processes first open Chroma):
 
 ```bash
+# Stop API, MCP, and sync CLIs first so they cannot create
+# <CHROMA_PERSIST_PATH>/<hex(owner)> before migrate runs.
 uv run python -m presentation.cli.migrate_chroma_workspace \
   --owner "$DOCUMENT_CATALOG_WORKSPACE_ID"
 ```
 
 `--owner` must equal `DOCUMENT_CATALOG_WORKSPACE_ID`. The CLI stages a copy,
 verifies it, then publishes into the workspace directory; the legacy root is
-left until you archive it separately. If ownership cannot be verified, do not
-migrate—rebuild that workspace only (empty its Chroma dir, clear its READY
-catalog rows, re-sync / re-upload).
+left until you archive it separately. If a workspace directory already exists
+alongside legacy root data (common after an upgraded service opened Chroma
+once), remove that empty workspace directory and rerun migrate—do not clear
+READY catalog rows. If ownership cannot be verified, do not migrate—rebuild
+that workspace only (empty its Chroma dir, clear its READY catalog rows,
+re-sync / re-upload).
 
 Connector OAuth/sync/purge paths remain env-bound until
 [#449](https://github.com/mahmoudazaid/Kernector/issues/449).

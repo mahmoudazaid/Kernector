@@ -20,8 +20,10 @@ from composition import load_runtime_settings
 from composition.sqlite_migrate.chroma_workspace import (
     ChromaMigrateError,
     ChromaMigrateResult,
+    is_ownership_migrate_error,
     migrate_chroma_workspace,
     workspace_scoped_rebuild_hint,
+    workspace_store_conflict_hint,
 )
 
 
@@ -59,7 +61,11 @@ def main(
         return 2
     except ChromaMigrateError as error:
         print(f"migrate failed: {error}", file=sys.stderr)
-        print(workspace_scoped_rebuild_hint(args.owner), file=sys.stderr)
+        message = str(error)
+        if is_ownership_migrate_error(message):
+            print(workspace_scoped_rebuild_hint(args.owner), file=sys.stderr)
+        elif "workspace store already exists" in message.casefold():
+            print(workspace_store_conflict_hint(args.owner), file=sys.stderr)
         return 2
 
     state = "already_published" if result.already_published else "published"
