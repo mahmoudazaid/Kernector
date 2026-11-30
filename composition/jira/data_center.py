@@ -253,6 +253,7 @@ def put_selection(
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
+    workspace_id: str | None = None,
 ) -> JiraSelection:
     """Validate project access, save the selection, and purge dropped documents.
 
@@ -309,6 +310,7 @@ def put_selection(
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
             source_id_prefixes=source_id_prefixes,
+            workspace_id=workspace_id,
         )
 
     if switched:
@@ -337,6 +339,7 @@ def sync(
     vector_store_factory: Callable[[], VectorStore] | None = None,
     state_store=None,
     client_factory=None,
+    workspace_id: str | None = None,
 ) -> ConnectorSyncResponse:
     """Sync the selected projects; listing completes before any write.
 
@@ -377,6 +380,7 @@ def sync(
             catalog_factory=catalog_factory,
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
+            workspace_id=workspace_id,
         )
         raise JiraSelectionRequiredError(
             "The Jira Data Center instance changed. Select projects again."
@@ -423,8 +427,10 @@ def sync(
         reconcile_source_types=frozenset({SourceType.JIRA}),
         reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
         vector_store_factory=get_store,
-        artifact_sync=build_artifact_sync(settings),
-        identity_store=_container.build_source_identity_store(settings),
+        artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
+        identity_store=_container.build_source_identity_store(
+            settings, workspace_id=workspace_id
+        ),
         connector_id=connector_id,
         fully_listed_scopes=fully_listed_scopes,
     )
@@ -463,6 +469,7 @@ def disconnect(
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
+    workspace_id: str | None = None,
 ) -> None:
     """Delete saved state and this connector's documents; the env token is untouched."""
     store = _store(settings, state_store)
@@ -477,4 +484,5 @@ def disconnect(
         catalog_factory=catalog_factory,
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
+        workspace_id=workspace_id,
     )

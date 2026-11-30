@@ -40,13 +40,17 @@ _INVERSE_NAMES_TARGET = (
 )
 
 
-def build_relationship_store(settings: Settings) -> SqlRelationshipStore:
+def build_relationship_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SqlRelationshipStore:
     from composition.artifact.container import _require_catalog_sql_path
     from composition.container import _require_workspace_id
 
     return SqlRelationshipStore(
         _require_catalog_sql_path(settings),
-        _require_workspace_id(settings),
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings),
     )
 
 
@@ -85,12 +89,23 @@ def _load_inverse_names(settings: Settings) -> Mapping[str, str]:
 
 def build_record_explicit_relationships(
     settings: Settings,
+    *,
+    workspace_id: str | None = None,
 ) -> RecordExplicitRelationships:
-    resolve = build_resolve_projects_for_source(settings)
+    if workspace_id is None:
+        resolve = build_resolve_projects_for_source(settings)
+        store = build_relationship_store(settings)
+        index = build_artifact_index(settings)
+    else:
+        resolve = build_resolve_projects_for_source(
+            settings, workspace_id=workspace_id
+        )
+        store = build_relationship_store(settings, workspace_id=workspace_id)
+        index = build_artifact_index(settings, workspace_id=workspace_id)
     mapping = _jira_link_mapping(settings)
     return RecordExplicitRelationships(
-        build_relationship_store(settings),
-        build_artifact_index(settings),
+        store,
+        index,
         project_ids_for=resolve.execute,
         extractors={SourceType.JIRA: JiraExplicitLinkExtractor(mapping)},
         raw_from_document=_jira_raw_from_document,
@@ -99,7 +114,9 @@ def build_record_explicit_relationships(
     )
 
 
-def build_match_project_references(settings: Settings) -> MatchProjectReferences:
+def build_match_project_references(
+    settings: Settings, *, workspace_id: str | None = None
+) -> MatchProjectReferences:
     """Build deterministic MatchProjectReferences when the pack is enabled."""
     from packs.software_delivery.relationship.matchers import (
         ApiOperationMentionMatcher,
@@ -112,13 +129,24 @@ def build_match_project_references(settings: Settings) -> MatchProjectReferences
     from composition.artifact.container import _require_catalog_sql_path
     from composition.container import _require_workspace_id
 
-    resolve = build_resolve_projects_for_source(settings)
+    if workspace_id is None:
+        resolve = build_resolve_projects_for_source(settings)
+        store = build_relationship_store(settings)
+        index = build_artifact_index(settings)
+        bound = _require_workspace_id(settings)
+    else:
+        resolve = build_resolve_projects_for_source(
+            settings, workspace_id=workspace_id
+        )
+        store = build_relationship_store(settings, workspace_id=workspace_id)
+        index = build_artifact_index(settings, workspace_id=workspace_id)
+        bound = workspace_id
     return MatchProjectReferences(
-        build_relationship_store(settings),
-        build_artifact_index(settings),
+        store,
+        index,
         SqlDocumentCatalog(
             _require_catalog_sql_path(settings),
-            _require_workspace_id(settings),
+            bound,
         ),
         project_ids_for=resolve.execute,
         matchers=(
@@ -133,19 +161,46 @@ def build_match_project_references(settings: Settings) -> MatchProjectReferences
     )
 
 
-def build_relationship_recorders(settings: Settings) -> FanOutRelationshipRecorder:
+def build_relationship_recorders(
+    settings: Settings, *, workspace_id: str | None = None
+) -> FanOutRelationshipRecorder:
     """Fan-out provider-declared and deterministic recorders (#374/#375)."""
-    children: list = [build_record_explicit_relationships(settings)]
-    if "software-delivery" in settings.domain_tools.enabled_packs:
-        children.append(build_match_project_references(settings))
+    if workspace_id is None:
+        children: list = [build_record_explicit_relationships(settings)]
+        if "software-delivery" in settings.domain_tools.enabled_packs:
+            children.append(build_match_project_references(settings))
+    else:
+        children = [
+            build_record_explicit_relationships(
+                settings, workspace_id=workspace_id
+            )
+        ]
+        if "software-delivery" in settings.domain_tools.enabled_packs:
+            children.append(
+                build_match_project_references(
+                    settings, workspace_id=workspace_id
+                )
+            )
     return FanOutRelationshipRecorder(children)
 
 
 def build_list_artifact_relationships(
     settings: Settings,
+    *,
+    workspace_id: str | None = None,
 ) -> ListArtifactRelationships:
-    projects = build_project_use_cases(settings)
-    resolve = build_resolve_projects_for_source(settings)
+    if workspace_id is None:
+        projects = build_project_use_cases(settings)
+        resolve = build_resolve_projects_for_source(settings)
+        store = build_relationship_store(settings)
+        index = build_artifact_index(settings)
+    else:
+        projects = build_project_use_cases(settings, workspace_id=workspace_id)
+        resolve = build_resolve_projects_for_source(
+            settings, workspace_id=workspace_id
+        )
+        store = build_relationship_store(settings, workspace_id=workspace_id)
+        index = build_artifact_index(settings, workspace_id=workspace_id)
 
     def project_exists(project_id: str) -> bool:
         try:
@@ -155,8 +210,8 @@ def build_list_artifact_relationships(
         return True
 
     return ListArtifactRelationships(
-        build_relationship_store(settings),
-        build_artifact_index(settings),
+        store,
+        index,
         project_exists=project_exists,
         project_ids_for=resolve.execute,
         inverse_names=_load_inverse_names(settings),

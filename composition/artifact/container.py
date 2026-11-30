@@ -54,12 +54,27 @@ class CompositeArtifactDescriptorExtractor:
         return None
 
 
-def build_artifact_index(settings: Settings) -> SqlArtifactIndex:
+def build_artifact_index(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SqlArtifactIndex:
     from composition.container import _require_workspace_id
+    from infrastructure.catalog.workspace import parse_workspace_id, WORKSPACE_ID_CONTRACT
+    from application.errors import ConfigurationError
 
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
     return SqlArtifactIndex(
         _require_catalog_sql_path(settings),
-        _require_workspace_id(settings),
+        bound,
     )
 
 
@@ -73,38 +88,49 @@ def build_artifact_extractor() -> CompositeArtifactDescriptorExtractor:
     )
 
 
-def build_lookup_artifacts(settings: Settings) -> LookupArtifacts:
+def build_lookup_artifacts(
+    settings: Settings, *, workspace_id: str | None = None
+) -> LookupArtifacts:
     from composition.container import _require_workspace_id
 
-    catalog = SqlDocumentCatalog(
-        _require_catalog_sql_path(settings),
-        _require_workspace_id(settings),
+    bound = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
     )
-    resolve = build_resolve_projects_for_source(settings)
+    catalog = SqlDocumentCatalog(_require_catalog_sql_path(settings), bound)
+    resolve = build_resolve_projects_for_source(settings, workspace_id=workspace_id)
     return LookupArtifacts(
-        build_artifact_index(settings),
+        build_artifact_index(settings, workspace_id=workspace_id),
         catalog,
         project_ids_for=resolve.execute,
     )
 
 
 def remove_artifact_descriptors(
-    settings: Settings, references: Sequence[SourceReference]
+    settings: Settings,
+    references: Sequence[SourceReference],
+    *,
+    workspace_id: str | None = None,
 ) -> None:
     """Drop descriptors for purged catalog sources."""
     if not references:
         return
-    index = build_artifact_index(settings)
+    index = build_artifact_index(settings, workspace_id=workspace_id)
     from composition.relationship.container import build_relationship_store
 
-    store = build_relationship_store(settings)
+    store = build_relationship_store(settings, workspace_id=workspace_id)
     for reference in references:
         index.remove(reference)
         store.clear_record_watermark(reference)
 
 
-def build_artifact_sync(settings: Settings) -> SyncArtifactDescriptors:
-    resolve_components = build_resolve_components_for_source(settings)
+def build_artifact_sync(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SyncArtifactDescriptors:
+    resolve_components = build_resolve_components_for_source(
+        settings, workspace_id=workspace_id
+    )
 
     def component_ids_for(reference: SourceReference) -> tuple[str, ...]:
         ids: list[str] = []
@@ -131,10 +157,12 @@ def build_artifact_sync(settings: Settings) -> SyncArtifactDescriptors:
 
     return SyncArtifactDescriptors(
         build_artifact_extractor(),
-        build_artifact_index(settings),
+        build_artifact_index(settings, workspace_id=workspace_id),
         classify=classify,
         rules=rules,
         facts_for=facts_for,
         component_ids_for=component_ids_for,
-        relationships=build_relationship_recorders(settings),
+        relationships=build_relationship_recorders(
+            settings, workspace_id=workspace_id
+        ),
     )

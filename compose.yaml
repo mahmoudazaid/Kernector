@@ -35,7 +35,8 @@ x-data-env: &data-env
 services:
   migrate:
     <<: *api-image
-    command: ["python", "-m", "presentation.cli.migrate_sqlite"]
+    # SQLite schemas, then legacy Chroma → workspace layout (#486/#448).
+    command: ["python", "-m", "presentation.cli.migrate"]
     env_file:
       - path: .env
         required: false

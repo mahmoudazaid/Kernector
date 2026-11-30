@@ -1230,6 +1230,19 @@ class ChromaVectorStore:
         )
         return len(ids)
 
+    def count(self) -> int:
+        """Return stored record count without loading documents or embeddings.
+
+        Used by offline migrate verification and Compose oneshot so large
+        corpora do not force a full collection hydrate into memory.
+        """
+        try:
+            return int(self._collection.count())
+        except (ChromaError, ValueError) as exc:
+            raise ChromaStoreError(
+                f"could not count collection {self._collection.name!r}: {exc}"
+            ) from exc
+
     def list_embedded_chunks(self) -> Sequence[EmbeddedChunk]:
         """Return every stored chunk with its embedding for lexical hydrate.
 
