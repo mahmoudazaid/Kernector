@@ -18,9 +18,10 @@ from composition.project.container import build_scope_resolvers
 from domain.google_drive.oauth import DriveOAuthConnection
 from domain.project.models import SourceScope
 from infrastructure.config import JiraDataCenterSettings, Settings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 from infrastructure.connectors.google_drive.project_scope import (
     DRIVE_FILE_SCOPE_KIND,
@@ -73,7 +74,7 @@ def _drive_oauth(settings: Settings) -> None:
 
 
 def _github_oauth(settings: Settings, connector_id: str | None) -> None:
-    GitHubOAuthConnectionStore(settings.github_oauth.token_path).save(
+    WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a').save(
         GitHubOAuthConnection(
             access_token="token",
             refresh_token=None,
@@ -103,7 +104,7 @@ def _jira_oauth(settings: Settings, connector_id: str) -> None:
 def test_nothing_connected_means_no_configured_connectors(
     settings: Settings,
 ) -> None:
-    assert configured_connectors(settings) == {}
+    assert configured_connectors(settings, workspace_id="ws_a") == {}
 
 
 def test_connector_ids_come_from_env_and_connection_stores(
@@ -113,7 +114,7 @@ def test_connector_ids_come_from_env_and_connection_stores(
     _github_oauth(settings, "gh-oauth")
     _jira_oauth(settings, "jira-cloud")
 
-    assert configured_connectors(with_env) == {
+    assert configured_connectors(with_env, workspace_id="ws_a") == {
         "gh-env": "github",
         "gh-oauth": "github",
         "jira-cloud": "jira",
@@ -125,7 +126,7 @@ def test_github_grant_without_a_connector_id_is_not_configured(
 ) -> None:
     _github_oauth(settings, None)
 
-    assert configured_connectors(settings) == {}
+    assert configured_connectors(settings, workspace_id="ws_a") == {}
 
 
 def test_data_center_mode_uses_its_state_instead_of_the_cloud_grant(
@@ -143,14 +144,14 @@ def test_data_center_mode_uses_its_state_instead_of_the_cloud_grant(
         ),
     )
 
-    assert configured_connectors(data_center) == {"jira-dc": "jira"}
+    assert configured_connectors(data_center, workspace_id="ws_a") == {"jira-dc": "jira"}
 
 
 def test_scope_kinds_are_keyed_by_the_connector_type(settings: Settings) -> None:
     _github_oauth(settings, "gh-1")
     _jira_oauth(settings, "jira-1")
     _drive_oauth(settings)
-    connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers())
+    connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers(), workspace_id="ws_a")
 
     assert connectors.scope_kinds_for("gh-1") == frozenset({"repo"})
     assert connectors.scope_kinds_for("jira-1") == frozenset({"project_key"})
@@ -161,10 +162,10 @@ def test_scope_kinds_are_keyed_by_the_connector_type(settings: Settings) -> None
 
 
 def test_connected_drive_grant_is_a_configured_connector(settings: Settings) -> None:
-    assert configured_connectors(settings) == {}
+    assert configured_connectors(settings, workspace_id="ws_a") == {}
     _drive_oauth(settings)
 
-    assert configured_connectors(settings) == {
+    assert configured_connectors(settings, workspace_id="ws_a") == {
         DEFAULT_GOOGLE_DRIVE_CONNECTION_ID: "google_drive"
     }
 
@@ -177,7 +178,7 @@ def test_associate_source_accepts_drive_scopes_when_connected(
     project = CreateProject(store=store).execute(
         CreateProjectRequest(name="Drive Proj", slug="drive-proj")
     )
-    connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers())
+    connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers(), workspace_id="ws_a")
     associate = AssociateSource(store=store, connectors=connectors)
     folder_scope = SourceScope(
         DEFAULT_GOOGLE_DRIVE_CONNECTION_ID, DRIVE_FOLDER_SCOPE_KIND, "folder-7"

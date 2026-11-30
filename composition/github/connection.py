@@ -1,6 +1,7 @@
 """GitHub connection: OAuth grant lifecycle, status, and connector-scoped purges."""
 
 import importlib.util
+import inspect
 import logging
 from collections.abc import Callable
 from dataclasses import replace
@@ -139,19 +140,138 @@ def _github_oauth_ready(settings: Settings) -> bool:
     return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
 
 
-def _github_connection_store(settings: Settings):
+def _oauth_sqlite_path(settings: Settings):
+    return settings.github_oauth.token_path.with_suffix(".sqlite")
+
+
+def _legacy_token_path(settings: Settings):
+    return settings.github_oauth.token_path
+
+
+def _remove_legacy_token_file(settings: Settings) -> None:
+    path = _legacy_token_path(settings)
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        logger.warning(
+            "Failed to remove legacy GitHub OAuth token file at %s",
+            path,
+            exc_info=True,
+        )
+
+
+def _load_legacy_github_connection(settings: Settings):
     from infrastructure.connectors.github.oauth import GitHubOAuthConnectionStore
 
-    return GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    return GitHubOAuthConnectionStore(_legacy_token_path(settings)).load()
+
+
+def _maybe_import_legacy_github_oauth(settings: Settings) -> None:
+    """Import legacy JSON only when an explicit migration workspace is configured.
+
+    Never runs on opportunistic first request. Malformed JSON is preserved.
+    Existing SQLite rows for the migration workspace are never overwritten.
+    JSON is unlinked only after a successful committed insert.
+    """
+    from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
+
+    workspace_id = settings.github_oauth.legacy_import_workspace_id
+    if workspace_id is None:
+        return
+
+    sqlite_path = _oauth_sqlite_path(settings)
+    connection_store = SqlGitHubOAuthConnectionStore(sqlite_path)
+    if connection_store.load(workspace_id) is not None:
+        return
+
+    legacy_path = _legacy_token_path(settings)
+    if not legacy_path.is_file():
+        return
+
+    try:
+        legacy = _load_legacy_github_connection(settings)
+    except Exception:
+        logger.warning(
+            "Failed to read legacy GitHub OAuth JSON at %s; leaving file in place",
+            legacy_path,
+            exc_info=True,
+        )
+        return
+    if legacy is None:
+        # Malformed / empty grant: preserve the file for operator reconnect.
+        return
+
+    connection_store.save(workspace_id, legacy)
+    _remove_legacy_token_file(settings)
+
+
+def _github_connection_store(settings: Settings):
+    from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
+
+    _maybe_import_legacy_github_oauth(settings)
+    return SqlGitHubOAuthConnectionStore(_oauth_sqlite_path(settings))
 
 
 def _github_state_store(settings: Settings):
-    from infrastructure.connectors.github.oauth import GitHubOAuthStateStore
+    from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthStateStore
 
-    return GitHubOAuthStateStore(
-        settings.github_oauth.state_path,
+    _maybe_import_legacy_github_oauth(settings)
+    return SqlGitHubOAuthStateStore(
+        _oauth_sqlite_path(settings),
         ttl_seconds=settings.github_oauth.state_ttl_seconds,
     )
+
+
+class WorkspaceBoundGitHubConnectionStore:
+    """Bind a workspace-keyed grant store to one trusted ``workspace_id``."""
+
+    def __init__(self, store, workspace_id: str) -> None:
+        self._store = store
+        self.workspace_id = workspace_id
+
+    def load(self):
+        return self._store.load(self.workspace_id)
+
+    def save(self, connection):
+        return self._store.save(self.workspace_id, connection)
+
+    def clear(self) -> bool:
+        return self._store.clear(self.workspace_id)
+
+    def mutate(self, mutator):
+        return self._store.mutate(self.workspace_id, mutator)
+
+
+def _store_expects_workspace_id(store) -> bool:
+    """Return True when ``store.load`` is the workspace-keyed Protocol shape."""
+    if isinstance(store, WorkspaceBoundGitHubConnectionStore):
+        return False
+    load = getattr(store, "load", None)
+    if not callable(load):
+        return True
+    try:
+        names = list(inspect.signature(load).parameters)
+    except (TypeError, ValueError):
+        return True
+    return "workspace_id" in names
+
+
+def _bound_github_connection_store(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    connection_store=None,
+):
+    store = (
+        connection_store
+        if connection_store is not None
+        else _github_connection_store(settings)
+    )
+    if isinstance(store, WorkspaceBoundGitHubConnectionStore):
+        return store
+    if not _store_expects_workspace_id(store):
+        return store
+    return WorkspaceBoundGitHubConnectionStore(store, workspace_id)
 
 
 def _github_hub_redirect(settings: Settings, *, result: str) -> str:
@@ -170,12 +290,15 @@ def _github_hub_redirect(settings: Settings, *, result: str) -> str:
 def github_status(
     settings: Settings,
     *,
+    workspace_id: str,
     catalog: DocumentCatalog | None = None,
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
 ) -> GitHubStatus:
     """Report PAT flags plus user OAuth connection metadata."""
     github = settings.github
-    connection = _github_connection_store(settings).load()
+    connection = _bound_github_connection_store(
+        settings, workspace_id=workspace_id
+    ).load()
     configured = bool(github.token and github.owner and github.repo)
     available = importlib.util.find_spec("httpx") is not None
     last_sync = None
@@ -317,11 +440,16 @@ def _github_sync_scope(
     return " · ".join(parts)
 
 
-def require_github_grant(settings: Settings, *, connection_store=None):
-    tokens_store = (
-        connection_store
-        if connection_store is not None
-        else _github_connection_store(settings)
+def require_github_grant(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    connection_store=None,
+):
+    tokens_store = _bound_github_connection_store(
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     connection = tokens_store.load()
     if connection is None:
@@ -390,10 +518,10 @@ def complete_github_oauth(
     oauth_gateway = gateway if gateway is not None else HttpGitHubOAuthGateway(
         settings.github_oauth
     )
-    tokens_store = (
-        connection_store
-        if connection_store is not None
-        else _github_connection_store(settings)
+    tokens_store = _bound_github_connection_store(
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     try:
         grant = oauth_gateway.exchange_code(code)
@@ -428,6 +556,7 @@ def complete_github_oauth(
 def disconnect_github_oauth(
     settings: Settings,
     *,
+    workspace_id: str,
     connection_store=None,
     gateway=None,
     catalog: DocumentCatalog | None = None,
@@ -440,10 +569,10 @@ def disconnect_github_oauth(
     Synced GitHub catalog rows for this connection's ``connector_id`` (repository
     files and ProjectV2 issues) are removed from the catalog and vector store.
     """
-    tokens_store = (
-        connection_store
-        if connection_store is not None
-        else _github_connection_store(settings)
+    tokens_store = _bound_github_connection_store(
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     connection = tokens_store.load()
     if connection is None:

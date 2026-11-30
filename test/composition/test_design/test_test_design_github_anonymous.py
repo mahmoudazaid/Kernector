@@ -30,9 +30,10 @@ from infrastructure.config import (
     Settings,
     load_settings,
 )
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 
 
@@ -134,11 +135,11 @@ class _ScriptedClient:
 def _source(
     tmp_path: Path,
     *,
-    store: GitHubOAuthConnectionStore | None = None,
+    store: WorkspaceBoundGitHubConnectionStore | None = None,
     client_factory=None,
 ):
     settings = _settings(tmp_path)
-    tokens = store or GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = store or WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     return composition_container.build_test_design_sources(
         settings,
         connection_store=tokens,
@@ -258,7 +259,7 @@ def test_usable_token_without_hub_selection_uses_authenticated_path(
     tmp_path: Path,
 ) -> None:
     settings = _settings(tmp_path)
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     tokens.save(_grant(owner=None, repo=None))
     seen: list[str | None] = []
 
@@ -279,9 +280,19 @@ def test_usable_token_without_hub_selection_uses_authenticated_path(
 
 
 def test_blank_token_uses_anonymous_path(tmp_path: Path) -> None:
-    settings = _settings(tmp_path)
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
-    tokens.save(_grant(access_token="   "))
+    from types import SimpleNamespace
+
+    class _BlankTokenStore:
+        def load(self):
+            return SimpleNamespace(
+                access_token="   ",
+                reauthorization_required=False,
+            )
+
+        def mutate(self, mutator):
+            return self.load()
+
+    tokens = _BlankTokenStore()
     seen: list[str | None] = []
 
     def factory(token: str | None):
@@ -300,7 +311,7 @@ def test_blank_token_uses_anonymous_path(tmp_path: Path) -> None:
 
 def test_reauth_required_public_issue_fetches_anonymously(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     tokens.save(_grant(reauthorization_required=True))
     seen: list[str | None] = []
 
@@ -328,7 +339,7 @@ def test_reauth_required_unreadable_stays_reauthorization_required(
     tmp_path: Path,
 ) -> None:
     settings = _settings(tmp_path)
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     tokens.save(_grant(reauthorization_required=True))
 
     def factory(token: str | None):
@@ -351,7 +362,7 @@ def test_authenticated_failure_does_not_fall_back_to_anonymous(
     tmp_path: Path,
 ) -> None:
     settings = _settings(tmp_path)
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     tokens.save(
         GitHubOAuthConnection(
             access_token="gho-access",

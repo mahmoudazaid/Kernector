@@ -65,6 +65,7 @@ class GitHubTestDesignSource:
 def build_github_test_design_source(
     settings: Settings,
     *,
+    workspace_id: str,
     connection_store=None,
     oauth_gateway=None,
     client_factory=None,
@@ -78,17 +79,17 @@ def build_github_test_design_source(
     """
     from composition.github.connection import (
         AuthRetryingGitHubIssueReader,
-        _github_connection_store,
+        _bound_github_connection_store,
     )
     from infrastructure.connectors.github.issue_source_reader import (
         GitHubIssueSourceReader,
     )
 
     def open_reader() -> LiveSourceReader:
-        tokens_store = (
-            connection_store
-            if connection_store is not None
-            else _github_connection_store(settings)
+        tokens_store = _bound_github_connection_store(
+            settings,
+            workspace_id=workspace_id,
+            connection_store=connection_store,
         )
         connection = tokens_store.load()
         if connection is not None and not connection.reauthorization_required:

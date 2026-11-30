@@ -10,16 +10,20 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from composition.google_drive.connection import DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
+from composition.github.connection import _bound_github_connection_store
 from domain.knowledge import SourceType
 from domain.project.ports import SourceScopeResolver
 from infrastructure.config import Settings
-from infrastructure.connectors.github.oauth import GitHubOAuthConnectionStore
 from infrastructure.connectors.google_drive.sql_oauth import SqlDriveOAuthConnectionStore
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
 from infrastructure.connectors.jira.oauth import JiraOAuthConnectionStore
 
 
-def configured_connectors(settings: Settings) -> dict[str, str]:
+def configured_connectors(
+    settings: Settings,
+    *,
+    workspace_id: str,
+) -> dict[str, str]:
     """Return ``connector_id`` to catalog ``source_type`` for configured connectors."""
     github = str(SourceType.GITHUB)
     jira = str(SourceType.JIRA)
@@ -27,7 +31,9 @@ def configured_connectors(settings: Settings) -> dict[str, str]:
     found: dict[str, str] = {}
     if settings.github.connector_id:
         found[settings.github.connector_id] = github
-    github_oauth = GitHubOAuthConnectionStore(settings.github_oauth.token_path).load()
+    github_oauth = _bound_github_connection_store(
+        settings, workspace_id=workspace_id
+    ).load()
     if github_oauth is not None and github_oauth.connector_id:
         found[github_oauth.connector_id] = github
     data_center = settings.jira_data_center
@@ -53,8 +59,11 @@ class ConfiguredConnectorScopeKinds:
 
     settings: Settings
     resolvers: Mapping[str, SourceScopeResolver]
+    workspace_id: str
 
     def scope_kinds_for(self, connector_id: str) -> frozenset[str] | None:
-        source_type = configured_connectors(self.settings).get(connector_id)
+        source_type = configured_connectors(
+            self.settings, workspace_id=self.workspace_id
+        ).get(connector_id)
         resolver = None if source_type is None else self.resolvers.get(source_type)
         return None if resolver is None else resolver.scope_kinds

@@ -834,6 +834,7 @@ def build_test_design_sources(
     sources: list[TestDesignSource] = [
         build_github_test_design_source(
             settings,
+            workspace_id=_require_workspace_id(settings),
             connection_store=connection_store,
             oauth_gateway=oauth_gateway,
             client_factory=client_factory,
