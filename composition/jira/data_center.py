@@ -486,3 +486,52 @@ def disconnect(
         vector_store_factory=vector_store_factory,
         workspace_id=workspace_id,
     )
+
+
+# Hub-mode credential store and #348 operation wiring (#452).
+from composition.jira.data_center_hub import (  # noqa: E402
+    JiraDataCenterHubOAuthStart,
+    JiraDataCenterOAuthGrant,
+    WorkspaceBoundJiraDataCenterCredentialStore,
+    bound_hub_credential_store,
+    complete_hub_oauth,
+    hub_credential_store,
+    hub_disconnect,
+    hub_oauth_state_store,
+    hub_put_selection,
+    hub_reconnect,
+    hub_status,
+    hub_sync,
+    rebind_purge_hub,
+    refuse_env_token_fallback,
+    start_hub_oauth,
+    submit_hub_pat,
+    validate_hub_credential,
+)
+
+__all__ = [
+    "JiraDataCenterHubOAuthStart",
+    "JiraDataCenterOAuthGrant",
+    "WorkspaceBoundJiraDataCenterCredentialStore",
+    "authenticated_call",
+    "bound_hub_credential_store",
+    "complete_hub_oauth",
+    "disconnect",
+    "get_selection",
+    "hub_credential_store",
+    "hub_disconnect",
+    "hub_oauth_state_store",
+    "hub_put_selection",
+    "hub_reconnect",
+    "hub_status",
+    "hub_sync",
+    "list_projects",
+    "put_selection",
+    "rebind_purge_hub",
+    "refuse_env_token_fallback",
+    "start_hub_oauth",
+    "status",
+    "submit_hub_pat",
+    "sync",
+    "validate_hub_credential",
+]

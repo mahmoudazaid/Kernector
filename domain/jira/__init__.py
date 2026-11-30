@@ -1,1 +1,1 @@
-"""Jira Cloud OAuth grant and state contracts."""
+"""Jira Cloud OAuth and Data Center Hub credential contracts."""

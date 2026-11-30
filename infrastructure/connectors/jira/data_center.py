@@ -196,10 +196,15 @@ def _is_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _url_instance_id(base_url: str) -> str:
+def configured_instance_id(base_url: str) -> str:
+    """Stable admin-URL hash used as the Hub credential key (not live ``serverId``)."""
     parts = urlsplit(base_url)
     normalized = f"{parts.scheme.lower()}://{parts.netloc.lower()}{parts.path.rstrip('/')}"
     return "url-" + hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+
+
+def _url_instance_id(base_url: str) -> str:
+    return configured_instance_id(base_url)
 
 
 def _start_at(token: str | None) -> int:
