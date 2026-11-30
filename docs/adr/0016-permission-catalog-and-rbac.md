@@ -46,7 +46,9 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
    `workspace.memberships.manage` on the trusted workspace. Grantable targets:
    system_admin → `workspace_admin|member|viewer`; workspace_admin →
    `member|viewer`; member/viewer → none. Cannot assign `system_admin` via
-   membership APIs.
+   membership APIs. Operator CLI `grant_workspace_access --role` offers only
+   `workspace_admin` and `member` until product HTTP write routes (beyond
+   projects) enforce `project.write` for `viewer`.
 
 6. **Project dual-check** — Covered project actions require both
    `ProjectAccessPolicy.can_read` and `project.read` / `project.write` with an

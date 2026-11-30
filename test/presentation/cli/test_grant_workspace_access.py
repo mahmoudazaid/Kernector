@@ -96,6 +96,24 @@ def test_all_existing_projects_flag(capsys) -> None:
     assert "prj_a" in capsys.readouterr().out
 
 
+def test_role_viewer_is_rejected(capsys) -> None:
+    def grant(**kwargs: object) -> _Result:
+        raise AssertionError("must not grant viewer")
+
+    code = cli.main(
+        [
+            "--username",
+            "alice",
+            "--all-existing-projects",
+            "--role",
+            "viewer",
+        ],
+        grant_access=grant,
+    )
+    assert code == 2
+    assert "viewer" in capsys.readouterr().err.lower()
+
+
 def test_role_workspace_admin_flag(capsys) -> None:
     def grant(
         *,

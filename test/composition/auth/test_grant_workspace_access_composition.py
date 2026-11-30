@@ -129,6 +129,24 @@ def test_grant_workspace_access_empty_catalog_grants_membership_only(
     assert membership.role == "member"
 
 
+def test_grant_workspace_access_rejects_viewer_role(tmp_path: Path) -> None:
+    auth = SqlAuthStore(tmp_path / "auth.sqlite")
+    projects = SqlProjectStore(tmp_path / "catalog.sqlite", "ws_acme")
+    auth.create_user("alice", "secret-password")
+    with projects.transaction() as tx:
+        tx.projects.add(Project("prj_one", "One", "one", 1))
+    with pytest.raises(ConfigurationError, match="viewer"):
+        grant_workspace_access(
+            username="alice",
+            project_ids=("prj_one",),
+            all_existing_projects=False,
+            role="viewer",
+            auth_store=auth,
+            project_store=projects,
+            workspace_id="ws_acme",
+        )
+
+
 def test_grant_workspace_access_omitted_role_preserves_workspace_admin(
     tmp_path: Path,
 ) -> None:

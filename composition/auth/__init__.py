@@ -221,11 +221,12 @@ def grant_workspace_access(
         all_existing_projects (bool): When True, grant the current workspace
             project snapshot (membership only when empty). Never implied by
             an omitted project list.
-        role (str | None): Workspace membership role (``workspace_admin``,
-            ``member``, or ``viewer``). When omitted, new memberships default
-            to ``member`` and existing memberships keep their current role
-            (re-runs do not silently demote). Use ``workspace_admin`` so the
-            operator can ``POST /api/v1/projects`` (#456).
+        role (str | None): Workspace membership role (``workspace_admin`` or
+            ``member``). When omitted, new memberships default to ``member``
+            and existing memberships keep their current role (re-runs do not
+            silently demote). Use ``workspace_admin`` so the operator can
+            ``POST /api/v1/projects`` (#456). ``viewer`` is rejected here
+            until product HTTP write routes enforce ``project.write``.
         settings (Settings | None): Optional settings override.
         auth_store (SqlAuthStore | None): Test seam for the auth SQLite store.
         project_store (object | None): Test seam for the workspace project store.
@@ -284,6 +285,12 @@ def grant_workspace_access(
         user = store.get_user_by_username(username.strip())
         if user is None:
             raise ConfigurationError("user not found")
+
+        if role == "viewer":
+            raise ConfigurationError(
+                "role viewer is not assignable via grant_workspace_access "
+                "until HTTP write routes enforce project.write"
+            )
 
         effective_role = role
         if effective_role is None:

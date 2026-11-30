@@ -79,12 +79,14 @@ def main(
     )
     parser.add_argument(
         "--role",
-        choices=("workspace_admin", "member", "viewer"),
+        choices=("workspace_admin", "member"),
         default=None,
         help=(
             "Workspace membership role. Omit to keep an existing role "
             "(new memberships default to member). Use workspace_admin so "
-            "the operator can create projects over HTTP (#456)."
+            "the operator can create projects over HTTP (#456). "
+            "viewer is not offered until HTTP write routes enforce "
+            "project.write (catalog role remains defined in ADR 0016)."
         ),
     )
     try:
