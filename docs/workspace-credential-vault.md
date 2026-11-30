@@ -69,6 +69,10 @@ uv run python -m presentation.cli.migrate_deployment_ai --from-workspace <worksp
 Optional Compose env: `DEPLOYMENT_AI_FROM_WORKSPACE=<workspace_id>` (required when
 more than one Workspace has legacy AI rows).
 
+Promotion needs the vault master key only when it has legacy credentials to
+decrypt. With no legacy AI rows it completes without a key; with legacy rows and
+no key it fails closed and leaves the catalog unpromoted.
+
 **Timeout / Ollama defaults** during promotion come from trusted Settings
 (`OPENROUTER_TIMEOUT` / provider timeouts, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
 `OLLAMA_TIMEOUT`). `ollama_probe_timeout` reuses `OLLAMA_TIMEOUT` until a

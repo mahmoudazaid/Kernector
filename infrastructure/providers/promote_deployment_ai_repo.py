@@ -5,13 +5,13 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from application.providers.promote_deployment_ai import (
-    PromoteDeploymentAiError,
+from domain.providers.credentials import CredentialStatus
+from domain.providers.errors import PromoteDeploymentAiError
+from domain.providers.profiles import is_credentialless_provider
+from domain.providers.promotion import (
     PromoteDeploymentAiResult,
     PromotionSettingsDefaults,
 )
-from domain.providers.credentials import CredentialStatus
-from domain.providers.profiles import is_credentialless_provider
 from domain.providers.system_ai import canonical_allowed_chat_models_json
 from infrastructure.catalog.workspace import require_workspace_id
 from infrastructure.providers._vault import (
@@ -20,7 +20,6 @@ from infrastructure.providers._vault import (
     encrypt_deployment_secret,
     ensure_migrations,
     now_iso,
-    require_crypto,
 )
 from infrastructure.providers.secret_crypto import SecretCrypto, SecretCryptoError
 
@@ -36,7 +35,8 @@ class SqlDeploymentAiPromotionRepository:
 
     def __init__(self, path: Path, *, crypto: SecretCrypto | None = None) -> None:
         self._path = path
-        self._crypto = require_crypto(crypto)
+        # Only needed to decrypt legacy rows; absent keys fail at that point.
+        self._crypto = crypto
         ensure_migrations(path)
 
     def promote(
@@ -277,9 +277,12 @@ class SqlDeploymentAiPromotionRepository:
                 "referenced legacy credential is not active"
             )
         provider = row["provider"]
+        crypto = self._crypto
+        if crypto is None:
+            raise PromoteDeploymentAiError("credential vault master key is required")
         try:
             plaintext = decrypt_secret(
-                self._crypto,
+                crypto,
                 ciphertext=bytes(row["encrypted_secret"]),
                 nonce=bytes(row["nonce"]),
                 key_version=int(row["encryption_key_version"]),
@@ -315,7 +318,7 @@ class SqlDeploymentAiPromotionRepository:
             return str(active_same_provider["id"])
 
         envelope = encrypt_deployment_secret(
-            self._crypto,
+            crypto,
             plaintext,
             credential_id=new_id,
             provider=provider,

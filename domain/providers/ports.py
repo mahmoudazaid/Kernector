@@ -11,6 +11,10 @@ from typing import Mapping, Protocol, Sequence
 from domain.providers.capabilities import Purpose
 from domain.providers.credentials import DeploymentCredential, WorkspaceCredential
 from domain.providers.profiles import ProfileStatus, WorkspaceAiProfile
+from domain.providers.promotion import (
+    PromoteDeploymentAiResult,
+    PromotionSettingsDefaults,
+)
 from domain.providers.system_ai import SystemAiConfiguration
 
 
@@ -196,4 +200,17 @@ class SystemAiConfigurationStore(Protocol):
         ollama_probe_timeout: float | None,
     ) -> SystemAiConfiguration:
         """Insert or replace the singleton configuration row."""
+        ...
+
+
+class DeploymentAiPromotionRepository(Protocol):
+    """Private transactional seam: one connection under BEGIN IMMEDIATE (#520)."""
+
+    def promote(
+        self,
+        *,
+        from_workspace: str | None,
+        defaults: PromotionSettingsDefaults,
+    ) -> PromoteDeploymentAiResult:
+        """Run atomic promotion; raise PromoteDeploymentAiError on failure."""
         ...
