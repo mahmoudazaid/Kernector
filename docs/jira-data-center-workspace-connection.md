@@ -50,18 +50,27 @@ catalog SQLite** database (`DOCUMENT_CATALOG_SQL_PATH`):
 Requires the credential vault master key (`WORKSPACE_CREDENTIAL_MASTER_KEY` /
 `CredentialVaultSettings`) so `SecretCrypto` can encrypt Hub secrets at rest.
 AAD binds `workspace_id`, `configured_instance_id`, and `connector_id`.
+PAT, OAuth access tokens, and refresh tokens are never stored as plaintext
+columns; public `load` / status views expose metadata only.
 
 This SQLite deployment is **single-host / single-instance only**. Multi-replica
 shared persistence remains out of scope
 ([#271](https://github.com/mahmoudazaid/Kernector/issues/271) /
 [#270](https://github.com/mahmoudazaid/Kernector/issues/270)).
 
+`VACUUM` is **optional operator maintenance** for catalog file size / freelist
+compaction. Hub credential safety does **not** depend on running `VACUUM`
+after clear or reauth: plaintext never enters the DB file, so freelist residue
+cannot expose PAT or OAuth tokens.
+
 ## Secrets boundary
 
 - **API / status / public views** — write-only for PAT and OAuth tokens; no
   secret fields on `JiraDataCenterCredentialView`; redacted `repr`.
 - **Trusted composition** — narrow `reveal` / `secrets()` path for validate,
-  sync, and refresh only.
+  sync, and refresh only (connector execution path).
+- Wrong master key or tampered ciphertext fails closed on reveal; metadata
+  `load` still returns the non-secret row.
 - Secrets must not appear in logs, HTTP responses, exceptions, document
   metadata, audit payloads, frontend code, or chat history.
 

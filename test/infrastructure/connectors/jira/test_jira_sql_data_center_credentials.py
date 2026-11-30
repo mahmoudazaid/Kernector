@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
@@ -18,9 +19,20 @@ from infrastructure.connectors.jira.sql_data_center_credentials import (
 )
 from infrastructure.providers.secret_crypto import SecretCrypto
 
+_ACCESS = "dc-access-secret"
+_REFRESH = "dc-refresh-secret"
+_PAT = "pat-once-only-secret"
 
-def _crypto() -> SecretCrypto:
-    return SecretCrypto(master_key=b"\x42" * 32, key_version=1)
+
+def _crypto(key: bytes | None = None, *, version: int = 1) -> SecretCrypto:
+    return SecretCrypto(master_key=key or (b"\x42" * 32), key_version=version)
+
+
+def _assert_no_plaintext_on_disk(path: Path, *secrets: str) -> None:
+    """Prove SecretCrypto keeps plaintext out of the live DB file without VACUUM."""
+    raw = path.read_bytes()
+    for secret in secrets:
+        assert secret.encode() not in raw, secret
 
 
 def _credential(**overrides: object) -> JiraDataCenterCredential:
@@ -28,8 +40,8 @@ def _credential(**overrides: object) -> JiraDataCenterCredential:
         credential_type="oauth",
         configured_instance_id="url-aaaaaaaaaaaaaaaa",
         connector_id="jira_dc_conn_1",
-        access_token="dc-access-secret",
-        refresh_token="dc-refresh-secret",
+        access_token=_ACCESS,
+        refresh_token=_REFRESH,
         pat=None,
         access_token_expires_at=1_700_000_000.0,
         account_name="Ada",
@@ -95,9 +107,10 @@ def test_reveal_returns_plaintext_secrets(tmp_path: Path) -> None:
     store.save("ws_a", _credential())
     secrets = store.reveal("ws_a")
     assert secrets is not None
-    assert secrets.access_token == "dc-access-secret"
-    assert secrets.refresh_token == "dc-refresh-secret"
+    assert secrets.access_token == _ACCESS
+    assert secrets.refresh_token == _REFRESH
     assert secrets.pat is None
+    assert _ACCESS not in repr(secrets)
 
 
 def test_secrets_persisted_as_ciphertext_not_plaintext(tmp_path: Path) -> None:
@@ -124,8 +137,9 @@ def test_secrets_persisted_as_ciphertext_not_plaintext(tmp_path: Path) -> None:
     assert isinstance(ciphertext, (bytes, memoryview)) and bytes(ciphertext)
     assert isinstance(nonce, (bytes, memoryview)) and bytes(nonce)
     assert key_version == 1
-    assert b"dc-access-secret" not in bytes(dump)
-    assert b"dc-refresh-secret" not in bytes(dump)
+    assert _ACCESS.encode() not in bytes(dump)
+    assert _REFRESH.encode() not in bytes(dump)
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
 
 
 def test_aad_mismatch_fails_reveal(tmp_path: Path) -> None:
@@ -144,8 +158,11 @@ def test_aad_mismatch_fails_reveal(tmp_path: Path) -> None:
 
 
 def test_mutate_rotates_refresh_token_atomically(tmp_path: Path) -> None:
-    store = SqlJiraDataCenterCredentialStore(tmp_path / "catalog.sqlite", crypto=_crypto())
+    path = tmp_path / "catalog.sqlite"
+    store = SqlJiraDataCenterCredentialStore(path, crypto=_crypto())
     store.save("ws_a", _credential())
+    new_access = "new-access-rotated"
+    new_refresh = "new-refresh-rotated"
 
     updated = store.mutate(
         "ws_a",
@@ -153,22 +170,97 @@ def test_mutate_rotates_refresh_token_atomically(tmp_path: Path) -> None:
         if current is None
         else replace(
             current,
-            access_token="new-access",
-            refresh_token="new-refresh",
+            access_token=new_access,
+            refresh_token=new_refresh,
         ),
     )
     assert updated is not None
     secrets = store.reveal("ws_a")
     assert secrets is not None
-    assert secrets.access_token == "new-access"
-    assert secrets.refresh_token == "new-refresh"
+    assert secrets.access_token == new_access
+    assert secrets.refresh_token == new_refresh
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH, new_access, new_refresh)
 
 
 def test_mutate_delete_clears_row(tmp_path: Path) -> None:
-    store = SqlJiraDataCenterCredentialStore(tmp_path / "catalog.sqlite", crypto=_crypto())
+    path = tmp_path / "catalog.sqlite"
+    store = SqlJiraDataCenterCredentialStore(path, crypto=_crypto())
     store.save("ws_a", _credential())
     assert store.mutate("ws_a", lambda _current: DELETE_GRANT) is None
     assert store.load("ws_a") is None
+    assert store.reveal("ws_a") is None
+    with sqlite3.connect(path) as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM jira_dc_credentials"
+        ).fetchone()[0]
+    assert count == 0
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
+
+
+def test_clear_and_reauth_leave_no_plaintext_without_vacuum(tmp_path: Path) -> None:
+    path = tmp_path / "catalog.sqlite"
+    store = SqlJiraDataCenterCredentialStore(path, crypto=_crypto())
+    store.save("ws_a", _credential(pat=None))
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
+
+    store.mutate(
+        "ws_a",
+        lambda current: None
+        if current is None
+        else replace(
+            current,
+            access_token=None,
+            refresh_token=None,
+            pat=None,
+            access_token_expires_at=None,
+            reauthorization_required=True,
+        ),
+    )
+    view = store.load("ws_a")
+    assert view is not None
+    assert view.has_secret is False
+    assert view.reauthorization_required is True
+    secrets = store.reveal("ws_a")
+    assert secrets is not None
+    assert secrets.access_token is None
+    assert secrets.refresh_token is None
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
+
+    assert store.clear("ws_a") is True
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
+
+
+def test_wrong_master_key_fails_closed(tmp_path: Path) -> None:
+    path = tmp_path / "catalog.sqlite"
+    SqlJiraDataCenterCredentialStore(path, crypto=_crypto()).save("ws_a", _credential())
+    other = SqlJiraDataCenterCredentialStore(
+        path, crypto=_crypto(b"\x99" * 32, version=1)
+    )
+    with pytest.raises(RuntimeError, match="decrypt|AAD|authentication"):
+        other.reveal("ws_a")
+    view = other.load("ws_a")
+    assert view is not None
+    assert view.has_secret is True
+    assert view.account_name == "Ada"
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
+
+
+def test_decrypt_failure_does_not_leak_secret_in_logs_or_errors(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / "catalog.sqlite"
+    caplog.set_level(logging.DEBUG)
+    SqlJiraDataCenterCredentialStore(path, crypto=_crypto()).save("ws_a", _credential())
+    other = SqlJiraDataCenterCredentialStore(
+        path, crypto=_crypto(b"\x11" * 32, version=1)
+    )
+    with pytest.raises(RuntimeError) as raised:
+        other.reveal("ws_a")
+    assert _ACCESS not in str(raised.value)
+    assert _REFRESH not in str(raised.value)
+    assert _ACCESS not in caplog.text
+    assert _REFRESH not in caplog.text
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
 
 
 def test_one_active_connection_per_workspace(tmp_path: Path) -> None:
@@ -195,18 +287,21 @@ def test_one_active_connection_per_workspace(tmp_path: Path) -> None:
 
 
 def test_pat_round_trip_via_reveal(tmp_path: Path) -> None:
-    store = SqlJiraDataCenterCredentialStore(tmp_path / "catalog.sqlite", crypto=_crypto())
+    path = tmp_path / "catalog.sqlite"
+    store = SqlJiraDataCenterCredentialStore(path, crypto=_crypto())
     store.save(
         "ws_a",
         _credential(
             credential_type="pat",
             access_token=None,
             refresh_token=None,
-            pat="pat-once-only",
+            pat=_PAT,
         ),
     )
     view = store.load("ws_a")
     assert view is not None
     assert view.credential_type == "pat"
     assert view.has_secret is True
-    assert store.reveal("ws_a").pat == "pat-once-only"
+    assert not hasattr(view, "pat")
+    assert store.reveal("ws_a").pat == _PAT
+    _assert_no_plaintext_on_disk(path, _PAT)
