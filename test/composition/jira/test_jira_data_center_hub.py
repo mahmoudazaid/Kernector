@@ -1,0 +1,395 @@
+"""Hub-mode Jira Data Center credential composition (#452); offline fakes only."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from application.errors import (
+    JiraDataCenterCredentialsRejectedError,
+    JiraDataCenterHubCredentialModeError,
+    JiraDataCenterInstanceRebindRequiredError,
+    JiraNotConnectedError,
+)
+from composition.jira import data_center as jira_dc
+from composition.jira.data_center_hub import (
+    JiraDataCenterOAuthGrant,
+    bound_hub_credential_store,
+    complete_hub_oauth,
+    hub_disconnect,
+    hub_oauth_state_store,
+    hub_put_selection,
+    hub_reconnect,
+    hub_status,
+    rebind_purge_hub,
+    refuse_env_token_fallback,
+    start_hub_oauth,
+    submit_hub_pat,
+    validate_hub_credential,
+)
+from infrastructure.config import CredentialVaultSettings, load_settings
+from infrastructure.connectors.jira.data_center import configured_instance_id
+from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
+from infrastructure.providers.secret_crypto import SecretCrypto
+from test.composition.jira.jira_fakes import (
+    DC_BASE_URL,
+    DC_TOKEN,
+    FakeDataCenterClient,
+    dc_settings,
+    dc_store,
+)
+from test.document_doubles import InMemoryDocumentCatalog
+from test.doubles import InMemoryVectorStore
+
+_WS_A = "ws_a"
+_WS_B = "ws_b"
+_USER = "usr_1"
+
+
+def _crypto() -> SecretCrypto:
+    return SecretCrypto(master_key=b"\x42" * 32, key_version=1)
+
+
+def _hub_settings(tmp_path: Path, **kwargs):
+    base = dc_settings(load_settings(), tmp_path, **kwargs)
+    catalog = replace(
+        base.document_catalog,
+        sql_path=tmp_path / "catalog.sqlite",
+        workspace_id=_WS_A,
+    )
+    return replace(
+        base,
+        document_catalog=catalog,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        # Hub mode does not require env token; keep base_url only when requested.
+    )
+
+
+@pytest.fixture
+def settings(tmp_path: Path):
+    return _hub_settings(tmp_path, token=None)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_http_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _refuse(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("tests must inject a fake Data Center client")
+
+    monkeypatch.setattr(
+        "infrastructure.connectors.jira.data_center.HttpJiraDataCenterClient", _refuse
+    )
+
+
+def test_hub_mode_never_writes_json_state_file(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    view = submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="hub-pat-secret",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    assert view.credential_type == "pat"
+    assert settings.jira_data_center is not None
+    assert not settings.jira_data_center.state_path.exists()
+    env_store = JiraDataCenterStateStore(settings.jira_data_center.state_path)
+    assert env_store.load() is None
+
+
+def test_env_mode_never_touches_hub_sql(settings, tmp_path: Path) -> None:
+    """Env composition keeps using JSON state; Hub SQL stays empty."""
+    settings_env = replace(
+        settings,
+        jira_data_center=replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            token=DC_TOKEN,
+        ),
+    )
+    store = dc_store(settings_env)
+    client = FakeDataCenterClient()
+    jira_dc.put_selection(
+        settings_env,
+        project_keys=["ENG"],
+        state_store=store,
+        client_factory=client.factory,
+    )
+    bound = bound_hub_credential_store(
+        settings_env, workspace_id=_WS_A, crypto=_crypto()
+    )
+    assert bound.load() is None
+    assert store.load() is not None
+
+
+def test_refuse_env_token_fallback_is_explicit() -> None:
+    with pytest.raises(JiraDataCenterHubCredentialModeError, match="fall back"):
+        refuse_env_token_fallback()
+
+
+def test_configured_instance_mismatch_requires_rebind(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="hub-pat-secret",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    other = replace(
+        settings,
+        jira_data_center=replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            base_url="https://other.example.com/jira",
+        ),
+    )
+    bound = bound_hub_credential_store(other, workspace_id=_WS_A, crypto=_crypto())
+    with pytest.raises(JiraDataCenterInstanceRebindRequiredError):
+        bound.load()
+    rebind_purge_hub(
+        other,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        catalog=InMemoryDocumentCatalog(),
+        vector_store=InMemoryVectorStore(),
+    )
+    assert (
+        bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load()
+        is None
+    )
+
+
+def test_workspace_isolation_on_disconnect(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-a",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_B,
+        pat="pat-b",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    hub_disconnect(
+        settings,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        catalog=InMemoryDocumentCatalog(),
+        vector_store=InMemoryVectorStore(),
+    )
+    assert (
+        bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load()
+        is None
+    )
+    other = bound_hub_credential_store(
+        settings, workspace_id=_WS_B, crypto=_crypto()
+    ).load()
+    assert other is not None
+    assert other.has_secret is True
+
+
+def test_pat_submission_is_write_only_at_api_boundary(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    view = submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-once-only-secret",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    assert "pat-once-only-secret" not in repr(view)
+    assert not hasattr(view, "pat")
+    secrets = bound_hub_credential_store(
+        settings, workspace_id=_WS_A, crypto=_crypto()
+    ).reveal()
+    assert secrets is not None
+    assert secrets.pat == "pat-once-only-secret"
+
+
+def test_oauth_state_rejects_cross_instance(settings, tmp_path: Path) -> None:
+    start = start_hub_oauth(
+        settings,
+        user_id=_USER,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+    )
+    states = hub_oauth_state_store(settings)
+    assert (
+        states.consume(
+            start.state,
+            user_id=_USER,
+            workspace_id=_WS_A,
+            configured_instance_id="url-otherotherother",
+            connector_id=start.connector_id,
+        )
+        is False
+    )
+
+
+def test_complete_hub_oauth_persists_encrypted_grant(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    start = start_hub_oauth(
+        settings,
+        user_id=_USER,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+    )
+    view = complete_hub_oauth(
+        settings,
+        state=start.state,
+        code="auth-code",
+        user_id=_USER,
+        workspace_id=_WS_A,
+        connector_id=start.connector_id,
+        grant=JiraDataCenterOAuthGrant(
+            access_token="oauth-access",
+            refresh_token="oauth-refresh",
+            expires_in=3600,
+            account_name="Ada",
+        ),
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    assert view.credential_type == "oauth"
+    assert view.account_name == "Ada"
+    assert not hasattr(view, "access_token")
+    secrets = bound_hub_credential_store(
+        settings, workspace_id=_WS_A, crypto=_crypto()
+    ).reveal()
+    assert secrets is not None
+    assert secrets.access_token == "oauth-access"
+    assert secrets.refresh_token == "oauth-refresh"
+
+
+def test_rejected_credential_affects_only_owner(settings, tmp_path: Path) -> None:
+    good = FakeDataCenterClient()
+    bad = FakeDataCenterClient(reject=True)
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-a",
+        crypto=_crypto(),
+        client_factory=good.factory,
+    )
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_B,
+        pat="pat-b",
+        crypto=_crypto(),
+        client_factory=good.factory,
+    )
+    with pytest.raises(JiraDataCenterCredentialsRejectedError):
+        validate_hub_credential(
+            settings,
+            workspace_id=_WS_A,
+            crypto=_crypto(),
+            client_factory=bad.factory,
+        )
+    status_a = hub_status(settings, workspace_id=_WS_A, crypto=_crypto())
+    status_b = hub_status(settings, workspace_id=_WS_B, crypto=_crypto())
+    assert status_a.reauthorization_required is True
+    assert status_b.reauthorization_required is False
+    assert status_b.connected is True
+
+
+def test_hub_status_missing_grant_is_setup_not_env_fallback(
+    settings, tmp_path: Path
+) -> None:
+    # Even if env token were present, Hub status must not claim connected.
+    settings_with_env = replace(
+        settings,
+        jira_data_center=replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            token=DC_TOKEN,
+        ),
+    )
+    status = hub_status(settings_with_env, workspace_id=_WS_A, crypto=_crypto())
+    assert status.connected is False
+    assert status.connection_state == "setup_required"
+    assert status.oauth_ready is True
+
+
+def test_reconnect_preserves_selection(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-a",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    hub_put_selection(
+        settings,
+        workspace_id=_WS_A,
+        project_keys=["ENG", "OPS"],
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    view = hub_reconnect(settings, workspace_id=_WS_A, crypto=_crypto())
+    assert view is not None
+    assert view.reauthorization_required is True
+    assert view.project_keys == ("ENG", "OPS")
+    assert view.has_secret is False
+
+
+def test_disconnect_is_retry_safe(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-a",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    hub_disconnect(
+        settings,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        catalog=InMemoryDocumentCatalog(),
+        vector_store=InMemoryVectorStore(),
+    )
+    hub_disconnect(
+        settings,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        catalog=InMemoryDocumentCatalog(),
+        vector_store=InMemoryVectorStore(),
+    )
+    assert (
+        bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load()
+        is None
+    )
+
+
+def test_validate_without_hub_grant_does_not_use_env_token(
+    settings, tmp_path: Path
+) -> None:
+    settings_with_env = replace(
+        settings,
+        jira_data_center=replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            token=DC_TOKEN,
+        ),
+    )
+    with pytest.raises(JiraNotConnectedError):
+        validate_hub_credential(
+            settings_with_env,
+            workspace_id=_WS_A,
+            crypto=_crypto(),
+            client_factory=FakeDataCenterClient().factory,
+        )
+
+
+def test_configured_instance_id_from_admin_url_only() -> None:
+    assert configured_instance_id(DC_BASE_URL).startswith("url-")
+    assert configured_instance_id(DC_BASE_URL) == configured_instance_id(
+        DC_BASE_URL.rstrip("/") + "/"
+    )
