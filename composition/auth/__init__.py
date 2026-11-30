@@ -24,7 +24,7 @@ from composition.auth.trusted_context import (
 )
 from composition.container import load_runtime_settings
 from domain.auth.csrf import csrf_tokens_match, derive_csrf_token
-from domain.auth.ports import AuthStore
+from domain.auth.ports import AuthStore, LocalAuthStore
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessPolicy
 from infrastructure.auth.errors import AuthStoreError, DuplicateUsernameError
@@ -38,8 +38,8 @@ def _auth_store_for_path(path: str) -> SqlAuthStore:
     return SqlAuthStore(Path(path))
 
 
-def build_auth_store(settings: Settings | None = None) -> AuthStore:
-    """Return the process auth SQLite store (as the AuthStore port)."""
+def build_auth_store(settings: Settings | None = None) -> LocalAuthStore:
+    """Return the process auth SQLite store (users, memberships, grants)."""
     resolved = settings if settings is not None else load_runtime_settings()
     return _auth_store_for_path(str(resolved.auth.sql_path))
 
@@ -144,18 +144,37 @@ def put_preferences(
 
 def build_project_access_policy(
     settings: Settings | None = None,
+    *,
+    workspace_id: str | None = None,
 ) -> ProjectAccessPolicy:
     """Return the membership-and-grant-backed project access policy (#446).
 
-    Does not wire HTTP/MCP callers; #447 owns trusted-context application.
+    When *workspace_id* is omitted, binds to ``DOCUMENT_CATALOG_WORKSPACE_ID``.
+    HTTP/MCP pass the trusted caller workspace (#447/#448).
     """
     from composition.container import _require_workspace_id
     from composition.project.container import build_project_store
+    from infrastructure.catalog.workspace import (
+        WORKSPACE_ID_CONTRACT,
+        parse_workspace_id,
+    )
 
     resolved = settings if settings is not None else load_runtime_settings()
     store = build_auth_store(resolved)
-    project_store = build_project_store(resolved)
-    bound_workspace_id = _require_workspace_id(resolved)
+    if workspace_id is not None:
+        try:
+            bound_workspace_id = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound_workspace_id is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound_workspace_id = _require_workspace_id(resolved)
+    project_store = build_project_store(
+        resolved, workspace_id=bound_workspace_id
+    )
     return build_membership_grant_policy(
         memberships=store,
         grants=store,
@@ -300,4 +319,5 @@ __all__ = [
     "resolve_session",
     "resolve_trusted_project_access_caller",
     "select_trusted_workspace",
+    "LocalAuthStore",
 ]
