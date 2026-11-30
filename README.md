@@ -775,8 +775,9 @@ re-sync / re-upload).
 GitHub OAuth/sync/purge is workspace-scoped
 ([#449](https://github.com/mahmoudazaid/Kernector/issues/449)). Jira Cloud
 OAuth/sync/purge is workspace-scoped
-([#451](https://github.com/mahmoudazaid/Kernector/issues/451)). Drive connector
-paths remain env-bound until a per-workspace grant store ships.
+([#451](https://github.com/mahmoudazaid/Kernector/issues/451)). Jira Data
+Center stays process-bound (one deployment-wide token and selection). Drive
+connector paths remain env-bound until a per-workspace grant store ships.
 
 ### Changing the embedding model
 
