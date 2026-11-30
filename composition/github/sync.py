@@ -36,11 +36,7 @@ from domain.errors import (
     ConnectorError,
     VectorStoreError,
 )
-from domain.providers.errors import (
-    CredentialVaultError,
-    ProfileCredentialError,
-    ProfileNotFoundError,
-)
+from domain.providers.errors import CredentialVaultError, ProfileError
 from domain.knowledge import SourceType
 from domain.ports import (
     DocumentCatalog,
@@ -131,11 +127,7 @@ def sync_github(
         raise GitHubConnectorSyncError(_GITHUB_SYNC_MESSAGE) from error
     except VectorStoreError as error:
         raise GitHubConnectorSyncError(_GITHUB_SYNC_MESSAGE) from error
-    except (
-        ProfileNotFoundError,
-        ProfileCredentialError,
-        CredentialVaultError,
-    ) as error:
+    except (ProfileError, CredentialVaultError) as error:
         raise GitHubConnectorSyncError(_GITHUB_SYNC_MESSAGE) from error
 
 

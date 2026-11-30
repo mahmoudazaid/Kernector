@@ -43,6 +43,8 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     loaded = load_settings()
     return replace(
         loaded,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id="ws_a",
         github=GitHubSettings(
             extensions=(".md", ".py", ".txt", ".tsx", ".ts", ".robot", ".yml"),
             max_repositories=16,

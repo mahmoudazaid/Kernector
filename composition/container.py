@@ -454,29 +454,22 @@ def build_processing_profile(
     When *ai_runtime* (or *workspace_id*) is provided, ``embedding_model`` comes
     from the resolved workspace embedding profile (#464), using the legacy bare
     model id for OpenRouter-without-params so existing READY fingerprints stay
-    valid. Missing SQL profiles fall back to ``OPENROUTER_EMBEDDING_MODEL``.
+    valid. Env bootstrap applies only through ``ResolveWorkspaceAiProfile`` when
+    gated; profile/credential failures fail closed.
     """
     from application.providers.embedding_identity import (
         processing_embedding_model_field,
-    )
-    from domain.providers.errors import (
-        ProfileCredentialError,
-        ProfileNotFoundError,
     )
 
     if ai_runtime is None and workspace_id is not None:
         from composition.providers.runtime import build_workspace_ai_runtime
 
         ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
-    embedding_model: str | None = None
     if ai_runtime is not None:
-        try:
-            embedding_model = processing_embedding_model_field(
-                ai_runtime.resolved("embedding")
-            )
-        except (ProfileNotFoundError, ProfileCredentialError):
-            embedding_model = None
-    if embedding_model is None:
+        embedding_model = processing_embedding_model_field(
+            ai_runtime.resolved("embedding")
+        )
+    else:
         if not settings.openrouter.embedding_model.strip():
             raise ConfigurationError(
                 "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
@@ -516,14 +509,10 @@ def build_ingest_knowledge(
         from composition.providers.runtime import build_workspace_ai_runtime
 
         ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
-    from domain.providers.errors import ProfileCredentialError, ProfileNotFoundError
 
     try:
         if ai_runtime is not None:
-            try:
-                embedding_model = ai_runtime.embedding_model()
-            except (ProfileNotFoundError, ProfileCredentialError):
-                embedding_model = build_embedding_model(settings)
+            embedding_model = ai_runtime.embedding_model()
         else:
             embedding_model = build_embedding_model(settings)
     except EmbeddingConfigError as exc:
@@ -545,6 +534,7 @@ def build_retrieve_knowledge(
     workspace_id: str | None = None,
     ai_runtime=None,
     document_catalog: DocumentCatalog | None = None,
+    reindex_guard: bool = True,
 ) -> RetrieveKnowledge:
     """Wire the retrieve use case from the loaded settings.
 
@@ -566,7 +556,6 @@ def build_retrieve_knowledge(
         ConfigurationError: The embedding credentials are missing or unusable.
     """
     from application.providers.reindex_guard import require_ready_processing_fingerprint
-    from domain.providers.errors import ProfileCredentialError, ProfileNotFoundError
 
     if ai_runtime is None and workspace_id is not None:
         from composition.providers.runtime import build_workspace_ai_runtime
@@ -582,10 +571,7 @@ def build_retrieve_knowledge(
     if needs_embedding:
         try:
             if ai_runtime is not None:
-                try:
-                    embedding_model = ai_runtime.embedding_model()
-                except (ProfileNotFoundError, ProfileCredentialError):
-                    embedding_model = build_embedding_model(settings)
+                embedding_model = ai_runtime.embedding_model()
             else:
                 embedding_model = build_embedding_model(settings)
         except EmbeddingConfigError as exc:
@@ -595,7 +581,7 @@ def build_retrieve_knowledge(
         vector_store = build_vector_store(settings, workspace_id=workspace_id)
 
     pre_retrieve = None
-    if ai_runtime is not None:
+    if ai_runtime is not None and reindex_guard:
         catalog = document_catalog
         if catalog is None and _catalog_workspace_ready(settings):
             catalog = build_document_catalog(settings, workspace_id=workspace_id)
@@ -682,6 +668,8 @@ def build_rewrite_and_retrieve_knowledge(
     vector_store: VectorStore | None = None,
     workspace_id: str | None = None,
     ai_runtime=None,
+    document_catalog: DocumentCatalog | None = None,
+    reindex_guard: bool = True,
 ) -> RewriteAndRetrieveKnowledge:
     """Wire rewrite-then-retrieve from the loaded settings.
 
@@ -691,26 +679,20 @@ def build_rewrite_and_retrieve_knowledge(
     ``QueryRewriteFailure`` from the use case.
 
     Pure: a fresh instance per call. Pass an existing ``vector_store`` to share
-    one client with ingest or plain retrieve.
+    one client with ingest or plain retrieve. Set *reindex_guard* False for
+    isolated corpora (live eval) that must not consult the production catalog.
 
     Raises:
         ConfigurationError: Rewrite or embedding credentials are missing.
         UnknownProviderError / UnsupportedProviderPurposeError: Provider unfit.
     """
-    from domain.providers.errors import ProfileCredentialError, ProfileNotFoundError
-
     if ai_runtime is None and workspace_id is not None:
         from composition.providers.runtime import build_workspace_ai_runtime
 
         ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
     try:
         if ai_runtime is not None:
-            try:
-                rewriter = _build_query_rewriter_from_runtime(ai_runtime)
-            except (ProfileNotFoundError, ProfileCredentialError):
-                provider = settings.provider
-                require_provider_purpose(provider, "rewrite")
-                rewriter = _build_query_rewriter(settings, provider)
+            rewriter = _build_query_rewriter_from_runtime(ai_runtime)
         else:
             provider = settings.provider
             require_provider_purpose(provider, "rewrite")
@@ -726,6 +708,8 @@ def build_rewrite_and_retrieve_knowledge(
     retrieve_kwargs: dict[str, object] = {
         "vector_store": vector_store,
         "ai_runtime": ai_runtime,
+        "document_catalog": document_catalog,
+        "reindex_guard": reindex_guard,
     }
     if workspace_id is not None:
         retrieve_kwargs["workspace_id"] = workspace_id

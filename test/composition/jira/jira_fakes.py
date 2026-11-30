@@ -54,6 +54,8 @@ def jira_settings(base: Settings, tmp_path: Path, **jira: object) -> Settings:
     return replace(
         base,
         document_catalog=catalog,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id=DEFAULT_WORKSPACE_ID,
         jira=JiraSettings(**jira),  # type: ignore[arg-type]
         jira_oauth=JiraOAuthSettings(
             client_id="client-id",
@@ -226,6 +228,8 @@ def dc_settings(
 ) -> Settings:
     return replace(
         base,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id=DEFAULT_WORKSPACE_ID,
         jira=JiraSettings(**jira),  # type: ignore[arg-type]
         jira_oauth=JiraOAuthSettings(
             token_path=tmp_path / "jira-oauth-connection.json",

@@ -447,6 +447,10 @@ def _rewriter_fingerprint(settings: Settings) -> str:
     return f"openrouter:{model}"
 
 
+def _profile_rewriter_fingerprint(profile) -> str:
+    return f"{profile.provider}:{profile.model_id}"
+
+
 @contextmanager
 def live_observed_rag_session(
     settings: Settings,
@@ -457,7 +461,8 @@ def live_observed_rag_session(
     """Ingest the eval corpus into a temp Chroma store and yield a live runner.
 
     Never reads or mutates production ``data/chroma``. Tears down the temp
-    directory on exit.
+    directory on exit. Does not consult the production document catalog for
+    reindex guards — the eval corpus lives only in the temp store.
 
     Args:
         settings (Settings): Production-configured RAG settings.
@@ -473,6 +478,9 @@ def live_observed_rag_session(
             or provider construction failure.
         KnowledgeLoadError: Eval corpus cannot be loaded.
     """
+    from application.providers.embedding_identity import (
+        processing_embedding_model_field,
+    )
     from domain.providers.errors import (
         CredentialVaultError,
         ProfileCredentialError,
@@ -482,17 +490,24 @@ def live_observed_rag_session(
     workspace_id = _require_workspace_id(settings)
     answer_provider = settings.provider
     answer_model = _answer_model_id(settings)
+    rewriter_fp = _rewriter_fingerprint(settings)
+    embedding_fp = settings.openrouter.embedding_model
     try:
+        runtime = build_workspace_ai_runtime(
+            settings, workspace_id=workspace_id
+        )
         if chat_model is not None:
             chat = chat_model
         else:
-            runtime = build_workspace_ai_runtime(
-                settings, workspace_id=workspace_id
-            )
             chat_profile = runtime.resolved("chat")
             answer_provider = chat_profile.provider
             answer_model = chat_profile.model_id
             chat = runtime.chat_model()
+        rewrite_profile = runtime.resolved("rewrite")
+        rewriter_fp = _profile_rewriter_fingerprint(rewrite_profile)
+        embedding_fp = processing_embedding_model_field(
+            runtime.resolved("embedding")
+        )
     except (
         ProviderError,
         ProfileNotFoundError,
@@ -521,6 +536,7 @@ def live_observed_rag_session(
                 eval_settings,
                 vector_store=store,
                 workspace_id=workspace_id,
+                ai_runtime=runtime,
             )
             documents = _load_corpus(
                 corpus_path if corpus_path is not None else EVAL_CORPUS_PATH
@@ -530,6 +546,8 @@ def live_observed_rag_session(
                 eval_settings,
                 vector_store=store,
                 workspace_id=workspace_id,
+                ai_runtime=runtime,
+                reindex_guard=False,
             )
             recorder = RetrievalRecorder()
             recording = RecordingRewriteAndRetrieve(rewrite, recorder)
@@ -565,8 +583,8 @@ def live_observed_rag_session(
             runner=runner,
             answer_meta=answer_meta,
             persist_path=persist_path,
-            rewriter=_rewriter_fingerprint(eval_settings),
-            embedding_model=eval_settings.openrouter.embedding_model,
+            rewriter=rewriter_fp,
+            embedding_model=embedding_fp,
         )
 
 
