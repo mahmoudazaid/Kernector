@@ -47,6 +47,25 @@ describe("WorkspaceAiSettingsPanel", () => {
     });
   });
 
+  it("centers the brand loader in the main-pane wait recipe while loading", () => {
+    const { container } = render(
+      <WorkspaceAiSettingsPanel
+        loadProviders={() => new Promise(() => {})}
+        loadCredentials={() => new Promise(() => {})}
+        loadProfiles={() => new Promise(() => {})}
+      />,
+    );
+
+    const busy = container.querySelector(".kern-settings[aria-busy='true']");
+    expect(busy).not.toBeNull();
+    expect(busy?.querySelector(".kern-content-state")).not.toBeNull();
+    expect(busy?.querySelector(".kern-loader")).not.toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /loading workspace ai settings/i,
+    );
+    expect(screen.queryByText(/^loading…$/i)).toBeNull();
+  });
+
   it("loads providers and marks unavailable integrations as disabled", async () => {
     render(
       <WorkspaceAiSettingsPanel

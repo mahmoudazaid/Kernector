@@ -334,10 +334,12 @@ export function WorkspaceAiSettingsPanel({
 
   if (view.kind === "loading") {
     return (
-      <section className="kern-settings" aria-busy="true">
+      <div className="kern-settings" aria-busy="true">
         <h1>Workspace AI</h1>
-        <LoadingState label="Loading workspace AI settings" />
-      </section>
+        <div className="kern-content-state">
+          <LoadingState label="Loading workspace AI settings" />
+        </div>
+      </div>
     );
   }
 
