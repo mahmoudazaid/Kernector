@@ -1,11 +1,10 @@
-"""Compose oneshot: SQLite schemas, deployment AI promotion, then Chroma (#486/#448/#520).
+"""Compose oneshot: SQLite schemas then Chroma workspace layout (#486/#448).
 
 Run with::
 
     uv run python -m presentation.cli.migrate
 
-Runs ``migrate_sqlite``, then ``migrate_deployment_ai`` (optional
-``DEPLOYMENT_AI_FROM_WORKSPACE``), then ``migrate_chroma_workspace --owner`` from
+Runs ``migrate_sqlite`` then ``migrate_chroma_workspace --owner`` from
 ``DOCUMENT_CATALOG_WORKSPACE_ID``. Chroma "no legacy root" and "already
 published" are exit 0 so fresh installs and re-runs stay idempotent.
 """
@@ -18,7 +17,6 @@ import sys
 from collections.abc import Callable, Sequence
 
 from presentation.cli.migrate_chroma_workspace import main as chroma_main
-from presentation.cli.migrate_deployment_ai import main as deployment_ai_main
 from presentation.cli.migrate_sqlite import main as sqlite_main
 
 
@@ -26,16 +24,15 @@ def main(
     argv: Sequence[str] | None = None,
     *,
     run_sqlite: Callable[..., int] = sqlite_main,
-    run_deployment_ai: Callable[..., int] = deployment_ai_main,
     run_chroma: Callable[..., int] = chroma_main,
     getenv: Callable[[str], str | None] = os.getenv,
 ) -> int:
-    """Apply SQLite migrations, promote deployment AI, then migrate Chroma."""
+    """Apply SQLite migrations, then migrate legacy Chroma when present."""
     parser = argparse.ArgumentParser(
         prog="python -m presentation.cli.migrate",
         description=(
-            "Idempotent Compose oneshot: SQLite migrations, deployment AI "
-            "promotion (#520), then Chroma workspace layout (#486/#448)."
+            "Idempotent Compose oneshot: SQLite migrations then Chroma "
+            "workspace layout (#486/#448)."
         ),
     )
     try:
@@ -48,16 +45,6 @@ def main(
     sqlite_code = run_sqlite([])
     if sqlite_code != 0:
         return sqlite_code
-
-    deployment_argv: list[str] = []
-    from_workspace = getenv("DEPLOYMENT_AI_FROM_WORKSPACE")
-    if from_workspace is not None and str(from_workspace).strip():
-        deployment_argv.extend(
-            ["--from-workspace", str(from_workspace).strip()]
-        )
-    deployment_code = run_deployment_ai(deployment_argv)
-    if deployment_code != 0:
-        return deployment_code
 
     owner = getenv("DOCUMENT_CATALOG_WORKSPACE_ID")
     if owner is None or not str(owner).strip():
