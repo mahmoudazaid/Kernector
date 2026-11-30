@@ -202,15 +202,31 @@ def workspace_scoped_rebuild_hint(workspace_id: str) -> str:
 
 
 def workspace_store_conflict_hint(workspace_id: str) -> str:
-    """Operator guidance when a pre-opened workspace store blocks migrate."""
+    """Operator guidance when an empty pre-opened workspace store blocks migrate."""
     return (
-        f"Ownership for workspace {workspace_id!r} was verified, but a "
-        "workspace-scoped Chroma directory already exists alongside legacy "
-        "root data (common after the upgraded API/MCP/sync opens the store "
-        "before migrate). Remove that empty workspace directory under "
+        f"Ownership for workspace {workspace_id!r} was verified, but an "
+        "empty workspace-scoped Chroma directory already exists alongside "
+        "legacy root data (common after the upgraded API/MCP/sync opens the "
+        "store before migrate). Remove that empty workspace directory under "
         "CHROMA_PERSIST_PATH, stop API/MCP/sync processes, then rerun "
         "migrate. Do not clear READY catalog rows or re-ingest unless "
         "ownership is unverified."
+    )
+
+
+def workspace_store_nonempty_conflict_hint(workspace_id: str) -> str:
+    """Operator guidance when a non-empty workspace store blocks migrate."""
+    return (
+        f"Ownership for workspace {workspace_id!r} was verified, but the "
+        "workspace-scoped Chroma directory already holds post-upgrade chunks "
+        "alongside legacy root data. Do not delete that directory: those "
+        "vectors are the only copy for documents ingested after upgrade, and "
+        "READY catalog rows are not re-ingested by sync. Stop API/MCP/sync, "
+        "inspect both trees, then either merge legacy into the workspace "
+        "store and publish the layout marker manually, or note the workspace "
+        "store source ids, remove that directory only after clearing those "
+        "READY catalog rows, rerun migrate, and re-ingest/re-sync those "
+        "documents."
     )
 
 
@@ -237,4 +253,5 @@ __all__ = (
     "verify_historical_ownership",
     "workspace_scoped_rebuild_hint",
     "workspace_store_conflict_hint",
+    "workspace_store_nonempty_conflict_hint",
 )

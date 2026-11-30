@@ -24,6 +24,7 @@ from composition.sqlite_migrate.chroma_workspace import (
     migrate_chroma_workspace,
     workspace_scoped_rebuild_hint,
     workspace_store_conflict_hint,
+    workspace_store_nonempty_conflict_hint,
 )
 
 
@@ -64,8 +65,13 @@ def main(
         message = str(error)
         if is_ownership_migrate_error(message):
             print(workspace_scoped_rebuild_hint(args.owner), file=sys.stderr)
-        elif "workspace store already exists" in message.casefold():
+        elif "already exists but is empty" in message.casefold():
             print(workspace_store_conflict_hint(args.owner), file=sys.stderr)
+        elif "workspace store already exists" in message.casefold():
+            print(
+                workspace_store_nonempty_conflict_hint(args.owner),
+                file=sys.stderr,
+            )
         return 2
 
     state = "already_published" if result.already_published else "published"

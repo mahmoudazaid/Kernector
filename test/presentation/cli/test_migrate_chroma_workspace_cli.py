@@ -29,6 +29,31 @@ def test_cli_prints_conflict_hint_for_preopened_workspace_store() -> None:
     assert code == 2
     assert "workspace store already exists" in text
     assert "Remove that empty workspace directory" in text
+    assert "already holds post-upgrade chunks" not in text
+    assert "Ownership unverified" not in text
+
+
+def test_cli_prints_nonempty_conflict_hint_without_delete_guidance() -> None:
+    def boom(_settings, *, claimed_owner: str):
+        del claimed_owner
+        raise ChromaMigrateError(
+            "workspace store already exists while legacy unscoped data is still "
+            "present; refusing to publish marker"
+        )
+
+    stderr = io.StringIO()
+    with redirect_stderr(stderr):
+        code = main(
+            ["--owner", "local"],
+            load_settings=lambda: object(),
+            migrate=boom,
+        )
+
+    text = stderr.getvalue()
+    assert code == 2
+    assert "already holds post-upgrade chunks" in text
+    assert "Do not delete that directory" in text
+    assert "Remove that empty workspace directory" not in text
     assert "Ownership unverified" not in text
 
 
@@ -52,3 +77,4 @@ def test_cli_prints_rebuild_hint_only_for_ownership_failures() -> None:
     assert code == 2
     assert "Ownership unverified" in text
     assert "Remove that empty workspace directory" not in text
+    assert "already holds post-upgrade chunks" not in text

@@ -761,10 +761,12 @@ uv run python -m presentation.cli.migrate_chroma_workspace \
 
 `--owner` must equal `DOCUMENT_CATALOG_WORKSPACE_ID`. The CLI stages a copy,
 verifies it, then publishes into the workspace directory; the legacy root is
-left until you archive it separately. If a workspace directory already exists
-alongside legacy root data (common after an upgraded service opened Chroma
-once), remove that empty workspace directory and rerun migrate—do not clear
-READY catalog rows. If ownership cannot be verified, do not migrate—rebuild
+left until you archive it separately. If an empty workspace directory already
+exists alongside legacy root data (common after an upgraded service opened
+Chroma once), remove that empty directory and rerun migrate—do not clear READY
+catalog rows. If the workspace directory already holds post-upgrade chunks,
+do not delete it; merge or clear only those READY rows and re-ingest after a
+deliberate remove. If ownership cannot be verified, do not migrate—rebuild
 that workspace only (empty its Chroma dir, clear its READY catalog rows,
 re-sync / re-upload).
 
