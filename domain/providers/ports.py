@@ -1,12 +1,17 @@
-"""Ports for workspace AI credential vault and purpose profiles (#461/#463)."""
+"""Ports for workspace AI credential vault and purpose profiles (#461/#463).
+
+Deployment-scoped ports for #520 are parallel and do not replace historical
+workspace ports.
+"""
 
 from __future__ import annotations
 
-from typing import Mapping, Protocol
+from typing import Mapping, Protocol, Sequence
 
 from domain.providers.capabilities import Purpose
-from domain.providers.credentials import WorkspaceCredential
+from domain.providers.credentials import DeploymentCredential, WorkspaceCredential
 from domain.providers.profiles import ProfileStatus, WorkspaceAiProfile
+from domain.providers.system_ai import SystemAiConfiguration
 
 
 class CredentialStore(Protocol):
@@ -107,4 +112,88 @@ class ProfileStore(Protocol):
 
     def disable(self, purpose: Purpose) -> WorkspaceAiProfile:
         """Transition the profile for *purpose* to disabled."""
+        ...
+
+
+class DeploymentCredentialStore(Protocol):
+    """Deployment-bound credential persistence (metadata + encrypted writes) (#520)."""
+
+    def insert_active(
+        self,
+        *,
+        credential_id: str,
+        provider: str,
+        plaintext_secret: str,
+        key_hint: str,
+        created_by: str,
+    ) -> DeploymentCredential:
+        """Insert an active credential; encrypts *plaintext_secret* at rest."""
+        ...
+
+    def replace_active_secret(
+        self, provider: str, plaintext_secret: str, *, key_hint: str
+    ) -> DeploymentCredential:
+        """Overwrite the active secret without setting ``rotated_at``."""
+        ...
+
+    def rotate_active_secret(
+        self, provider: str, plaintext_secret: str, *, key_hint: str
+    ) -> DeploymentCredential:
+        """Overwrite the active secret and set ``rotated_at``."""
+        ...
+
+    def disable_active(self, provider: str) -> DeploymentCredential:
+        """Transition the active credential to disabled."""
+        ...
+
+    def revoke_active(self, provider: str) -> DeploymentCredential:
+        """Transition the active credential to revoked."""
+        ...
+
+    def get_active(self, provider: str) -> DeploymentCredential | None:
+        """Return metadata for the active credential for *provider*, if any."""
+        ...
+
+    def get(self, credential_id: str) -> DeploymentCredential | None:
+        """Return metadata for *credential_id*, if any."""
+        ...
+
+    def list(self) -> tuple[DeploymentCredential, ...]:
+        """Return all deployment credential metadata rows."""
+        ...
+
+
+class DeploymentCredentialSecretReveal(Protocol):
+    """Narrow decrypt boundary for deployment credentials (#520)."""
+
+    def reveal_credential(
+        self, credential_id: str, *, expected_provider: str
+    ) -> str:
+        """Return plaintext for an active deployment credential id."""
+        ...
+
+
+class SystemAiConfigurationStore(Protocol):
+    """Singleton non-secret System AI configuration persistence (#520)."""
+
+    def get(self) -> SystemAiConfiguration | None:
+        """Return the deployment configuration, if any."""
+        ...
+
+    def upsert(
+        self,
+        *,
+        primary_provider: str,
+        provider_base_url: str | None,
+        credential_id: str | None,
+        default_chat_model: str,
+        allowed_chat_models: Sequence[str],
+        embedding_model: str,
+        provider_timeout: float,
+        ollama_base_url: str | None,
+        ollama_default_model: str | None,
+        ollama_timeout: float | None,
+        ollama_probe_timeout: float | None,
+    ) -> SystemAiConfiguration:
+        """Insert or replace the singleton configuration row."""
         ...

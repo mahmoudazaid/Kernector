@@ -47,3 +47,18 @@ class WorkspaceCredential:
     created_at: str
     updated_at: str
     rotated_at: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DeploymentCredential:
+    """Deployment-scoped credential metadata — never carries plaintext or ciphertext (#520)."""
+
+    credential_id: str
+    provider: str
+    key_hint: str
+    status: CredentialStatus
+    encryption_key_version: int
+    created_by: str
+    created_at: str
+    updated_at: str
+    rotated_at: str | None = None

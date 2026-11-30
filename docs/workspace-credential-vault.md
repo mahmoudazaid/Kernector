@@ -53,7 +53,43 @@ python -c "import base64,os; k=base64.b64decode(os.environ['WORKSPACE_CREDENTIAL
 * Provider env keys (`OPENROUTER_API_KEY`, etc.) are still the transitional
   bootstrap path until workspace SQL cutover (#466).
 
+## Deployment AI promotion (#520)
+
+Self-hosted v1 stores **deployment-scoped** credentials and one general
+`SystemAiConfiguration`. Historical `workspace_ai_*` tables remain for recovery;
+runtime cutover off those tables is [#521](https://github.com/mahmoudazaid/Kernector/issues/521).
+
+Promote offline after SQLite DDL (Compose `presentation.cli.migrate` runs this
+between SQLite and Chroma):
+
+```bash
+uv run python -m presentation.cli.migrate_deployment_ai --from-workspace <workspace_id>
+```
+
+Optional Compose env: `DEPLOYMENT_AI_FROM_WORKSPACE=<workspace_id>` (required when
+more than one Workspace has legacy AI rows).
+
+**Timeout / Ollama defaults** during promotion come from trusted Settings
+(`OPENROUTER_TIMEOUT` / provider timeouts, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
+`OLLAMA_TIMEOUT`). `ollama_probe_timeout` reuses `OLLAMA_TIMEOUT` until a
+dedicated setting exists. Legacy profiles have no allowlist: promoted
+`allowed_chat_models` starts as the singleton default chat model.
+
+### Rollback / recovery
+
+* **Before promotion:** restore the pre-migrate SQLite backup from
+  `migrate_sqlite` (catalog backups under the catalog parent `backups/` dir).
+* **Incomplete promotion:** the transaction rolls back; legacy `workspace_ai_*`
+  rows are unchanged; deployment tables stay empty / unmarked.
+* **Completed promotion:** `deployment_ai_promotion_state` records the source
+  Workspace. Rerunning with the same source is idempotent; a different
+  `--from-workspace` fails without mutation. To roll back fully, restore a
+  pre-promotion database backup (do not delete legacy rewrite/judge rows by hand
+  as a recovery strategy).
+* Migration stdout/stderr never includes API keys or plaintext secrets.
+
 ## Related
 
 * Template comments: [`.env.example`](../.env.example)
 * Issue: [#461](https://github.com/mahmoudazaid/Kernector/issues/461)
+* Issue: [#520](https://github.com/mahmoudazaid/Kernector/issues/520)
