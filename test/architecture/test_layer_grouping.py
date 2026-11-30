@@ -92,7 +92,6 @@ PROVIDER_CONNECTORS = "infrastructure.connectors"
 GRANDFATHERED_CONTAINER_CONNECTOR_IMPORTS = frozenset(
     {
         "infrastructure.connectors.google_drive.artifact_uploader",
-        "infrastructure.connectors.google_drive.oauth",
     }
 )
 

@@ -389,6 +389,57 @@ def test_google_drive_sync_maps_connector_sync_error_to_502() -> None:
     assert response.headers["content-type"].startswith("application/problem+json")
 
 
+def test_oauth_start_dep_uses_trusted_caller_not_client_scope(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[tuple[str, str]] = []
+
+    def fake_start(_settings, *, user_id: str, workspace_id: str, state_store=None):
+        seen.append((user_id, workspace_id))
+        return "http://localhost:3000/documents?drive=connected"
+
+    monkeypatch.setattr(http_deps, "start_google_drive_oauth", fake_start)
+    start = http_deps.get_google_drive_oauth_start(
+        SimpleNamespace(),
+        _caller=ProjectAccessCaller(
+            principal=Principal(user_id="usr_trusted", username="trusted"),
+            workspace_id="ws_trusted",
+        ),
+    )
+    assert start() == "http://localhost:3000/documents?drive=connected"
+    assert seen == [("usr_trusted", "ws_trusted")]
+
+
+def test_oauth_routes_ignore_client_supplied_workspace_and_connection_ids() -> None:
+    app = create_app()
+    app.dependency_overrides[get_google_drive_oauth_start] = lambda: (
+        lambda: "http://localhost:3000/documents?drive=connected"
+    )
+    app.dependency_overrides[get_google_drive_oauth_callback] = lambda: (
+        lambda _state, _code, _error: "http://localhost:3000/documents?drive=connected"
+    )
+    client = TestClient(app)
+
+    start = client.get(
+        "/api/v1/connectors/google-drive/oauth/start"
+        "?workspace_id=ws_attacker&connection_id=gdc_attacker",
+        follow_redirects=False,
+    )
+    callback = client.get(
+        "/api/v1/connectors/google-drive/oauth/callback"
+        "?state=csrf&code=4/code"
+        "&workspace_id=ws_attacker&connection_id=gdc_attacker",
+        follow_redirects=False,
+    )
+
+    assert start.status_code == 302
+    assert callback.status_code == 302
+    assert "ws_attacker" not in start.headers["location"]
+    assert "gdc_attacker" not in start.headers["location"]
+    assert "ws_attacker" not in callback.headers["location"]
+    assert "gdc_attacker" not in callback.headers["location"]
+
+
 def test_oauth_start_redirects_to_google_without_secrets() -> None:
     app = create_app()
     app.dependency_overrides[get_google_drive_oauth_start] = lambda: (
