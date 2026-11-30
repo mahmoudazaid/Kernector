@@ -65,3 +65,11 @@ def test_self_hosted_docs_warn_about_down_v() -> None:
     docs = (REPO_ROOT / "docs/self-hosted-docker.md").read_text(encoding="utf-8")
     assert "docker compose down -v" in docs
     assert "docker compose up -d --pull always" in docs
+
+
+def test_compose_smoke_overrides_migrate_for_older_stable() -> None:
+    """Upgrade smoke must not require presentation.cli.migrate on TAG_A."""
+    smoke = (REPO_ROOT / "scripts/compose-smoke.sh").read_text(encoding="utf-8")
+    assert "resolve_migrate_module" in smoke
+    assert "presentation.cli.migrate_sqlite" in smoke
+    assert "MIGRATE_OVERRIDE" in smoke
