@@ -1,11 +1,14 @@
-"""MCP chat/retrieve factories rebuild workspace AI runtime per invocation (#464)."""
+"""MCP chat/retrieve rebuild workspace AI runtime per invocation (#464)."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from application.contracts import RetrieveRequest, RetrieveResponse
 from composition.mcp import settings as mcp_settings
-from composition.mcp.tool_registry import McpToolRegistry
+from composition.mcp.search_knowledge import TOOL_NAME, SearchKnowledgeTool
+from composition.mcp.tool_registry import McpToolContribution, McpToolRegistry
+from composition.mcp.wiring import build_mcp_tool_registry
 from infrastructure.config import load_settings
 
 
@@ -22,6 +25,15 @@ class _CountingRuntime:
     def chat_model(self) -> _CountingChat:
         self.chat_calls.append(self.label)
         return _CountingChat(self.label)
+
+
+@dataclass
+class _LabeledRetrieve:
+    label: str
+
+    def execute(self, request: RetrieveRequest) -> RetrieveResponse:
+        del request
+        return RetrieveResponse(hits=())
 
 
 def test_mcp_chat_factory_builds_fresh_runtime_each_call(
@@ -64,9 +76,10 @@ def test_mcp_chat_factory_builds_fresh_runtime_each_call(
     assert built == ["rt-0", "rt-1"]
 
 
-def test_mcp_retrieve_factory_builds_fresh_runtime_each_call(
+def test_mcp_search_rebuilds_runtime_through_contribution_cache(
     monkeypatch, tmp_path
 ) -> None:
+    """Fresh runtime even when ``McpToolContribution.get()`` caches the tool."""
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
     monkeypatch.setenv(
@@ -74,11 +87,6 @@ def test_mcp_retrieve_factory_builds_fresh_runtime_each_call(
     )
     settings = load_settings()
     built: list[str] = []
-    captured: dict[str, object] = {}
-
-    class _StubRetrieve:
-        def __init__(self, label: str) -> None:
-            self.label = label
 
     def _runtime(_settings, *, workspace_id: str):
         label = f"rt-{len(built)}"
@@ -87,35 +95,62 @@ def test_mcp_retrieve_factory_builds_fresh_runtime_each_call(
 
     def _retrieve(_settings, **kwargs):
         runtime = kwargs["ai_runtime"]
-        return _StubRetrieve(runtime.label)
+        return _LabeledRetrieve(runtime.label)
 
     def _store(_settings, **_kwargs):
         return object()
-
-    def _capture_registry(_settings, *, retrieve, chat_model_factory):
-        captured["retrieve"] = retrieve
-        return McpToolRegistry(contributions=(), enabled_packs=())
 
     monkeypatch.setattr(
         "composition.providers.runtime.build_workspace_ai_runtime",
         _runtime,
     )
-    monkeypatch.setattr(
-        "composition.container.build_vector_store",
-        _store,
-    )
+    monkeypatch.setattr("composition.container.build_vector_store", _store)
     monkeypatch.setattr(
         "composition.container.build_retrieve_knowledge",
         _retrieve,
     )
-    monkeypatch.setattr(mcp_settings, "build_mcp_tool_registry", _capture_registry)
 
-    mcp_settings.build_mcp_registry_for_runtime(settings)
-    lazy = captured["retrieve"]
-    assert callable(lazy)
-    first = lazy()
-    second = lazy()
+    registry = mcp_settings.build_mcp_registry_for_runtime(settings)
+    contribution = registry._by_id[TOOL_NAME]
+    first_tool = contribution.get()
+    second_tool = contribution.get()
+    assert first_tool is second_tool
 
-    assert first.label == "rt-0"
-    assert second.label == "rt-1"
+    first_tool.run({"query": "alpha"})
+    first_tool.run({"query": "beta"})
+
     assert built == ["rt-0", "rt-1"]
+
+
+def test_search_knowledge_tool_resolves_factory_per_run() -> None:
+    calls: list[str] = []
+
+    def _factory() -> _LabeledRetrieve:
+        label = f"r-{len(calls)}"
+        calls.append(label)
+        return _LabeledRetrieve(label)
+
+    tool = SearchKnowledgeTool(_factory)
+    tool.run({"query": "one"})
+    tool.run({"query": "two"})
+    assert calls == ["r-0", "r-1"]
+
+
+def test_build_mcp_tool_registry_passes_lazy_retrieve_to_search(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
+    monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
+    settings = load_settings()
+    calls: list[int] = []
+
+    def _lazy() -> _LabeledRetrieve:
+        calls.append(len(calls))
+        return _LabeledRetrieve(f"r-{calls[-1]}")
+
+    registry = build_mcp_tool_registry(settings, retrieve=_lazy)
+    tool = registry._by_id[TOOL_NAME].get()
+    assert isinstance(tool, SearchKnowledgeTool)
+    tool.run({"query": "a"})
+    tool.run({"query": "b"})
+    assert calls == [0, 1]
