@@ -79,7 +79,7 @@ def test_create_same_filename_replace_delete_and_restart(
     assert replaced.reference == first.reference
     assert replaced.file_name == "guide-v2.md"
 
-    store = composition_container.build_chroma_vector_store(manage_settings)
+    store = ChromaVectorStore(manage_settings.chroma)
     assert first.reference.source_id in _source_ids(store)
     assert second.reference.source_id in _source_ids(store)
     contents = {
@@ -94,7 +94,7 @@ def test_create_same_filename_replace_delete_and_restart(
         manage_settings, second.reference
     )
     assert second.reference.source_id not in _source_ids(
-        composition_container.build_chroma_vector_store(manage_settings)
+        ChromaVectorStore(manage_settings.chroma)
     )
     assert second.reference.source_id not in {
         row.reference.source_id
@@ -110,5 +110,5 @@ def test_create_same_filename_replace_delete_and_restart(
     assert first.reference.source_id in reopened_ids
     assert second.reference.source_id not in reopened_ids
     assert first.reference.source_id in _source_ids(
-        composition_container.build_chroma_vector_store(manage_settings)
+        ChromaVectorStore(manage_settings.chroma)
     )

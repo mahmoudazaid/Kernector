@@ -21,7 +21,7 @@ def test_compose_defines_required_services() -> None:
 
 def test_migrate_runs_cli_and_api_depends_on_success() -> None:
     text = COMPOSE_PATH.read_text(encoding="utf-8")
-    assert "presentation.cli.migrate" in text
+    assert "presentation.cli.migrate_sqlite" in text
     assert "service_completed_successfully" in text
     assert 'restart: "no"' in text or "restart: 'no'" in text or "restart: no" in text
 

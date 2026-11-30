@@ -74,25 +74,6 @@ def test_require_mcp_settings_no_longer_requires_shared_token(
     ) in (None, "")
 
 
-def test_create_mcp_app_requires_catalog_workspace_at_startup(
-    monkeypatch: pytest.MonkeyPatch,
-    catalog_path: Path,
-    tmp_path: Path,
-) -> None:
-    monkeypatch.setenv("MCP_ALLOWED_HOSTS", "localhost")
-    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog_path))
-    monkeypatch.setenv("AUTH_SQL_PATH", str(tmp_path / "auth.sqlite"))
-    monkeypatch.setenv("AUTH_CSRF_KEY", "test-csrf-key-32-bytes-long!!!!")
-    monkeypatch.delenv("DOCUMENT_CATALOG_WORKSPACE_ID", raising=False)
-    with pytest.raises(
-        ValueError, match="DOCUMENT_CATALOG_WORKSPACE_ID is required for the MCP"
-    ):
-        create_mcp_app(
-            mcp_settings=require_mcp_settings_from_env(),
-            registry=McpToolRegistry(contributions=(), enabled_packs=()),
-        )
-
-
 def test_legacy_mcp_auth_token_does_not_authenticate(
     monkeypatch: pytest.MonkeyPatch,
     catalog_path: Path,

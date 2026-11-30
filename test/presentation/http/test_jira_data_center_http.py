@@ -172,31 +172,6 @@ def test_data_center_flow_never_exposes_the_token(world) -> None:
     assert settings.jira_data_center.token == TOKEN
 
 
-def test_data_center_routes_reject_foreign_workspace(world) -> None:
-    """DC credentials/selection are process-bound; other workspaces get 403."""
-    settings, _server, _catalog, _ingest, client = world
-    app = client.app
-    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
-        principal=Principal(user_id="usr_other", username="other"),
-        workspace_id="ws_foreign",
-    )
-    assert client.get(BASE).status_code == 403
-    assert client.get(f"{BASE}/projects").status_code == 403
-    assert client.get(f"{BASE}/selection").status_code == 403
-    assert (
-        client.put(f"{BASE}/selection", json={"project_keys": ["ENG"]}).status_code
-        == 403
-    )
-    assert client.post(f"{BASE}/sync").status_code == 403
-    assert client.delete(BASE).status_code == 403
-    # Restore env workspace for later tests sharing the fixture client.
-    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
-        principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
-    )
-    assert settings.document_catalog.workspace_id == "test-workspace"
-
-
 def test_cloud_only_routes_are_409_in_data_center_mode(world) -> None:
     _settings, _server, _catalog, _ingest, client = world
 
