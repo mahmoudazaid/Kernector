@@ -1153,19 +1153,22 @@ def build_invoke_tool(
         "software-delivery" in settings.domain_tools.enabled_packs
         and drive_oauth_ready(settings)
     ):
+        from composition.google_drive.connection import (
+            DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
+            drive_connection_store,
+        )
         from composition.software_delivery.export import render_export_markdown
         from infrastructure.connectors.google_drive.artifact_uploader import (
             GoogleDriveArtifactUploader,
         )
-        from infrastructure.connectors.google_drive.oauth import (
-            GoogleOAuthConnectionStore,
-        )
 
+        hub_store = drive_connection_store(settings)
         export_render = render_export_markdown
         export_uploader = GoogleDriveArtifactUploader(
             oauth_settings=settings.google_oauth,
-            connection_store=GoogleOAuthConnectionStore(
-                settings.google_oauth.token_path
+            connection_store=hub_store,
+            load_connection=lambda: hub_store.underlying_connection_store().load(
+                DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
             ),
         )
     xray_importer, xray_load_draft = _xray_tool_collaborators(settings)

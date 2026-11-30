@@ -13,17 +13,20 @@ from application.errors import (
     GoogleDriveNotConnectedError,
     GoogleDriveReauthorizationRequiredError,
 )
+from composition.google_drive.connection import (
+    DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
+    drive_connection_store,
+)
 from composition.test_design.facade import TestDesignFacade
 from test.composition.test_design.test_design_fakes import github_sources
 from composition.test_design.errors import TestDesignValidationError
 from domain.errors import ConnectorAuthError, ToolFailureError
+from domain.google_drive.oauth import DriveOAuthConnection
 from domain.knowledge import SourceReference, SourceType
 from infrastructure.config import DomainToolSettings, GoogleOAuthSettings, load_settings
 from infrastructure.connectors.google_drive.oauth import (
     DRIVE_FILE_SCOPE,
     DRIVE_READ_SCOPE,
-    GoogleOAuthConnection,
-    GoogleOAuthConnectionStore,
 )
 from packs.software_delivery.test_design.models import TestCandidate, TestCoverageDraft
 from presentation.http.app import create_app
@@ -118,21 +121,17 @@ def _save_connection(
     settings,
     *,
     granted_scopes: frozenset[str] | None = None,
-) -> GoogleOAuthConnectionStore:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+):
     scopes = granted_scopes if granted_scopes is not None else frozenset(
         {DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE}
     )
-    tokens.save(
-        GoogleOAuthConnection(
+    tokens = drive_connection_store(settings)
+    tokens.underlying_connection_store().save(
+        DriveOAuthConnection(
+            connection_id=DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
             refresh_token="1//refresh-secret",
             access_token="ya29.access-secret",
             account_email="ada@example.com",
-            last_synced_at=None,
-            last_sync_new=None,
-            last_sync_updated=None,
-            last_sync_unchanged=None,
-            last_sync_failed=None,
             reauthorization_required=False,
             granted_scopes=scopes,
         )

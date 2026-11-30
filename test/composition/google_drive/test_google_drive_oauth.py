@@ -39,6 +39,7 @@ from composition.google_drive import sync as google_drive_sync
 from composition.google_drive.models import GoogleDriveSelectedItem
 from composition.google_drive.selection import _DRIVE_SELECTION_VALIDATE_WORKERS
 from composition.google_drive.sync import build_google_drive_oauth_connector
+from composition.google_drive.connection import drive_connection_store
 from composition.errors import DocumentOperationError, GoogleDriveConnectorError
 from domain.errors import ConnectorAuthError, ConnectorError
 from domain.knowledge import (
@@ -127,7 +128,7 @@ def test_start_issues_state_and_returns_google_url(settings) -> None:
 
 
 def test_callback_denied_does_not_persist(settings) -> None:
-    store = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    store = drive_connection_store(settings)
     url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=None,
         code=None,
@@ -142,7 +143,7 @@ def test_callback_denied_does_not_persist(settings) -> None:
 
 def test_callback_rejects_replayed_state(settings) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     gateway = FakeGateway()
     state = states.issue(user_id='usr_a', workspace_id='ws_a')
 
@@ -181,7 +182,7 @@ def test_callback_rejects_replayed_state(settings) -> None:
 
 def test_callback_reconnect_keeps_saved_scope(settings) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//old-refresh",
@@ -224,7 +225,7 @@ class OtherAccountGateway(FakeGateway):
 
 def test_callback_reconnect_as_other_account_resets_scope(settings) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//old-refresh",
@@ -262,7 +263,7 @@ def test_callback_reconnect_with_unknown_stored_email_resets_scope(
     settings,
 ) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//old-refresh",
@@ -303,7 +304,7 @@ class UnknownEmailGateway(FakeGateway):
 
 def test_callback_reconnect_with_unknown_email_drops_scope(settings) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//old-refresh",
@@ -347,7 +348,7 @@ def test_callback_reconnect_with_unknown_email_drops_scope(settings) -> None:
 
 def test_callback_first_connect_with_unknown_email_is_not_revoked(settings) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     state = states.issue(user_id='usr_a', workspace_id='ws_a')
     url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
@@ -375,7 +376,7 @@ def test_callback_reconnect_after_unverified_probe_resets_on_other_account(
     settings,
 ) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//old-refresh",
@@ -413,7 +414,7 @@ def test_callback_reconnect_after_unverified_probe_resets_on_other_account(
 
 def test_status_reads_store_not_memory(settings) -> None:
     assert google_drive_status(settings).connected is False
-    GoogleOAuthConnectionStore(settings.google_oauth.token_path).save(
+    drive_connection_store(settings).save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
             access_token=None,
@@ -474,7 +475,7 @@ def test_status_counts_ready_drive_catalog_rows(settings) -> None:
             error=None,
         )
     )
-    GoogleOAuthConnectionStore(settings.google_oauth.token_path).save(
+    drive_connection_store(settings).save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
             access_token=None,
@@ -496,7 +497,7 @@ def test_status_catalog_error_degrades_document_count(settings) -> None:
         def count(self, **_kwargs):
             raise CatalogError("could not read catalog")
 
-    GoogleOAuthConnectionStore(settings.google_oauth.token_path).save(
+    drive_connection_store(settings).save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
             access_token=None,
@@ -520,7 +521,7 @@ def test_status_catalog_oserror_degrades_document_count(settings) -> None:
         def count(self, **_kwargs):
             raise OSError("read-only catalog")
 
-    GoogleOAuthConnectionStore(settings.google_oauth.token_path).save(
+    drive_connection_store(settings).save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
             access_token=None,
@@ -540,7 +541,7 @@ def test_status_catalog_oserror_degrades_document_count(settings) -> None:
 
 
 def test_status_catalog_factory_error_degrades_document_count(settings) -> None:
-    GoogleOAuthConnectionStore(settings.google_oauth.token_path).save(
+    drive_connection_store(settings).save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
             access_token=None,
@@ -563,7 +564,7 @@ def test_status_catalog_factory_error_degrades_document_count(settings) -> None:
 
 
 def test_disconnect_revokes_and_clears(settings) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -603,7 +604,7 @@ def test_disconnect_purges_google_drive_docs(settings) -> None:
     from test.document_doubles import InMemoryDocumentCatalog
     from test.doubles import InMemoryVectorStore
 
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -675,7 +676,7 @@ def test_put_google_drive_selection_clears_all_purges_drive_docs(settings) -> No
     from test.document_doubles import InMemoryDocumentCatalog
     from test.doubles import InMemoryVectorStore
 
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -731,7 +732,7 @@ def test_put_google_drive_selection_drops_file_purges_that_doc(settings) -> None
     from test.document_doubles import InMemoryDocumentCatalog
     from test.doubles import InMemoryVectorStore
 
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -791,7 +792,7 @@ def test_put_google_drive_selection_drops_file_purges_that_doc(settings) -> None
 def test_oauth_sync_persists_last_sync_counts(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -889,7 +890,7 @@ def test_oauth_sync_persists_last_sync_counts(
 def test_sync_without_selection_conflicts(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -925,7 +926,7 @@ def test_sync_without_selection_conflicts(
 def test_oauth_sync_does_not_revert_selection_changed_during_run(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -973,7 +974,7 @@ def test_oauth_sync_does_not_revert_selection_changed_during_run(
 def test_oauth_sync_does_not_recreate_grant_cleared_during_run(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1013,7 +1014,7 @@ def test_oauth_sync_does_not_recreate_grant_cleared_during_run(
 def test_oauth_sync_uses_vector_store_factory_only_after_guards(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1047,7 +1048,7 @@ def test_oauth_sync_uses_vector_store_factory_only_after_guards(
 def test_oauth_sync_passes_factory_store_into_sync(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1130,7 +1131,7 @@ class FakeBrowseFiles:
 
 
 def test_browse_and_put_selection_use_ids_and_skip_tokens(settings) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1176,7 +1177,7 @@ def test_browse_and_put_selection_use_ids_and_skip_tokens(settings) -> None:
 
 
 def test_put_selection_allows_empty(settings) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1213,7 +1214,7 @@ class _FakeRemote:
 
 
 def test_put_selection_reuses_one_connector_per_worker(settings) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1255,7 +1256,7 @@ def test_put_selection_reuses_one_connector_per_worker(settings) -> None:
 
 
 def test_put_selection_cancels_remaining_validation_jobs(settings) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1319,7 +1320,7 @@ def test_put_selection_cancels_remaining_validation_jobs(settings) -> None:
 
 
 def test_put_selection_prefers_auth_error_over_rejected(settings) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1353,7 +1354,7 @@ def test_put_selection_prefers_auth_error_over_rejected(settings) -> None:
 
 
 def test_put_selection_reports_lowest_index_rejection(settings) -> None:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1419,7 +1420,7 @@ def test_delete_drive_document_drops_file_from_selection(
         "build_vector_store",
         lambda _settings: InMemoryVectorStore(),
     )
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+    tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
             refresh_token="1//refresh-secret",
@@ -1476,8 +1477,8 @@ def _save_drive_connection(
     settings,
     *,
     granted_scopes: frozenset[str] | None = None,
-) -> GoogleOAuthConnectionStore:
-    tokens = GoogleOAuthConnectionStore(settings.google_oauth.token_path)
+):
+    tokens = drive_connection_store(settings)
     scopes = granted_scopes if granted_scopes is not None else frozenset(
         {DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE}
     )

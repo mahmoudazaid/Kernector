@@ -730,7 +730,12 @@ def _resolve_under_project_root(raw: str) -> Path:
 
 
 def _require_google_oauth_json_path(path: Path, env_name: str) -> Path:
-    """Reject in-repo grant paths that would not match the OAuth gitignore."""
+    """Reject in-repo grant paths that would not match the OAuth gitignore.
+
+    The JSON grant and the derived ``.sqlite`` store (plus WAL/SHM sidecars from
+    ``token_path.with_suffix('.sqlite')``) must stay out of git via
+    ``**/google-oauth-*.json`` and ``**/google-oauth-*.sqlite*``.
+    """
     resolved = path.expanduser().resolve()
     if not resolved.is_relative_to(_PROJECT_ROOT.resolve()):
         return path
@@ -738,7 +743,16 @@ def _require_google_oauth_json_path(path: Path, env_name: str) -> Path:
         ".json"
     ):
         raise ValueError(
-            f"{env_name} must use a google-oauth-*.json filename so the grant stays gitignored"
+            f"{env_name} must use a google-oauth-*.json filename so the grant "
+            "and derived google-oauth-*.sqlite store stay gitignored"
+        )
+    sqlite_name = resolved.with_suffix(".sqlite").name
+    if not sqlite_name.startswith("google-oauth-") or not sqlite_name.endswith(
+        ".sqlite"
+    ):
+        raise ValueError(
+            f"{env_name} must derive a google-oauth-*.sqlite filename so the "
+            "SQLite grant stays gitignored"
         )
     return path
 
