@@ -44,8 +44,9 @@ def resolve_chat_model_for_workspace(
     provider: str | None = None,
     model: str | None = None,
     base_url: str | None = None,
+    purpose: str = "chat",
 ) -> ChatModel:
-    """Resolve chat via workspace AI profile, with transitional env factory fallback.
+    """Resolve chat/judge via workspace AI profile, with transitional env fallback.
 
     SQL profile for *workspace_id* wins. ``ProfileNotFoundError`` falls back to
     the legacy ``build_chat_model`` env path until env materialization (#464)
@@ -76,6 +77,7 @@ def resolve_chat_model_for_workspace(
             reveal=SqlCredentialSecretReveal(
                 catalog_path, workspace_id, crypto=crypto
             ),
+            purpose=purpose,
         )
     except ProfileNotFoundError:
         return _env_fallback()
@@ -86,6 +88,7 @@ def build_workspace_chat_model_from_settings(
     *,
     workspace_id: str,
     model_factory: _ChatModelFactory | None = None,
+    purpose: str = "chat",
 ) -> ChatModel:
     """Bind SQL profile/vault adapters to *workspace_id* and materialize chat."""
     catalog_path = _require_catalog_path(settings)
@@ -101,6 +104,7 @@ def build_workspace_chat_model_from_settings(
             catalog_path, workspace_id, crypto=crypto
         ),
         model_factory=model_factory,
+        purpose=purpose,
     )
 
 def build_workspace_chat_model(
@@ -111,8 +115,9 @@ def build_workspace_chat_model(
     credential_store: CredentialStore,
     reveal: CredentialSecretReveal,
     model_factory: _ChatModelFactory | None = None,
+    purpose: str = "chat",
 ) -> ChatModel:
-    """Resolve the workspace chat profile, then materialize a ChatModel."""
+    """Resolve a workspace chat/judge profile, then materialize a ChatModel."""
     resolver = ResolveWorkspaceAiProfile(
         profile_store=profile_store,
         credential_store=credential_store,
@@ -125,7 +130,7 @@ def build_workspace_chat_model(
         ),
         env_fallback=None,
     )
-    profile = resolver.execute("chat")
+    profile = resolver.execute(purpose)
     timeout = float(getattr(getattr(settings, "openrouter", None), "timeout", 30.0))
     return materialize_chat_model(
         profile,
@@ -168,9 +173,9 @@ def materialize_chat_model(
     SQL-sourced profiles take secrets from *reveal* only. Env-sourced
     materialization is a follow-up slice.
     """
-    if profile.purpose != "chat":
+    if profile.purpose not in {"chat", "judge"}:
         raise ProfileCredentialError("profile purpose mismatch")
-    require_provider_purpose(profile.provider, "chat")
+    require_provider_purpose(profile.provider, profile.purpose)
     if profile.source == "sql":
         return _materialize_sql_chat(
             profile, reveal=reveal, timeout=timeout, model_factory=model_factory
