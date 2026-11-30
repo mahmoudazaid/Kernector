@@ -83,12 +83,15 @@ def verify_historical_ownership(
 
 
 def _verify_staged_store(staged: Path, collection: str) -> int:
-    """Open staged Chroma and return embedded chunk count."""
+    """Open staged Chroma and return embedded chunk count.
+
+    Uses ``count()`` rather than ``list_embedded_chunks()`` so Compose oneshot
+    and already-published re-runs do not load embeddings into memory.
+    """
     store = ChromaVectorStore(
         ChromaSettings(persist_path=staged, collection=collection)
     )
-    chunks = store.list_embedded_chunks()
-    return len(chunks)
+    return store.count()
 
 
 def migrate_chroma_workspace(

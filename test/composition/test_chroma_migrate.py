@@ -45,7 +45,7 @@ def _seed_legacy(root: Path, collection: str = "kernector_knowledge") -> int:
             )
         ]
     )
-    return len(store.list_embedded_chunks())
+    return store.count()
 
 
 @pytest.fixture
