@@ -65,9 +65,15 @@ def component_forming_kinds(
     )
 
 
-def build_project_store(settings: Settings) -> SqlProjectStore:
-    """Return the project store bound to ``DOCUMENT_CATALOG_WORKSPACE_ID``."""
+def build_project_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SqlProjectStore:
+    """Return the project store bound to a trusted workspace.
+
+    When *workspace_id* is omitted, uses ``DOCUMENT_CATALOG_WORKSPACE_ID``.
+    """
     from composition.container import _require_workspace_id
+    from infrastructure.catalog.workspace import parse_workspace_id, WORKSPACE_ID_CONTRACT
 
     path = settings.document_catalog.sql_path
     if path is None:
@@ -75,18 +81,36 @@ def build_project_store(settings: Settings) -> SqlProjectStore:
             "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
             "data/catalog/catalog.sqlite default"
         )
-    return SqlProjectStore(path, _require_workspace_id(settings))
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
+    return SqlProjectStore(path, bound)
 
 
-def build_project_use_cases(settings: Settings) -> ProjectUseCases:
+def build_project_use_cases(
+    settings: Settings, *, workspace_id: str | None = None
+) -> ProjectUseCases:
     """Wire the project use cases for HTTP and MCP."""
     from composition.container import _require_workspace_id
 
-    store = build_project_store(settings)
+    store = build_project_store(settings, workspace_id=workspace_id)
+    bound = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
+    )
     vocabulary = build_context_vocabulary(settings)
     resolvers = build_scope_resolvers()
     connectors = ConfiguredConnectorScopeKinds(
-        settings, resolvers, workspace_id=_require_workspace_id(settings)
+        settings, resolvers, workspace_id=bound
     )
     kinds = component_forming_kinds(resolvers)
     return ProjectUseCases(
@@ -110,14 +134,20 @@ def build_project_use_cases(settings: Settings) -> ProjectUseCases:
     )
 
 
-def build_resolve_projects_for_source(settings: Settings) -> ResolveProjectsForSource:
+def build_resolve_projects_for_source(
+    settings: Settings, *, workspace_id: str | None = None
+) -> ResolveProjectsForSource:
     """Wire document-to-project resolution over the catalog."""
     from composition.container import build_document_catalog
     from composition.container import build_source_identity_store
 
+    if workspace_id is None:
+        catalog = build_document_catalog(settings)
+    else:
+        catalog = build_document_catalog(settings, workspace_id=workspace_id)
     return ResolveProjectsForSource(
-        store=build_project_store(settings),
-        catalog=build_document_catalog(settings),
+        store=build_project_store(settings, workspace_id=workspace_id),
+        catalog=catalog,
         resolvers=build_scope_resolvers(
             drive_identity_store=build_source_identity_store(settings)
         ),
@@ -126,14 +156,20 @@ def build_resolve_projects_for_source(settings: Settings) -> ResolveProjectsForS
 
 def build_resolve_components_for_source(
     settings: Settings,
+    *,
+    workspace_id: str | None = None,
 ) -> ResolveComponentsForSource:
     """Wire document-to-component resolution over the catalog."""
     from composition.container import build_document_catalog
     from composition.container import build_source_identity_store
 
+    if workspace_id is None:
+        catalog = build_document_catalog(settings)
+    else:
+        catalog = build_document_catalog(settings, workspace_id=workspace_id)
     return ResolveComponentsForSource(
-        store=build_project_store(settings),
-        catalog=build_document_catalog(settings),
+        store=build_project_store(settings, workspace_id=workspace_id),
+        catalog=catalog,
         resolvers=build_scope_resolvers(
             drive_identity_store=build_source_identity_store(settings)
         ),

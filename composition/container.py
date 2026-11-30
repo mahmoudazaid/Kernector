@@ -73,6 +73,7 @@ from infrastructure.catalog.workspace import WORKSPACE_ID_CONTRACT, parse_worksp
 from infrastructure.project.sql_store import ProjectStoreError
 from infrastructure.config import (
     AnthropicSettings,
+    ChromaSettings,
     GeminiSettings,
     OllamaSettings,
     OpenAISettings,
@@ -124,6 +125,7 @@ from infrastructure.prompts.markdown_repository import MarkdownPromptRepository
 from infrastructure.lexical.bm25 import Bm25LexicalIndex
 from infrastructure.vectorstore.chroma import ChromaVectorStore
 from infrastructure.vectorstore.dual_write import DualWriteVectorStore
+from infrastructure.vectorstore.workspace_path import workspace_chroma_persist_path
 
 if TYPE_CHECKING:
     from composition.test_design.facade import TestDesignFacade
@@ -391,13 +393,46 @@ def build_embedding_model(
     raise UnknownProviderError("Unknown provider.")
 
 
-def build_chroma_vector_store(settings: Settings) -> ChromaVectorStore:
-    """Return Chroma only (no BM25 hydrate). For chunk listing and similar reads."""
-    return ChromaVectorStore(settings.chroma)
+def chroma_settings_for_workspace(
+    settings: Settings, workspace_id: str
+) -> ChromaSettings:
+    """Bind Chroma settings to a case-safe persist directory for *workspace_id*."""
+    try:
+        persist_path = workspace_chroma_persist_path(
+            settings.chroma.persist_path, workspace_id
+        )
+    except ValueError as error:
+        raise ConfigurationError(str(error)) from error
+    return ChromaSettings(
+        persist_path=persist_path,
+        collection=settings.chroma.collection,
+    )
 
 
-def build_vector_store(settings: Settings) -> VectorStore:
-    chroma = build_chroma_vector_store(settings)
+def build_chroma_vector_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> ChromaVectorStore:
+    """Return Chroma only (no BM25 hydrate). For chunk listing and similar reads.
+
+    When *workspace_id* is omitted, binds to ``DOCUMENT_CATALOG_WORKSPACE_ID``.
+    """
+    bound = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
+    )
+    return ChromaVectorStore(chroma_settings_for_workspace(settings, bound))
+
+
+def build_vector_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> VectorStore:
+    """Build a workspace-bound vector store (DualWrite when hybrid is enabled).
+
+    Pure factory: each call returns a fresh instance. Process caching by
+    workspace belongs in presentation deps (#448).
+    """
+    chroma = build_chroma_vector_store(settings, workspace_id=workspace_id)
     if not settings.retrieval.hybrid_enabled:
         return chroma
     if settings.retrieval.hybrid_alpha == 0.0:
@@ -459,7 +494,10 @@ def build_ingest_knowledge(
 
 
 def build_retrieve_knowledge(
-    settings: Settings, *, vector_store: VectorStore | None = None
+    settings: Settings,
+    *,
+    vector_store: VectorStore | None = None,
+    workspace_id: str | None = None,
 ) -> RetrieveKnowledge:
     """Wire the retrieve use case from the loaded settings.
 
@@ -514,9 +552,21 @@ def build_retrieve_knowledge(
 
             # Resolver may raise DocumentOperationError / ProjectStoreError;
             # index may raise CatalogError / OSError for a bad SQLite path.
-            resolve_projects = build_resolve_projects_for_source(settings)
-            artifact_index = build_artifact_index(settings)
-            artifact_lookup = build_lookup_artifacts(settings)
+            # Pass workspace_id only when set so one-arg test stubs keep working.
+            if workspace_id is None:
+                resolve_projects = build_resolve_projects_for_source(settings)
+                artifact_index = build_artifact_index(settings)
+                artifact_lookup = build_lookup_artifacts(settings)
+            else:
+                resolve_projects = build_resolve_projects_for_source(
+                    settings, workspace_id=workspace_id
+                )
+                artifact_index = build_artifact_index(
+                    settings, workspace_id=workspace_id
+                )
+                artifact_lookup = build_lookup_artifacts(
+                    settings, workspace_id=workspace_id
+                )
             project_ids_for = resolve_projects.execute
             descriptor_for = artifact_index.get
         except (
@@ -548,7 +598,10 @@ def build_retrieve_knowledge(
 
 
 def build_rewrite_and_retrieve_knowledge(
-    settings: Settings, *, vector_store: VectorStore | None = None
+    settings: Settings,
+    *,
+    vector_store: VectorStore | None = None,
+    workspace_id: str | None = None,
 ) -> RewriteAndRetrieveKnowledge:
     """Wire rewrite-then-retrieve from the loaded settings.
 
@@ -576,7 +629,10 @@ def build_rewrite_and_retrieve_knowledge(
         ChatConfigError,
     ) as exc:
         raise ConfigurationError(str(exc)) from exc
-    retrieve = build_retrieve_knowledge(settings, vector_store=vector_store)
+    retrieve_kwargs: dict[str, object] = {"vector_store": vector_store}
+    if workspace_id is not None:
+        retrieve_kwargs["workspace_id"] = workspace_id
+    retrieve = build_retrieve_knowledge(settings, **retrieve_kwargs)
     return RewriteAndRetrieveKnowledge(
         rewriter,
         retrieve,
@@ -874,13 +930,16 @@ def _jira_cloud_oauth_ready(settings: Settings) -> bool:
     return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
 
 
-def reindex_filter_metadata(settings: Settings) -> int:
+def reindex_filter_metadata(
+    settings: Settings, *, workspace_id: str | None = None
+) -> int:
     """Promote stored ``extra`` keys so metadata filters work on legacy records.
 
-    Opens the configured Chroma collection directly (not via ``build_vector_store``)
-    and rewrites every record's metadata without re-embedding. Safe to run
-    repeatedly. Hybrid/BM25 hydration is intentionally skipped: reindex is
-    Chroma-specific and does not need a lexical index.
+    Opens the workspace-bound Chroma collection directly (not via
+    ``build_vector_store``) and rewrites every record's metadata without
+    re-embedding. Safe to run repeatedly. Hybrid/BM25 hydration is intentionally
+    skipped here; callers that cache DualWrite stores must invalidate that
+    workspace cache after reindex so the next build re-hydrates BM25 (#448).
 
     Returns:
         The number of records rewritten.
@@ -888,7 +947,7 @@ def reindex_filter_metadata(settings: Settings) -> int:
     Raises:
         ChromaStoreError: The adapter could not read or rewrite the collection.
     """
-    store = ChromaVectorStore(settings.chroma)
+    store = build_chroma_vector_store(settings, workspace_id=workspace_id)
     return store.reindex_filter_metadata()
 
 
@@ -910,20 +969,22 @@ def _reject_retired_catalog_env() -> None:
                 )
 
 
-def build_document_catalog(settings: Settings) -> DocumentCatalog:
+def build_document_catalog(
+    settings: Settings, *, workspace_id: str | None = None
+) -> DocumentCatalog:
     """Build the workspace-bound SQL catalog adapter.
 
     Args:
-        settings (Settings): Runtime catalog configuration with a
-            ``sql_path`` and optional ``workspace_id`` (validated here).
+        settings: Runtime catalog configuration with a ``sql_path``.
+        workspace_id: Trusted workspace to bind. When omitted, uses
+            ``DOCUMENT_CATALOG_WORKSPACE_ID``.
 
     Returns:
-        DocumentCatalog: ``SqlDocumentCatalog`` bound to the configured workspace.
+        DocumentCatalog: ``SqlDocumentCatalog`` bound to one workspace.
 
     Raises:
-        ConfigurationError: ``DOCUMENT_CATALOG_SQL_PATH`` or
-            ``DOCUMENT_CATALOG_WORKSPACE_ID`` is absent or invalid, or a retired
-            catalog env key is still set.
+        ConfigurationError: ``DOCUMENT_CATALOG_SQL_PATH`` or workspace id is
+            absent or invalid, or a retired catalog env key is still set.
         DocumentOperationError: The SQLite file or schema is unusable.
     """
     _reject_retired_catalog_env()
@@ -933,28 +994,32 @@ def build_document_catalog(settings: Settings) -> DocumentCatalog:
             "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
             "data/catalog/catalog.sqlite default"
         )
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
     try:
-        workspace_id = parse_workspace_id(catalog.workspace_id)
-    except ValueError as error:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID {error}"
-        ) from error
-    if workspace_id is None:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID is required; it {WORKSPACE_ID_CONTRACT}"
-        )
-    try:
-        return SqlDocumentCatalog(catalog.sql_path, workspace_id)
+        return SqlDocumentCatalog(catalog.sql_path, bound)
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
     except OSError as error:
         raise DocumentOperationError(str(error)) from error
 
 
-def build_source_identity_store(settings: Settings) -> SourceIdentityStore:
+def build_source_identity_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SourceIdentityStore:
     """Build the workspace-bound SQL source identity adapter.
 
-    Uses the same catalog SQLite path and workspace id as the document catalog.
+    Uses the same catalog SQLite path as the document catalog. When
+    ``workspace_id`` is omitted, binds ``DOCUMENT_CATALOG_WORKSPACE_ID``.
     """
     _reject_retired_catalog_env()
     catalog = settings.document_catalog
@@ -963,18 +1028,19 @@ def build_source_identity_store(settings: Settings) -> SourceIdentityStore:
             "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
             "data/catalog/catalog.sqlite default"
         )
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
     try:
-        workspace_id = parse_workspace_id(catalog.workspace_id)
-    except ValueError as error:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID {error}"
-        ) from error
-    if workspace_id is None:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID is required; it {WORKSPACE_ID_CONTRACT}"
-        )
-    try:
-        return SqlSourceIdentityStore(catalog.sql_path, workspace_id)
+        return SqlSourceIdentityStore(catalog.sql_path, bound)
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
     except OSError as error:
@@ -1042,6 +1108,7 @@ def build_ask_knowledge(
     chat_model: ChatModel | None = None,
     vector_store: VectorStore | None = None,
     prompt_repository: PromptRepository | None = None,
+    workspace_id: str | None = None,
 ) -> AskKnowledge:
     """Wire grounded ask from rewrite/retrieve, the ask service, and prompts.
 
@@ -1052,8 +1119,12 @@ def build_ask_knowledge(
         chat_model = build_chat_model(settings)
     if prompt_repository is None:
         prompt_repository = build_prompt_repository(settings)
+    rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
+    if workspace_id is not None:
+        rewrite_kwargs["workspace_id"] = workspace_id
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
-        settings, vector_store=vector_store
+        settings,
+        **rewrite_kwargs,
     )
     return AskKnowledge(
         rewrite_and_retrieve,
@@ -1202,7 +1273,10 @@ class _ToolsUnavailableRunner:
 
 
 def _relevant_retrieve(
-    settings: Settings, *, vector_store: VectorStore | None = None
+    settings: Settings,
+    *,
+    vector_store: VectorStore | None = None,
+    workspace_id: str | None = None,
 ) -> Callable[[str], tuple[ScoredChunk, ...]]:
     """Bind filter-less cross-source retrieval with the relevance threshold.
 
@@ -1217,8 +1291,12 @@ def _relevant_retrieve(
     fusion; this binder keeps already-qualified hits and does not re-apply the
     raw cosine threshold to fused ranking scores.
     """
+    rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
+    if workspace_id is not None:
+        rewrite_kwargs["workspace_id"] = workspace_id
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
-        settings, vector_store=vector_store
+        settings,
+        **rewrite_kwargs,
     )
     threshold = settings.retrieval.relevance_threshold
     limit = settings.retrieval.limit
@@ -1249,6 +1327,7 @@ def build_tool_augmented_ask(
     short_term_memory: object | None = None,
     client_source_locator: object | None = None,
     clarification_context_store: ClarificationContextStore | None = None,
+    workspace_id: str | None = None,
 ) -> GroundedAsk:
     """Wire grounded ask with TurnRouter, AskGeneral, and pack workflow signals.
 
@@ -1303,13 +1382,16 @@ def build_tool_augmented_ask(
         max_input_length=settings.max_input_length,
     )
 
+    ask_kwargs: dict[str, object] = {
+        "chat_model": chat_model,
+        "vector_store": vector_store,
+        "prompt_repository": prompt_repository,
+    }
+    if workspace_id is not None:
+        ask_kwargs["workspace_id"] = workspace_id
+
     if not software_delivery_tools_enabled(settings):
-        ask = build_ask_knowledge(
-            settings,
-            chat_model=chat_model,
-            vector_store=vector_store,
-            prompt_repository=prompt_repository,
-        )
+        ask = build_ask_knowledge(settings, **ask_kwargs)
 
         return CorrelatedAsk(
             ToolAugmentedAsk(
@@ -1326,12 +1408,8 @@ def build_tool_augmented_ask(
     # hybrid BM25 hydration runs at most once when the caller did not inject.
     if vector_store is None:
         vector_store = build_vector_store(settings)
-    ask = build_ask_knowledge(
-        settings,
-        chat_model=chat_model,
-        vector_store=vector_store,
-        prompt_repository=prompt_repository,
-    )
+        ask_kwargs["vector_store"] = vector_store
+    ask = build_ask_knowledge(settings, **ask_kwargs)
 
     drafts = None
     grounded_ask = None
@@ -1379,10 +1457,11 @@ def build_tool_augmented_ask(
         # Accumulates ReAct model turns plus any tool ChatModel calls.
         model_calls = RecordingChatModel(chat_model, accumulate=True)
         citation_channel = RetrievalCitationChannel()
+        rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
+        if workspace_id is not None:
+            rewrite_kwargs["workspace_id"] = workspace_id
         retrieve_tool = RetrieveKnowledgeTool(
-            build_rewrite_and_retrieve_knowledge(
-                settings, vector_store=vector_store
-            ),
+            build_rewrite_and_retrieve_knowledge(settings, **rewrite_kwargs),
             citation_channel,
             retrieval_limit=settings.retrieval.limit,
             max_input_length=settings.max_input_length,
@@ -1425,8 +1504,11 @@ def build_tool_augmented_ask(
         # Drive export stays retrieval-free: omit retrieve_tool here.
         # Pass retrieve_tool into build_agent_orchestrate only for evidence
         # multi-tool workflows that opt in.
+        relevant_kwargs: dict[str, object] = {"vector_store": vector_store}
+        if workspace_id is not None:
+            relevant_kwargs["workspace_id"] = workspace_id
         runner = PackSoftwareDeliveryChat(
-            retrieve=_relevant_retrieve(settings, vector_store=vector_store),
+            retrieve=_relevant_retrieve(settings, **relevant_kwargs),
             invoke=build_opaque_invoke(settings, chat_model=model_calls),
             orchestrate=build_agent_orchestrate(
                 tool_agent,

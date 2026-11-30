@@ -659,14 +659,14 @@ def test_document_operations_resolve_catalog_lazily(
 ) -> None:
     calls: list[int] = []
 
-    def boom() -> object:
+    def boom(_workspace_id: str) -> object:
         calls.append(1)
         raise DocumentOperationError("catalog unavailable")
 
-    monkeypatch.setattr(http_deps, "get_document_catalog", boom)
+    monkeypatch.setattr(http_deps, "get_document_catalog_for", boom)
     ops = http_deps.get_document_operations(
         SimpleNamespace(max_upload_bytes=1),
-        _caller=ProjectAccessCaller(
+        caller=ProjectAccessCaller(
             principal=Principal(user_id="usr_test", username="test"),
             workspace_id="test-workspace",
         ),
@@ -677,13 +677,17 @@ def test_document_operations_resolve_catalog_lazily(
     assert calls == [1]
 
 
-def test_document_operations_reuse_the_process_catalog(
+def test_document_operations_reuse_the_workspace_catalog(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     catalog = object()
     seen: list[tuple[str, object]] = []
-    monkeypatch.setattr(http_deps, "get_document_catalog", lambda: catalog)
-    monkeypatch.setattr(http_deps, "get_vector_store", lambda: object())
+    monkeypatch.setattr(
+        http_deps, "get_document_catalog_for", lambda _workspace_id: catalog
+    )
+    monkeypatch.setattr(
+        http_deps, "get_vector_store_for", lambda _workspace_id: object()
+    )
 
     def record(name: str):
         def _fn(*_args, catalog=None, **_kwargs):
@@ -706,7 +710,7 @@ def test_document_operations_reuse_the_process_catalog(
     monkeypatch.setattr(http_deps, "get_uploaded_document_content", record("content"))
     ops = http_deps.get_document_operations(
         SimpleNamespace(max_upload_bytes=1),
-        _caller=ProjectAccessCaller(
+        caller=ProjectAccessCaller(
             principal=Principal(user_id="usr_test", username="test"),
             workspace_id="test-workspace",
         ),

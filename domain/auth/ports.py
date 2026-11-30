@@ -128,3 +128,7 @@ class AuthStore(Protocol):
     def is_locked(
         self, username: str, *, now: datetime | None = None
     ) -> bool: ...
+
+
+class LocalAuthStore(AuthStore, MembershipStore, ProjectGrantStore, Protocol):
+    """SQL-backed auth facade: users/sessions plus membership and grants (#446)."""

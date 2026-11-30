@@ -111,6 +111,16 @@ def store(tmp_path: Path) -> ChromaVectorStore:
 # --------------------------------------------------------------------------
 
 
+def test_count_matches_records_without_loading_embeddings(
+    store: ChromaVectorStore,
+) -> None:
+    """Cheap count() must agree with search without a full hydrate."""
+    assert store.count() == 0
+    store.upsert([make_embedded(index=0), make_embedded(index=1)])
+    assert store.count() == 2
+    assert store.count() == count(store)
+
+
 def test_same_identity_upserts_in_place(store: ChromaVectorStore) -> None:
     store.upsert([make_embedded()])
     store.upsert([make_embedded()])
