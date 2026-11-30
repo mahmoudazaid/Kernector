@@ -580,15 +580,11 @@ def create_mcp_app(
 
     runtime = settings or load_runtime_settings()
     mcp_cfg = mcp_settings or load_mcp_settings()
-    # workspace_id remains an optional test seam. Product MCP auth still
-    # requires profile.workspace_id == DOCUMENT_CATALOG_WORKSPACE_ID until
-    # every registered tool binds to the caller workspace (#448/#449).
     bound_workspace = workspace_id or runtime.document_catalog.workspace_id
-    if not bound_workspace or not str(bound_workspace).strip():
+    if not bound_workspace:
         raise ValueError(
             "DOCUMENT_CATALOG_WORKSPACE_ID is required for the MCP adapter"
         )
-    bound_workspace = str(bound_workspace).strip()
 
     if registry is None:
         registry = build_mcp_registry_for_runtime(runtime)
@@ -600,7 +596,7 @@ def create_mcp_app(
         )
 
     def _authenticate(presented: str) -> McpCallerContext | None:
-        """Bearer → principal → membership → ProjectAccessCaller → policy (#447/#448)."""
+        """Bearer → principal → membership → ProjectAccessCaller → policy (#447)."""
         from composition.auth import (
             build_auth_store,
             build_project_access_policy,
@@ -612,10 +608,10 @@ def create_mcp_app(
         profile = authenticate_mcp_profile_token(catalog_path, presented)
         if profile is None:
             return None
+        if profile.workspace_id != bound_workspace:
+            return None
         if profile.user_id is None:
             # Legacy null user_id: fail closed; recreate/rebind the profile.
-            return None
-        if profile.workspace_id != bound_workspace:
             return None
         auth = build_auth_store(runtime)
         user = auth.get_user(profile.user_id)
@@ -628,9 +624,7 @@ def create_mcp_app(
             )
         except Exception:
             return None
-        policy = build_project_access_policy(
-            runtime, workspace_id=profile.workspace_id
-        )
+        policy = build_project_access_policy(runtime)
         if not policy.can_read(access_caller, profile.project_id):
             return None
         return McpCallerContext.from_access_caller(

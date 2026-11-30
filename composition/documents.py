@@ -158,7 +158,6 @@ def build_manage_uploaded_documents(
     catalog: DocumentCatalog | None = None,
     blob_store: UploadBlobStore | None = None,
     vector_store: VectorStore | None = None,
-    workspace_id: str | None = None,
 ) -> ManageUploadedDocuments:
     """Wire create/replace/delete/list for uploaded documents.
 
@@ -182,22 +181,9 @@ def build_manage_uploaded_documents(
         return _container.build_ingest_knowledge(settings, vector_store=_vector_store())
 
     from composition.artifact.container import build_artifact_sync
-    if workspace_id is None:
-        artifact_sync = build_artifact_sync(settings)
-    else:
-        artifact_sync = build_artifact_sync(settings, workspace_id=workspace_id)
-
-    if catalog is not None:
-        bound_catalog = catalog
-    elif workspace_id is None:
-        bound_catalog = _container.build_document_catalog(settings)
-    else:
-        bound_catalog = _container.build_document_catalog(
-            settings, workspace_id=workspace_id
-        )
 
     return ManageUploadedDocuments(
-        catalog=bound_catalog,
+        catalog=catalog if catalog is not None else _container.build_document_catalog(settings),
         blob_store=(
             blob_store
             if blob_store is not None
@@ -208,7 +194,7 @@ def build_manage_uploaded_documents(
         vector_store_factory=_vector_store,
         max_upload_bytes=settings.max_upload_bytes,
         processing_profile_factory=lambda: _container.build_processing_profile(settings),
-        artifact_sync=artifact_sync,
+        artifact_sync=build_artifact_sync(settings),
     )
 
 
@@ -229,15 +215,10 @@ def get_uploaded_document_content(
     source_id: str,
     *,
     catalog: DocumentCatalog | None = None,
-    workspace_id: str | None = None,
 ) -> tuple[CatalogDocument, UploadPayload]:
     """Return catalog metadata and original bytes for an uploaded document."""
     try:
-        ops = build_manage_uploaded_documents(
-            settings,
-            catalog=catalog,
-            workspace_id=workspace_id,
-        )
+        ops = build_manage_uploaded_documents(settings, catalog=catalog)
         row = ops.get_uploaded_row(source_id)
         if row is None:
             raise UnknownUploadedDocumentError("unknown document")
@@ -269,7 +250,6 @@ def create_uploaded_document(
     *,
     catalog: DocumentCatalog | None = None,
     vector_store: VectorStore | None = None,
-    workspace_id: str | None = None,
 ) -> CatalogDocument:
     """Create a new uploaded document with a system-managed source ID.
 
@@ -281,10 +261,7 @@ def create_uploaded_document(
     """
     try:
         return build_manage_uploaded_documents(
-            settings,
-            catalog=catalog,
-            vector_store=vector_store,
-            workspace_id=workspace_id,
+            settings, catalog=catalog, vector_store=vector_store
         ).create(payload)
     except UnreadableDocumentError as error:
         raise DocumentContentError(str(error)) from error
@@ -326,7 +303,6 @@ def replace_uploaded_document(
     *,
     catalog: DocumentCatalog | None = None,
     vector_store: VectorStore | None = None,
-    workspace_id: str | None = None,
 ) -> CatalogDocument:
     """Replace an existing uploaded document under the same source ID.
 
@@ -340,10 +316,7 @@ def replace_uploaded_document(
     """
     try:
         ops = build_manage_uploaded_documents(
-            settings,
-            catalog=catalog,
-            vector_store=vector_store,
-            workspace_id=workspace_id,
+            settings, catalog=catalog, vector_store=vector_store
         )
         return ops.replace(reference, payload)
     except UnknownDocumentError as error:
@@ -382,7 +355,6 @@ def list_uploaded_document_chunks(
     *,
     catalog: DocumentCatalog | None = None,
     vector_store: VectorStore | None = None,
-    workspace_id: str | None = None,
     limit: int | None = None,
     offset: int = 0,
 ) -> ChunkPage:
@@ -401,7 +373,6 @@ def list_uploaded_document_chunks(
             settings,
             catalog=catalog,
             vector_store=vector_store,
-            workspace_id=workspace_id,
         ).list_document_chunks(reference, limit=limit, offset=offset)
     except UnknownDocumentError as error:
         raise UnknownUploadedDocumentError(str(error)) from error
@@ -421,7 +392,6 @@ def delete_uploaded_document(
     *,
     catalog: DocumentCatalog | None = None,
     vector_store: VectorStore | None = None,
-    workspace_id: str | None = None,
 ) -> None:
     """Delete vector chunks then the catalog row for ``reference``.
 
@@ -434,10 +404,7 @@ def delete_uploaded_document(
         DocumentOperationError: The delete stopped before removing anything.
     """
     ops = build_manage_uploaded_documents(
-        settings,
-        catalog=catalog,
-        vector_store=vector_store,
-        workspace_id=workspace_id,
+        settings, catalog=catalog, vector_store=vector_store
     )
     row = ops.resolve(reference.source_id)
     target = row.reference if row is not None else reference

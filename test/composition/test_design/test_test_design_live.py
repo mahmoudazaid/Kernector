@@ -807,7 +807,7 @@ def test_build_test_design_facade_does_not_require_vector_store(
     monkeypatch.setattr(http_deps, "get_vector_store", explode)
     facade = http_deps.get_test_design_facade(
         settings,
-        caller=ProjectAccessCaller(
+        _caller=ProjectAccessCaller(
             principal=Principal(user_id="usr_test", username="test"),
             workspace_id="test-workspace",
         ),

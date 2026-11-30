@@ -65,16 +65,16 @@ def select_trusted_workspace(
         - One: auto-select.
         - Multiple: prefer validated ``session_selected_workspace_id``; else
           auto-select ``preferred_workspace_id`` when it is an active
-          membership; else require session selection (never trust a raw
-          client id as authorization). Product HTTP still passes the env
-          catalog id as preferred until the web workspace picker ships.
+          membership (process-bound workspace until #448); else require
+          session selection (never trust a raw client id as authorization).
 
     Args:
         principal: Authenticated principal.
         memberships: Membership store.
         session_selected_workspace_id: Server-side session selection when set.
         bootstrap_workspace_id: Explicit single-operator bootstrap workspace.
-        preferred_workspace_id: Optional preferred workspace among actives.
+        preferred_workspace_id: Optional preferred workspace among actives
+            (process-bound catalog workspace until #448).
 
     Returns:
         Trusted workspace id.
