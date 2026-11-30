@@ -11,6 +11,16 @@ from application.providers.credentials import (
     RotateWorkspaceCredential,
     key_hint_for_secret,
 )
+from application.providers.deployment_credentials import (
+    CreateDeploymentCredential,
+    CreateDeploymentCredentialRequest,
+    DisableDeploymentCredential,
+    GetActiveDeploymentCredential,
+    ListDeploymentCredentials,
+    ReplaceDeploymentCredential,
+    RevokeDeploymentCredential,
+    RotateDeploymentCredential,
+)
 from application.providers.materialize import (
     MaterializeChatModel,
     MaterializeEmbeddingModel,
@@ -22,22 +32,46 @@ from application.providers.profiles import (
     ResolveWorkspaceAiProfile,
     map_env_fallback_profile,
 )
+from application.providers.promote_deployment_ai import (
+    PromoteDeploymentAi,
+    PromoteDeploymentAiError,
+    PromoteDeploymentAiResult,
+)
+from application.providers.system_ai import (
+    GetSystemAiConfiguration,
+    UpsertSystemAiConfiguration,
+    UpsertSystemAiConfigurationRequest,
+)
 
 __all__ = [
     "ActivateWorkspaceAiProfile",
     "ActivateWorkspaceAiProfileRequest",
+    "CreateDeploymentCredential",
+    "CreateDeploymentCredentialRequest",
     "CreateWorkspaceCredential",
     "CreateWorkspaceCredentialRequest",
+    "DisableDeploymentCredential",
     "DisableWorkspaceCredential",
     "EnvAiFallbackView",
+    "GetActiveDeploymentCredential",
     "GetActiveWorkspaceCredential",
+    "GetSystemAiConfiguration",
+    "ListDeploymentCredentials",
     "ListWorkspaceCredentials",
     "MaterializeChatModel",
     "MaterializeEmbeddingModel",
+    "PromoteDeploymentAi",
+    "PromoteDeploymentAiError",
+    "PromoteDeploymentAiResult",
+    "ReplaceDeploymentCredential",
     "ReplaceWorkspaceCredential",
     "ResolveWorkspaceAiProfile",
+    "RevokeDeploymentCredential",
     "RevokeWorkspaceCredential",
+    "RotateDeploymentCredential",
     "RotateWorkspaceCredential",
+    "UpsertSystemAiConfiguration",
+    "UpsertSystemAiConfigurationRequest",
     "key_hint_for_secret",
     "map_env_fallback_profile",
 ]

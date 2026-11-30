@@ -37,3 +37,7 @@ class ProfileValidationError(ProfileError):
 
 class ProfileCredentialError(ProfileError):
     """Referenced credential is missing, inactive, or mismatched."""
+
+
+class PromoteDeploymentAiError(RuntimeError):
+    """Promotion failed with a sanitized, actionable message (no secrets)."""

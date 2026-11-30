@@ -1,9 +1,14 @@
-"""AES-256-GCM secret encryption for the workspace credential vault (#461)."""
+"""AES-256-GCM secret encryption for the workspace credential vault (#461).
+
+Deployment AI credentials (#520) use :class:`DeploymentSecretAad`. Workspace
+and other consumers keep :class:`SecretAad` encoding byte-for-byte.
+"""
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from typing import Protocol
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -11,10 +16,21 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 _NONCE_BYTES = 12
 _KEY_BYTES = 32
 _AAD_SCHEMA = "kernector.credential.v1"
+_DEPLOYMENT_AAD_SCHEMA = "kernector.deployment.credential.v2"
 
 
 class SecretCryptoError(RuntimeError):
     """Authenticated encryption failed or configuration is invalid."""
+
+
+class AssociatedData(Protocol):
+    """Minimal AAD contract for AES-GCM encrypt/decrypt."""
+
+    encryption_key_version: int
+
+    def encode(self) -> bytes:
+        """Return a stable AAD encoding for encrypt/decrypt."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +50,27 @@ class SecretAad:
             str(self.schema_version),
             self.credential_id,
             self.workspace_id,
+            self.provider,
+            str(self.encryption_key_version),
+        )
+        return b"\x1f".join(part.encode("utf-8") for part in parts)
+
+
+@dataclass(frozen=True, slots=True)
+class DeploymentSecretAad:
+    """Deployment-scoped AAD for AI credentials (#520) — no workspace binding."""
+
+    credential_id: str
+    provider: str
+    schema_version: int
+    encryption_key_version: int
+
+    def encode(self) -> bytes:
+        """Return a stable deployment AAD encoding for encrypt/decrypt."""
+        parts = (
+            _DEPLOYMENT_AAD_SCHEMA,
+            str(self.schema_version),
+            self.credential_id,
             self.provider,
             str(self.encryption_key_version),
         )
@@ -72,7 +109,7 @@ class SecretCrypto:
     def key_version(self) -> int:
         return self._key_version
 
-    def encrypt(self, plaintext: bytes, *, aad: SecretAad) -> SecretEnvelope:
+    def encrypt(self, plaintext: bytes, *, aad: AssociatedData) -> SecretEnvelope:
         if aad.encryption_key_version != self._key_version:
             raise SecretCryptoError("AAD encryption key version mismatch")
         nonce = os.urandom(_NONCE_BYTES)
@@ -86,7 +123,7 @@ class SecretCrypto:
             key_version=self._key_version,
         )
 
-    def decrypt(self, envelope: SecretEnvelope, *, aad: SecretAad) -> bytes:
+    def decrypt(self, envelope: SecretEnvelope, *, aad: AssociatedData) -> bytes:
         if envelope.key_version != self._key_version:
             raise SecretCryptoError("envelope key version mismatch")
         if aad.encryption_key_version != self._key_version:
