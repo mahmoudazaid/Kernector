@@ -369,6 +369,28 @@ class SqlJiraDataCenterCredentialStore:
             )
             return cursor.rowcount > 0
 
+    def clear_secrets(self, workspace_id: str) -> JiraDataCenterCredentialView | None:
+        """Null the secret envelope and mark reauth without decrypting ciphertext.
+
+        Matches the AI vault pattern of rotate/revoke without reading old secrets,
+        so a changed master key or tampered ciphertext can still enter reconnect.
+        """
+        workspace = require_workspace_id(workspace_id)
+        with _connect(self._path) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            cursor = connection.execute(
+                "UPDATE jira_dc_credentials SET "
+                "secret_ciphertext = NULL, secret_nonce = NULL, "
+                "encryption_key_version = NULL, access_token_expires_at = NULL, "
+                "reauthorization_required = 1 "
+                "WHERE workspace_id = ?",
+                (workspace,),
+            )
+            connection.commit()
+            if cursor.rowcount == 0:
+                return None
+        return self.load(workspace)
+
     def mutate(self, workspace_id: str, mutator) -> JiraDataCenterCredentialView | None:
         workspace = require_workspace_id(workspace_id)
         with _connect(self._path) as connection:

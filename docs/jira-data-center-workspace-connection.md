@@ -90,8 +90,12 @@ are never remapped to the new URL automatically.
 
 ## Reconnect and disconnect
 
-- **Reconnect** — atomic mutator clears secrets and sets
-  `reauthorization_required` while preserving project selection.
+- **Reconnect** — clears the secret envelope and sets
+  `reauthorization_required` without decrypting ciphertext, so a rotated vault
+  master key can still recover without disconnecting. Project selection is kept.
+- **Undecryptable ciphertext** — `reveal` / Hub validate-sync paths map decrypt
+  failure to reauthorization required; `hub_status` reports reconnect rather than
+  ready. Replace via Hub PAT/OAuth using metadata from `load()` (not decrypt).
 - **Disconnect** — retry-safe: clear credential row, clear OAuth state for that
   connection, purge that workspace’s Jira documents; a second call is a no-op.
 

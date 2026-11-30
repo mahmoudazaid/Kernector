@@ -171,7 +171,12 @@ class WorkspaceBoundJiraDataCenterCredentialStore:
         view = self.load()
         if view is None:
             return None
-        return self._store.reveal(self.workspace_id)
+        try:
+            return self._store.reveal(self.workspace_id)
+        except RuntimeError as error:
+            if _is_decrypt_failure(error):
+                raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE) from error
+            raise
 
     def save(self, credential: JiraDataCenterCredential) -> JiraDataCenterCredentialView:
         if credential.configured_instance_id != self.configured_instance_id:
@@ -181,6 +186,10 @@ class WorkspaceBoundJiraDataCenterCredentialStore:
     def clear(self) -> bool:
         return self._store.clear(self.workspace_id)
 
+    def clear_secrets(self) -> JiraDataCenterCredentialView | None:
+        """Discard ciphertext without decrypting; preserve selection metadata."""
+        return self._store.clear_secrets(self.workspace_id)
+
     def mutate(self, mutator) -> JiraDataCenterCredentialView | None:
         def _wrapped(current: JiraDataCenterCredential | None):
             if current is not None and (
@@ -189,7 +198,17 @@ class WorkspaceBoundJiraDataCenterCredentialStore:
                 raise JiraDataCenterInstanceRebindRequiredError(_REBIND_MESSAGE)
             return mutator(current)
 
-        return self._store.mutate(self.workspace_id, _wrapped)
+        try:
+            return self._store.mutate(self.workspace_id, _wrapped)
+        except RuntimeError as error:
+            if _is_decrypt_failure(error):
+                raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE) from error
+            raise
+
+
+def _is_decrypt_failure(error: BaseException) -> bool:
+    text = str(error).lower()
+    return "decrypt" in text or "aad" in text or "authentication" in text
 
 
 def bound_hub_credential_store(
@@ -296,7 +315,7 @@ def _probe_candidate_server_info(client):
 
 def _apply_live_site_on_connect(
     *,
-    previous: JiraDataCenterCredential | None,
+    previous: JiraDataCenterCredential | JiraDataCenterCredentialView | None,
     live_site: JiraDataCenterSite,
     settings: Settings,
     workspace_id: str,
@@ -415,17 +434,8 @@ def complete_hub_oauth(
         credential_store=credential_store,
         crypto=crypto,
     )
-    previous = None
     try:
-        previous_view = tokens.load()
-        if previous_view is not None:
-            # Reveal prior selection metadata via mutate path
-            def _read(current):
-                nonlocal previous
-                previous = current
-                return None
-
-            tokens.mutate(_read)
+        previous = tokens.load()
     except JiraDataCenterInstanceRebindRequiredError:
         raise
 
@@ -504,14 +514,7 @@ def submit_hub_pat(
         credential_store=credential_store,
         crypto=crypto,
     )
-    previous = None
-
-    def _capture(current):
-        nonlocal previous
-        previous = current
-        return None
-
-    tokens.mutate(_capture)
+    previous = tokens.load()
     connector_id = (
         previous.connector_id
         if previous is not None and previous.connector_id
@@ -632,7 +635,14 @@ def hub_status(
             connection_state="setup_required",
             mode="data_center",
         )
-    if view.reauthorization_required or not view.has_secret:
+    undecryptable = False
+    if view.has_secret and not view.reauthorization_required:
+        try:
+            tokens.reveal()
+        except JiraReauthorizationRequiredError:
+            undecryptable = True
+            view = tokens.clear_secrets() or view
+    if undecryptable or view.reauthorization_required or not view.has_secret:
         connection_state = "reauthorization_required"
     elif not view.project_keys:
         connection_state = "setup_required"
@@ -940,25 +950,18 @@ def hub_reconnect(
     credential_store=None,
     crypto=None,
 ) -> JiraDataCenterCredentialView | None:
-    """Atomic reconnect: clear secrets and set reauth while preserving selection."""
+    """Atomic reconnect: clear secrets and set reauth while preserving selection.
+
+    Does not decrypt existing ciphertext, so a rotated vault key can still
+    enter reconnect without disconnecting.
+    """
     tokens = bound_hub_credential_store(
         settings,
         workspace_id=workspace_id,
         credential_store=credential_store,
         crypto=crypto,
     )
-    return tokens.mutate(
-        lambda current: None
-        if current is None
-        else replace(
-            current,
-            access_token=None,
-            refresh_token=None,
-            pat=None,
-            access_token_expires_at=None,
-            reauthorization_required=True,
-        )
-    )
+    return tokens.clear_secrets()
 
 
 def hub_disconnect(

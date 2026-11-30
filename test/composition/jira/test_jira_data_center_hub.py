@@ -14,6 +14,7 @@ from application.errors import (
     JiraDataCenterHubCredentialModeError,
     JiraDataCenterInstanceRebindRequiredError,
     JiraNotConnectedError,
+    JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
 )
 from composition.jira import data_center as jira_dc
@@ -56,8 +57,8 @@ _WS_B = "ws_b"
 _USER = "usr_1"
 
 
-def _crypto() -> SecretCrypto:
-    return SecretCrypto(master_key=b"\x42" * 32, key_version=1)
+def _crypto(key: bytes | None = None) -> SecretCrypto:
+    return SecretCrypto(master_key=key or (b"\x42" * 32), key_version=1)
 
 
 def _hub_settings(tmp_path: Path, **kwargs):
@@ -544,6 +545,101 @@ def test_oauth_complete_on_new_server_id_clears_selection_and_docs(
             catalog=catalog,
             vector_store=InMemoryVectorStore(),
         )
+
+
+def test_wrong_vault_key_allows_reconnect_and_replace(
+    settings, tmp_path: Path
+) -> None:
+    """Undecryptable ciphertext must not trap the workspace on disconnect-only."""
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
+    )
+
+    key_a = _crypto(b"\x42" * 32)
+    key_b = _crypto(b"\x99" * 32)
+    client = FakeDataCenterClient()
+    path = settings.document_catalog.sql_path
+    assert path is not None
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-with-key-a",
+        crypto=key_a,
+        client_factory=client.factory,
+    )
+    hub_put_selection(
+        settings,
+        workspace_id=_WS_A,
+        project_keys=["ENG"],
+        crypto=key_a,
+        client_factory=client.factory,
+    )
+
+    status = hub_status(settings, workspace_id=_WS_A, crypto=key_b)
+    assert status.reauthorization_required is True
+    assert status.connected is False
+    assert status.project_keys == ("ENG",)
+
+    with pytest.raises(JiraReauthorizationRequiredError):
+        validate_hub_credential(
+            settings,
+            workspace_id=_WS_A,
+            crypto=key_b,
+            client_factory=client.factory,
+        )
+
+    reconnected = hub_reconnect(settings, workspace_id=_WS_A, crypto=key_b)
+    assert reconnected is not None
+    assert reconnected.reauthorization_required is True
+    assert reconnected.has_secret is False
+    assert reconnected.project_keys == ("ENG",)
+
+    replaced = submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-with-key-b",
+        crypto=key_b,
+        client_factory=client.factory,
+    )
+    assert replaced.has_secret is True
+    assert replaced.reauthorization_required is False
+    assert replaced.project_keys == ("ENG",)
+    assert (
+        SqlJiraDataCenterCredentialStore(path, crypto=key_b).reveal(_WS_A).pat
+        == "pat-with-key-b"
+    )
+
+
+def test_clear_secrets_does_not_decrypt(tmp_path: Path) -> None:
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
+    )
+    from domain.jira.data_center_credentials import JiraDataCenterCredential, JiraDataCenterSite
+
+    path = tmp_path / "catalog.sqlite"
+    store_a = SqlJiraDataCenterCredentialStore(path, crypto=_crypto(b"\x42" * 32))
+    store_a.save(
+        _WS_A,
+        JiraDataCenterCredential(
+            credential_type="pat",
+            configured_instance_id="url-aaaaaaaaaaaaaaaa",
+            connector_id="conn_1",
+            pat="pat-secret-value",
+            site=JiraDataCenterSite(
+                instance_id="SRV-1",
+                site_url=DC_BASE_URL,
+                name="Example",
+            ),
+            project_keys=("ENG",),
+        ),
+    )
+    store_b = SqlJiraDataCenterCredentialStore(path, crypto=_crypto(b"\x99" * 32))
+    view = store_b.clear_secrets(_WS_A)
+    assert view is not None
+    assert view.has_secret is False
+    assert view.reauthorization_required is True
+    assert view.project_keys == ("ENG",)
+    assert view.connector_id == "conn_1"
 
 
 def test_pat_rotation_on_new_server_id_clears_selection(

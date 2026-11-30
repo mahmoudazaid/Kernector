@@ -245,6 +245,22 @@ def test_wrong_master_key_fails_closed(tmp_path: Path) -> None:
     _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
 
 
+def test_clear_secrets_without_decrypt_preserves_selection(tmp_path: Path) -> None:
+    path = tmp_path / "catalog.sqlite"
+    SqlJiraDataCenterCredentialStore(path, crypto=_crypto()).save("ws_a", _credential())
+    other = SqlJiraDataCenterCredentialStore(
+        path, crypto=_crypto(b"\x99" * 32, version=1)
+    )
+    view = other.clear_secrets("ws_a")
+    assert view is not None
+    assert view.has_secret is False
+    assert view.reauthorization_required is True
+    assert view.project_keys == ("ALPHA", "BETA")
+    assert view.connector_id == "jira_dc_conn_1"
+    assert view.account_name == "Ada"
+    _assert_no_plaintext_on_disk(path, _ACCESS, _REFRESH)
+
+
 def test_decrypt_failure_does_not_leak_secret_in_logs_or_errors(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
