@@ -40,7 +40,6 @@ from composition import (
     ShortTermMemoryRuntime,
     browse_google_drive_items,
     create_google_drive_folder,
-    build_chat_model,
     build_document_catalog,
     build_prompt_repository,
     build_probe_ollama_status,
@@ -296,6 +295,20 @@ def get_clarification_context_store() -> ClarificationContextStore:
     return InMemoryClarificationContextStore()
 
 
+def ignore_client_model_overrides(runtime: ChatRuntimeRequest | None) -> None:
+    """Ignore client provider/model/base URL overrides (#464).
+
+    The shipped web client still sends saved Settings preferences. Workspace AI
+    profiles own model selection; unrelated runtime options such as
+    ``response_style`` and numeric ``settings`` remain applied by callers.
+    """
+    del runtime
+
+
+# Backward-compatible alias used by tests that still import the old name.
+reject_client_model_overrides = ignore_client_model_overrides
+
+
 def get_ask_factory(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
@@ -308,34 +321,36 @@ def get_ask_factory(
         ClarificationContextStore, Depends(get_clarification_context_store)
     ],
 ) -> AskFactory:
-    """Return a factory that builds ask with per-request provider/model overrides."""
+    """Return a factory that builds ask from the trusted workspace AI profile."""
+
+    from composition.providers.runtime import build_workspace_ai_runtime
 
     def factory(
         runtime: ChatRuntimeRequest | None,
         *,
         source_locator: SourceLocatorView | None = None,
     ) -> GroundedAsk:
-        provider = None if runtime is None else runtime.provider
-        model = None if runtime is None else runtime.model
-        base_url = None if runtime is None else runtime.ollama_base_url
-        chat_model = build_chat_model(
-            settings,
-            provider=provider,
-            model=model,
-            base_url=base_url,
+        ignore_client_model_overrides(runtime)
+        # Fresh runtime per ask so profile/credential changes apply within a
+        # long-lived worker without relying on process restart (#464).
+        ai_runtime = build_workspace_ai_runtime(
+            settings, workspace_id=caller.workspace_id
         )
+        chat_model = ai_runtime.chat_model()
+        resolved = ai_runtime.resolved("chat")
         return build_tool_augmented_ask(
             settings,
             chat_model=chat_model,
             vector_store=vector_store,
             prompt_repository=prompt_repository,
-            provider=provider,
-            model=model,
-            base_url=base_url,
+            provider=resolved.provider,
+            model=resolved.model_id,
+            base_url=resolved.base_url,
             short_term_memory=short_term_memory,
             client_source_locator=source_locator,
             clarification_context_store=clarification_context_store,
             workspace_id=caller.workspace_id,
+            ai_runtime=ai_runtime,
         )
 
     return factory

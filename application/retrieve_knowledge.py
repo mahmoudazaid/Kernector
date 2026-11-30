@@ -74,6 +74,7 @@ class RetrieveKnowledge:
         artifact_lookup: LookupArtifacts | None = None,
         project_ids_for: ProjectIdsForSource | None = None,
         descriptor_for: DescriptorForSource | None = None,
+        pre_retrieve: Callable[[], None] | None = None,
     ) -> None:
         if not isinstance(hybrid_alpha, (int, float)) or isinstance(
             hybrid_alpha, bool
@@ -124,9 +125,12 @@ class RetrieveKnowledge:
         self._artifact_lookup = artifact_lookup
         self._project_ids_for = project_ids_for
         self._descriptor_for = descriptor_for
+        self._pre_retrieve = pre_retrieve
 
     def execute(self, request: RetrieveRequest) -> RetrieveResponse:
         """Return ranked chunks, with exact identifier hits merged first."""
+        if self._pre_retrieve is not None:
+            self._pre_retrieve()
         if len(request.query) > self._max_input_length:
             raise ApplicationValidationError(
                 f"query must be at most {self._max_input_length} characters, "

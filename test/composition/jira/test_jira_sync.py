@@ -67,7 +67,7 @@ def ingest(monkeypatch: pytest.MonkeyPatch) -> RecordingIngest:
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: recorder,
+        lambda _settings, **_kwargs: recorder,
     )
     return recorder
 
@@ -201,8 +201,15 @@ def test_sync_writes_source_identities_to_caller_workspace(
     settings, ingest
 ) -> None:
     """Caller-scoped Cloud sync must not land identities in the env partition."""
+    from dataclasses import replace
+
     assert settings.document_catalog.workspace_id == DEFAULT_WORKSPACE_ID
     caller_workspace = "ws_b"
+    settings = replace(
+        settings,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id=caller_workspace,
+    )
     _, tokens = stores(settings, workspace_id=caller_workspace)
     tokens.save(connection())
     catalog = InMemoryDocumentCatalog()

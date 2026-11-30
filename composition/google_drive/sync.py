@@ -24,6 +24,7 @@ from domain.errors import (
     ConnectorError,
     VectorStoreError,
 )
+from domain.providers.errors import CredentialVaultError, ProfileError
 from domain.knowledge import SourceType
 from domain.ports import (
     DocumentCatalog,
@@ -306,14 +307,18 @@ def sync_google_drive(
 
         from composition.artifact.container import build_artifact_sync
 
+        bound_workspace = _container._require_workspace_id(settings)
         return SyncConnectorDocuments(
             connector=connector,
             catalog=catalog,
             ingest_factory=lambda: _container.build_ingest_knowledge(
                 settings,
                 vector_store=get_store(),
+                workspace_id=bound_workspace,
             ),
-            processing_profile=_container.build_processing_profile(settings),
+            processing_profile=_container.build_processing_profile(
+                settings, workspace_id=bound_workspace
+            ),
             vector_store_factory=get_store,
             artifact_sync=build_artifact_sync(settings),
             **identity_kwargs,
@@ -324,4 +329,6 @@ def sync_google_drive(
     except CatalogError as error:
         raise ConnectorSyncError(_DRIVE_SYNC_MESSAGE) from error
     except VectorStoreError as error:
+        raise ConnectorSyncError(_DRIVE_SYNC_MESSAGE) from error
+    except (ProfileError, CredentialVaultError) as error:
         raise ConnectorSyncError(_DRIVE_SYNC_MESSAGE) from error

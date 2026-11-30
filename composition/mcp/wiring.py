@@ -27,13 +27,6 @@ SUPPORTED_MCP_TOOL_PACKS: Mapping[str, str] = {
 RetrieveProvider = RetrieveKnowledge | Callable[[], RetrieveKnowledge]
 
 
-def _resolve_retrieve(retrieve: RetrieveProvider) -> RetrieveKnowledge:
-    """Accept a retrieve use-case or a lazy factory (catalog / admin paths)."""
-    if isinstance(retrieve, RetrieveKnowledge):
-        return retrieve
-    return retrieve()
-
-
 def build_mcp_tool_registry(
     settings: Settings,
     *,
@@ -124,8 +117,11 @@ def _search_knowledge_tool(
         ):
             project_ids_for = None
             descriptor_for = None
+    # Pass the provider through unresolved so SearchKnowledgeTool can rebuild a
+    # workspace AI runtime on every MCP search invocation (#464). Contribution
+    # caching may keep this tool instance, but retrieve must not pin secrets.
     return SearchKnowledgeTool(
-        _resolve_retrieve(retrieve),
+        retrieve,
         project_ids_for=project_ids_for,
         descriptor_for=descriptor_for,
     )

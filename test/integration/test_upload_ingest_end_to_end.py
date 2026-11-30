@@ -1,8 +1,9 @@
 """Offline vertical proof: upload extract → composition ingest → real Chroma.
 
 Patches ``load_dotenv`` before env overrides so a local ``.env`` cannot redirect
-writes. Patches ``build_embedding_model`` (not ``build_ingest_knowledge``) so
-chunking, ``IngestKnowledge``, and ``ChromaVectorStore`` stay on the path.
+writes. Stubs the workspace AI runtime embedding port (not
+``build_ingest_knowledge``) so chunking, ``IngestKnowledge``, and
+``ChromaVectorStore`` stay on the path under #464 profile routing.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import pytest
 
 from composition import ingest_uploaded_document
 from composition import container as composition_container
+from composition.providers import runtime as providers_runtime
 from infrastructure.config import load_settings
 from infrastructure.vectorstore.chroma import ChromaVectorStore
 from test.doubles import StubEmbeddingModel, vector_for
@@ -43,10 +45,17 @@ def upload_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     )
     monkeypatch.setenv("CHUNK_SIZE", str(CHUNK_SIZE))
     monkeypatch.setenv("CHUNK_OVERLAP", str(CHUNK_OVERLAP))
+    real_runtime = providers_runtime.build_workspace_ai_runtime
+
+    def _runtime_with_stub_embedding(*args, **kwargs):
+        runtime = real_runtime(*args, **kwargs)
+        runtime.embedding_model = lambda: StubEmbeddingModel()  # type: ignore[method-assign]
+        return runtime
+
     monkeypatch.setattr(
-        composition_container,
-        "build_embedding_model",
-        lambda _settings: StubEmbeddingModel(),
+        providers_runtime,
+        "build_workspace_ai_runtime",
+        _runtime_with_stub_embedding,
     )
     settings = load_settings()
     assert settings.chroma.persist_path == target
