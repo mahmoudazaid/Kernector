@@ -11,6 +11,7 @@ from domain.auth.models import (
     StoredPreferences,
     StoredSession,
     StoredUser,
+    SystemRole,
     WorkspaceMembership,
 )
 from domain.auth.principal import Principal
@@ -22,9 +23,15 @@ class MembershipStore(Protocol):
     """Persistence for principal-to-workspace membership (#446)."""
 
     def grant_membership(
-        self, principal_id: str, workspace_id: str
+        self, principal_id: str, workspace_id: str, *, role: str = "member"
     ) -> WorkspaceMembership:
-        """Ensure an active membership with opaque ``role="member"``."""
+        """Ensure an active membership. Default role remains ``member`` (#446)."""
+        ...
+
+    def set_membership_role(
+        self, principal_id: str, workspace_id: str, role: str
+    ) -> WorkspaceMembership:
+        """Set the membership role for an existing row (active or not)."""
         ...
 
     def get_membership(
@@ -72,6 +79,30 @@ class ProjectGrantStore(Protocol):
         ...
 
 
+class SystemRoleStore(Protocol):
+    """Persistence for system-scoped roles (#456)."""
+
+    def grant_system_admin(self, user_id: str) -> SystemRole:
+        """Ensure an active ``system_admin`` row for *user_id*."""
+        ...
+
+    def get_system_role(self, user_id: str) -> SystemRole | None: ...
+
+    def list_system_roles(self, user_id: str) -> tuple[SystemRole, ...]: ...
+
+    def count_enabled_system_admins(self) -> int:
+        """Count active ``system_admin`` rows whose user account is active."""
+        ...
+
+    def revoke_system_admin(self, user_id: str) -> bool:
+        """Remove the system role. Fails if it would leave zero enabled admins."""
+        ...
+
+    def disable_system_admin(self, user_id: str) -> bool:
+        """Mark the system role disabled. Fails if last enabled admin."""
+        ...
+
+
 class AuthStore(Protocol):
     """Persistence for local users, sessions, preferences, and lockouts."""
 
@@ -80,6 +111,14 @@ class AuthStore(Protocol):
     def get_user_by_username(self, username: str) -> StoredUser | None: ...
 
     def get_user(self, user_id: str) -> StoredUser | None: ...
+
+    def disable_user(self, user_id: str) -> bool:
+        """Mark the user disabled. Fails if last enabled system admin."""
+        ...
+
+    def delete_user(self, user_id: str) -> bool:
+        """Delete the user and related auth rows. Fails if last enabled admin."""
+        ...
 
     def authenticate(self, username: str, password: str) -> Principal | None: ...
 
@@ -130,5 +169,7 @@ class AuthStore(Protocol):
     ) -> bool: ...
 
 
-class LocalAuthStore(AuthStore, MembershipStore, ProjectGrantStore, Protocol):
-    """SQL-backed auth facade: users/sessions plus membership and grants (#446)."""
+class LocalAuthStore(
+    AuthStore, MembershipStore, ProjectGrantStore, SystemRoleStore, Protocol
+):
+    """SQL-backed auth facade: users/sessions, membership, grants, system roles."""

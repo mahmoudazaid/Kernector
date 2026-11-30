@@ -628,16 +628,40 @@ def create_mcp_app(
             )
         except Exception:
             return None
+        from composition.auth.authorization import (
+            build_authorization_policy,
+            load_role_assignments,
+        )
+        from composition.auth.project_permission import may_access_project
+
         policy = build_project_access_policy(
             runtime, workspace_id=profile.workspace_id
         )
-        if not policy.can_read(access_caller, profile.project_id):
+        authz = build_authorization_policy()
+        assignments = load_role_assignments(auth, access_caller.principal.user_id)
+        if not may_access_project(
+            access_policy=policy,
+            authz_policy=authz,
+            assignments=assignments,
+            caller=access_caller,
+            project_id=profile.project_id,
+            permission="project.read",
+        ):
             return None
+        can_write = may_access_project(
+            access_policy=policy,
+            authz_policy=authz,
+            assignments=assignments,
+            caller=access_caller,
+            project_id=profile.project_id,
+            permission="project.write",
+        )
         return McpCallerContext.from_access_caller(
             access_caller,
             profile_id=profile.profile_id,
             project_id=profile.project_id,
             allowlist=profile.allowlist,
+            can_write_project=can_write,
         )
 
     active_resolver = resolver or RequestScopedCallerContextResolver()

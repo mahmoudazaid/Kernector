@@ -41,7 +41,7 @@ docker compose exec api python -m presentation.cli.create_user --username alice
 # prompts for password (no --password flag)
 
 docker compose exec api python -m presentation.cli.grant_workspace_access \
-  --username alice --all-existing-projects
+  --username alice --all-existing-projects --role workspace_admin
 ```
 
 Open `http://localhost:3000` and sign in. MCP clients use

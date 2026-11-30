@@ -53,7 +53,7 @@ def _client() -> TestClient:
     client = TestClient(create_app(cors_origins=()), raise_server_exceptions=False)
     store = build_auth_store(get_settings())
     user = store.create_user("alice", "secret-password")
-    store.grant_membership(user.user_id, "test-workspace")
+    store.grant_membership(user.user_id, "test-workspace", role="workspace_admin")
     response = client.post(
         "/api/v1/auth/login",
         json={"username": "alice", "password": "secret-password"},

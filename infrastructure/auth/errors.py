@@ -15,3 +15,11 @@ class UserNotFoundError(AuthStoreError):
 
 class MembershipRequiredError(AuthStoreError):
     """Project grant requires an active workspace membership."""
+
+
+class LastSystemAdminError(AuthStoreError):
+    """Operation would leave zero enabled System Admins (#456)."""
+
+
+class DisabledUserError(AuthStoreError):
+    """Target user account is disabled (#456)."""

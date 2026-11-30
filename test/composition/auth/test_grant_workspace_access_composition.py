@@ -122,9 +122,69 @@ def test_grant_workspace_access_empty_catalog_grants_membership_only(
         workspace_id="ws_acme",
     )
     assert result.project_ids == ()
+    assert result.role == "member"
     membership = auth.get_membership(user.user_id, "ws_acme")
     assert membership is not None
     assert membership.status == "active"
+    assert membership.role == "member"
+
+
+def test_grant_workspace_access_rejects_viewer_role(tmp_path: Path) -> None:
+    auth = SqlAuthStore(tmp_path / "auth.sqlite")
+    projects = SqlProjectStore(tmp_path / "catalog.sqlite", "ws_acme")
+    auth.create_user("alice", "secret-password")
+    with projects.transaction() as tx:
+        tx.projects.add(Project("prj_one", "One", "one", 1))
+    with pytest.raises(ConfigurationError, match="viewer"):
+        grant_workspace_access(
+            username="alice",
+            project_ids=("prj_one",),
+            all_existing_projects=False,
+            role="viewer",
+            auth_store=auth,
+            project_store=projects,
+            workspace_id="ws_acme",
+        )
+
+
+def test_grant_workspace_access_omitted_role_preserves_workspace_admin(
+    tmp_path: Path,
+) -> None:
+    auth = SqlAuthStore(tmp_path / "auth.sqlite")
+    projects = SqlProjectStore(tmp_path / "catalog.sqlite", "ws_acme")
+    user = auth.create_user("alice", "secret-password")
+    with projects.transaction() as tx:
+        tx.projects.add(Project("prj_one", "One", "one", 1))
+        tx.projects.add(Project("prj_two", "Two", "two", 1))
+
+    first = grant_workspace_access(
+        username="alice",
+        project_ids=("prj_one",),
+        all_existing_projects=False,
+        role="workspace_admin",
+        auth_store=auth,
+        project_store=projects,
+        workspace_id="ws_acme",
+    )
+    assert first.role == "workspace_admin"
+    assert auth.get_membership(user.user_id, "ws_acme").role == "workspace_admin"
+
+    second = grant_workspace_access(
+        username="alice",
+        project_ids=("prj_two",),
+        all_existing_projects=False,
+        role=None,
+        auth_store=auth,
+        project_store=projects,
+        workspace_id="ws_acme",
+    )
+    assert second.role == "workspace_admin"
+    assert auth.get_membership(user.user_id, "ws_acme").role == "workspace_admin"
+    assert {
+        g.project_id
+        for g in auth.list_project_grants(user.user_id, "ws_acme")
+        if g.status == "active"
+    } == {"prj_one", "prj_two"}
 
 
 def test_grant_workspace_access_maps_auth_store_build_oserror(

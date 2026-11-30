@@ -13,6 +13,14 @@ from composition.auth.project_access import (
     _UnitOfWorkProjectLookup,
     build_membership_grant_policy,
 )
+from composition.auth.authorization import (
+    build_authorization_policy,
+    load_role_assignments,
+)
+from composition.auth.system_admin import (
+    bootstrap_or_grant_system_admin,
+    revoke_system_admin_for_username,
+)
 from composition.auth.trusted_context import (
     NoActiveMembershipError,
     TrustedWorkspaceSelectionRequiredError,
@@ -191,6 +199,7 @@ class WorkspaceAccessGrant:
     user_id: str
     workspace_id: str
     project_ids: tuple[str, ...]
+    role: str = "member"
 
 
 def grant_workspace_access(
@@ -198,6 +207,7 @@ def grant_workspace_access(
     username: str,
     project_ids: tuple[str, ...] | None = None,
     all_existing_projects: bool = False,
+    role: str | None = None,
     settings: Settings | None = None,
     auth_store: SqlAuthStore | None = None,
     project_store: object | None = None,
@@ -211,6 +221,12 @@ def grant_workspace_access(
         all_existing_projects (bool): When True, grant the current workspace
             project snapshot (membership only when empty). Never implied by
             an omitted project list.
+        role (str | None): Workspace membership role (``workspace_admin`` or
+            ``member``). When omitted, new memberships default to ``member``
+            and existing memberships keep their current role (re-runs do not
+            silently demote). Use ``workspace_admin`` so the operator can
+            ``POST /api/v1/projects`` (#456). ``viewer`` is rejected here
+            until product HTTP write routes enforce ``project.write``.
         settings (Settings | None): Optional settings override.
         auth_store (SqlAuthStore | None): Test seam for the auth SQLite store.
         project_store (object | None): Test seam for the workspace project store.
@@ -270,14 +286,30 @@ def grant_workspace_access(
         if user is None:
             raise ConfigurationError("user not found")
 
+        if role == "viewer":
+            raise ConfigurationError(
+                "role viewer is not assignable via grant_workspace_access "
+                "until HTTP write routes enforce project.write"
+            )
+
+        effective_role = role
+        if effective_role is None:
+            existing = store.get_membership(user.user_id, bound_workspace)
+            if existing is not None:
+                effective_role = existing.role
+            else:
+                effective_role = "member"
+
         if selected:
             store.grant_membership_with_projects(
-                user.user_id, bound_workspace, selected
+                user.user_id, bound_workspace, selected, role=effective_role
             )
         else:
-            # Empty workspace snapshot: membership only so the operator can
-            # create the first project via authenticated HTTP (#447).
-            store.grant_membership(user.user_id, bound_workspace)
+            # Empty workspace snapshot: membership only so a workspace_admin
+            # can create the first project via authenticated HTTP (#447/#456).
+            store.grant_membership(
+                user.user_id, bound_workspace, role=effective_role
+            )
     except ConfigurationError:
         raise
     except UserNotFoundError as error:
@@ -290,6 +322,7 @@ def grant_workspace_access(
         user_id=user.user_id,
         workspace_id=bound_workspace,
         project_ids=selected,
+        role=effective_role,
     )
 
 
@@ -307,7 +340,10 @@ __all__ = [
     "process_bound_workspace_id_from_settings",
     "build_auth_store",
     "build_login",
+    "bootstrap_or_grant_system_admin",
+    "build_authorization_policy",
     "build_project_access_policy",
+    "load_role_assignments",
     "clear_auth_store_cache",
     "create_local_user",
     "derive_session_csrf",
@@ -318,6 +354,7 @@ __all__ = [
     "resolve_caller_for_principal",
     "resolve_session",
     "resolve_trusted_project_access_caller",
+    "revoke_system_admin_for_username",
     "select_trusted_workspace",
     "LocalAuthStore",
 ]

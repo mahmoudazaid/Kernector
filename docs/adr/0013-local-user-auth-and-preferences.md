@@ -16,7 +16,8 @@ The Hub is Next.js talking to FastAPI over HTTP (ADR 0002). Runtime catalog
 settings stay on `GET /api/v1/settings` (ADR 0005). Workspace identity remains
 server-config only (ADR 0006). Trusted HTTP/MCP caller resolution and
 authorization-before-retrieval remain [#447](https://github.com/mahmoudazaid/Kernector/issues/447).
-Permission catalog and RBAC evaluation remain
+Permission catalog and RBAC evaluation are
+[ADR 0016](0016-permission-catalog-and-rbac.md) /
 [#456](https://github.com/mahmoudazaid/Kernector/issues/456).
 
 ## Decision
@@ -95,10 +96,11 @@ Permission catalog and RBAC evaluation remain
 
 ## Consequences
 
-- `#446` owns membership and project-grant persistence; `#456` owns
-  permission definitions and RBAC evaluation; `#447` owns trusted
-  HTTP/MCP context application; `#457` consumes these stores for Super
-  Admin membership administration.
+- `#446` owns membership and project-grant persistence; `#456` /
+  [ADR 0016](0016-permission-catalog-and-rbac.md) owns permission
+  definitions and RBAC evaluation; `#447` owns trusted HTTP/MCP context
+  application; `#457` consumes these stores for Super Admin membership
+  administration.
 - Secrets (passwords, session cookies, CSRF) must be redacted in FastAPI and
   BFF logs/error bodies. Authorization details must not leak through
   logs/errors.
@@ -116,5 +118,6 @@ Permission catalog and RBAC evaluation remain
 - [#446](https://github.com/mahmoudazaid/Kernector/issues/446)
 - [#447](https://github.com/mahmoudazaid/Kernector/issues/447) /
   [ADR 0014](0014-trusted-workspace-context.md) (trusted HTTP/MCP context)
-- [#456](https://github.com/mahmoudazaid/Kernector/issues/456)
+- [#456](https://github.com/mahmoudazaid/Kernector/issues/456) /
+  [ADR 0016](0016-permission-catalog-and-rbac.md)
 - [#457](https://github.com/mahmoudazaid/Kernector/issues/457)

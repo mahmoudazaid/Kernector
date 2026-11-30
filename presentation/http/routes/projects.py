@@ -1,4 +1,4 @@
-"""HTTP routes for project identity and source associations (#372 / #447)."""
+"""HTTP routes for project identity and source associations (#372 / #447 / #456)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,19 @@ from application.project.associations import (
 )
 from application.project.projects import CreateProjectRequest
 from composition.auth import build_auth_store
+from composition.auth.project_permission import (
+    may_access_project,
+    may_manage_workspace_projects,
+)
+from domain.auth.authorization import AuthorizationPolicy, RoleAssignments
 from domain.project.access import ProjectAccessCaller, ProjectAccessPolicy
 from domain.project.models import SourceScope
 from presentation.http.deps import (
+    AuthorizationPolicyDep,
     ListArtifactRelationshipsDep,
     ProjectAccessPolicyDep,
     ProjectUseCasesDep,
+    RoleAssignmentsDep,
     TrustedCallerDep,
     get_settings,
 )
@@ -40,17 +47,23 @@ router = APIRouter(prefix="/api/v1", tags=["projects"])
 OPERATOR_ACTOR = "operator"
 
 
-def _require_project_access(
+def _require_project_permission(
     caller: ProjectAccessCaller,
-    policy: ProjectAccessPolicy,
+    access_policy: ProjectAccessPolicy,
+    authz_policy: AuthorizationPolicy,
+    assignments: RoleAssignments,
     project_id: str,
+    permission: str,
 ) -> None:
-    """Fail closed with sanitized 404 when the project is not readable.
-
-    ``ProjectAccessPolicy.can_read`` is a project-scope isolation gate under
-    #447, not write/action permission (#456).
-    """
-    if not policy.can_read(caller, project_id):
+    """Fail closed with sanitized 404 when isolation or RBAC denies."""
+    if not may_access_project(
+        access_policy=access_policy,
+        authz_policy=authz_policy,
+        assignments=assignments,
+        caller=caller,
+        project_id=project_id,
+        permission=permission,
+    ):
         raise HTTPException(status_code=404, detail="Not found.")
 
 
@@ -63,8 +76,16 @@ def create_project(
     body: CreateProjectBody,
     caller: TrustedCallerDep,
     use_cases: ProjectUseCasesDep,
+    authz_policy: AuthorizationPolicyDep,
+    assignments: RoleAssignmentsDep,
 ) -> ProjectResponse:
     """Create a project in the trusted workspace and grant the caller access."""
+    if not may_manage_workspace_projects(
+        authz_policy=authz_policy,  # type: ignore[arg-type]
+        assignments=assignments,  # type: ignore[arg-type]
+        workspace_id=caller.workspace_id,
+    ):
+        raise HTTPException(status_code=403, detail="Forbidden.")
     project = use_cases.create.execute(
         CreateProjectRequest(name=body.name, slug=body.slug)
     )
@@ -83,14 +104,23 @@ def list_projects(
     caller: TrustedCallerDep,
     policy: ProjectAccessPolicyDep,
     use_cases: ProjectUseCasesDep,
+    authz_policy: AuthorizationPolicyDep,
+    assignments: RoleAssignmentsDep,
 ) -> list[ProjectResponse]:
     """List projects the trusted caller may read in the bound workspace."""
-    allowed = set(policy.readable_projects(caller))
-    return [
-        project_response(item.project)
-        for item in use_cases.list.execute()
-        if item.project.project_id in allowed
-    ]
+    results: list[ProjectResponse] = []
+    for item in use_cases.list.execute():
+        project_id = item.project.project_id
+        if may_access_project(
+            access_policy=policy,  # type: ignore[arg-type]
+            authz_policy=authz_policy,  # type: ignore[arg-type]
+            assignments=assignments,  # type: ignore[arg-type]
+            caller=caller,
+            project_id=project_id,
+            permission="project.read",
+        ):
+            results.append(project_response(item.project))
+    return results
 
 
 @router.get(
@@ -102,9 +132,18 @@ def get_project(
     caller: TrustedCallerDep,
     policy: ProjectAccessPolicyDep,
     use_cases: ProjectUseCasesDep,
+    authz_policy: AuthorizationPolicyDep,
+    assignments: RoleAssignmentsDep,
 ) -> ProjectDetailResponse:
     """Return a project with its associations and components."""
-    _require_project_access(caller, policy, project_id)
+    _require_project_permission(
+        caller,
+        policy,  # type: ignore[arg-type]
+        authz_policy,  # type: ignore[arg-type]
+        assignments,  # type: ignore[arg-type]
+        project_id,
+        "project.read",
+    )
     return project_detail_response(use_cases.get.execute(project_id))
 
 
@@ -119,9 +158,18 @@ def associate_source(
     caller: TrustedCallerDep,
     policy: ProjectAccessPolicyDep,
     use_cases: ProjectUseCasesDep,
+    authz_policy: AuthorizationPolicyDep,
+    assignments: RoleAssignmentsDep,
 ) -> ProjectAssociationResponse:
     """Explicitly associate a connector scope with the project."""
-    _require_project_access(caller, policy, project_id)
+    _require_project_permission(
+        caller,
+        policy,  # type: ignore[arg-type]
+        authz_policy,  # type: ignore[arg-type]
+        assignments,  # type: ignore[arg-type]
+        project_id,
+        "project.write",
+    )
     association = use_cases.associate.execute(
         AssociateSourceRequest(
             project_id=project_id,
@@ -144,9 +192,18 @@ def confirm_association(
     caller: TrustedCallerDep,
     policy: ProjectAccessPolicyDep,
     use_cases: ProjectUseCasesDep,
+    authz_policy: AuthorizationPolicyDep,
+    assignments: RoleAssignmentsDep,
 ) -> ProjectAssociationResponse:
     """Confirm a suggested or rejected association."""
-    _require_project_access(caller, policy, project_id)
+    _require_project_permission(
+        caller,
+        policy,  # type: ignore[arg-type]
+        authz_policy,  # type: ignore[arg-type]
+        assignments,  # type: ignore[arg-type]
+        project_id,
+        "project.write",
+    )
     association = use_cases.confirm.execute(
         ConfirmAssociationRequest(
             project_id=project_id,
@@ -169,13 +226,22 @@ def remove_association(
     caller: TrustedCallerDep,
     policy: ProjectAccessPolicyDep,
     use_cases: ProjectUseCasesDep,
+    authz_policy: AuthorizationPolicyDep,
+    assignments: RoleAssignmentsDep,
     connector_id: str = Query(min_length=1, max_length=512),
     scope_kind: str = Query(min_length=1, max_length=64),
     scope_value: str = Query(min_length=1, max_length=512),
     expected_version: int = Query(ge=1),
 ) -> Response:
     """Remove an association; resolution excludes it immediately."""
-    _require_project_access(caller, policy, project_id)
+    _require_project_permission(
+        caller,
+        policy,  # type: ignore[arg-type]
+        authz_policy,  # type: ignore[arg-type]
+        assignments,  # type: ignore[arg-type]
+        project_id,
+        "project.write",
+    )
     use_cases.remove.execute(
         RemoveAssociationRequest(
             project_id=project_id,
@@ -196,12 +262,21 @@ def list_artifact_relationships(
     caller: TrustedCallerDep,
     policy: ProjectAccessPolicyDep,
     list_relationships: ListArtifactRelationshipsDep,
+    authz_policy: AuthorizationPolicyDep,
+    assignments: RoleAssignmentsDep,
     origin: str | None = Query(default=None),
     verification: str | None = Query(default=None),
     freshness: str | None = Query(default=None),
 ) -> list[RelationshipResponse]:
     """List evidence-backed relationships for an artifact key in a project."""
-    _require_project_access(caller, policy, project_id)
+    _require_project_permission(
+        caller,
+        policy,  # type: ignore[arg-type]
+        authz_policy,  # type: ignore[arg-type]
+        assignments,  # type: ignore[arg-type]
+        project_id,
+        "project.read",
+    )
     filters = {
         name: value
         for name, value in (

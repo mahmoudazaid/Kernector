@@ -253,6 +253,53 @@ def test_read_only_tool_runs_with_or_without_a_gate(approve: _Gate | None) -> No
     assert not result.is_error
 
 
+def test_mutating_tool_without_approval_still_requires_project_write() -> None:
+    """Test Design-style mutators are not approval-gated but need project.write."""
+    mutating = "software_delivery.test_design_confirm"
+    tool = _FakeTool(mutating)
+    registry = McpToolRegistry(
+        contributions=(McpToolContribution(mutating, "fake-pack", lambda: tool),),
+        enabled_packs=("fake-pack",),
+        approval_policy=ToolApprovalPolicy(require_approval=frozenset()),
+    )
+    caller = McpCallerContext(
+        "ws",
+        "default",
+        "prj_test",
+        frozenset({mutating}),
+        can_write_project=False,
+    )
+
+    result = registry.invoke_authorized(caller, mutating, {"thing_id": "t"})
+
+    assert result.is_error
+    assert result.code == TOOL_UNAVAILABLE_CODE
+    assert tool.runs == []
+
+
+def test_core_read_only_tool_runs_without_project_write() -> None:
+    tool = _FakeTool("core.project_list")
+    registry = McpToolRegistry(
+        contributions=(
+            McpToolContribution("core.project_list", None, lambda: tool),
+        ),
+        enabled_packs=(),
+        approval_policy=ToolApprovalPolicy(require_approval=frozenset()),
+    )
+    caller = McpCallerContext(
+        "ws",
+        "default",
+        "prj_test",
+        frozenset({"core.project_list"}),
+        can_write_project=False,
+    )
+
+    result = registry.invoke_authorized(caller, "core.project_list", {"thing_id": "t"})
+
+    assert not result.is_error
+    assert tool.runs == [{"thing_id": "t"}]
+
+
 def test_registry_defaults_to_the_chat_approval_policy() -> None:
     tool = _FakeTool("software_delivery.create_xray_tests")
     registry = McpToolRegistry(

@@ -1193,6 +1193,26 @@ def get_project_access_policy(caller: TrustedCallerDep):
 ProjectAccessPolicyDep = Annotated[object, Depends(get_project_access_policy)]
 
 
+def get_authorization_policy():
+    """Shared catalog RBAC policy (#456)."""
+    from composition.auth.authorization import build_authorization_policy
+
+    return build_authorization_policy()
+
+
+def get_role_assignments(caller: TrustedCallerDep):
+    """Server-built role assignments for the trusted caller (#456)."""
+    from composition.auth.authorization import load_role_assignments
+
+    return load_role_assignments(
+        build_auth_store(get_settings()), caller.principal.user_id
+    )
+
+
+AuthorizationPolicyDep = Annotated[object, Depends(get_authorization_policy)]
+RoleAssignmentsDep = Annotated[object, Depends(get_role_assignments)]
+
+
 _list_artifact_relationships: dict[str, object] = {}
 
 

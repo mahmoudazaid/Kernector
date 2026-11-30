@@ -74,7 +74,7 @@ _JIRA_ERROR_STATUSES: dict[tuple[str, str], tuple[str, ...]] = {
 
 _PROJECT_ERROR_STATUSES: dict[tuple[str, str], tuple[str, ...]] = {
     ("/api/v1/projects", "get"): ("500",),
-    ("/api/v1/projects", "post"): ("409", "422", "500"),
+    ("/api/v1/projects", "post"): ("403", "409", "422", "500"),
     ("/api/v1/projects/{project_id}", "get"): ("404", "422", "500"),
     ("/api/v1/projects/{project_id}/sources", "post"): ("404", "409", "422", "500"),
     ("/api/v1/projects/{project_id}/sources", "delete"): ("404", "409", "422", "500"),
