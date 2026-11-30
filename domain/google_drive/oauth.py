@@ -111,8 +111,8 @@ class DriveOAuthConnection:
     def __repr__(self) -> str:
         return (
             "DriveOAuthConnection("
-            f"connection_id={self.connection_id!r}, refresh_token='***', "
-            f"access_token='***', account_email={self.account_email!r}, "
+            f"connection_id={self.connection_id}, refresh_token='***', "
+            f"access_token='***', account_email={self.account_email}, "
             f"account_email_unverified={self.account_email_unverified}, "
             f"granted_scopes={len(self.granted_scopes)}, "
             f"reauthorization_required={self.reauthorization_required})"

@@ -50,6 +50,7 @@ def build_google_drive_oauth_connector(
     file_ids: Sequence[str] = (),
     recursive: bool = True,
     files=None,
+    connector_id: str | None = None,
 ):
     """Build a Drive connector from a stored user refresh token.
 
@@ -60,6 +61,7 @@ def build_google_drive_oauth_connector(
         file_ids (Sequence[str]): Exact Drive file IDs.
         recursive (bool): Walk folder descendants. Hub sync uses True.
         files: Injected Drive ``files`` resource for tests.
+        connector_id (str | None): Stable connection id stamped onto listed docs.
 
     Returns:
         KnowledgeConnector: Drive adapter bound to the saved selection.
@@ -100,6 +102,7 @@ def build_google_drive_oauth_connector(
             folder_ids=tuple(folder_ids),
             file_ids=tuple(file_ids),
             recursive=recursive,
+            connector_id=connector_id,
         )
     except (GoogleDriveConfigError, GoogleOAuthError) as error:
         raise ConfigurationError(_DRIVE_CONFIG_MESSAGE) from error
@@ -148,19 +151,20 @@ def sync_google_drive_oauth(
         working_catalog = _container.resolve_catalog(
             settings, catalog=catalog, catalog_factory=catalog_factory
         )
+        connection_id = getattr(
+            connection, "connection_id", DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
+        )
         connector = build_google_drive_oauth_connector(
             settings,
             refresh_token=connection.refresh_token,
             folder_ids=tuple(item.id for item in connection.folders),
             file_ids=tuple(item.id for item in connection.files),
             recursive=True,
+            connector_id=connection_id,
         )
         fully_listed_scopes = frozenset(
             {f"gdrive:root:{item.id}" for item in connection.folders}
             | {f"gdrive:file:{item.id}" for item in connection.files}
-        )
-        connection_id = getattr(
-            connection, "connection_id", DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
         )
         result = sync_google_drive(
             settings,
@@ -228,6 +232,7 @@ def build_google_drive_connector(settings: Settings) -> KnowledgeConnector:
         return GoogleDriveConnector(
             settings.google_drive,
             max_upload_bytes=settings.max_upload_bytes,
+            connector_id="google_drive",
         )
     except GoogleDriveConfigError as error:
         raise ConfigurationError(_DRIVE_CONFIG_MESSAGE) from error

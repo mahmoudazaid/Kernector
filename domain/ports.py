@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 from domain.artifacts import Artifact, ArtifactReceipt
-from domain.google_drive_oauth import DriveOAuthConnection, WorkspaceDriveSelection
+from domain.google_drive.oauth import DriveOAuthConnection, WorkspaceDriveSelection
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,

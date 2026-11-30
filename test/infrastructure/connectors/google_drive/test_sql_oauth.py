@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from domain.google_drive_oauth import DriveOAuthConnection
-from domain.google_drive_oauth import DriveSelectionItem, DriveSyncSnapshot, WorkspaceDriveSelection
+from domain.google_drive.oauth import DriveOAuthConnection
+from domain.google_drive.oauth import DriveSelectionItem, DriveSyncSnapshot, WorkspaceDriveSelection
 from infrastructure.connectors.google_drive.sql_oauth import (
     SqlDriveOAuthConnectionStore,
     SqlDriveOAuthStateStore,

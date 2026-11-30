@@ -19,7 +19,7 @@ from composition.google_drive.models import (
     GoogleDriveStatus,
 )
 from domain.errors import VectorStoreError
-from domain.google_drive_oauth import (
+from domain.google_drive.oauth import (
     DriveOAuthConnection,
     DriveSelectionItem,
     DriveSyncSnapshot,
@@ -74,6 +74,18 @@ def _legacy_token_path(settings: Settings) -> Path:
     return settings.google_oauth.token_path
 
 
+def _remove_legacy_token_file(settings: Settings) -> None:
+    path = _legacy_token_path(settings)
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        logger.warning(
+            "Failed to remove legacy Google OAuth token file at %s",
+            path,
+            exc_info=True,
+        )
+
+
 def _load_legacy_connection(settings: Settings):
     from infrastructure.connectors.google_drive.oauth import GoogleOAuthConnectionStore
 
@@ -109,40 +121,41 @@ def _maybe_import_legacy_google_oauth(settings: Settings) -> None:
     try:
         workspace_id = _container._require_workspace_id(settings)
     except ConfigurationError:
+        _remove_legacy_token_file(settings)
         return
 
     selection_store = SqlWorkspaceDriveSelectionStore(sqlite_path, workspace_id)
-    if selection_store.load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID) is not None:
-        return
-    last_sync = None
-    if (
-        legacy.last_synced_at is not None
-        and legacy.last_sync_new is not None
-        and legacy.last_sync_updated is not None
-        and legacy.last_sync_unchanged is not None
-        and legacy.last_sync_failed is not None
-    ):
-        last_sync = DriveSyncSnapshot(
-            synced_at=legacy.last_synced_at,
-            new_count=legacy.last_sync_new,
-            updated_count=legacy.last_sync_updated,
-            unchanged_count=legacy.last_sync_unchanged,
-            failed_count=legacy.last_sync_failed,
+    if selection_store.load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID) is None:
+        last_sync = None
+        if (
+            legacy.last_synced_at is not None
+            and legacy.last_sync_new is not None
+            and legacy.last_sync_updated is not None
+            and legacy.last_sync_unchanged is not None
+            and legacy.last_sync_failed is not None
+        ):
+            last_sync = DriveSyncSnapshot(
+                synced_at=legacy.last_synced_at,
+                new_count=legacy.last_sync_new,
+                updated_count=legacy.last_sync_updated,
+                unchanged_count=legacy.last_sync_unchanged,
+                failed_count=legacy.last_sync_failed,
+            )
+        selection_store.save(
+            WorkspaceDriveSelection(
+                connection_id=DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
+                folders=tuple(
+                    DriveSelectionItem(id=item.id, name=item.name)
+                    for item in legacy.folders
+                ),
+                files=tuple(
+                    DriveSelectionItem(id=item.id, name=item.name)
+                    for item in legacy.files
+                ),
+                last_sync=last_sync,
+            )
         )
-    selection_store.save(
-        WorkspaceDriveSelection(
-            connection_id=DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
-            folders=tuple(
-                DriveSelectionItem(id=item.id, name=item.name)
-                for item in legacy.folders
-            ),
-            files=tuple(
-                DriveSelectionItem(id=item.id, name=item.name)
-                for item in legacy.files
-            ),
-            last_sync=last_sync,
-        )
-    )
+    _remove_legacy_token_file(settings)
 
 
 def drive_selection_store(settings: Settings):
@@ -299,6 +312,9 @@ class HubDriveConnectionStore:
 
     def clear(self) -> None:
         self._connections.clear(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
+        # Remove legacy JSON before selection-store access so import cannot revive
+        # a grant that was just cleared/revoked.
+        _remove_legacy_token_file(self._settings)
         try:
             drive_selection_store(self._settings).clear(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
         except ConfigurationError:

@@ -17,7 +17,7 @@ from composition.google_drive.connection import (
 )
 from composition.google_drive.models import GoogleDriveSelectedItem
 from composition.google_drive.selection import put_google_drive_selection
-from domain.google_drive_oauth import (
+from domain.google_drive.oauth import (
     DriveOAuthConnection,
     DriveSelectionItem,
     WorkspaceDriveSelection,
@@ -115,6 +115,7 @@ def test_legacy_json_import_is_idempotent_and_splits_selection(settings) -> None
     assert first.last_sync is not None
     assert first.last_sync.updated_count == 2
     assert second.connected is True
+    assert settings.google_oauth.token_path.exists() is False
 
     credential = SqlDriveOAuthConnectionStore(
         settings.google_oauth.token_path.with_suffix(".sqlite")
@@ -210,3 +211,40 @@ def test_disconnect_revokes_shared_grant_and_clears_selection(settings) -> None:
         is None
     )
     assert drive_selection_store(settings).load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID) is None
+
+
+def test_disconnect_does_not_reimport_legacy_json_grant(settings) -> None:
+    GoogleOAuthConnectionStore(settings.google_oauth.token_path).save(
+        GoogleOAuthConnection(
+            refresh_token="1//legacy-refresh",
+            access_token="ya29.legacy",
+            account_email="legacy@example.com",
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+            granted_scopes=frozenset({DRIVE_READ_SCOPE}),
+        )
+    )
+    assert google_drive_status(settings).connected is True
+    assert settings.google_oauth.token_path.exists() is False
+    gateway = FakeGateway()
+
+    disconnect_google_drive_oauth(
+        settings,
+        connection_store=drive_connection_store(settings),
+        gateway=gateway,
+    )
+
+    status = google_drive_status(settings)
+    assert gateway.revoked == ["1//legacy-refresh"]
+    assert status.connected is False
+    assert (
+        drive_connection_store(settings).underlying_connection_store().load(
+            DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
+        )
+        is None
+    )
+    assert settings.google_oauth.token_path.exists() is False

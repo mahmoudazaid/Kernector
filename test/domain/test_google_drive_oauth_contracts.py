@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from domain.errors import DomainValidationError
-from domain.google_drive_oauth import (
+from domain.google_drive.oauth import (
     DriveOAuthConnection,
     DriveOAuthStateBinding,
     DriveSelectionItem,
