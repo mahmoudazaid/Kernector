@@ -41,6 +41,11 @@ from composition.jira.cloud import (
 )
 from domain.errors import ConnectorError, ConnectorNotFoundError, VectorStoreError
 from domain.knowledge import CatalogStatus, SourceType
+from domain.providers.errors import (
+    CredentialVaultError,
+    ProfileCredentialError,
+    ProfileNotFoundError,
+)
 from domain.ports import DocumentCatalog, VectorStore
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
@@ -440,7 +445,14 @@ def sync(
         result = authenticated_call(store, sync_documents.execute)
     except _InfraIssueLimitExceededError as error:
         raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error
-    except (ConnectorError, CatalogError, VectorStoreError) as error:
+    except (
+        ConnectorError,
+        CatalogError,
+        VectorStoreError,
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+    ) as error:
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
     synced_at = datetime.now(timezone.utc).isoformat()
     store.mutate(

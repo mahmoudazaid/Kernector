@@ -176,7 +176,7 @@ def test_four_fixture_repos_sync_and_selective_purge(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: _Ingest(),
+        lambda _settings, **_kwargs: _Ingest(),
     )
 
     def build(sync_settings, *, token: str):

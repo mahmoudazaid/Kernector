@@ -24,6 +24,11 @@ from domain.errors import (
     ConnectorError,
     VectorStoreError,
 )
+from domain.providers.errors import (
+    CredentialVaultError,
+    ProfileCredentialError,
+    ProfileNotFoundError,
+)
 from domain.knowledge import SourceType
 from domain.ports import (
     DocumentCatalog,
@@ -328,4 +333,10 @@ def sync_google_drive(
     except CatalogError as error:
         raise ConnectorSyncError(_DRIVE_SYNC_MESSAGE) from error
     except VectorStoreError as error:
+        raise ConnectorSyncError(_DRIVE_SYNC_MESSAGE) from error
+    except (
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+    ) as error:
         raise ConnectorSyncError(_DRIVE_SYNC_MESSAGE) from error

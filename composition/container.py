@@ -451,20 +451,32 @@ def build_processing_profile(
 ) -> ProcessingProfile:
     """Return the chunking and embedding profile fingerprinted on READY rows.
 
-    When *ai_runtime* (or *workspace_id*) is provided, ``embedding_model`` is the
-    canonical non-secret embedding identity from the resolved workspace profile
-    (#464). Env ``OPENROUTER_EMBEDDING_MODEL`` remains the transitional fallback
-    only when no runtime is available.
+    When *ai_runtime* (or *workspace_id*) is provided, ``embedding_model`` comes
+    from the resolved workspace embedding profile (#464), using the legacy bare
+    model id for OpenRouter-without-params so existing READY fingerprints stay
+    valid. Missing SQL profiles fall back to ``OPENROUTER_EMBEDDING_MODEL``.
     """
-    from application.providers.embedding_identity import canonical_embedding_identity
+    from application.providers.embedding_identity import (
+        processing_embedding_model_field,
+    )
+    from domain.providers.errors import (
+        ProfileCredentialError,
+        ProfileNotFoundError,
+    )
 
     if ai_runtime is None and workspace_id is not None:
         from composition.providers.runtime import build_workspace_ai_runtime
 
         ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
+    embedding_model: str | None = None
     if ai_runtime is not None:
-        embedding_model = canonical_embedding_identity(ai_runtime.resolved("embedding"))
-    else:
+        try:
+            embedding_model = processing_embedding_model_field(
+                ai_runtime.resolved("embedding")
+            )
+        except (ProfileNotFoundError, ProfileCredentialError):
+            embedding_model = None
+    if embedding_model is None:
         if not settings.openrouter.embedding_model.strip():
             raise ConfigurationError(
                 "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
@@ -504,9 +516,14 @@ def build_ingest_knowledge(
         from composition.providers.runtime import build_workspace_ai_runtime
 
         ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
+    from domain.providers.errors import ProfileCredentialError, ProfileNotFoundError
+
     try:
         if ai_runtime is not None:
-            embedding_model = ai_runtime.embedding_model()
+            try:
+                embedding_model = ai_runtime.embedding_model()
+            except (ProfileNotFoundError, ProfileCredentialError):
+                embedding_model = build_embedding_model(settings)
         else:
             embedding_model = build_embedding_model(settings)
     except EmbeddingConfigError as exc:
@@ -542,12 +559,14 @@ def build_retrieve_knowledge(
     alpha is ``0``, BM25 is not required on the retrieve path.
 
     When *workspace_id* / *ai_runtime* is set, READY catalog rows must match the
-    current processing fingerprint or ``ReindexRequired`` is raised (#464).
+    current processing fingerprint or ``ReindexRequired`` is raised at retrieve
+    execute time (#464) — not while assembling chat / ask stacks.
 
     Raises:
         ConfigurationError: The embedding credentials are missing or unusable.
     """
     from application.providers.reindex_guard import require_ready_processing_fingerprint
+    from domain.providers.errors import ProfileCredentialError, ProfileNotFoundError
 
     if ai_runtime is None and workspace_id is not None:
         from composition.providers.runtime import build_workspace_ai_runtime
@@ -563,7 +582,10 @@ def build_retrieve_knowledge(
     if needs_embedding:
         try:
             if ai_runtime is not None:
-                embedding_model = ai_runtime.embedding_model()
+                try:
+                    embedding_model = ai_runtime.embedding_model()
+                except (ProfileNotFoundError, ProfileCredentialError):
+                    embedding_model = build_embedding_model(settings)
             else:
                 embedding_model = build_embedding_model(settings)
         except EmbeddingConfigError as exc:
@@ -572,17 +594,18 @@ def build_retrieve_knowledge(
     if vector_store is None:
         vector_store = build_vector_store(settings, workspace_id=workspace_id)
 
+    pre_retrieve = None
     if ai_runtime is not None:
         catalog = document_catalog
         if catalog is None and _catalog_workspace_ready(settings):
             catalog = build_document_catalog(settings, workspace_id=workspace_id)
         if catalog is not None:
-            require_ready_processing_fingerprint(
-                catalog,
-                build_processing_profile(
-                    settings, workspace_id=workspace_id, ai_runtime=ai_runtime
-                ),
+            profile = build_processing_profile(
+                settings, workspace_id=workspace_id, ai_runtime=ai_runtime
             )
+
+            def pre_retrieve() -> None:
+                require_ready_processing_fingerprint(catalog, profile)
 
     lexical_index = None
     if needs_lexical:
@@ -649,6 +672,7 @@ def build_retrieve_knowledge(
         artifact_lookup=artifact_lookup,
         project_ids_for=project_ids_for,
         descriptor_for=descriptor_for,
+        pre_retrieve=pre_retrieve,
     )
 
 
@@ -673,13 +697,20 @@ def build_rewrite_and_retrieve_knowledge(
         ConfigurationError: Rewrite or embedding credentials are missing.
         UnknownProviderError / UnsupportedProviderPurposeError: Provider unfit.
     """
+    from domain.providers.errors import ProfileCredentialError, ProfileNotFoundError
+
     if ai_runtime is None and workspace_id is not None:
         from composition.providers.runtime import build_workspace_ai_runtime
 
         ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
     try:
         if ai_runtime is not None:
-            rewriter = _build_query_rewriter_from_runtime(ai_runtime)
+            try:
+                rewriter = _build_query_rewriter_from_runtime(ai_runtime)
+            except (ProfileNotFoundError, ProfileCredentialError):
+                provider = settings.provider
+                require_provider_purpose(provider, "rewrite")
+                rewriter = _build_query_rewriter(settings, provider)
         else:
             provider = settings.provider
             require_provider_purpose(provider, "rewrite")
@@ -712,7 +743,24 @@ def _build_query_rewriter_from_runtime(ai_runtime) -> object:
     require_provider_purpose(profile.provider, "rewrite")
     secret = ai_runtime._secret_for(profile)
     provider = profile.provider
-    if provider in {"openrouter", "ollama"}:
+    if provider == "ollama":
+        from langchain_openai import ChatOpenAI
+        from pydantic import SecretStr
+
+        base = (profile.base_url or "").rstrip("/")
+        if not base or not profile.model_id:
+            raise QueryRewriteConfigError(
+                "Missing Ollama base URL or model for query rewrite."
+            )
+        return ChatQueryRewriter(
+            ChatOpenAI(
+                model=profile.model_id,
+                api_key=SecretStr("ollama"),
+                base_url=f"{base}/v1",
+                timeout=60.0,
+            )
+        )
+    if provider == "openrouter":
         return OpenRouterQueryRewriter(
             OpenRouterSettings(
                 api_key=secret,
@@ -1632,6 +1680,10 @@ def build_tool_augmented_ask(
             relevance_threshold=settings.retrieval.relevance_threshold,
             keep_retrieved_hits=settings.retrieval.hybrid_enabled,
         )
+        agent_api_key: str | None = None
+        if ai_runtime is not None:
+            chat_profile = ai_runtime.resolved("chat")
+            agent_api_key = ai_runtime._secret_for(chat_profile)
         tool_agent = runtime.bind_tool_agent(
             system_prompt=agent_tool_system_prompt(),
             model_factory=_software_delivery_agent_model_factory(
@@ -1640,6 +1692,7 @@ def build_tool_augmented_ask(
                 provider=provider,
                 model=model,
                 base_url=base_url,
+                api_key=agent_api_key,
             ),
         )
         grounded_ask = AskKnowledgeWithAgent(
@@ -1734,12 +1787,13 @@ def _software_delivery_agent_model_factory(
     provider: str | None = None,
     model: str | None = None,
     base_url: str | None = None,
+    api_key: str | None = None,
 ):
     """Return a LangChain chat model factory with ``bind_tools`` for the agent.
 
-    Validates the full provider credential contract via the same ``_build_*``
-    helpers as live chat (typed ``ConfigurationError`` subclasses), then builds
-    the matching LangChain client (OpenAI / Anthropic / Gemini / Ollama).
+    When *api_key* is provided (workspace vault / env-fallback secret), it is
+    preferred over process env keys so the agent loop matches plain chat (#464).
+    Otherwise validates via the same ``_build_*`` helpers as live chat.
 
     Args:
         settings (Settings): Process settings for provider defaults.
@@ -1747,6 +1801,7 @@ def _software_delivery_agent_model_factory(
         provider (str | None): Per-request provider override.
         model (str | None): Per-request model override.
         base_url (str | None): Per-request Ollama base URL override.
+        api_key (str | None): Vault or env-fallback secret for the chat profile.
 
     Returns:
         Callable: Zero-arg factory producing an observing chat model with tools.
@@ -1760,8 +1815,9 @@ def _software_delivery_agent_model_factory(
         builder = _CHAT_MODELS.get(effective)
         if builder is None:
             raise UnknownProviderError("Unknown provider.")
-        # Validate via chat builders (discard adapter; keep typed config errors).
-        _ = builder(settings, model, base_url)
+        if api_key is None and effective != "ollama":
+            # Validate via chat builders (discard adapter; keep typed config errors).
+            _ = builder(settings, model, base_url)
 
         try:
             inner, model_name = _agent_langchain_model(
@@ -1769,6 +1825,7 @@ def _software_delivery_agent_model_factory(
                 provider=effective,
                 model=model,
                 base_url=base_url,
+                api_key=api_key,
             )
         except (
             MissingProviderCredentialsError,
@@ -1794,6 +1851,7 @@ def _agent_langchain_model(
     provider: str,
     model: str | None,
     base_url: str | None,
+    api_key: str | None = None,
 ) -> tuple[object, str]:
     """Build the LangChain chat client the agent loop binds tools onto."""
     from langchain_openai import ChatOpenAI
@@ -1817,29 +1875,31 @@ def _agent_langchain_model(
         )
     if provider == "openrouter":
         config = _openrouter_runtime_config(settings, model=model)
-        if not config.api_key or not config.model:
+        key = api_key if api_key is not None else config.api_key
+        if not key or not config.model:
             raise MissingProviderCredentialsError(
                 "Missing OPENROUTER_API_KEY or OPENROUTER_MODEL."
             )
         return (
             ChatOpenAI(
                 model=config.model,
-                api_key=SecretStr(config.api_key),
-                base_url=config.base_url,
+                api_key=SecretStr(key),
+                base_url=base_url or config.base_url,
                 timeout=config.timeout,
             ),
             config.model,
         )
     if provider == "openai":
         config = _openai_runtime_config(settings, model=model)
-        if not config.api_key or not config.model:
+        key = api_key if api_key is not None else config.api_key
+        if not key or not config.model:
             raise MissingProviderCredentialsError(
                 "Missing OPENAI_API_KEY or OPENAI_MODEL."
             )
         return (
             ChatOpenAI(
                 model=config.model,
-                api_key=SecretStr(config.api_key),
+                api_key=SecretStr(key),
                 timeout=config.timeout,
             ),
             config.model,
@@ -1848,14 +1908,15 @@ def _agent_langchain_model(
         from langchain_anthropic import ChatAnthropic
 
         config = _anthropic_runtime_config(settings, model=model)
-        if not config.api_key or not config.model:
+        key = api_key if api_key is not None else config.api_key
+        if not key or not config.model:
             raise MissingProviderCredentialsError(
                 "Missing ANTHROPIC_API_KEY or ANTHROPIC_MODEL."
             )
         return (
             ChatAnthropic(
                 model=config.model,
-                api_key=config.api_key,
+                api_key=key,
                 timeout=config.timeout,
             ),
             config.model,
@@ -1864,14 +1925,15 @@ def _agent_langchain_model(
         from langchain_google_genai import ChatGoogleGenerativeAI
 
         config = _gemini_runtime_config(settings, model=model)
-        if not config.api_key or not config.model:
+        key = api_key if api_key is not None else config.api_key
+        if not key or not config.model:
             raise MissingProviderCredentialsError(
                 "Missing GEMINI_API_KEY or GEMINI_MODEL."
             )
         return (
             ChatGoogleGenerativeAI(
                 model=config.model,
-                google_api_key=config.api_key,
+                google_api_key=key,
                 timeout=config.timeout,
             ),
             config.model,

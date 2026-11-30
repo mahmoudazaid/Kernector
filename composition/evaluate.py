@@ -401,7 +401,10 @@ def reject_deterministic_answer_model(chat: ChatModel) -> None:
 
 
 def build_judge_chat_model(settings: Settings) -> ChatModel:
-    """Construct the Judge ChatModel from ``RAG_JUDGE_*`` only.
+    """Construct the Judge ChatModel from the workspace ``judge`` profile.
+
+    Falls back to env ``RAG_JUDGE_*`` via the #463 env-fallback path when
+    enabled for the trusted workspace.
 
     Args:
         settings (Settings): Loaded process settings.
@@ -412,13 +415,24 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
     Raises:
         ConfigurationError: Judge provider/model/credentials are missing.
     """
+    from domain.providers.errors import (
+        CredentialVaultError,
+        ProfileCredentialError,
+        ProfileNotFoundError,
+    )
+
     workspace_id = _require_workspace_id(settings)
     try:
         return build_workspace_ai_runtime(
             settings, workspace_id=workspace_id
         ).purpose_chat_model("judge")
-    except Exception as error:
-        # Preserve typed configuration failures for missing judge bootstrap.
+    except (
+        ProviderError,
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+        ConfigurationError,
+    ) as error:
         raise ConfigurationError(str(error)) from error
 
 
@@ -459,14 +473,32 @@ def live_observed_rag_session(
             or provider construction failure.
         KnowledgeLoadError: Eval corpus cannot be loaded.
     """
+    from domain.providers.errors import (
+        CredentialVaultError,
+        ProfileCredentialError,
+        ProfileNotFoundError,
+    )
+
+    workspace_id = _require_workspace_id(settings)
+    answer_provider = settings.provider
+    answer_model = _answer_model_id(settings)
     try:
         if chat_model is not None:
             chat = chat_model
         else:
-            chat = build_workspace_ai_runtime(
-                settings, workspace_id=_require_workspace_id(settings)
-            ).chat_model()
-    except ProviderError as error:
+            runtime = build_workspace_ai_runtime(
+                settings, workspace_id=workspace_id
+            )
+            chat_profile = runtime.resolved("chat")
+            answer_provider = chat_profile.provider
+            answer_model = chat_profile.model_id
+            chat = runtime.chat_model()
+    except (
+        ProviderError,
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+    ) as error:
         raise ConfigurationError(LIVE_JUDGE_PATH_FAILED) from error
     reject_deterministic_answer_model(chat)
     production_chroma = settings.chroma.persist_path.resolve()
@@ -485,13 +517,19 @@ def live_observed_rag_session(
         )
         try:
             store = build_vector_store(eval_settings)
-            ingest = build_ingest_knowledge(eval_settings, vector_store=store)
+            ingest = build_ingest_knowledge(
+                eval_settings,
+                vector_store=store,
+                workspace_id=workspace_id,
+            )
             documents = _load_corpus(
                 corpus_path if corpus_path is not None else EVAL_CORPUS_PATH
             )
             ingest.execute(IngestRequest(documents=documents))
             rewrite = build_rewrite_and_retrieve_knowledge(
-                eval_settings, vector_store=store
+                eval_settings,
+                vector_store=store,
+                workspace_id=workspace_id,
             )
             recorder = RetrievalRecorder()
             recording = RecordingRewriteAndRetrieve(rewrite, recorder)
@@ -505,8 +543,8 @@ def live_observed_rag_session(
                 keep_retrieved_hits=eval_settings.retrieval.hybrid_enabled,
             )
             answer_meta = AnswerRunMetadata(
-                provider=eval_settings.provider,
-                model=_answer_model_id(eval_settings),
+                provider=answer_provider,
+                model=answer_model,
             )
             runner = ObservedRagRunner(
                 ask,
@@ -515,7 +553,13 @@ def live_observed_rag_session(
                     provider=answer_meta.provider, model=answer_meta.model
                 ),
             )
-        except (ProviderError, VectorStoreError) as error:
+        except (
+            ProviderError,
+            VectorStoreError,
+            ProfileNotFoundError,
+            ProfileCredentialError,
+            CredentialVaultError,
+        ) as error:
             raise ConfigurationError(LIVE_JUDGE_PATH_FAILED) from error
         yield LiveObservedRagSession(
             runner=runner,
@@ -555,11 +599,17 @@ def _fingerprints_for(
     )
 
 
-def _judge_metadata(settings: Settings, seed_applied: int | None) -> JudgeMetadata:
+def _judge_metadata(
+    settings: Settings,
+    seed_applied: int | None,
+    *,
+    provider: str | None = None,
+    model: str | None = None,
+) -> JudgeMetadata:
     judge = settings.rag_judge
     return JudgeMetadata(
-        provider=judge.provider or "unconfigured",
-        model=judge.model or "unconfigured",
+        provider=provider or judge.provider or "unconfigured",
+        model=model or judge.model or "unconfigured",
         prompt_version=PROMPT_VERSION,
         temperature=0,
         seed_configured=judge.seed,
@@ -647,16 +697,44 @@ def run_rag_judge(
         )
     if mode != "live":
         raise ConfigurationError(f"unknown judge mode {mode!r}")
-    if not judge_config_ready(settings) and judge is None:
-        raise ConfigurationError(
-            "RAG_JUDGE_PROVIDER and RAG_JUDGE_MODEL are required for live Judge"
-        )
     complete_kwargs, seed_applied = judge_complete_kwargs(settings)
+    from domain.providers.errors import (
+        CredentialVaultError,
+        ProfileCredentialError,
+        ProfileNotFoundError,
+    )
+
+    judge_provider: str | None = None
+    judge_model_id: str | None = None
     try:
-        judge_model = judge if judge is not None else build_judge_chat_model(settings)
-    except ProviderError as error:
+        if judge is not None:
+            judge_model = judge
+        else:
+            runtime = build_workspace_ai_runtime(
+                settings, workspace_id=_require_workspace_id(settings)
+            )
+            judge_profile = runtime.resolved("judge")
+            judge_provider = judge_profile.provider
+            judge_model_id = judge_profile.model_id
+            judge_model = runtime.purpose_chat_model("judge")
+    except (
+        ProviderError,
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+        ConfigurationError,
+    ) as error:
+        if judge is None and not judge_config_ready(settings):
+            raise ConfigurationError(
+                "RAG_JUDGE_PROVIDER and RAG_JUDGE_MODEL are required for live Judge"
+            ) from error
         raise ConfigurationError("live Judge could not be constructed") from error
-    judge_meta = _judge_metadata(settings, seed_applied)
+    judge_meta = _judge_metadata(
+        settings,
+        seed_applied,
+        provider=judge_provider,
+        model=judge_model_id,
+    )
     with live_observed_rag_session(
         settings, corpus_path=corpus, chat_model=chat_model
     ) as session:

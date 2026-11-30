@@ -36,6 +36,7 @@ from application.errors import (
     UploadTooLargeError,
 )
 from application.manage_documents import PartialCreateFailure
+from application.providers.reindex_guard import ReindexRequired
 from application.submit_response_feedback import FeedbackNotFoundError
 from composition.errors import (
     ConnectorSyncError,
@@ -846,6 +847,18 @@ def problem_from_exception(
             title="Missing provider credentials",
             status=500,
             detail=_MISSING_PROVIDER_CREDENTIALS_DETAIL,
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, ReindexRequired):
+        return _problem(
+            code="reindex_required",
+            title="Reindex required",
+            status=409,
+            detail=(
+                "Workspace documents must be re-indexed before retrieval "
+                "because the embedding or chunking profile changed."
+            ),
             instance=instance,
             request_id=request_id,
         )

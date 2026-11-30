@@ -116,7 +116,7 @@ def test_sync_github_reconciles_missing_github_rows(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: RecordingIngest(),
+        lambda _settings, **_kwargs: RecordingIngest(),
     )
     settings = replace(
         settings,

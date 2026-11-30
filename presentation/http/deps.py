@@ -295,26 +295,18 @@ def get_clarification_context_store() -> ClarificationContextStore:
     return InMemoryClarificationContextStore()
 
 
-def reject_client_model_overrides(runtime: ChatRuntimeRequest | None) -> None:
-    """Reject client provider/model/base URL overrides (#464).
+def ignore_client_model_overrides(runtime: ChatRuntimeRequest | None) -> None:
+    """Ignore client provider/model/base URL overrides (#464).
 
-    Workspace AI profiles own model selection. Unrelated runtime options such as
-    ``response_style`` and numeric ``settings`` remain allowed.
+    The shipped web client still sends saved Settings preferences. Workspace AI
+    profiles own model selection; unrelated runtime options such as
+    ``response_style`` and numeric ``settings`` remain applied by callers.
     """
-    if runtime is None:
-        return
-    if (
-        runtime.provider is not None
-        or runtime.model is not None
-        or runtime.ollama_base_url is not None
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "client provider/model/base URL overrides are not supported; "
-                "use the workspace AI profile"
-            ),
-        )
+    del runtime
+
+
+# Backward-compatible alias used by tests that still import the old name.
+reject_client_model_overrides = ignore_client_model_overrides
 
 
 def get_ask_factory(
@@ -342,7 +334,7 @@ def get_ask_factory(
         *,
         source_locator: SourceLocatorView | None = None,
     ) -> GroundedAsk:
-        reject_client_model_overrides(runtime)
+        ignore_client_model_overrides(runtime)
         chat_model = ai_runtime.chat_model()
         resolved = ai_runtime.resolved("chat")
         return build_tool_augmented_ask(

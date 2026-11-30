@@ -37,6 +37,11 @@ from composition.errors import (
 )
 from domain.errors import ConnectorAuthError, ConnectorError, VectorStoreError
 from domain.knowledge import CatalogStatus, SourceType
+from domain.providers.errors import (
+    CredentialVaultError,
+    ProfileCredentialError,
+    ProfileNotFoundError,
+)
 from domain.ports import DocumentCatalog, VectorStore
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
@@ -1024,7 +1029,14 @@ def sync_jira_oauth(
             ).execute()
         except _InfraIssueLimitExceededError as error:
             raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error
-        except (ConnectorError, CatalogError, VectorStoreError) as error:
+        except (
+            ConnectorError,
+            CatalogError,
+            VectorStoreError,
+            ProfileNotFoundError,
+            ProfileCredentialError,
+            CredentialVaultError,
+        ) as error:
             raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
 
     try:

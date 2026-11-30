@@ -102,7 +102,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: ingest,
+        lambda _settings, **_kwargs: ingest,
     )
     app = create_app()
     app.dependency_overrides[deps.get_settings] = lambda: settings

@@ -340,7 +340,7 @@ def test_skip_only_sync_does_not_build_ingest_or_store(
     def _store(_settings: Settings) -> RecordingStore:
         raise AssertionError("vector store must not be built for skip-only sync")
 
-    def _ingest(_settings: Settings, *, vector_store: object | None = None) -> RecordingIngest:
+    def _ingest(_settings: Settings, *, vector_store: object | None = None, **_kwargs: object) -> RecordingIngest:
         raise AssertionError("ingest must not be built for skip-only sync")
 
     monkeypatch.setattr(composition_container, "build_vector_store", _store)
@@ -373,7 +373,7 @@ def test_sync_reuses_one_ingest_and_one_store(
         store_calls["count"] += 1
         return store
 
-    def _ingest(_settings: Settings, *, vector_store: object | None = None) -> RecordingIngest:
+    def _ingest(_settings: Settings, *, vector_store: object | None = None, **_kwargs: object) -> RecordingIngest:
         ingest_calls["count"] += 1
         assert vector_store is store
         return ingest
@@ -402,7 +402,7 @@ def test_per_document_failures_stay_inside_the_response(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: RecordingIngest(),
+        lambda _settings, **_kwargs: RecordingIngest(),
     )
     monkeypatch.setattr(
         composition_container,
@@ -467,7 +467,7 @@ def test_ingested_rows_carry_the_settings_processing_profile(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: RecordingIngest(),
+        lambda _settings, **_kwargs: RecordingIngest(),
     )
     monkeypatch.setattr(
         composition_container, "build_vector_store", lambda _settings: RecordingStore()
@@ -514,7 +514,7 @@ def test_drive_sync_without_reconcile_rewrites_metadata_in_place(
         [EmbeddedChunk(DocumentChunk(old_source.metadata, 0, "body"), [1.0, 0.0])]
     )
 
-    def _ingest(_settings: Settings, *, vector_store: object | None = None) -> RecordingIngest:
+    def _ingest(_settings: Settings, *, vector_store: object | None = None, **_kwargs: object) -> RecordingIngest:
         raise AssertionError("a metadata-only change must not re-embed")
 
     monkeypatch.setattr(composition_container, "build_ingest_knowledge", _ingest)

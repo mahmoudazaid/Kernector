@@ -170,7 +170,7 @@ def test_two_identities_sync_with_correct_owner_repo(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: _Ingest(),
+        lambda _settings, **_kwargs: _Ingest(),
     )
 
     def build(_settings, *, token: str):
@@ -265,7 +265,7 @@ def test_config_change_reconciles_paths_for_one_identity(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: _Ingest(),
+        lambda _settings, **_kwargs: _Ingest(),
     )
 
     put_github_selection(
@@ -329,7 +329,7 @@ def test_partial_failure_keeps_successful_peer_docs(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: _Ingest(),
+        lambda _settings, **_kwargs: _Ingest(),
     )
 
     def build(_settings, *, token: str):
@@ -393,7 +393,7 @@ def test_hub_selection_inherits_workspace_github_ref(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: _Ingest(),
+        lambda _settings, **_kwargs: _Ingest(),
     )
     seen_refs: list[str] = []
 
@@ -430,7 +430,7 @@ def test_all_repo_failures_reraise(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: _Ingest(),
+        lambda _settings, **_kwargs: _Ingest(),
     )
 
     def build(_settings, *, token: str):

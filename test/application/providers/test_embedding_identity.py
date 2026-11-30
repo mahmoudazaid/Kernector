@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from domain.providers.profiles import ResolvedAiProfile
-from application.providers.embedding_identity import canonical_embedding_identity
+from application.providers.embedding_identity import (
+    canonical_embedding_identity,
+    processing_embedding_model_field,
+)
 
 
 def _embedding(**overrides: object) -> ResolvedAiProfile:
@@ -43,3 +46,17 @@ def test_model_change_changes_identity() -> None:
         _embedding(model_id="openai/text-embedding-3-small")
     )
     assert a != b
+
+
+def test_processing_field_keeps_bare_openrouter_model_id() -> None:
+    assert processing_embedding_model_field(_embedding()) == "qwen/qwen3-embedding-8b"
+
+
+def test_processing_field_uses_canonical_when_params_present() -> None:
+    field = processing_embedding_model_field(
+        _embedding(parameters={"dimensions": 1024})
+    )
+    assert field == canonical_embedding_identity(
+        _embedding(parameters={"dimensions": 1024})
+    )
+    assert field != "qwen/qwen3-embedding-8b"
