@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -132,6 +133,13 @@ def test_invalid_refresh_token_requires_reauth_without_leaking(
     assert SECRET not in repr(stored)
     db_path = settings.document_catalog.sql_path
     assert db_path is not None
+    with sqlite3.connect(db_path) as connection:
+        row = connection.execute(
+            "SELECT access_token, refresh_token FROM jira_oauth_grants"
+        ).fetchone()
+        assert row == (None, None)
+        # Updated pages may leave prior plaintext in the freelist until vacuum.
+        connection.execute("VACUUM")
     raw = db_path.read_bytes()
     assert SECRET.encode() not in raw
 
