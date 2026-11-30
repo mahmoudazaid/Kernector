@@ -1013,10 +1013,13 @@ def build_document_catalog(
         raise DocumentOperationError(str(error)) from error
 
 
-def build_source_identity_store(settings: Settings) -> SourceIdentityStore:
+def build_source_identity_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> SourceIdentityStore:
     """Build the workspace-bound SQL source identity adapter.
 
-    Uses the same catalog SQLite path and workspace id as the document catalog.
+    Uses the same catalog SQLite path as the document catalog. When
+    ``workspace_id`` is omitted, binds ``DOCUMENT_CATALOG_WORKSPACE_ID``.
     """
     _reject_retired_catalog_env()
     catalog = settings.document_catalog
@@ -1025,18 +1028,19 @@ def build_source_identity_store(settings: Settings) -> SourceIdentityStore:
             "DOCUMENT_CATALOG_SQL_PATH is blank; unset it to use the "
             "data/catalog/catalog.sqlite default"
         )
+    if workspace_id is not None:
+        try:
+            bound = parse_workspace_id(workspace_id)
+        except ValueError as error:
+            raise ConfigurationError(f"workspace_id {error}") from error
+        if bound is None:
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
+    else:
+        bound = _require_workspace_id(settings)
     try:
-        workspace_id = parse_workspace_id(catalog.workspace_id)
-    except ValueError as error:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID {error}"
-        ) from error
-    if workspace_id is None:
-        raise ConfigurationError(
-            f"DOCUMENT_CATALOG_WORKSPACE_ID is required; it {WORKSPACE_ID_CONTRACT}"
-        )
-    try:
-        return SqlSourceIdentityStore(catalog.sql_path, workspace_id)
+        return SqlSourceIdentityStore(catalog.sql_path, bound)
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
     except OSError as error:

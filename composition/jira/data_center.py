@@ -428,7 +428,9 @@ def sync(
         reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
         vector_store_factory=get_store,
         artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
-        identity_store=_container.build_source_identity_store(settings),
+        identity_store=_container.build_source_identity_store(
+            settings, workspace_id=workspace_id
+        ),
         connector_id=connector_id,
         fully_listed_scopes=fully_listed_scopes,
     )
