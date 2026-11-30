@@ -860,6 +860,7 @@ def build_test_design_sources(
         sources.append(
             build_jira_cloud_test_design_source(
                 settings,
+                workspace_id=_require_workspace_id(settings),
                 connection_store=jira_cloud_connection_store,
                 gateway=jira_cloud_gateway,
                 client_factory=jira_cloud_client_factory,

@@ -149,6 +149,7 @@ class JiraCloudTestDesignSource:
 def build_jira_cloud_test_design_source(
     settings: Settings,
     *,
+    workspace_id: str,
     connection_store=None,
     gateway=None,
     client_factory: Callable[[str, str], JiraCloudIssueClient] | None = None,
@@ -158,20 +159,21 @@ def build_jira_cloud_test_design_source(
     Args:
         settings (Settings): Workspace settings. The acceptance-criteria field
             comes from ``settings.jira``.
-        connection_store: Grant store. Defaults to the configured token file.
+        workspace_id: Trusted server-side workspace for the grant lookup.
+        connection_store: Grant store. Defaults to the catalog SQLite store.
         gateway: OAuth gateway. Defaults to the HTTP Atlassian gateway.
         client_factory: Cloud issue client factory.
 
     Returns:
         JiraCloudTestDesignSource: The registered ``jira`` source.
     """
-    from composition.jira.cloud import _connection_store, _gateway
+    from composition.jira.cloud import _bound_jira_grant_store, _gateway
 
     return JiraCloudTestDesignSource(
-        connection_store=(
-            connection_store
-            if connection_store is not None
-            else _connection_store(settings)
+        connection_store=_bound_jira_grant_store(
+            settings,
+            workspace_id=workspace_id,
+            connection_store=connection_store,
         ),
         gateway=_gateway(settings, gateway),
         client_factory=client_factory,

@@ -57,10 +57,10 @@ def test_projects_page_through_the_selected_site(settings) -> None:
     client = FakeJiraClient()
 
     first = list_jira_projects(
-        settings, connection_store=tokens, gateway=FakeGateway(), client_factory=client.factory
+        settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway(), client_factory=client.factory
     )
     second = list_jira_projects(
-        settings,
+        settings, workspace_id="ws_a",
         start_at=first.next_start_at or 0,
         connection_store=tokens,
         gateway=FakeGateway(),
@@ -80,7 +80,7 @@ def test_projects_require_a_site(settings) -> None:
 
     with pytest.raises(JiraSiteSelectionRequiredError):
         list_jira_projects(
-            settings,
+            settings, workspace_id="ws_a",
             connection_store=tokens,
             gateway=FakeGateway(),
             client_factory=FakeJiraClient().factory,
@@ -94,7 +94,7 @@ def test_project_listing_failure_is_sanitized(settings) -> None:
 
     with pytest.raises(JiraConnectorError) as raised:
         list_jira_projects(
-            settings, connection_store=tokens, gateway=FakeGateway(), client_factory=client.factory
+            settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway(), client_factory=client.factory
         )
 
     assert SECRET not in str(raised.value)
@@ -106,7 +106,7 @@ def test_rejected_token_refreshes_for_project_listing(settings) -> None:
     client = FakeJiraClient(rejected={f"{SECRET}-access-0"})
 
     page = list_jira_projects(
-        settings, connection_store=tokens, gateway=FakeGateway(), client_factory=client.factory
+        settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway(), client_factory=client.factory
     )
 
     assert page.items
@@ -118,7 +118,7 @@ def test_selection_is_validated_normalized_and_saved(settings) -> None:
     tokens.save(connection(project_keys=()))
 
     selection = put_jira_selection(
-        settings,
+        settings, workspace_id="ws_a",
         project_keys=["ops", " ENG ", "OPS"],
         connection_store=tokens,
         gateway=FakeGateway(),
@@ -127,7 +127,7 @@ def test_selection_is_validated_normalized_and_saved(settings) -> None:
     )
 
     assert selection.project_keys == ("OPS", "ENG")
-    assert get_jira_selection(settings, connection_store=tokens).project_keys == ("OPS", "ENG")
+    assert get_jira_selection(settings, workspace_id="ws_a", connection_store=tokens).project_keys == ("OPS", "ENG")
 
 
 @pytest.mark.parametrize("keys", [["NOPE"], ["bad key!"], [""]])
@@ -137,7 +137,7 @@ def test_invalid_or_inaccessible_projects_are_rejected(settings, keys) -> None:
 
     with pytest.raises(InputRejectedError):
         put_jira_selection(
-            settings,
+            settings, workspace_id="ws_a",
             project_keys=keys,
             connection_store=tokens,
             gateway=FakeGateway(),
@@ -158,7 +158,7 @@ def test_deselecting_a_project_purges_only_its_docs(settings) -> None:
     catalog.upsert(_row("cloud-acme/ENGX:ENGX-1"))
 
     put_jira_selection(
-        settings,
+        settings, workspace_id="ws_a",
         project_keys=["OPS"],
         connection_store=tokens,
         gateway=FakeGateway(),
@@ -178,7 +178,7 @@ def test_empty_selection_purges_all_selected_projects(settings) -> None:
     catalog.upsert(_row("cloud-acme/ENG:ENG-1"))
 
     selection = put_jira_selection(
-        settings,
+        settings, workspace_id="ws_a",
         project_keys=[],
         connection_store=tokens,
         gateway=FakeGateway(),

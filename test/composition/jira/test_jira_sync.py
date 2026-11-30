@@ -88,7 +88,7 @@ def _row(source_id: str, *, status: CatalogStatus = CatalogStatus.READY) -> Cata
 
 def _sync(settings, tokens, *, gateway=None, client=None, catalog=None):
     return sync_jira_oauth(
-        settings,
+        settings, workspace_id="ws_a",
         connection_store=tokens,
         gateway=gateway or FakeGateway(),
         client_factory=(client or FakeJiraClient()).factory,
@@ -101,7 +101,7 @@ def _sync(settings, tokens, *, gateway=None, client=None, catalog=None):
 
 
 def test_status_disconnected(settings) -> None:
-    status = jira_status(settings, catalog=InMemoryDocumentCatalog())
+    status = jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog())
 
     assert status.connected is False
     assert status.oauth_ready is True
@@ -125,7 +125,7 @@ def test_status_connection_states(settings, overrides, state) -> None:
     _, tokens = stores(settings)
     tokens.save(connection(**overrides))
 
-    status = jira_status(settings, catalog=InMemoryDocumentCatalog())
+    status = jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog())
 
     assert status.connected is True
     assert status.connection_state == state
@@ -148,7 +148,7 @@ def test_status_reports_site_scope_counts_and_last_sync(settings) -> None:
     catalog.upsert(_row("cloud-acme/ENG:ENG-1"))
     catalog.upsert(_row("cloud-acme/ENG:ENG-2", status=CatalogStatus.FAILED))
 
-    status = jira_status(settings, catalog=catalog)
+    status = jira_status(settings, workspace_id="ws_a", catalog=catalog)
 
     assert status.site is not None
     assert status.site.url == "https://acme.atlassian.net"

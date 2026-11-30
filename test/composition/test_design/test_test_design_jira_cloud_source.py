@@ -34,7 +34,6 @@ from domain.knowledge import SourceLocator
 from infrastructure.config import Settings, load_settings
 from infrastructure.connectors.jira.errors import JiraRateLimitError
 from infrastructure.connectors.jira.oauth import (
-    JiraOAuthConnectionStore,
     JiraOAuthError,
     JiraOAuthInvalidGrantError,
 )
@@ -73,20 +72,44 @@ class _MemoryStore:
     def load(self) -> object:
         return self.current
 
+    def save(self, connection) -> object:
+        self.current = connection
+        return connection
 
-class _UnlinkOnArmedLoad(JiraOAuthConnectionStore):
-    """Drop the grant file after the next load, before refresh re-reads it."""
+    def clear(self) -> bool:
+        self.current = None
+        return True
 
-    def __init__(self, path: Path) -> None:
-        super().__init__(path)
+    def mutate(self, mutator):  # noqa: ANN201
+        next_value = mutator(self.current)
+        if next_value is None:
+            return self.current
+        self.current = next_value
+        return next_value
+
+
+class _ClearOnArmedLoad:
+    """Drop the grant after the next load, before refresh re-reads it."""
+
+    def __init__(self, store) -> None:
+        self._store = store
         self.armed = False
 
     def load(self):  # noqa: ANN201
-        value = super().load()
+        value = self._store.load()
         if self.armed:
-            self._path.unlink(missing_ok=True)
+            self._store.clear()
             self.armed = False
         return value
+
+    def save(self, connection):  # noqa: ANN201
+        return self._store.save(connection)
+
+    def clear(self) -> bool:
+        return self._store.clear()
+
+    def mutate(self, mutator):  # noqa: ANN201
+        return self._store.mutate(mutator)
 
 
 class Script:
@@ -442,7 +465,7 @@ def test_transient_refresh_failure_is_a_neutral_request_error(tmp_path: Path) ->
 
 def test_grant_deleted_during_refresh_is_not_connected(tmp_path: Path) -> None:
     env = Env(tmp_path)
-    store = _UnlinkOnArmedLoad(env.settings.jira_oauth.token_path)
+    store = _ClearOnArmedLoad(env.store)
     store.save(connection(project_keys=("FD",), access_token_expires_at=0.0))
     source = env.source(store=store)
     reader = source.reader()

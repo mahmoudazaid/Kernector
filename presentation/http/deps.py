@@ -717,7 +717,11 @@ def get_jira_status(
     _caller: TrustedCallerDep,
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian."""
-    return jira_status(settings, catalog_factory=get_document_catalog)
+    return jira_status(
+        settings,
+        workspace_id=_caller.workspace_id,
+        catalog_factory=get_document_catalog,
+    )
 
 
 def get_jira_sync(
@@ -729,6 +733,7 @@ def get_jira_sync(
     def sync() -> ConnectorSyncResponse:
         return sync_jira_oauth(
             settings,
+            workspace_id=_caller.workspace_id,
             catalog_factory=get_document_catalog,
             vector_store_factory=get_vector_store,
         )
@@ -780,6 +785,7 @@ def get_jira_disconnect(
     def disconnect() -> None:
         disconnect_jira_oauth(
             settings,
+            workspace_id=_caller.workspace_id,
             catalog_factory=get_document_catalog,
             vector_store_factory=get_vector_store,
         )
@@ -794,7 +800,7 @@ def get_jira_site_list(
     """Return a callable listing Jira sites the grant can read."""
 
     def list_sites() -> tuple[JiraSiteItem, ...]:
-        return list_jira_sites(settings)
+        return list_jira_sites(settings, workspace_id=_caller.workspace_id)
 
     return list_sites
 
@@ -808,6 +814,7 @@ def get_jira_site_write(
     def save(*, cloud_id: str) -> JiraSelection:
         return put_jira_site(
             settings,
+            workspace_id=_caller.workspace_id,
             cloud_id=cloud_id,
             catalog_factory=get_document_catalog,
             vector_store_factory=get_vector_store,
@@ -823,7 +830,9 @@ def get_jira_project_list(
     """Return a Jira project listing callable for the Hub picker."""
 
     def list_projects(*, start_at: int = 0) -> JiraProjectPage:
-        return list_jira_projects(settings, start_at=start_at)
+        return list_jira_projects(
+            settings, workspace_id=_caller.workspace_id, start_at=start_at
+        )
 
     return list_projects
 
@@ -835,7 +844,7 @@ def get_jira_selection_read(
     """Return a callable that loads the saved Jira selection."""
 
     def load() -> JiraSelection:
-        return get_jira_selection(settings)
+        return get_jira_selection(settings, workspace_id=_caller.workspace_id)
 
     return load
 
@@ -849,6 +858,7 @@ def get_jira_selection_write(
     def save(*, project_keys: list[str]) -> JiraSelection:
         return put_jira_selection(
             settings,
+            workspace_id=_caller.workspace_id,
             project_keys=project_keys,
             catalog_factory=get_document_catalog,
             vector_store_factory=get_vector_store,

@@ -56,6 +56,7 @@ data/auth/
 **/github-oauth-*.json
 **/github-oauth-*.sqlite*
 **/jira-oauth-*.json
+**/jira-oauth-*.json.*
 **/jira-dc-*.json
 
 # Local scratch output
