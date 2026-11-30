@@ -316,6 +316,7 @@ def put_github_selection(
         catalog_factory=catalog_factory,
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
+        workspace_id=workspace_id,
     )
     return GitHubSelection(
         owner=owner_clean,

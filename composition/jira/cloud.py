@@ -584,6 +584,7 @@ def put_jira_site(
             catalog_factory=catalog_factory,
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
+            workspace_id=workspace_id,
         )
     return JiraSelection(
         site=_site_item(site),
@@ -715,6 +716,7 @@ def put_jira_selection(
 
         return jira_data_center.put_selection(
             settings,
+            workspace_id=workspace_id,
             project_keys=project_keys,
             state_store=connection_store,
             client_factory=client_factory,
@@ -767,6 +769,7 @@ def put_jira_selection(
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
             source_id_prefixes=dropped,
+            workspace_id=workspace_id,
         )
     return JiraSelection(
         site=_site_item(site), project_keys=keys, connector_id=connection.connector_id
@@ -939,6 +942,7 @@ def sync_jira_oauth(
 
         return jira_data_center.sync(
             settings,
+            workspace_id=workspace_id,
             catalog=catalog,
             catalog_factory=catalog_factory,
             vector_store=vector_store,
@@ -1005,7 +1009,9 @@ def sync_jira_oauth(
                 reconcile_source_types=frozenset({SourceType.JIRA}),
                 reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
                 vector_store_factory=get_store,
-                artifact_sync=build_artifact_sync(settings),
+                artifact_sync=build_artifact_sync(
+                    settings, workspace_id=workspace_id
+                ),
                 identity_store=_container.build_source_identity_store(settings),
                 connector_id=connector_id,
                 fully_listed_scopes=fully_listed_scopes,
@@ -1062,6 +1068,7 @@ def disconnect_jira_oauth(
 
         jira_data_center.disconnect(
             settings,
+            workspace_id=workspace_id,
             state_store=connection_store,
             catalog=catalog,
             catalog_factory=catalog_factory,
@@ -1083,6 +1090,7 @@ def disconnect_jira_oauth(
         catalog_factory=catalog_factory,
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
+        workspace_id=workspace_id,
     )
 
 
@@ -1095,6 +1103,7 @@ def _purge_jira_docs(
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
     source_id_prefixes: tuple[str, ...] | None = None,
+    workspace_id: str | None = None,
 ) -> None:
     """Delete Jira catalog+vector rows owned by ``connector_id``.
 
@@ -1128,7 +1137,9 @@ def _purge_jira_docs(
             store.delete_source(row.reference)
             working.delete(row.reference)
         remove_artifact_descriptors(
-            settings, tuple(row.reference for row in targets)
+            settings,
+            tuple(row.reference for row in targets),
+            workspace_id=workspace_id,
         )
     except (CatalogError, VectorStoreError) as error:
         raise DocumentOperationError(str(error)) from error

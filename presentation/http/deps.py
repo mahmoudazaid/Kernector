@@ -168,6 +168,15 @@ def require_process_bound_workspace(
     return bound
 
 
+def require_process_bound_jira_when_data_center(
+    caller: ProjectAccessCaller,
+    settings: Settings,
+) -> None:
+    """Keep Jira Data Center routes env-bound; Cloud grants are per-workspace."""
+    if settings.jira_data_center is not None:
+        require_process_bound_workspace(caller, settings)
+
+
 _vector_stores: dict[str, VectorStore] = {}
 _document_catalogs: dict[str, DocumentCatalog] = {}
 
@@ -812,6 +821,7 @@ def get_jira_status(
     caller: TrustedCallerDep,
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian."""
+    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
     return jira_status(
         settings,
@@ -825,6 +835,7 @@ def get_jira_sync(
     caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a Jira sync callable that builds the vector store lazily."""
+    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
 
     def sync() -> ConnectorSyncResponse:
@@ -843,6 +854,7 @@ def get_jira_oauth_start(
     caller: TrustedCallerDep,
 ) -> Callable[[], str]:
     """Return a callable that issues CSRF state and builds Atlassian's auth URL."""
+    require_process_bound_jira_when_data_center(caller, settings)
 
     def start() -> str:
         return start_jira_oauth(
@@ -859,6 +871,7 @@ def get_jira_oauth_callback(
     caller: TrustedCallerDep,
 ) -> Callable[[str | None, str | None, str | None], str]:
     """Return a callable that completes the Atlassian OAuth callback."""
+    require_process_bound_jira_when_data_center(caller, settings)
 
     def complete(state: str | None, code: str | None, error: str | None) -> str:
         return complete_jira_oauth(
@@ -878,6 +891,7 @@ def get_jira_disconnect(
     caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that deletes the grant and purges Jira documents."""
+    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
 
     def disconnect() -> None:
@@ -896,6 +910,7 @@ def get_jira_site_list(
     caller: TrustedCallerDep,
 ) -> Callable[[], tuple[JiraSiteItem, ...]]:
     """Return a callable listing Jira sites the grant can read."""
+    require_process_bound_jira_when_data_center(caller, settings)
 
     def list_sites() -> tuple[JiraSiteItem, ...]:
         return list_jira_sites(settings, workspace_id=caller.workspace_id)
@@ -908,6 +923,7 @@ def get_jira_site_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that selects a Jira site (switching purges documents)."""
+    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
 
     def save(*, cloud_id: str) -> JiraSelection:
@@ -927,6 +943,7 @@ def get_jira_project_list(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraProjectPage]:
     """Return a Jira project listing callable for the Hub picker."""
+    require_process_bound_jira_when_data_center(caller, settings)
 
     def list_projects(*, start_at: int = 0) -> JiraProjectPage:
         return list_jira_projects(
@@ -941,6 +958,7 @@ def get_jira_selection_read(
     caller: TrustedCallerDep,
 ) -> Callable[[], JiraSelection]:
     """Return a callable that loads the saved Jira selection."""
+    require_process_bound_jira_when_data_center(caller, settings)
 
     def load() -> JiraSelection:
         return get_jira_selection(settings, workspace_id=caller.workspace_id)
@@ -953,6 +971,7 @@ def get_jira_selection_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that validates and replaces the Jira project selection."""
+    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
 
     def save(*, project_keys: list[str]) -> JiraSelection:

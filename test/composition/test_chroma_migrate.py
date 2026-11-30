@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -25,6 +28,8 @@ from domain.knowledge import (
 from infrastructure.config import ChromaSettings
 from infrastructure.vectorstore.chroma import ChromaVectorStore
 from infrastructure.vectorstore.workspace_path import workspace_chroma_persist_path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _seed_legacy(root: Path, collection: str = "kernector_knowledge") -> int:
@@ -132,6 +137,7 @@ def test_refuses_already_published_when_legacy_root_changes(
     assert first.already_published is False
     marker = (root / LAYOUT_MARKER).read_text(encoding="utf-8")
     assert "legacy_fingerprint=" in marker
+    assert "mtime_ns=" not in marker
 
     again = migrate_chroma_workspace(settings, claimed_owner="local")
     assert again.already_published is True
@@ -157,6 +163,46 @@ def test_refuses_already_published_when_legacy_root_changes(
 
     with pytest.raises(ChromaMigrateError, match="legacy Chroma root changed"):
         migrate_chroma_workspace(settings, claimed_owner="local")
+
+
+def test_already_published_survives_cross_process_oneshot(
+    migrate_env: Path,
+) -> None:
+    """Fingerprint must not self-invalidate when each oneshot is a new process."""
+    root = migrate_env
+    _seed_legacy(root)
+    child_env = {
+        **os.environ,
+        "CHROMA_PERSIST_PATH": str(root),
+        "CHROMA_COLLECTION": "kernector_knowledge",
+        "DOCUMENT_CATALOG_WORKSPACE_ID": "local",
+        "DOCUMENT_CATALOG_SQL_PATH": str(root.parent / "catalog.sqlite"),
+    }
+    script = (
+        "from composition.container import load_settings\n"
+        "from composition.sqlite_migrate.chroma_workspace import "
+        "migrate_chroma_workspace\n"
+        "result = migrate_chroma_workspace(load_settings(), claimed_owner='local')\n"
+        "print(result.already_published, result.chunk_count)\n"
+    )
+    first = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=REPO_ROOT,
+        env=child_env,
+    )
+    assert first.returncode == 0, first.stderr
+    assert first.stdout.strip().startswith("False ")
+    second = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=REPO_ROOT,
+        env=child_env,
+    )
+    assert second.returncode == 0, second.stderr
+    assert second.stdout.strip().startswith("True ")
 
 
 def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path) -> None:

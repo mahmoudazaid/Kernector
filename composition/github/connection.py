@@ -592,6 +592,7 @@ def disconnect_github_oauth(
         catalog_factory=catalog_factory,
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
+        workspace_id=workspace_id,
     )
 
 
@@ -617,6 +618,7 @@ def purge_github_connector_docs(
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
     source_id_prefixes: tuple[str, ...] | None = None,
+    workspace_id: str | None = None,
 ) -> None:
     """Delete GitHub catalog+vector rows for ``connector_id``.
 
@@ -660,7 +662,9 @@ def purge_github_connector_docs(
             store.delete_source(row.reference)
             working.delete(row.reference)
         remove_artifact_descriptors(
-            settings, tuple(row.reference for row in targets)
+            settings,
+            tuple(row.reference for row in targets),
+            workspace_id=workspace_id,
         )
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
@@ -686,6 +690,7 @@ def purge_github_dropped_selection_docs(
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
+    workspace_id: str | None = None,
 ) -> None:
     """Delete catalog+vector rows for repo/project scopes dropped by selection.
 
@@ -729,6 +734,7 @@ def purge_github_dropped_selection_docs(
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
         source_id_prefixes=tuple(prefixes),
+        workspace_id=workspace_id,
     )
 
 

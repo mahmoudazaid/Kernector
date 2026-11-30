@@ -95,21 +95,46 @@ def _verify_staged_store(staged: Path, collection: str) -> int:
 
 
 def _legacy_root_fingerprint(root: Path, collection: str) -> str | None:
-    """Fingerprint unscoped root vendor DB + cheap collection count.
+    """Fingerprint unscoped root via read-only SQLite (no Chroma open).
 
-    Nothing on the workspace layout writes the legacy root, so a change after
-    publish means a rolled-back pre-#448 image wrote during a rollback window.
+    Opening Chroma's PersistentClient writes the vendor DB and bumps mtime, so
+    a fingerprint that includes mtime or that opens Chroma self-invalidates on
+    every oneshot. Size + embedding count/max seq stay stable across restarts.
     """
+    import sqlite3
+
     db = root / "chroma.sqlite3"
     if not db.is_file():
         return None
     st = db.stat()
-    mtime_ns = getattr(st, "st_mtime_ns", int(st.st_mtime * 1_000_000_000))
+    count = -1
+    max_seq = ""
     try:
-        count = _verify_staged_store(root, collection)
+        with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as connection:
+            row = connection.execute(
+                """
+                SELECT COUNT(e.id), MAX(e.seq_id)
+                FROM embeddings e
+                JOIN segments s ON e.segment_id = s.id
+                JOIN collections c ON s.collection = c.id
+                WHERE c.name = ?
+                """,
+                (collection,),
+            ).fetchone()
+            if row is None:
+                count, max_seq_raw = 0, None
+            else:
+                count, max_seq_raw = int(row[0]), row[1]
+            if max_seq_raw is None:
+                max_seq = ""
+            elif isinstance(max_seq_raw, (bytes, memoryview)):
+                max_seq = bytes(max_seq_raw).hex()
+            else:
+                max_seq = str(max_seq_raw)
     except Exception:
         count = -1
-    return f"size={st.st_size};mtime_ns={mtime_ns};count={count}"
+        max_seq = ""
+    return f"size={st.st_size};count={count};max_seq={max_seq}"
 
 
 def _read_layout_marker(marker: Path) -> dict[str, str]:

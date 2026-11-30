@@ -108,15 +108,18 @@ def build_lookup_artifacts(
 
 
 def remove_artifact_descriptors(
-    settings: Settings, references: Sequence[SourceReference]
+    settings: Settings,
+    references: Sequence[SourceReference],
+    *,
+    workspace_id: str | None = None,
 ) -> None:
     """Drop descriptors for purged catalog sources."""
     if not references:
         return
-    index = build_artifact_index(settings)
+    index = build_artifact_index(settings, workspace_id=workspace_id)
     from composition.relationship.container import build_relationship_store
 
-    store = build_relationship_store(settings)
+    store = build_relationship_store(settings, workspace_id=workspace_id)
     for reference in references:
         index.remove(reference)
         store.clear_record_watermark(reference)
