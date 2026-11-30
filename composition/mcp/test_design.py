@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
-from typing import Annotated, Literal, TypeVar, cast
+from typing import Annotated, Literal, cast
 
 from pydantic import (
     BaseModel,
@@ -33,6 +33,16 @@ from application.errors import (
     SourceNotConnectedError,
     SourceReauthorizationRequiredError,
 )
+from composition.mcp.tool_registry import SAFE_VALIDATION_ERROR_TYPE
+from composition.test_design.errors import (
+    SourceProviderMismatchError,
+    TestDesignEvidenceChangedError,
+    TestDesignNotFoundError,
+    TestDesignUnavailableError,
+    TestDesignValidationError,
+    TestDesignVersionConflictError,
+    UnsupportedSourceLocatorError,
+)
 from composition.test_design.facade import (
     CreateTestDesignDraftFromContentRequest,
     CreateTestDesignDraftRequest,
@@ -45,17 +55,7 @@ from composition.test_design.facade import (
     TestCoverageDraftView,
     TestDesignFacade,
 )
-from composition.mcp.tool_registry import SAFE_VALIDATION_ERROR_TYPE
 from composition.test_design.github_source import GitHubTestDesignSource
-from composition.test_design.errors import (
-    SourceProviderMismatchError,
-    TestDesignEvidenceChangedError,
-    TestDesignNotFoundError,
-    TestDesignUnavailableError,
-    TestDesignValidationError,
-    TestDesignVersionConflictError,
-    UnsupportedSourceLocatorError,
-)
 from domain.errors import (
     ToolArgumentValidationError,
     ToolEvidenceChangedError,
@@ -104,9 +104,7 @@ _UNTRUSTED_DESCRIPTION = (
     "metadata (draft_id, status, version, ids) is not covered by this marker."
 )
 
-Id = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_ID_CHARS)
-]
+Id = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_ID_CHARS)]
 
 
 class _StrictArgs(BaseModel):
@@ -115,9 +113,7 @@ class _StrictArgs(BaseModel):
 
 Locator = Annotated[
     str,
-    StringConstraints(
-        strip_whitespace=True, min_length=1, max_length=MAX_ISSUE_LOCATOR_CHARS
-    ),
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_ISSUE_LOCATOR_CHARS),
 ]
 
 # Locator wording per registered provider; unregistered providers never appear.
@@ -205,15 +201,11 @@ class TestDesignStartFromContentArgs(_StrictArgs):
     )
     title: Annotated[
         str,
-        StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=MAX_TITLE_CHARS
-        ),
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TITLE_CHARS),
     ] = Field(description="Issue title.")
     body: Annotated[
         str,
-        StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=MAX_CLIENT_BODY_CHARS
-        ),
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_CLIENT_BODY_CHARS),
     ] = Field(
         description=(
             "Issue description as fetched, in plain text or Markdown. "
@@ -236,9 +228,7 @@ class TestDesignStartFromContentArgs(_StrictArgs):
     source_url: (
         Annotated[
             str,
-            StringConstraints(
-                strip_whitespace=True, max_length=MAX_CLIENT_SOURCE_URL_CHARS
-            ),
+            StringConstraints(strip_whitespace=True, max_length=MAX_CLIENT_SOURCE_URL_CHARS),
         ]
         | None
     ) = Field(default=None, description="http(s) link to the issue, if known.")
@@ -352,17 +342,15 @@ class TestDesignExportArgs(_StrictArgs):
 
 
 class ProfileEvidenceFileArgs(_StrictArgs):
-    path: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)
-    ]
+    path: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)]
     content: str
 
 
 class ProfileEvidenceGroupArgs(_StrictArgs):
     files: list[ProfileEvidenceFileArgs] = Field(min_length=1)
-    component: (
-        Annotated[str, StringConstraints(strip_whitespace=True, max_length=128)] | None
-    ) = None
+    component: Annotated[str, StringConstraints(strip_whitespace=True, max_length=128)] | None = (
+        None
+    )
 
 
 class TestDesignConfirmProfileArgs(_StrictArgs):
@@ -499,9 +487,7 @@ class GeneratedTestCaseOut(BaseModel):
     expected_result: str
     gherkin: str
     user_edited: bool
-    untrusted_model_output: bool = Field(
-        default=True, description=_UNTRUSTED_DESCRIPTION
-    )
+    untrusted_model_output: bool = Field(default=True, description=_UNTRUSTED_DESCRIPTION)
 
 
 class CucumberOut(BaseModel):
@@ -509,9 +495,7 @@ class CucumberOut(BaseModel):
 
     feature: str
     background: str
-    untrusted_model_output: bool = Field(
-        default=True, description=_UNTRUSTED_DESCRIPTION
-    )
+    untrusted_model_output: bool = Field(default=True, description=_UNTRUSTED_DESCRIPTION)
 
 
 class TestDesignDraftResult(BaseModel):
@@ -543,9 +527,7 @@ class TestDesignExportResult(BaseModel):
     draft_id: str
     version: int
     format: Literal["gherkin", "markdown"]
-    filename: str = Field(
-        description="Suggested file name; basename of suggested_path."
-    )
+    filename: str = Field(description="Suggested file name; basename of suggested_path.")
     suggested_path: str = Field(
         description=(
             "Relative POSIX path hint (tests/<slug>.feature or .md); "
@@ -554,9 +536,7 @@ class TestDesignExportResult(BaseModel):
     )
     content: str = Field(description="Complete export file text.")
     case_count: int
-    untrusted_model_output: bool = Field(
-        default=True, description=_UNTRUSTED_DESCRIPTION
-    )
+    untrusted_model_output: bool = Field(default=True, description=_UNTRUSTED_DESCRIPTION)
     evidence_origin: EvidenceOrigin = Field(description=_EVIDENCE_ORIGIN_DESCRIPTION)
 
 
@@ -632,9 +612,7 @@ def project_export(
             test_type="manual",
             preconditions=tuple(cast("list[str]", case.get("preconditions", []))),
             steps=tuple(cast("list[str]", case.get("steps", []))),
-            expected_result=tuple(
-                cast("list[str]", case.get("expected_result", []))
-            ),
+            expected_result=tuple(cast("list[str]", case.get("expected_result", []))),
         )
         for case in manual
     )
@@ -673,9 +651,7 @@ def project_draft(draft: TestCoverageDraftView) -> TestDesignDraftResult:
                 category=item.category,
                 rationale=item.rationale,
                 evidence_references=[
-                    EvidenceReferenceOut(
-                        source_id=ref.source_id, source_type=ref.source_type
-                    )
+                    EvidenceReferenceOut(source_id=ref.source_id, source_type=ref.source_type)
                     for ref in item.evidence_references
                 ],
                 selected=item.selected,
@@ -760,9 +736,7 @@ class McpTestDesignOperations:
             return self._facade.create_draft(
                 CreateTestDesignDraftRequest(
                     conversation_id=self._conversation_id_factory(),
-                    source_locator=self._facade.resolve_source_locator(
-                        locator, provider=provider
-                    ),
+                    source_locator=self._facade.resolve_source_locator(locator, provider=provider),
                 )
             )
 
@@ -808,9 +782,7 @@ class McpTestDesignOperations:
         with _translated_errors():
             current = self._facade.get_draft(draft_id)
             if not wanted <= {item.candidate_id for item in current.candidates}:
-                raise TestDesignValidationError(
-                    "candidate_ids must reference draft candidates"
-                )
+                raise TestDesignValidationError("candidate_ids must reference draft candidates")
             patched = self._facade.patch_draft(
                 draft_id,
                 PatchTestDesignDraftRequest(
@@ -821,9 +793,7 @@ class McpTestDesignOperations:
                     ),
                 ),
             )
-            return self._facade.confirm_draft(
-                draft_id, expected_version=patched.version
-            )
+            return self._facade.confirm_draft(draft_id, expected_version=patched.version)
 
     def generate(
         self,
@@ -888,16 +858,11 @@ class McpTestDesignOperations:
             )
 
 
-_ArgsT = TypeVar("_ArgsT", bound=BaseModel)
-
-
-def _parse(model: type[_ArgsT], arguments: Mapping[str, object]) -> _ArgsT:
+def _parse[ArgsT: BaseModel](model: type[ArgsT], arguments: Mapping[str, object]) -> ArgsT:
     try:
         return model.model_validate(dict(arguments))
     except ValidationError as error:
-        raise ToolArgumentValidationError(
-            f"Invalid {model.__name__} arguments"
-        ) from error
+        raise ToolArgumentValidationError(f"Invalid {model.__name__} arguments") from error
 
 
 def _result(draft: TestCoverageDraftView) -> dict[str, object]:
@@ -957,13 +922,10 @@ class McpTestDesignWorkflow:
                 draft_id=args.draft_id,
                 expected_version=args.expected_version,
                 candidate_ids=(
-                    tuple(args.candidate_ids)
-                    if args.candidate_ids is not None
-                    else None
+                    tuple(args.candidate_ids) if args.candidate_ids is not None else None
                 ),
                 type_overrides=tuple(
-                    (item.candidate_id, item.test_type)
-                    for item in args.type_overrides or ()
+                    (item.candidate_id, item.test_type) for item in args.type_overrides or ()
                 ),
                 overwrite_edited=args.overwrite_edited,
                 test_type=args.test_type,
@@ -981,9 +943,7 @@ class McpTestDesignWorkflow:
         args = _parse(TestDesignConfirmProfileArgs, arguments)
         evidence = [
             {
-                "files": [
-                    {"path": file.path, "content": file.content} for file in group.files
-                ],
+                "files": [{"path": file.path, "content": file.content} for file in group.files],
                 **({"component": group.component} if group.component else {}),
             }
             for group in args.evidence
@@ -998,9 +958,7 @@ class McpTestDesignWorkflow:
         )
         return _confirm_profile_result(view).model_dump(mode="json")
 
-    def generate_framework_tests(
-        self, arguments: Mapping[str, object]
-    ) -> dict[str, object]:
+    def generate_framework_tests(self, arguments: Mapping[str, object]) -> dict[str, object]:
         args = _parse(TestDesignGenerateFrameworkArgs, arguments)
         view = self._operations.generate_framework_tests(
             draft_id=args.draft_id,
@@ -1021,9 +979,7 @@ def _confirm_profile_result(view: FrameworkConfirmView) -> TestDesignConfirmProf
         version=draft.version if draft is not None else None,
         framework_id=selection.framework_id if selection is not None else None,
         component_id=selection.component_id if selection is not None else None,
-        profile_fingerprint=(
-            selection.profile_fingerprint if selection is not None else None
-        ),
+        profile_fingerprint=(selection.profile_fingerprint if selection is not None else None),
     )
 
 

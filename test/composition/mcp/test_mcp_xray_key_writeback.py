@@ -45,7 +45,7 @@ def _caller(*tool_ids: str) -> McpCallerContext:
     return McpCallerContext("ws", "default", "prj_test", frozenset(tool_ids))
 
 
-def _invoke(arguments: dict[str, object]):  # noqa: ANN202
+def _invoke(arguments: dict[str, object]):
     return _registry().invoke_authorized(_caller(TOOL_NAME), TOOL_NAME, arguments)
 
 
@@ -100,7 +100,7 @@ def test_schema_rejects_malformed_keys_with_the_generic_message(keys: object) ->
     assert result.structured == {"code": VALIDATION_ERROR_CODE, "message": "Invalid tool arguments"}
 
 
-def test_mcp_wiring_contributes_the_tool_with_configured_tags(monkeypatch) -> None:  # noqa: ANN001
+def test_mcp_wiring_contributes_the_tool_with_configured_tags(monkeypatch) -> None:
     from composition.mcp.wiring import build_mcp_tool_registry
     from infrastructure.config import load_settings
 

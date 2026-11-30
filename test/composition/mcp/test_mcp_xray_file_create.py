@@ -207,9 +207,7 @@ def test_unauthorized_caller_never_reaches_xray() -> None:
     [(None, APPROVAL_REQUIRED_CODE), (_Gate(False), APPROVAL_DECLINED_CODE)],
 )
 @pytest.mark.parametrize("dry_run", [True, False])
-def test_missing_or_declined_approval_never_reaches_xray(
-    approve, code: str, dry_run: bool  # noqa: ANN001
-) -> None:
+def test_missing_or_declined_approval_never_reaches_xray(approve, code: str, dry_run: bool) -> None:
     xray = _Xray()
 
     result = _registry(xray).invoke_authorized(
@@ -294,10 +292,10 @@ def test_chat_registry_lists_the_tool_with_a_binding(env: pytest.MonkeyPatch) ->
 def test_chat_wiring_registers_the_tool_only_when_configured(env: pytest.MonkeyPatch) -> None:
     from composition.container import build_invoke_tool
 
-    assert TOOL_NAME not in build_invoke_tool(load_settings())._registry  # noqa: SLF001
+    assert TOOL_NAME not in build_invoke_tool(load_settings())._registry
 
     _cloud(env)
-    assert TOOL_NAME in build_invoke_tool(load_settings())._registry  # noqa: SLF001
+    assert TOOL_NAME in build_invoke_tool(load_settings())._registry
 
     env.delenv("DOMAIN_TOOL_PACKS")
-    assert TOOL_NAME not in build_invoke_tool(load_settings())._registry  # noqa: SLF001
+    assert TOOL_NAME not in build_invoke_tool(load_settings())._registry

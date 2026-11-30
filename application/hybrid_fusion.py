@@ -29,9 +29,7 @@ def _normalize_sparse(scores: Sequence[float | None]) -> tuple[float, ...]:
         return tuple(0.0 for _ in scores)
     norms = normalize_scores(present)
     iterator = iter(norms)
-    return tuple(
-        next(iterator) if score is not None else 0.0 for score in scores
-    )
+    return tuple(next(iterator) if score is not None else 0.0 for score in scores)
 
 
 def fuse_hybrid_scores(
@@ -55,17 +53,13 @@ def fuse_hybrid_scores(
             f"alpha must be a number in [0, 1], got {type(alpha).__name__}"
         )
     if alpha < 0 or alpha > 1:
-        raise ApplicationValidationError(
-            f"alpha must be in [0, 1], got {alpha}"
-        )
+        raise ApplicationValidationError(f"alpha must be in [0, 1], got {alpha}")
     if len(bm25_scores) != len(vector_scores):
         raise ApplicationValidationError(
             "bm25_scores and vector_scores must have the same length, "
             f"got {len(bm25_scores)} and {len(vector_scores)}"
         )
-    for index, (bm25, vector) in enumerate(
-        zip(bm25_scores, vector_scores, strict=True)
-    ):
+    for index, (bm25, vector) in enumerate(zip(bm25_scores, vector_scores, strict=True)):
         if bm25 is None and vector is None:
             raise ApplicationValidationError(
                 f"candidate at index {index} is absent from both channels"

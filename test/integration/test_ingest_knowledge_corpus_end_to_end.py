@@ -157,9 +157,9 @@ def test_heterogeneous_corpus_preserves_doc_type_and_provenance(
     assert srs.metadata.extra["source_name"] == "Kernector SRS"
     assert srs.reference.source_type == SourceType.KNOWLEDGE_DOCUMENT
 
-    assert {
-        scored.chunk.reference.source_type for scored in store.search(PROBE, 1000)
-    } == {SourceType.KNOWLEDGE_DOCUMENT}
+    assert {scored.chunk.reference.source_type for scored in store.search(PROBE, 1000)} == {
+        SourceType.KNOWLEDGE_DOCUMENT
+    }
 
 
 def test_re_ingesting_heterogeneous_corpus_keeps_chunk_count(
@@ -181,10 +181,13 @@ def test_re_ingesting_heterogeneous_corpus_keeps_chunk_count(
 
     assert second.chunk_count == first.chunk_count == 3
     assert _record_count(store) == 3
-    assert sorted(
-        (scored.chunk.reference.source_id, scored.chunk.index)
-        for scored in store.search(PROBE, 1000)
-    ) == identities
+    assert (
+        sorted(
+            (scored.chunk.reference.source_id, scored.chunk.index)
+            for scored in store.search(PROBE, 1000)
+        )
+        == identities
+    )
     assert {
         scored.chunk.reference.source_id: scored.chunk.metadata.extra["doc_type"]
         for scored in store.search(PROBE, 1000)

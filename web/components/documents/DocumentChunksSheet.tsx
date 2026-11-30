@@ -90,7 +90,13 @@ function statusLabel(status: string): string {
 function SearchIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+      <circle
+        cx="8.5"
+        cy="8.5"
+        r="5.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
       <path
         d="M12.5 12.5 16 16"
         stroke="currentColor"
@@ -206,8 +212,7 @@ export function DocumentChunksSheet({
     });
   }, [chunksView, deferredQuery]);
 
-  const showingCount =
-    chunksView.kind === "ready" ? filteredChunks.length : 0;
+  const showingCount = chunksView.kind === "ready" ? filteredChunks.length : 0;
   const hasFilter = deferredQuery.trim().length > 0;
 
   if (!doc) {
@@ -230,7 +235,11 @@ export function DocumentChunksSheet({
               {doc.file_name}
             </h2>
             <div className="kern-chunks-sheet-meta">
-              <span className={doc.status === "ready" ? "kern-doc-ready" : undefined}>
+              <span
+                className={
+                  doc.status === "ready" ? "kern-doc-ready" : undefined
+                }
+              >
                 {statusLabel(doc.status)}
               </span>
               <span>
@@ -358,11 +367,7 @@ export function DocumentChunksSheet({
               </div>
             ) : null}
             {chunksView.hasMore && !hasFilter ? (
-              <Button
-                type="button"
-                disabled={loadingMore}
-                onClick={onLoadMore}
-              >
+              <Button type="button" disabled={loadingMore} onClick={onLoadMore}>
                 {loadingMore ? "Loading…" : "Load more chunks"}
               </Button>
             ) : null}

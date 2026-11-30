@@ -76,9 +76,7 @@ class TechnologyDetectorRegistry:
         return tuple((d.detector_id, d.version) for d in self._detectors)
 
 
-def recommendations_for_facet(
-    registry: TechnologyDetectorRegistry, facet: str
-) -> tuple[str, ...]:
+def recommendations_for_facet(registry: TechnologyDetectorRegistry, facet: str) -> tuple[str, ...]:
     """Union evidence-path hints from detectors that own ``facet``, sorted."""
     found: set[str] = set()
     for detector in registry.detectors:
@@ -170,9 +168,7 @@ def aggregate_profile(
         conventions=tuple(all_conventions),
         reusable_components=tuple(all_components),
         diagnostics=tuple(diagnostics[:MAX_PROFILE_DIAGNOSTICS]),
-        components=tuple(
-            sorted(component_profiles, key=lambda item: item.label)
-        ),
+        components=tuple(sorted(component_profiles, key=lambda item: item.label)),
         approved_conventions=(),
         conflicts=(),
         context_status={},
@@ -230,20 +226,17 @@ def _aggregate_component(
                     pending_unrecognized_diags.append(
                         (emission.unrecognized_facet, emission.diagnostic)
                     )
-            elif emission.diagnostic:
+            elif emission.diagnostic and emission.diagnostic not in component_diags:
                 # Multiple detectors may report the same malformed manifest;
                 # keep a single copy so the diagnostic budget stays useful.
-                if emission.diagnostic not in component_diags:
-                    component_diags.append(emission.diagnostic)
+                component_diags.append(emission.diagnostic)
             if emission.fact is not None and emission.fact.facet in selected:
                 kept = _filter_fact(
                     emission.fact, index, diagnostics, component_label=component.label
                 )
                 if kept is not None:
                     facts_by_facet.setdefault(kept.facet, []).append(
-                        _AnnotatedFact(
-                            kept, emission.role, emission.suite_ownership_key
-                        )
+                        _AnnotatedFact(kept, emission.role, emission.suite_ownership_key)
                     )
             if emission.convention is not None:
                 kept_c = _filter_convention(
@@ -393,9 +386,7 @@ def _filter_fact(
         if _ref_valid(ref, index, diagnostics, component_label=component_label)
     )
     if not valid:
-        diagnostics.append(
-            f"invalid evidence refs dropped fact {fact.facet}:{fact.value}"
-        )
+        diagnostics.append(f"invalid evidence refs dropped fact {fact.facet}:{fact.value}")
         return None
     if valid != fact.evidence_refs:
         return ProfileFact(
@@ -422,14 +413,10 @@ def _filter_convention(
         if _ref_valid(ref, index, diagnostics, component_label=component_label)
     )
     if not valid:
-        diagnostics.append(
-            f"invalid evidence refs dropped convention {convention.name}"
-        )
+        diagnostics.append(f"invalid evidence refs dropped convention {convention.name}")
         return None
     if valid != convention.evidence_refs:
-        return Convention(
-            name=convention.name, value=convention.value, evidence_refs=valid
-        )
+        return Convention(name=convention.name, value=convention.value, evidence_refs=valid)
     return convention
 
 
@@ -441,9 +428,7 @@ def _ref_valid(
     component_label: str,
 ) -> bool:
     if ref.component != component_label:
-        diagnostics.append(
-            f"cross-component evidence ref dropped: {ref.component}:{ref.path}"
-        )
+        diagnostics.append(f"cross-component evidence ref dropped: {ref.component}:{ref.path}")
         return False
     file = index.get((ref.component, ref.path, ref.content_hash))
     if file is None:
@@ -453,8 +438,6 @@ def _ref_valid(
         return False
     line_count = len(file.content.splitlines()) if file.content else 0
     if ref.line_range.end > max(line_count, 1 if file.content else 0):
-        diagnostics.append(
-            f"fabricated evidence line_range dropped: {ref.component}:{ref.path}"
-        )
+        diagnostics.append(f"fabricated evidence line_range dropped: {ref.component}:{ref.path}")
         return False
     return True

@@ -80,7 +80,7 @@ class _MemoryStore:
         self.current = None
         return True
 
-    def mutate(self, mutator):  # noqa: ANN201
+    def mutate(self, mutator):
         next_value = mutator(self.current)
         if next_value is None:
             return self.current
@@ -95,20 +95,20 @@ class _ClearOnArmedLoad:
         self._store = store
         self.armed = False
 
-    def load(self):  # noqa: ANN201
+    def load(self):
         value = self._store.load()
         if self.armed:
             self._store.clear()
             self.armed = False
         return value
 
-    def save(self, connection):  # noqa: ANN201
+    def save(self, connection):
         return self._store.save(connection)
 
     def clear(self) -> bool:
         return self._store.clear()
 
-    def mutate(self, mutator):  # noqa: ANN201
+    def mutate(self, mutator):
         return self._store.mutate(mutator)
 
 
@@ -143,9 +143,7 @@ class Script:
                     "id": script.issue_id,
                     "key": script.key or key,
                     "fields": {
-                        name: value
-                        for name, value in script.fields.items()
-                        if name in fields
+                        name: value for name, value in script.fields.items() if name in fields
                     },
                 }
 
@@ -158,9 +156,7 @@ class Env:
         self.script = Script()
         self.gateway = FakeGateway()
         self.settings: Settings = replace(
-            jira_settings(
-                load_settings(), tmp_path, acceptance_criteria_field=AC_FIELD
-            ),
+            jira_settings(load_settings(), tmp_path, acceptance_criteria_field=AC_FIELD),
             jira_data_center=None,
         )
         _, self.store = stores(self.settings)
@@ -202,9 +198,7 @@ def test_canonicalize_accepts_key_and_saved_site_url_without_project_selection(
     "locator",
     ["https://other.atlassian.net/browse/FD-2", "acme/app#7", "7"],
 )
-def test_canonicalize_rejects_foreign_hosts_and_non_keys(
-    tmp_path: Path, locator: str
-) -> None:
+def test_canonicalize_rejects_foreign_hosts_and_non_keys(tmp_path: Path, locator: str) -> None:
     with pytest.raises(TestDesignValidationError):
         Env(tmp_path).source().canonicalize(locator)
 
@@ -228,14 +222,8 @@ def test_extract_locator_uses_selection_for_keys_and_site_for_urls(
 
     assert source.extract_locator("design tests FD-2") == "FD-2"
     assert source.extract_locator("design tests OPS-9") is None
-    assert (
-        source.extract_locator("design tests https://acme.atlassian.net/browse/OPS-9")
-        == "OPS-9"
-    )
-    assert (
-        source.extract_locator("design tests https://other.atlassian.net/browse/FD-2")
-        is None
-    )
+    assert source.extract_locator("design tests https://acme.atlassian.net/browse/OPS-9") == "OPS-9"
+    assert source.extract_locator("design tests https://other.atlassian.net/browse/FD-2") is None
     with pytest.raises(AmbiguousSourceLocatorError):
         source.extract_locator("design tests FD-2 and FD-3")
 
@@ -275,9 +263,7 @@ def test_reader_precedence_for_incomplete_and_reauth_grants(tmp_path: Path) -> N
         env.source().reader()
     _links_are_clear(rejected.value)
 
-    memory = _MemoryStore(
-        connection(access_token=None, reauthorization_required=False, site=ACME)
-    )
+    memory = _MemoryStore(connection(access_token=None, reauthorization_required=False, site=ACME))
     with pytest.raises(SourceReauthorizationRequiredError):
         env.source(store=memory).reader()
 
@@ -302,9 +288,7 @@ def test_fetch_renders_adf_description_plain_and_adf_acceptance_criteria(
     assert document.metadata.extra["revision"] == "2026-09-14T12:00:00.000+0000"
     env.script.fields[AC_FIELD] = {
         "type": "doc",
-        "content": [
-            {"type": "paragraph", "content": [{"type": "text", "text": "Lock after 5."}]}
-        ],
+        "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Lock after 5."}]}],
     }
     assert "Lock after 5." in env.fetch().content
 
@@ -515,8 +499,7 @@ def test_acceptance_criteria_only_change_is_evidence_changed(tmp_path: Path) -> 
         PatchTestDesignDraftRequest(
             expected_version=draft.version,
             candidates=tuple(
-                replace(item, selected=index == 0)
-                for index, item in enumerate(draft.candidates)
+                replace(item, selected=index == 0) for index, item in enumerate(draft.candidates)
             ),
         ),
     )
@@ -546,8 +529,7 @@ def test_revision_only_change_does_not_block_generate(tmp_path: Path) -> None:
         PatchTestDesignDraftRequest(
             expected_version=draft.version,
             candidates=tuple(
-                replace(item, selected=index == 0)
-                for index, item in enumerate(draft.candidates)
+                replace(item, selected=index == 0) for index, item in enumerate(draft.candidates)
             ),
         ),
     )

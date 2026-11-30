@@ -9,7 +9,7 @@ import pytest
 
 from application.chunking import CHUNKER_VERSION
 from application.providers.reindex_guard import (
-    ReindexRequired,
+    ReindexRequiredError,
     require_ready_processing_fingerprint,
 )
 from domain.knowledge import (
@@ -51,9 +51,7 @@ def _doc(
 ) -> CatalogDocument:
     now = datetime(2026, 1, 1, tzinfo=UTC)
     return CatalogDocument(
-        reference=SourceReference(
-            source_type=SourceType.KNOWLEDGE_DOCUMENT, source_id="doc-1"
-        ),
+        reference=SourceReference(source_type=SourceType.KNOWLEDGE_DOCUMENT, source_id="doc-1"),
         file_name="a.md",
         title="a",
         content_format="markdown",
@@ -77,9 +75,7 @@ def _profile(embedding_model: str = "id-a") -> ProcessingProfile:
 
 def test_matching_ready_docs_pass() -> None:
     profile = _profile()
-    catalog = FakeCatalog(
-        docs=[_doc(processing_fingerprint=profile.fingerprint)]
-    )
+    catalog = FakeCatalog(docs=[_doc(processing_fingerprint=profile.fingerprint)])
     require_ready_processing_fingerprint(catalog, profile)
 
 
@@ -87,14 +83,14 @@ def test_mismatch_ready_doc_raises_reindex_required() -> None:
     profile = _profile("id-a")
     other = _profile("id-b")
     catalog = FakeCatalog(docs=[_doc(processing_fingerprint=other.fingerprint)])
-    with pytest.raises(ReindexRequired):
+    with pytest.raises(ReindexRequiredError):
         require_ready_processing_fingerprint(catalog, profile)
 
 
 def test_null_ready_fingerprint_raises_reindex_required() -> None:
     profile = _profile()
     catalog = FakeCatalog(docs=[_doc(processing_fingerprint=None)])
-    with pytest.raises(ReindexRequired):
+    with pytest.raises(ReindexRequiredError):
         require_ready_processing_fingerprint(catalog, profile)
 
 

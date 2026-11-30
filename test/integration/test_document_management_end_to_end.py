@@ -23,19 +23,14 @@ PROBE = vector_for("probe")
 
 
 def _source_ids(store: ChromaVectorStore) -> set[str]:
-    return {
-        scored.chunk.reference.source_id
-        for scored in store.search(PROBE, 1000)
-    }
+    return {scored.chunk.reference.source_id for scored in store.search(PROBE, 1000)}
 
 
 @pytest.fixture
 def manage_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv("CHROMA_COLLECTION", COLLECTION)
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog" / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog" / "catalog.sqlite"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
     monkeypatch.setenv("CHUNK_SIZE", str(CHUNK_SIZE))
     monkeypatch.setenv("CHUNK_OVERLAP", str(CHUNK_OVERLAP))
@@ -90,9 +85,7 @@ def test_create_same_filename_replace_delete_and_restart(
     assert any(text.startswith("ABCDEFGHIJ") for text in contents)
     assert not any(text.startswith("abcdefghij") for text in contents)
 
-    composition_documents.delete_uploaded_document(
-        manage_settings, second.reference
-    )
+    composition_documents.delete_uploaded_document(manage_settings, second.reference)
     assert second.reference.source_id not in _source_ids(
         composition_container.build_chroma_vector_store(manage_settings)
     )

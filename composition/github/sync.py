@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from datetime import UTC
 
 from application.contracts import (
     ConnectorSyncOutcome,
@@ -36,16 +37,15 @@ from domain.errors import (
     ConnectorError,
     VectorStoreError,
 )
-from domain.providers.errors import CredentialVaultError, ProfileError
 from domain.knowledge import SourceType
 from domain.ports import (
     DocumentCatalog,
     KnowledgeConnector,
     VectorStore,
 )
+from domain.providers.errors import CredentialVaultError, ProfileError
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
-
 
 _GITHUB_CONFIG_MESSAGE = "GitHub connector configuration is invalid."
 _GITHUB_SYNC_MESSAGE = "The GitHub connector sync failed."
@@ -96,9 +96,7 @@ def sync_github(
         )
         connector_ids = _github_reconcile_connector_ids(settings.github)
         if not connector_ids:
-            raise ConfigurationError(
-                "GitHub connector_id is required before synchronizing."
-            )
+            raise ConfigurationError("GitHub connector_id is required before synchronizing.")
 
         from composition.artifact.container import build_artifact_sync
 
@@ -159,7 +157,7 @@ def sync_github_oauth(
     oauth_gateway=None,
 ) -> ConnectorSyncResponse:
     """Synchronize GitHub using the stored user OAuth grant."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from infrastructure.connectors.github.oauth import (
         GitHubOAuthError,
@@ -174,10 +172,10 @@ def sync_github_oauth(
     )
     if not connection.connector_id:
         tokens_store.mutate(
-            lambda current: None
-            if current is None
-            else with_connector_id(
-                current, preferred=settings.github.connector_id
+            lambda current: (
+                None
+                if current is None
+                else with_connector_id(current, preferred=settings.github.connector_id)
             )
         )
         connection = tokens_store.load()
@@ -196,11 +194,7 @@ def sync_github_oauth(
     # Hub selection on the grant: multi-target sync. Empty grant falls back to
     # legacy settings.github owner/repo/project as a single combined connector.
     use_grant_selection = bool(
-        grant_repositories
-        or (
-            connection.project_owner
-            and connection.project_number is not None
-        )
+        grant_repositories or (connection.project_owner and connection.project_number is not None)
     )
     if use_grant_selection:
         repositories = grant_repositories
@@ -209,26 +203,16 @@ def sync_github_oauth(
     else:
         owner = coalesce_text(connection.owner, settings.github.owner)
         repo = coalesce_text(connection.repo, settings.github.repo)
-        repositories = (
-            (GitHubRepoTarget(owner=owner, repo=repo),)
-            if owner and repo
-            else ()
-        )
-        project_owner = coalesce_text(
-            connection.project_owner, settings.github.project_owner
-        )
+        repositories = (GitHubRepoTarget(owner=owner, repo=repo),) if owner and repo else ()
+        project_owner = coalesce_text(connection.project_owner, settings.github.project_owner)
         project_number = (
             connection.project_number
             if connection.project_number is not None
             else settings.github.project_number
         )
-    has_scope = bool(
-        repositories or (project_owner and project_number is not None)
-    )
+    has_scope = bool(repositories or (project_owner and project_number is not None))
     if not has_scope:
-        raise GitHubSelectionRequiredError(
-            "Select a GitHub repository or project before syncing."
-        )
+        raise GitHubSelectionRequiredError("Select a GitHub repository or project before syncing.")
     owner = repositories[0].owner if repositories else None
     repo = repositories[0].repo if repositories else None
     try:
@@ -274,17 +258,19 @@ def sync_github_oauth(
         access_token = grant.access_token
         refresh_token = grant.refresh_token or connection.refresh_token
         tokens_store.mutate(
-            lambda current: None
-            if current is None
-            else replace(
-                current,
-                access_token=access_token,
-                refresh_token=refresh_token,
-                reauthorization_required=False,
-                owner=owner,
-                repo=repo,
-                project_owner=project_owner,
-                project_number=project_number,
+            lambda current: (
+                None
+                if current is None
+                else replace(
+                    current,
+                    access_token=access_token,
+                    refresh_token=refresh_token,
+                    reauthorization_required=False,
+                    owner=owner,
+                    repo=repo,
+                    project_owner=project_owner,
+                    project_number=project_number,
+                )
             )
         )
         try:
@@ -322,24 +308,24 @@ def sync_github_oauth(
             if isinstance(retry_error.__cause__, ConnectorAuthError):
                 mark_github_reauth(tokens_store, retry_error)
             raise
-    synced_at = datetime.now(timezone.utc).isoformat()
+    synced_at = datetime.now(UTC).isoformat()
     tokens_store.mutate(
-        lambda current: None
-        if current is None
-        else replace(
-            current,
-            owner=owner,
-            repo=repo,
-            project_owner=project_owner,
-            project_number=project_number,
-            last_synced_at=synced_at,
-            last_sync_new=result.ingested_count,
-            last_sync_updated=(
-                result.updated_count + result.metadata_updated_count
-            ),
-            last_sync_unchanged=result.skipped_count,
-            last_sync_removed=result.removed_count,
-            last_sync_failed=result.failed_count,
+        lambda current: (
+            None
+            if current is None
+            else replace(
+                current,
+                owner=owner,
+                repo=repo,
+                project_owner=project_owner,
+                project_number=project_number,
+                last_synced_at=synced_at,
+                last_sync_new=result.ingested_count,
+                last_sync_updated=(result.updated_count + result.metadata_updated_count),
+                last_sync_unchanged=result.skipped_count,
+                last_sync_removed=result.removed_count,
+                last_sync_failed=result.failed_count,
+            )
         )
     )
     return result
@@ -467,9 +453,7 @@ def _run_github_oauth_sync(
         outcomes.extend(result.outcomes)
         project_synced = True
     if not repositories and not (project_owner and project_number is not None):
-        raise GitHubSelectionRequiredError(
-            "Select a GitHub repository or project before syncing."
-        )
+        raise GitHubSelectionRequiredError("Select a GitHub repository or project before syncing.")
     if (
         repositories
         and repo_failures == len(repositories)
@@ -504,11 +488,7 @@ def _sync_one_repo_target(
             token=access_token,
             owner=target.owner,
             repo=target.repo,
-            ref=(
-                target.ref
-                if target.ref is not None
-                else settings.github.ref
-            ),
+            ref=(target.ref if target.ref is not None else settings.github.ref),
             include_paths=tuple(include),
             exclude_paths=tuple(exclude),
             extensions=tuple(extensions),
@@ -531,9 +511,7 @@ def _sync_one_repo_target(
         catalog=catalog,
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
-        reconcile_source_id_prefixes=frozenset(
-            {f"{target.owner}/{target.repo}:"}
-        ),
+        reconcile_source_id_prefixes=frozenset({f"{target.owner}/{target.repo}:"}),
         workspace_id=workspace_id,
     )
 
@@ -578,4 +556,3 @@ def _sync_project_issues(
         reconcile_source_id_prefixes=frozenset({"issue:"}),
         workspace_id=workspace_id,
     )
-

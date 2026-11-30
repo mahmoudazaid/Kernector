@@ -9,26 +9,26 @@ import pytest
 from fastapi.testclient import TestClient
 
 from application.contracts import AskRequest, AskResponse
-from composition.container import build_test_design_sources
-from composition.test_design.facade import build_test_design_handoff_from_request
 from composition.chat.tool_augmented_ask import ToolAugmentedAsk
 from composition.chat.workflow_signals import (
     build_drive_export_workflow_signal,
-    build_test_design_workflow_signal,
     build_test_design_clarification,
+    build_test_design_workflow_signal,
 )
+from composition.container import build_test_design_sources
+from composition.test_design.facade import build_test_design_handoff_from_request
 from infrastructure.config import DomainToolSettings
 from presentation.http.app import create_app
 from presentation.http.deps import get_ask_factory, get_settings
 
 
 class _ExplodingAsk:
-    def execute(self, *_args, **_kwargs):  # noqa: ANN002, ANN003
+    def execute(self, *_args, **_kwargs):
         raise AssertionError("grounded/general ask must not run on this path")
 
 
 class _ExplodingRunner:
-    def run(self, *_args, **_kwargs):  # noqa: ANN002, ANN003
+    def run(self, *_args, **_kwargs):
         raise AssertionError("tool runner must not run on this path")
 
 
@@ -58,7 +58,7 @@ def _routed_factory(
     grounded_ask = grounded if grounded is not None else _ExplodingAsk()
     tool_runner = runner if runner is not None else _ExplodingRunner()
 
-    def factory(runtime=None, *, source_locator=None):  # noqa: ANN001
+    def factory(runtime=None, *, source_locator=None):
         del runtime
 
         sources = build_test_design_sources(settings)
@@ -240,9 +240,7 @@ def test_issue_304_command_without_issue_clarifies_without_rag() -> None:
     )
     app = create_app(cors_origins=())
     app.dependency_overrides[get_settings] = lambda: settings
-    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(
-        settings, grounded=ask
-    )
+    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(settings, grounded=ask)
     client = TestClient(app)
     response = client.post(
         "/api/v1/chat/ask",
@@ -352,9 +350,7 @@ def test_test_design_discussion_with_multiple_issues_falls_through_to_ask() -> N
     )
     app = create_app(cors_origins=())
     app.dependency_overrides[get_settings] = lambda: settings
-    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(
-        settings, grounded=ask
-    )
+    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(settings, grounded=ask)
     client = TestClient(app)
     response = client.post(
         "/api/v1/chat/ask",
@@ -410,9 +406,7 @@ def test_test_design_topical_phrase_falls_through_to_grounded_ask(
     )
     app = create_app(cors_origins=())
     app.dependency_overrides[get_settings] = lambda: settings
-    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(
-        settings, grounded=ask
-    )
+    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(settings, grounded=ask)
     client = TestClient(app)
     response = client.post(
         "/api/v1/chat/ask",
@@ -432,9 +426,7 @@ def test_bare_issue_number_command_clarifies_not_rag() -> None:
     )
     app = create_app(cors_origins=())
     app.dependency_overrides[get_settings] = lambda: settings
-    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(
-        settings, grounded=ask
-    )
+    app.dependency_overrides[get_ask_factory] = lambda: _routed_factory(settings, grounded=ask)
     client = TestClient(app)
     response = client.post(
         "/api/v1/chat/ask",
@@ -487,9 +479,7 @@ def test_follow_up_locator_after_clarify_starts_test_design() -> None:
     assert body["run"]["intent"] == "tool_workflow"
     assert body["action"] is not None
     assert body["action"]["label"] == "Start Test Design"
-    assert body["action"]["source_locator"]["locator"] == (
-        "mahmoudazaid/Kernector#218"
-    )
+    assert body["action"]["source_locator"]["locator"] == ("mahmoudazaid/Kernector#218")
 
 
 def test_follow_up_bare_number_after_clarify_stays_clarification() -> None:
@@ -644,7 +634,7 @@ def test_drive_export_yes_follow_up_runs_tools_when_draft_ready() -> None:
             self.last_target: str | None = None
             self.last_need_evidence: bool | None = None
 
-        def run(self, target, **kwargs):  # noqa: ANN001, ANN003
+        def run(self, target, **kwargs):
             self.calls += 1
             self.last_target = target
             self.last_need_evidence = kwargs.get("need_evidence")
@@ -692,9 +682,7 @@ def test_drive_export_yes_follow_up_runs_tools_when_draft_ready() -> None:
     body = second.json()
     assert ask.calls == 0
     assert runner.calls == 1
-    assert runner.last_target == (
-        "Export selected Test Design titles to Google Drive"
-    )
+    assert runner.last_target == ("Export selected Test Design titles to Google Drive")
     assert runner.last_need_evidence is False
     assert body["run"]["intent"] == "tool_workflow"
     assert body["answer"] == "exported"

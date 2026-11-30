@@ -27,13 +27,13 @@ def test_two_principals_have_different_memberships_and_grants(tmp_path: Path) ->
     bob_memberships = store.list_memberships(bob.user_id)
     assert [m.workspace_id for m in alice_memberships] == ["ws_acme"]
     assert [m.workspace_id for m in bob_memberships] == ["ws_beta"]
-    assert [
-        g.project_id for g in store.list_project_grants(alice.user_id, "ws_acme")
-    ] == ["prj_shared"]
+    assert [g.project_id for g in store.list_project_grants(alice.user_id, "ws_acme")] == [
+        "prj_shared"
+    ]
     assert store.list_project_grants(alice.user_id, "ws_beta") == ()
-    assert [
-        g.project_id for g in store.list_project_grants(bob.user_id, "ws_beta")
-    ] == ["prj_shared"]
+    assert [g.project_id for g in store.list_project_grants(bob.user_id, "ws_beta")] == [
+        "prj_shared"
+    ]
     assert store.list_project_grants(bob.user_id, "ws_acme") == ()
 
 

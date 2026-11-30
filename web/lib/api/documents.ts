@@ -77,10 +77,7 @@ export type DocumentBlobOptions = {
   requestBlob?: typeof apiRequestBlob;
 };
 
-function filePart(
-  file: File | Blob,
-  fileName?: string,
-): File | Blob {
+function filePart(file: File | Blob, fileName?: string): File | Blob {
   if (fileName && !(file instanceof File)) {
     return new File([file], fileName);
   }

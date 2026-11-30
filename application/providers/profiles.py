@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from domain.errors import UnsupportedProviderPurposeError, UnknownProviderError
+from domain.errors import UnknownProviderError, UnsupportedProviderPurposeError
 from domain.providers.capabilities import Purpose
 from domain.providers.credentials import CredentialStatus
 from domain.providers.errors import (
@@ -85,18 +85,14 @@ class ActivateWorkspaceAiProfile:
         self._credentials = credential_store
         self._new_id = new_id
 
-    def execute(
-        self, request: ActivateWorkspaceAiProfileRequest
-    ) -> WorkspaceAiProfile:
+    def execute(self, request: ActivateWorkspaceAiProfileRequest) -> WorkspaceAiProfile:
         purpose = validate_purpose(request.purpose)
         provider = validate_provider(request.provider)
         model_id = validate_model_id(request.model_id)
         try:
             require_provider_purpose(provider, purpose)
         except (UnknownProviderError, UnsupportedProviderPurposeError) as error:
-            raise ProfileActivationError(
-                "Provider does not support this purpose."
-            ) from error
+            raise ProfileActivationError("Provider does not support this purpose.") from error
         try:
             base_url = validate_base_url(provider, request.base_url)
             parameters = validate_parameters(provider, request.parameters)
@@ -158,9 +154,7 @@ class ResolveWorkspaceAiProfile:
         return self._workspace_id == self._env_fallback_workspace_id
 
 
-def map_env_fallback_profile(
-    view: EnvAiFallbackView, purpose: Purpose
-) -> ResolvedAiProfile:
+def map_env_fallback_profile(view: EnvAiFallbackView, purpose: Purpose) -> ResolvedAiProfile:
     """Map env bootstrap view to a sanitized resolved profile (no secrets)."""
     if purpose == "chat":
         provider, model_id, base_url = _chat_from_env(view)
@@ -178,9 +172,7 @@ def map_env_fallback_profile(
             base_url = validate_base_url(provider, base_url)
         model_id = validate_model_id(model_id)
     except (UnknownProviderError, UnsupportedProviderPurposeError) as error:
-        raise ProfileActivationError(
-            "Provider does not support this purpose."
-        ) from error
+        raise ProfileActivationError("Provider does not support this purpose.") from error
     except ProfileValidationError as error:
         raise ProfileNotFoundError("env fallback configuration incomplete") from error
     return ResolvedAiProfile(
@@ -207,9 +199,7 @@ def _resolve_sql_profile(
         base_url = validate_base_url(provider, profile.base_url)
         parameters = validate_parameters(provider, profile.parameters)
     except (UnknownProviderError, UnsupportedProviderPurposeError) as error:
-        raise ProfileActivationError(
-            "Provider does not support this purpose."
-        ) from error
+        raise ProfileActivationError("Provider does not support this purpose.") from error
     except ProfileValidationError as error:
         raise ProfileActivationError("profile is invalid") from error
     credential_id = _require_credential_for_resolution(
@@ -288,10 +278,7 @@ def _embedding_from_env(view: EnvAiFallbackView) -> tuple[str, str, str | None]:
 def _rewrite_from_env(view: EnvAiFallbackView) -> tuple[str, str, str | None]:
     chat_provider = validate_provider(view.llm_provider)
     if chat_provider in {"openrouter", "ollama"}:
-        model_id = (
-            (view.openrouter_rewrite_model or view.openrouter_model or "").strip()
-            or None
-        )
+        model_id = (view.openrouter_rewrite_model or view.openrouter_model or "").strip() or None
         if not model_id:
             raise ProfileNotFoundError("env fallback configuration incomplete")
         return "openrouter", model_id, view.openrouter_base_url
@@ -316,9 +303,7 @@ def _judge_from_env(view: EnvAiFallbackView) -> tuple[str, str, str | None]:
     return provider, model_id, base_url
 
 
-def _provider_chat_model(
-    view: EnvAiFallbackView, provider: str
-) -> tuple[str | None, str | None]:
+def _provider_chat_model(view: EnvAiFallbackView, provider: str) -> tuple[str | None, str | None]:
     if provider == "openrouter":
         return view.openrouter_model, view.openrouter_base_url
     if provider == "ollama":

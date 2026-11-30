@@ -64,7 +64,7 @@ def test_evidence_ref_rejects_invalid_segmented_extractor_id() -> None:
 
 def test_match_request_outcome_and_mention_round_trip() -> None:
     request = MatchRequest(
-        content='[Tags]    PROJ-123',
+        content="[Tags]    PROJ-123",
         source=_ref(),
         revision="a1b2c3",
         subject=_descriptor(),

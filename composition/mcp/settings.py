@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from application.retrieve_knowledge import RetrieveKnowledge
-from composition.mcp.wiring import build_mcp_tool_registry
 from composition.mcp.tool_registry import McpToolRegistry
+from composition.mcp.wiring import build_mcp_tool_registry
 from domain.ports import ChatModel, VectorStore
 from infrastructure.config import McpSettings, Settings, require_mcp_settings_from_env
 
@@ -59,17 +59,13 @@ def build_mcp_registry_for_runtime(
             settings,
             vector_store=_shared_store(),
             workspace_id=workspace_id,
-            ai_runtime=build_workspace_ai_runtime(
-                settings, workspace_id=workspace_id
-            ),
+            ai_runtime=build_workspace_ai_runtime(settings, workspace_id=workspace_id),
         )
 
     def _factory() -> ChatModel:
         if chat_model_factory is not None:
             return chat_model_factory()
-        return build_workspace_ai_runtime(
-            settings, workspace_id=workspace_id
-        ).chat_model()
+        return build_workspace_ai_runtime(settings, workspace_id=workspace_id).chat_model()
 
     return build_mcp_tool_registry(
         settings,

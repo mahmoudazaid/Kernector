@@ -31,16 +31,12 @@ def configured_connectors(
     found: dict[str, str] = {}
     if settings.github.connector_id:
         found[settings.github.connector_id] = github
-    github_oauth = _bound_github_connection_store(
-        settings, workspace_id=workspace_id
-    ).load()
+    github_oauth = _bound_github_connection_store(settings, workspace_id=workspace_id).load()
     if github_oauth is not None and github_oauth.connector_id:
         found[github_oauth.connector_id] = github
     data_center = settings.jira_data_center
     if data_center is None:
-        jira_oauth = _bound_jira_grant_store(
-            settings, workspace_id=workspace_id
-        ).load()
+        jira_oauth = _bound_jira_grant_store(settings, workspace_id=workspace_id).load()
         if jira_oauth is not None and jira_oauth.connector_id:
             found[jira_oauth.connector_id] = jira
     else:
@@ -64,8 +60,8 @@ class ConfiguredConnectorScopeKinds:
     workspace_id: str
 
     def scope_kinds_for(self, connector_id: str) -> frozenset[str] | None:
-        source_type = configured_connectors(
-            self.settings, workspace_id=self.workspace_id
-        ).get(connector_id)
+        source_type = configured_connectors(self.settings, workspace_id=self.workspace_id).get(
+            connector_id
+        )
         resolver = None if source_type is None else self.resolvers.get(source_type)
         return None if resolver is None else resolver.scope_kinds

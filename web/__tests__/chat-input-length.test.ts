@@ -59,10 +59,7 @@ describe("evaluateHistoryLength", () => {
   it("passes when every history entry is within the limit", () => {
     expect(
       evaluateHistoryLength(
-        [
-          { content: "short" },
-          { content: "also fine" },
-        ],
+        [{ content: "short" }, { content: "also fine" }],
         20,
       ),
     ).toEqual({ exceeded: false, guidance: null });
@@ -71,10 +68,7 @@ describe("evaluateHistoryLength", () => {
   it("flags an over-limit prior answer and points the user at New chat", () => {
     expect(
       evaluateHistoryLength(
-        [
-          { content: "ok" },
-          { content: "x".repeat(25) },
-        ],
+        [{ content: "ok" }, { content: "x".repeat(25) }],
         20,
       ),
     ).toEqual({

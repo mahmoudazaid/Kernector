@@ -24,10 +24,10 @@ from composition.project.vocabulary import build_context_vocabulary
 from domain.knowledge import SourceType
 from domain.project.ports import SourceScopeResolver
 from infrastructure.config import Settings
+from infrastructure.connectors.github.project_scope import GitHubSourceScopeResolver
 from infrastructure.connectors.google_drive.project_scope import (
     GoogleDriveSourceScopeResolver,
 )
-from infrastructure.connectors.github.project_scope import GitHubSourceScopeResolver
 from infrastructure.connectors.jira.project_scope import JiraSourceScopeResolver
 from infrastructure.project.sql_store import SqlProjectStore
 
@@ -65,15 +65,13 @@ def component_forming_kinds(
     )
 
 
-def build_project_store(
-    settings: Settings, *, workspace_id: str | None = None
-) -> SqlProjectStore:
+def build_project_store(settings: Settings, *, workspace_id: str | None = None) -> SqlProjectStore:
     """Return the project store bound to a trusted workspace.
 
     When *workspace_id* is omitted, uses ``DOCUMENT_CATALOG_WORKSPACE_ID``.
     """
     from composition.container import _require_workspace_id
-    from infrastructure.catalog.workspace import parse_workspace_id, WORKSPACE_ID_CONTRACT
+    from infrastructure.catalog.workspace import WORKSPACE_ID_CONTRACT, parse_workspace_id
 
     path = settings.document_catalog.sql_path
     if path is None:
@@ -87,9 +85,7 @@ def build_project_store(
         except ValueError as error:
             raise ConfigurationError(f"workspace_id {error}") from error
         if bound is None:
-            raise ConfigurationError(
-                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
-            )
+            raise ConfigurationError(f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}")
     else:
         bound = _require_workspace_id(settings)
     return SqlProjectStore(path, bound)
@@ -102,16 +98,10 @@ def build_project_use_cases(
     from composition.container import _require_workspace_id
 
     store = build_project_store(settings, workspace_id=workspace_id)
-    bound = (
-        workspace_id
-        if workspace_id is not None
-        else _require_workspace_id(settings)
-    )
+    bound = workspace_id if workspace_id is not None else _require_workspace_id(settings)
     vocabulary = build_context_vocabulary(settings)
     resolvers = build_scope_resolvers()
-    connectors = ConfiguredConnectorScopeKinds(
-        settings, resolvers, workspace_id=bound
-    )
+    connectors = ConfiguredConnectorScopeKinds(settings, resolvers, workspace_id=bound)
     kinds = component_forming_kinds(resolvers)
     return ProjectUseCases(
         create=CreateProject(store=store),
@@ -138,8 +128,7 @@ def build_resolve_projects_for_source(
     settings: Settings, *, workspace_id: str | None = None
 ) -> ResolveProjectsForSource:
     """Wire document-to-project resolution over the catalog."""
-    from composition.container import build_document_catalog
-    from composition.container import build_source_identity_store
+    from composition.container import build_document_catalog, build_source_identity_store
 
     if workspace_id is None:
         catalog = build_document_catalog(settings)
@@ -148,9 +137,7 @@ def build_resolve_projects_for_source(
     return ResolveProjectsForSource(
         store=build_project_store(settings, workspace_id=workspace_id),
         catalog=catalog,
-        resolvers=build_scope_resolvers(
-            drive_identity_store=build_source_identity_store(settings)
-        ),
+        resolvers=build_scope_resolvers(drive_identity_store=build_source_identity_store(settings)),
     )
 
 
@@ -160,8 +147,7 @@ def build_resolve_components_for_source(
     workspace_id: str | None = None,
 ) -> ResolveComponentsForSource:
     """Wire document-to-component resolution over the catalog."""
-    from composition.container import build_document_catalog
-    from composition.container import build_source_identity_store
+    from composition.container import build_document_catalog, build_source_identity_store
 
     if workspace_id is None:
         catalog = build_document_catalog(settings)
@@ -170,7 +156,5 @@ def build_resolve_components_for_source(
     return ResolveComponentsForSource(
         store=build_project_store(settings, workspace_id=workspace_id),
         catalog=catalog,
-        resolvers=build_scope_resolvers(
-            drive_identity_store=build_source_identity_store(settings)
-        ),
+        resolvers=build_scope_resolvers(drive_identity_store=build_source_identity_store(settings)),
     )

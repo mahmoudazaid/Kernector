@@ -161,9 +161,7 @@ def test_deprecated_issue_locator_is_a_github_only_alias() -> None:
 
     workflow.start({"issue_locator": " acme/app#7 "})
 
-    assert operations.calls == [
-        ("start", {"provider": "github", "locator": "acme/app#7"})
-    ]
+    assert operations.calls == [("start", {"provider": "github", "locator": "acme/app#7"})]
 
 
 @pytest.mark.parametrize(
@@ -199,9 +197,7 @@ def test_start_projects_only_mcp_safe_fields() -> None:
 
     payload = workflow.start({"provider": "github", "locator": "acme/app#7"})
 
-    assert operations.calls == [
-        ("start", {"provider": "github", "locator": "acme/app#7"})
-    ]
+    assert operations.calls == [("start", {"provider": "github", "locator": "acme/app#7"})]
     assert payload["draft_id"] == "draft-1"
     assert payload["ticket_identifier"] == "acme/app#7"
     assert payload["status"] == "coverage_review"
@@ -401,9 +397,7 @@ def test_confirm_accepts_every_candidate_a_draft_can_hold() -> None:
     workflow, operations = _workflow()
     candidate_ids = _ids(MAX_CANDIDATES)
 
-    workflow.confirm(
-        {"draft_id": "draft-1", "expected_version": 1, "candidate_ids": candidate_ids}
-    )
+    workflow.confirm({"draft_id": "draft-1", "expected_version": 1, "candidate_ids": candidate_ids})
 
     assert operations.calls[0][1]["candidate_ids"] == tuple(candidate_ids)
 
@@ -469,9 +463,7 @@ def test_binding_exposes_composition_schemas() -> None:
 def test_confirm_forwards_selection_and_version() -> None:
     workflow, operations = _workflow()
 
-    workflow.confirm(
-        {"draft_id": "draft-1", "expected_version": 3, "candidate_ids": ["cand-1"]}
-    )
+    workflow.confirm({"draft_id": "draft-1", "expected_version": 3, "candidate_ids": ["cand-1"]})
 
     assert operations.calls == [
         (
@@ -576,11 +568,19 @@ def _feature_draft() -> TestCoverageDraftView:
         ),
         selected_candidate_ids=("cand-1", "cand-2", "cand-3", "cand-5"),
         generated_cases=(
-            _case("cand-1", "cucumber", gherkin="Given all sites are Good\nThen the banner shows \"Good\""),
+            _case(
+                "cand-1",
+                "cucumber",
+                gherkin='Given all sites are Good\nThen the banner shows "Good"',
+            ),
             _case("cand-2", "manual", steps=("Open dashboard",), expected_result="Banner shown"),
             _case("cand-3", "cucumber", availability="insufficient_evidence"),
             _case("cand-4", "cucumber", gherkin="Given nothing"),
-            _case("cand-5", "cucumber", gherkin="Scenario: ignored\nGiven one site is Poor\nThen the banner shows \"Poor\""),
+            _case(
+                "cand-5",
+                "cucumber",
+                gherkin='Scenario: ignored\nGiven one site is Poor\nThen the banner shows "Poor"',
+            ),
         ),
         cucumber_feature="Network health banner",
         cucumber_background="Background:\nGiven the dashboard is open",
@@ -595,11 +595,11 @@ _GHERKIN_CONTENT = (
     "\n"
     "  Scenario: Banner shows Good\n"
     "    Given all sites are Good\n"
-    "    Then the banner shows \"Good\"\n"
+    '    Then the banner shows "Good"\n'
     "\n"
     "  Scenario: Banner shows Poor\n"
     "    Given one site is Poor\n"
-    "    Then the banner shows \"Poor\"\n"
+    '    Then the banner shows "Poor"\n'
 )
 
 
@@ -630,18 +630,16 @@ def test_export_gherkin_preserves_candidate_order_and_skips_non_exportable() -> 
     assert payload["case_count"] == 2
     assert "Scenario: Banner shows Good" in str(payload["content"])
     assert "Scenario: Banner shows Poor" in str(payload["content"])
-    assert str(payload["content"]).index("Banner shows Good") < str(
-        payload["content"]
-    ).index("Banner shows Poor")
+    assert str(payload["content"]).index("Banner shows Good") < str(payload["content"]).index(
+        "Banner shows Poor"
+    )
     assert "Manual check" not in str(payload["content"])
     assert "Given nothing" not in str(payload["content"])
 
 
 def test_export_gherkin_preserves_provenance_for_both_evidence_origins() -> None:
     for origin in ("live", "client_supplied"):
-        workflow, _operations = _workflow(
-            replace(_feature_draft(), evidence_origin=origin)
-        )
+        workflow, _operations = _workflow(replace(_feature_draft(), evidence_origin=origin))
 
         payload = workflow.export({"draft_id": "draft-1", "format": "gherkin"})
 
@@ -673,9 +671,7 @@ def test_export_rejects_extra_arguments() -> None:
     workflow, operations = _workflow(_feature_draft())
 
     with pytest.raises(ToolArgumentValidationError):
-        workflow.export(
-            {"draft_id": "draft-1", "format": "gherkin", "workspace_id": "x"}
-        )
+        workflow.export({"draft_id": "draft-1", "format": "gherkin", "workspace_id": "x"})
 
     assert operations.calls == []
 
@@ -757,9 +753,7 @@ def test_export_markdown_preserves_candidate_order_and_skips_non_exportable() ->
 
 def test_export_markdown_preserves_provenance_for_both_evidence_origins() -> None:
     for origin in ("live", "client_supplied"):
-        workflow, _operations = _workflow(
-            replace(_manual_mixed_draft(), evidence_origin=origin)
-        )
+        workflow, _operations = _workflow(replace(_manual_mixed_draft(), evidence_origin=origin))
 
         payload = workflow.export({"draft_id": "draft-1", "format": "markdown"})
 
@@ -819,9 +813,7 @@ def test_export_path_uses_slug_fallbacks_and_stays_relative() -> None:
     _assert_safe_path(gherkin_ticket, extension=".feature")
 
     long_title = "A" * 200
-    workflow, _operations = _workflow(
-        replace(_manual_mixed_draft(), ticket_identifier=long_title)
-    )
+    workflow, _operations = _workflow(replace(_manual_mixed_draft(), ticket_identifier=long_title))
     markdown = workflow.export({"draft_id": "draft-1", "format": "markdown"})
     stem = str(markdown["filename"]).removesuffix(".md")
     assert len(stem) <= 80
@@ -848,12 +840,12 @@ def test_export_markdown_without_manual_cases_is_a_validation_error() -> None:
             _case(
                 "cand-1",
                 "cucumber",
-                gherkin="Given all sites are Good\nThen the banner shows \"Good\"",
+                gherkin='Given all sites are Good\nThen the banner shows "Good"',
             ),
             _case(
                 "cand-5",
                 "cucumber",
-                gherkin="Given one site is Poor\nThen the banner shows \"Poor\"",
+                gherkin='Given one site is Poor\nThen the banner shows "Poor"',
             ),
         ),
     )

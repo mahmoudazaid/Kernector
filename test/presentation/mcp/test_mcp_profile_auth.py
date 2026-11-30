@@ -26,9 +26,7 @@ def catalog_path(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def mcp_hosts(
-    monkeypatch: pytest.MonkeyPatch, catalog_path: Path, tmp_path: Path
-) -> None:
+def mcp_hosts(monkeypatch: pytest.MonkeyPatch, catalog_path: Path, tmp_path: Path) -> None:
     monkeypatch.setenv("MCP_ALLOWED_HOSTS", "testserver,127.0.0.1:8000,localhost:8000")
     monkeypatch.setenv("MCP_ALLOWED_ORIGINS", "")
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws-a")
@@ -55,9 +53,7 @@ def _seed_profile(catalog_path: Path) -> str:
     auth.grant_project(user.user_id, "ws-a", "prj_alpha")
     store = SqlMcpAccessProfileStore(catalog_path, "ws-a")
     created = CreateAccessProfile(store=store).execute(
-        CreateAccessProfileRequest(
-            user_id=user.user_id, project_id="prj_alpha", name="cursor"
-        )
+        CreateAccessProfileRequest(user_id=user.user_id, project_id="prj_alpha", name="cursor")
     )
     return created.plaintext_token
 
@@ -69,9 +65,10 @@ def test_require_mcp_settings_no_longer_requires_shared_token(
     monkeypatch.setenv("MCP_ALLOWED_HOSTS", "localhost:8000")
     settings = require_mcp_settings_from_env()
     assert settings.allowed_hosts == ("localhost:8000",)
-    assert not hasattr(settings, "auth_token") or getattr(
-        settings, "auth_token", None
-    ) in (None, "")
+    assert not hasattr(settings, "auth_token") or getattr(settings, "auth_token", None) in (
+        None,
+        "",
+    )
 
 
 def test_create_mcp_app_requires_catalog_workspace_at_startup(
@@ -84,9 +81,7 @@ def test_create_mcp_app_requires_catalog_workspace_at_startup(
     monkeypatch.setenv("AUTH_SQL_PATH", str(tmp_path / "auth.sqlite"))
     monkeypatch.setenv("AUTH_CSRF_KEY", "test-csrf-key-32-bytes-long!!!!")
     monkeypatch.delenv("DOCUMENT_CATALOG_WORKSPACE_ID", raising=False)
-    with pytest.raises(
-        ValueError, match="DOCUMENT_CATALOG_WORKSPACE_ID is required for the MCP"
-    ):
+    with pytest.raises(ValueError, match="DOCUMENT_CATALOG_WORKSPACE_ID is required for the MCP"):
         create_mcp_app(
             mcp_settings=require_mcp_settings_from_env(),
             registry=McpToolRegistry(contributions=(), enabled_packs=()),

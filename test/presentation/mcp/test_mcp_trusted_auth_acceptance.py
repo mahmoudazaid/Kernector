@@ -54,9 +54,7 @@ def test_legacy_null_user_id_profile_is_rejected(mcp_env: Path) -> None:
     user_id = _member_user("ws-a", "prj_alpha")
     store = SqlMcpAccessProfileStore(catalog, "ws-a")
     created = CreateAccessProfile(store=store).execute(
-        CreateAccessProfileRequest(
-            user_id=user_id, project_id="prj_alpha", name="legacy"
-        )
+        CreateAccessProfileRequest(user_id=user_id, project_id="prj_alpha", name="legacy")
     )
     # Simulate legacy null user_id row (migration 012 nullable).
     store.update(replace(created.profile, user_id=None))
@@ -86,9 +84,7 @@ def test_tool_arguments_cannot_override_trusted_workspace(mcp_env: Path) -> None
     user_id = _member_user("ws-a", "prj_alpha")
     store = SqlMcpAccessProfileStore(catalog, "ws-a")
     created = CreateAccessProfile(store=store).execute(
-        CreateAccessProfileRequest(
-            user_id=user_id, project_id="prj_alpha", name="cursor"
-        )
+        CreateAccessProfileRequest(user_id=user_id, project_id="prj_alpha", name="cursor")
     )
     seen: list[str] = []
 

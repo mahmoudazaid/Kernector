@@ -44,9 +44,7 @@ def _store() -> InMemoryProjectStore:
         tx.projects.add(Project("prj_proj", "Order Intake", "proj", 1))
         tx.associations.add(confirmed("prj_proj", ORDERS, ("backend", "api_contract")))
         tx.associations.add(
-            SourceAssociation(
-                "prj_proj", DOCS, (), AssociationState.SUGGESTED, (), "evidence", 1
-            )
+            SourceAssociation("prj_proj", DOCS, (), AssociationState.SUGGESTED, (), "evidence", 1)
         )
     return store
 
@@ -106,6 +104,4 @@ def test_wiring_contributes_core_project_list() -> None:
     registry = build_mcp_tool_registry(load_settings(), retrieve=_Retrieve())  # type: ignore[arg-type]
     caller = McpCallerContext("ws", "default", "prj_test", frozenset({TOOL_NAME}))
 
-    assert [item.name for item in registry.list_effective(caller)] == [
-        mcp_tool_name(TOOL_NAME)
-    ]
+    assert [item.name for item in registry.list_effective(caller)] == [mcp_tool_name(TOOL_NAME)]

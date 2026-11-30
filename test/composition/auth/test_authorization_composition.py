@@ -40,17 +40,11 @@ def test_build_authorization_policy_uses_trusted_scope_not_client_claim(
     policy = build_authorization_policy()
     assignments = load_role_assignments(store, alice.user_id)
     assert (
-        policy.allows(
-            assignments, "project.read", AuthScope.project("ws_trusted", "prj_1")
-        )
-        is True
+        policy.allows(assignments, "project.read", AuthScope.project("ws_trusted", "prj_1")) is True
     )
     # Client-supplied foreign workspace does not match assignments.
     assert (
-        policy.allows(
-            assignments, "project.read", AuthScope.project("ws_client", "prj_1")
-        )
-        is False
+        policy.allows(assignments, "project.read", AuthScope.project("ws_client", "prj_1")) is False
     )
 
 

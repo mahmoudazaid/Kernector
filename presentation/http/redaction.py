@@ -10,9 +10,7 @@ _PASSWORD_KEYS = re.compile(
     r'(?i)(["\']?(?:password|passwd|pwd)["\']?\s*[:=]\s*)'
     r'(?:"([^"\\]*(?:\\.[^"\\]*)*)"|\'([^\'\\]*(?:\\.[^\'\\]*)*)\'|([^\s,;]+))'
 )
-_COOKIE_SESSION = re.compile(
-    r"(?i)(kernector_session)=([^;\s]+)"
-)
+_COOKIE_SESSION = re.compile(r"(?i)(kernector_session)=([^;\s]+)")
 _CSRF_HEADER = re.compile(
     r'(?i)(["\']?(?:x-csrf-token|csrf_token)["\']?\s*[:=]\s*)'
     r'(?:"([^"\\]*(?:\\.[^"\\]*)*)"|\'([^\'\\]*(?:\\.[^\'\\]*)*)\'|([^\s,;]+))'
@@ -45,8 +43,7 @@ class SecretRedactingFilter(logging.Filter):
         # AccessFormatter unpacks record.args — redact in place, do not clear.
         if record.name == "uvicorn.access" and isinstance(record.args, tuple):
             record.args = tuple(
-                redact_secrets(arg) if isinstance(arg, str) else arg
-                for arg in record.args
+                redact_secrets(arg) if isinstance(arg, str) else arg for arg in record.args
             )
             return True
 
@@ -59,9 +56,7 @@ class SecretRedactingFilter(logging.Filter):
         # ColourizedFormatter would re-format color_message with the old args.
         record.__dict__.pop("color_message", None)
         if record.exc_info and not record.exc_text:
-            record.exc_text = redact_secrets(
-                logging.Formatter().formatException(record.exc_info)
-            )
+            record.exc_text = redact_secrets(logging.Formatter().formatException(record.exc_info))
         elif isinstance(record.exc_text, str):
             record.exc_text = redact_secrets(record.exc_text)
         return True
@@ -71,9 +66,7 @@ def _attach_filter(logger: logging.Logger, filt: SecretRedactingFilter) -> None:
     if not any(isinstance(existing, SecretRedactingFilter) for existing in logger.filters):
         logger.addFilter(filt)
     for handler in list(logger.handlers):
-        if not any(
-            isinstance(existing, SecretRedactingFilter) for existing in handler.filters
-        ):
+        if not any(isinstance(existing, SecretRedactingFilter) for existing in handler.filters):
             handler.addFilter(filt)
 
 

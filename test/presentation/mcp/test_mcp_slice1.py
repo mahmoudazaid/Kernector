@@ -1,4 +1,4 @@
-"""Slice 0–1: MCP architecture bridge, auth, hosts, empty discovery."""
+"""Slice 0-1: MCP architecture bridge, auth, hosts, empty discovery."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from application.mcp_access.profiles import (
 )
 from composition.mcp.access import (
     FixedCallerContextResolver,
-    MissingCallerContextError,
     McpCallerContext,
+    MissingCallerContextError,
     RequestScopedCallerContextResolver,
 )
 from composition.mcp.tool_registry import McpToolRegistry
@@ -26,9 +26,7 @@ from infrastructure.mcp_access.sql_store import SqlMcpAccessProfileStore
 from infrastructure.project.sql_store import SqlProjectStore
 from presentation.mcp.app import BearerAuthMiddleware, build_mcp_server, create_mcp_app
 
-_CALLER = McpCallerContext(
-    "ws-test", "default", "prj_test", frozenset(), user_id="usr_test"
-)
+_CALLER = McpCallerContext("ws-test", "default", "prj_test", frozenset(), user_id="usr_test")
 
 
 def _seed_mcp_principal(
@@ -130,9 +128,10 @@ async def test_protocol_client_lists_empty_when_allowlist_empty() -> None:
 
 def test_healthz_is_public(mcp_env: None) -> None:
     registry = McpToolRegistry(contributions=(), enabled_packs=())
-    from composition.mcp.settings import load_mcp_settings
     from mcp.server.transport_security import TransportSecuritySettings
     from starlette.routing import Route
+
+    from composition.mcp.settings import load_mcp_settings
     from presentation.mcp.app import _healthz
 
     mcp_cfg = load_mcp_settings()
@@ -198,9 +197,10 @@ def test_mcp_requires_bearer(mcp_env: None) -> None:
         registry=registry,
         resolver=RequestScopedCallerContextResolver(),
     )
-    from composition.mcp.settings import load_mcp_settings
     from mcp.server.transport_security import TransportSecuritySettings
     from starlette.routing import Route
+
+    from composition.mcp.settings import load_mcp_settings
     from presentation.mcp.app import _healthz
 
     mcp_cfg = load_mcp_settings()
@@ -224,9 +224,10 @@ def test_mcp_requires_bearer(mcp_env: None) -> None:
 @pytest.mark.anyio
 async def test_mcp_non_ascii_bearer_returns_401_not_500(mcp_env: None) -> None:
     """Non-ASCII Authorization must 401 without raising into a 500."""
-    from composition.mcp.settings import load_mcp_settings
     from mcp.server.transport_security import TransportSecuritySettings
     from starlette.routing import Route
+
+    from composition.mcp.settings import load_mcp_settings
     from presentation.mcp.app import _healthz
 
     registry = McpToolRegistry(contributions=(), enabled_packs=())
@@ -281,9 +282,10 @@ async def test_mcp_non_ascii_bearer_returns_401_not_500(mcp_env: None) -> None:
 @pytest.mark.anyio
 async def test_client_disconnect_mid_body_does_not_busy_loop(mcp_env: None) -> None:
     """Aborted POST body must return; spinning on http.disconnect freezes the server."""
-    from composition.mcp.settings import load_mcp_settings
     from mcp.server.transport_security import TransportSecuritySettings
     from starlette.routing import Route
+
+    from composition.mcp.settings import load_mcp_settings
     from presentation.mcp.app import _healthz
 
     registry = McpToolRegistry(contributions=(), enabled_packs=())
@@ -353,9 +355,7 @@ def test_authenticated_http_lists_project_list_via_request_scoped_caller(
     from composition.mcp.tool_registry import McpToolContribution
 
     catalog = tmp_path / "catalog.sqlite"
-    monkeypatch.setenv(
-        "MCP_ALLOWED_HOSTS", "testserver,127.0.0.1:8000,localhost:8000"
-    )
+    monkeypatch.setenv("MCP_ALLOWED_HOSTS", "testserver,127.0.0.1:8000,localhost:8000")
     monkeypatch.setenv("MCP_ALLOWED_ORIGINS", "")
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws-test")
     monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog))

@@ -28,9 +28,7 @@ class IsolationUnsafeToolError(McpAccessProfileError):
 
     def __init__(self, tool_ids: tuple[str, ...]) -> None:
         self.tool_ids = tool_ids
-        super().__init__(
-            "one or more tools cannot guarantee project isolation"
-        )
+        super().__init__("one or more tools cannot guarantee project isolation")
 
 
 class InvalidAccessProfileExpirationError(McpAccessProfileError):
@@ -38,6 +36,4 @@ class InvalidAccessProfileExpirationError(McpAccessProfileError):
 
     def __init__(self, expires_at: str) -> None:
         self.expires_at = expires_at
-        super().__init__(
-            "expires_at must be a future ISO-8601 timestamp"
-        )
+        super().__init__("expires_at must be a future ISO-8601 timestamp")

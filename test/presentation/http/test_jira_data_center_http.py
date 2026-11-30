@@ -11,10 +11,10 @@ from fastapi.testclient import TestClient
 
 from application.contracts import IngestRequest, IngestResponse
 from composition import container as composition_container
-from infrastructure.config import load_settings
-from infrastructure.connectors.jira import data_center
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
+from infrastructure.config import load_settings
+from infrastructure.connectors.jira import data_center
 from presentation.http import deps
 from presentation.http.app import create_app
 from test.composition.jira.jira_fakes import dc_settings
@@ -40,9 +40,7 @@ class FakeJiraServer:
             return httpx.Response(500, text=f"stack trace with {TOKEN}")
         path = request.url.path.removeprefix("/jira/rest/api/2")
         if path == "/serverInfo":
-            return httpx.Response(
-                200, json={"serverId": "SRV-E2E", "serverTitle": "Example Jira"}
-            )
+            return httpx.Response(200, json={"serverId": "SRV-E2E", "serverTitle": "Example Jira"})
         if path == "/project":
             return httpx.Response(200, json=[{"key": "ENG", "name": "Engineering"}])
         if path == "/project/ENG":
@@ -101,9 +99,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         data_center,
         "HttpJiraDataCenterClient",
-        lambda base_url, token: real_client(
-            base_url, token, transport=httpx.MockTransport(server)
-        ),
+        lambda base_url, token: real_client(base_url, token, transport=httpx.MockTransport(server)),
     )
     monkeypatch.setattr(deps, "get_document_catalog", lambda: catalog)
     monkeypatch.setattr(deps, "get_vector_store", lambda: store)
@@ -131,9 +127,7 @@ def test_data_center_flow_never_exposes_the_token(world) -> None:
     assert status.json()["connection_state"] == "setup_required"
     responses.append(projects := client.get(f"{BASE}/projects"))
     assert projects.json()["items"] == [{"key": "ENG", "name": "Engineering"}]
-    responses.append(
-        selection := client.put(f"{BASE}/selection", json={"project_keys": ["ENG"]})
-    )
+    responses.append(selection := client.put(f"{BASE}/selection", json={"project_keys": ["ENG"]}))
     assert selection.json()["site"]["instance_id"] == "SRV-E2E"
     assert selection.json()["site"]["cloud_id"] == "SRV-E2E"
     responses.append(client.get(f"{BASE}/selection"))
@@ -191,10 +185,7 @@ def test_data_center_routes_reject_foreign_workspace(world) -> None:
     assert client.get(BASE).status_code == 403
     assert client.get(f"{BASE}/projects").status_code == 403
     assert client.get(f"{BASE}/selection").status_code == 403
-    assert (
-        client.put(f"{BASE}/selection", json={"project_keys": ["ENG"]}).status_code
-        == 403
-    )
+    assert client.put(f"{BASE}/selection", json={"project_keys": ["ENG"]}).status_code == 403
     assert client.post(f"{BASE}/sync").status_code == 403
     assert client.delete(BASE).status_code == 403
     # Restore env workspace for later tests sharing the fixture client.

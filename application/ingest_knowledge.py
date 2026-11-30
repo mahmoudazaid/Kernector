@@ -1,7 +1,7 @@
 """Ingest normalized knowledge sources into the vector store through ports."""
 
-from collections.abc import Sequence
 import logging
+from collections.abc import Sequence
 
 from application.chunking import chunk_document
 from application.contracts import IngestRequest, IngestResponse
@@ -31,14 +31,13 @@ class DuplicateSourceReferenceError(ApplicationValidationError):
 
     def __init__(self, *, reference: SourceReference) -> None:
         super().__init__(
-            "duplicate source reference in one request; each source may "
-            "appear at most once"
+            "duplicate source reference in one request; each source may appear at most once"
         )
         self.source_type = reference.source_type
         self.source_id = reference.source_id
 
 
-class IngestFailure(RuntimeError):
+class IngestFailureError(RuntimeError):
     """Ingest failed, with an explicit signal about vector-store mutation.
 
     Attributes:
@@ -99,7 +98,7 @@ class IngestKnowledge:
             ApplicationValidationError: Duplicate source references, an embedding
                 result whose length disagrees with the chunk count, or — propagated
                 from `chunk_document` — an invalid document or chunk setting.
-            IngestFailure: Embedding or vector-store failure, annotated with
+            IngestFailureError: Embedding or vector-store failure, annotated with
                 whether vector mutation may have started.
         """
         try:
@@ -140,27 +139,20 @@ class IngestKnowledge:
     def _execute(self, request: IngestRequest) -> IngestResponse:
         _reject_duplicate_references(request.documents)
         try:
-            chunks_by_document = tuple(
-                self._chunk(document) for document in request.documents
-            )
-            all_chunks = tuple(
-                chunk for chunks in chunks_by_document for chunk in chunks
-            )
-            vectors = self._embedding_model.embed_documents(
-                [chunk.content for chunk in all_chunks]
-            )
+            chunks_by_document = tuple(self._chunk(document) for document in request.documents)
+            all_chunks = tuple(chunk for chunks in chunks_by_document for chunk in chunks)
+            vectors = self._embedding_model.embed_documents([chunk.content for chunk in all_chunks])
         except ApplicationValidationError:
             raise
         except Exception as error:
-            raise IngestFailure(
+            raise IngestFailureError(
                 str(error),
                 vector_mutation_started=False,
                 cause=error,
             ) from error
         if len(vectors) != len(all_chunks):
             raise ApplicationValidationError(
-                f"embedding returned {len(vectors)} vector(s) for "
-                f"{len(all_chunks)} chunk(s)"
+                f"embedding returned {len(vectors)} vector(s) for {len(all_chunks)} chunk(s)"
             )
         embedded = tuple(
             EmbeddedChunk(chunk=chunk, vector=vector)
@@ -175,7 +167,7 @@ class IngestKnowledge:
                 self._vector_store.delete_source(document.reference)
                 self._vector_store.upsert(records)
         except Exception as error:
-            raise IngestFailure(
+            raise IngestFailureError(
                 str(error),
                 vector_mutation_started=True,
                 cause=error,

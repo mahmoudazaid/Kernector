@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from test.packs.software_delivery.project_profile.conftest import load_component_files
-
 from packs.software_delivery.project_profile.limits import MAX_PROFILE_DIAGNOSTICS
 from packs.software_delivery.project_profile.service import profile_project
+from test.packs.software_delivery.project_profile.conftest import load_component_files
 
 
 def test_shared_relative_paths_attribute_by_owner_label() -> None:

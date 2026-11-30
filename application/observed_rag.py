@@ -157,24 +157,19 @@ class ObservedRagRunner:
         )
         if len(self._recorder.calls) != 1:
             raise ObservationIntegrityError(
-                f"expected exactly one retrieve for case {case.id}, "
-                f"got {len(self._recorder.calls)}"
+                f"expected exactly one retrieve for case {case.id}, got {len(self._recorder.calls)}"
             )
         recorded = self._recorder.calls[0]
-        insufficient = (
-            response.run is not None and response.run.outcome == "insufficient"
-        )
+        insufficient = response.run is not None and response.run.outcome == "insufficient"
         generation = tuple(response.generation_hits)
         if insufficient:
             if response.answer != INSUFFICIENT_KNOWLEDGE_ANSWER:
                 raise ObservationIntegrityError(
-                    f"insufficient outcome requires the insufficient answer "
-                    f"for case {case.id}"
+                    f"insufficient outcome requires the insufficient answer for case {case.id}"
                 )
             if generation:
                 raise ObservationIntegrityError(
-                    f"insufficient outcome must not carry generation_hits "
-                    f"for case {case.id}"
+                    f"insufficient outcome must not carry generation_hits for case {case.id}"
                 )
             contexts: tuple[ScoredChunk, ...] = ()
             reported = response.run.hit_count
@@ -186,9 +181,7 @@ class ObservedRagRunner:
             shared = True
         else:
             if not generation and recorded:
-                raise ObservationIntegrityError(
-                    f"generation_hits missing for case {case.id}"
-                )
+                raise ObservationIntegrityError(f"generation_hits missing for case {case.id}")
             recorded_keys = {_hit_key(hit) for hit in recorded}
             if any(_hit_key(hit) not in recorded_keys for hit in generation):
                 raise ObservationIntegrityError(

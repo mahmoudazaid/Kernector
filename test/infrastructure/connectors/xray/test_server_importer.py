@@ -122,9 +122,7 @@ def test_manual_spec_is_created_as_a_jira_test_issue_with_xray_fields() -> None:
                 },
             },
             "update": {
-                "issuelinks": [
-                    {"add": {"type": {"name": "Test"}, "outwardIssue": {"key": "QA-7"}}}
-                ]
+                "issuelinks": [{"add": {"type": {"name": "Test"}, "outwardIssue": {"key": "QA-7"}}}]
             },
         }
     ]

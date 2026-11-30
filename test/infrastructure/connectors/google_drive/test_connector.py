@@ -11,7 +11,8 @@ from types import SimpleNamespace
 from typing import BinaryIO
 
 import pytest
-from google.auth.exceptions import RefreshError, TimeoutError as GoogleAuthTimeoutError, TransportError
+from google.auth.exceptions import RefreshError, TransportError
+from google.auth.exceptions import TimeoutError as GoogleAuthTimeoutError
 from googleapiclient.errors import HttpError
 from httplib2 import HttpLib2Error
 
@@ -149,9 +150,7 @@ class RecordingExtractor:
         self.error = error
         self.payloads: list[UploadPayload] = []
 
-    def extract(
-        self, payload: UploadPayload, *, reference: SourceReference
-    ) -> SourceDocument:
+    def extract(self, payload: UploadPayload, *, reference: SourceReference) -> SourceDocument:
         self.payloads.append(payload)
         if self.error is not None:
             raise self.error
@@ -168,9 +167,7 @@ class RecordingExtractor:
 
 
 def _http_error(status: int, body: dict[str, object] | None = None) -> HttpError:
-    payload = body or {
-        "error": {"message": SECRET, "errors": [{"reason": "forbidden"}]}
-    }
+    payload = body or {"error": {"message": SECRET, "errors": [{"reason": "forbidden"}]}}
     resp = SimpleNamespace(status=status, reason="error")
     return HttpError(resp, json.dumps(payload).encode("utf-8"))
 
@@ -387,22 +384,14 @@ def test_list_omits_undownloadable_files() -> None:
 
 
 def test_list_omits_extensionless_text_plain() -> None:
-    files = FakeDriveFiles(
-        [{"files": [_file("readme", "README", mime_type="text/plain")]}]
-    )
+    files = FakeDriveFiles([{"files": [_file("readme", "README", mime_type="text/plain")]}])
     documents = _connector(files).list_documents()
     assert documents == ()
 
 
 def test_revision_prefers_version_over_checksum() -> None:
     files = FakeDriveFiles(
-        [
-            {
-                "files": [
-                    _file("renamed", "new-name.txt", version="7", md5="same-checksum")
-                ]
-            }
-        ]
+        [{"files": [_file("renamed", "new-name.txt", version="7", md5="same-checksum")]}]
     )
     documents = _connector(files).list_documents()
     assert documents[0].revision == "7"
@@ -410,17 +399,13 @@ def test_revision_prefers_version_over_checksum() -> None:
 
 
 def test_revision_falls_back_to_checksum_when_version_missing() -> None:
-    files = FakeDriveFiles(
-        [{"files": [_file("only-md5", "a.txt", version=None, md5="deadbeef")]}]
-    )
+    files = FakeDriveFiles([{"files": [_file("only-md5", "a.txt", version=None, md5="deadbeef")]}])
     documents = _connector(files).list_documents()
     assert documents[0].revision == "deadbeef"
 
 
 def test_malformed_supported_entry_raises_safe_connector_error() -> None:
-    files = FakeDriveFiles(
-        [{"files": [{"name": "broken.txt", "mimeType": "text/plain"}]}]
-    )
+    files = FakeDriveFiles([{"files": [{"name": "broken.txt", "mimeType": "text/plain"}]}])
     with pytest.raises(ConnectorError, match="request failed") as raised:
         _connector(files).list_documents()
     assert "KeyError" not in str(raised.value)
@@ -436,9 +421,7 @@ def test_fetch_blob_downloads_and_normalizes_metadata() -> None:
     )
     files = FakeDriveFiles()
     extractor = RecordingExtractor(content="# Guide")
-    document = _connector(
-        files, chunks=(b"hello",), extractor=extractor
-    ).fetch_document(listed)
+    document = _connector(files, chunks=(b"hello",), extractor=extractor).fetch_document(listed)
     assert files.get_media_ids == ["file-1"]
     assert files.export_calls == []
     assert document.reference == listed.reference
@@ -466,9 +449,7 @@ def test_fetch_google_doc_exports_markdown() -> None:
     )
     files = FakeDriveFiles()
     extractor = RecordingExtractor(content="exported")
-    document = _connector(
-        files, chunks=(b"# Spec\n",), extractor=extractor
-    ).fetch_document(listed)
+    document = _connector(files, chunks=(b"# Spec\n",), extractor=extractor).fetch_document(listed)
     assert files.export_calls == [("gdoc-1", "text/markdown")]
     assert files.get_media_ids == []
     assert extractor.payloads[0].file_name == "Spec.md"
@@ -486,9 +467,7 @@ def test_size_preflight_skips_media_and_extractor() -> None:
     files = FakeDriveFiles()
     extractor = RecordingExtractor()
     with pytest.raises(ConnectorError, match="size limit"):
-        _connector(
-            files, extractor=extractor, max_upload_bytes=100
-        ).fetch_document(listed)
+        _connector(files, extractor=extractor, max_upload_bytes=100).fetch_document(listed)
     assert files.get_media_ids == []
     assert extractor.payloads == []
 
@@ -533,7 +512,12 @@ def test_extraction_failure_is_safe_connector_error() -> None:
     ("error", "expected"),
     [
         (_http_error(401), ConnectorAuthError),
-        (_http_error(403, {"error": {"errors": [{"reason": "rateLimitExceeded"}], "message": SECRET}}), ConnectorUnavailableError),
+        (
+            _http_error(
+                403, {"error": {"errors": [{"reason": "rateLimitExceeded"}], "message": SECRET}}
+            ),
+            ConnectorUnavailableError,
+        ),
         (_http_error(429), ConnectorUnavailableError),
         (_http_error(503), ConnectorUnavailableError),
         (TimeoutError(SECRET), ConnectorUnavailableError),
@@ -559,9 +543,8 @@ def test_secret_marker_never_reaches_logs(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     files = FakeDriveFiles(list_error=_http_error(401))
-    with caplog.at_level(logging.DEBUG):
-        with pytest.raises(ConnectorAuthError):
-            _connector(files).list_documents()
+    with caplog.at_level(logging.DEBUG), pytest.raises(ConnectorAuthError):
+        _connector(files).list_documents()
     log_text = "\n".join(flatten_log_record(record) for record in caplog.records)
     assert SECRET not in log_text
     assert SECRET not in caplog.text
@@ -588,9 +571,7 @@ def test_mid_pagination_403_does_not_look_like_a_complete_listing() -> None:
         def list(self, **kwargs: object) -> FakeListRequest:
             self.list_calls.append(dict(kwargs))
             if len(self.list_calls) == 1:
-                return FakeListRequest(
-                    {"files": [_file("a", "a.md")], "nextPageToken": "page-2"}
-                )
+                return FakeListRequest({"files": [_file("a", "a.md")], "nextPageToken": "page-2"})
             return FakeListRequest(
                 error=_http_error(
                     403,
@@ -612,9 +593,7 @@ def test_mid_pagination_404_does_not_look_like_a_complete_listing() -> None:
         def list(self, **kwargs: object) -> FakeListRequest:
             self.list_calls.append(dict(kwargs))
             if len(self.list_calls) == 1:
-                return FakeListRequest(
-                    {"files": [_file("a", "a.md")], "nextPageToken": "page-2"}
-                )
+                return FakeListRequest({"files": [_file("a", "a.md")], "nextPageToken": "page-2"})
             return FakeListRequest(error=_http_error(404))
 
     with pytest.raises(ConnectorError):
@@ -743,9 +722,7 @@ def test_exact_file_ids_are_fetched_once_and_ignore_unselected_siblings() -> Non
             "other": _file("other", "other.md"),
         },
     )
-    documents = _connector(
-        files, folder_ids=(), file_ids=("exact",)
-    ).list_documents()
+    documents = _connector(files, folder_ids=(), file_ids=("exact",)).list_documents()
     assert [document.source_id for document in documents] == ["exact"]
     assert files.get_calls == ["exact"]
 
@@ -767,22 +744,18 @@ def test_inaccessible_exact_file_raises() -> None:
 
 
 def test_trashed_exact_file_is_skipped() -> None:
-    files = FakeDriveFiles(
-        files_by_id={"gone": _file("gone", "gone.md") | {"trashed": True}}
-    )
-    documents = _connector(
-        files, folder_ids=(), file_ids=("gone",)
-    ).list_documents()
+    files = FakeDriveFiles(files_by_id={"gone": _file("gone", "gone.md") | {"trashed": True}})
+    documents = _connector(files, folder_ids=(), file_ids=("gone",)).list_documents()
     assert documents == ()
 
 
 def test_unsupported_exact_file_is_skipped() -> None:
     files = FakeDriveFiles(
-        files_by_id={"sheet": _file("sheet", "sheet", mime_type="application/vnd.google-apps.spreadsheet")}
+        files_by_id={
+            "sheet": _file("sheet", "sheet", mime_type="application/vnd.google-apps.spreadsheet")
+        }
     )
-    documents = _connector(
-        files, folder_ids=(), file_ids=("sheet",)
-    ).list_documents()
+    documents = _connector(files, folder_ids=(), file_ids=("sheet",)).list_documents()
     assert documents == ()
 
 
@@ -792,9 +765,7 @@ def test_duplicate_file_id_in_folder_and_exact_selection_is_listed_once() -> Non
         children_by_parent={FOLDER: [listed]},
         files_by_id={"shared": listed},
     )
-    documents = _connector(
-        files, file_ids=("shared",), recursive=True
-    ).list_documents()
+    documents = _connector(files, file_ids=("shared",), recursive=True).list_documents()
     assert [document.source_id for document in documents] == ["shared"]
     assert files.get_calls == []
 

@@ -21,7 +21,7 @@ from domain.test_management.xray import (
     XrayTestStep,
 )
 from infrastructure.connectors.xray.details import (
-    Unreadable,
+    UnreadableError,
     is_text,
     mapping,
     optional_text,
@@ -93,18 +93,18 @@ def parse_issue(key: str, payload: object) -> tuple[XrayTestDetails, EditTarget]
     """Details and edit target of one test.
 
     Raises:
-        Unreadable: The answer is malformed or the test kind cannot be read.
+        UnreadableError: The answer is malformed or the test kind cannot be read.
     """
     if not isinstance(payload, Mapping):
-        raise Unreadable(key)
+        raise UnreadableError(key)
     fields = mapping(payload.get("fields"))
     issue_id = payload.get("id")
     summary = fields.get("summary")
     if payload.get("key") != key or not is_text(issue_id) or not isinstance(summary, str):
-        raise Unreadable(key)
+        raise UnreadableError(key)
     ids = _custom_ids(mapping(payload.get("schema")))
     if TEST_TYPE_FIELD not in ids:
-        raise Unreadable(key)
+        raise UnreadableError(key)
     kind = _kind(fields.get(ids[TEST_TYPE_FIELD]))
     scenario_type = _scenario_type(fields.get(ids.get(CUCUMBER_TYPE_FIELD, "")), kind)
     edit = mapping(mapping(payload.get("editmeta")).get("fields"))
@@ -139,7 +139,9 @@ def update_body(patch: XrayTestPatch, target: EditTarget) -> dict[str, object] |
         fields["summary"] = patch.summary
     definition = patch.definition
     if patch.kind_change is not None:
-        option = target.manual_option if patch.kind_change[1] == "manual" else target.cucumber_option
+        option = (
+            target.manual_option if patch.kind_change[1] == "manual" else target.cucumber_option
+        )
         fields[str(target.test_type_field)] = {"id": option}
     if isinstance(definition, CucumberDefinition):
         if patch.kind_change is not None or patch.scenario_type_change is not None:
@@ -219,7 +221,7 @@ def _custom_ids(schema: Mapping[str, object]) -> dict[str, str]:
 
 def _kind(value: object) -> XrayDetailsKind:
     if not isinstance(value, Mapping) or not is_text(value.get("value")):
-        raise Unreadable("test type")
+        raise UnreadableError("test type")
     name = str(value["value"]).strip().casefold()
     if name == "manual":
         return "manual"
@@ -234,7 +236,7 @@ def _scenario_type(value: object, kind: XrayDetailsKind) -> XrayScenarioType | N
     label = mapping(value).get("value")
     scenario_type = _SCENARIO_TYPES.get(str(label).strip().casefold()) if is_text(label) else None
     if scenario_type is None and kind == "cucumber":
-        raise Unreadable("scenario type")
+        raise UnreadableError("scenario type")
     return scenario_type
 
 
@@ -243,12 +245,12 @@ def _steps(value: object) -> tuple[XrayTestStep, ...]:
         return ()
     rows = mapping(value).get("steps")
     if not isinstance(rows, list):
-        raise Unreadable("steps")
+        raise UnreadableError("steps")
     steps: list[XrayTestStep] = []
     for row in rows:
         cells = row.get("fields") if isinstance(row, Mapping) else None
         if not isinstance(cells, Mapping):
-            raise Unreadable("steps")
+            raise UnreadableError("steps")
         by_name = {str(name).strip().casefold(): cell for name, cell in cells.items()}
         steps.append(
             XrayTestStep(
@@ -273,7 +275,7 @@ def _count(value: object) -> int:
     if value is None:
         return 0
     if not isinstance(value, list):
-        raise Unreadable("preconditions")
+        raise UnreadableError("preconditions")
     return len(value)
 
 
@@ -284,7 +286,11 @@ def _option(field: tuple[str, Mapping[str, object]] | None, label: str) -> str |
     for option in options:
         option_map = mapping(option)
         value = option_map.get("value")
-        if is_text(value) and str(value).strip().casefold() == label and is_text(option_map.get("id")):
+        if (
+            is_text(value)
+            and str(value).strip().casefold() == label
+            and is_text(option_map.get("id"))
+        ):
             return str(option_map["id"])
     return None
 

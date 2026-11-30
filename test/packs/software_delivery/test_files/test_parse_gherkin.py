@@ -45,13 +45,15 @@ def test_scenarios_keep_names_as_written_with_steps_and_scenario_tags() -> None:
         (11, "Then", "Then the dashboard is shown"),
     ]
     assert (first.xray_key, first.story_key, first.kind) == ("ABC-7", "ABC-123", "cucumber")
-    assert (second.keyword, second.summary, second.xray_key) == ("Example", "2- Second behavior", None)
+    assert (second.keyword, second.summary, second.xray_key) == (
+        "Example",
+        "2- Second behavior",
+        None,
+    )
 
 
 def _story(*header: str):
-    parsed = parse_test_file(
-        "f.feature", _feature(*header, "  Scenario: S", "    Given x"), TAGS
-    )
+    parsed = parse_test_file("f.feature", _feature(*header, "  Scenario: S", "    Given x"), TAGS)
     return parsed.story_key, parsed.story_candidates
 
 
@@ -202,12 +204,8 @@ def test_round_trip_keeps_every_table_row_doc_string_line_and_examples_row() -> 
     [outline] = parsed.scenarios
     steps = (*parsed.background.steps, *outline.steps)
     table_rows = [row for step in steps if step.data_table for row in step.data_table.rows]
-    example_rows = [
-        row for block in outline.examples for row in (block.header, *block.rows)
-    ]
-    doc_lines = [
-        (step.doc_string.line, step.doc_string.lines) for step in steps if step.doc_string
-    ]
+    example_rows = [row for block in outline.examples for row in (block.header, *block.rows)]
+    doc_lines = [(step.doc_string.line, step.doc_string.lines) for step in steps if step.doc_string]
 
     source_rows = [
         number

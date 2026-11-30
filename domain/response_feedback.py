@@ -71,9 +71,7 @@ class ResponseFeedback:
             if self.rating != "negative":
                 raise ValueError("reason is only allowed when rating is negative")
             if self.reason not in FEEDBACK_REASONS:
-                raise ValueError(
-                    f"reason must be one of {FEEDBACK_REASONS_DISPLAY}"
-                )
+                raise ValueError(f"reason must be one of {FEEDBACK_REASONS_DISPLAY}")
         if self.comment is not None:
             if not isinstance(self.comment, str):
                 raise ValueError("comment must be a string")
@@ -107,7 +105,5 @@ class RunProvenance:
         object.__setattr__(
             self,
             "tools",
-            tuple(
-                name for name in self.tools if isinstance(name, str) and name.strip()
-            ),
+            tuple(name for name in self.tools if isinstance(name, str) and name.strip()),
         )

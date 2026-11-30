@@ -24,9 +24,7 @@ from composition.xray_export.prepare import XRAY_EXPORT_TARGET
 
 
 def _signal(*, enabled: bool = True, ready: bool = True):
-    return build_xray_export_workflow_signal(
-        export_enabled=enabled, draft_ready=lambda _cid: ready
-    )
+    return build_xray_export_workflow_signal(export_enabled=enabled, draft_ready=lambda _cid: ready)
 
 
 @pytest.mark.parametrize(
@@ -109,7 +107,7 @@ def test_xray_readiness_reads_the_conversation_draft() -> None:
 
 
 class _Ask:
-    def execute(self, request, settings=None):  # noqa: ANN001
+    def execute(self, request, settings=None):
         raise AssertionError("grounded ask must not run")
 
 
@@ -132,9 +130,7 @@ def test_ready_xray_turn_runs_tools_with_the_fixed_target_and_no_evidence() -> N
         pack_id="software-delivery",
     )
 
-    response = ask.execute(
-        AskRequest(query="please create xray tests", conversation_id="conv-1")
-    )
+    response = ask.execute(AskRequest(query="please create xray tests", conversation_id="conv-1"))
 
     assert isinstance(response, AskResponse)
     assert response.answer == "created"

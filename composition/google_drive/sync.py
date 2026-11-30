@@ -5,6 +5,7 @@ from collections.abc import (
     Sequence,
 )
 from dataclasses import replace
+from datetime import UTC
 
 from application.contracts import ConnectorSyncResponse
 from application.errors import (
@@ -24,17 +25,16 @@ from domain.errors import (
     ConnectorError,
     VectorStoreError,
 )
-from domain.providers.errors import CredentialVaultError, ProfileError
 from domain.knowledge import SourceType
 from domain.ports import (
     DocumentCatalog,
     KnowledgeConnector,
     VectorStore,
 )
+from domain.providers.errors import CredentialVaultError, ProfileError
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
 from infrastructure.connectors.google_drive.folder import require_drive_folder_id
-
 
 _DRIVE_CONFIG_MESSAGE = "Google Drive connector configuration is invalid."
 _DRIVE_SYNC_MESSAGE = "The Google Drive connector sync failed."
@@ -88,9 +88,7 @@ def build_google_drive_oauth_connector(
         drive_files = (
             files
             if files is not None
-            else build_oauth_drive_files(
-                settings.google_oauth, refresh_token=refresh_token
-            )
+            else build_oauth_drive_files(settings.google_oauth, refresh_token=refresh_token)
         )
         return GoogleDriveConnector(
             GoogleDriveSettings(
@@ -139,22 +137,16 @@ def sync_google_drive_oauth(
         GoogleDriveSelectionRequiredError: The grant has no saved Drive roots.
         ConnectorSyncError: Listing, auth, catalog, or store infrastructure failed.
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    tokens_store, connection = require_drive_grant(
-        settings, connection_store=connection_store
-    )
+    tokens_store, connection = require_drive_grant(settings, connection_store=connection_store)
     if not connection.folders and not connection.files:
-        raise GoogleDriveSelectionRequiredError(
-            "Google Drive sync scope is not selected"
-        )
+        raise GoogleDriveSelectionRequiredError("Google Drive sync scope is not selected")
     try:
         working_catalog = _container.resolve_catalog(
             settings, catalog=catalog, catalog_factory=catalog_factory
         )
-        connection_id = getattr(
-            connection, "connection_id", DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
-        )
+        connection_id = getattr(connection, "connection_id", DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
         connector = build_google_drive_oauth_connector(
             settings,
             refresh_token=connection.refresh_token,
@@ -182,22 +174,20 @@ def sync_google_drive_oauth(
             mark_drive_reauth(tokens_store, error)
         raise
     new_count = result.ingested_count
-    updated_count = (
-        result.updated_count
-        + result.metadata_updated_count
-        + result.restored_count
-    )
-    synced_at = datetime.now(timezone.utc).isoformat()
+    updated_count = result.updated_count + result.metadata_updated_count + result.restored_count
+    synced_at = datetime.now(UTC).isoformat()
     tokens_store.mutate(
-        lambda current: None
-        if current is None
-        else replace(
-            current,
-            last_synced_at=synced_at,
-            last_sync_new=new_count,
-            last_sync_updated=updated_count,
-            last_sync_unchanged=result.skipped_count,
-            last_sync_failed=result.failed_count,
+        lambda current: (
+            None
+            if current is None
+            else replace(
+                current,
+                last_synced_at=synced_at,
+                last_sync_new=new_count,
+                last_sync_updated=updated_count,
+                last_sync_unchanged=result.skipped_count,
+                last_sync_failed=result.failed_count,
+            )
         )
     )
     return result

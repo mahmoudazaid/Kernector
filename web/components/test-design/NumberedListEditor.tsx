@@ -24,7 +24,13 @@ function newRowId(): string {
 
 function GripIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="currentColor"
+    >
       <circle cx="5.5" cy="3.5" r="1.25" />
       <circle cx="10.5" cy="3.5" r="1.25" />
       <circle cx="5.5" cy="8" r="1.25" />
@@ -165,7 +171,10 @@ export function NumberedListEditor({
     const nextIds = [...rowIds];
     const nextItems = [...items];
     [nextIds[index], nextIds[target]] = [nextIds[target], nextIds[index]];
-    [nextItems[index], nextItems[target]] = [nextItems[target], nextItems[index]];
+    [nextItems[index], nextItems[target]] = [
+      nextItems[target],
+      nextItems[index],
+    ];
     commit(nextIds, nextItems);
   }
 
@@ -201,7 +210,9 @@ export function NumberedListEditor({
           value={items[index] ?? ""}
           itemLabel={itemLabel}
           disabled={disabled}
-          removeDisabled={disabled || (minItems > 0 && items.length <= minItems)}
+          removeDisabled={
+            disabled || (minItems > 0 && items.length <= minItems)
+          }
           onValueChange={(value) => {
             const next = [...items];
             next[index] = value;

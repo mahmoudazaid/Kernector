@@ -6,9 +6,10 @@ import json
 import math
 import re
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Literal, Mapping
+from typing import Literal
 
 from domain.errors import UnknownProviderError
 from domain.providers.capabilities import (
@@ -99,9 +100,8 @@ def validate_base_url(provider: str, raw: str | None) -> str | None:
     if _CONTROL_CHARS.search(value) or len(value) > 2048:
         raise ProfileValidationError("base_url is invalid")
     scheme, host = _split_absolute_http_url(value)
-    if scheme == "http":
-        if not (known == "ollama" and host in _LOCAL_OLLAMA_HOSTS):
-            raise ProfileValidationError("base_url must use https")
+    if scheme == "http" and not (known == "ollama" and host in _LOCAL_OLLAMA_HOSTS):
+        raise ProfileValidationError("base_url must use https")
     return value
 
 
@@ -207,7 +207,7 @@ def _require_token(raw: object, *, field: str, max_len: int) -> str:
 
 
 def _validate_parameter_value(name: str, value: object) -> object:
-    if isinstance(value, Mapping) or isinstance(value, (list, tuple)):
+    if isinstance(value, (Mapping, list, tuple)):
         raise ProfileValidationError("parameters exceed depth limit")
     if name == "temperature":
         number = _require_finite_number(value)

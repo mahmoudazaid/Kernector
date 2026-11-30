@@ -211,21 +211,14 @@ def test_lists_part_and_whole_edges_with_direction(
 
     by_part_key = use_case.execute("prj_orders", "GET /orders")
     by_operation_id = use_case.execute("prj_orders", "listOrders")
-    assert {
-        (view.relation_type, view.direction, view.object.part_key)
-        for view in by_part_key
-    } == {
+    assert {(view.relation_type, view.direction, view.object.part_key) for view in by_part_key} == {
         ("tested_by", "inward", "GET /orders"),
         ("tested_by", "inward", None),
         ("relates_to", "outward", None),
     }
     assert {
-        (view.relation_type, view.direction, view.object.part_key)
-        for view in by_operation_id
-    } == {
-        (view.relation_type, view.direction, view.object.part_key)
-        for view in by_part_key
-    }
+        (view.relation_type, view.direction, view.object.part_key) for view in by_operation_id
+    } == {(view.relation_type, view.direction, view.object.part_key) for view in by_part_key}
 
 
 def test_rejects_unknown_project_and_invisible_key(

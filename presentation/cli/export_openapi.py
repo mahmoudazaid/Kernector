@@ -49,8 +49,7 @@ def main(*, output_path: Path | None = None) -> int:
         schema = export_openapi_document()
     except ConfigurationError as error:
         print(
-            f"OpenAPI export failed: {error}. "
-            "Fix Settings / .env, then retry.",
+            f"OpenAPI export failed: {error}. Fix Settings / .env, then retry.",
             file=sys.stderr,
         )
         return 2

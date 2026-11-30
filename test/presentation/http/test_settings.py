@@ -117,9 +117,7 @@ def test_openapi_includes_settings_path() -> None:
     } <= set(props)
     assert "max_input_length" not in props
     assert "limits" not in props
-    constraints = schema["components"]["schemas"]["RuntimeConstraintsResponse"][
-        "properties"
-    ]
+    constraints = schema["components"]["schemas"]["RuntimeConstraintsResponse"]["properties"]
     assert {
         "max_input_length",
         "max_upload_bytes",

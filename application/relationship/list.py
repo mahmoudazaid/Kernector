@@ -87,9 +87,7 @@ class ListArtifactRelationships:
             raise ProjectNotFoundError("project not found")
         descriptors = self._index.find_by_key((key,))
         visible = [
-            item
-            for item in descriptors
-            if project_id in self._project_ids_for(item.reference)
+            item for item in descriptors if project_id in self._project_ids_for(item.reference)
         ]
         if not visible:
             raise ArtifactNotVisibleError("artifact not found in project")
@@ -97,16 +95,12 @@ class ListArtifactRelationships:
         seen: set[str] = set()
         for descriptor in visible:
             part = _matching_part(descriptor, key)
-            edge_groups: list[
-                tuple[ArtifactRef, tuple[str, ...], tuple[Relationship, ...]]
-            ] = []
+            edge_groups: list[tuple[ArtifactRef, tuple[str, ...], tuple[Relationship, ...]]] = []
             if part is not None:
                 part_ref = ArtifactRef(descriptor.reference, part_key=part.part_key)
                 part_keys = tuple(
                     dict.fromkeys(
-                        item
-                        for item in (key, part.part_key, part.operation_id)
-                        if item is not None
+                        item for item in (key, part.part_key, part.operation_id) if item is not None
                     )
                 )
                 edge_groups.append(
@@ -123,9 +117,7 @@ class ListArtifactRelationships:
                     (
                         whole_ref,
                         (key,),
-                        self._store.list_for_artifact(
-                            project_id, whole_ref, filters, aliases=()
-                        ),
+                        self._store.list_for_artifact(project_id, whole_ref, filters, aliases=()),
                     )
                 )
             else:
@@ -135,9 +127,7 @@ class ListArtifactRelationships:
                     (
                         ref,
                         (key, *descriptor.external_keys),
-                        self._store.list_for_artifact(
-                            project_id, ref, filters, aliases=aliases
-                        ),
+                        self._store.list_for_artifact(project_id, ref, filters, aliases=aliases),
                     )
                 )
             for listed, listed_keys, edges in edge_groups:
@@ -159,14 +149,10 @@ class ListArtifactRelationships:
                     )
         return tuple(views)
 
-    def _visible_evidence(
-        self, edge: Relationship, project_id: str
-    ) -> tuple[EvidenceRef, ...]:
+    def _visible_evidence(self, edge: Relationship, project_id: str) -> tuple[EvidenceRef, ...]:
         """Keep evidence whose source is still associated with ``project_id``."""
         return tuple(
-            item
-            for item in edge.evidence
-            if project_id in self._project_ids_for(item.source)
+            item for item in edge.evidence if project_id in self._project_ids_for(item.source)
         )
 
     def _contexts_for(self, endpoint: ArtifactRef | UnresolvedKey) -> tuple[str, ...]:

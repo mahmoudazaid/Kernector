@@ -63,7 +63,9 @@ function panelProps(status: JiraStatusResponse) {
       ],
       next_start_at: null,
     }),
-    saveSelection: vi.fn().mockResolvedValue({ site: ACME, project_keys: ["ENG"] }),
+    saveSelection: vi
+      .fn()
+      .mockResolvedValue({ site: ACME, project_keys: ["ENG"] }),
     syncNow: vi.fn().mockResolvedValue({}),
     disconnect: vi.fn().mockResolvedValue(undefined),
   };
@@ -73,16 +75,17 @@ describe("JiraPanel", () => {
   it("shows Connect when disconnected", async () => {
     render(<JiraPanel {...panelProps(disconnected)} />);
 
-    expect(await screen.findByRole("link", { name: "Connect" })).toHaveAttribute(
-      "href",
-      "http://api/api/v1/connectors/jira/oauth/start",
-    );
+    expect(
+      await screen.findByRole("link", { name: "Connect" }),
+    ).toHaveAttribute("href", "http://api/api/v1/connectors/jira/oauth/start");
   });
 
   it("explains a callback with no accessible Jira site", async () => {
     render(<JiraPanel {...panelProps(disconnected)} oauthCallback="no_site" />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/no Jira Cloud site/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /no Jira Cloud site/i,
+    );
   });
 
   it("shows the site and projects and syncs", async () => {
@@ -126,13 +129,19 @@ describe("JiraPanel", () => {
     render(<JiraPanel {...props} />);
 
     await user.click(await screen.findByRole("button", { name: "Browse" }));
-    await user.click(await screen.findByRole("button", { name: "Change site" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Change site" }),
+    );
     await user.click(await screen.findByRole("radio", { name: /Beta/ }));
     await user.click(screen.getByRole("button", { name: "Use this site" }));
 
-    const dialog = await screen.findByRole("dialog", { name: /switch jira site/i });
+    const dialog = await screen.findByRole("dialog", {
+      name: /switch jira site/i,
+    });
     expect(dialog).toHaveTextContent(/Acme/);
-    await user.click(within(dialog).getByRole("button", { name: "Switch site" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Switch site" }),
+    );
 
     await waitFor(() =>
       expect(props.selectSite).toHaveBeenCalledWith(
@@ -147,8 +156,12 @@ describe("JiraPanel", () => {
     render(<JiraPanel {...props} />);
 
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
-    const dialog = await screen.findByRole("dialog", { name: /disconnect jira/i });
-    await user.click(within(dialog).getByRole("button", { name: "Disconnect" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: /disconnect jira/i,
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Disconnect" }),
+    );
 
     await waitFor(() => expect(props.disconnect).toHaveBeenCalledTimes(1));
   });
@@ -166,7 +179,9 @@ describe("JiraPanel", () => {
 
     expect(await screen.findByText("Reconnect required")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Connect" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sync" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the site step when the grant needs a site", async () => {
@@ -183,7 +198,9 @@ describe("JiraPanel", () => {
       />,
     );
 
-    expect(await screen.findByRole("radio", { name: /Acme/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("radio", { name: /Acme/ }),
+    ).toBeInTheDocument();
   });
   describe("Data Center mode", () => {
     const dcUnconfigured: JiraStatusResponse = {
@@ -216,9 +233,15 @@ describe("JiraPanel", () => {
     it("shows a server setup hint and no Connect link when unconfigured", async () => {
       render(<JiraPanel {...panelProps(dcUnconfigured)} />);
 
-      expect(await screen.findByText(/Personal Access Token on the server/)).toBeInTheDocument();
-      expect(screen.getByRole("heading", { name: "Jira Data Center" })).toBeInTheDocument();
-      expect(screen.queryByRole("link", { name: "Connect" })).not.toBeInTheDocument();
+      expect(
+        await screen.findByText(/Personal Access Token on the server/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Jira Data Center" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Connect" }),
+      ).not.toBeInTheDocument();
     });
 
     it("opens the project picker without a site step", async () => {
@@ -228,9 +251,13 @@ describe("JiraPanel", () => {
 
       await user.click(await screen.findByRole("button", { name: "Browse" }));
 
-      expect(await screen.findByRole("checkbox", { name: /ENG/ })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("checkbox", { name: /ENG/ }),
+      ).toBeInTheDocument();
       expect(props.listSites).not.toHaveBeenCalled();
-      expect(screen.queryByRole("button", { name: "Change site" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Change site" }),
+      ).not.toBeInTheDocument();
     });
 
     it("shows the server without a Site row or Connect link and syncs", async () => {
@@ -239,8 +266,12 @@ describe("JiraPanel", () => {
       render(<JiraPanel {...props} />);
 
       expect(await screen.findByText("Example Jira")).toBeInTheDocument();
-      expect(screen.queryByRole("heading", { name: "Site" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("link", { name: "Connect" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Site" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Connect" }),
+      ).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Sync" }));
 
       await waitFor(() => expect(props.syncNow).toHaveBeenCalledTimes(1));
@@ -254,10 +285,14 @@ describe("JiraPanel", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         /rejected the server's Personal Access Token/,
       );
-      expect(screen.queryByRole("link", { name: "Connect" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Connect" }),
+      ).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Browse" }));
 
-      expect(await screen.findByRole("checkbox", { name: /ENG/ })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("checkbox", { name: /ENG/ }),
+      ).toBeInTheDocument();
     });
 
     it("confirms before purging a deselected project", async () => {

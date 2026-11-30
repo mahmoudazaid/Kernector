@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from pathlib import Path
 
@@ -124,9 +123,7 @@ def test_ollama_profile_allows_null_credential(store: SqlProfileStore) -> None:
 
 def test_get_by_id_and_list(catalog_path: Path, store: SqlProfileStore) -> None:
     _ensure_credential(catalog_path, credential_id="cred_1", provider="openrouter")
-    _ensure_credential(
-        catalog_path, credential_id="cred_embed", provider="openai"
-    )
+    _ensure_credential(catalog_path, credential_id="cred_embed", provider="openai")
     _upsert(store, profile_id="prof_chat", purpose="chat")
     _upsert(
         store,
@@ -143,9 +140,7 @@ def test_get_by_id_and_list(catalog_path: Path, store: SqlProfileStore) -> None:
     assert {p.purpose for p in store.list()} == {"chat", "embedding"}
 
 
-def test_disable_marks_profile_disabled(
-    catalog_path: Path, store: SqlProfileStore
-) -> None:
+def test_disable_marks_profile_disabled(catalog_path: Path, store: SqlProfileStore) -> None:
     _ensure_credential(catalog_path)
     _upsert(store)
     disabled = store.disable("chat")
@@ -187,9 +182,7 @@ def test_workspace_isolation(catalog_path: Path) -> None:
     assert store_b.get_by_id("prof_a") is None
 
 
-def test_upsert_rejects_workspace_mismatch(
-    catalog_path: Path, store: SqlProfileStore
-) -> None:
+def test_upsert_rejects_workspace_mismatch(catalog_path: Path, store: SqlProfileStore) -> None:
     _ensure_credential(catalog_path)
     with pytest.raises(ProfileStoreError, match="workspace_id"):
         store.upsert(
@@ -205,9 +198,7 @@ def test_upsert_rejects_workspace_mismatch(
         )
 
 
-def test_foreign_key_rejects_unknown_credential(
-    catalog_path: Path, store: SqlProfileStore
-) -> None:
+def test_foreign_key_rejects_unknown_credential(catalog_path: Path, store: SqlProfileStore) -> None:
     with pytest.raises(ProfileStoreError):
         _upsert(store, credential_id="cred_missing")
 
@@ -222,9 +213,7 @@ def test_foreign_keys_enabled_on_catalog_connection(catalog_path: Path) -> None:
     assert enabled == 1
 
 
-def test_schema_checks_and_unique_purpose(
-    catalog_path: Path, store: SqlProfileStore
-) -> None:
+def test_schema_checks_and_unique_purpose(catalog_path: Path, store: SqlProfileStore) -> None:
     _ensure_credential(catalog_path)
     _upsert(store)
     connection = _connection.connect(catalog_path)
@@ -273,9 +262,7 @@ def test_schema_checks_and_unique_purpose(
         connection.close()
 
 
-def test_malformed_parameters_json_fails_closed(
-    catalog_path: Path, store: SqlProfileStore
-) -> None:
+def test_malformed_parameters_json_fails_closed(catalog_path: Path, store: SqlProfileStore) -> None:
     _ensure_credential(catalog_path)
     _upsert(store)
     connection = _connection.connect(catalog_path)
@@ -293,17 +280,12 @@ def test_malformed_parameters_json_fails_closed(
         store.get("chat")
 
 
-def test_table_has_no_secret_columns(
-    catalog_path: Path, store: SqlProfileStore
-) -> None:
+def test_table_has_no_secret_columns(catalog_path: Path, store: SqlProfileStore) -> None:
     _ensure_credential(catalog_path)
     _upsert(store)
     connection = sqlite3.connect(catalog_path)
     try:
-        columns = {
-            row[1]
-            for row in connection.execute("PRAGMA table_info(workspace_ai_profiles)")
-        }
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(workspace_ai_profiles)")}
     finally:
         connection.close()
     assert "encrypted_secret" not in columns

@@ -62,9 +62,7 @@ def test_extract_rejects_empty_text() -> None:
         )
 
 
-def test_extract_cleans_up_temporary_files(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_extract_cleans_up_temporary_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Temp directories created during extract must not linger after success."""
     created: list[Path] = []
     real_temporary_directory = __import__("tempfile").TemporaryDirectory

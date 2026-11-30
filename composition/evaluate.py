@@ -15,7 +15,11 @@ from application.ask_knowledge import AskKnowledge
 from application.ask_service import AskService
 from application.chunking import chunk_document
 from application.contracts import IngestRequest
-from application.errors import ApplicationValidationError, ConfigurationError, ObservationIntegrityError
+from application.errors import (
+    ApplicationValidationError,
+    ConfigurationError,
+    ObservationIntegrityError,
+)
 from application.evaluate_knowledge import EvaluateKnowledge
 from application.evaluate_rag import (
     EvaluateRag,
@@ -45,6 +49,8 @@ from application.rag_judge_contracts import (
 from application.rag_judge_policy import METRIC_IDS, PROMPT_VERSION
 from application.retrieve_knowledge import RetrieveKnowledge
 from application.rewrite_and_retrieve import RewriteAndRetrieveKnowledge
+from composition.chat.correlated_ask import CorrelatedAsk
+from composition.chat.tool_augmented_ask import ToolAugmentedAsk
 from composition.container import (
     _require_workspace_id,
     build_ingest_knowledge,
@@ -54,10 +60,8 @@ from composition.container import (
     build_vector_store,
     load_runtime_settings,
 )
-from composition.providers.runtime import build_workspace_ai_runtime
-from composition.chat.correlated_ask import CorrelatedAsk
 from composition.errors import KnowledgeLoadError
-from composition.chat.tool_augmented_ask import ToolAugmentedAsk
+from composition.providers.runtime import build_workspace_ai_runtime
 from domain.errors import DomainValidationError, ProviderError, VectorStoreError
 from domain.knowledge import EmbeddedChunk, SourceDocument
 from domain.models import PromptVariant
@@ -166,9 +170,7 @@ def load_eval_cases(path: Path | None = None) -> tuple[EvalCase, ...]:
     if unknown:
         raise ApplicationValidationError("eval cases file has unknown fields")
     if payload.get("schema_version") != EVAL_SCHEMA_VERSION:
-        raise ApplicationValidationError(
-            "eval cases schema_version must be kernector.eval.v1"
-        )
+        raise ApplicationValidationError("eval cases schema_version must be kernector.eval.v1")
     raw_cases = payload.get("cases")
     if not isinstance(raw_cases, list):
         raise ApplicationValidationError("eval cases must be a JSON array")
@@ -211,9 +213,7 @@ def build_evaluate_knowledge(
             chunk_size=settings.chunking.chunk_size,
             chunk_overlap=settings.chunking.chunk_overlap,
         ):
-            embedded.append(
-                EmbeddedChunk(chunk=chunk, vector=adapter.vector_for(chunk.content))
-            )
+            embedded.append(EmbeddedChunk(chunk=chunk, vector=adapter.vector_for(chunk.content)))
     lexical.upsert(embedded)
     retrieve = RetrieveKnowledge(
         None,
@@ -298,19 +298,15 @@ def _case_from_mapping(value: object, index: int) -> EvalCase:
         raise ApplicationValidationError(f"eval case {index} is invalid") from error
 
 
-def _label_from_mapping(
-    value: object, case_index: int, label_index: int
-) -> EvalCitationLabel:
+def _label_from_mapping(value: object, case_index: int, label_index: int) -> EvalCitationLabel:
     if not isinstance(value, dict):
         raise ApplicationValidationError(
-            f"eval case {case_index} expected_citations[{label_index}] must be "
-            "an object"
+            f"eval case {case_index} expected_citations[{label_index}] must be an object"
         )
     unknown = set(value) - _LABEL_KEYS
     if unknown:
         raise ApplicationValidationError(
-            f"eval case {case_index} expected_citations[{label_index}] has "
-            "unknown fields"
+            f"eval case {case_index} expected_citations[{label_index}] has unknown fields"
         )
     return EvalCitationLabel(
         source_id=value["source_id"],
@@ -319,7 +315,7 @@ def _label_from_mapping(
     )
 
 
-class JudgeSkipped(ConfigurationError):
+class JudgeSkippedError(ConfigurationError):
     """``auto`` cannot run a live Judge; never substituted with fake scores."""
 
 
@@ -373,9 +369,7 @@ def load_rag_judge_baseline(path: Path | None = None) -> RagJudgeBaseline | None
     try:
         payload = json.loads(baseline_path.read_text(encoding="utf-8"))
     except UnicodeDecodeError as error:
-        raise ApplicationValidationError(
-            "rag judge baseline is not valid UTF-8"
-        ) from error
+        raise ApplicationValidationError("rag judge baseline is not valid UTF-8") from error
     except json.JSONDecodeError as error:
         raise ApplicationValidationError("rag judge baseline is not valid JSON") from error
     except OSError as error:
@@ -395,9 +389,7 @@ def reject_deterministic_answer_model(chat: ChatModel) -> None:
         ConfigurationError: ``chat`` is the offline deterministic adapter.
     """
     if isinstance(chat, DeterministicChatModel):
-        raise ConfigurationError(
-            "live Judge answer model must not be DeterministicChatModel"
-        )
+        raise ConfigurationError("live Judge answer model must not be DeterministicChatModel")
 
 
 def build_judge_chat_model(settings: Settings) -> ChatModel:
@@ -423,9 +415,9 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
 
     workspace_id = _require_workspace_id(settings)
     try:
-        return build_workspace_ai_runtime(
-            settings, workspace_id=workspace_id
-        ).purpose_chat_model("judge")
+        return build_workspace_ai_runtime(settings, workspace_id=workspace_id).purpose_chat_model(
+            "judge"
+        )
     except (
         ProviderError,
         ProfileNotFoundError,
@@ -493,9 +485,7 @@ def live_observed_rag_session(
     rewriter_fp = _rewriter_fingerprint(settings)
     embedding_fp = settings.openrouter.embedding_model
     try:
-        runtime = build_workspace_ai_runtime(
-            settings, workspace_id=workspace_id
-        )
+        runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
         if chat_model is not None:
             chat = chat_model
         else:
@@ -505,9 +495,7 @@ def live_observed_rag_session(
             chat = runtime.chat_model()
         rewrite_profile = runtime.resolved("rewrite")
         rewriter_fp = _profile_rewriter_fingerprint(rewrite_profile)
-        embedding_fp = processing_embedding_model_field(
-            runtime.resolved("embedding")
-        )
+        embedding_fp = processing_embedding_model_field(runtime.resolved("embedding"))
     except (
         ProviderError,
         ProfileNotFoundError,
@@ -520,9 +508,7 @@ def live_observed_rag_session(
     with TemporaryDirectory(prefix="kernector-eval-chroma-") as raw_tmp:
         persist_path = Path(raw_tmp)
         if persist_path.resolve() == production_chroma:
-            raise ConfigurationError(
-                "live eval Chroma must not use the production persist path"
-            )
+            raise ConfigurationError("live eval Chroma must not use the production persist path")
         eval_settings = replace(
             settings,
             chroma=ChromaSettings(
@@ -538,9 +524,7 @@ def live_observed_rag_session(
                 workspace_id=workspace_id,
                 ai_runtime=runtime,
             )
-            documents = _load_corpus(
-                corpus_path if corpus_path is not None else EVAL_CORPUS_PATH
-            )
+            documents = _load_corpus(corpus_path if corpus_path is not None else EVAL_CORPUS_PATH)
             ingest.execute(IngestRequest(documents=documents))
             rewrite = build_rewrite_and_retrieve_knowledge(
                 eval_settings,
@@ -567,9 +551,7 @@ def live_observed_rag_session(
             runner = ObservedRagRunner(
                 ask,
                 recorder,
-                AnswerModelMetadata(
-                    provider=answer_meta.provider, model=answer_meta.model
-                ),
+                AnswerModelMetadata(provider=answer_meta.provider, model=answer_meta.model),
             )
         except (
             ProviderError,
@@ -662,7 +644,7 @@ def run_rag_judge(
         RagJudgeReport: Additive Judge report.
 
     Raises:
-        JudgeSkipped: ``auto`` cannot construct live answer RAG and Judge.
+        JudgeSkippedError: ``auto`` cannot construct live answer RAG and Judge.
         ConfigurationError: Live construction failed (including wrapped
             ``ProviderError`` / ``VectorStoreError`` with
             ``LIVE_JUDGE_PATH_FAILED``).
@@ -680,7 +662,7 @@ def run_rag_judge(
     thresholds = RagJudgeThresholds()
     if mode == "auto":
         if not live_answer_config_ready(settings) or not judge_config_ready(settings):
-            raise JudgeSkipped(
+            raise JudgeSkippedError(
                 "auto Judge skipped: live answer RAG and RAG_JUDGE_* are not ready; "
                 "refusing to substitute fake scores"
             )
@@ -753,9 +735,7 @@ def run_rag_judge(
         provider=judge_provider,
         model=judge_model_id,
     )
-    with live_observed_rag_session(
-        settings, corpus_path=corpus, chat_model=chat_model
-    ) as session:
+    with live_observed_rag_session(settings, corpus_path=corpus, chat_model=chat_model) as session:
         observations: dict[str, RagObservation] = {}
         observation_errors: dict[str, str] = {}
         for case in cases:

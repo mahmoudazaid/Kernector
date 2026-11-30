@@ -19,9 +19,7 @@ def test_upsert_then_get_round_trips_destination(tmp_path: Path) -> None:
     store = VersionedWorkspaceStore(tmp_path / "store.sqlite", "ws-a")
     repo = VersionedExportDestinationRepository(store)
 
-    saved = repo.upsert(
-        "conv-1", folder_id="folder-abc", display_label="QA / Sprint 3"
-    )
+    saved = repo.upsert("conv-1", folder_id="folder-abc", display_label="QA / Sprint 3")
     loaded = repo.get("conv-1")
 
     assert saved.folder_id == "folder-abc"

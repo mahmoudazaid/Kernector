@@ -61,13 +61,9 @@ class ConfirmFrameworkSelection:
         if not isinstance(request.expected_version, int) or isinstance(
             request.expected_version, bool
         ):
-            raise TestDesignValidationError(
-                "expected_version must be a positive integer"
-            )
+            raise TestDesignValidationError("expected_version must be a positive integer")
         if request.expected_version <= 0:
-            raise TestDesignValidationError(
-                "expected_version must be a positive integer"
-            )
+            raise TestDesignValidationError("expected_version must be a positive integer")
         if not isinstance(request.profile, TechnologyProfile):
             raise TestDesignValidationError(
                 "profile must be a TechnologyProfile recomputed by composition"
@@ -77,9 +73,7 @@ class ConfirmFrameworkSelection:
         ):
             raise TestDesignValidationError("profile_fingerprint must be non-empty")
         if request.profile_fingerprint != request.profile.profile_fingerprint:
-            raise TestDesignValidationError(
-                "profile_fingerprint does not match recomputed profile"
-            )
+            raise TestDesignValidationError("profile_fingerprint does not match recomputed profile")
 
         draft = self._repository.get(request.draft_id)
         if draft is None:
@@ -87,9 +81,7 @@ class ConfirmFrameworkSelection:
         if draft.version != request.expected_version:
             raise TestDesignValidationError("version conflict")
         if draft.status not in _CONFIRMABLE_STATUSES:
-            raise TestDesignValidationError(
-                "confirm framework requires a confirmed coverage draft"
-            )
+            raise TestDesignValidationError("confirm framework requires a confirmed coverage draft")
 
         automation = _automation_components(request.profile)
         if not automation:
@@ -98,19 +90,13 @@ class ConfirmFrameworkSelection:
                 detail="no test frameworks detected in profile",
             )
 
-        component = _resolve_component(
-            automation, request.component_id, request.framework_id
-        )
+        component = _resolve_component(automation, request.component_id, request.framework_id)
         if isinstance(component, ConfirmFrameworkResult):
             return component
 
         frameworks = _framework_ids(component)
         facet = component.facet_status.get("test_frameworks", "insufficient_context")
-        framework_id = (
-            request.framework_id.strip()
-            if isinstance(request.framework_id, str)
-            else ""
-        )
+        framework_id = request.framework_id.strip() if isinstance(request.framework_id, str) else ""
 
         if facet == "insufficient_context" or not frameworks:
             return ConfirmFrameworkResult(
@@ -144,16 +130,12 @@ class ConfirmFrameworkSelection:
                 if True  # bounded to this component already
             ),
             reusable_components=tuple(
-                item
-                for item in component.reusable_components
-                if item.framework_id == framework_id
+                item for item in component.reusable_components if item.framework_id == framework_id
             ),
             confirmed_at_version=draft.version,
         )
         updated = replace(draft, framework_selection=selection)
-        saved = self._repository.update(
-            updated, expected_version=request.expected_version
-        )
+        saved = self._repository.update(updated, expected_version=request.expected_version)
         return ConfirmFrameworkResult(status="ok", draft=saved)
 
 
@@ -166,10 +148,9 @@ def _automation_components(profile: TechnologyProfile) -> tuple[ComponentProfile
             "ambiguous",
             "detected",
             "insufficient_context",
-        }:
+        } and any(f.facet == "test_frameworks" for f in component.facts):
             # Include components that declare the facet even without ids yet.
-            if any(f.facet == "test_frameworks" for f in component.facts):
-                found.append(component)
+            found.append(component)
     if found:
         return tuple(found)
     # Fall back to project-level facts when components are empty/implicit.
@@ -228,13 +209,7 @@ def _resolve_component(
                 status="framework_choice_required",
                 component_options=_component_options(automation),
                 framework_options=tuple(
-                    sorted(
-                        {
-                            fid
-                            for component in automation
-                            for fid in _framework_ids(component)
-                        }
-                    )
+                    sorted({fid for component in automation for fid in _framework_ids(component)})
                 ),
                 detail="component_id is required when multiple automation components exist",
             )
@@ -251,7 +226,6 @@ def _resolve_component(
         requested = _profile_component_label(component_id.strip())
         if requested != only.label and only.label != IMPLICIT_COMPONENT:
             raise TestDesignValidationError(
-                f"component_id {component_id.strip()} is not an automation "
-                f"component in the profile"
+                f"component_id {component_id.strip()} is not an automation component in the profile"
             )
     return only

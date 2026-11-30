@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -14,16 +13,15 @@ from application.providers.profiles import (
     EnvAiFallbackView,
     ResolveWorkspaceAiProfile,
 )
+from composition.providers.adapters import (
+    build_chat_adapter,
+    build_embedding_adapter,
+)
 from domain.ports import ChatModel, EmbeddingModel
 from domain.providers.errors import ProfileCredentialError
 from domain.providers.ports import CredentialSecretReveal, CredentialStore, ProfileStore
 from domain.providers.profiles import ResolvedAiProfile, is_credentialless_provider
 from infrastructure.config import Settings
-
-from composition.providers.adapters import (
-    build_chat_adapter,
-    build_embedding_adapter,
-)
 
 __all__ = [
     "EnvAiSecretSource",
@@ -74,12 +72,8 @@ class WorkspaceAiRuntime:
     materialize_embedding: MaterializeEmbeddingModel | None = None
     _chat: ChatModel | None = field(default=None, init=False, repr=False)
     _embedding: EmbeddingModel | None = field(default=None, init=False, repr=False)
-    _profiles: dict[str, ResolvedAiProfile] = field(
-        default_factory=dict, init=False, repr=False
-    )
-    _purpose_chat: dict[str, ChatModel] = field(
-        default_factory=dict, init=False, repr=False
-    )
+    _profiles: dict[str, ResolvedAiProfile] = field(default_factory=dict, init=False, repr=False)
+    _purpose_chat: dict[str, ChatModel] = field(default_factory=dict, init=False, repr=False)
 
     def resolved(self, purpose: str) -> ResolvedAiProfile:
         if purpose not in self._profiles:
@@ -89,9 +83,7 @@ class WorkspaceAiRuntime:
     def chat_model(self) -> ChatModel:
         if self._chat is None:
             profile = self.resolved("chat")
-            self._chat = self.materialize_chat.execute(
-                profile, secret=self._secret_for(profile)
-            )
+            self._chat = self.materialize_chat.execute(profile, secret=self._secret_for(profile))
         return self._chat
 
     def embedding_model(self) -> EmbeddingModel:
@@ -138,9 +130,7 @@ class WorkspaceAiRuntime:
             raise ProfileCredentialError("credential secret is required")
         if self.env_secrets is None:
             raise ProfileCredentialError("env secret not configured")
-        return self.env_secrets.secret_for(
-            profile.provider, workspace_id=self.workspace_id
-        )
+        return self.env_secrets.secret_for(profile.provider, workspace_id=self.workspace_id)
 
 
 def build_env_ai_fallback_view(settings: Settings) -> EnvAiFallbackView:
@@ -206,9 +196,7 @@ def build_workspace_ai_runtime(
         env_fallback_enabled=settings.workspace_ai_env_fallback,
         env_fallback_workspace_id=settings.workspace_ai_env_fallback_workspace_id,
         env_fallback=(
-            build_env_ai_fallback_view(settings)
-            if settings.workspace_ai_env_fallback
-            else None
+            build_env_ai_fallback_view(settings) if settings.workspace_ai_env_fallback else None
         ),
     )
     return WorkspaceAiRuntime(

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 import csv
-from io import StringIO
 import json
+from collections.abc import Mapping, Sequence
+from io import StringIO
 from math import isfinite
 
 from application.errors import ApplicationValidationError
@@ -59,9 +59,7 @@ class BaselineIncompatibleError(ApplicationValidationError):
     """Supplied baseline cannot be used as a regression gate."""
 
 
-def fingerprints_compatible(
-    left: RagJudgeFingerprints, right: RagJudgeFingerprints
-) -> bool:
+def fingerprints_compatible(left: RagJudgeFingerprints, right: RagJudgeFingerprints) -> bool:
     """Return whether two fingerprint records may be compared.
 
     Args:
@@ -113,9 +111,7 @@ class EvaluateRag:
             baselines refuse the regression gate (``gate_status=refused_baseline``)
             rather than silently applying floors.
         """
-        settings = dict(judge_settings) if judge_settings is not None else {
-            "temperature": 0
-        }
+        settings = dict(judge_settings) if judge_settings is not None else {"temperature": 0}
         missing_errors = {
             case_id: _observation_error_type(code)
             for case_id, code in (observation_errors or {}).items()
@@ -262,17 +258,11 @@ def parse_judge_output(metric_id: str, raw: str) -> MetricResult:
     try:
         payload = _extract_json_object(raw)
     except json.JSONDecodeError:
-        return MetricResult(
-            metric_id=metric_id, status="judge_failure", error_type="invalid_json"
-        )
+        return MetricResult(metric_id=metric_id, status="judge_failure", error_type="invalid_json")
     if not isinstance(payload, dict):
-        return MetricResult(
-            metric_id=metric_id, status="judge_failure", error_type="invalid_json"
-        )
+        return MetricResult(metric_id=metric_id, status="judge_failure", error_type="invalid_json")
     if "score" not in payload:
-        return MetricResult(
-            metric_id=metric_id, status="judge_failure", error_type="missing_score"
-        )
+        return MetricResult(metric_id=metric_id, status="judge_failure", error_type="missing_score")
     if "explanation" not in payload:
         return MetricResult(
             metric_id=metric_id,
@@ -282,14 +272,10 @@ def parse_judge_output(metric_id: str, raw: str) -> MetricResult:
     score = payload["score"]
     explanation = payload["explanation"]
     if isinstance(score, bool) or not isinstance(score, (int, float)):
-        return MetricResult(
-            metric_id=metric_id, status="judge_failure", error_type="invalid_score"
-        )
+        return MetricResult(metric_id=metric_id, status="judge_failure", error_type="invalid_score")
     value = float(score)
     if not isfinite(value) or value < 0.0 or value > 1.0:
-        return MetricResult(
-            metric_id=metric_id, status="judge_failure", error_type="invalid_score"
-        )
+        return MetricResult(metric_id=metric_id, status="judge_failure", error_type="invalid_score")
     if not isinstance(explanation, str):
         return MetricResult(
             metric_id=metric_id,
@@ -404,14 +390,10 @@ def _diagnostics(
     case: EvalCase, observation: RagObservation
 ) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     expected = tuple(case.expected_source_ids or ())
-    retrieved = {
-        hit.chunk.reference.source_id for hit in observation.retrieved_contexts
-    }
+    retrieved = {hit.chunk.reference.source_id for hit in observation.retrieved_contexts}
     cited = {item.reference.source_id for item in observation.citations}
     retrieved_misses = tuple(item for item in expected if item not in retrieved)
-    citation_misses = tuple(
-        item for item in expected if item in retrieved and item not in cited
-    )
+    citation_misses = tuple(item for item in expected if item in retrieved and item not in cited)
     types: list[str] = []
     seen: set[str] = set()
     for hit in observation.retrieved_contexts:
@@ -475,9 +457,7 @@ def _aggregates(
     return aggregates
 
 
-def _coverage_ok(
-    eligible: Sequence[EvalCase], results: Sequence[RagJudgeCaseResult]
-) -> bool:
+def _coverage_ok(eligible: Sequence[EvalCase], results: Sequence[RagJudgeCaseResult]) -> bool:
     scored_ids = {
         item.case_id
         for item in results
@@ -508,9 +488,7 @@ def _gate(
     if any(item.error_type == "observation_integrity" for item in results):
         return True, False, "failed"
     if baseline is None:
-        raise ApplicationValidationError(
-            "compared baseline status requires a baseline"
-        )
+        raise ApplicationValidationError("compared baseline status requires a baseline")
     # Caller/policy thresholds own the drop; baseline.allowed_drop is not mixed in.
     drop = thresholds.allowed_drop
     for metric_id, aggregate in aggregates.items():
@@ -552,9 +530,7 @@ def _fake_case_result(case: EvalCase) -> RagJudgeCaseResult:
 
 def _failed_case(case: EvalCase, *, error_type: str) -> RagJudgeCaseResult:
     metrics = {
-        metric_id: MetricResult(
-            metric_id=metric_id, status="judge_failure", error_type=error_type
-        )
+        metric_id: MetricResult(metric_id=metric_id, status="judge_failure", error_type=error_type)
         for metric_id in METRIC_IDS
     }
     return RagJudgeCaseResult(
@@ -678,9 +654,7 @@ def parse_rag_judge_baseline(payload: Mapping[str, object]) -> RagJudgeBaseline:
     if unknown:
         raise ApplicationValidationError("rag judge baseline has unknown fields")
     if payload.get("schema_version") != RAG_JUDGE_BASELINE_SCHEMA_VERSION:
-        raise ApplicationValidationError(
-            "rag judge baseline schema_version is invalid"
-        )
+        raise ApplicationValidationError("rag judge baseline schema_version is invalid")
     fingerprints_raw = payload.get("fingerprints")
     if not isinstance(fingerprints_raw, Mapping):
         raise ApplicationValidationError("baseline fingerprints must be an object")
@@ -703,17 +677,13 @@ def parse_rag_judge_baseline(payload: Mapping[str, object]) -> RagJudgeBaseline:
             answer_model=_baseline_text(fingerprints_raw, "answer_model"),
             embedding_model=_baseline_text(fingerprints_raw, "embedding_model"),
             retrieval_limit=_baseline_int(fingerprints_raw, "retrieval_limit"),
-            relevance_threshold=_baseline_number(
-                fingerprints_raw, "relevance_threshold"
-            ),
+            relevance_threshold=_baseline_number(fingerprints_raw, "relevance_threshold"),
             hybrid_enabled=_baseline_bool(fingerprints_raw, "hybrid_enabled"),
             hybrid_alpha=_baseline_number(fingerprints_raw, "hybrid_alpha"),
             rewriter=_baseline_text(fingerprints_raw, "rewriter"),
         )
     except (KeyError, TypeError, ValueError, ApplicationValidationError) as error:
-        raise ApplicationValidationError(
-            "rag judge baseline fingerprints are invalid"
-        ) from error
+        raise ApplicationValidationError("rag judge baseline fingerprints are invalid") from error
     try:
         means = {str(key): value for key, value in means_raw.items()}
         return RagJudgeBaseline(
@@ -747,9 +717,7 @@ def _baseline_int(raw: Mapping[str, object], key: str) -> int:
     return value
 
 
-def _baseline_number(
-    raw: Mapping[str, object], key: str, default: float | None = None
-) -> float:
+def _baseline_number(raw: Mapping[str, object], key: str, default: float | None = None) -> float:
     if key not in raw:
         if default is None:
             raise ApplicationValidationError(f"baseline {key} is invalid")

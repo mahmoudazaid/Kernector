@@ -103,9 +103,7 @@ def test_put_feedback_rejects_reason_on_positive_rating() -> None:
 
     class _RejectingSubmit:
         def execute(self, request: UpsertFeedbackRequest) -> ResponseFeedback:
-            raise InputRejectedError(
-                "reason is only allowed when rating is negative"
-            )
+            raise InputRejectedError("reason is only allowed when rating is negative")
 
     client = _client(submit=_RejectingSubmit())  # type: ignore[arg-type]
     response = client.put(

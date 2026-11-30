@@ -72,9 +72,7 @@ def _require_bounded_text(value: object, field_name: str, max_chars: int) -> str
     if not stripped:
         raise TestDesignValidationError(f"{field_name} must be non-empty")
     if len(stripped) > max_chars:
-        raise TestDesignValidationError(
-            f"{field_name} must be at most {max_chars} characters"
-        )
+        raise TestDesignValidationError(f"{field_name} must be at most {max_chars} characters")
     return stripped
 
 
@@ -104,8 +102,7 @@ class FrameworkSelection:
             )
         elif not isinstance(self.component_id, str):
             raise TestDesignValidationError(
-                "component_id must be a non-empty string, got "
-                f"{type(self.component_id).__name__}"
+                f"component_id must be a non-empty string, got {type(self.component_id).__name__}"
             )
         object.__setattr__(
             self,
@@ -123,23 +120,17 @@ class FrameworkSelection:
         )
         if self.evidence_origin not in FRAMEWORK_EVIDENCE_ORIGINS:
             raise TestDesignValidationError(
-                "evidence_origin must be one of "
-                f"{FRAMEWORK_EVIDENCE_ORIGINS_DISPLAY}"
+                f"evidence_origin must be one of {FRAMEWORK_EVIDENCE_ORIGINS_DISPLAY}"
             )
         if not isinstance(self.confirmed_at_version, int) or self.confirmed_at_version < 1:
-            raise TestDesignValidationError(
-                "confirmed_at_version must be a positive integer"
-            )
+            raise TestDesignValidationError("confirmed_at_version must be a positive integer")
         conventions = self.conventions
-        if not isinstance(conventions, Sequence) or isinstance(
-            conventions, (str, bytes)
-        ):
+        if not isinstance(conventions, Sequence) or isinstance(conventions, (str, bytes)):
             raise TestDesignValidationError("conventions must be a sequence")
         for item in conventions:
             if not isinstance(item, Convention):
                 raise TestDesignValidationError(
-                    "conventions items must be Convention, "
-                    f"got {type(item).__name__}"
+                    f"conventions items must be Convention, got {type(item).__name__}"
                 )
         object.__setattr__(self, "conventions", tuple(conventions))
         components = self.reusable_components
@@ -176,13 +167,9 @@ class FrameworkFile:
         if not isinstance(self.content, str):
             raise TestDesignValidationError("content must be a string")
         if ".." in self.suggested_path.replace("\\", "/").split("/"):
-            raise TestDesignValidationError(
-                "suggested_path must be a safe relative path"
-            )
+            raise TestDesignValidationError("suggested_path must be a safe relative path")
         if self.suggested_path.startswith("/") or self.suggested_path.startswith("\\"):
-            raise TestDesignValidationError(
-                "suggested_path must be a relative path"
-            )
+            raise TestDesignValidationError("suggested_path must be a relative path")
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,13 +183,9 @@ class StepOutcome:
     component_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self, "step", _require_bounded_text(self.step, "step", 500)
-        )
+        object.__setattr__(self, "step", _require_bounded_text(self.step, "step", 500))
         if self.outcome not in STEP_REUSE_OUTCOMES:
-            raise TestDesignValidationError(
-                f"outcome must be one of {STEP_REUSE_OUTCOMES_DISPLAY}"
-            )
+            raise TestDesignValidationError(f"outcome must be one of {STEP_REUSE_OUTCOMES_DISPLAY}")
         object.__setattr__(self, "behaviour_refs", tuple(self.behaviour_refs))
         object.__setattr__(self, "convention_refs", tuple(self.convention_refs))
 
@@ -251,21 +234,14 @@ class FrameworkArtifactResult:
             else self.framework_id,
         )
         if self.status == "unsupported_framework" and self.files:
-            raise TestDesignValidationError(
-                "unsupported_framework results must not include files"
-            )
+            raise TestDesignValidationError("unsupported_framework results must not include files")
         object.__setattr__(self, "files", tuple(self.files))
         object.__setattr__(self, "tests", tuple(self.tests))
-        object.__setattr__(
-            self, "implementation_required", tuple(self.implementation_required)
-        )
+        object.__setattr__(self, "implementation_required", tuple(self.implementation_required))
         object.__setattr__(self, "skipped", tuple(self.skipped))
         if not isinstance(self.untrusted_model_output, bool):
-            raise TestDesignValidationError(
-                "untrusted_model_output must be a boolean"
-            )
+            raise TestDesignValidationError("untrusted_model_output must be a boolean")
         if self.evidence_origin not in FRAMEWORK_EVIDENCE_ORIGINS:
             raise TestDesignValidationError(
-                "evidence_origin must be one of "
-                f"{FRAMEWORK_EVIDENCE_ORIGINS_DISPLAY}"
+                f"evidence_origin must be one of {FRAMEWORK_EVIDENCE_ORIGINS_DISPLAY}"
             )

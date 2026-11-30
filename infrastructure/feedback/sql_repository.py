@@ -54,16 +54,12 @@ class SqlResponseFeedbackRepository:
         try:
             apply_migrations(path, migrations_dir=_MIGRATIONS)
         except CatalogError as error:
-            raise FeedbackStoreError(
-                f"could not apply feedback migrations at {path}"
-            ) from error
+            raise FeedbackStoreError(f"could not apply feedback migrations at {path}") from error
 
     def upsert(self, feedback: ResponseFeedback) -> ResponseFeedback:
         """Insert or replace the in-workspace rating for ``feedback.request_id``."""
         if feedback.workspace_id != self._workspace_id:
-            raise FeedbackStoreError(
-                "feedback.workspace_id does not match repository workspace"
-            )
+            raise FeedbackStoreError("feedback.workspace_id does not match repository workspace")
         params = _row_params(feedback)
         with self._connect() as connection:
             try:
@@ -79,9 +75,7 @@ class SqlResponseFeedbackRepository:
                 connection.commit()
             except sqlite3.Error as error:
                 connection.rollback()
-                raise FeedbackStoreError(
-                    f"could not write feedback at {self._path}"
-                ) from error
+                raise FeedbackStoreError(f"could not write feedback at {self._path}") from error
             except Exception:
                 connection.rollback()
                 raise
@@ -103,9 +97,7 @@ class SqlResponseFeedbackRepository:
                     (self._workspace_id, request_id),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise FeedbackStoreError(
-                    f"could not read feedback at {self._path}"
-                ) from error
+                raise FeedbackStoreError(f"could not read feedback at {self._path}") from error
         if row is None:
             return None
         return _feedback_from_row(row)
@@ -117,16 +109,13 @@ class SqlResponseFeedbackRepository:
             try:
                 connection.execute("BEGIN IMMEDIATE")
                 cursor = connection.execute(
-                    "DELETE FROM response_feedback "
-                    "WHERE workspace_id = ? AND request_id = ?",
+                    "DELETE FROM response_feedback WHERE workspace_id = ? AND request_id = ?",
                     (self._workspace_id, request_id),
                 )
                 connection.commit()
             except sqlite3.Error as error:
                 connection.rollback()
-                raise FeedbackStoreError(
-                    f"could not write feedback at {self._path}"
-                ) from error
+                raise FeedbackStoreError(f"could not write feedback at {self._path}") from error
             except Exception:
                 connection.rollback()
                 raise
@@ -137,9 +126,7 @@ class SqlResponseFeedbackRepository:
         try:
             connection = _connection.connect(self._path)
         except sqlite3.Error as error:
-            raise FeedbackStoreError(
-                f"could not open feedback database at {self._path}"
-            ) from error
+            raise FeedbackStoreError(f"could not open feedback database at {self._path}") from error
         try:
             yield connection
         finally:
@@ -173,9 +160,7 @@ def _row_params(feedback: ResponseFeedback) -> dict[str, Any]:
 
 def _feedback_from_row(row: sqlite3.Row) -> ResponseFeedback:
     tools_raw = json.loads(str(row["tools_json"] or "[]"))
-    tools = tuple(
-        name for name in tools_raw if isinstance(name, str) and name.strip()
-    )
+    tools = tuple(name for name in tools_raw if isinstance(name, str) and name.strip())
     reason_raw = row["reason"]
     rating: FeedbackRating = str(row["rating"])  # type: ignore[assignment]
     return ResponseFeedback(

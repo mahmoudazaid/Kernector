@@ -11,22 +11,19 @@ the metadata came from the cache.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import TypeVar
 
 from domain.errors import ConnectorError
 from domain.test_management.xray import XrayImportResult, XrayTestSpec
 from infrastructure.connectors.xray.errors import XrayRejectedError
 
-_M = TypeVar("_M")
 
-
-def create_each(
+def create_each[M](
     specs: Sequence[XrayTestSpec],
     *,
-    mapping: _M,
+    mapping: M,
     from_cache: bool,
-    rediscover: Callable[[], _M],
-    create: Callable[[XrayTestSpec, _M], str],
+    rediscover: Callable[[], M],
+    create: Callable[[XrayTestSpec, M], str],
 ) -> XrayImportResult:
     created: list[str] = []
     failed = 0
@@ -50,8 +47,8 @@ def create_each(
     return XrayImportResult(created_keys=tuple(created), failed_count=failed)
 
 
-def _attempt(
-    create: Callable[[XrayTestSpec, _M], str], spec: XrayTestSpec, mapping: _M
+def _attempt[M](
+    create: Callable[[XrayTestSpec, M], str], spec: XrayTestSpec, mapping: M
 ) -> str | None:
     try:
         return create(spec, mapping)

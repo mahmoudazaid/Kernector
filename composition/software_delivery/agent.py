@@ -26,7 +26,6 @@ from typing import ClassVar, Protocol
 from application.response_style_policy import ResponseStyle, compose_agent_system
 from application.run_tool_agent import RunToolAgent
 from application.untrusted_text import AGENT_BOUNDARY, agent_tool_system_prompt
-from domain.tool_approval import ApprovalHints
 from composition.drive_export.prepare import (
     DraftUnavailable,
     ExportDestinationRequired,
@@ -41,7 +40,7 @@ from composition.xray_export.prepare import (
 )
 from domain.knowledge import ScoredChunk
 from domain.ports import Tool, ToolCallingAgent
-from domain.tool_approval import PendingToolApproval
+from domain.tool_approval import ApprovalHints, PendingToolApproval
 
 # Keep the tool name as a composition-local constant so this module never
 # imports ``packs`` at load time (lazy boundary).
@@ -50,19 +49,16 @@ XRAY_TOOL_NAME = XRAY_PREPARED_TOOL_NAME
 _XRAY_TARGET = re.compile(r"\bxray\b", re.IGNORECASE)
 _XRAY_UNAVAILABLE_SUMMARY = "Xray test creation is not available right now."
 _XRAY_DRAFT_UNAVAILABLE_SUMMARY = (
-    "I need a Test Design draft with generated test cases before I can create "
-    "Xray tests."
+    "I need a Test Design draft with generated test cases before I can create Xray tests."
 )
 _XRAY_PENDING_SUMMARY = (
     "I can create the generated Test Design cases as Xray tests in project "
     "{project_key}. Review the details and approve to continue."
 )
 _XRAY_FINISHED_SUMMARY = "Xray test creation finished."
-_XRAY_CANCELLED_SUMMARY = (
-    "Understood. I cancelled the request and did not create any Xray tests."
-)
+_XRAY_CANCELLED_SUMMARY = "Understood. I cancelled the request and did not create any Xray tests."
 _XRAY_FIXED_ARGS_NOTE = (
-    " The draft is fixed from the conversation’s Test Design workflow; do not "
+    " The draft is fixed from the conversation's Test Design workflow; do not "
     "invent or rely on tool parameters."
 )
 
@@ -70,7 +66,7 @@ _DEFAULT_MAX_STEPS = 8
 _NO_TOOLS_INVOKED = "No software-delivery tools were invoked."
 _TRUNCATED_NOTE = " The agent stopped early before completing the requested tools."
 _DESTINATION_REQUIRED_SUMMARY = (
-    "I can’t prepare a Google Drive export yet. Save an export destination "
+    "I can't prepare a Google Drive export yet. Save an export destination "
     "for this conversation, then ask again."
 )
 _PENDING_APPROVAL_SUMMARY = (
@@ -80,15 +76,12 @@ _PENDING_APPROVAL_SUMMARY = (
 _CANCELLED_SUMMARY = (
     "Understood. I cancelled the export and did not write anything to Google Drive."
 )
-_EXPORT_FINISHED_SUMMARY = (
-    "Export finished. The Markdown file is in your Google Drive destination."
-)
+_EXPORT_FINISHED_SUMMARY = "Export finished. The Markdown file is in your Google Drive destination."
 _DRAFT_UNAVAILABLE_SUMMARY = (
-    "I need a Test Design draft with selected titles before I can export to "
-    "Google Drive."
+    "I need a Test Design draft with selected titles before I can export to Google Drive."
 )
 _FIXED_ARGS_NOTE = (
-    " Folder and titles are fixed from the conversation’s Test Design draft and "
+    " Folder and titles are fixed from the conversation's Test Design draft and "
     "destination (Home when unset); do not invent or rely on tool parameters."
 )
 
@@ -191,9 +184,7 @@ def build_agent_orchestrate(
     resolve = prepare_export
     if resolve is None:
         if drafts is None or destinations is None:
-            raise ValueError(
-                "prepare_export or both drafts and destinations are required"
-            )
+            raise ValueError("prepare_export or both drafts and destinations are required")
 
         def resolve(conversation_id: str):
             return prepare_drive_export_call(
@@ -288,10 +279,7 @@ def build_agent_orchestrate(
                 outcomes=(),
                 pending_approval=pending,
             )
-        if outcomes:
-            summary = _EXPORT_FINISHED_SUMMARY
-        else:
-            summary = _NO_TOOLS_INVOKED
+        summary = _EXPORT_FINISHED_SUMMARY if outcomes else _NO_TOOLS_INVOKED
         if turn.truncated:
             summary = summary + _TRUNCATED_NOTE
         # Reject path: adapter returns cancelled content with no outcomes.
@@ -423,12 +411,9 @@ def _agent_goal(
     for hit in hits[:8]:
         ref = hit.chunk.reference
         payload = (
-            f"[source_type={ref.source_type} source_id={ref.source_id}]\n"
-            f"{hit.chunk.content[:400]}"
+            f"[source_type={ref.source_type} source_id={ref.source_id}]\n{hit.chunk.content[:400]}"
         )
-        snippets.append(
-            AGENT_BOUNDARY.wrap("evidence", payload, include_notice=True)
-        )
+        snippets.append(AGENT_BOUNDARY.wrap("evidence", payload, include_notice=True))
     evidence_block = "\n".join(snippets) if snippets else "(no snippets)"
     task = (
         f"Export {prepared.selected_title_count} selected Test Design titles "

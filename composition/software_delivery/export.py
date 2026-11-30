@@ -35,9 +35,7 @@ def render_export_markdown(content: ExportContent) -> str:
         sections.append(MarkdownSection(heading="Manual"))
         for case in manual:
             sections.extend(_manual_sections(case))
-    return render_markdown(
-        MarkdownDocument(title=content.document_title, sections=tuple(sections))
-    )
+    return render_markdown(MarkdownDocument(title=content.document_title, sections=tuple(sections)))
 
 
 def _feature_file(content: ExportContent, cases: list[ExportCase]) -> str:
@@ -97,27 +95,17 @@ def _manual_sections(case: ExportCase) -> list[MarkdownSection]:
     sections = [MarkdownSection(heading=case.title, level=3)]
     if case.preconditions:
         sections.append(
-            MarkdownSection(
-                heading="Preconditions", ordered_items=case.preconditions, level=4
-            )
+            MarkdownSection(heading="Preconditions", ordered_items=case.preconditions, level=4)
         )
+    sections.append(MarkdownSection(heading="Steps", ordered_items=case.steps, level=4))
     sections.append(
-        MarkdownSection(heading="Steps", ordered_items=case.steps, level=4)
-    )
-    sections.append(
-        MarkdownSection(
-            heading="Expected result", ordered_items=case.expected_result, level=4
-        )
+        MarkdownSection(heading="Expected result", ordered_items=case.expected_result, level=4)
     )
     return sections
 
 
 def _non_empty_lines(value: str) -> list[str]:
-    return [
-        line.rstrip()
-        for line in value.replace("\r\n", "\n").split("\n")
-        if line.strip()
-    ]
+    return [line.rstrip() for line in value.replace("\r\n", "\n").split("\n") if line.strip()]
 
 
 def draft_export_case_arguments(draft: object) -> dict[str, object]:
@@ -145,9 +133,7 @@ def draft_export_case_arguments(draft: object) -> dict[str, object]:
         if case.test_type == "cucumber":
             if not case.gherkin.strip():
                 continue
-            cases.append(
-                {"title": title, "test_type": "cucumber", "gherkin": case.gherkin}
-            )
+            cases.append({"title": title, "test_type": "cucumber", "gherkin": case.gherkin})
             continue
         steps = [step.strip() for step in case.steps if step.strip()]
         expected = _non_empty_lines(case.expected_result)
@@ -157,9 +143,7 @@ def draft_export_case_arguments(draft: object) -> dict[str, object]:
             {
                 "title": title,
                 "test_type": "manual",
-                "preconditions": [
-                    line.strip() for line in _non_empty_lines(case.preconditions)
-                ],
+                "preconditions": [line.strip() for line in _non_empty_lines(case.preconditions)],
                 "steps": steps,
                 "expected_result": [line.strip() for line in expected],
             }
@@ -169,7 +153,5 @@ def draft_export_case_arguments(draft: object) -> dict[str, object]:
     arguments: dict[str, object] = {"cases": cases}
     if any(item["test_type"] == "cucumber" for item in cases):
         arguments["cucumber_feature"] = getattr(draft, "cucumber_feature", "") or ""
-        arguments["cucumber_background"] = (
-            getattr(draft, "cucumber_background", "") or ""
-        )
+        arguments["cucumber_background"] = getattr(draft, "cucumber_background", "") or ""
     return arguments

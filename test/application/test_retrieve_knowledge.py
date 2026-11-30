@@ -13,7 +13,7 @@ from domain.knowledge import (
     SourceType,
 )
 from test.doubles import (
-    EmbeddingUnavailable,
+    EmbeddingUnavailableError,
     FailingEmbeddingModel,
     InMemoryVectorStore,
     RecordingEmbeddingModel,
@@ -42,12 +42,7 @@ def _chunk(
 
 
 def _seed(store: InMemoryVectorStore, *chunks: DocumentChunk) -> None:
-    store.upsert(
-        [
-            EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content))
-            for chunk in chunks
-        ]
-    )
+    store.upsert([EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content)) for chunk in chunks])
 
 
 def _use_case(
@@ -68,16 +63,12 @@ def test_unfiltered_retrieve_returns_top_k_hits_with_full_provenance() -> None:
     chunk = _chunk("doc-1", extra={"doc_type": "runbook"})
     _seed(store, chunk, _chunk("doc-2"))
 
-    response = _use_case(store).execute(
-        RetrieveRequest(query="how to restart", retrieval_limit=1)
-    )
+    response = _use_case(store).execute(RetrieveRequest(query="how to restart", retrieval_limit=1))
 
     assert len(response.hits) == 1
     hit = response.hits[0]
     assert hit.chunk.source_id == "doc-1"
-    assert hit.chunk.reference == SourceReference(
-        "doc-1", SourceType.KNOWLEDGE_DOCUMENT
-    )
+    assert hit.chunk.reference == SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
     assert hit.chunk.metadata.title == "title-doc-1"
     assert dict(hit.chunk.metadata.extra) == {"doc_type": "runbook"}
     assert hit.chunk.content == chunk.content
@@ -173,11 +164,9 @@ def test_filters_apply_before_limit() -> None:
 def test_embedding_failure_propagates_without_wrapping() -> None:
     store = InMemoryVectorStore()
     _seed(store, _chunk("doc-1"))
-    use_case = RetrieveKnowledge(
-        FailingEmbeddingModel(), store, max_input_length=10_000
-    )
+    use_case = RetrieveKnowledge(FailingEmbeddingModel(), store, max_input_length=10_000)
 
-    with pytest.raises(EmbeddingUnavailable, match="unavailable"):
+    with pytest.raises(EmbeddingUnavailableError, match="unavailable"):
         use_case.execute(RetrieveRequest(query="anything", retrieval_limit=3))
 
 

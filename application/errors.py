@@ -2,8 +2,12 @@
 
 from domain.errors import (
     ConfigurationBoundaryError,
-    ToolApprovalConflictError,
-    ToolApprovalNotFoundError,
+)
+from domain.errors import (
+    ToolApprovalConflictError as ToolApprovalConflictError,  # re-export
+)
+from domain.errors import (
+    ToolApprovalNotFoundError as ToolApprovalNotFoundError,  # re-export
 )
 
 
@@ -42,8 +46,7 @@ class UploadTooLargeError(InputRejectedError):
             message = f"Upload must be at most {limit_bytes} bytes."
         else:
             message = (
-                f"Upload must be at most {limit_bytes} bytes; "
-                f"this file is {actual_bytes} bytes."
+                f"Upload must be at most {limit_bytes} bytes; this file is {actual_bytes} bytes."
             )
         super().__init__(message)
         self.limit_bytes = limit_bytes

@@ -108,9 +108,7 @@ def browse_google_drive_items(
         raise InputRejectedError("query is too long.")
     if page_token is not None and (not page_token.strip() or len(page_token) > 1024):
         raise InputRejectedError("page_token is invalid.")
-    tokens_store, connection = require_drive_grant(
-        settings, connection_store=connection_store
-    )
+    tokens_store, connection = require_drive_grant(settings, connection_store=connection_store)
     try:
         connector = _sync.build_google_drive_oauth_connector(
             settings,
@@ -181,20 +179,18 @@ def create_google_drive_folder(
         raise InputRejectedError("name must be a non-empty string.")
     if len(stripped_name) > _DRIVE_ITEM_NAME_MAX:
         raise InputRejectedError("name is too long.")
-    resolved_parent = (
-        "root" if parent_id is None or not parent_id.strip() else parent_id.strip()
-    )
+    resolved_parent = "root" if parent_id is None or not parent_id.strip() else parent_id.strip()
     if not _DRIVE_ITEM_ID.fullmatch(resolved_parent):
         raise InputRejectedError("parent_id must be a Drive folder ID.")
 
     tokens_store, connection = require_drive_export_grant(
         settings, connection_store=connection_store
     )
-    from infrastructure.connectors.google_drive.oauth import (
-        build_oauth_drive_files,
-    )
     from infrastructure.connectors.google_drive.http_errors import (
         map_google_error,
+    )
+    from infrastructure.connectors.google_drive.oauth import (
+        build_oauth_drive_files,
     )
 
     def default_factory(oauth_settings, refresh_token, scopes):
@@ -226,7 +222,7 @@ def create_google_drive_folder(
         mark_drive_reauth(tokens_store, error)
     except ConnectorError as error:
         raise GoogleDriveConnectorError(_DRIVE_REQUEST_MESSAGE) from error
-    except Exception as error:  # noqa: BLE001 - map provider failures
+    except Exception as error:
         mapped = map_google_error(error)
         if isinstance(mapped, ConnectorAuthError):
             mark_drive_reauth(tokens_store, mapped)
@@ -269,17 +265,13 @@ def get_google_drive_selection(
         GoogleDriveNotConnectedError: No stored grant.
         GoogleDriveReauthorizationRequiredError: Stored grant was rejected.
     """
-    _tokens_store, connection = require_drive_grant(
-        settings, connection_store=connection_store
-    )
+    _tokens_store, connection = require_drive_grant(settings, connection_store=connection_store)
     return GoogleDriveSelection(
         folders=tuple(
-            GoogleDriveSelectedItem(id=item.id, name=item.name)
-            for item in connection.folders
+            GoogleDriveSelectedItem(id=item.id, name=item.name) for item in connection.folders
         ),
         files=tuple(
-            GoogleDriveSelectedItem(id=item.id, name=item.name)
-            for item in connection.files
+            GoogleDriveSelectedItem(id=item.id, name=item.name) for item in connection.files
         ),
     )
 
@@ -329,9 +321,7 @@ def put_google_drive_selection(
     folder_ids = {item.id for item in folder_items}
     if folder_ids & {item.id for item in file_items}:
         raise InputRejectedError(_SELECTION_KIND_DETAIL)
-    tokens_store, connection = require_drive_grant(
-        settings, connection_store=connection_store
-    )
+    tokens_store, connection = require_drive_grant(settings, connection_store=connection_store)
     previous_file_ids = frozenset(item.id for item in connection.files)
     try:
         resolved_folders, resolved_files = _validate_selection_items(
@@ -351,17 +341,11 @@ def put_google_drive_selection(
         if current is None:
             raise GoogleDriveNotConnectedError("Google Drive is not connected")
         if current.reauthorization_required:
-            raise GoogleDriveReauthorizationRequiredError(
-                "Google Drive authorization was revoked"
-            )
+            raise GoogleDriveReauthorizationRequiredError("Google Drive authorization was revoked")
         return replace(
             current,
-            folders=tuple(
-                StoredItem(id=item.id, name=item.name) for item in resolved_folders
-            ),
-            files=tuple(
-                StoredItem(id=item.id, name=item.name) for item in resolved_files
-            ),
+            folders=tuple(StoredItem(id=item.id, name=item.name) for item in resolved_folders),
+            files=tuple(StoredItem(id=item.id, name=item.name) for item in resolved_files),
         )
 
     tokens_store.mutate(_apply)
@@ -420,16 +404,12 @@ def _validate_selection_items(
     file_items: Sequence[GoogleDriveSelectedItem],
     connector_factory=None,
 ) -> tuple[tuple[GoogleDriveSelectedItem, ...], tuple[GoogleDriveSelectedItem, ...]]:
-    jobs = [(item, "folder") for item in folder_items] + [
-        (item, "file") for item in file_items
-    ]
+    jobs = [(item, "folder") for item in folder_items] + [(item, "file") for item in file_items]
     if not jobs:
         return (), ()
 
     def default_factory():
-        return _sync.build_google_drive_oauth_connector(
-            settings, refresh_token=refresh_token
-        )
+        return _sync.build_google_drive_oauth_connector(settings, refresh_token=refresh_token)
 
     factory = default_factory if connector_factory is None else connector_factory
     probe_item, probe_kind = jobs[0]
@@ -477,9 +457,7 @@ def _validate_selection_items(
                 # rejection is the earliest selected item, not a race winner.
                 min_error_index = min(index for index, _ in errors)
                 pending_lower = [
-                    future
-                    for future, index in in_flight.items()
-                    if index < min_error_index
+                    future for future, index in in_flight.items() if index < min_error_index
                 ]
                 if pending_lower:
                     wait(pending_lower)

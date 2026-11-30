@@ -43,8 +43,7 @@ class RobotKeywordExtractor:
                 continue
             if _has_suite_section(file.content):
                 diagnostics.append(
-                    "suite keywords not reusable "
-                    f"(has Test Cases or Tasks): {file.path}"
+                    f"suite keywords not reusable (has Test Cases or Tasks): {file.path}"
                 )
                 continue
             items, diags = _extract_robot_keywords(file)
@@ -55,6 +54,7 @@ class RobotKeywordExtractor:
 
 def _has_suite_section(content: str) -> bool:
     return any(_SUITE_SECTION_HEADER.match(line.strip()) for line in content.splitlines())
+
 
 def _extract_robot_keywords(
     file: EvidenceFile,
@@ -78,7 +78,7 @@ def _extract_robot_keywords(
         if not line.strip():
             i += 1
             continue
-        if line.startswith(" ") or line.startswith("\t"):
+        if line.startswith((" ", "\t")):
             i += 1
             continue
         name = line.strip()
@@ -90,22 +90,18 @@ def _extract_robot_keywords(
                 j = i + 1
                 while j < len(lines) and not lines[j].strip():
                     j += 1
-                if j < len(lines) and not (
-                    lines[j].startswith(" ") or lines[j].startswith("\t")
-                ):
+                if j < len(lines) and not (lines[j].startswith(" ") or lines[j].startswith("\t")):
                     break
                 i += 1
                 continue
             if _SECTION.match(body.strip()):
                 break
-            if not (body.startswith(" ") or body.startswith("\t")):
+            if not (body.startswith((" ", "\t"))):
                 break
             i += 1
         end = i
         if _DYNAMIC_NAME.search(name):
-            diagnostics.append(
-                f"unsupported robot keyword signature dropped: {file.path}:{start}"
-            )
+            diagnostics.append(f"unsupported robot keyword signature dropped: {file.path}:{start}")
             continue
         doc = ""
         for body_line in lines[start:end]:

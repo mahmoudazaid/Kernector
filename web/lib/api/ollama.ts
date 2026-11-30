@@ -1,7 +1,8 @@
 import { apiRequest, type ApiRequestOptions } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
-export type OllamaStatusResponse = components["schemas"]["OllamaStatusResponse"];
+export type OllamaStatusResponse =
+  components["schemas"]["OllamaStatusResponse"];
 
 export type GetOllamaStatusOptions = {
   baseUrl: string;

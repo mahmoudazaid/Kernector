@@ -39,9 +39,7 @@ def test_grant_system_admin_cli_passes_actor(capsys) -> None:
             granted_at="2026-01-01T00:00:00+00:00",
         )
 
-    code = grant_cli.main(
-        ["--username", "bob", "--actor", "alice"], grant=fake_grant
-    )
+    code = grant_cli.main(["--username", "bob", "--actor", "alice"], grant=fake_grant)
     assert code == 0
     assert seen == {"username": "bob", "actor": "alice"}
 

@@ -151,7 +151,7 @@ def test_ambiguous_renamed_from_fails_closed() -> None:
             renamed_from="notes.txt",
         ),
     )
-    bound = (
+    _bound_candidates = (
         _bound("one", external_id=None, locator="notes.txt"),
         _bound("two", external_id=None, locator="notes.txt", scope="other-scope"),
     )

@@ -91,7 +91,8 @@ export function SoftDatePicker({
   const panelId = useId();
   const parsed = parseYmd(value);
   const minParsed = min ? parseYmd(min) : null;
-  const maxParsed = max ? parseYmd(max) : null;
+  const parsedY = parsed?.y;
+  const parsedM = parsed?.m;
   const initialMonth = parsed
     ? { y: parsed.y, m: parsed.m }
     : minParsed
@@ -103,9 +104,9 @@ export function SoftDatePicker({
   const [view, setView] = useState(initialMonth);
 
   useEffect(() => {
-    if (!open || !parsed) return;
-    setView({ y: parsed.y, m: parsed.m });
-  }, [open, parsed?.y, parsed?.m]);
+    if (!open || parsedY == null || parsedM == null) return;
+    setView({ y: parsedY, m: parsedM });
+  }, [open, parsedY, parsedM]);
 
   useEffect(() => {
     if (!open) return;
@@ -130,8 +131,11 @@ export function SoftDatePicker({
   const cells = useMemo(() => {
     const offset = mondayFirstOffset(view.y, view.m);
     const count = daysInMonth(view.y, view.m);
-    const items: Array<{ key: string; ymd: string | null; day: number | null }> =
-      [];
+    const items: Array<{
+      key: string;
+      ymd: string | null;
+      day: number | null;
+    }> = [];
     for (let i = 0; i < offset; i += 1) {
       items.push({ key: `pad-${i}`, ymd: null, day: null });
     }
@@ -191,9 +195,7 @@ export function SoftDatePicker({
         }}
         onKeyDown={onTriggerKeyDown}
       >
-        <span
-          className={`kern-select-value${parsed ? "" : " is-placeholder"}`}
-        >
+        <span className={`kern-select-value${parsed ? "" : " is-placeholder"}`}>
           {display}
         </span>
         <span className="kern-select-chevron" aria-hidden="true" />

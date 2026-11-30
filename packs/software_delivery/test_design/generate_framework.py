@@ -32,19 +32,13 @@ class GenerateFrameworkTests:
         self._repository = repository
         self._registry = registry or default_framework_generator_registry()
 
-    def execute(
-        self, request: GenerateFrameworkTestsRequest
-    ) -> FrameworkArtifactResult:
+    def execute(self, request: GenerateFrameworkTestsRequest) -> FrameworkArtifactResult:
         if not isinstance(request.expected_version, int) or isinstance(
             request.expected_version, bool
         ):
-            raise TestDesignValidationError(
-                "expected_version must be a positive integer"
-            )
+            raise TestDesignValidationError("expected_version must be a positive integer")
         if request.expected_version <= 0:
-            raise TestDesignValidationError(
-                "expected_version must be a positive integer"
-            )
+            raise TestDesignValidationError("expected_version must be a positive integer")
 
         draft = self._repository.get(request.draft_id)
         if draft is None:

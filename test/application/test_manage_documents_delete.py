@@ -11,8 +11,8 @@ from application.ingest_knowledge import IngestKnowledge
 from application.manage_documents import (
     DocumentManagementError,
     ManageUploadedDocuments,
-    PartialDeleteFailure,
-    VectorDeleteFailure,
+    PartialDeleteFailureError,
+    VectorDeleteFailureError,
 )
 from domain.knowledge import (
     CatalogDocument,
@@ -24,31 +24,27 @@ from domain.knowledge import (
     UploadPayload,
 )
 from test.document_doubles import (
-    upload_profile,
     FixedClock,
     FixedIdFactory,
     InMemoryDocumentCatalog,
     InMemoryUploadBlobStore,
     RecordingExtractor,
+    upload_profile,
 )
 from test.doubles import InMemoryVectorStore, StubEmbeddingModel
 from test.log_record import operation_payload, operation_records
 
 CONTENT = "abcdefghijklmnopqrstuvwxyz"
 _MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-VECTOR_DELETE_MESSAGE = VectorDeleteFailure.MESSAGE
-PARTIAL_DELETE_MESSAGE = PartialDeleteFailure.MESSAGE
+VECTOR_DELETE_MESSAGE = VectorDeleteFailureError.MESSAGE
+PARTIAL_DELETE_MESSAGE = PartialDeleteFailureError.MESSAGE
 LEAKY_VECTOR_ERROR = RuntimeError(
     "chroma: cannot open /srv/secrets/chroma.sqlite3 (token sk-live-abc123)"
 )
-LEAKY_CATALOG_ERROR = RuntimeError(
-    "could not write catalog at /srv/kernector/data/uploads.json"
-)
+LEAKY_CATALOG_ERROR = RuntimeError("could not write catalog at /srv/kernector/data/uploads.json")
 
 
-def _document_factory(
-    payload: UploadPayload, reference: SourceReference
-) -> SourceDocument:
+def _document_factory(payload: UploadPayload, reference: SourceReference) -> SourceDocument:
     return SourceDocument(
         SourceMetadata(
             reference,
@@ -96,9 +92,7 @@ def _seed(
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    return use_case.create(
-        UploadPayload(file_name="guide.md", content=b"x")
-    ).reference
+    return use_case.create(UploadPayload(file_name="guide.md", content=b"x")).reference
 
 
 def _use_case(
@@ -126,9 +120,7 @@ def test_delete_removes_blob_catalog_and_vectors() -> None:
     reference = _seed(catalog, store, blob_store=blob_store)
     assert catalog.get(reference) is not None
     assert store.records
-    assert blob_store.get(reference) == UploadPayload(
-        file_name="guide.md", content=b"x"
-    )
+    assert blob_store.get(reference) == UploadPayload(file_name="guide.md", content=b"x")
 
     _use_case(catalog, store, blob_store).delete(reference)
 
@@ -146,9 +138,11 @@ def test_delete_continues_when_blob_delete_fails(
     reference = _seed(catalog, store, blob_store=blob_store)
     blob_store.fail_on_delete = True
 
-    with caplog.at_level(logging.ERROR, logger="application.manage_documents"):
-        with pytest.raises(PartialDeleteFailure):
-            _use_case(catalog, store, blob_store).delete(reference)
+    with (
+        caplog.at_level(logging.ERROR, logger="application.manage_documents"),
+        pytest.raises(PartialDeleteFailureError),
+    ):
+        _use_case(catalog, store, blob_store).delete(reference)
 
     assert catalog.get(reference) is not None
     assert store.records == {}
@@ -182,9 +176,11 @@ def test_vector_delete_failure_message_leaks_neither_locator_nor_vendor(
     failing_store = FailingDeleteStore(LEAKY_VECTOR_ERROR)
     failing_store.records = dict(store.records)
 
-    with caplog.at_level(logging.ERROR, logger="application.manage_documents"):
-        with pytest.raises(VectorDeleteFailure) as raised:
-            _use_case(catalog, failing_store).delete(reference)
+    with (
+        caplog.at_level(logging.ERROR, logger="application.manage_documents"),
+        pytest.raises(VectorDeleteFailureError) as raised,
+    ):
+        _use_case(catalog, failing_store).delete(reference)
 
     message = str(raised.value)
     assert message == VECTOR_DELETE_MESSAGE
@@ -197,7 +193,7 @@ def test_vector_delete_failure_message_leaks_neither_locator_nor_vendor(
     assert len(records) == 1
     payload = operation_payload(records[0])
     assert payload["outcome"] == "error"
-    assert payload["error_type"] == "VectorDeleteFailure"
+    assert payload["error_type"] == "VectorDeleteFailureError"
     assert payload["source_id"] == sentinel
 
 
@@ -207,7 +203,7 @@ def test_catalog_delete_failure_after_vector_success_is_partial() -> None:
     reference = _seed(catalog, store)
     catalog.fail_on_delete = True
 
-    with pytest.raises(PartialDeleteFailure, match="catalog row remains"):
+    with pytest.raises(PartialDeleteFailureError, match="catalog row remains"):
         _use_case(catalog, store).delete(reference)
 
     assert store.records == {}
@@ -222,9 +218,11 @@ def test_partial_delete_failure_message_leaks_neither_locator_nor_vendor(
     store = InMemoryVectorStore()
     reference = _seed(catalog, store, source_id=sentinel)
 
-    with caplog.at_level(logging.ERROR, logger="application.manage_documents"):
-        with pytest.raises(PartialDeleteFailure) as raised:
-            _use_case(catalog, store).delete(reference)
+    with (
+        caplog.at_level(logging.ERROR, logger="application.manage_documents"),
+        pytest.raises(PartialDeleteFailureError) as raised,
+    ):
+        _use_case(catalog, store).delete(reference)
 
     message = str(raised.value)
     assert message == PARTIAL_DELETE_MESSAGE
@@ -236,7 +234,7 @@ def test_partial_delete_failure_message_leaks_neither_locator_nor_vendor(
     assert len(records) == 1
     payload = operation_payload(records[0])
     assert payload["outcome"] == "error"
-    assert payload["error_type"] == "PartialDeleteFailure"
+    assert payload["error_type"] == "PartialDeleteFailureError"
     assert payload["source_id"] == sentinel
 
 
@@ -259,9 +257,7 @@ def test_delete_does_not_guess_type_from_source_id_alone() -> None:
         )
     )
 
-    _use_case(catalog, store).delete(
-        SourceReference("drive-file-1", SourceType.KNOWLEDGE_DOCUMENT)
-    )
+    _use_case(catalog, store).delete(SourceReference("drive-file-1", SourceType.KNOWLEDGE_DOCUMENT))
 
     assert catalog.get(drive_ref) is not None
 

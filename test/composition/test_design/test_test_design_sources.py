@@ -53,9 +53,7 @@ def test_providers_lists_registered_keys_in_registration_order() -> None:
 
 def test_duplicate_provider_registration_is_rejected() -> None:
     with pytest.raises(ValueError):
-        TestDesignSourceRegistry(
-            (FakeTestDesignSource("acme"), FakeTestDesignSource("ACME"))
-        )
+        TestDesignSourceRegistry((FakeTestDesignSource("acme"), FakeTestDesignSource("ACME")))
 
 
 def test_extract_locator_returns_the_single_source_match() -> None:
@@ -152,9 +150,7 @@ def test_resolve_provider_locator_canonicalizes_with_the_chosen_source() -> None
         )
     )
 
-    assert registry.resolve_provider_locator("OTHER", " X-1 ") == SourceLocator(
-        "other", "X-1"
-    )
+    assert registry.resolve_provider_locator("OTHER", " X-1 ") == SourceLocator("other", "X-1")
 
 
 def test_resolve_provider_locator_another_source_accepts_is_a_mismatch() -> None:
@@ -184,9 +180,7 @@ def test_resolve_provider_locator_no_source_accepts_is_unsupported() -> None:
 
 
 def test_extract_locator_propagates_source_ambiguity() -> None:
-    registry = TestDesignSourceRegistry(
-        (FakeTestDesignSource("acme", ambiguous={"two refs"}),)
-    )
+    registry = TestDesignSourceRegistry((FakeTestDesignSource("acme", ambiguous={"two refs"}),))
 
     with pytest.raises(AmbiguousSourceLocatorError):
         registry.extract_locator("two refs")

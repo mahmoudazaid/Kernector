@@ -10,7 +10,7 @@ from packs.software_delivery.project_profile.models import LineRange, ReusableCo
 _COMMAND_ADD = re.compile(
     r"""Cypress\.Commands\.add\(\s*['"](\w+)['"]""",
 )
-_FIXTURE_JSON_KEYS = re.compile(r'''"(\w+)"\s*:''')
+_FIXTURE_JSON_KEYS = re.compile(r""""(\w+)"\s*:""")
 
 
 class CypressSupportExtractor:
@@ -51,8 +51,7 @@ class CypressSupportExtractor:
                 (".json", ".js", ".ts")
             ):
                 if not file.content.strip() or (
-                    file.path.endswith(".json")
-                    and not _FIXTURE_JSON_KEYS.search(file.content)
+                    file.path.endswith(".json") and not _FIXTURE_JSON_KEYS.search(file.content)
                 ):
                     diagnostics.append(
                         f"insufficient static evidence for cypress fixture at {file.path}"

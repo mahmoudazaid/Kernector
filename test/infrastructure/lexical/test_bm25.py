@@ -1,5 +1,8 @@
 """Behavior of Bm25LexicalIndex observed through the LexicalIndex seam."""
 
+import pytest
+
+from domain.errors import VectorStoreError
 from domain.knowledge import (
     DocumentChunk,
     EmbeddedChunk,
@@ -7,10 +10,8 @@ from domain.knowledge import (
     SourceReference,
     SourceType,
 )
-from domain.errors import VectorStoreError
 from infrastructure.lexical.bm25 import Bm25LexicalIndex
 from test.doubles import InMemoryLexicalIndex, vector_for
-import pytest
 
 
 def _chunk(
@@ -236,9 +237,7 @@ def test_bm25_update_source_metadata_replaces_metadata_and_keeps_text() -> None:
     index.upsert(
         [
             _embed(_chunk("a", "restart runbook", extra={"folder": "x", "old": "1"})),
-            _embed(
-                _chunk("a", "rollback runbook", extra={"folder": "x", "old": "1"}, index=1)
-            ),
+            _embed(_chunk("a", "rollback runbook", extra={"folder": "x", "old": "1"}, index=1)),
             _embed(_chunk("b", "restart runbook", extra={"folder": "x"})),
         ]
     )
@@ -255,12 +254,9 @@ def test_bm25_update_source_metadata_replaces_metadata_and_keeps_text() -> None:
     assert all(hit.chunk.metadata == new for hit in moved)
     assert index.search("runbook", 10, metadata_filters={"old": "1"}) == ()
     assert [
-        hit.chunk.source_id
-        for hit in index.search("runbook", 10, metadata_filters={"folder": "x"})
+        hit.chunk.source_id for hit in index.search("runbook", 10, metadata_filters={"folder": "x"})
     ] == ["b"]
-    assert {hit.chunk.content for hit in index.search("rollback", 10)} == {
-        "rollback runbook"
-    }
+    assert {hit.chunk.content for hit in index.search("rollback", 10)} == {"rollback runbook"}
 
 
 def test_bm25_update_source_metadata_of_missing_source_is_zero() -> None:

@@ -60,18 +60,10 @@ def bootstrap_or_grant_system_admin(
         )
     actor = store.get_user_by_username(actor_username)
     if actor is None or actor.status != "active":
-        raise ConfigurationError(
-            "actor must be an enabled System Admin"
-        )
+        raise ConfigurationError("actor must be an enabled System Admin")
     actor_role = store.get_system_role(actor.user_id)
-    if (
-        actor_role is None
-        or actor_role.role != "system_admin"
-        or actor_role.status != "active"
-    ):
-        raise ConfigurationError(
-            "actor must be an enabled System Admin"
-        )
+    if actor_role is None or actor_role.role != "system_admin" or actor_role.status != "active":
+        raise ConfigurationError("actor must be an enabled System Admin")
     try:
         return store.grant_system_admin(user.user_id)
     except DisabledUserError as error:

@@ -32,9 +32,7 @@ def test_domain_modules_are_discovered() -> None:
 
 @pytest.mark.parametrize("module_path", DOMAIN_MODULES, ids=lambda p: p.name)
 def test_domain_module_imports_only_allowed_packages(module_path: Path) -> None:
-    disallowed = find_non_allowed_imports(
-        module_path, allowed=ALLOWED, forbidden=FORBIDDEN_STDLIB
-    )
+    disallowed = find_non_allowed_imports(module_path, allowed=ALLOWED, forbidden=FORBIDDEN_STDLIB)
     assert not disallowed, f"{module_path.name} imports {sorted(disallowed)}"
 
 
@@ -55,10 +53,7 @@ def test_planted_domain_disallowed_import_is_detected(
 ) -> None:
     module = tmp_path / "bad_domain.py"
     module.write_text(source, encoding="utf-8")
-    assert (
-        find_non_allowed_imports(module, allowed=ALLOWED, forbidden=FORBIDDEN_STDLIB)
-        == expected
-    )
+    assert find_non_allowed_imports(module, allowed=ALLOWED, forbidden=FORBIDDEN_STDLIB) == expected
 
 
 @pytest.mark.parametrize(
@@ -72,6 +67,4 @@ def test_planted_domain_disallowed_import_is_detected(
 def test_planted_domain_allowed_import_is_accepted(tmp_path: Path, source: str) -> None:
     module = tmp_path / "ok_domain.py"
     module.write_text(source, encoding="utf-8")
-    assert not find_non_allowed_imports(
-        module, allowed=ALLOWED, forbidden=FORBIDDEN_STDLIB
-    )
+    assert not find_non_allowed_imports(module, allowed=ALLOWED, forbidden=FORBIDDEN_STDLIB)

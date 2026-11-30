@@ -32,9 +32,7 @@ def test_ingest_normalizes_paths_and_hashes_content() -> None:
 
 
 def test_unlabelled_group_becomes_implicit_component() -> None:
-    evidence = ingest_profile_evidence(
-        [{"files": [{"path": "README.md", "content": "hello\n"}]}]
-    )
+    evidence = ingest_profile_evidence([{"files": [{"path": "README.md", "content": "hello\n"}]}])
     assert evidence.components[0].label == IMPLICIT_COMPONENT
 
 
@@ -47,9 +45,7 @@ def test_rejects_unsafe_paths() -> None:
         "~/.ssh/id_rsa",
     ):
         with pytest.raises(ProjectProfileValidationError):
-            ingest_profile_evidence(
-                [{"files": [{"path": path, "content": "x\n"}]}]
-            )
+            ingest_profile_evidence([{"files": [{"path": path, "content": "x\n"}]}])
 
 
 def test_rejects_duplicate_path_within_component() -> None:
@@ -78,12 +74,8 @@ def test_rejects_duplicate_component_labels() -> None:
 
 
 def test_rejects_unsupported_fields_without_list_repr() -> None:
-    with pytest.raises(
-        ProjectProfileValidationError, match="unsupported fields: extra"
-    ) as caught:
-        ingest_profile_evidence(
-            [{"files": [{"path": "a.txt", "content": "x\n"}], "extra": 1}]
-        )
+    with pytest.raises(ProjectProfileValidationError, match="unsupported fields: extra") as caught:
+        ingest_profile_evidence([{"files": [{"path": "a.txt", "content": "x\n"}], "extra": 1}])
     assert "[" not in str(caught.value)
 
 
@@ -104,8 +96,7 @@ def test_same_path_allowed_across_components() -> None:
     assert evidence.components[0].files[0].path == "package.json"
     assert evidence.components[1].files[0].path == "package.json"
     assert (
-        evidence.components[0].files[0].content_hash
-        != evidence.components[1].files[0].content_hash
+        evidence.components[0].files[0].content_hash != evidence.components[1].files[0].content_hash
     )
 
 
@@ -242,22 +233,18 @@ def test_drops_prefixed_secret_variable_assignments() -> None:
 
 
 def test_rejects_too_many_files() -> None:
-    files = [
-        {"path": f"f{i}.txt", "content": "x\n"} for i in range(MAX_PROFILE_FILES + 1)
-    ]
+    files = [{"path": f"f{i}.txt", "content": "x\n"} for i in range(MAX_PROFILE_FILES + 1)]
     with pytest.raises(ProjectProfileValidationError, match="files"):
         ingest_profile_evidence([{"files": files}])
 
 
 def test_rejects_oversized_file() -> None:
     content = "a" * (MAX_PROFILE_FILE_BYTES + 1)
-    with pytest.raises(ProjectProfileValidationError, match="large|bytes|size"):
+    with pytest.raises(ProjectProfileValidationError, match=r"large|bytes|size"):
         ingest_profile_evidence([{"files": [{"path": "big.txt", "content": content}]}])
 
 
 def test_drops_null_byte_content_with_diagnostic() -> None:
-    evidence = ingest_profile_evidence(
-        [{"files": [{"path": "bin.dat", "content": "ok\x00bad"}]}]
-    )
+    evidence = ingest_profile_evidence([{"files": [{"path": "bin.dat", "content": "ok\x00bad"}]}])
     assert evidence.components[0].files == ()
     assert any("binary" in d.lower() or "null" in d.lower() for d in evidence.diagnostics)

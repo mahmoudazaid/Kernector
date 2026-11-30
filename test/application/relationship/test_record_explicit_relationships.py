@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC
 from pathlib import Path
 
 import pytest
@@ -34,7 +35,7 @@ class _FixedExtractor:
     def __init__(self, links: tuple[ProviderLink, ...]) -> None:
         self._links = links
 
-    def extract(self, document, raw):  # noqa: ANN001
+    def extract(self, document, raw):
         del document, raw
         return self._links
 
@@ -276,9 +277,9 @@ def test_skips_when_source_has_no_project(
     assert store.list_for_artifact("prj_orders", UnresolvedKey("PROJ-123")) == ()
     assert store.get_record_watermark(source.reference) is None
     assert recorder.needs_retry(source.reference, revision="r1") is False
-    assert recorder.needs_retry(
-        source.reference, revision="r1", links_fingerprint="changed"
-    ) is False
+    assert (
+        recorder.needs_retry(source.reference, revision="r1", links_fingerprint="changed") is False
+    )
 
 
 def test_records_after_project_association(
@@ -422,7 +423,7 @@ def test_resolve_arriving_keeps_stale_freshness_without_merge(
 def test_resolve_arriving_preserves_confirmed_inferred_edge(
     index: SqlArtifactIndex, store: SqlRelationshipStore
 ) -> None:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from domain.relationship.models import ORIGIN_INFERRED, VERIFICATION_UNVERIFIED
 
@@ -447,7 +448,7 @@ def test_resolve_arriving_preserves_confirmed_inferred_edge(
         edge.relationship_id,
         verification=VERIFICATION_VERIFIED,
         actor="operator",
-        at=datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc),
+        at=datetime(2026, 11, 24, 12, 0, tzinfo=UTC),
         expected_version=edge.decision_version,
     )
     index.upsert(_descriptor("inst/PROJ:PROJ-9", "PROJ-9"))
@@ -502,10 +503,7 @@ def test_needs_retry_ignores_other_instance_unresolved(
         "v2\nfp\nr1\nprj_orders\nm1",
     )
     assert (
-        recorder.needs_retry(
-            SourceReference("inst-b/PROJ:PROJ-9", "jira"), revision="r1"
-        )
-        is False
+        recorder.needs_retry(SourceReference("inst-b/PROJ:PROJ-9", "jira"), revision="r1") is False
     )
 
 

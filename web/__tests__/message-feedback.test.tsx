@@ -10,7 +10,8 @@ const clearResponseFeedback = vi.fn();
 const getResponseFeedback = vi.fn();
 
 vi.mock("@/lib/api/feedback", () => ({
-  upsertResponseFeedback: (...args: unknown[]) => upsertResponseFeedback(...args),
+  upsertResponseFeedback: (...args: unknown[]) =>
+    upsertResponseFeedback(...args),
   clearResponseFeedback: (...args: unknown[]) => clearResponseFeedback(...args),
   getResponseFeedback: (...args: unknown[]) => getResponseFeedback(...args),
 }));
@@ -77,10 +78,9 @@ describe("MessageFeedbackControls", () => {
       />,
     );
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Thumbs down" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(
+        screen.getByRole("button", { name: "Thumbs down" }),
+      ).toHaveAttribute("aria-pressed", "true");
     });
     expect(screen.queryByText("Thanks for the feedback.")).toBeNull();
     expect(onRatingChange).toHaveBeenCalledWith("negative");
@@ -169,10 +169,9 @@ describe("MessageFeedbackControls", () => {
     resolveHydrate({ request_id: "req-1", rating: "positive" });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Thumbs down" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(
+        screen.getByRole("button", { name: "Thumbs down" }),
+      ).toHaveAttribute("aria-pressed", "true");
     });
     expect(onRatingChange).not.toHaveBeenCalledWith("positive");
   });
@@ -196,7 +195,10 @@ describe("MessageFeedbackControls", () => {
 
   it("allows changing rating with another PUT", async () => {
     const user = userEvent.setup();
-    upsertResponseFeedback.mockResolvedValue({ request_id: "req-1", rating: "positive" });
+    upsertResponseFeedback.mockResolvedValue({
+      request_id: "req-1",
+      rating: "positive",
+    });
     render(
       <MessageFeedbackControls
         baseUrl="http://127.0.0.1:8000"
@@ -227,7 +229,10 @@ describe("MessageFeedbackControls", () => {
   it("clears rating when the selected thumb is clicked again", async () => {
     const user = userEvent.setup();
     const onRatingChange = vi.fn();
-    upsertResponseFeedback.mockResolvedValue({ request_id: "req-1", rating: "positive" });
+    upsertResponseFeedback.mockResolvedValue({
+      request_id: "req-1",
+      rating: "positive",
+    });
     clearResponseFeedback.mockResolvedValue(undefined);
     render(
       <MessageFeedbackControls
@@ -239,10 +244,9 @@ describe("MessageFeedbackControls", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Thumbs up" }));
-    expect(await screen.findByRole("button", { name: "Thumbs up" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      await screen.findByRole("button", { name: "Thumbs up" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Thumbs up" }));
     await waitFor(() => {
       expect(clearResponseFeedback).toHaveBeenCalledWith({

@@ -187,9 +187,7 @@ def test_rate_limit_exposes_retry_after_without_retrying() -> None:
         (httpx.ConnectError("down"), ConnectorNetworkError),
     ],
 )
-def test_transport_failures_map_to_retryable_errors(
-    raised: Exception, expected: type
-) -> None:
+def test_transport_failures_map_to_retryable_errors(raised: Exception, expected: type) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise raised
 

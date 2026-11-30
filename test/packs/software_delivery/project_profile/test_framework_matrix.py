@@ -36,7 +36,7 @@ def test_multi_component_isolation_no_project_ambiguous() -> None:
                     {
                         "path": "pom.xml",
                         "content": (
-                            "<project xmlns=\"http://maven.apache.org/POM/4.0.0\">"
+                            '<project xmlns="http://maven.apache.org/POM/4.0.0">'
                             "<dependencies>"
                             "<dependency>"
                             "<groupId>io.cucumber</groupId>"
@@ -80,23 +80,15 @@ def test_duplicate_evidence_dedupes_deterministically() -> None:
         ]
     )
     profile = aggregate_profile(evidence, default_detector_registry())
-    pytest_facts = [
-        f
-        for f in profile.components[0].facts
-        if f.framework_id == "pytest"
-    ]
+    pytest_facts = [f for f in profile.components[0].facts if f.framework_id == "pytest"]
     assert len(pytest_facts) == 1
     # Aggregator emits facts in sorted facet order, then by value within facet.
     assert [(f.facet, f.value) for f in profile.components[0].facts] == sorted(
         (f.facet, f.value) for f in profile.components[0].facts
     )
+    assert any(f.facet == "languages" and f.value == "Python" for f in profile.components[0].facts)
     assert any(
-        f.facet == "languages" and f.value == "Python"
-        for f in profile.components[0].facts
-    )
-    assert any(
-        f.facet == "build_and_dependencies"
-        and f.value == "requirements_dependencies"
+        f.facet == "build_and_dependencies" and f.value == "requirements_dependencies"
         for f in profile.components[0].facts
     )
 
@@ -107,14 +99,8 @@ def test_a0_fingerprint_stable_with_extended_registry() -> None:
     a = aggregate_profile(evidence, registry)
     b = aggregate_profile(evidence, registry)
     assert a.profile_fingerprint == b.profile_fingerprint
-    tuples = tuple(
-        (c.label, f.path, f.content_hash)
-        for c in evidence.components
-        for f in c.files
-    )
-    assert a.profile_fingerprint == profile_fingerprint(
-        tuples, registry.detector_tuples()
-    )
+    tuples = tuple((c.label, f.path, f.content_hash) for c in evidence.components for f in c.files)
+    assert a.profile_fingerprint == profile_fingerprint(tuples, registry.detector_tuples())
 
 
 def test_malformed_and_pathological_inputs() -> None:
@@ -137,17 +123,13 @@ def test_malformed_and_pathological_inputs() -> None:
     )
     profile = aggregate_profile(evidence, default_detector_registry())
     assert any("malformed" in d for d in profile.diagnostics)
-    pkg_diags = [
-        d for d in profile.diagnostics if "malformed package.json" in d
-    ]
+    pkg_diags = [d for d in profile.diagnostics if "malformed package.json" in d]
     pom_diags = [d for d in profile.diagnostics if "malformed pom.xml" in d]
     assert len(pkg_diags) == 1
     assert len(pom_diags) == 1
     assert any("pathological line length" in d for d in profile.diagnostics)
     # Oversized requirements line is dropped by intake — no invented pytest fact.
-    assert not any(
-        f.framework_id == "pytest" for f in profile.components[0].facts
-    )
+    assert not any(f.framework_id == "pytest" for f in profile.components[0].facts)
 
 
 def test_same_role_playwright_cypress_ambiguous() -> None:
@@ -159,10 +141,7 @@ def test_same_role_playwright_cypress_ambiguous() -> None:
                     {
                         "path": "package.json",
                         "content": (
-                            '{"devDependencies":{'
-                            '"@playwright/test":"1.48.0",'
-                            '"cypress":"13.0.0"'
-                            "}}\n"
+                            '{"devDependencies":{"@playwright/test":"1.48.0","cypress":"13.0.0"}}\n'
                         ),
                     }
                 ],

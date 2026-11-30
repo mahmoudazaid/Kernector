@@ -34,9 +34,7 @@ class MembershipStore(Protocol):
         """Set the membership role for an existing row (active or not)."""
         ...
 
-    def get_membership(
-        self, principal_id: str, workspace_id: str
-    ) -> WorkspaceMembership | None:
+    def get_membership(self, principal_id: str, workspace_id: str) -> WorkspaceMembership | None:
         """Return the membership row, or ``None`` when absent."""
         ...
 
@@ -60,21 +58,15 @@ class ProjectGrantStore(Protocol):
     workspace membership is required before a grant may be written.
     """
 
-    def grant_project(
-        self, principal_id: str, workspace_id: str, project_id: str
-    ) -> ProjectGrant:
+    def grant_project(self, principal_id: str, workspace_id: str, project_id: str) -> ProjectGrant:
         """Ensure an active project grant under an active membership."""
         ...
 
-    def list_project_grants(
-        self, principal_id: str, workspace_id: str
-    ) -> tuple[ProjectGrant, ...]:
+    def list_project_grants(self, principal_id: str, workspace_id: str) -> tuple[ProjectGrant, ...]:
         """Return project grants for one principal in one workspace."""
         ...
 
-    def revoke_project_grant(
-        self, principal_id: str, workspace_id: str, project_id: str
-    ) -> bool:
+    def revoke_project_grant(self, principal_id: str, workspace_id: str, project_id: str) -> bool:
         """Mark the grant revoked. Return whether a row was updated."""
         ...
 
@@ -137,9 +129,7 @@ class AuthStore(Protocol):
         now: datetime | None = None,
     ) -> StoredSession | None: ...
 
-    def revoke_session(
-        self, session_id: str, *, now: datetime | None = None
-    ) -> bool: ...
+    def revoke_session(self, session_id: str, *, now: datetime | None = None) -> bool: ...
 
     def get_preferences(self, user_id: str) -> StoredPreferences | None: ...
 
@@ -164,12 +154,8 @@ class AuthStore(Protocol):
 
     def clear_login_attempts(self, username: str) -> None: ...
 
-    def is_locked(
-        self, username: str, *, now: datetime | None = None
-    ) -> bool: ...
+    def is_locked(self, username: str, *, now: datetime | None = None) -> bool: ...
 
 
-class LocalAuthStore(
-    AuthStore, MembershipStore, ProjectGrantStore, SystemRoleStore, Protocol
-):
+class LocalAuthStore(AuthStore, MembershipStore, ProjectGrantStore, SystemRoleStore, Protocol):
     """SQL-backed auth facade: users/sessions, membership, grants, system roles."""

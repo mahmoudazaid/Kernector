@@ -25,10 +25,7 @@ import {
   type McpAccessProfileResponse,
   type McpToolCatalogResponse,
 } from "@/lib/api/mcp-profiles";
-import {
-  listProjects,
-  type ProjectResponse,
-} from "@/lib/api/projects";
+import { listProjects, type ProjectResponse } from "@/lib/api/projects";
 
 export type McpAccessPanelProps = {
   mcpPublicEndpoint: string;
@@ -77,10 +74,7 @@ function expiryPresetLabel(days: number): string {
  * Resolve expiry SoftSelect choice to ISO start-of-day (invalid that day),
  * or null for lifetime.
  */
-function expiresAtFromChoice(
-  choice: string,
-  customYmd: string,
-): string | null {
+function expiresAtFromChoice(choice: string, customYmd: string): string | null {
   if (choice === EXPIRY_NONE) return null;
   let ymd: string | null = null;
   if (choice === EXPIRY_CUSTOM) {
@@ -362,9 +356,7 @@ function McpTokenCallout({
         only — user or project, not both). After changing project mcp.json,
         re-enable/approve kernector in Cursor Settings → MCP.
       </p>
-      {description ? (
-        <p className="kern-settings-hint">{description}</p>
-      ) : null}
+      {description ? <p className="kern-settings-hint">{description}</p> : null}
       <div className="kern-settings-field">
         <p className="kern-settings-help">Token</p>
         <div className="kern-mcp-token-field">
@@ -435,9 +427,7 @@ export function McpAccessPanel({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [expiryChoice, setExpiryChoice] = useState(() => expiryPresetLabel(30));
-  const [customExpiryYmd, setCustomExpiryYmd] = useState(() =>
-    ymdPlusDays(30),
-  );
+  const [customExpiryYmd, setCustomExpiryYmd] = useState(() => ymdPlusDays(30));
   const [draftTools, setDraftTools] = useState<string[]>([]);
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -492,7 +482,10 @@ export function McpAccessPanel({
         setProfiles(profileList);
         setProjects(projectList);
         setProjectId((current) => {
-          if (current && projectList.some((item) => item.project_id === current)) {
+          if (
+            current &&
+            projectList.some((item) => item.project_id === current)
+          ) {
             return current;
           }
           return projectList[0]?.project_id ?? "";
@@ -721,10 +714,14 @@ export function McpAccessPanel({
                 role="status"
               >
                 <p>
-                  No projects in this workspace yet. Create a project first, then
-                  refresh this page to issue an MCP token.
+                  No projects in this workspace yet. Create a project first,
+                  then refresh this page to issue an MCP token.
                 </p>
-                <Button variant="secondary" disabled={isPending} onClick={reload}>
+                <Button
+                  variant="secondary"
+                  disabled={isPending}
+                  onClick={reload}
+                >
                   {isPending ? "Checking…" : "Refresh projects"}
                 </Button>
               </div>
@@ -798,7 +795,9 @@ export function McpAccessPanel({
               </div>
               {expiryChoice === EXPIRY_CUSTOM ? (
                 <div className="kern-mcp-expiry-col">
-                  <label htmlFor="mcp-token-expires-custom">Select date *</label>
+                  <label htmlFor="mcp-token-expires-custom">
+                    Select date *
+                  </label>
                   <SoftDatePicker
                     id="mcp-token-expires-custom"
                     label="Select date"
@@ -863,7 +862,11 @@ export function McpAccessPanel({
               >
                 Generate token
               </Button>
-              <Button variant="secondary" disabled={isPending} onClick={cancelCreate}>
+              <Button
+                variant="secondary"
+                disabled={isPending}
+                onClick={cancelCreate}
+              >
                 Cancel
               </Button>
             </div>
@@ -887,8 +890,8 @@ export function McpAccessPanel({
         <Button onClick={openCreate}>Generate new token</Button>
       </div>
       <p className="kern-settings-lead">
-        Project-scoped tokens. Secrets are never shown
-        again after creation — delete and create a new token if needed.
+        Project-scoped tokens. Secrets are never shown again after creation —
+        delete and create a new token if needed.
       </p>
 
       {actionError ? (
@@ -928,11 +931,11 @@ export function McpAccessPanel({
                 <li key={profile.profile_id} className="kern-mcp-token-item">
                   <div className="kern-mcp-token-item-main">
                     <div className="kern-mcp-token-item-title">
-                      <span className="kern-mcp-token-name">{profile.name}</span>
+                      <span className="kern-mcp-token-name">
+                        {profile.name}
+                      </span>
                     </div>
-                    {note ? (
-                      <p className="kern-settings-hint">{note}</p>
-                    ) : null}
+                    {note ? <p className="kern-settings-hint">{note}</p> : null}
                     <p className="kern-settings-hint">{projectName}</p>
                     <p className="kern-settings-hint">
                       {expirySummary(profile.expires_at)}

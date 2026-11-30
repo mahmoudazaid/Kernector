@@ -69,12 +69,12 @@ def test_workspace_selection_keeps_folder_and_file_selections_separate() -> None
     ],
 )
 def test_connection_rejects_invalid_values(field: str, kwargs: dict[str, object]) -> None:
-    base = dict(
-        connection_id="gdc_123",
-        refresh_token="1//refresh-secret",
-        access_token="ya29.secret",
-        account_email="ada@example.com",
-    )
+    base = {
+        "connection_id": "gdc_123",
+        "refresh_token": "1//refresh-secret",
+        "access_token": "ya29.secret",
+        "account_email": "ada@example.com",
+    }
     base.update(kwargs)
 
     with pytest.raises(DomainValidationError, match=field):

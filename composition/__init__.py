@@ -1,13 +1,23 @@
 """Composition root: the outermost edge, where the layers are joined."""
 
+from composition.chat.clarification_context import ClarificationContextStore
+from composition.chat.short_term_memory import (
+    ShortTermMemoryRuntime,
+    build_short_term_memory_runtime,
+)
+from composition.chat.tool_augmented_ask import (
+    GroundedAsk,
+    ToolAugmentedAsk,
+    ToolRunOutcome,
+)
 from composition.container import (
     SUPPORTED_UPLOAD_SUFFIXES,
     UPLOAD_CONTENT_TYPE_BY_FORMAT,
-    unsupported_upload_type_detail,
     available_providers,
     build_ask_knowledge,
     build_ask_service,
     build_chat_model,
+    build_chroma_vector_store,
     build_document_catalog,
     build_embedding_model,
     build_ingest_knowledge,
@@ -21,11 +31,11 @@ from composition.container import (
     build_tool_augmented_ask,
     build_tool_registry,
     build_vector_store,
-    build_chroma_vector_store,
     load_knowledge_documents,
     load_runtime_settings,
     probe_ollama,
     reindex_filter_metadata,
+    unsupported_upload_type_detail,
 )
 from composition.documents import (
     build_manage_uploaded_documents,
@@ -37,78 +47,6 @@ from composition.documents import (
     list_uploaded_documents,
     replace_uploaded_document,
 )
-from composition.github.models import (
-    GitHubLastSync,
-    GitHubProjectItem,
-    GitHubProjectPage,
-    GitHubRepoItem,
-    GitHubRepoPage,
-    GitHubRepoTarget,
-    GitHubSelection,
-    GitHubStatus,
-)
-from composition.github.connection import (
-    complete_github_oauth,
-    disconnect_github_oauth,
-    github_status,
-    start_github_oauth,
-)
-from composition.github.selection import (
-    get_github_selection,
-    list_github_projects,
-    list_github_repositories,
-    put_github_selection,
-)
-from composition.github.sync import (
-    sync_github,
-    sync_github_oauth,
-    build_github_connector,
-)
-from composition.google_drive.models import (
-    GoogleDriveBrowseItem,
-    GoogleDriveBrowsePage,
-    GoogleDriveLastSync,
-    GoogleDriveSelection,
-    GoogleDriveSelectedItem,
-    GoogleDriveStatus,
-)
-from composition.google_drive.connection import (
-    complete_google_drive_oauth,
-    disconnect_google_drive_oauth,
-    start_google_drive_oauth,
-    google_drive_status,
-)
-from composition.google_drive.selection import (
-    browse_google_drive_items,
-    create_google_drive_folder,
-    get_google_drive_selection,
-    put_google_drive_selection,
-)
-from composition.google_drive.sync import (
-    sync_google_drive_oauth,
-    build_google_drive_connector,
-    sync_google_drive,
-)
-from composition.chat.clarification_context import ClarificationContextStore
-from composition.chat.short_term_memory import (
-    ShortTermMemoryRuntime,
-    build_short_term_memory_runtime,
-)
-from composition.software_delivery.tools import (
-    SoftwareDeliveryRunView,
-    software_delivery_tools_enabled,
-)
-from composition.software_delivery.chat import (
-    SOFTWARE_DELIVERY_TEST_STYLES,
-    ToolRunFailedError,
-)
-from composition.chat.tool_augmented_ask import (
-    GroundedAsk,
-    ToolAugmentedAsk,
-    ToolRunOutcome,
-)
-from composition.tools.registry import SUPPORTED_DOMAIN_TOOL_PACKS
-from composition.tools.runs import MAX_TOOL_CALL_SUMMARY_CHARS, ToolCallView
 from composition.errors import (
     ConnectorSyncError,
     DocumentContentError,
@@ -126,6 +64,58 @@ from composition.errors import (
     UnsupportedPreviewFormatError,
 )
 from composition.evaluate import build_evaluate_knowledge, load_eval_cases
+from composition.github.connection import (
+    complete_github_oauth,
+    disconnect_github_oauth,
+    github_status,
+    start_github_oauth,
+)
+from composition.github.models import (
+    GitHubLastSync,
+    GitHubProjectItem,
+    GitHubProjectPage,
+    GitHubRepoItem,
+    GitHubRepoPage,
+    GitHubRepoTarget,
+    GitHubSelection,
+    GitHubStatus,
+)
+from composition.github.selection import (
+    get_github_selection,
+    list_github_projects,
+    list_github_repositories,
+    put_github_selection,
+)
+from composition.github.sync import (
+    build_github_connector,
+    sync_github,
+    sync_github_oauth,
+)
+from composition.google_drive.connection import (
+    complete_google_drive_oauth,
+    disconnect_google_drive_oauth,
+    google_drive_status,
+    start_google_drive_oauth,
+)
+from composition.google_drive.models import (
+    GoogleDriveBrowseItem,
+    GoogleDriveBrowsePage,
+    GoogleDriveLastSync,
+    GoogleDriveSelectedItem,
+    GoogleDriveSelection,
+    GoogleDriveStatus,
+)
+from composition.google_drive.selection import (
+    browse_google_drive_items,
+    create_google_drive_folder,
+    get_google_drive_selection,
+    put_google_drive_selection,
+)
+from composition.google_drive.sync import (
+    build_google_drive_connector,
+    sync_google_drive,
+    sync_google_drive_oauth,
+)
 from composition.jira.cloud import (
     JiraLastSync,
     JiraProjectItem,
@@ -144,18 +134,31 @@ from composition.jira.cloud import (
     start_jira_oauth,
     sync_jira_oauth,
 )
+from composition.software_delivery.chat import (
+    SOFTWARE_DELIVERY_TEST_STYLES,
+    ToolRunFailedError,
+)
+from composition.software_delivery.tools import (
+    SoftwareDeliveryRunView,
+    software_delivery_tools_enabled,
+)
+from composition.tools.registry import SUPPORTED_DOMAIN_TOOL_PACKS
+from composition.tools.runs import MAX_TOOL_CALL_SUMMARY_CHARS, ToolCallView
 from infrastructure.config import Settings
 
 __all__ = [
+    "MAX_TOOL_CALL_SUMMARY_CHARS",
+    "SOFTWARE_DELIVERY_TEST_STYLES",
+    "SUPPORTED_DOMAIN_TOOL_PACKS",
+    "SUPPORTED_UPLOAD_SUFFIXES",
+    "UPLOAD_CONTENT_TYPE_BY_FORMAT",
+    "ClarificationContextStore",
     "ConnectorSyncError",
+    "DocumentContentError",
+    "DocumentOperationError",
+    "DocumentUploadError",
     "GitHubConnectorError",
     "GitHubConnectorSyncError",
-    "GoogleDriveBrowseItem",
-    "GoogleDriveBrowsePage",
-    "GoogleDriveLastSync",
-    "GoogleDriveSelection",
-    "GoogleDriveSelectedItem",
-    "GoogleDriveStatus",
     "GitHubLastSync",
     "GitHubProjectItem",
     "GitHubProjectPage",
@@ -164,36 +167,43 @@ __all__ = [
     "GitHubRepoTarget",
     "GitHubSelection",
     "GitHubStatus",
-    "DocumentContentError",
-    "DocumentOperationError",
-    "DocumentUploadError",
+    "GoogleDriveBrowseItem",
+    "GoogleDriveBrowsePage",
+    "GoogleDriveLastSync",
+    "GoogleDriveSelectedItem",
+    "GoogleDriveSelection",
+    "GoogleDriveStatus",
+    "GroundedAsk",
+    "JiraConnectorError",
+    "JiraConnectorSyncError",
+    "JiraIssueLimitExceededError",
+    "JiraLastSync",
+    "JiraProjectItem",
+    "JiraProjectPage",
+    "JiraSelection",
+    "JiraSiteItem",
+    "JiraStatus",
     "KnowledgeLoadError",
     "MissingUploadContentError",
     "PartialDocumentOperationError",
-    "UnknownUploadedDocumentError",
-    "UnsupportedPreviewFormatError",
-    "MAX_TOOL_CALL_SUMMARY_CHARS",
-    "SOFTWARE_DELIVERY_TEST_STYLES",
-    "SUPPORTED_DOMAIN_TOOL_PACKS",
-    "SUPPORTED_UPLOAD_SUFFIXES",
-    "UPLOAD_CONTENT_TYPE_BY_FORMAT",
-    "unsupported_upload_type_detail",
-    "ClarificationContextStore",
-    "GroundedAsk",
     "Settings",
+    "ShortTermMemoryRuntime",
     "SoftwareDeliveryRunView",
     "ToolAugmentedAsk",
     "ToolCallView",
     "ToolRunFailedError",
     "ToolRunOutcome",
-    "software_delivery_tools_enabled",
+    "UnknownUploadedDocumentError",
+    "UnsupportedPreviewFormatError",
     "available_providers",
+    "browse_google_drive_items",
     "build_ask_knowledge",
-    "build_evaluate_knowledge",
     "build_ask_service",
     "build_chat_model",
+    "build_chroma_vector_store",
     "build_document_catalog",
     "build_embedding_model",
+    "build_evaluate_knowledge",
     "build_github_connector",
     "build_google_drive_connector",
     "build_ingest_knowledge",
@@ -205,61 +215,51 @@ __all__ = [
     "build_retrieve_knowledge",
     "build_rewrite_and_retrieve_knowledge",
     "build_runtime_settings",
+    "build_short_term_memory_runtime",
     "build_tool_augmented_ask",
     "build_tool_registry",
     "build_vector_store",
-    "build_chroma_vector_store",
-    "build_short_term_memory_runtime",
-    "ShortTermMemoryRuntime",
+    "complete_github_oauth",
+    "complete_google_drive_oauth",
+    "complete_jira_oauth",
+    "create_google_drive_folder",
     "create_uploaded_document",
     "delete_uploaded_document",
+    "disconnect_github_oauth",
+    "disconnect_google_drive_oauth",
+    "disconnect_jira_oauth",
+    "get_github_selection",
+    "get_google_drive_selection",
+    "get_jira_selection",
     "get_uploaded_document_content",
+    "github_status",
+    "google_drive_status",
     "ingest_uploaded_document",
+    "jira_status",
+    "list_github_projects",
+    "list_github_repositories",
+    "list_jira_projects",
+    "list_jira_sites",
     "list_uploaded_document_chunks",
     "list_uploaded_documents",
     "load_eval_cases",
     "load_knowledge_documents",
     "load_runtime_settings",
     "probe_ollama",
-    "reindex_filter_metadata",
-    "replace_uploaded_document",
-    "browse_google_drive_items",
-    "create_google_drive_folder",
-    "complete_github_oauth",
-    "complete_google_drive_oauth",
-    "disconnect_github_oauth",
-    "disconnect_google_drive_oauth",
-    "get_github_selection",
-    "get_google_drive_selection",
-    "github_status",
-    "google_drive_status",
-    "list_github_projects",
-    "list_github_repositories",
     "put_github_selection",
     "put_google_drive_selection",
+    "put_jira_selection",
+    "put_jira_site",
+    "reindex_filter_metadata",
+    "replace_uploaded_document",
+    "software_delivery_tools_enabled",
     "start_github_oauth",
     "start_google_drive_oauth",
+    "start_jira_oauth",
     "sync_github",
     "sync_github_oauth",
     "sync_google_drive",
     "sync_google_drive_oauth",
-    "JiraConnectorError",
-    "JiraConnectorSyncError",
-    "JiraIssueLimitExceededError",
-    "JiraLastSync",
-    "JiraProjectItem",
-    "JiraProjectPage",
-    "JiraSelection",
-    "JiraSiteItem",
-    "JiraStatus",
-    "complete_jira_oauth",
-    "disconnect_jira_oauth",
-    "get_jira_selection",
-    "jira_status",
-    "list_jira_projects",
-    "list_jira_sites",
-    "put_jira_selection",
-    "put_jira_site",
-    "start_jira_oauth",
     "sync_jira_oauth",
+    "unsupported_upload_type_detail",
 ]

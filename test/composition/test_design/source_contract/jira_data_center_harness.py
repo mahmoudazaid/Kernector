@@ -55,9 +55,7 @@ class JiraDataCenterContractHarness:
 
     def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(HttpJiraDataCenterClient, "__init__", _refuse_construction)
-        self._settings: Settings = dc_settings(
-            load_settings(), tmp_path, token=SENTINEL_TOKEN
-        )
+        self._settings: Settings = dc_settings(load_settings(), tmp_path, token=SENTINEL_TOKEN)
         assert self._settings.jira_data_center is not None
         self._dc: JiraDataCenterSettings = self._settings.jira_data_center
         self._store = JiraDataCenterStateStore(self._dc.state_path)
@@ -84,9 +82,7 @@ class JiraDataCenterContractHarness:
 
     def serve(self, body: str, *, item_id: str = "item-1") -> None:
         self._description = body
-        self._item_id = self._numeric_ids.setdefault(
-            item_id, str(10001 + len(self._numeric_ids))
-        )
+        self._item_id = self._numeric_ids.setdefault(item_id, str(10001 + len(self._numeric_ids)))
         self._failure = None
 
     def disconnect(self) -> None:

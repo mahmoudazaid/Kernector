@@ -185,7 +185,5 @@ def test_clear_for_connection_removes_outstanding_state(tmp_path: Path) -> None:
     )
     assert removed == 1
     with sqlite3.connect(tmp_path / "catalog.sqlite") as connection:
-        remaining = connection.execute(
-            "SELECT connector_id FROM jira_dc_oauth_states"
-        ).fetchall()
+        remaining = connection.execute("SELECT connector_id FROM jira_dc_oauth_states").fetchall()
     assert remaining == [("conn_2",)]

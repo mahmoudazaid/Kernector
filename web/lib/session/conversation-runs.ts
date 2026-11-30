@@ -49,9 +49,7 @@ export type StartConversationRunOptions = {
   runtime?: AskChatOptions["body"]["runtime"];
 };
 
-function toChatMessages(
-  messages: readonly StoredChatMessage[],
-): ChatMessage[] {
+function toChatMessages(messages: readonly StoredChatMessage[]): ChatMessage[] {
   return messages.map((message) => ({
     id: message.id,
     role: message.role,
@@ -113,10 +111,7 @@ function startRunHeartbeat(conversationId: string): void {
     );
   };
   tick();
-  heartbeatTimers.set(
-    conversationId,
-    setInterval(tick, HEARTBEAT_INTERVAL_MS),
-  );
+  heartbeatTimers.set(conversationId, setInterval(tick, HEARTBEAT_INTERVAL_MS));
 }
 
 export function hasLiveConversationRun(conversationId: string): boolean {
@@ -245,7 +240,10 @@ export async function startConversationRun(
       });
       return { kind: "rejected", message: failure.message };
     }
-    const next = applyTurnResult(toChatMessages(conversation.messages), failure);
+    const next = applyTurnResult(
+      toChatMessages(conversation.messages),
+      failure,
+    );
     updateConversation(conversationId, {
       messages: toStored(next),
       draft: conversation.draft,

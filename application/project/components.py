@@ -69,9 +69,7 @@ def ensure_default_component(
     )
 
 
-def remove_scope_members(
-    tx: ProjectTransaction, project_id: str, scope: SourceScope
-) -> None:
+def remove_scope_members(tx: ProjectTransaction, project_id: str, scope: SourceScope) -> None:
     """Drop the scope's members; delete components left without members."""
     for component in tx.components.for_project(project_id):
         kept = tuple(m for m in component.members if m.scope != scope)
@@ -95,8 +93,7 @@ def _require_component(
         raise ComponentNotFoundError("no component with this id in the project")
     if component.version != expected_version:
         raise ProjectRecordVersionConflictError(
-            f"expected version {expected_version}, "
-            f"stored version is {component.version}"
+            f"expected version {expected_version}, stored version is {component.version}"
         )
     return component
 
@@ -294,11 +291,7 @@ def _resolve_in_project(
     matches = [
         (prefix_depth(member.path_prefix), component_id)
         for member, component_id in members
-        if (
-            member.path_prefix == ""
-            if path is None
-            else prefix_matches(member.path_prefix, path)
-        )
+        if (member.path_prefix == "" if path is None else prefix_matches(member.path_prefix, path))
     ]
     if not matches:
         return ComponentResolutionStatus.UNASSIGNED, ()
@@ -347,13 +340,10 @@ class ResolveComponentsForSource:
                     (member, component.component_id)
                     for component in tx.components.for_project(project_id)
                     for member in component.members
-                    if member.scope in scopes
-                    and _confirmed(tx, project_id, member.scope)
+                    if member.scope in scopes and _confirmed(tx, project_id, member.scope)
                 ]
                 status, component_ids = _resolve_in_project(members, path)
-                resolutions.append(
-                    ComponentResolution(project_id, status, component_ids)
-                )
+                resolutions.append(ComponentResolution(project_id, status, component_ids))
         return tuple(resolutions)
 
 

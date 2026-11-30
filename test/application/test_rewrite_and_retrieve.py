@@ -9,7 +9,7 @@ from application.contracts import RetrieveRequest
 from application.errors import InputRejectedError
 from application.retrieve_knowledge import RetrieveKnowledge
 from application.rewrite_and_retrieve import (
-    QueryRewriteFailure,
+    QueryRewriteFailureError,
     RewriteAndRetrieveKnowledge,
 )
 from domain.errors import ProviderAuthError, QueryRewriterError
@@ -29,6 +29,7 @@ from test.doubles import (
     vector_for,
 )
 from test.log_record import flatten_log_record, operation_payload, operation_records
+
 
 def _chunk(
     source_id: str,
@@ -50,12 +51,7 @@ def _chunk(
 
 
 def _seed(store: InMemoryVectorStore, *chunks: DocumentChunk) -> None:
-    store.upsert(
-        [
-            EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content))
-            for chunk in chunks
-        ]
-    )
+    store.upsert([EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content)) for chunk in chunks])
 
 
 def _use_case(
@@ -120,7 +116,7 @@ def test_query_rewriter_error_surfaces_as_query_rewrite_failure() -> None:
     _seed(store, _chunk("doc-1"))
     use_case, embedder = _use_case(store, rewriter=FailingQueryRewriter())
 
-    with pytest.raises(QueryRewriteFailure, match="unavailable") as raised:
+    with pytest.raises(QueryRewriteFailureError, match="unavailable") as raised:
         use_case.execute(RetrieveRequest(query="what broke?", retrieval_limit=1))
 
     assert isinstance(raised.value.__cause__, QueryRewriterError)
@@ -138,7 +134,7 @@ def test_actionable_provider_error_from_rewrite_propagates_unwrapped() -> None:
     with pytest.raises(ProviderAuthError, match="authentication") as raised:
         use_case.execute(RetrieveRequest(query="what broke?", retrieval_limit=1))
 
-    assert not isinstance(raised.value, QueryRewriteFailure)
+    assert not isinstance(raised.value, QueryRewriteFailureError)
     assert embedder.queries == []
 
 
@@ -147,7 +143,7 @@ def test_blank_rewrite_surfaces_as_query_rewrite_failure() -> None:
     _seed(store, _chunk("doc-1"))
     use_case, embedder = _use_case(store, rewriter=BlankQueryRewriter())
 
-    with pytest.raises(QueryRewriteFailure, match="blank"):
+    with pytest.raises(QueryRewriteFailureError, match="blank"):
         use_case.execute(RetrieveRequest(query="what broke?", retrieval_limit=1))
 
     assert embedder.queries == []
@@ -235,7 +231,7 @@ def test_oversized_rewritten_query_allows_rewriter_but_not_embed_or_store() -> N
     )
 
     with pytest.raises(
-        QueryRewriteFailure,
+        QueryRewriteFailureError,
         match="Rewritten query exceeded the maximum input length",
     ):
         use_case.execute(RetrieveRequest(query="x" * limit, retrieval_limit=1))
@@ -272,9 +268,7 @@ def test_rewrite_retrieve_success_logs_hit_count_without_query_text(
     use_case, _ = _use_case(store, rewritten=rewritten)
     _bound, token = observability.bind_request_id("req-retrieve-1")
     try:
-        with caplog.at_level(
-            logging.INFO, logger="application.rewrite_and_retrieve"
-        ):
+        with caplog.at_level(logging.INFO, logger="application.rewrite_and_retrieve"):
             use_case.execute(RetrieveRequest(query=original, retrieval_limit=2))
     finally:
         observability.reset_request_id(token)
@@ -305,15 +299,17 @@ def test_rewrite_failure_logs_error_type_without_message(
     _seed(store, _chunk("doc-1"))
     use_case, _ = _use_case(store, rewriter=_LeakyRewriter())
 
-    with caplog.at_level(logging.ERROR, logger="application.rewrite_and_retrieve"):
-        with pytest.raises(QueryRewriteFailure):
-            use_case.execute(RetrieveRequest(query="what broke?", retrieval_limit=1))
+    with (
+        caplog.at_level(logging.ERROR, logger="application.rewrite_and_retrieve"),
+        pytest.raises(QueryRewriteFailureError),
+    ):
+        use_case.execute(RetrieveRequest(query="what broke?", retrieval_limit=1))
 
     records = operation_records(caplog.records, operation="rewrite_retrieve")
     assert len(records) == 1
     payload = operation_payload(records[0])
     assert payload["outcome"] == "error"
-    assert payload["error_type"] == "QueryRewriteFailure"
+    assert payload["error_type"] == "QueryRewriteFailureError"
     assert records[0].exc_info is None
     flat = flatten_log_record(records[0])
     assert leak not in flat

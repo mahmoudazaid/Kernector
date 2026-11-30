@@ -141,9 +141,7 @@ def test_connector_document_accepts_identity_fields() -> None:
     ["external_id", "scope", "locator", "renamed_from"],
 )
 @pytest.mark.parametrize("blank", BLANK)
-def test_connector_document_rejects_blank_identity_fields(
-    field_name: str, blank: str
-) -> None:
+def test_connector_document_rejects_blank_identity_fields(field_name: str, blank: str) -> None:
     with pytest.raises(DomainValidationError, match=field_name):
         ConnectorDocument(
             reference=_reference(),

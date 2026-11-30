@@ -99,11 +99,7 @@ def prune_sqlite_backups(
     if not dest_dir.is_dir():
         return ()
     matches = sorted(
-        (
-            path
-            for path in dest_dir.glob(f"{label}-*.sqlite")
-            if path.is_file()
-        ),
+        (path for path in dest_dir.glob(f"{label}-*.sqlite") if path.is_file()),
         key=lambda path: path.name,
         reverse=True,
     )
@@ -136,18 +132,14 @@ def _migration_pending(path: Path, migrations_dir: Path) -> bool:
 def _workspace_store_path(settings: Settings) -> Path:
     store_path = Path("data/workspace_store/workspace.sqlite")
     if settings.document_catalog.sql_path is not None:
-        store_path = (
-            settings.document_catalog.sql_path.parent / "workspace_store.sqlite"
-        )
+        store_path = settings.document_catalog.sql_path.parent / "workspace_store.sqlite"
     return store_path
 
 
 def _feedback_path(settings: Settings) -> Path:
     store_path = Path("data/feedback/response_feedback.sqlite")
     if settings.document_catalog.sql_path is not None:
-        store_path = (
-            settings.document_catalog.sql_path.parent / "response_feedback.sqlite"
-        )
+        store_path = settings.document_catalog.sql_path.parent / "response_feedback.sqlite"
     return store_path
 
 

@@ -72,9 +72,7 @@ GRANDFATHERED_ROOT_MODULES: dict[str, frozenset[str]] = {
     ),
     "infrastructure": frozenset({"config"}),
     "presentation": frozenset({"failure_messages"}),
-    "composition": frozenset(
-        {"container", "documents", "errors", "evaluate", "logging_config"}
-    ),
+    "composition": frozenset({"container", "documents", "errors", "evaluate", "logging_config"}),
     "packs": frozenset(),
     "packs/software_delivery": frozenset(
         {
@@ -97,11 +95,7 @@ GRANDFATHERED_CONTAINER_CONNECTOR_IMPORTS = frozenset(
 
 
 def _root_modules(layer: str) -> set[str]:
-    return {
-        path.stem
-        for path in (REPO_ROOT / layer).glob("*.py")
-        if path.name != "__init__.py"
-    }
+    return {path.stem for path in (REPO_ROOT / layer).glob("*.py") if path.name != "__init__.py"}
 
 
 def _layer_roots() -> list[str]:
@@ -110,7 +104,15 @@ def _layer_roots() -> list[str]:
         for path in (REPO_ROOT / "packs").iterdir()
         if (path / "__init__.py").exists()
     )
-    return ["domain", "application", "infrastructure", "presentation", "composition", "packs", *packs]
+    return [
+        "domain",
+        "application",
+        "infrastructure",
+        "presentation",
+        "composition",
+        "packs",
+        *packs,
+    ]
 
 
 @pytest.mark.parametrize("layer", _layer_roots())
@@ -119,8 +121,7 @@ def test_no_new_modules_at_layer_roots(layer: str) -> None:
     added = sorted(_root_modules(layer) - allowed)
 
     assert not added, (
-        f"New module(s) at {layer}/ root: {added}. "
-        f"Put them in a concern package ({ADR})."
+        f"New module(s) at {layer}/ root: {added}. Put them in a concern package ({ADR})."
     )
 
 
@@ -147,9 +148,7 @@ def _container_connector_imports() -> set[str]:
 
 
 def test_container_does_not_build_provider_connectors() -> None:
-    added = sorted(
-        _container_connector_imports() - GRANDFATHERED_CONTAINER_CONNECTOR_IMPORTS
-    )
+    added = sorted(_container_connector_imports() - GRANDFATHERED_CONTAINER_CONNECTOR_IMPORTS)
 
     assert not added, (
         f"composition/container.py imports {added}. Move provider construction "
@@ -158,8 +157,6 @@ def test_container_does_not_build_provider_connectors() -> None:
 
 
 def test_grandfathered_container_connector_imports_only_shrink() -> None:
-    stale = sorted(
-        GRANDFATHERED_CONTAINER_CONNECTOR_IMPORTS - _container_connector_imports()
-    )
+    stale = sorted(GRANDFATHERED_CONTAINER_CONNECTOR_IMPORTS - _container_connector_imports())
 
     assert not stale, f"Remove {stale} from the container connector allowlist."

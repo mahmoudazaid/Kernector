@@ -65,9 +65,7 @@ def test_upsert_get_round_trip(tmp_path: Path) -> None:
 def test_upsert_is_idempotent_and_preserves_created_at(tmp_path: Path) -> None:
     path = tmp_path / "feedback.sqlite"
     repo = SqlResponseFeedbackRepository(path, "ws-a")
-    first = repo.upsert(
-        _feedback(rating="positive", updated_at="2026-09-17T10:00:00+00:00")
-    )
+    first = repo.upsert(_feedback(rating="positive", updated_at="2026-09-17T10:00:00+00:00"))
     second = repo.upsert(
         _feedback(
             rating="negative",
@@ -88,9 +86,7 @@ def test_workspaces_isolate_the_same_request_id(tmp_path: Path) -> None:
     repo_a = SqlResponseFeedbackRepository(path, "ws-a")
     repo_b = SqlResponseFeedbackRepository(path, "ws-b")
     repo_a.upsert(_feedback(workspace_id="ws-a", rating="positive"))
-    repo_b.upsert(
-        _feedback(workspace_id="ws-b", rating="negative", reason="unclear")
-    )
+    repo_b.upsert(_feedback(workspace_id="ws-b", rating="negative", reason="unclear"))
     assert repo_a.get("req-1") is not None
     assert repo_a.get("req-1").rating == "positive"  # type: ignore[union-attr]
     assert repo_b.get("req-1") is not None

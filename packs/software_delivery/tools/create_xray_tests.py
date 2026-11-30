@@ -214,9 +214,7 @@ def _step_lines(text: str, headers: tuple[str, ...]) -> list[str]:
 
 def _manual_spec(title: str, case: GeneratedTestCase) -> XrayTestSpec:
     actions = [step.strip() for step in case.steps if step.strip()]
-    expected = "\n".join(
-        line.strip() for line in case.expected_result.splitlines() if line.strip()
-    )
+    expected = "\n".join(line.strip() for line in case.expected_result.splitlines() if line.strip())
     last = len(actions) - 1
     return XrayTestSpec(
         title=title,

@@ -18,13 +18,13 @@ from infrastructure.connectors.jira.oauth import (
     HttpJiraOAuthGateway,
     JiraOAuthConnection,
     JiraOAuthConnectionStore,
-    JiraOAuthStateStore,
-    JiraSite,
-    eligible_jira_sites,
     JiraOAuthGrant,
     JiraOAuthInvalidGrantError,
+    JiraOAuthStateStore,
     JiraOAuthTransportError,
+    JiraSite,
     authorization_url,
+    eligible_jira_sites,
 )
 
 SECRET_ACCESS = "atl-access-secret"
@@ -104,7 +104,11 @@ def test_refresh_returns_rotated_refresh_token(tmp_path: Path) -> None:
         bodies.append(json.loads(request.content))
         return httpx.Response(
             200,
-            json={"access_token": "new-access", "refresh_token": "rotated-refresh", "expires_in": 3600},
+            json={
+                "access_token": "new-access",
+                "refresh_token": "rotated-refresh",
+                "expires_in": 3600,
+            },
         )
 
     grant = _gateway(tmp_path, handler).refresh(SECRET_REFRESH)
@@ -133,7 +137,13 @@ def test_refresh_without_returned_refresh_token_reports_none(tmp_path: Path) -> 
 @pytest.mark.parametrize(
     "response",
     [
-        httpx.Response(403, json={"error": "invalid_grant", "error_description": "Unknown or invalid refresh token."}),
+        httpx.Response(
+            403,
+            json={
+                "error": "invalid_grant",
+                "error_description": "Unknown or invalid refresh token.",
+            },
+        ),
         httpx.Response(400, json={"error": "invalid_grant"}),
         httpx.Response(401, json={"error": "unauthorized_client"}),
     ],
@@ -218,9 +228,7 @@ def test_eligible_sites_one_jira_site_with_normalized_url() -> None:
         (_resource("c1", "Acme", "https://ACME.atlassian.net/", JIRA_SCOPES),)
     )
 
-    assert sites == (
-        JiraSite(cloud_id="c1", site_url="https://acme.atlassian.net", name="Acme"),
-    )
+    assert sites == (JiraSite(cloud_id="c1", site_url="https://acme.atlassian.net", name="Acme"),)
 
 
 def test_eligible_sites_many_sorted_by_name_and_confluence_duplicate_ignored() -> None:
@@ -241,10 +249,7 @@ def test_eligible_sites_many_sorted_by_name_and_confluence_duplicate_ignored() -
 
 
 def test_eligible_sites_skip_non_https_urls() -> None:
-    assert (
-        eligible_jira_sites((_resource("c1", "Acme", "javascript:alert(1)", JIRA_SCOPES),))
-        == ()
-    )
+    assert eligible_jira_sites((_resource("c1", "Acme", "javascript:alert(1)", JIRA_SCOPES),)) == ()
 
 
 def test_fetch_account_name_reads_me_endpoint(tmp_path: Path) -> None:
@@ -261,9 +266,10 @@ def test_fetch_account_name_reads_me_endpoint(tmp_path: Path) -> None:
 
 
 def test_fetch_account_name_failure_omits_label(tmp_path: Path) -> None:
-    assert _gateway(tmp_path, lambda request: httpx.Response(500)).fetch_account_name(
-        SECRET_ACCESS
-    ) is None
+    assert (
+        _gateway(tmp_path, lambda request: httpx.Response(500)).fetch_account_name(SECRET_ACCESS)
+        is None
+    )
 
 
 SITE = JiraSite(cloud_id="c1", site_url="https://acme.atlassian.net", name="Acme")
@@ -325,9 +331,7 @@ def test_connection_store_save_fsyncs_parent_directory_after_replace(
 def test_connection_store_keeps_reauth_record_without_tokens(tmp_path: Path) -> None:
     store = JiraOAuthConnectionStore(tmp_path / "jira-oauth-connection.json")
 
-    store.save(
-        _connection(access_token=None, refresh_token=None, reauthorization_required=True)
-    )
+    store.save(_connection(access_token=None, refresh_token=None, reauthorization_required=True))
 
     loaded = store.load()
     assert loaded is not None
@@ -342,9 +346,7 @@ def test_connection_store_mutate_applies_to_current_value_and_clear(tmp_path: Pa
     store.save(_connection())
 
     updated = store.mutate(
-        lambda current: dataclasses.replace(current, refresh_token="rotated")
-        if current
-        else None
+        lambda current: dataclasses.replace(current, refresh_token="rotated") if current else None
     )
     unchanged = store.mutate(lambda current: None)
 
@@ -357,14 +359,21 @@ def test_connection_store_mutate_applies_to_current_value_and_clear(tmp_path: Pa
 
 def test_state_is_single_use_and_expires(tmp_path: Path) -> None:
     store = JiraOAuthStateStore(tmp_path / "jira-oauth-state.json", ttl_seconds=600)
-    state = store.issue(user_id='usr_a', workspace_id='ws_a')
+    state = store.issue(user_id="usr_a", workspace_id="ws_a")
 
-    assert store.consume(state, user_id='usr_a', workspace_id='ws_a') is True
-    assert store.consume(state, user_id='usr_a', workspace_id='ws_a') is False
-    assert store.consume(None, user_id='usr_a', workspace_id='ws_a') is False
+    assert store.consume(state, user_id="usr_a", workspace_id="ws_a") is True
+    assert store.consume(state, user_id="usr_a", workspace_id="ws_a") is False
+    assert store.consume(None, user_id="usr_a", workspace_id="ws_a") is False
 
     expired = JiraOAuthStateStore(tmp_path / "jira-oauth-state-2.json", ttl_seconds=-1)
-    assert expired.consume(expired.issue(user_id='usr_a', workspace_id='ws_a'), user_id='usr_a', workspace_id='ws_a') is False
+    assert (
+        expired.consume(
+            expired.issue(user_id="usr_a", workspace_id="ws_a"),
+            user_id="usr_a",
+            workspace_id="ws_a",
+        )
+        is False
+    )
 
 
 @pytest.mark.parametrize("failure", ["server", "network"])

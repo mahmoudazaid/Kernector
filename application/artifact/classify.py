@@ -19,14 +19,10 @@ def _path_matches(path: str, filename: str, patterns: Sequence[str]) -> bool:
         return False
     posix = path.replace("\\", "/")
     name = filename or PurePosixPath(posix).name
-    return any(
-        fnmatch(posix, pattern) or fnmatch(name, pattern) for pattern in patterns
-    )
+    return any(fnmatch(posix, pattern) or fnmatch(name, pattern) for pattern in patterns)
 
 
-def _rule_matches(
-    rule: ContextClassificationRule, facts: ArtifactStructuralFacts
-) -> bool:
+def _rule_matches(rule: ContextClassificationRule, facts: ArtifactStructuralFacts) -> bool:
     if rule.require_valid_spec_root and not facts.valid_spec_root:
         return False
     checks: list[bool] = []
@@ -82,9 +78,7 @@ def classify_contexts(
             # REPLACE clears role defaults, but path-prefix roles still apply
             # when they add a distinct monorepo context (e.g. backend).
             for _prefix, role in facts.path_prefix_roles:
-                by_context.setdefault(
-                    role, ContextAssignment(role, REASON_ROLE_DEFAULT)
-                )
+                by_context.setdefault(role, ContextAssignment(role, REASON_ROLE_DEFAULT))
         return tuple(by_context.values())
 
     roles = list(facts.association_roles)

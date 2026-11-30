@@ -41,15 +41,13 @@ def chunk_document(
     """
     if not isinstance(document, SourceDocument):
         raise ApplicationValidationError(
-            f"document must be a SourceDocument, "
-            f"got {type(document).__name__}"
+            f"document must be a SourceDocument, got {type(document).__name__}"
         )
     _require_chunk_setting(chunk_size, "chunk_size")
     _require_chunk_setting(chunk_overlap, "chunk_overlap", allow_zero=True)
     if chunk_overlap >= chunk_size:
         raise ApplicationValidationError(
-            "chunk_overlap must be < chunk_size, "
-            f"got overlap={chunk_overlap}, size={chunk_size}"
+            f"chunk_overlap must be < chunk_size, got overlap={chunk_overlap}, size={chunk_size}"
         )
 
     text = document.content
@@ -67,15 +65,11 @@ def chunk_document(
         if piece.strip()
     )
     if not chunks:
-        raise ApplicationValidationError(
-            "document content produced no non-blank chunks"
-        )
+        raise ApplicationValidationError("document content produced no non-blank chunks")
     return chunks
 
 
-def _chunk_markdown_text(
-    text: str, chunk_size: int, chunk_overlap: int
-) -> list[str]:
+def _chunk_markdown_text(text: str, chunk_size: int, chunk_overlap: int) -> list[str]:
     blocks = _parse_markdown_blocks(text)
     packed: list[str] = []
     current = ""
@@ -214,20 +208,12 @@ def _read_paragraph_block(lines: list[str], start: int) -> tuple[str, int]:
 
 def _starts_structural_line(line: str) -> bool:
     stripped = line.strip()
-    return (
-        stripped.startswith("```")
-        or stripped.startswith("|")
-        or line.lstrip().startswith("#")
-        or _is_list_item(line)
-    )
+    return stripped.startswith(("```", "|")) or line.lstrip().startswith("#") or _is_list_item(line)
 
 
 def _is_list_item(line: str) -> bool:
     stripped = line.lstrip()
-    return (
-        stripped.startswith(("-", "*", "+"))
-        or bool(_ORDERED_LIST.match(stripped))
-    )
+    return stripped.startswith(("-", "*", "+")) or bool(_ORDERED_LIST.match(stripped))
 
 
 def _is_table_block(text: str) -> bool:
@@ -235,9 +221,7 @@ def _is_table_block(text: str) -> bool:
     return first.startswith("|")
 
 
-def _split_table_block(
-    table: str, chunk_size: int, chunk_overlap: int
-) -> list[str]:
+def _split_table_block(table: str, chunk_size: int, chunk_overlap: int) -> list[str]:
     lines = table.splitlines(keepends=True)
     if not lines:
         return _chunk_character_windows(table, chunk_size, chunk_overlap)
@@ -252,8 +236,10 @@ def _split_table_block(
     prefix = header + separator
     data_rows = lines[data_start:]
     if not data_rows:
-        return [table] if len(table) <= chunk_size else _chunk_character_windows(
-            table, chunk_size, chunk_overlap
+        return (
+            [table]
+            if len(table) <= chunk_size
+            else _chunk_character_windows(table, chunk_size, chunk_overlap)
         )
 
     if len(prefix + data_rows[0]) > chunk_size:
@@ -277,9 +263,7 @@ def _split_table_block(
     return chunks or _chunk_character_windows(table, chunk_size, chunk_overlap)
 
 
-def _chunk_character_windows(
-    text: str, chunk_size: int, chunk_overlap: int
-) -> list[str]:
+def _chunk_character_windows(text: str, chunk_size: int, chunk_overlap: int) -> list[str]:
     if len(text) <= chunk_size:
         return [text]
 
@@ -297,19 +281,11 @@ def _chunk_character_windows(
     return chunks
 
 
-def _require_chunk_setting(
-    value: object, name: str, *, allow_zero: bool = False
-) -> None:
+def _require_chunk_setting(value: object, name: str, *, allow_zero: bool = False) -> None:
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ApplicationValidationError(
-            f"{name} must be an integer, got {type(value).__name__}"
-        )
+        raise ApplicationValidationError(f"{name} must be an integer, got {type(value).__name__}")
     if allow_zero:
         if value < 0:
-            raise ApplicationValidationError(
-                f"{name} must be >= 0, got {value}"
-            )
+            raise ApplicationValidationError(f"{name} must be >= 0, got {value}")
     elif value <= 0:
-        raise ApplicationValidationError(
-            f"{name} must be > 0, got {value}"
-        )
+        raise ApplicationValidationError(f"{name} must be > 0, got {value}")

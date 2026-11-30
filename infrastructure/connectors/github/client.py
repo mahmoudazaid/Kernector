@@ -103,9 +103,7 @@ class GitHubClient(Protocol):
         """Resolve a user/org ProjectV2 number to its node id."""
         ...
 
-    def get_issue(
-        self, owner: str, repo: str, issue_number: int
-    ) -> Mapping[str, object]:
+    def get_issue(self, owner: str, repo: str, issue_number: int) -> Mapping[str, object]:
         """Return one Issue (or Pull Request) REST payload by number."""
         ...
 
@@ -181,9 +179,7 @@ class HttpGitHubClient:
     def get_repository(self, owner: str, repo: str) -> Mapping[str, object]:
         return self._get_json(f"/repos/{owner}/{repo}")
 
-    def get_issue(
-        self, owner: str, repo: str, issue_number: int
-    ) -> Mapping[str, object]:
+    def get_issue(self, owner: str, repo: str, issue_number: int) -> Mapping[str, object]:
         if issue_number < 1:
             raise ConnectorError(_MSG_REQUEST_FAILED)
         return self._get_json(f"/repos/{owner}/{repo}/issues/{issue_number}")
@@ -393,7 +389,9 @@ class HttpGitHubClient:
         soft_lookup_miss: bool = False,
     ) -> Mapping[str, object]:
         try:
-            response = self._client.post("/graphql", json={"query": query, "variables": dict(variables)})
+            response = self._client.post(
+                "/graphql", json={"query": query, "variables": dict(variables)}
+            )
             response.raise_for_status()
             payload = response.json()
         except Exception as error:
@@ -434,8 +432,8 @@ def _optional_nested_mapping(
 
 
 def _map_httpx_error(error: BaseException, httpx_module: object) -> ConnectorError:
-    http_status_error = getattr(httpx_module, "HTTPStatusError")
-    request_error = getattr(httpx_module, "RequestError")
+    http_status_error = httpx_module.HTTPStatusError
+    request_error = httpx_module.RequestError
     timeout_error = getattr(httpx_module, "TimeoutException", ())
     if isinstance(error, http_status_error):
         status = int(error.response.status_code)

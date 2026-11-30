@@ -18,10 +18,7 @@ from test.doubles import StubEmbeddingModel
 
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
-MFA_ROW = (
-    "| 202 | MFA_REQUIRED | Password check succeeded, "
-    "but a second factor is required. |"
-)
+MFA_ROW = "| 202 | MFA_REQUIRED | Password check succeeded, but a second factor is required. |"
 TABLE_HEADER = "| Code | Name | Description |\n| --- | --- | --- |\n"
 
 
@@ -56,9 +53,7 @@ def _mfa_table_at_boundary(*, pad: int = 411) -> str:
 
 def test_mfa_table_row_is_never_split_across_chunks() -> None:
     document = _markdown_document(_mfa_table_at_boundary())
-    chunks = chunk_document(
-        document, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
-    )
+    chunks = chunk_document(document, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
 
     for chunk in chunks:
         has_code = "202" in chunk.content
@@ -69,13 +64,10 @@ def test_mfa_table_row_is_never_split_across_chunks() -> None:
 
 def test_repeated_table_chunks_repeat_header_and_separator() -> None:
     rows = TABLE_HEADER + "\n".join(
-        f"| {code} | STATUS_{code} | Description for status {code}. |"
-        for code in range(300, 320)
+        f"| {code} | STATUS_{code} | Description for status {code}. |" for code in range(300, 320)
     )
     document = _markdown_document(rows)
-    chunks = chunk_document(
-        document, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
-    )
+    chunks = chunk_document(document, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
 
     assert len(chunks) >= 2
     for chunk in chunks:
@@ -85,9 +77,7 @@ def test_repeated_table_chunks_repeat_header_and_separator() -> None:
 
 
 def test_markdown_ingest_retrieves_mfa_row_intact(tmp_path) -> None:
-    store = ChromaVectorStore(
-        ChromaSettings(persist_path=tmp_path / "chroma", collection="mfa-md")
-    )
+    store = ChromaVectorStore(ChromaSettings(persist_path=tmp_path / "chroma", collection="mfa-md"))
     embedding = StubEmbeddingModel()
     ingest = IngestKnowledge(
         embedding,
@@ -95,22 +85,15 @@ def test_markdown_ingest_retrieves_mfa_row_intact(tmp_path) -> None:
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
     )
-    ingest.execute(
-        IngestRequest(documents=[_markdown_document(_mfa_table_at_boundary())])
-    )
+    ingest.execute(IngestRequest(documents=[_markdown_document(_mfa_table_at_boundary())]))
 
-    response = RetrieveKnowledge(
-        embedding, store, max_input_length=10_000
-    ).execute(
-        RetrieveRequest(
-            query="What API response represents MFA?", retrieval_limit=5
-        )
+    response = RetrieveKnowledge(embedding, store, max_input_length=10_000).execute(
+        RetrieveRequest(query="What API response represents MFA?", retrieval_limit=5)
     )
 
     assert response.hits
     assert any(
-        "202" in hit.chunk.content and "MFA_REQUIRED" in hit.chunk.content
-        for hit in response.hits
+        "202" in hit.chunk.content and "MFA_REQUIRED" in hit.chunk.content for hit in response.hits
     )
 
 
@@ -135,9 +118,7 @@ def test_no_content_format_uses_character_windows() -> None:
 
 def test_markdown_chunks_never_exceed_size_and_indices_are_contiguous() -> None:
     document = _markdown_document(_mfa_table_at_boundary())
-    chunks = chunk_document(
-        document, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
-    )
+    chunks = chunk_document(document, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
 
     assert [c.index for c in chunks] == list(range(len(chunks)))
     assert all(len(c.content) <= CHUNK_SIZE for c in chunks)

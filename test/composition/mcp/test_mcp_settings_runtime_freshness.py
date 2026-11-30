@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from application.contracts import RetrieveRequest, RetrieveResponse
 from composition.mcp import settings as mcp_settings
 from composition.mcp.search_knowledge import TOOL_NAME, SearchKnowledgeTool
-from composition.mcp.tool_registry import McpToolContribution, McpToolRegistry
+from composition.mcp.tool_registry import McpToolRegistry
 from composition.mcp.wiring import build_mcp_tool_registry
 from infrastructure.config import load_settings
 
@@ -36,14 +36,10 @@ class _LabeledRetrieve:
         return RetrieveResponse(hits=())
 
 
-def test_mcp_chat_factory_builds_fresh_runtime_each_call(
-    monkeypatch, tmp_path
-) -> None:
+def test_mcp_chat_factory_builds_fresh_runtime_each_call(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
     settings = load_settings()
     built: list[str] = []
     captured: dict[str, object] = {}
@@ -76,9 +72,7 @@ def test_mcp_chat_factory_builds_fresh_runtime_each_call(
     assert built == ["rt-0", "rt-1"]
 
 
-def test_mcp_search_rebuilds_runtime_through_contribution_cache(
-    monkeypatch, tmp_path
-) -> None:
+def test_mcp_search_rebuilds_runtime_through_contribution_cache(monkeypatch, tmp_path) -> None:
     """Fresh runtime even when ``McpToolContribution.get()`` caches the tool.
 
     The vector store must stay process-cached (one Chroma/BM25 hydrate) while
@@ -86,9 +80,7 @@ def test_mcp_search_rebuilds_runtime_through_contribution_cache(
     """
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
     settings = load_settings()
     built: list[str] = []
     store_builds: list[object] = []
@@ -145,9 +137,7 @@ def test_search_knowledge_tool_resolves_factory_per_run() -> None:
     assert calls == ["r-0", "r-1"]
 
 
-def test_build_mcp_tool_registry_passes_lazy_retrieve_to_search(
-    monkeypatch, tmp_path
-) -> None:
+def test_build_mcp_tool_registry_passes_lazy_retrieve_to_search(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
     settings = load_settings()

@@ -12,17 +12,17 @@ from application.errors import (
     ConfigurationError,
 )
 from application.ingest_knowledge import (
-    IngestFailure,
+    IngestFailureError,
     IngestKnowledge,
 )
 from application.manage_documents import (
-    CatalogReadyWriteFailure,
-    DocumentManagementError,
     MISSING_UPLOAD_BLOB_ERROR,
+    CatalogReadyWriteFailureError,
+    DocumentManagementError,
     ManageUploadedDocuments,
-    PartialCreateFailure,
-    PartialDeleteFailure,
-    PartialReplaceFailure,
+    PartialCreateFailureError,
+    PartialDeleteFailureError,
+    PartialReplaceFailureError,
     UnknownDocumentError,
 )
 from composition import container as _container
@@ -63,7 +63,7 @@ from infrastructure.vectorstore.chroma import ChromaStoreError
 logger = logging.getLogger(__name__)
 
 
-def _log_partial_create(error: PartialCreateFailure) -> None:
+def _log_partial_create(error: PartialCreateFailureError) -> None:
     """Record that a create half-landed, using only non-sensitive fields.
 
     Deliberately not ``logger.exception``. The chain behind this failure runs
@@ -89,7 +89,7 @@ def _log_partial_create(error: PartialCreateFailure) -> None:
 
 
 def _upload_error_from_ingest_failure(
-    settings: Settings, error: IngestFailure
+    settings: Settings, error: IngestFailureError
 ) -> DocumentUploadError:
     """Translate an ingest failure into the message the UI should show.
 
@@ -110,9 +110,7 @@ def _upload_error_from_ingest_failure(
     return DocumentUploadError(message)
 
 
-def ingest_uploaded_document(
-    settings: Settings, path: Path, *, source_id: str
-) -> IngestResponse:
+def ingest_uploaded_document(settings: Settings, path: Path, *, source_id: str) -> IngestResponse:
     """Extract one uploaded file and ingest it through ``IngestKnowledge``.
 
     Owns extraction-to-ingestion wiring so presentation never imports the
@@ -145,7 +143,7 @@ def ingest_uploaded_document(
     )
     try:
         return use_case.execute(IngestRequest(documents=(document,)))
-    except IngestFailure as error:
+    except IngestFailureError as error:
         raise _upload_error_from_ingest_failure(settings, error) from error
 
 
@@ -188,6 +186,7 @@ def build_manage_uploaded_documents(
         )
 
     from composition.artifact.container import build_artifact_sync
+
     if workspace_id is None:
         artifact_sync = build_artifact_sync(settings)
     else:
@@ -198,16 +197,12 @@ def build_manage_uploaded_documents(
     elif workspace_id is None:
         bound_catalog = _container.build_document_catalog(settings)
     else:
-        bound_catalog = _container.build_document_catalog(
-            settings, workspace_id=workspace_id
-        )
+        bound_catalog = _container.build_document_catalog(settings, workspace_id=workspace_id)
 
     return ManageUploadedDocuments(
         catalog=bound_catalog,
         blob_store=(
-            blob_store
-            if blob_store is not None
-            else _container.build_upload_blob_store(settings)
+            blob_store if blob_store is not None else _container.build_upload_blob_store(settings)
         ),
         extractor=build_document_extractor(),
         ingest_factory=_ingest,
@@ -225,9 +220,7 @@ def list_uploaded_documents(
 ) -> tuple[CatalogDocument, ...]:
     """Return every uploaded-document catalog row."""
     try:
-        return tuple(
-            build_manage_uploaded_documents(settings, catalog=catalog).list()
-        )
+        return tuple(build_manage_uploaded_documents(settings, catalog=catalog).list())
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
 
@@ -252,13 +245,9 @@ def get_uploaded_document_content(
         # PENDING rows are mid-flight or stranded after a READY write failure;
         # never serve prior-version bytes under the new pending metadata.
         if row.status is CatalogStatus.PENDING:
-            raise MissingUploadContentError(
-                "no stored content for this document"
-            )
+            raise MissingUploadContentError("no stored content for this document")
         if MISSING_UPLOAD_BLOB_ERROR in (row.error or ""):
-            raise MissingUploadContentError(
-                "no stored content for this document"
-            )
+            raise MissingUploadContentError("no stored content for this document")
         payload = ops.get_content(row.reference)
     except UploadBlobError as error:
         raise DocumentOperationError(str(error)) from error
@@ -300,22 +289,17 @@ def create_uploaded_document(
         raise DocumentUploadError(str(error)) from error
     except DomainValidationError as error:
         raise DocumentUploadError(str(error)) from error
-    except PartialCreateFailure as error:
+    except PartialCreateFailureError as error:
         _log_partial_create(error)
-        raise PartialDocumentOperationError(
-            str(error), operation="create"
-        ) from error
-    except CatalogReadyWriteFailure as error:
+        raise PartialDocumentOperationError(str(error), operation="create") from error
+    except CatalogReadyWriteFailureError as error:
         logger.error(
-            "operation=document_create outcome=partial_failure "
-            "catalog_error=%s source_id=%s",
+            "operation=document_create outcome=partial_failure catalog_error=%s source_id=%s",
             type(error.catalog_error).__name__,
             error.source_id,
         )
-        raise PartialDocumentOperationError(
-            str(error), operation="create"
-        ) from error
-    except IngestFailure as error:
+        raise PartialDocumentOperationError(str(error), operation="create") from error
+    except IngestFailureError as error:
         raise _upload_error_from_ingest_failure(settings, error) from error
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
@@ -362,17 +346,13 @@ def replace_uploaded_document(
         raise DocumentUploadError(str(error)) from error
     except DomainValidationError as error:
         raise DocumentUploadError(str(error)) from error
-    except PartialReplaceFailure as error:
-        raise PartialDocumentOperationError(
-            str(error), operation="replace"
-        ) from error
-    except IngestFailure as error:
+    except PartialReplaceFailureError as error:
+        raise PartialDocumentOperationError(str(error), operation="replace") from error
+    except IngestFailureError as error:
         # A failure before the first `delete_source` left the previous version
         # stored and its catalog row restored: nothing for the user to retry.
         if error.vector_mutation_started:
-            raise PartialDocumentOperationError(
-                str(error), operation="replace"
-            ) from error
+            raise PartialDocumentOperationError(str(error), operation="replace") from error
         raise DocumentOperationError(str(error)) from error
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
@@ -451,16 +431,11 @@ def delete_uploaded_document(
     target = row.reference if row is not None else reference
     try:
         ops.delete(target)
-    except PartialDeleteFailure as error:
-        raise PartialDocumentOperationError(
-            str(error), operation="delete"
-        ) from error
+    except PartialDeleteFailureError as error:
+        raise PartialDocumentOperationError(str(error), operation="delete") from error
     except DocumentManagementError as error:
         raise DocumentOperationError(str(error)) from error
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
-    if (
-        row is not None
-        and row.reference.source_type == SourceType.GOOGLE_DRIVE
-    ):
+    if row is not None and row.reference.source_type == SourceType.GOOGLE_DRIVE:
         after_google_drive_document_deleted(settings, row.reference.source_id)

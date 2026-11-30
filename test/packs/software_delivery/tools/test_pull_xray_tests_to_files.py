@@ -317,7 +317,11 @@ def test_several_tests_of_one_story_share_a_new_file(overrides) -> None:
         details=[_manual(k, f"Case {k}") for k in keys],
         naming={"ABC-1": StoryNamingContext("ABC-1", "Login story", "absent")},
     )
-    arguments: dict[str, object] = {"story_key": "ABC-1", "files": [], "formats": ["robot", "feature"]}
+    arguments: dict[str, object] = {
+        "story_key": "ABC-1",
+        "files": [],
+        "formats": ["robot", "feature"],
+    }
     if overrides is not None:
         arguments["new_file_paths"] = overrides
 
@@ -366,7 +370,9 @@ def test_add_to_suite_matched_by_scenario_tag_keeps_story() -> None:
 
     assert payload["results"][0]["status"] == "ADD"
     reparsed = parse_test_file(
-        "s.robot", payload["files"][0]["content"], TestFileTagConfig("XRay", "Story", ("manual", "scaffold"))
+        "s.robot",
+        payload["files"][0]["content"],
+        TestFileTagConfig("XRay", "Story", ("manual", "scaffold")),
     )
     added = next(s for s in reparsed.scenarios if s.summary == "New one")
     assert (added.xray_key, added.story_key) == ("QA-2", "ABC-1")

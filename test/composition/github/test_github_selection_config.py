@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 
 from application.errors import InputRejectedError
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from composition.github.models import GitHubRepoTarget
 from composition.github.targets import resolve_target_file_rules
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
-from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
 )
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 
 
 @pytest.fixture
@@ -116,7 +116,7 @@ def test_max_repositories_env_overrides_bound(monkeypatch, tmp_path: Path) -> No
     with pytest.raises(InputRejectedError, match="2"):
         put_github_selection(
             settings,
-        workspace_id="ws_a",
+            workspace_id="ws_a",
             repositories=(
                 GitHubRepoTarget(owner="acme", repo="a"),
                 GitHubRepoTarget(owner="acme", repo="b"),

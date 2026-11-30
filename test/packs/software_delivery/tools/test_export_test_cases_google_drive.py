@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
 
 import pytest
 
@@ -172,11 +171,7 @@ def test_title_over_limit_rejected() -> None:
 def test_document_title_over_limit_rejected() -> None:
     tool, _ = _tool()
     with pytest.raises(GoogleDriveExportValidationError, match="document_title"):
-        tool.run(
-            _valid_arguments(
-                document_title="x" * (MAX_EXPORT_DOCUMENT_TITLE_CHARS + 1)
-            )
-        )
+        tool.run(_valid_arguments(document_title="x" * (MAX_EXPORT_DOCUMENT_TITLE_CHARS + 1)))
 
 
 @pytest.mark.parametrize(

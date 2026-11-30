@@ -28,6 +28,8 @@ from infrastructure.connectors.google_drive.oauth import (
     DRIVE_READ_SCOPE,
     GoogleOAuthConnection,
     GoogleOAuthConnectionStore,
+)
+from infrastructure.connectors.google_drive.oauth import (
     GoogleDriveSelectedItem as StoredItem,
 )
 from infrastructure.connectors.google_drive.sql_oauth import SqlDriveOAuthConnectionStore
@@ -50,9 +52,7 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         google_oauth=GoogleOAuthSettings(
             client_id="client.apps.googleusercontent.com",
             client_secret="client-secret",
-            redirect_uri=(
-                "http://127.0.0.1:8000/api/v1/connectors/google-drive/oauth/callback"
-            ),
+            redirect_uri=("http://127.0.0.1:8000/api/v1/connectors/google-drive/oauth/callback"),
             frontend_redirect="http://localhost:3000/documents",
             token_path=tmp_path / "conn.json",
             state_path=tmp_path / "state.json",
@@ -145,8 +145,10 @@ def test_document_delete_updates_selection_not_credential(settings) -> None:
     selection = drive_selection_store(settings).load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
     assert selection is not None
     assert [item.id for item in selection.files] == ["file-keep"]
-    credential = drive_connection_store(settings).underlying_connection_store().load(
-        DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
+    credential = (
+        drive_connection_store(settings)
+        .underlying_connection_store()
+        .load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
     )
     assert credential is not None
     assert credential.refresh_token == "1//refresh-secret"
@@ -173,15 +175,12 @@ def test_clearing_workspace_selection_does_not_revoke_shared_grant(settings) -> 
 
     assert gateway.revoked == []
     assert (
-        drive_connection_store(settings).underlying_connection_store().load(
-            DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
-        )
+        drive_connection_store(settings)
+        .underlying_connection_store()
+        .load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
         is not None
     )
-    assert (
-        drive_selection_store(settings).load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
-        is not None
-    )
+    assert drive_selection_store(settings).load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID) is not None
     status = google_drive_status(settings)
     assert status.connected is True
     assert status.setup_required is True
@@ -205,9 +204,9 @@ def test_disconnect_revokes_shared_grant_and_clears_selection(settings) -> None:
 
     assert gateway.revoked == ["1//refresh-secret"]
     assert (
-        drive_connection_store(settings).underlying_connection_store().load(
-            DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
-        )
+        drive_connection_store(settings)
+        .underlying_connection_store()
+        .load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
         is None
     )
     assert drive_selection_store(settings).load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID) is None
@@ -242,9 +241,9 @@ def test_disconnect_does_not_reimport_legacy_json_grant(settings) -> None:
     assert gateway.revoked == ["1//legacy-refresh"]
     assert status.connected is False
     assert (
-        drive_connection_store(settings).underlying_connection_store().load(
-            DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
-        )
+        drive_connection_store(settings)
+        .underlying_connection_store()
+        .load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
         is None
     )
     assert settings.google_oauth.token_path.exists() is False

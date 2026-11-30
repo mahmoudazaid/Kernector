@@ -67,27 +67,19 @@ class SubmitResponseFeedback:
         if not isinstance(workspace_id, str) or not workspace_id.strip():
             raise ValueError("workspace_id must be a non-empty string")
         self._repository = repository
-        self._provenance = (
-            provenance if provenance is not None else NullRunProvenanceLookup()
-        )
+        self._provenance = provenance if provenance is not None else NullRunProvenanceLookup()
         self._workspace_id = workspace_id.strip()
 
     def execute(self, request: UpsertFeedbackRequest) -> ResponseFeedback:
         request_id = _require_text(request.request_id, "request_id")
         if request.rating not in FEEDBACK_RATINGS:
-            raise InputRejectedError(
-                f"rating must be one of {FEEDBACK_RATINGS_DISPLAY}"
-            )
+            raise InputRejectedError(f"rating must be one of {FEEDBACK_RATINGS_DISPLAY}")
         reason = request.reason
         if reason is not None:
             if request.rating != "negative":
-                raise InputRejectedError(
-                    "reason is only allowed when rating is negative"
-                )
+                raise InputRejectedError("reason is only allowed when rating is negative")
             if reason not in FEEDBACK_REASONS:
-                raise InputRejectedError(
-                    f"reason must be one of {FEEDBACK_REASONS_DISPLAY}"
-                )
+                raise InputRejectedError(f"reason must be one of {FEEDBACK_REASONS_DISPLAY}")
         comment = _optional_comment(request.comment)
         conversation_id = _optional_text(request.conversation_id)
         client_message_id = _optional_text(request.client_message_id)

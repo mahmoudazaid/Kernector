@@ -1,9 +1,6 @@
 import type { ChatAskResponse } from "@/lib/api/chat";
-import {
-  ApiError,
-  isAbortError,
-  isBackendUnavailable,
-} from "@/lib/api/errors";
+import type { ApiError } from "@/lib/api/errors";
+import { isAbortError, isBackendUnavailable } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 import { sanitizeStoredChatMessage } from "@/lib/chat/sanitize";
 
@@ -78,7 +75,9 @@ export function seedIds(messages: readonly { id: string }[]): void {
 /**
  * Project transcript rows into model history, skipping display-only errors.
  */
-export function historyForModel(messages: readonly ChatMessage[]): HistoryTurn[] {
+export function historyForModel(
+  messages: readonly ChatMessage[],
+): HistoryTurn[] {
   return messages.flatMap((message) => {
     if (message.displayOnly) {
       return [];
@@ -119,8 +118,7 @@ export function applyTurnResult(
   if (result.kind === "success") {
     const { response } = result;
     const id = newId("a");
-    const answer =
-      typeof response.answer === "string" ? response.answer : "";
+    const answer = typeof response.answer === "string" ? response.answer : "";
     // Constructed with a fresh id, literal role, and string content — never null.
     const sanitized = sanitizeStoredChatMessage({
       id,
@@ -146,8 +144,8 @@ export function applyTurnResult(
         action:
           (sanitized.action as ChatWorkflowAction | null | undefined) ?? null,
         pendingApproval:
-          (sanitized.pendingApproval as PendingToolApproval | null | undefined) ??
-          null,
+          (sanitized.pendingApproval as
+            PendingToolApproval | null | undefined) ?? null,
       },
     ];
   }

@@ -44,9 +44,7 @@ class _MemoryRepo:
     def get(self, draft_id: str) -> TestCoverageDraft | None:
         return self._by_id.get(draft_id)
 
-    def update(
-        self, draft: TestCoverageDraft, *, expected_version: int
-    ) -> TestCoverageDraft:
+    def update(self, draft: TestCoverageDraft, *, expected_version: int) -> TestCoverageDraft:
         current = self._by_id[draft.draft_id]
         if current.version != expected_version:
             raise RuntimeError("version conflict")
@@ -181,9 +179,7 @@ def test_generate_reuses_keywords_and_lists_missing_as_implementation_required()
     assert "No Operation" not in content
     _assert_robot_parses(content, path=result.files[0].filename)
 
-    outcomes = {
-        step.step: step.outcome for step in result.tests[0].step_outcomes
-    }
+    outcomes = {step.step: step.outcome for step in result.tests[0].step_outcomes}
     assert outcomes["Create Unpaid Order"] == "reused"
     assert outcomes["Cancel Order"] == "reused"
     assert outcomes["Order Should Be Cancelled"] == "implementation_required"
@@ -203,9 +199,7 @@ def test_all_unknown_steps_emit_names_not_no_operation() -> None:
                 steps=(),
                 expected_result="",
                 gherkin=(
-                    "Scenario: Unknown\n"
-                    "  Given Totally Unknown Step\n"
-                    "  Then Another Unknown Step\n"
+                    "Scenario: Unknown\n  Given Totally Unknown Step\n  Then Another Unknown Step\n"
                 ),
                 user_edited=False,
             ),
@@ -426,7 +420,7 @@ def test_cucumber_background_steps_are_prepended() -> None:
                 preconditions="",
                 steps=(),
                 expected_result="",
-                gherkin=("Scenario: Cancel unpaid order\n" "  When Cancel Order\n"),
+                gherkin=("Scenario: Cancel unpaid order\n  When Cancel Order\n"),
                 user_edited=False,
             ),
         ),
@@ -446,9 +440,7 @@ def test_cucumber_background_steps_are_prepended() -> None:
 
 def test_keyword_only_robot_resource_is_imported() -> None:
     selection = _selection(
-        reusable_components=(
-            _keyword("Log In As Admin", path="resources/common.robot"),
-        )
+        reusable_components=(_keyword("Log In As Admin", path="resources/common.robot"),)
     )
     draft = _draft(
         framework_selection=selection,
@@ -598,9 +590,7 @@ def test_confirm_then_generate_against_fixture_profile() -> None:
     )
     repo._by_id["draft-1"] = with_cases
     result = GenerateFrameworkTests(repository=repo).execute(
-        GenerateFrameworkTestsRequest(
-            draft_id="draft-1", expected_version=with_cases.version
-        )
+        GenerateFrameworkTestsRequest(draft_id="draft-1", expected_version=with_cases.version)
     )
     assert result.status == "ok"
     _assert_robot_parses(result.files[0].content)
@@ -639,25 +629,17 @@ def test_generated_steps_follow_case_expected_result_not_outdated_keyword_docs()
     )
     assert "Order Should Be Cancelled" in result.files[0].content
     assert "remains open" not in result.files[0].content
-    reused = [
-        step
-        for step in result.tests[0].step_outcomes
-        if step.step == "Order Should Be Cancelled"
-    ][0]
+    reused = next(
+        step for step in result.tests[0].step_outcomes if step.step == "Order Should Be Cancelled"
+    )
     assert reused.outcome == "reused"
     assert reused.behaviour_refs
     assert reused.convention_refs
 
 
-@pytest.mark.skipif(
-    shutil.which("robot") is None, reason="robot CLI not available"
-)
+@pytest.mark.skipif(shutil.which("robot") is None, reason="robot CLI not available")
 def test_optional_robot_dryrun_on_self_contained_suite(tmp_path: Path) -> None:
-    content = (
-        "*** Test Cases ***\n"
-        "Self Contained\n"
-        "    No Operation\n"
-    )
+    content = "*** Test Cases ***\nSelf Contained\n    No Operation\n"
     path = tmp_path / "self_contained.robot"
     path.write_text(content, encoding="utf-8")
     completed = subprocess.run(

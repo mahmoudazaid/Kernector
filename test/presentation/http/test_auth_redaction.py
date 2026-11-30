@@ -69,9 +69,7 @@ def test_filter_redacts_percent_format_without_breaking_logging() -> None:
 def test_install_attaches_to_uvicorn_loggers() -> None:
     install_secret_redacting_filter()
     uvicorn_error = logging.getLogger("uvicorn.error")
-    assert any(
-        isinstance(item, SecretRedactingFilter) for item in uvicorn_error.filters
-    )
+    assert any(isinstance(item, SecretRedactingFilter) for item in uvicorn_error.filters)
 
 
 def test_filter_preserves_uvicorn_access_args_for_formatter() -> None:
@@ -97,9 +95,9 @@ def test_filter_preserves_uvicorn_access_args_for_formatter() -> None:
     assert len(record.args) == 5
     assert "super-secret" not in record.args[2]
     assert "[REDACTED]" in record.args[2]
-    formatted = AccessFormatter(
-        fmt='%(client_addr)s - "%(request_line)s" %(status_code)s'
-    ).format(record)
+    formatted = AccessFormatter(fmt='%(client_addr)s - "%(request_line)s" %(status_code)s').format(
+        record
+    )
     assert "super-secret" not in formatted
     assert "GET" in formatted
     assert "/health" in formatted

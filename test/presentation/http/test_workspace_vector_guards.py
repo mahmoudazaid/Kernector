@@ -9,7 +9,11 @@ from fastapi.testclient import TestClient
 
 from composition.auth import build_auth_store, clear_auth_store_cache
 from presentation.http.app import create_app
-from presentation.http.deps import get_settings, invalidate_document_catalog_cache, invalidate_vector_store_cache
+from presentation.http.deps import (
+    get_settings,
+    invalidate_document_catalog_cache,
+    invalidate_vector_store_cache,
+)
 
 _ORIGIN = "http://localhost:3000"
 
@@ -24,9 +28,7 @@ def multi_ws_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AUTH_CSRF_KEY", "test-csrf-key-32-bytes-long!!!!")
     monkeypatch.setenv("AUTH_TRUSTED_ORIGINS", _ORIGIN)
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "env_ws")
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     yield
     clear_auth_store_cache()

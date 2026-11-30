@@ -10,7 +10,7 @@ import pytest
 
 from composition import container as composition_container
 from composition.test_design.sources import TestDesignSource
-from domain.errors import ConnectorAuthError, ConnectorNotFoundError
+from domain.errors import ConnectorNotFoundError
 from infrastructure.config import Settings, load_settings
 from infrastructure.connectors.jira.client import HttpJiraClient
 from test.composition.jira.jira_fakes import ACME, FakeGateway, connection, jira_settings, stores
@@ -83,9 +83,7 @@ class JiraCloudContractHarness:
 
     def serve(self, body: str, *, item_id: str = "item-1") -> None:
         self._description = body
-        self._item_id = self._numeric_ids.setdefault(
-            item_id, str(10001 + len(self._numeric_ids))
-        )
+        self._item_id = self._numeric_ids.setdefault(item_id, str(10001 + len(self._numeric_ids)))
         self._failure = None
 
     def disconnect(self) -> None:

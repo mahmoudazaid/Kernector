@@ -14,7 +14,6 @@ from domain.artifact.ports import ArtifactDescriptorExtractor, ArtifactIndex
 from domain.artifact.rules import ContextClassificationRule
 from domain.knowledge import SourceDocument, SourceReference
 
-
 logger = logging.getLogger(__name__)
 
 ClassifyFn = Callable[
@@ -112,9 +111,7 @@ class SyncArtifactDescriptors:
         """Unchanged sources must not rewrite their descriptor when one exists."""
         del reference
 
-    def record_relationships_if_needed(
-        self, source: SourceDocument, *, revision: str
-    ) -> None:
+    def record_relationships_if_needed(self, source: SourceDocument, *, revision: str) -> None:
         """Retry relationship recording without rewriting descriptors."""
         self._record_relationships(source, revision=revision)
 

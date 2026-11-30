@@ -133,17 +133,13 @@ def _draft(
     return TestCoverageDraft(**base)  # type: ignore[arg-type]
 
 
-def _tool(
-    importer: _FakeImporter, draft: TestCoverageDraft | None = None
-) -> CreateXrayTestsTool:
+def _tool(importer: _FakeImporter, draft: TestCoverageDraft | None = None) -> CreateXrayTestsTool:
     drafts = {} if draft is None else {draft.draft_id: draft}
     return CreateXrayTestsTool(load_draft=drafts.get, importer=importer)
 
 
 def test_manual_case_is_created_and_returns_safe_summary() -> None:
-    importer = _FakeImporter(
-        result=XrayImportResult(created_keys=("QA-7",), failed_count=0)
-    )
+    importer = _FakeImporter(result=XrayImportResult(created_keys=("QA-7",), failed_count=0))
     tool = _tool(importer, _draft())
 
     result = tool.run({"draft_id": "draft-1", "link_source_issue": False})
@@ -175,9 +171,7 @@ def test_manual_case_is_created_and_returns_safe_summary() -> None:
 def test_cucumber_case_carries_shared_background_then_scenario_steps() -> None:
     importer = _FakeImporter()
     draft = _draft(
-        candidates=(
-            _candidate("cand-2", title="Login via SSO", test_type="cucumber"),
-        ),
+        candidates=(_candidate("cand-2", title="Login via SSO", test_type="cucumber"),),
         cases=(_cucumber_case("cand-2"),),
         cucumber_feature="Login",
         cucumber_background="Given the app is open",
@@ -190,9 +184,7 @@ def test_cucumber_case_carries_shared_background_then_scenario_steps() -> None:
             XrayTestSpec(
                 title="Login via SSO",
                 kind="cucumber",
-                gherkin=(
-                    "Given the app is open\nWhen I log in\nThen I see the dashboard"
-                ),
+                gherkin=("Given the app is open\nWhen I log in\nThen I see the dashboard"),
                 source_issue_key="PROJ-42",
             ),
         )
@@ -397,9 +389,7 @@ _SECRET = "Bearer xray-secret-token customfield_10100"
 def test_auth_error_passes_through_unchanged(stage: str) -> None:
     error = ConnectorAuthError("rejected")
     importer = (
-        _FakeImporter(schema_error=error)
-        if stage == "schema"
-        else _FakeImporter(error=error)
+        _FakeImporter(schema_error=error) if stage == "schema" else _FakeImporter(error=error)
     )
 
     with pytest.raises(ConnectorAuthError) as caught:
@@ -418,13 +408,9 @@ def test_auth_error_passes_through_unchanged(stage: str) -> None:
     ],
     ids=["unavailable", "connector", "unexpected"],
 )
-def test_other_failures_become_sanitized_tool_failures(
-    stage: str, error: Exception
-) -> None:
+def test_other_failures_become_sanitized_tool_failures(stage: str, error: Exception) -> None:
     importer = (
-        _FakeImporter(schema_error=error)
-        if stage == "schema"
-        else _FakeImporter(error=error)
+        _FakeImporter(schema_error=error) if stage == "schema" else _FakeImporter(error=error)
     )
 
     with pytest.raises(ToolFailureError) as caught:
@@ -436,18 +422,14 @@ def test_other_failures_become_sanitized_tool_failures(
 
 
 def test_nothing_created_is_a_tool_failure() -> None:
-    importer = _FakeImporter(
-        result=XrayImportResult(created_keys=(), failed_count=1)
-    )
+    importer = _FakeImporter(result=XrayImportResult(created_keys=(), failed_count=1))
 
     with pytest.raises(ToolFailureError):
         _tool(importer, _draft()).run({"draft_id": "draft-1"})
 
 
 def test_created_keys_are_reported_to_the_recorder_with_the_draft_id() -> None:
-    importer = _FakeImporter(
-        result=XrayImportResult(created_keys=("QA-3", "QA-4"), failed_count=1)
-    )
+    importer = _FakeImporter(result=XrayImportResult(created_keys=("QA-3", "QA-4"), failed_count=1))
     recorded: list[tuple[str, tuple[str, ...]]] = []
     tool = CreateXrayTestsTool(
         load_draft={"draft-1": _draft()}.get,
@@ -480,9 +462,7 @@ def test_partial_create_reports_created_keys_and_failed_count() -> None:
         candidates=(_candidate("cand-1"), _candidate("cand-2", title="Locked")),
         cases=(_manual_case("cand-1"), _manual_case("cand-2")),
     )
-    importer = _FakeImporter(
-        result=XrayImportResult(created_keys=("QA-3",), failed_count=1)
-    )
+    importer = _FakeImporter(result=XrayImportResult(created_keys=("QA-3",), failed_count=1))
 
     result = _tool(importer, draft).run({"draft_id": "draft-1"})
 

@@ -76,9 +76,7 @@ def test_source_identity_rejects_last_seen_before_first_seen() -> None:
 
 @pytest.mark.parametrize("field_name", ["connector_id", "scope", "locator"])
 @pytest.mark.parametrize("blank", BLANK)
-def test_source_identity_rejects_blank_required_text(
-    field_name: str, blank: str
-) -> None:
+def test_source_identity_rejects_blank_required_text(field_name: str, blank: str) -> None:
     with pytest.raises(DomainValidationError, match=field_name):
         _identity(**{field_name: blank})
 

@@ -66,9 +66,7 @@ def build_mcp_tool_registry(
             continue
         module_name, _, attr = target.partition(":")
         if not module_name or not attr:
-            raise ConfigurationError(
-                f"invalid MCP tool pack target for {pack_id!r}"
-            )
+            raise ConfigurationError(f"invalid MCP tool pack target for {pack_id!r}")
         module = importlib.import_module(module_name)
         build_mcp_tools = getattr(module, attr)
         for tool_id, factory in build_mcp_tools(
@@ -88,9 +86,7 @@ def build_mcp_tool_registry(
     )
 
 
-def _search_knowledge_tool(
-    settings: Settings, retrieve: RetrieveProvider
-) -> SearchKnowledgeTool:
+def _search_knowledge_tool(settings: Settings, retrieve: RetrieveProvider) -> SearchKnowledgeTool:
     from composition.container import _catalog_workspace_ready
 
     project_ids_for = None
@@ -143,12 +139,11 @@ def _pack_mcp_kwargs(pack_id: str, settings: Settings) -> dict[str, object]:
     """Return pack-specific collaborators for that pack's ``build_mcp_tools``."""
     if pack_id != "software-delivery":
         return {}
+    from composition.mcp.project_profile import build_mcp_project_profile_binding
     from composition.mcp.test_design import build_mcp_test_design_binding
     from composition.xray_export.mcp import build_mcp_xray_binding
     from composition.xray_export.test_file_create import build_xray_file_create_binding
     from composition.xray_export.test_file_preview import build_mcp_test_file_binding
-
-    from composition.mcp.project_profile import build_mcp_project_profile_binding
 
     return {
         "test_design_binding": build_mcp_test_design_binding(settings),

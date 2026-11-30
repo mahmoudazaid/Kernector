@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping, Sequence
-from typing import Protocol
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Protocol
 
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.runnables import Runnable
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from domain.errors import ProviderError
@@ -23,10 +24,12 @@ class ChatConfigError(RuntimeError):
     """Gemini chat credentials or model are missing or unusable."""
 
 
+# LangChain chat models are Runnables; plain callables are coerced by ``prompt | model``.
+_ChatModel = Runnable[Any, Any] | Callable[[Any], Any]
+
+
 class _ChatModelFactory(Protocol):
-    def __call__(
-        self, config: GeminiSettings, settings: Mapping[str, object]
-    ) -> object: ...
+    def __call__(self, config: GeminiSettings, settings: Mapping[str, object]) -> _ChatModel: ...
 
 
 class GeminiChat:
@@ -52,10 +55,12 @@ class GeminiChat:
         try:
             chat_model = self._model_factory(self._config, settings)
             chain = _ask_prompt() | chat_model
-            ai_message = chain.invoke({
-                "system": system,
-                "history": _to_provider_messages(messages),
-            })
+            ai_message = chain.invoke(
+                {
+                    "system": system,
+                    "history": _to_provider_messages(messages),
+                }
+            )
         except Exception as exc:
             raise classify_provider_failure(
                 exc, fallback_message=_CONNECTION_FAILURE_MESSAGE
@@ -90,20 +95,18 @@ def _default_chat_model(
 
 def _require_chat_config(config: GeminiSettings) -> None:
     if not config.api_key:
-        raise ChatConfigError(
-            "Missing GEMINI_API_KEY. Add it to .env before chatting."
-        )
+        raise ChatConfigError("Missing GEMINI_API_KEY. Add it to .env before chatting.")
     if not config.model:
-        raise ChatConfigError(
-            "Missing GEMINI_MODEL. Add it to .env before chatting."
-        )
+        raise ChatConfigError("Missing GEMINI_MODEL. Add it to .env before chatting.")
 
 
 def _ask_prompt() -> ChatPromptTemplate:
-    return ChatPromptTemplate.from_messages([
-        ("system", "{system}"),
-        MessagesPlaceholder("history"),
-    ])
+    return ChatPromptTemplate.from_messages(
+        [
+            ("system", "{system}"),
+            MessagesPlaceholder("history"),
+        ]
+    )
 
 
 def _to_provider_messages(messages: Sequence[Message]) -> list[dict]:

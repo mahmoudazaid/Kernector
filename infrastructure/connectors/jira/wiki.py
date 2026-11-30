@@ -67,11 +67,11 @@ def _verbatim_block(
     closing = "{" + name + "}"
     content: list[str] = []
     trailing = ""
-    rest = stripped[opening.end():]
+    rest = stripped[opening.end() :]
     end = rest.find(closing)
     if end >= 0:
         content.append(rest[:end])
-        trailing = rest[end + len(closing):].strip()
+        trailing = rest[end + len(closing) :].strip()
     else:
         if rest.strip():
             content.append(rest)
@@ -82,7 +82,7 @@ def _verbatim_block(
             if end >= 0:
                 if line[:end].strip():
                     content.append(line[:end])
-                trailing = line[end + len(closing):].strip()
+                trailing = line[end + len(closing) :].strip()
                 break
             content.append(line)
     body = "\n".join(content)
@@ -148,7 +148,7 @@ def _table_row(cells: list[str]) -> str:
 def _cells(row: str) -> list[str]:
     """Split a ``||header||`` or ``|cell|`` row, ignoring pipes inside ``[...]``."""
     separator = "||" if row.startswith("||") else "|"
-    body = row[len(separator):]
+    body = row[len(separator) :]
     if body.endswith(separator):
         body = body[: -len(separator)]
     cells: list[str] = []
@@ -184,7 +184,9 @@ def _inline(text: str) -> str:
             if mono_end is None or (0 <= mono_end < position + 2):
                 mono_end = text.find("}}", position + 2)
             if mono_end > position + 2:
-                rendered.extend((_emphasis("".join(plain)), _monospace(text[position + 2 : mono_end])))
+                rendered.extend(
+                    (_emphasis("".join(plain)), _monospace(text[position + 2 : mono_end]))
+                )
                 plain = []
                 position = mono_end + 2
                 continue

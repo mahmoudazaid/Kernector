@@ -46,15 +46,11 @@ def make_chunk(
     source_type: str = SourceType.KNOWLEDGE_DOCUMENT,
     **metadata_fields: object,
 ) -> DocumentChunk:
-    metadata = SourceMetadata(
-        reference=SourceReference(source_id, source_type), **metadata_fields
-    )
+    metadata = SourceMetadata(reference=SourceReference(source_id, source_type), **metadata_fields)
     return DocumentChunk(metadata=metadata, index=index, content=content)
 
 
-def make_embedded(
-    vector: tuple[float, ...] = ALIGNED, **chunk_fields: object
-) -> EmbeddedChunk:
+def make_embedded(vector: tuple[float, ...] = ALIGNED, **chunk_fields: object) -> EmbeddedChunk:
     return EmbeddedChunk(chunk=make_chunk(**chunk_fields), vector=list(vector))
 
 
@@ -132,7 +128,7 @@ def test_different_index_is_a_different_record(store: ChromaVectorStore) -> None
     assert count(store) == 2
 
 
-@pytest.mark.parametrize("source_id", ["a:b|c", "مستند-١", "with spaces", "-"])
+@pytest.mark.parametrize("source_id", ["a:b|c", "مستند-\u0661", "with spaces", "-"])
 def test_unusual_source_ids_persist_and_stay_distinct(
     store: ChromaVectorStore, source_id: str
 ) -> None:
@@ -197,9 +193,7 @@ def test_legacy_chunk_without_timestamps_loads_with_none(
     assert "created_at" not in metadata or metadata.get("created_at") is None
     # Force-legacy: strip any timestamp keys if present and rewrite via collection
     stripped = {
-        key: value
-        for key, value in metadata.items()
-        if key not in {"created_at", "updated_at"}
+        key: value for key, value in metadata.items() if key not in {"created_at", "updated_at"}
     }
     store._collection.update(
         ids=[record_id],
@@ -287,9 +281,7 @@ def test_re_adding_replaces_content_vector_and_metadata(
 
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
-def test_non_finite_vector_values_are_rejected(
-    store: ChromaVectorStore, bad: float
-) -> None:
+def test_non_finite_vector_values_are_rejected(store: ChromaVectorStore, bad: float) -> None:
     """`EmbeddedChunk` accepts these; rejecting them is the adapter's job."""
     with pytest.raises(ChromaStoreError, match="finite"):
         store.upsert([make_embedded(vector=(bad, 0.0, 0.0))])
@@ -300,9 +292,7 @@ def test_mixed_dimensions_in_one_batch_are_rejected(
     store: ChromaVectorStore,
 ) -> None:
     with pytest.raises(ChromaStoreError, match="dimension"):
-        store.upsert(
-            [make_embedded(index=0), make_embedded(index=1, vector=(1.0, 0.0))]
-        )
+        store.upsert([make_embedded(index=0), make_embedded(index=1, vector=(1.0, 0.0))])
     assert count(store) == 0
 
 
@@ -425,9 +415,7 @@ def test_deleting_from_an_empty_collection_is_a_no_op(
     "source_id",
     ["doc:1#0", "  spaced  ", "документ", "文档-1", "emoji-🙂", '{"json":"like"}'],
 )
-def test_delete_source_handles_unusual_identifiers(
-    tmp_path: Path, source_id: str
-) -> None:
+def test_delete_source_handles_unusual_identifiers(tmp_path: Path, source_id: str) -> None:
     """Delimiters, whitespace, and non-ASCII must still scope correctly.
 
     A fresh store per case, so one identifier cannot mask another.
@@ -463,9 +451,7 @@ def test_deletion_persists_after_reopening_the_store(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("bad", ["doc-1", None, 42, ("doc-1", "knowledge_document")])
-def test_delete_source_rejects_a_non_reference(
-    store: ChromaVectorStore, bad: object
-) -> None:
+def test_delete_source_rejects_a_non_reference(store: ChromaVectorStore, bad: object) -> None:
     with pytest.raises(ChromaStoreError, match="reference"):
         store.delete_source(bad)
 
@@ -607,9 +593,7 @@ def test_list_source_chunks_mismatched_hydrate_lengths_raise_store_error(
 
     monkeypatch.setattr(store._collection, "get", bad_get)
 
-    with pytest.raises(
-        ChromaStoreError, match="page hydrate returned mismatched lengths"
-    ):
+    with pytest.raises(ChromaStoreError, match="page hydrate returned mismatched lengths"):
         store.list_source_chunks(make_reference("doc-1"), limit=10)
 
 
@@ -687,9 +671,7 @@ def test_list_source_chunks_skips_negative_chunk_index(
     """Negative chunk_index rows are skipped in ordering, not page slots."""
     from infrastructure.vectorstore.chroma import _derive_id
 
-    goods = [
-        make_chunk(source_id="doc-1", index=i, content=f"c{i}") for i in range(3)
-    ]
+    goods = [make_chunk(source_id="doc-1", index=i, content=f"c{i}") for i in range(3)]
     store._collection.add(
         ids=[_derive_id(chunk) for chunk in goods] + ["negative-index"],
         embeddings=[list(ALIGNED) for _ in range(4)],
@@ -724,9 +706,7 @@ def test_list_source_chunks_has_more_ignores_skipped_rows(
     """Corrupt rows must not collapse has_more when valid rows remain."""
     from infrastructure.vectorstore.chroma import _derive_id
 
-    goods = [
-        make_chunk(source_id="doc-1", index=i, content=f"c{i}") for i in range(5)
-    ]
+    goods = [make_chunk(source_id="doc-1", index=i, content=f"c{i}") for i in range(5)]
     store._collection.add(
         ids=[_derive_id(chunk) for chunk in goods] + ["corrupt-mid"],
         embeddings=[list(ALIGNED) for _ in range(6)],
@@ -786,16 +766,9 @@ def test_list_source_chunks_sort_is_stable_on_index_ties(
 def test_list_source_chunks_applies_limit_and_offset(
     store: ChromaVectorStore,
 ) -> None:
-    store.upsert(
-        [
-            make_embedded(source_id="doc-1", index=i, content=f"c{i}")
-            for i in range(5)
-        ]
-    )
+    store.upsert([make_embedded(source_id="doc-1", index=i, content=f"c{i}") for i in range(5)])
 
-    page = store.list_source_chunks(
-        make_reference("doc-1"), limit=2, offset=1
-    )
+    page = store.list_source_chunks(make_reference("doc-1"), limit=2, offset=1)
 
     assert [c.content for c in page.chunks] == ["c1", "c2"]
     assert page.has_more is True
@@ -845,10 +818,7 @@ def test_list_source_chunks_does_not_request_embeddings(
     listed = store.list_source_chunks(make_reference("doc-1"))
 
     assert [c.content for c in listed.chunks] == ["body"]
-    assert all(
-        isinstance(include, list) and "embeddings" not in include
-        for include in captured
-    )
+    assert all(isinstance(include, list) and "embeddings" not in include for include in captured)
 
 
 def test_list_source_chunks_pages_after_partial_upserts(
@@ -886,12 +856,7 @@ def test_list_source_chunks_paged_cache_skips_metadata_rescan(
     store: ChromaVectorStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Second paged list on the same instance must not rescan all metadatas."""
-    store.upsert(
-        [
-            make_embedded(source_id="doc-1", index=i, content=f"c{i}")
-            for i in range(3)
-        ]
-    )
+    store.upsert([make_embedded(source_id="doc-1", index=i, content=f"c{i}") for i in range(3)])
     metadata_scans: list[object] = []
     real_get = store._collection.get
 
@@ -929,9 +894,7 @@ def test_list_source_chunks_ordered_ids_cache_shared_across_instances(
     store_b = ChromaVectorStore(cfg)
     store_b.upsert([make_embedded(source_id="doc-1", index=2, content="c2")])
 
-    refreshed = store_a.list_source_chunks(
-        make_reference("doc-1"), limit=10, offset=0
-    )
+    refreshed = store_a.list_source_chunks(make_reference("doc-1"), limit=10, offset=0)
     assert [c.content for c in refreshed.chunks] == ["c0", "c1", "c2"]
 
 
@@ -941,18 +904,11 @@ def test_list_source_chunks_unlimited_offset_skips_pre_offset_decode(
     """limit=None with offset must not decode rows before the page."""
     import infrastructure.vectorstore.chroma as chroma_mod
 
-    store.upsert(
-        [
-            make_embedded(source_id="doc-1", index=i, content=f"c{i}")
-            for i in range(3)
-        ]
-    )
+    store.upsert([make_embedded(source_id="doc-1", index=i, content=f"c{i}") for i in range(3)])
     decoded_ids: list[str] = []
     real_decode = chroma_mod._decode_chunk
 
-    def spy_decode(
-        record_id: str, document: object, metadata: object
-    ) -> DocumentChunk:
+    def spy_decode(record_id: str, document: object, metadata: object) -> DocumentChunk:
         decoded_ids.append(record_id)
         return real_decode(record_id, document, metadata)
 
@@ -996,16 +952,12 @@ def test_search_on_an_empty_collection_returns_empty(
 
 
 @pytest.mark.parametrize("limit", [0, -1, -100])
-def test_non_positive_limit_returns_empty(
-    populated: ChromaVectorStore, limit: int
-) -> None:
+def test_non_positive_limit_returns_empty(populated: ChromaVectorStore, limit: int) -> None:
     assert populated.search(ALIGNED, limit) == ()
 
 
 @pytest.mark.parametrize("limit", [True, False, 2.0, "2", None])
-def test_non_integer_limit_is_rejected(
-    populated: ChromaVectorStore, limit: object
-) -> None:
+def test_non_integer_limit_is_rejected(populated: ChromaVectorStore, limit: object) -> None:
     """`False` must be rejected, not fall through to the `limit <= 0` rule."""
     with pytest.raises(ChromaStoreError, match="limit must be an int"):
         populated.search(ALIGNED, limit)
@@ -1061,9 +1013,7 @@ def test_search_reconstructs_full_domain_objects(
     "vector",
     [(), (True, 0.0, 0.0), (float("nan"), 0.0, 0.0), (float("inf"), 0.0, 0.0), "abc"],
 )
-def test_invalid_query_vectors_are_rejected(
-    populated: ChromaVectorStore, vector: object
-) -> None:
+def test_invalid_query_vectors_are_rejected(populated: ChromaVectorStore, vector: object) -> None:
     with pytest.raises(ChromaStoreError):
         populated.search(vector, 3)
 
@@ -1195,12 +1145,8 @@ def test_re_upsert_with_changed_extra_does_not_leave_stale_promoted_keys(
     store: ChromaVectorStore,
 ) -> None:
     """chromadb upsert merges metadata; stale `x:` keys must not survive replace."""
-    store.upsert(
-        [make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "old"})]
-    )
-    store.upsert(
-        [make_embedded(source_id="doc-1", vector=ALIGNED, extra={"other": "new"})]
-    )
+    store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "old"})])
+    store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"other": "new"})])
 
     assert store.search(ALIGNED, 10, metadata_filters={"tag": "old"}) == ()
     hits = store.search(ALIGNED, 10, metadata_filters={"other": "new"})
@@ -1244,13 +1190,7 @@ def test_reindex_filter_metadata_on_empty_collection_is_zero(
 
 
 def test_reindex_filter_metadata_is_idempotent(store: ChromaVectorStore) -> None:
-    store.upsert(
-        [
-            make_embedded(
-                source_id="doc-1", vector=ALIGNED, extra={"doc_type": "runbook"}
-            )
-        ]
-    )
+    store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"doc_type": "runbook"})])
 
     assert store.reindex_filter_metadata() == 1
     assert store.reindex_filter_metadata() == 1
@@ -1292,9 +1232,7 @@ def test_failed_replacement_upsert_restores_existing_record(
     store: ChromaVectorStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Delete-then-write must not accept data loss when the write fails."""
-    store.upsert(
-        [make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "old"})]
-    )
+    store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "old"})])
 
     def boom(*_args: object, **_kwargs: object) -> None:
         raise ValueError("simulated upsert failure")
@@ -1302,9 +1240,7 @@ def test_failed_replacement_upsert_restores_existing_record(
     monkeypatch.setattr(store._collection, "upsert", boom)
 
     with pytest.raises(ChromaStoreError, match="simulated upsert failure"):
-        store.upsert(
-            [make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "new"})]
-        )
+        store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "new"})])
 
     hits = store.search(ALIGNED, 10, metadata_filters={"tag": "old"})
     assert [hit.chunk.source_id for hit in hits] == ["doc-1"]
@@ -1376,9 +1312,7 @@ def test_partial_replacement_upsert_clears_new_ids_and_restores_snapshot(
 def test_failed_replacement_upsert_reports_when_restoration_also_fails(
     store: ChromaVectorStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store.upsert(
-        [make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "old"})]
-    )
+    store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "old"})])
 
     def boom_upsert(*_args: object, **_kwargs: object) -> None:
         raise ValueError("primary write failed")
@@ -1390,9 +1324,7 @@ def test_failed_replacement_upsert_reports_when_restoration_also_fails(
     monkeypatch.setattr(store._collection, "add", boom_add)
 
     with pytest.raises(ChromaStoreError, match="primary write failed") as raised:
-        store.upsert(
-            [make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "new"})]
-        )
+        store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"tag": "new"})])
 
     message = str(raised.value)
     assert "restoration failed" in message
@@ -1494,13 +1426,7 @@ def test_partial_reindex_add_clears_partial_rows_and_restores_snapshot(
 def test_failed_reindex_reports_when_restoration_also_fails(
     store: ChromaVectorStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store.upsert(
-        [
-            make_embedded(
-                source_id="doc-1", vector=ALIGNED, extra={"doc_type": "runbook"}
-            )
-        ]
-    )
+    store.upsert([make_embedded(source_id="doc-1", vector=ALIGNED, extra={"doc_type": "runbook"})])
 
     def boom_add(*_args: object, **_kwargs: object) -> None:
         raise ValueError("reindex write failed")
@@ -1511,10 +1437,7 @@ def test_failed_reindex_reports_when_restoration_also_fails(
     with pytest.raises(ChromaStoreError, match="reindex write failed") as raised:
         store.reindex_filter_metadata()
 
-    assert (
-        "restoration" in str(raised.value).lower()
-        or "recovery" in str(raised.value).lower()
-    )
+    assert "restoration" in str(raised.value).lower() or "recovery" in str(raised.value).lower()
     assert isinstance(raised.value.__cause__, ValueError)
     # Both writes failed after delete — remaining non-atomic limitation.
     assert count(store) == 0
@@ -1860,9 +1783,7 @@ def _drive_metadata(
     source_type: str = SourceType.GOOGLE_DRIVE,
     **fields: object,
 ) -> SourceMetadata:
-    return SourceMetadata(
-        reference=SourceReference(source_id, source_type), **fields
-    )
+    return SourceMetadata(reference=SourceReference(source_id, source_type), **fields)
 
 
 def _embedded_by_key(

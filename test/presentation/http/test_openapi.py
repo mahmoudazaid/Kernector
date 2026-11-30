@@ -124,9 +124,7 @@ def test_openapi_admin_mcp_routes_declare_problem_errors() -> None:
         for status in statuses:
             content = responses[status]["content"]
             assert list(content) == [_PROBLEM], f"{path} {method} {status}"
-    created = schema["components"]["schemas"]["McpAccessProfileCreatedResponse"][
-        "properties"
-    ]
+    created = schema["components"]["schemas"]["McpAccessProfileCreatedResponse"]["properties"]
     assert "plaintext_token" in created
     profile = schema["components"]["schemas"]["McpAccessProfileResponse"]["properties"]
     assert "plaintext_token" not in profile
@@ -151,18 +149,16 @@ def test_openapi_includes_health_and_settings_schemas() -> None:
     assert "CapabilitiesResponse" not in schema["components"]["schemas"]
     assert "DocumentUploadConstraintsResponse" not in schema["components"]["schemas"]
 
-    health = schema["paths"]["/health"]["get"]["responses"]["200"]["content"][
+    health = schema["paths"]["/health"]["get"]["responses"]["200"]["content"]["application/json"][
+        "schema"
+    ]
+    settings = schema["paths"]["/api/v1/settings"]["get"]["responses"]["200"]["content"][
         "application/json"
     ]["schema"]
-    settings = schema["paths"]["/api/v1/settings"]["get"]["responses"]["200"][
-        "content"
-    ]["application/json"]["schema"]
 
     components = schema["components"]["schemas"]
     health_name = health.get("$ref", "").rsplit("/", 1)[-1] or "HealthResponse"
-    settings_name = (
-        settings.get("$ref", "").rsplit("/", 1)[-1] or "RuntimeSettingsResponse"
-    )
+    settings_name = settings.get("$ref", "").rsplit("/", 1)[-1] or "RuntimeSettingsResponse"
 
     assert "status" in components[health_name]["properties"]
     assert set(components[settings_name]["properties"]) >= {
@@ -195,11 +191,7 @@ def test_openapi_hub_source_type_is_named_component() -> None:
         "jira",
     }
     chunks = schema["paths"]["/api/v1/documents/{source_id}/chunks"]["get"]
-    source_type = next(
-        param
-        for param in chunks["parameters"]
-        if param["name"] == "source_type"
-    )
+    source_type = next(param for param in chunks["parameters"] if param["name"] == "source_type")
     assert source_type["schema"] == {"$ref": "#/components/schemas/HubSourceType"}
 
 

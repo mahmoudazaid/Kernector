@@ -10,12 +10,12 @@ from application.decide_tool_approval import (
     DecideToolApprovalRequest,
     DecideToolApprovalResponse,
 )
+from domain.auth.principal import Principal
 from domain.errors import ToolApprovalConflictError, ToolApprovalNotFoundError
 from domain.models import AgentTurnResult
+from domain.project.access import ProjectAccessCaller
 from domain.tool_approval import PendingToolApproval
 from presentation.http.app import create_app
-from domain.auth.principal import Principal
-from domain.project.access import ProjectAccessCaller
 from presentation.http.deps import (
     get_short_term_memory_runtime,
     get_trusted_caller,
@@ -71,9 +71,7 @@ def test_decide_approval_returns_answer_and_cancelled_flag() -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["answer"] == (
-        "Understood. I cancelled the action and did not change anything."
-    )
+    assert body["answer"] == ("Understood. I cancelled the action and did not change anything.")
     assert body["cancelled"] is True
     assert body["pending_approval"] is None
     assert decide.last is not None
@@ -92,9 +90,7 @@ class _ReceiptRuntime(_StubRuntime):
 
 
 def test_approved_xray_creation_returns_a_safe_receipt() -> None:
-    decide = _StubDecide(
-        response=DecideToolApprovalResponse(turn=AgentTurnResult(content="Done."))
-    )
+    decide = _StubDecide(response=DecideToolApprovalResponse(turn=AgentTurnResult(content="Done.")))
     raw = '{"created_keys": ["QA-1", "QA-2"], "created_count": 2, "failed_count": 1}'
     client = _client(_ReceiptRuntime(decide, raw=raw))
 
@@ -172,9 +168,7 @@ def test_chat_ask_projects_pending_approval_from_tool_view() -> None:
             return view
 
     app = create_app()
-    app.dependency_overrides[get_ask_factory] = lambda: (
-        lambda _runtime=None, **_kwargs: _Ask()
-    )
+    app.dependency_overrides[get_ask_factory] = lambda: lambda _runtime=None, **_kwargs: _Ask()
     client = TestClient(app, raise_server_exceptions=False)
 
     response = client.post(

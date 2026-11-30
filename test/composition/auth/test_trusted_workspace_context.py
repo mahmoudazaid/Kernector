@@ -20,9 +20,7 @@ class _MemMembership:
     def __init__(self) -> None:
         self.rows: dict[tuple[str, str], WorkspaceMembership] = {}
 
-    def grant_membership(
-        self, principal_id: str, workspace_id: str
-    ) -> WorkspaceMembership:
+    def grant_membership(self, principal_id: str, workspace_id: str) -> WorkspaceMembership:
         row = WorkspaceMembership(
             principal_id=principal_id,
             workspace_id=workspace_id,
@@ -32,15 +30,11 @@ class _MemMembership:
         self.rows[(principal_id, workspace_id)] = row
         return row
 
-    def get_membership(
-        self, principal_id: str, workspace_id: str
-    ) -> WorkspaceMembership | None:
+    def get_membership(self, principal_id: str, workspace_id: str) -> WorkspaceMembership | None:
         return self.rows.get((principal_id, workspace_id))
 
     def list_memberships(self, principal_id: str) -> tuple[WorkspaceMembership, ...]:
-        return tuple(
-            row for (pid, _), row in self.rows.items() if pid == principal_id
-        )
+        return tuple(row for (pid, _), row in self.rows.items() if pid == principal_id)
 
     def disable_membership(self, principal_id: str, workspace_id: str) -> bool:
         key = (principal_id, workspace_id)
@@ -66,18 +60,14 @@ def _principal() -> Principal:
 def test_resolve_returns_caller_when_active_membership_exists() -> None:
     store = _MemMembership()
     store.grant_membership("usr_alice", "ws_acme")
-    caller = resolve_trusted_project_access_caller(
-        _principal(), "ws_acme", store
-    )
+    caller = resolve_trusted_project_access_caller(_principal(), "ws_acme", store)
     assert caller.principal.user_id == "usr_alice"
     assert caller.workspace_id == "ws_acme"
 
 
 def test_resolve_rejects_missing_membership() -> None:
     with pytest.raises(NoActiveMembershipError):
-        resolve_trusted_project_access_caller(
-            _principal(), "ws_acme", _MemMembership()
-        )
+        resolve_trusted_project_access_caller(_principal(), "ws_acme", _MemMembership())
 
 
 def test_resolve_rejects_inactive_membership() -> None:
@@ -85,9 +75,7 @@ def test_resolve_rejects_inactive_membership() -> None:
     store.grant_membership("usr_alice", "ws_acme")
     store.disable_membership("usr_alice", "ws_acme")
     with pytest.raises(NoActiveMembershipError):
-        resolve_trusted_project_access_caller(
-            _principal(), "ws_acme", store
-        )
+        resolve_trusted_project_access_caller(_principal(), "ws_acme", store)
 
 
 def test_select_denies_zero_active_memberships() -> None:

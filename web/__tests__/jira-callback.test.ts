@@ -12,7 +12,11 @@ afterEach(() => {
 
 describe("jira callback query helper", () => {
   it("captures and clears the jira query param, keeping others", () => {
-    window.history.replaceState(null, "", "/documents?jira=no_site&tab=sources");
+    window.history.replaceState(
+      null,
+      "",
+      "/documents?jira=no_site&tab=sources",
+    );
     expect(captureJiraCallback()).toBe("no_site");
     expect(window.location.search).toBe("?tab=sources");
     expect(peekJiraCallback()).toBe("no_site");

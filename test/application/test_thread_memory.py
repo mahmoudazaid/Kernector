@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from application.errors import ApplicationValidationError, InputRejectedError
+from application.errors import InputRejectedError
 from application.thread_memory import (
     CONVERSATION_ID_CONTRACT,
     require_conversation_id,

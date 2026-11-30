@@ -21,8 +21,8 @@ from application.errors import (
     InsufficientEvidenceError,
 )
 from application.retrieval_citation_channel import RetrievalCitationChannel
-from composition.software_delivery.tools import SoftwareDeliveryRunView
 from composition.chat.tool_augmented_ask import ToolRunOutcome
+from composition.software_delivery.tools import SoftwareDeliveryRunView
 from composition.tools.runs import ToolCallView
 from composition.xray_export.receipt import xray_receipt_summary
 from domain.errors import DomainValidationError
@@ -42,6 +42,7 @@ class ModelCallRecorder(Protocol):
         """Return and clear metadata recorded during the current run."""
         ...
 
+
 # Duplicated from the pack's TEST_CASE_STYLES on purpose: validating here would
 # otherwise mean importing the pack at ``import composition`` time. The drift is
 # pinned by test_exported_styles_match_the_pack.
@@ -54,9 +55,7 @@ _XRAY_TOOL = "software_delivery.create_xray_tests"
 
 _UNKNOWN_OUTCOME_MESSAGE = "The tool run produced an unrecognised result."
 _TOOL_RUN_FAILED_MESSAGE = "A tool failed during the run."
-_NO_EVIDENCE_MESSAGE = (
-    "No ingested document was relevant enough to ground this tool run."
-)
+_NO_EVIDENCE_MESSAGE = "No ingested document was relevant enough to ground this tool run."
 
 
 class ToolRunFailedError(RuntimeError):
@@ -168,9 +167,7 @@ def tool_run_answer(
             name = file_name if isinstance(file_name, str) and file_name else "file"
             sections.append(f"Exported **{name}** to Google Drive.")
             continue
-        raise ToolRunFailedError(
-            _UNKNOWN_OUTCOME_MESSAGE, tool_outputs=tool_outputs
-        )
+        raise ToolRunFailedError(_UNKNOWN_OUTCOME_MESSAGE, tool_outputs=tool_outputs)
     return "\n\n".join(sections)
 
 
@@ -233,9 +230,7 @@ def project_software_delivery_run_view(
             )
             continue
 
-        raise ToolRunFailedError(
-            _UNKNOWN_OUTCOME_MESSAGE, tool_outputs=tool_outputs
-        )
+        raise ToolRunFailedError(_UNKNOWN_OUTCOME_MESSAGE, tool_outputs=tool_outputs)
 
     return SoftwareDeliveryRunView(
         summary=response.summary,
@@ -312,8 +307,7 @@ class PackSoftwareDeliveryChat:
         """
         if output_style not in SOFTWARE_DELIVERY_TEST_STYLES:
             raise ApplicationValidationError(
-                "output_style must be one of "
-                f"{sorted(SOFTWARE_DELIVERY_TEST_STYLES)}"
+                f"output_style must be one of {sorted(SOFTWARE_DELIVERY_TEST_STYLES)}"
             )
         if self._model_calls is not None:
             self._model_calls.clear()
@@ -358,12 +352,8 @@ class PackSoftwareDeliveryChat:
                 citations = self._citation_channel.drain()
             else:
                 citations = build_citations(hits)
-            model_meta = (
-                None if self._model_calls is None else self._model_calls.consume()
-            )
-            answer = tool_run_answer(
-                response, tool_outputs=recorder.tool_outputs
-            )
+            model_meta = None if self._model_calls is None else self._model_calls.consume()
+            answer = tool_run_answer(response, tool_outputs=recorder.tool_outputs)
             run_view = project_software_delivery_run_view(
                 response, tool_outputs=recorder.tool_outputs
             )

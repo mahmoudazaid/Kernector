@@ -167,13 +167,9 @@ class SqlProfileStore:
                     ),
                 )
             except sqlite3.IntegrityError as error:
-                raise ProfileStoreError(
-                    "could not upsert workspace AI profile"
-                ) from error
+                raise ProfileStoreError("could not upsert workspace AI profile") from error
             except sqlite3.Error as error:
-                raise ProfileStoreError(
-                    "could not upsert workspace AI profile"
-                ) from error
+                raise ProfileStoreError("could not upsert workspace AI profile") from error
         profile = self.get(purpose)
         if profile is None:
             raise ProfileStoreError("profile upsert did not persist")
@@ -182,8 +178,7 @@ class SqlProfileStore:
     def get(self, purpose: Purpose) -> WorkspaceAiProfile | None:
         with _profile_connection(self._path, write=False) as connection:
             row = connection.execute(
-                "SELECT * FROM workspace_ai_profiles "
-                "WHERE workspace_id = ? AND purpose = ?",
+                "SELECT * FROM workspace_ai_profiles WHERE workspace_id = ? AND purpose = ?",
                 (self._workspace_id, purpose),
             ).fetchone()
         return None if row is None else _profile_from_row(row)
@@ -191,8 +186,7 @@ class SqlProfileStore:
     def get_by_id(self, profile_id: str) -> WorkspaceAiProfile | None:
         with _profile_connection(self._path, write=False) as connection:
             row = connection.execute(
-                "SELECT * FROM workspace_ai_profiles "
-                "WHERE workspace_id = ? AND id = ?",
+                "SELECT * FROM workspace_ai_profiles WHERE workspace_id = ? AND id = ?",
                 (self._workspace_id, profile_id),
             ).fetchone()
         return None if row is None else _profile_from_row(row)
@@ -200,8 +194,7 @@ class SqlProfileStore:
     def list(self) -> tuple[WorkspaceAiProfile, ...]:
         with _profile_connection(self._path, write=False) as connection:
             rows = connection.execute(
-                "SELECT * FROM workspace_ai_profiles "
-                "WHERE workspace_id = ? ORDER BY purpose, id",
+                "SELECT * FROM workspace_ai_profiles WHERE workspace_id = ? ORDER BY purpose, id",
                 (self._workspace_id,),
             ).fetchall()
         return tuple(_profile_from_row(row) for row in rows)
@@ -221,9 +214,7 @@ class SqlProfileStore:
                     ),
                 )
             except sqlite3.Error as error:
-                raise ProfileStoreError(
-                    "could not disable workspace AI profile"
-                ) from error
+                raise ProfileStoreError("could not disable workspace AI profile") from error
             if cursor.rowcount != 1:
                 raise ProfileNotFoundError("profile not found")
         profile = self.get(purpose)

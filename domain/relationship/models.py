@@ -53,9 +53,7 @@ _VERIFICATIONS = frozenset(
 FRESHNESS_CURRENT = "current"
 FRESHNESS_STALE = "stale"
 FRESHNESS_REMOVED = "removed"
-_FRESHNESS = frozenset(
-    {FRESHNESS_CURRENT, FRESHNESS_STALE, FRESHNESS_REMOVED}
-)
+_FRESHNESS = frozenset({FRESHNESS_CURRENT, FRESHNESS_STALE, FRESHNESS_REMOVED})
 
 _START_VERIFIED = frozenset(
     {
@@ -68,9 +66,7 @@ _START_VERIFIED = frozenset(
 
 def _require_token(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise RelationshipInputError(
-            f"{field_name} must be a string, got {type(value).__name__}"
-        )
+        raise RelationshipInputError(f"{field_name} must be a string, got {type(value).__name__}")
     if len(value) > _MAX_TOKEN_LENGTH or not _TOKEN.fullmatch(value):
         raise RelationshipInputError(
             f"{field_name} must fullmatch [a-z][a-z0-9_]* and be at most "
@@ -82,9 +78,7 @@ def _require_token(value: object, field_name: str) -> str:
 def _require_extractor_id(value: object, field_name: str = "extractor_id") -> str:
     """Validate producer id; for deterministic edges this is the rule_id."""
     if not isinstance(value, str):
-        raise RelationshipInputError(
-            f"{field_name} must be a string, got {type(value).__name__}"
-        )
+        raise RelationshipInputError(f"{field_name} must be a string, got {type(value).__name__}")
     if len(value) > _MAX_TOKEN_LENGTH or not _EXTRACTOR_ID.fullmatch(value):
         raise RelationshipInputError(
             f"{field_name} must fullmatch [a-z0-9_]+(?:\\.[a-z0-9_]+)* and "
@@ -95,9 +89,7 @@ def _require_extractor_id(value: object, field_name: str = "extractor_id") -> st
 
 def _require_identifier(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise RelationshipInputError(
-            f"{field_name} must be a string, got {type(value).__name__}"
-        )
+        raise RelationshipInputError(f"{field_name} must be a string, got {type(value).__name__}")
     if len(value) > _MAX_IDENTIFIER_LENGTH or not _IDENTIFIER.fullmatch(value):
         raise RelationshipInputError(
             f"{field_name} must fullmatch [A-Za-z0-9_-]+ and be at most "
@@ -108,45 +100,31 @@ def _require_identifier(value: object, field_name: str) -> str:
 
 def _require_text(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise RelationshipInputError(
-            f"{field_name} must be a string, got {type(value).__name__}"
-        )
+        raise RelationshipInputError(f"{field_name} must be a string, got {type(value).__name__}")
     if not value.strip():
         raise RelationshipInputError(f"{field_name} must be non-empty")
     if len(value) > _MAX_TEXT_LENGTH:
-        raise RelationshipInputError(
-            f"{field_name} must be at most {_MAX_TEXT_LENGTH} characters"
-        )
+        raise RelationshipInputError(f"{field_name} must be at most {_MAX_TEXT_LENGTH} characters")
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
-        raise RelationshipInputError(
-            f"{field_name} must not contain control characters"
-        )
+        raise RelationshipInputError(f"{field_name} must not contain control characters")
     return value
 
 
 def _require_key(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise RelationshipInputError(
-            f"{field_name} must be a string, got {type(value).__name__}"
-        )
+        raise RelationshipInputError(f"{field_name} must be a string, got {type(value).__name__}")
     if not value.strip():
         raise RelationshipInputError(f"{field_name} must be non-empty")
     if len(value) > _MAX_KEY_LENGTH:
-        raise RelationshipInputError(
-            f"{field_name} must be at most {_MAX_KEY_LENGTH} characters"
-        )
+        raise RelationshipInputError(f"{field_name} must be at most {_MAX_KEY_LENGTH} characters")
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
-        raise RelationshipInputError(
-            f"{field_name} must not contain control characters"
-        )
+        raise RelationshipInputError(f"{field_name} must not contain control characters")
     return value
 
 
 def _require_relation_type(value: object) -> str:
     if not isinstance(value, str):
-        raise RelationshipInputError(
-            f"relation_type must be a string, got {type(value).__name__}"
-        )
+        raise RelationshipInputError(f"relation_type must be a string, got {type(value).__name__}")
     if len(value) > _MAX_KEY_LENGTH or not _RELATION_TYPE.fullmatch(value):
         raise RelationshipInputError(
             "relation_type must be a lowercase token or provider-prefixed "
@@ -157,26 +135,21 @@ def _require_relation_type(value: object) -> str:
 
 def _require_locator(value: object) -> str:
     if not isinstance(value, str):
-        raise RelationshipInputError(
-            f"locator must be a string, got {type(value).__name__}"
-        )
+        raise RelationshipInputError(f"locator must be a string, got {type(value).__name__}")
     if not value.strip():
         raise RelationshipInputError("locator must be non-empty")
     if len(value) > _MAX_LOCATOR_LENGTH:
-        raise RelationshipInputError(
-            f"locator must be at most {_MAX_LOCATOR_LENGTH} characters"
-        )
+        raise RelationshipInputError(f"locator must be at most {_MAX_LOCATOR_LENGTH} characters")
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise RelationshipInputError("locator must not contain control characters")
     return value
 
 
 def _require_endpoint(value: object, field_name: str) -> ArtifactRef | UnresolvedKey:
-    if isinstance(value, ArtifactRef) or isinstance(value, UnresolvedKey):
+    if isinstance(value, (ArtifactRef, UnresolvedKey)):
         return value
     raise RelationshipInputError(
-        f"{field_name} must be ArtifactRef or UnresolvedKey, "
-        f"got {type(value).__name__}"
+        f"{field_name} must be ArtifactRef or UnresolvedKey, got {type(value).__name__}"
     )
 
 
@@ -253,21 +226,13 @@ class Relationship:
             raise RelationshipInputError(f"origin is not a known tier: {origin}")
         verification = _require_token(self.verification, "verification")
         if verification not in _VERIFICATIONS:
-            raise RelationshipInputError(
-                f"verification is not a known state: {verification}"
-            )
+            raise RelationshipInputError(f"verification is not a known state: {verification}")
         freshness = _require_token(self.freshness, "freshness")
         if freshness not in _FRESHNESS:
-            raise RelationshipInputError(
-                f"freshness is not a known state: {freshness}"
-            )
-        if not isinstance(self.confidence, (int, float)) or isinstance(
-            self.confidence, bool
-        ):
+            raise RelationshipInputError(f"freshness is not a known state: {freshness}")
+        if not isinstance(self.confidence, (int, float)) or isinstance(self.confidence, bool):
             raise RelationshipInputError("confidence must be a number")
-        if not isfinite(float(self.confidence)) or not (
-            0.0 <= float(self.confidence) <= 1.0
-        ):
+        if not isfinite(float(self.confidence)) or not (0.0 <= float(self.confidence) <= 1.0):
             raise RelationshipInputError("confidence must be between 0 and 1")
         if not isinstance(self.evidence, tuple) or not all(
             isinstance(item, EvidenceRef) for item in self.evidence
@@ -282,9 +247,7 @@ class Relationship:
             _require_text(self.decision_actor, "decision_actor")
         if self.decision_at is not None:
             _require_text(self.decision_at, "decision_at")
-        if not isinstance(self.decision_version, int) or isinstance(
-            self.decision_version, bool
-        ):
+        if not isinstance(self.decision_version, int) or isinstance(self.decision_version, bool):
             raise RelationshipInputError("decision_version must be an integer")
         if self.decision_version < 1:
             raise RelationshipInputError("decision_version must be at least 1")
@@ -292,13 +255,16 @@ class Relationship:
             raise RelationshipInputError(
                 f"{origin} relationships must start verified, not unverified"
             )
-        if origin == ORIGIN_INFERRED and verification != VERIFICATION_UNVERIFIED:
-            if self.decision_actor is None or self.decision_at is None:
-                raise RelationshipInputError(
-                    "inferred relationships must start unverified; "
-                    "verified or rejected inferred edges require an explicit "
-                    "human decision that records actor and time"
-                )
+        if (
+            origin == ORIGIN_INFERRED
+            and verification != VERIFICATION_UNVERIFIED
+            and (self.decision_actor is None or self.decision_at is None)
+        ):
+            raise RelationshipInputError(
+                "inferred relationships must start unverified; "
+                "verified or rejected inferred edges require an explicit "
+                "human decision that records actor and time"
+            )
 
     def confirm(self, *, actor: str, at: datetime) -> Relationship:
         """Record a human confirmation; preserve origin."""
@@ -308,9 +274,7 @@ class Relationship:
             VERIFICATION_UNVERIFIED,
             VERIFICATION_REJECTED,
         }:
-            raise RelationshipInputError(
-                "confirm requires unverified or rejected verification"
-            )
+            raise RelationshipInputError("confirm requires unverified or rejected verification")
         return replace(
             self,
             verification=VERIFICATION_VERIFIED,
@@ -327,9 +291,7 @@ class Relationship:
             VERIFICATION_UNVERIFIED,
             VERIFICATION_VERIFIED,
         }:
-            raise RelationshipInputError(
-                "reject requires unverified or verified verification"
-            )
+            raise RelationshipInputError("reject requires unverified or verified verification")
         return replace(
             self,
             verification=VERIFICATION_REJECTED,

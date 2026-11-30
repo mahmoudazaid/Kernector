@@ -51,9 +51,7 @@ class JiraSourceScopeResolver:
         project_key = _project_key(document)
         if project_key is None:
             return ()
-        return (
-            SourceScope(document.connector_id, PROJECT_KEY_SCOPE_KIND, project_key),
-        )
+        return (SourceScope(document.connector_id, PROJECT_KEY_SCOPE_KIND, project_key),)
 
     def path_for(self, document: CatalogDocument) -> str | None:
         return None

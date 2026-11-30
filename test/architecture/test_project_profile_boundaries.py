@@ -181,12 +181,8 @@ def test_adding_detector_needs_no_schema_change() -> None:
                 )
             ]
 
-    evidence = ingest_profile_evidence(
-        [{"files": [{"path": "notes.txt", "content": "x\n"}]}]
-    )
-    profile = aggregate_profile(
-        evidence, TechnologyDetectorRegistry((ExtraDetector(),))
-    )
+    evidence = ingest_profile_evidence([{"files": [{"path": "notes.txt", "content": "x\n"}]}])
+    profile = aggregate_profile(evidence, TechnologyDetectorRegistry((ExtraDetector(),)))
     assert any(f.value == "ExtraLang" for f in profile.facts)
 
 

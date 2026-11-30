@@ -44,9 +44,7 @@ def context_coverage(
 class ProjectContextCoverage:
     """Report ``associated`` / ``not_associated`` for every registered context."""
 
-    def __init__(
-        self, *, store: ProjectUnitOfWork, vocabulary: ContextVocabulary | None
-    ) -> None:
+    def __init__(self, *, store: ProjectUnitOfWork, vocabulary: ContextVocabulary | None) -> None:
         self._store = store
         self._vocabulary = vocabulary
 
@@ -55,6 +53,4 @@ class ProjectContextCoverage:
         with self._store.read() as tx:
             if tx.projects.get(project_id) is None:
                 raise ProjectNotFoundError("project not found")
-            return context_coverage(
-                tx.associations.for_project(project_id), self._vocabulary
-            )
+            return context_coverage(tx.associations.for_project(project_id), self._vocabulary)

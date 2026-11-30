@@ -193,18 +193,14 @@ def vault_connection(path: Path, *, write: bool) -> Iterator[sqlite3.Connection]
     try:
         connection = _connection.connect(path)
     except sqlite3.Error as error:
-        raise CredentialVaultStoreError(
-            f"could not open credential vault at {path}"
-        ) from error
+        raise CredentialVaultStoreError(f"could not open credential vault at {path}") from error
     connection.row_factory = sqlite3.Row
     begin = "BEGIN IMMEDIATE" if write else "BEGIN"
     try:
         connection.execute(begin)
     except sqlite3.Error as error:
         connection.close()
-        raise CredentialVaultStoreError(
-            "could not begin credential vault transaction"
-        ) from error
+        raise CredentialVaultStoreError("could not begin credential vault transaction") from error
     try:
         yield connection
     except Exception:

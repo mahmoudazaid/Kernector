@@ -41,7 +41,5 @@ def workspace_chroma_persist_path(root: Path, workspace_id: str) -> Path:
             "workspace Chroma path must resolve strictly under the persist root"
         ) from error
     if candidate == base:
-        raise ValueError(
-            "workspace Chroma path must resolve strictly under the persist root"
-        )
+        raise ValueError("workspace Chroma path must resolve strictly under the persist root")
     return candidate

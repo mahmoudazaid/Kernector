@@ -91,9 +91,7 @@ def metric_system_prompt(metric_id: str) -> str:
     try:
         return _METRIC_SYSTEM[metric_id]
     except KeyError as error:
-        raise ApplicationValidationError(
-            f"unknown judge metric {metric_id}"
-        ) from error
+        raise ApplicationValidationError(f"unknown judge metric {metric_id}") from error
 
 
 def build_metric_messages(
@@ -119,27 +117,28 @@ def build_metric_messages(
     payload = metric_system_prompt(metric_id) + "\n" + body
     if len(payload) > MAX_JUDGE_PAYLOAD_CHARS:
         raise JudgePayloadTooLargeError(
-            f"judge payload for metric {metric_id} exceeds "
-            f"{MAX_JUDGE_PAYLOAD_CHARS} characters"
+            f"judge payload for metric {metric_id} exceeds {MAX_JUDGE_PAYLOAD_CHARS} characters"
         )
     return metric_system_prompt(metric_id), (Message(role="user", content=body),)
 
 
-def _metric_body(
-    metric_id: str, case: EvalCase, observation: RagObservation
-) -> str:
+def _metric_body(metric_id: str, case: EvalCase, observation: RagObservation) -> str:
     if metric_id == "context_relevance":
         return "\n\n".join(
             [
                 wrap_untrusted("query", observation.query),
-                wrap_untrusted("retrieved_contexts", _format_contexts(observation.retrieved_contexts)),
+                wrap_untrusted(
+                    "retrieved_contexts", _format_contexts(observation.retrieved_contexts)
+                ),
             ]
         )
     if metric_id == "faithfulness":
         return "\n\n".join(
             [
                 wrap_untrusted("answer", observation.answer),
-                wrap_untrusted("retrieved_contexts", _format_contexts(observation.retrieved_contexts)),
+                wrap_untrusted(
+                    "retrieved_contexts", _format_contexts(observation.retrieved_contexts)
+                ),
             ]
         )
     if metric_id == "answer_correctness":
@@ -155,7 +154,9 @@ def _metric_body(
             [
                 wrap_untrusted("answer", observation.answer),
                 wrap_untrusted("citations", _format_citations(observation.citations)),
-                wrap_untrusted("retrieved_contexts", _format_contexts(observation.retrieved_contexts)),
+                wrap_untrusted(
+                    "retrieved_contexts", _format_contexts(observation.retrieved_contexts)
+                ),
             ]
         )
     if metric_id == "citation_completeness":
@@ -209,9 +210,7 @@ def _format_citation_quotes(citations: Sequence[Citation]) -> str:
     lines = []
     for item in citations:
         quote = item.quote or ""
-        lines.append(
-            f"source_id={item.reference.source_id} quote={quote}"
-        )
+        lines.append(f"source_id={item.reference.source_id} quote={quote}")
     return "\n".join(lines)
 
 

@@ -60,9 +60,7 @@ class GeminiEmbeddings:
 
 def _require_embedding_config(config: GeminiSettings) -> None:
     if not config.api_key:
-        raise EmbeddingConfigError(
-            "Missing GEMINI_API_KEY. Add it to .env before embedding."
-        )
+        raise EmbeddingConfigError("Missing GEMINI_API_KEY. Add it to .env before embedding.")
     if not config.embedding_model:
         raise EmbeddingConfigError(
             "Missing GEMINI_EMBEDDING_MODEL. Add it to .env before embedding."

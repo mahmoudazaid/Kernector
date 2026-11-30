@@ -145,17 +145,13 @@ def build_jira_data_center_test_design_source(
 class _NeutralIssueReader:
     """Record token rejection and translate every Jira failure to a neutral error."""
 
-    def __init__(
-        self, inner: LiveSourceReader, state_store: JiraDataCenterStateStore
-    ) -> None:
+    def __init__(self, inner: LiveSourceReader, state_store: JiraDataCenterStateStore) -> None:
         self._inner = inner
         self._state_store = state_store
 
     def fetch(self, locator: SourceLocator) -> SourceDocument:
         try:
-            return authenticated_call(
-                self._state_store, lambda: self._inner.fetch(locator)
-            )
+            return authenticated_call(self._state_store, lambda: self._inner.fetch(locator))
         except JiraDataCenterCredentialsRejectedError:
             failure: Exception = SourceReauthorizationRequiredError(_REJECTED)
         except JiraIssueEmptyEvidenceError:

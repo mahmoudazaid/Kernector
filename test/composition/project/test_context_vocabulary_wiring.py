@@ -16,9 +16,7 @@ from infrastructure.config import DomainToolSettings, load_settings
 
 
 def _settings(*packs: str):
-    return replace(
-        load_settings(), domain_tools=DomainToolSettings(enabled_packs=packs)
-    )
+    return replace(load_settings(), domain_tools=DomainToolSettings(enabled_packs=packs))
 
 
 def test_no_enabled_pack_means_no_vocabulary() -> None:

@@ -37,11 +37,7 @@ def store() -> InMemoryProjectStore:
 
 
 def _create(store: InMemoryProjectStore, slug: str) -> str:
-    return (
-        CreateProject(store=store)
-        .execute(CreateProjectRequest(slug.upper(), slug))
-        .project_id
-    )
+    return CreateProject(store=store).execute(CreateProjectRequest(slug.upper(), slug)).project_id
 
 
 def _associate(
@@ -62,9 +58,7 @@ def _associate(
 
 
 def test_create_project_generates_an_opaque_id(store: InMemoryProjectStore) -> None:
-    project = CreateProject(store=store).execute(
-        CreateProjectRequest("Order Intake", "proj")
-    )
+    project = CreateProject(store=store).execute(CreateProjectRequest("Order Intake", "proj"))
 
     assert project.project_id.startswith("prj_")
     assert project.project_id != "proj"
@@ -146,17 +140,13 @@ def test_confirm_needs_the_current_version(store: InMemoryProjectStore) -> None:
     proj = _create(store, "proj")
     with store.transaction() as tx:
         tx.associations.add(
-            SourceAssociation(
-                proj, ORDERS, (), AssociationState.SUGGESTED, (), "pack", 1
-            )
+            SourceAssociation(proj, ORDERS, (), AssociationState.SUGGESTED, (), "pack", 1)
         )
     confirm = ConfirmAssociation(store=store)
 
     with pytest.raises(ProjectRecordVersionConflictError):
         confirm.execute(ConfirmAssociationRequest(proj, ORDERS, expected_version=3))
-    confirmed = confirm.execute(
-        ConfirmAssociationRequest(proj, ORDERS, expected_version=1)
-    )
+    confirmed = confirm.execute(ConfirmAssociationRequest(proj, ORDERS, expected_version=1))
 
     assert confirmed.state is AssociationState.CONFIRMED
     assert confirmed.version == 2
@@ -183,9 +173,7 @@ class _Connectors:
         return self.kinds.get(connector_id)
 
 
-CONNECTORS = _Connectors(
-    {"gh-1": frozenset({"repo"}), "jira-1": frozenset({"project_key"})}
-)
+CONNECTORS = _Connectors({"gh-1": frozenset({"repo"}), "jira-1": frozenset({"project_key"})})
 
 
 @pytest.mark.parametrize(
@@ -217,9 +205,7 @@ def test_confirm_rejects_a_scope_its_connector_does_not_accept(
 ) -> None:
     proj = _create(store, "proj")
     unknown = SourceScope("no-such-connector", "repo", "acme/proj-orders")
-    suggested = SourceAssociation(
-        proj, unknown, (), AssociationState.SUGGESTED, (), "pack", 1
-    )
+    suggested = SourceAssociation(proj, unknown, (), AssociationState.SUGGESTED, (), "pack", 1)
     with store.transaction() as tx:
         tx.associations.add(suggested)
     confirm = ConfirmAssociation(store=store, connectors=CONNECTORS)

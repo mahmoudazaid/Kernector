@@ -36,9 +36,7 @@ DEFAULT_TEST_SUPPORT_GLOBS: tuple[str, ...] = (
 def _path_matches(path: str, patterns: Sequence[str]) -> bool:
     posix = path.replace("\\", "/")
     name = PurePosixPath(posix).name
-    return any(
-        fnmatch(posix, pattern) or fnmatch(name, pattern) for pattern in patterns
-    )
+    return any(fnmatch(posix, pattern) or fnmatch(name, pattern) for pattern in patterns)
 
 
 def _roles(extra: dict[str, str]) -> frozenset[str]:
@@ -80,7 +78,7 @@ class GitHubArtifactDescriptorExtractor:
         roles = _roles(extra)
         url = extra.get("github_url")
         name = PurePosixPath(path.replace("\\", "/")).name.lower()
-        if name.startswith("openapi.") or name.startswith("swagger."):
+        if name.startswith(("openapi.", "swagger.")):
             extraction = extract_openapi_parts(document)
             return ArtifactDescriptor(
                 reference=document.reference,

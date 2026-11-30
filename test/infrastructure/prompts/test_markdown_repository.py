@@ -179,9 +179,7 @@ def test_default_key_override_allows_multiple_frontmatter_defaults(
     _write_prompt(pack_a, filename="alpha.md", key="alpha", default=True)
     _write_prompt(pack_b, filename="beta.md", key="beta", default=True)
 
-    repository = MarkdownPromptRepository(
-        (pack_a, pack_b), default_key="beta"
-    )
+    repository = MarkdownPromptRepository((pack_a, pack_b), default_key="beta")
 
     assert set(repository.all()) == {"alpha", "beta"}
     assert repository.default_key() == "beta"

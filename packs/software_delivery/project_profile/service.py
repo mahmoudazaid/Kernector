@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from packs.software_delivery.project_profile.detectors import default_detector_registry
+from packs.software_delivery.project_profile.extractors import default_extractors
 from packs.software_delivery.project_profile.intake import (
     ProfileEvidence,
     ingest_profile_evidence,
@@ -20,7 +21,6 @@ from packs.software_delivery.project_profile.registry import (
     TechnologyDetectorRegistry,
     aggregate_profile,
 )
-from packs.software_delivery.project_profile.extractors import default_extractors
 from packs.software_delivery.project_profile.reusable import (
     ComponentExtractor,
     OwnedReusableComponent,
@@ -45,9 +45,7 @@ def profile_project(
     evidence = ingest_profile_evidence(evidence_groups)
     detectors = registry or default_detector_registry()
     profile = aggregate_profile(evidence, detectors, facets=selected)
-    active_extractors = (
-        extractors if extractors is not None else default_extractors()
-    )
+    active_extractors = extractors if extractors is not None else default_extractors()
     reusable, extract_diags = collect_reusable_components(
         evidence,
         extractors=active_extractors,
@@ -82,9 +80,7 @@ def _merge_reusable(
     extract_diags: tuple[str, ...],
     selected: frozenset[str],
 ) -> TechnologyProfile:
-    diagnostics = (
-        list(profile.diagnostics) + list(extract_diags)
-    )[:MAX_PROFILE_DIAGNOSTICS]
+    diagnostics = (list(profile.diagnostics) + list(extract_diags))[:MAX_PROFILE_DIAGNOSTICS]
     by_component: dict[str, list] = {c.label: [] for c in evidence.components}
     unmatched = []
     for owned in reusable:
@@ -104,9 +100,9 @@ def _merge_reusable(
         facet_status = dict(component.facet_status)
         if "reusable_components" in selected:
             facet_status["reusable_components"] = (
-                "detected" if items else facet_status.get(
-                    "reusable_components", "insufficient_context"
-                )
+                "detected"
+                if items
+                else facet_status.get("reusable_components", "insufficient_context")
             )
             if items:
                 facet_status["reusable_components"] = "detected"
@@ -127,9 +123,9 @@ def _merge_reusable(
     rollup = dict(profile.facet_status)
     if "reusable_components" in selected:
         rollup["reusable_components"] = (
-            "detected" if all_reusable else rollup.get(
-                "reusable_components", "insufficient_context"
-            )
+            "detected"
+            if all_reusable
+            else rollup.get("reusable_components", "insufficient_context")
         )
         if all_reusable:
             rollup["reusable_components"] = "detected"
@@ -141,7 +137,5 @@ def _merge_reusable(
         facet_status=dict(sorted(rollup.items())),
         diagnostics=tuple(diagnostics),
         facts=tuple(f for f in profile.facts if f.facet in selected),
-        conventions=tuple(profile.conventions)
-        if "conventions" in selected
-        else (),
+        conventions=tuple(profile.conventions) if "conventions" in selected else (),
     )

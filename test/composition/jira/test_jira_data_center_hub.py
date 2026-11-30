@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from datetime import UTC, datetime
 
 from application.errors import (
     JiraDataCenterCredentialsRejectedError,
@@ -127,9 +126,7 @@ def test_env_mode_never_touches_hub_sql(settings, tmp_path: Path) -> None:
         state_store=store,
         client_factory=client.factory,
     )
-    bound = bound_hub_credential_store(
-        settings_env, workspace_id=_WS_A, crypto=_crypto()
-    )
+    bound = bound_hub_credential_store(settings_env, workspace_id=_WS_A, crypto=_crypto())
     assert bound.load() is None
     assert store.load() is not None
 
@@ -165,10 +162,7 @@ def test_configured_instance_mismatch_requires_rebind(settings, tmp_path: Path) 
         catalog=InMemoryDocumentCatalog(),
         vector_store=InMemoryVectorStore(),
     )
-    assert (
-        bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load()
-        is None
-    )
+    assert bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load() is None
 
 
 def test_workspace_isolation_on_disconnect(settings, tmp_path: Path) -> None:
@@ -194,13 +188,8 @@ def test_workspace_isolation_on_disconnect(settings, tmp_path: Path) -> None:
         catalog=InMemoryDocumentCatalog(),
         vector_store=InMemoryVectorStore(),
     )
-    assert (
-        bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load()
-        is None
-    )
-    other = bound_hub_credential_store(
-        settings, workspace_id=_WS_B, crypto=_crypto()
-    ).load()
+    assert bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load() is None
+    other = bound_hub_credential_store(settings, workspace_id=_WS_B, crypto=_crypto()).load()
     assert other is not None
     assert other.has_secret is True
 
@@ -216,9 +205,7 @@ def test_pat_submission_is_write_only_at_api_boundary(settings, tmp_path: Path) 
     )
     assert "pat-once-only-secret" not in repr(view)
     assert not hasattr(view, "pat")
-    secrets = bound_hub_credential_store(
-        settings, workspace_id=_WS_A, crypto=_crypto()
-    ).reveal()
+    secrets = bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).reveal()
     assert secrets is not None
     assert secrets.pat == "pat-once-only-secret"
 
@@ -270,9 +257,7 @@ def test_complete_hub_oauth_persists_encrypted_grant(settings, tmp_path: Path) -
     assert view.credential_type == "oauth"
     assert view.account_name == "Ada"
     assert not hasattr(view, "access_token")
-    secrets = bound_hub_credential_store(
-        settings, workspace_id=_WS_A, crypto=_crypto()
-    ).reveal()
+    secrets = bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).reveal()
     assert secrets is not None
     assert secrets.access_token == "oauth-access"
     assert secrets.refresh_token == "oauth-refresh"
@@ -309,9 +294,7 @@ def test_rejected_credential_affects_only_owner(settings, tmp_path: Path) -> Non
     assert status_b.connected is True
 
 
-def test_hub_status_missing_grant_is_setup_not_env_fallback(
-    settings, tmp_path: Path
-) -> None:
+def test_hub_status_missing_grant_is_setup_not_env_fallback(settings, tmp_path: Path) -> None:
     # Even if env token were present, Hub status must not claim connected.
     settings_with_env = replace(
         settings,
@@ -372,15 +355,10 @@ def test_disconnect_is_retry_safe(settings, tmp_path: Path) -> None:
         catalog=InMemoryDocumentCatalog(),
         vector_store=InMemoryVectorStore(),
     )
-    assert (
-        bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load()
-        is None
-    )
+    assert bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load() is None
 
 
-def test_validate_without_hub_grant_does_not_use_env_token(
-    settings, tmp_path: Path
-) -> None:
+def test_validate_without_hub_grant_does_not_use_env_token(settings, tmp_path: Path) -> None:
     settings_with_env = replace(
         settings,
         jira_data_center=replace(
@@ -431,9 +409,7 @@ def test_submit_hub_pat_after_reconnect_succeeds(settings, tmp_path: Path) -> No
     assert view.has_secret is True
     assert view.reauthorization_required is False
     assert view.project_keys == ("ENG",)
-    secrets = bound_hub_credential_store(
-        settings, workspace_id=_WS_A, crypto=_crypto()
-    ).reveal()
+    secrets = bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).reveal()
     assert secrets is not None
     assert secrets.pat == "pat-second"
 
@@ -456,9 +432,7 @@ def test_mistyped_pat_does_not_wipe_stored_credential(settings, tmp_path: Path) 
             crypto=_crypto(),
             client_factory=bad.factory,
         )
-    view = bound_hub_credential_store(
-        settings, workspace_id=_WS_A, crypto=_crypto()
-    ).load()
+    view = bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto()).load()
     assert view is not None
     assert view.has_secret is True
     assert view.reauthorization_required is False
@@ -547,9 +521,7 @@ def test_oauth_complete_on_new_server_id_clears_selection_and_docs(
         )
 
 
-def test_wrong_vault_key_allows_reconnect_and_replace(
-    settings, tmp_path: Path
-) -> None:
+def test_wrong_vault_key_allows_reconnect_and_replace(settings, tmp_path: Path) -> None:
     """Undecryptable ciphertext must not trap the workspace on disconnect-only."""
     from infrastructure.connectors.jira.sql_data_center_credentials import (
         SqlJiraDataCenterCredentialStore,
@@ -615,14 +587,11 @@ def test_wrong_vault_key_allows_reconnect_and_replace(
     assert replaced.reauthorization_required is False
     assert replaced.project_keys == ("ENG",)
     assert (
-        SqlJiraDataCenterCredentialStore(path, crypto=key_b).reveal(_WS_A).pat
-        == "pat-with-key-b"
+        SqlJiraDataCenterCredentialStore(path, crypto=key_b).reveal(_WS_A).pat == "pat-with-key-b"
     )
 
 
-def test_hub_reconnect_raises_rebind_when_base_url_changes(
-    settings, tmp_path: Path
-) -> None:
+def test_hub_reconnect_raises_rebind_when_base_url_changes(settings, tmp_path: Path) -> None:
     client = FakeDataCenterClient()
     submit_hub_pat(
         settings,
@@ -651,10 +620,10 @@ def test_hub_reconnect_raises_rebind_when_base_url_changes(
 
 
 def test_clear_secrets_does_not_decrypt(tmp_path: Path) -> None:
+    from domain.jira.data_center_credentials import JiraDataCenterCredential, JiraDataCenterSite
     from infrastructure.connectors.jira.sql_data_center_credentials import (
         SqlJiraDataCenterCredentialStore,
     )
-    from domain.jira.data_center_credentials import JiraDataCenterCredential, JiraDataCenterSite
 
     path = tmp_path / "catalog.sqlite"
     store_a = SqlJiraDataCenterCredentialStore(path, crypto=_crypto(b"\x42" * 32))
@@ -682,9 +651,7 @@ def test_clear_secrets_does_not_decrypt(tmp_path: Path) -> None:
     assert view.connector_id == "conn_1"
 
 
-def test_pat_rotation_on_new_server_id_clears_selection(
-    settings, tmp_path: Path
-) -> None:
+def test_pat_rotation_on_new_server_id_clears_selection(settings, tmp_path: Path) -> None:
     client = FakeDataCenterClient()
     submit_hub_pat(
         settings,

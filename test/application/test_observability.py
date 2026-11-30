@@ -48,7 +48,7 @@ def test_bind_reuses_already_bound_id_by_default() -> None:
 
 
 def test_reset_restores_previous_context_after_exception() -> None:
-    outer, outer_token = observability.bind_request_id("req-outer")
+    _outer, outer_token = observability.bind_request_id("req-outer")
     try:
         _inner, inner_token = observability.bind_request_id("req-inner")
         try:
@@ -62,7 +62,7 @@ def test_reset_restores_previous_context_after_exception() -> None:
 
 
 def test_explicit_inner_bind_does_not_clear_outer_on_reset() -> None:
-    outer, outer_token = observability.bind_request_id("req-outer")
+    _outer, outer_token = observability.bind_request_id("req-outer")
     inner, inner_token = observability.bind_request_id("req-inner")
     assert inner == "req-inner"
     assert isinstance(inner_token, Token)
@@ -106,9 +106,7 @@ def test_log_operation_omits_request_id_when_unbound(
     logger = logging.getLogger("test.observability.unbound")
 
     with caplog.at_level(logging.INFO, logger=logger.name):
-        observability.log_operation(
-            logger, operation="ingest", outcome="success", chunk_count=3
-        )
+        observability.log_operation(logger, operation="ingest", outcome="success", chunk_count=3)
 
     payload = operation_payload(caplog.records[0])
     assert payload["operation"] == "ingest"

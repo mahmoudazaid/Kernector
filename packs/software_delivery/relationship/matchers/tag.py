@@ -16,16 +16,12 @@ from domain.relationship.matching import (
 RULE_ID = "key_mention.tag"
 RELATION_TYPE = "automates"
 
-_ROBOT_TAGS = re.compile(
-    r"(?im)^(?:\s*\[Tags\]|\s*(?:Default|Force|Test)\s+Tags)\s+(.+)$"
-)
+_ROBOT_TAGS = re.compile(r"(?im)^(?:\s*\[Tags\]|\s*(?:Default|Force|Test)\s+Tags)\s+(.+)$")
 _GHERKIN_TAG = re.compile(r"(?m)^\s*(@[^\s]+(?:\s+@[^\s]+)*)\s*$")
 _PYTEST_MARK = re.compile(
     r"""(?m)@pytest\.mark\.\w+\(\s*["']([A-Z][A-Z0-9_]*-[1-9][0-9]*)["']\s*\)"""
 )
-_PLAYWRIGHT_TITLE = re.compile(
-    r"""(?m)(?:test|it)\(\s*["']@([A-Z][A-Z0-9_]*-[1-9][0-9]*)\b"""
-)
+_PLAYWRIGHT_TITLE = re.compile(r"""(?m)(?:test|it)\(\s*["']@([A-Z][A-Z0-9_]*-[1-9][0-9]*)\b""")
 
 
 def _known_key_pattern(keys: Iterable[str], prefixes: Iterable[str]) -> re.Pattern[str] | None:
@@ -35,12 +31,10 @@ def _known_key_pattern(keys: Iterable[str], prefixes: Iterable[str]) -> re.Patte
     if exact:
         parts.append("|".join(exact))
     if prefix_parts:
-        parts.append(
-            "(?:%s)-[1-9][0-9]*" % "|".join(prefix_parts)
-        )
+        parts.append("(?:{})-[1-9][0-9]*".format("|".join(prefix_parts)))
     if not parts:
         return None
-    return re.compile(r"\b(?:%s)\b" % "|".join(parts))
+    return re.compile(r"\b(?:{})\b".format("|".join(parts)))
 
 
 class KeyMentionTagMatcher:
@@ -68,9 +62,7 @@ class KeyMentionTagMatcher:
                     ),
                 )
             )
-        key_re = _known_key_pattern(
-            request.key_catalogue.keys, request.key_catalogue.prefixes
-        )
+        key_re = _known_key_pattern(request.key_catalogue.keys, request.key_catalogue.prefixes)
         if key_re is None:
             return MatchOutcome()
         pattern_size = len(key_re.pattern.encode("utf-8"))

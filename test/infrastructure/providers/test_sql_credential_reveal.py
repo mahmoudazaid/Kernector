@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from domain.providers.credentials import CredentialStatus
 from domain.providers.errors import (
     CredentialInactiveError,
     CredentialNotFoundError,
@@ -52,9 +51,7 @@ def test_reveal_credential_round_trip(
         key_hint="cret",
         created_by="usr_admin",
     )
-    assert (
-        reveal.reveal_credential("cred_1", expected_provider="openrouter") == secret
-    )
+    assert reveal.reveal_credential("cred_1", expected_provider="openrouter") == secret
 
 
 def test_reveal_missing_credential_id_fails(
@@ -93,9 +90,7 @@ def test_reveal_disabled_fails(
         reveal.reveal_credential("cred_1", expected_provider="openai")
 
 
-def test_reveal_revoked_fails(
-    store: SqlCredentialStore, reveal: SqlCredentialSecretReveal
-) -> None:
+def test_reveal_revoked_fails(store: SqlCredentialStore, reveal: SqlCredentialSecretReveal) -> None:
     store.insert_active(
         credential_id="cred_1",
         provider="anthropic",
@@ -164,9 +159,7 @@ def test_after_in_place_rotate_same_id_returns_new_secret(
         key_hint="aaaa",
         created_by="usr_admin",
     )
-    store.rotate_active_secret(
-        "gemini", "test-new-secret-value-bbbb", key_hint="bbbb"
-    )
+    store.rotate_active_secret("gemini", "test-new-secret-value-bbbb", key_hint="bbbb")
     assert (
         reveal.reveal_credential("cred_1", expected_provider="gemini")
         == "test-new-secret-value-bbbb"

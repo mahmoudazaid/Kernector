@@ -235,9 +235,7 @@ def test_manual_test_details_are_read_with_links_steps_and_edit_capabilities() -
 
 
 def test_cucumber_outline_details_keep_the_scenario_type_and_gherkin() -> None:
-    jira = _Jira(
-        _issue(kind="Cucumber", scenario="Given a <x>", cucumber_type="Scenario Outline")
-    )
+    jira = _Jira(_issue(kind="Cucumber", scenario="Given a <x>", cucumber_type="Scenario Outline"))
 
     details = _importer(jira).test_details(["QA-7"]).found["QA-7"]
 
@@ -414,7 +412,9 @@ def test_update_of_a_test_outside_the_configured_project_is_rejected_before_the_
 
 
 def test_manual_to_cucumber_switch_writes_the_target_and_clears_the_steps() -> None:
-    after = _issue(kind="Cucumber", scenario="Given b", cucumber_type="Scenario", steps={"steps": []})
+    after = _issue(
+        kind="Cucumber", scenario="Given b", cucumber_type="Scenario", steps={"steps": []}
+    )
     jira = _Jira(_issue(steps=_STEPS_VALUE), after_put=after)
 
     _importer(jira).update_test(

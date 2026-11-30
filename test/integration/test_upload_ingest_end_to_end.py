@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from composition import ingest_uploaded_document
 from composition import container as composition_container
+from composition import ingest_uploaded_document
 from composition.providers import runtime as providers_runtime
 from infrastructure.config import load_settings
 from infrastructure.vectorstore.chroma import ChromaVectorStore
@@ -40,9 +40,7 @@ def upload_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(target))
     monkeypatch.setenv("CHROMA_COLLECTION", COLLECTION)
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog" / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog" / "catalog.sqlite"))
     monkeypatch.setenv("CHUNK_SIZE", str(CHUNK_SIZE))
     monkeypatch.setenv("CHUNK_OVERLAP", str(CHUNK_OVERLAP))
     real_runtime = providers_runtime.build_workspace_ai_runtime
@@ -71,9 +69,7 @@ def test_uploaded_document_reaches_temporary_chroma(
     path = tmp_path / "guide.txt"
     path.write_text(CONTENT, encoding="utf-8")
 
-    response = ingest_uploaded_document(
-        upload_settings, path, source_id="upload-001"
-    )
+    response = ingest_uploaded_document(upload_settings, path, source_id="upload-001")
 
     assert response.accepted_ids == ("upload-001",)
     # Hand-sliced against size 10 / overlap 2 — not read back from the use case.
@@ -100,12 +96,8 @@ def test_matching_filenames_with_distinct_source_ids_both_persist(
     first.write_text("# first\n\n" + CONTENT, encoding="utf-8")
     second.write_text("# second\n\nabc", encoding="utf-8")
 
-    first_response = ingest_uploaded_document(
-        upload_settings, first, source_id="guide-a"
-    )
-    second_response = ingest_uploaded_document(
-        upload_settings, second, source_id="guide-b"
-    )
+    first_response = ingest_uploaded_document(upload_settings, first, source_id="guide-a")
+    second_response = ingest_uploaded_document(upload_settings, second, source_id="guide-b")
 
     assert "guide-a" in first_response.accepted_ids
     assert "guide-b" in second_response.accepted_ids

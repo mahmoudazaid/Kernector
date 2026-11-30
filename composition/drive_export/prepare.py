@@ -29,6 +29,7 @@ class _DraftLike(Protocol):
 class _DraftRepository(Protocol):
     def find_by_conversation_id(self, conversation_id: str) -> _DraftLike | None:
         """Return the draft for ``conversation_id``, or ``None``."""
+        ...
 
 
 class _DestinationLike(Protocol):
@@ -39,6 +40,7 @@ class _DestinationLike(Protocol):
 class _DestinationRepository(Protocol):
     def get(self, conversation_id: str) -> _DestinationLike | None:
         """Return the persisted destination for ``conversation_id``, or ``None``."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,13 +103,9 @@ def prepare_drive_export_call(
         return DraftUnavailable()
 
     destination = destinations.get(conversation_id)
-    folder_id = (
-        destination.folder_id if destination is not None else DEFAULT_DRIVE_FOLDER_ID
-    )
+    folder_id = destination.folder_id if destination is not None else DEFAULT_DRIVE_FOLDER_ID
     destination_label = (
-        destination.display_label
-        if destination is not None
-        else DEFAULT_DRIVE_DESTINATION_LABEL
+        destination.display_label if destination is not None else DEFAULT_DRIVE_DESTINATION_LABEL
     )
     from composition.software_delivery.export import draft_export_case_arguments
     from packs.software_delivery.tools.export_test_cases_google_drive import (

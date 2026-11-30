@@ -37,9 +37,7 @@ class _MemoryRepo:
     def get(self, draft_id: str) -> TestCoverageDraft | None:
         return self._by_id.get(draft_id)
 
-    def update(
-        self, draft: TestCoverageDraft, *, expected_version: int
-    ) -> TestCoverageDraft:
+    def update(self, draft: TestCoverageDraft, *, expected_version: int) -> TestCoverageDraft:
         current = self._by_id[draft.draft_id]
         if current.version != expected_version:
             raise TestDesignValidationError("version conflict")
@@ -218,9 +216,7 @@ def test_composition_profile_confirm_then_generate_robot() -> None:
     assert confirmed.framework_selection.framework_id == "robot_framework"
     assert confirmed.draft is not None
 
-    generated = facade.generate_framework_tests(
-        "draft-1", expected_version=confirmed.draft.version
-    )
+    generated = facade.generate_framework_tests("draft-1", expected_version=confirmed.draft.version)
     assert isinstance(generated, FrameworkGenerateView)
     assert generated.status == "ok"
     assert generated.files

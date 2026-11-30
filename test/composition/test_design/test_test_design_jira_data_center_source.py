@@ -259,9 +259,7 @@ def test_configured_browse_urls_are_extracted_regardless_of_selection(
     env.select("ENG")
 
     assert (
-        env.source().extract_locator(
-            "Design tests for https://jira.example.com/jira/browse/OPS-3."
-        )
+        env.source().extract_locator("Design tests for https://jira.example.com/jira/browse/OPS-3.")
         == "OPS-3"
     )
 
@@ -277,7 +275,7 @@ def test_canonicalize_touches_no_state_client_or_credentials(env: Env) -> None:
     reads = 0
     dc = env.settings.jira_data_center
 
-    def provider():  # noqa: ANN202
+    def provider():
         nonlocal reads
         reads += 1
         return dc
@@ -310,9 +308,7 @@ def test_evidence_orders_summary_description_then_acceptance_criteria(env: Env) 
     assert document.reference.source_type == "jira"
     assert document.metadata.title == "ENG-7: Login"
     assert document.metadata.extra["revision"] == "2026-09-14T12:00:00.000+0000"
-    assert env.client.calls == [
-        ("ENG-7", ("summary", "description", "updated", AC_FIELD))
-    ]
+    assert env.client.calls == [("ENG-7", ("summary", "description", "updated", AC_FIELD))]
 
 
 def test_unset_acceptance_criteria_field_is_not_requested(env: Env) -> None:
@@ -339,9 +335,7 @@ def test_missing_description_still_uses_acceptance_criteria(env: Env) -> None:
     [None, {"value": PAYLOAD_SENTINEL}, [PAYLOAD_SENTINEL], 42],
     ids=["null", "select-option", "list", "number"],
 )
-def test_absent_or_non_text_acceptance_criteria_are_omitted(
-    env: Env, value: object
-) -> None:
+def test_absent_or_non_text_acceptance_criteria_are_omitted(env: Env, value: object) -> None:
     env.client.fields[AC_FIELD] = value
 
     document = env.fetch()
@@ -385,18 +379,14 @@ def test_summary_alone_is_insufficient_evidence(env: Env) -> None:
     ],
     ids=["blank-summary", "non-text-description", "non-digit-id", "moved-key"],
 )
-def test_malformed_or_mismatched_issue_is_a_validation_error(
-    env: Env, arrange
-) -> None:
+def test_malformed_or_mismatched_issue_is_a_validation_error(env: Env, arrange) -> None:
     arrange(env.client)
 
     with pytest.raises(TestDesignValidationError):
         env.fetch()
 
 
-def test_revision_only_change_keeps_confirm_succeeding(
-    env: Env, tmp_path: Path
-) -> None:
+def test_revision_only_change_keeps_confirm_succeeding(env: Env, tmp_path: Path) -> None:
     facade = build_fake_facade(tmp_path, sources=env.registry())
     draft = facade.create_draft(
         CreateTestDesignDraftRequest(
@@ -409,8 +399,7 @@ def test_revision_only_change_keeps_confirm_succeeding(
         PatchTestDesignDraftRequest(
             expected_version=draft.version,
             candidates=tuple(
-                replace(item, selected=index == 0)
-                for index, item in enumerate(draft.candidates)
+                replace(item, selected=index == 0) for index, item in enumerate(draft.candidates)
             ),
         ),
     )

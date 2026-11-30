@@ -61,9 +61,7 @@ def mcp_server_info(_admin: AdminAuthDep) -> McpServerInfoResponse:
     "/tools",
     responses=problem_responses(401, 500),
 )
-def list_mcp_tools(
-    _admin: AdminAuthDep, settings: SettingsDep
-) -> McpToolCatalogResponse:
+def list_mcp_tools(_admin: AdminAuthDep, settings: SettingsDep) -> McpToolCatalogResponse:
     """List discoverable MCP tools with enablement and isolation state."""
     registry = build_mcp_registry_for_runtime(settings)
     approval = ToolApprovalPolicy()
@@ -141,9 +139,7 @@ def update_allowlist(
     _admin: AdminAuthDep,
     use_cases: McpAccessUseCasesDep,
 ) -> McpAccessProfileResponse:
-    profile = use_cases.update_allowlist.execute(
-        profile_id, allowlist=frozenset(body.allowlist)
-    )
+    profile = use_cases.update_allowlist.execute(profile_id, allowlist=frozenset(body.allowlist))
     return _profile_response(profile)
 
 

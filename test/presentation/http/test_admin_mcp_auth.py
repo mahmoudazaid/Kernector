@@ -41,9 +41,7 @@ def test_admin_mcp_server_rejects_wrong_bearer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("ADMIN_API_TOKEN", "admin-secret-token")
-    response = _client().get(
-        _SERVER, headers={"Authorization": "Bearer wrong-token"}
-    )
+    response = _client().get(_SERVER, headers={"Authorization": "Bearer wrong-token"})
     assert response.status_code == 401
     assert response.json()["code"] == "unauthorized"
     assert "admin-secret-token" not in response.text
@@ -54,9 +52,7 @@ def test_admin_mcp_server_accepts_valid_admin_token(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("ADMIN_API_TOKEN", "admin-secret-token")
-    response = _client().get(
-        _SERVER, headers={"Authorization": "Bearer admin-secret-token"}
-    )
+    response = _client().get(_SERVER, headers={"Authorization": "Bearer admin-secret-token"})
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["auth_mode"] == "profile-bearer"

@@ -16,7 +16,6 @@ from domain.knowledge import (
     EmbeddedChunk,
     SourceMetadata,
     SourceReference,
-    SourceType,
 )
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore, StubEmbeddingModel, vector_for
@@ -80,9 +79,7 @@ class _Index:
                     found.append(descriptor)
         return tuple(found)
 
-    def list_for_scope(
-        self, *, source_type: str | None = None
-    ) -> tuple[ArtifactDescriptor, ...]:
+    def list_for_scope(self, *, source_type: str | None = None) -> tuple[ArtifactDescriptor, ...]:
         return self._descriptors
 
 
@@ -104,18 +101,14 @@ def test_exact_hit_absent_from_hybrid_top_k_still_returned_first() -> None:
     lookup = LookupArtifacts(
         _Index(proj),
         catalog,
-        project_ids_for=lambda ref: (
-            ("prj_proj",) if "PROJ" in ref.source_id else ("prj_pay",)
-        ),
+        project_ids_for=lambda ref: ("prj_proj",) if "PROJ" in ref.source_id else ("prj_pay",),
     )
     retrieve = RetrieveKnowledge(
         StubEmbeddingModel(),
         store,
         max_input_length=10_000,
         artifact_lookup=lookup,
-        project_ids_for=lambda ref: (
-            ("prj_proj",) if "PROJ" in ref.source_id else ("prj_pay",)
-        ),
+        project_ids_for=lambda ref: ("prj_proj",) if "PROJ" in ref.source_id else ("prj_pay",),
     )
 
     response = retrieve.execute(

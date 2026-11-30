@@ -13,15 +13,16 @@ from application.errors import (
     InsufficientEvidenceError,
 )
 from composition import container as composition_container
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from composition.test_design.errors import TestDesignValidationError
 from domain.errors import (
     ConnectorAuthError,
+    ConnectorError,
     ConnectorNetworkError,
     ConnectorNotFoundError,
     ConnectorRateLimitError,
     ConnectorTimeoutError,
     ConnectorUnavailableError,
-    ConnectorError,
 )
 from domain.knowledge import SourceLocator
 from infrastructure.config import (
@@ -30,11 +31,10 @@ from infrastructure.config import (
     Settings,
     load_settings,
 )
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
-from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
 )
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -139,7 +139,10 @@ def _source(
     client_factory=None,
 ):
     settings = _settings(tmp_path)
-    tokens = store or WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
+    tokens = store or WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
+        "ws_a",
+    )
     return composition_container.build_test_design_sources(
         settings,
         connection_store=tokens,
@@ -158,9 +161,7 @@ def test_disconnected_public_issue_fetches_anonymously(tmp_path: Path) -> None:
         )
 
     source, tokens = _source(tmp_path, client_factory=factory)
-    document = source.reader().fetch(
-        SourceLocator(provider="github", locator="acme/app#7")
-    )
+    document = source.reader().fetch(SourceLocator(provider="github", locator="acme/app#7"))
 
     assert document.reference.source_id == "issue:I_kwDOExample"
     assert "Acceptance criteria" in document.content
@@ -204,9 +205,7 @@ def test_disconnected_permission_denied_is_not_connected(tmp_path: Path) -> None
         ConnectorError("malformed"),
     ],
 )
-def test_disconnected_preserves_non_permission_errors(
-    tmp_path: Path, error: Exception
-) -> None:
+def test_disconnected_preserves_non_permission_errors(tmp_path: Path, error: Exception) -> None:
     def factory(token: str | None):
         return _ScriptedClient(token=token, error=error)
 
@@ -259,7 +258,10 @@ def test_usable_token_without_hub_selection_uses_authenticated_path(
     tmp_path: Path,
 ) -> None:
     settings = _settings(tmp_path)
-    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
+    tokens = WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
+        "ws_a",
+    )
     tokens.save(_grant(owner=None, repo=None))
     seen: list[str | None] = []
 
@@ -271,9 +273,7 @@ def test_usable_token_without_hub_selection_uses_authenticated_path(
         )
 
     source, _ = _source(tmp_path, store=tokens, client_factory=factory)
-    document = source.reader().fetch(
-        SourceLocator(provider="github", locator="acme/app#7")
-    )
+    document = source.reader().fetch(SourceLocator(provider="github", locator="acme/app#7"))
 
     assert document.reference.source_id == "issue:I_kwDOExample"
     assert seen == ["gho-access"]
@@ -311,7 +311,10 @@ def test_blank_token_uses_anonymous_path(tmp_path: Path) -> None:
 
 def test_reauth_required_public_issue_fetches_anonymously(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
-    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
+    tokens = WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
+        "ws_a",
+    )
     tokens.save(_grant(reauthorization_required=True))
     seen: list[str | None] = []
 
@@ -323,9 +326,7 @@ def test_reauth_required_public_issue_fetches_anonymously(tmp_path: Path) -> Non
         )
 
     source, stored = _source(tmp_path, store=tokens, client_factory=factory)
-    document = source.reader().fetch(
-        SourceLocator(provider="github", locator="acme/app#7")
-    )
+    document = source.reader().fetch(SourceLocator(provider="github", locator="acme/app#7"))
 
     assert document.reference.source_id == "issue:I_kwDOExample"
     assert seen == [None]
@@ -339,7 +340,10 @@ def test_reauth_required_unreadable_stays_reauthorization_required(
     tmp_path: Path,
 ) -> None:
     settings = _settings(tmp_path)
-    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
+    tokens = WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
+        "ws_a",
+    )
     tokens.save(_grant(reauthorization_required=True))
 
     def factory(token: str | None):
@@ -362,7 +366,10 @@ def test_authenticated_failure_does_not_fall_back_to_anonymous(
     tmp_path: Path,
 ) -> None:
     settings = _settings(tmp_path)
-    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
+    tokens = WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
+        "ws_a",
+    )
     tokens.save(
         GitHubOAuthConnection(
             access_token="gho-access",

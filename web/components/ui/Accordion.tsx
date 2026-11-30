@@ -135,7 +135,9 @@ export function AccordionItem({
 function useAccordionItem() {
   const item = useContext(AccordionItemContext);
   if (!item) {
-    throw new Error("AccordionTrigger/Content must be used within AccordionItem");
+    throw new Error(
+      "AccordionTrigger/Content must be used within AccordionItem",
+    );
   }
   return item;
 }

@@ -85,7 +85,10 @@ function createRequestSignal(
       if (!controller.signal.aborted) {
         const reason =
           typeof DOMException === "function"
-            ? new DOMException("The operation was aborted due to timeout", "TimeoutError")
+            ? new DOMException(
+                "The operation was aborted due to timeout",
+                "TimeoutError",
+              )
             : new Error("The operation was aborted due to timeout");
         if (reason && !(reason instanceof DOMException)) {
           (reason as Error & { name: string }).name = "TimeoutError";
@@ -109,9 +112,7 @@ function createRequestSignal(
   };
 }
 
-function parseContentDispositionFileName(
-  header: string | null,
-): string | null {
+function parseContentDispositionFileName(header: string | null): string | null {
   if (!header) {
     return null;
   }
@@ -155,7 +156,9 @@ async function apiRequestResponse(
   // (chat ask, test-design create) never silently fall through to a short
   // AbortSignal window. ``timeoutMs: 0`` means no timeout.
   const effectiveTimeoutMs =
-    typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs >= 0
+    typeof timeoutMs === "number" &&
+    Number.isFinite(timeoutMs) &&
+    timeoutMs >= 0
       ? timeoutMs
       : DEFAULT_TIMEOUT_MS;
   const requestSignal = createRequestSignal(effectiveTimeoutMs, signal);

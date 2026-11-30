@@ -29,9 +29,7 @@ def test_count_filters_source_type_and_status(tmp_path: Path) -> None:
     other = SqlDocumentCatalog(tmp_path / "catalog.sqlite", "ws-b")
     other.upsert(_upload("cccccccc-bbbb-cccc-dddd-eeeeeeeeeeee"))
     catalog.upsert(_upload("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"))
-    catalog.upsert(
-        _upload("bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee", status=CatalogStatus.FAILED)
-    )
+    catalog.upsert(_upload("bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee", status=CatalogStatus.FAILED))
     stamp = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
     catalog.upsert(
         CatalogDocument(
@@ -49,10 +47,7 @@ def test_count_filters_source_type_and_status(tmp_path: Path) -> None:
 
     assert catalog.count() == 3
     assert catalog.count(source_type=SourceType.GOOGLE_DRIVE) == 1
-    assert (
-        catalog.count(source_type=SourceType.GOOGLE_DRIVE, status=CatalogStatus.READY)
-        == 1
-    )
+    assert catalog.count(source_type=SourceType.GOOGLE_DRIVE, status=CatalogStatus.READY) == 1
     assert catalog.count(status=CatalogStatus.FAILED) == 1
     assert catalog.count(status=CatalogStatus.READY) == 2
     assert other.count() == 1

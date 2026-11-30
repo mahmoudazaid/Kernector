@@ -22,9 +22,9 @@ from composition import (
 )
 from composition.errors import ConnectorSyncError
 from composition.github import sync as github_sync
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from domain.errors import ConnectorAuthError
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
     GitHubOAuthGrant,
@@ -62,12 +62,8 @@ class FakeGateway:
         self.revoked.append(token)
 
 
-
-
 def _bound_tokens(settings, workspace_id: str = "ws_a") -> WorkspaceBoundGitHubConnectionStore:
-    store = SqlGitHubOAuthConnectionStore(
-        settings.github_oauth.token_path.with_suffix(".sqlite")
-    )
+    store = SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite"))
     return WorkspaceBoundGitHubConnectionStore(store, workspace_id)
 
 
@@ -101,9 +97,7 @@ def test_start_without_oauth_client_returns_hub_redirect(monkeypatch) -> None:
     monkeypatch.delenv("GITHUB_OAUTH_CLIENT_SECRET", raising=False)
     monkeypatch.delenv("GITHUB_OAUTH_REDIRECT_URI", raising=False)
 
-    url = start_github_oauth(
-        load_settings(), user_id="usr_a", workspace_id="ws_a"
-    )
+    url = start_github_oauth(load_settings(), user_id="usr_a", workspace_id="ws_a")
 
     assert url.endswith("github=unconfigured")
 
@@ -111,9 +105,12 @@ def test_start_without_oauth_client_returns_hub_redirect(monkeypatch) -> None:
 def test_callback_persists_connection(settings) -> None:
     states = _state_store(settings)
     tokens = _bound_tokens(settings)
-    state = states.issue(user_id='usr_a', workspace_id='ws_a')
+    state = states.issue(user_id="usr_a", workspace_id="ws_a")
 
-    url = complete_github_oauth(settings, user_id='usr_a', workspace_id='ws_a',
+    url = complete_github_oauth(
+        settings,
+        user_id="usr_a",
+        workspace_id="ws_a",
         state=state,
         code="code",
         error=None,
@@ -158,7 +155,9 @@ def test_disconnect_revokes_and_clears(settings) -> None:
     assert gateway.revoked == ["gho-access-secret"]
     assert tokens.load() is None
     with pytest.raises(GitHubNotConnectedError):
-        disconnect_github_oauth(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
+        disconnect_github_oauth(
+            settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway
+        )
 
 
 def test_disconnect_github_oauth_purges_repo_and_issue_docs(settings) -> None:
@@ -189,9 +188,7 @@ def test_disconnect_github_oauth_purges_repo_and_issue_docs(settings) -> None:
     catalog = InMemoryDocumentCatalog()
     catalog.upsert(_github_catalog_row("acme/docs:README.md"))
     catalog.upsert(_github_catalog_row("issue:ISSUE_1"))
-    catalog.upsert(
-        _github_catalog_row("other/repo:kept.md", connector_id="connector-b")
-    )
+    catalog.upsert(_github_catalog_row("other/repo:kept.md", connector_id="connector-b"))
     store = InMemoryVectorStore()
     gateway = FakeGateway()
 
@@ -262,9 +259,7 @@ def test_oauth_sync_persists_counts(settings, monkeypatch: pytest.MonkeyPatch) -
     assert github_status(settings, workspace_id="ws_a").connected is True
 
 
-def test_oauth_sync_marks_reauth_on_auth_error(
-    settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_oauth_sync_marks_reauth_on_auth_error(settings, monkeypatch: pytest.MonkeyPatch) -> None:
     tokens = _bound_tokens(settings)
     tokens.save(
         GitHubOAuthConnection(
@@ -291,16 +286,16 @@ def test_oauth_sync_marks_reauth_on_auth_error(
     )
 
     def fail_sync(*_args, **_kwargs):
-        raise ConnectorSyncError(
-            "The GitHub connector sync failed."
-        ) from ConnectorAuthError("secret")
+        raise ConnectorSyncError("The GitHub connector sync failed.") from ConnectorAuthError(
+            "secret"
+        )
 
     monkeypatch.setattr(github_sync, "sync_github", fail_sync)
 
     with pytest.raises(GitHubReauthorizationRequiredError):
         sync_github_oauth(
             settings,
-        workspace_id="ws_a",
+            workspace_id="ws_a",
             catalog=InMemoryDocumentCatalog(),
             vector_store=object(),  # type: ignore[arg-type]
             connection_store=tokens,
@@ -309,9 +304,7 @@ def test_oauth_sync_marks_reauth_on_auth_error(
     assert tokens.load().reauthorization_required is True
 
 
-def test_oauth_sync_refreshes_token_then_retries(
-    settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_oauth_sync_refreshes_token_then_retries(settings, monkeypatch: pytest.MonkeyPatch) -> None:
     tokens = _bound_tokens(settings)
     tokens.save(
         GitHubOAuthConnection(
@@ -338,9 +331,9 @@ def test_oauth_sync_refreshes_token_then_retries(
         calls["n"] += 1
         seen_tokens.append(sync_settings.github.token or "")
         if calls["n"] == 1:
-            raise ConnectorSyncError(
-                "The GitHub connector sync failed."
-            ) from ConnectorAuthError("expired")
+            raise ConnectorSyncError("The GitHub connector sync failed.") from ConnectorAuthError(
+                "expired"
+            )
         return ConnectorSyncResponse(
             outcomes=(ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1),)
         )
@@ -621,7 +614,9 @@ def test_put_github_selection_allows_project_only(settings) -> None:
 def test_github_status_setup_required_until_repo_or_project(settings) -> None:
     bare = replace(
         settings,
-        github=replace(settings.github, owner=None, repo=None, project_owner=None, project_number=None),
+        github=replace(
+            settings.github, owner=None, repo=None, project_owner=None, project_number=None
+        ),
     )
     tokens = _bound_tokens(bare)
     tokens.mutate(
@@ -647,18 +642,21 @@ def test_github_status_setup_required_until_repo_or_project(settings) -> None:
     assert status.connection_state == "setup_required"
 
     tokens.mutate(
-        lambda current: None
-        if current is None
-        else replace(
-            current,
-            project_owner="octocat",
-            project_number=19,
+        lambda current: (
+            None
+            if current is None
+            else replace(
+                current,
+                project_owner="octocat",
+                project_number=19,
+            )
         )
     )
     ready = github_status(bare, workspace_id="ws_a")
     assert ready.setup_required is False
     assert ready.connection_state == "ready"
     assert ready.sync_scope == "octocat#19"
+
 
 def test_list_github_repositories_maps_connector_error(settings) -> None:
     from composition import list_github_repositories
@@ -692,7 +690,7 @@ def test_list_github_repositories_maps_connector_error(settings) -> None:
     with pytest.raises(GitHubConnectorError, match="GitHub request failed"):
         list_github_repositories(
             settings,
-        workspace_id="ws_a",
+            workspace_id="ws_a",
             page=1,
             connection_store=tokens,
             client_factory=lambda _token: FailingClient(),
@@ -731,7 +729,7 @@ def test_list_github_projects_maps_connector_error(settings) -> None:
     with pytest.raises(GitHubConnectorError, match="GitHub request failed"):
         list_github_projects(
             settings,
-        workspace_id="ws_a",
+            workspace_id="ws_a",
             owner_login="acme",
             connection_store=tokens,
             client_factory=lambda _token: FailingClient(),
@@ -916,9 +914,7 @@ def test_put_github_selection_clears_both_purges_all_scoped_docs(settings) -> No
     catalog = InMemoryDocumentCatalog()
     catalog.upsert(_github_catalog_row("acme/docs:README.md"))
     catalog.upsert(_github_catalog_row("issue:ISSUE_1"))
-    catalog.upsert(
-        _github_catalog_row("other/repo:kept.md", connector_id="connector-b")
-    )
+    catalog.upsert(_github_catalog_row("other/repo:kept.md", connector_id="connector-b"))
     store = InMemoryVectorStore()
 
     put_github_selection(
@@ -972,12 +968,9 @@ def test_put_github_selection_unchanged_does_not_purge(settings) -> None:
     assert ids == {"acme/docs:README.md", "issue:ISSUE_1"}
 
 
-
 def test_two_workspaces_complete_distinct_grants(settings) -> None:
     states = _state_store(settings)
-    store = SqlGitHubOAuthConnectionStore(
-        settings.github_oauth.token_path.with_suffix(".sqlite")
-    )
+    store = SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite"))
     state_a = states.issue(user_id="usr_a", workspace_id="ws_a")
     state_b = states.issue(user_id="usr_b", workspace_id="ws_b")
 
@@ -1017,9 +1010,7 @@ def test_two_workspaces_complete_distinct_grants(settings) -> None:
 
 def test_callback_rejects_replayed_state(settings) -> None:
     states = _state_store(settings)
-    store = SqlGitHubOAuthConnectionStore(
-        settings.github_oauth.token_path.with_suffix(".sqlite")
-    )
+    store = SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite"))
     state = states.issue(user_id="usr_a", workspace_id="ws_a")
     complete_github_oauth(
         settings,
@@ -1047,9 +1038,7 @@ def test_callback_rejects_replayed_state(settings) -> None:
 
 
 def test_disconnect_workspace_a_leaves_workspace_b(settings) -> None:
-    store = SqlGitHubOAuthConnectionStore(
-        settings.github_oauth.token_path.with_suffix(".sqlite")
-    )
+    store = SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite"))
     store.save(
         "ws_a",
         GitHubOAuthConnection(

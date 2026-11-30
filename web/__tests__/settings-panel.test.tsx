@@ -90,7 +90,9 @@ describe("SettingsPanel", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Settings" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/loading settings/i);
     expect(screen.queryByText(/loading provider catalog/i)).toBeNull();
   });

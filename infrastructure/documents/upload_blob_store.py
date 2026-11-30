@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections import OrderedDict
-from contextlib import contextmanager
 import json
 import os
 import re
 import struct
 import threading
+from collections import OrderedDict
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import ClassVar
 
@@ -52,9 +52,7 @@ class FilesystemUploadBlobStore:
     def put(self, reference: SourceReference, payload: UploadPayload) -> None:
         """Store ``payload`` under ``reference``, replacing any existing blob."""
         final = self._path_for(reference)
-        temporary = final.with_name(
-            f".{final.name}.tmp.{os.getpid()}.{threading.get_ident()}"
-        )
+        temporary = final.with_name(f".{final.name}.tmp.{os.getpid()}.{threading.get_ident()}")
         with self._path_lock(final):
             try:
                 if not self._root.exists():
@@ -66,9 +64,7 @@ class FilesystemUploadBlobStore:
                 os.replace(temporary, final)
             except OSError as error:
                 temporary.unlink(missing_ok=True)
-                raise UploadBlobError(
-                    f"could not write upload blob at {final}"
-                ) from error
+                raise UploadBlobError(f"could not write upload blob at {final}") from error
 
     def get(self, reference: SourceReference) -> UploadPayload | None:
         """Return the stored payload for ``reference``, or ``None`` when absent."""
@@ -79,9 +75,7 @@ class FilesystemUploadBlobStore:
             except FileNotFoundError:
                 return None
             except OSError as error:
-                raise UploadBlobError(
-                    f"could not read upload blob at {path}"
-                ) from error
+                raise UploadBlobError(f"could not read upload blob at {path}") from error
         return _unpack_payload(blob, path=path)
 
     def delete(self, reference: SourceReference) -> None:
@@ -103,9 +97,7 @@ class FilesystemUploadBlobStore:
             try:
                 leaf.unlink(missing_ok=True)
             except OSError as error:
-                raise UploadBlobError(
-                    f"could not delete upload blob at {leaf}"
-                ) from error
+                raise UploadBlobError(f"could not delete upload blob at {leaf}") from error
 
     @contextmanager
     def _path_lock(self, path: Path) -> Iterator[None]:
@@ -124,9 +116,7 @@ class FilesystemUploadBlobStore:
             if entry is None:
                 while len(self._locks) >= _MAX_PATH_LOCKS:
                     evicted = False
-                    for candidate_key, (_candidate, refs) in list(
-                        self._locks.items()
-                    ):
+                    for candidate_key, (_candidate, refs) in list(self._locks.items()):
                         if refs == 0:
                             del self._locks[candidate_key]
                             evicted = True
@@ -155,9 +145,7 @@ class FilesystemUploadBlobStore:
     def _path_for(self, reference: SourceReference) -> Path:
         source_id = reference.source_id
         if _SOURCE_ID_PATTERN.fullmatch(source_id) is None:
-            raise UploadBlobValidationError(
-                "source_id must be 1-64 URL-safe identifier characters"
-            )
+            raise UploadBlobValidationError("source_id must be 1-64 URL-safe identifier characters")
 
         root = self._root.resolve(strict=False)
         path = self._root / source_id

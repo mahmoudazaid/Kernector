@@ -291,9 +291,7 @@ def test_parse_failure_has_no_unsafe_cause(
 
 
 def test_gemini_flattens_content_block_lists() -> None:
-    fake = _FakeChat(
-        AIMessage(content=[{"type": "text", "text": "hello from gemini-3"}])
-    )
+    fake = _FakeChat(AIMessage(content=[{"type": "text", "text": "hello from gemini-3"}]))
     chat, _factory = _build_gemini(fake)
     result = chat.complete("system", (Message(role="user", content="hi"),), {})
     assert result.content == "hello from gemini-3"

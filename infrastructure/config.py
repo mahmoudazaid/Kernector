@@ -7,14 +7,15 @@ import binascii
 import os
 import re
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
-from pathlib import Path
 
 from infrastructure.catalog.workspace import require_workspace_id
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 
 @dataclass(frozen=True, slots=True)
 class OpenRouterSettings:
@@ -36,7 +37,7 @@ class OllamaSettings:
 
 @dataclass(frozen=True, slots=True)
 class OpenAISettings:
-    """Temporary env bootstrap for OpenAI until workspace SQL profiles (#463–#466)."""
+    """Temporary env bootstrap for OpenAI until workspace SQL profiles (#463-#466)."""
 
     api_key: str | None
     model: str | None
@@ -46,7 +47,7 @@ class OpenAISettings:
 
 @dataclass(frozen=True, slots=True)
 class AnthropicSettings:
-    """Temporary env bootstrap for Anthropic until workspace SQL profiles (#463–#466)."""
+    """Temporary env bootstrap for Anthropic until workspace SQL profiles (#463-#466)."""
 
     api_key: str | None
     model: str | None
@@ -55,7 +56,7 @@ class AnthropicSettings:
 
 @dataclass(frozen=True, slots=True)
 class GeminiSettings:
-    """Temporary env bootstrap for Gemini until workspace SQL profiles (#463–#466)."""
+    """Temporary env bootstrap for Gemini until workspace SQL profiles (#463-#466)."""
 
     api_key: str | None
     model: str | None
@@ -77,16 +78,14 @@ class CredentialVaultSettings:
 
     def __repr__(self) -> str:
         key = "REDACTED" if self.master_key is not None else None
-        return (
-            f"CredentialVaultSettings(master_key={key!r}, "
-            f"key_version={self.key_version!r})"
-        )
+        return f"CredentialVaultSettings(master_key={key!r}, key_version={self.key_version!r})"
 
 
 @dataclass(frozen=True, slots=True)
 class ChunkingSettings:
     chunk_size: int
     chunk_overlap: int
+
 
 @dataclass(frozen=True, slots=True)
 class ChromaSettings:
@@ -340,10 +339,7 @@ def judge_complete_kwargs(settings: Settings) -> tuple[dict[str, object], int | 
     payload: dict[str, object] = {"temperature": 0}
     seed = settings.rag_judge.seed
     applied: int | None = None
-    if (
-        seed is not None
-        and settings.rag_judge.provider in JUDGE_SEED_CAPABLE_PROVIDERS
-    ):
+    if seed is not None and settings.rag_judge.provider in JUDGE_SEED_CAPABLE_PROVIDERS:
         payload["seed"] = seed
         applied = seed
     return payload, applied
@@ -588,6 +584,7 @@ class Settings:
         )
     )
 
+
 def load_settings() -> Settings:
     """Read the environment once. The composition root is the only caller."""
     load_dotenv(override=False)
@@ -614,11 +611,8 @@ def load_settings() -> Settings:
             base_url=os.getenv("OPENROUTER_BASE_URL"),
             model=os.getenv("OPENROUTER_MODEL"),
             models=_csv(os.getenv("OPENROUTER_MODELS", "")),
-            embedding_model=os.getenv(
-                "OPENROUTER_EMBEDDING_MODEL", "qwen/qwen3-embedding-8b"
-            ),
-            rewrite_model=os.getenv("OPENROUTER_REWRITE_MODEL")
-            or os.getenv("OPENROUTER_MODEL"),
+            embedding_model=os.getenv("OPENROUTER_EMBEDDING_MODEL", "qwen/qwen3-embedding-8b"),
+            rewrite_model=os.getenv("OPENROUTER_REWRITE_MODEL") or os.getenv("OPENROUTER_MODEL"),
             timeout=float(os.getenv("OPENROUTER_TIMEOUT", "120")),
         ),
         ollama=OllamaSettings(
@@ -629,9 +623,7 @@ def load_settings() -> Settings:
         openai=OpenAISettings(
             api_key=os.getenv("OPENAI_API_KEY"),
             model=os.getenv("OPENAI_MODEL"),
-            embedding_model=os.getenv(
-                "OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"
-            ),
+            embedding_model=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
             timeout=float(os.getenv("OPENAI_TIMEOUT", "120")),
         ),
         anthropic=AnthropicSettings(
@@ -642,9 +634,7 @@ def load_settings() -> Settings:
         gemini=GeminiSettings(
             api_key=os.getenv("GEMINI_API_KEY"),
             model=os.getenv("GEMINI_MODEL"),
-            embedding_model=os.getenv(
-                "GEMINI_EMBEDDING_MODEL", "models/gemini-embedding-2"
-            ),
+            embedding_model=os.getenv("GEMINI_EMBEDDING_MODEL", "models/gemini-embedding-2"),
             timeout=float(os.getenv("GEMINI_TIMEOUT", "120")),
         ),
         credential_vault=_load_credential_vault_settings(),
@@ -659,9 +649,7 @@ def load_settings() -> Settings:
         http=_load_http_adapter_settings(),
         workspace_ai_env_fallback=workspace_ai_env_fallback,
         workspace_ai_env_fallback_workspace_id=(
-            _load_workspace_ai_env_fallback_workspace_id(
-                enabled=workspace_ai_env_fallback
-            )
+            _load_workspace_ai_env_fallback_workspace_id(enabled=workspace_ai_env_fallback)
         ),
         google_drive=_load_google_drive_settings(),
         github=_load_github_settings(),
@@ -690,10 +678,7 @@ def _load_workspace_ai_env_fallback_enabled() -> bool:
         return False
     if value in {"1", "true"}:
         return True
-    raise ValueError(
-        "WORKSPACE_AI_ENV_FALLBACK must be unset, 0, false, 1, or true, "
-        f"got {raw!r}"
-    )
+    raise ValueError(f"WORKSPACE_AI_ENV_FALLBACK must be unset, 0, false, 1, or true, got {raw!r}")
 
 
 def _load_workspace_ai_env_fallback_workspace_id(*, enabled: bool) -> str | None:
@@ -724,23 +709,16 @@ def _load_credential_vault_settings() -> CredentialVaultSettings:
         key_version = int(raw_version)
     except ValueError as error:
         raise ValueError(
-            "WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION must be an integer, "
-            f"got {raw_version!r}"
+            f"WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION must be an integer, got {raw_version!r}"
         ) from error
     if key_version < 1:
-        raise ValueError(
-            "WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION must be a positive integer"
-        )
+        raise ValueError("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION must be a positive integer")
     try:
         master_key = base64.b64decode(raw_key, validate=True)
     except binascii.Error as error:
-        raise ValueError(
-            "WORKSPACE_CREDENTIAL_MASTER_KEY must be valid base64"
-        ) from error
+        raise ValueError("WORKSPACE_CREDENTIAL_MASTER_KEY must be valid base64") from error
     if len(master_key) != 32:
-        raise ValueError(
-            "WORKSPACE_CREDENTIAL_MASTER_KEY must decode to exactly 32 bytes"
-        )
+        raise ValueError("WORKSPACE_CREDENTIAL_MASTER_KEY must decode to exactly 32 bytes")
     return CredentialVaultSettings(master_key=master_key, key_version=key_version)
 
 
@@ -764,6 +742,7 @@ def _load_chunking_settings() -> ChunkingSettings:
         )
     return ChunkingSettings(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
 
+
 def _resolve_under_project_root(raw: str) -> Path:
     """Expand `~`, keep absolute paths, resolve relative ones against the repo root.
 
@@ -784,17 +763,13 @@ def _require_google_oauth_json_path(path: Path, env_name: str) -> Path:
     resolved = path.expanduser().resolve()
     if not resolved.is_relative_to(_PROJECT_ROOT.resolve()):
         return path
-    if not resolved.name.startswith("google-oauth-") or not resolved.name.endswith(
-        ".json"
-    ):
+    if not resolved.name.startswith("google-oauth-") or not resolved.name.endswith(".json"):
         raise ValueError(
             f"{env_name} must use a google-oauth-*.json filename so the grant "
             "and derived google-oauth-*.sqlite store stay gitignored"
         )
     sqlite_name = resolved.with_suffix(".sqlite").name
-    if not sqlite_name.startswith("google-oauth-") or not sqlite_name.endswith(
-        ".sqlite"
-    ):
+    if not sqlite_name.startswith("google-oauth-") or not sqlite_name.endswith(".sqlite"):
         raise ValueError(
             f"{env_name} must derive a google-oauth-*.sqlite filename so the "
             "SQLite grant stays gitignored"
@@ -807,17 +782,13 @@ def _require_github_oauth_json_path(path: Path, env_name: str) -> Path:
     resolved = path.expanduser().resolve()
     if not resolved.is_relative_to(_PROJECT_ROOT.resolve()):
         return path
-    if not resolved.name.startswith("github-oauth-") or not resolved.name.endswith(
-        ".json"
-    ):
+    if not resolved.name.startswith("github-oauth-") or not resolved.name.endswith(".json"):
         raise ValueError(
             f"{env_name} must use a github-oauth-*.json filename so the grant "
             "and derived github-oauth-*.sqlite store stay gitignored"
         )
     sqlite_name = resolved.with_suffix(".sqlite").name
-    if not sqlite_name.startswith("github-oauth-") or not sqlite_name.endswith(
-        ".sqlite"
-    ):
+    if not sqlite_name.startswith("github-oauth-") or not sqlite_name.endswith(".sqlite"):
         raise ValueError(
             f"{env_name} must derive a github-oauth-*.sqlite filename so the "
             "SQLite grant stays gitignored"
@@ -842,9 +813,7 @@ def _require_jira_oauth_json_path(path: Path, env_name: str) -> Path:
     resolved = path.expanduser().resolve()
     if not resolved.is_relative_to(_PROJECT_ROOT.resolve()):
         return path
-    if not resolved.name.startswith("jira-oauth-") or not resolved.name.endswith(
-        ".json"
-    ):
+    if not resolved.name.startswith("jira-oauth-") or not resolved.name.endswith(".json"):
         raise ValueError(
             f"{env_name} must use a jira-oauth-*.json filename so the grant stays gitignored"
         )
@@ -857,9 +826,7 @@ def _load_chroma_settings() -> ChromaSettings:
         raise ValueError(f"CHROMA_COLLECTION must be non-empty, got {collection!r}")
     persist_path = os.getenv("CHROMA_PERSIST_PATH", "data/chroma")
     if not persist_path.strip():
-        raise ValueError(
-            f"CHROMA_PERSIST_PATH must be non-empty, got {persist_path!r}"
-        )
+        raise ValueError(f"CHROMA_PERSIST_PATH must be non-empty, got {persist_path!r}")
     return ChromaSettings(
         persist_path=_resolve_under_project_root(persist_path),
         collection=collection,
@@ -867,13 +834,9 @@ def _load_chroma_settings() -> ChromaSettings:
 
 
 def _load_knowledge_settings() -> KnowledgeSettings:
-    corpus_path = os.getenv(
-        "KNOWLEDGE_CORPUS_PATH", "data/knowledge/documents.json"
-    )
+    corpus_path = os.getenv("KNOWLEDGE_CORPUS_PATH", "data/knowledge/documents.json")
     if not corpus_path.strip():
-        raise ValueError(
-            f"KNOWLEDGE_CORPUS_PATH must be non-empty, got {corpus_path!r}"
-        )
+        raise ValueError(f"KNOWLEDGE_CORPUS_PATH must be non-empty, got {corpus_path!r}")
     return KnowledgeSettings(
         corpus_path=_resolve_under_project_root(corpus_path),
     )
@@ -895,9 +858,7 @@ def _optional_env(name: str, default: str | None = None) -> str | None:
 
 
 def _load_document_catalog_settings() -> DocumentCatalogSettings:
-    raw_sql = _optional_env(
-        "DOCUMENT_CATALOG_SQL_PATH", "data/catalog/catalog.sqlite"
-    )
+    raw_sql = _optional_env("DOCUMENT_CATALOG_SQL_PATH", "data/catalog/catalog.sqlite")
     # Blank is stored as None — validated at catalog build so HTTP bootstrap
     # and OpenAPI export stay catalog-agnostic.
     return DocumentCatalogSettings(
@@ -909,9 +870,7 @@ def _load_document_catalog_settings() -> DocumentCatalogSettings:
 def _load_upload_blob_settings() -> UploadBlobSettings:
     root = os.getenv("DOCUMENT_UPLOAD_BLOB_PATH", "data/uploads")
     if not root.strip():
-        raise ValueError(
-            f"DOCUMENT_UPLOAD_BLOB_PATH must be non-empty, got {root!r}"
-        )
+        raise ValueError(f"DOCUMENT_UPLOAD_BLOB_PATH must be non-empty, got {root!r}")
     return UploadBlobSettings(root=_resolve_under_project_root(root))
 
 
@@ -935,25 +894,17 @@ def _load_retrieval_settings() -> RetrievalSettings:
     try:
         threshold = float(raw_threshold)
     except (TypeError, ValueError) as exc:
-        raise ValueError(
-            f"RELEVANCE_THRESHOLD must be a number, got {raw_threshold!r}"
-        ) from exc
+        raise ValueError(f"RELEVANCE_THRESHOLD must be a number, got {raw_threshold!r}") from exc
     if not -1.0 <= threshold <= 1.0:
-        raise ValueError(
-            f"RELEVANCE_THRESHOLD must be within [-1.0, 1.0], got {threshold}"
-        )
+        raise ValueError(f"RELEVANCE_THRESHOLD must be within [-1.0, 1.0], got {threshold}")
     hybrid_enabled = _env_bool("HYBRID_SEARCH_ENABLED", "false")
     raw_alpha = os.getenv("HYBRID_ALPHA", "0.5")
     try:
         hybrid_alpha = float(raw_alpha)
     except (TypeError, ValueError) as exc:
-        raise ValueError(
-            f"HYBRID_ALPHA must be a number, got {raw_alpha!r}"
-        ) from exc
+        raise ValueError(f"HYBRID_ALPHA must be a number, got {raw_alpha!r}") from exc
     if not 0.0 <= hybrid_alpha <= 1.0:
-        raise ValueError(
-            f"HYBRID_ALPHA must be within [0.0, 1.0], got {hybrid_alpha}"
-        )
+        raise ValueError(f"HYBRID_ALPHA must be within [0.0, 1.0], got {hybrid_alpha}")
     return RetrievalSettings(
         limit=limit,
         relevance_threshold=threshold,
@@ -970,15 +921,11 @@ def _load_prompt_settings() -> PromptSettings:
     if default_key_raw is None:
         default_key = None
     elif not default_key_raw.strip():
-        raise ValueError(
-            f"PROMPT_DEFAULT_KEY must be non-empty, got {default_key_raw!r}"
-        )
+        raise ValueError(f"PROMPT_DEFAULT_KEY must be non-empty, got {default_key_raw!r}")
     else:
         default_key = default_key_raw.strip()
     return PromptSettings(
-        pack_paths=tuple(
-            _PROJECT_ROOT / "prompts" / "packs" / name for name in names
-        ),
+        pack_paths=tuple(_PROJECT_ROOT / "prompts" / "packs" / name for name in names),
         default_key=default_key,
     )
 
@@ -990,9 +937,7 @@ def _load_domain_tool_settings() -> DomainToolSettings:
     ordered: list[str] = []
     for name in names:
         if name in seen:
-            raise ValueError(
-                f"DOMAIN_TOOL_PACKS contains duplicate pack id: {name!r}"
-            )
+            raise ValueError(f"DOMAIN_TOOL_PACKS contains duplicate pack id: {name!r}")
         seen.add(name)
         ordered.append(name)
     return DomainToolSettings(
@@ -1028,17 +973,13 @@ def require_mcp_settings_from_env() -> McpSettings:
     load_dotenv(override=False)
     hosts = _csv(os.getenv("MCP_ALLOWED_HOSTS", ""))
     if not hosts:
-        raise ValueError(
-            "MCP_ALLOWED_HOSTS is required and must include at least one host"
-        )
+        raise ValueError("MCP_ALLOWED_HOSTS is required and must include at least one host")
     seen_hosts: set[str] = set()
     for host in hosts:
         if not host.strip():
             raise ValueError("MCP_ALLOWED_HOSTS must not contain blank entries")
         if "*" in host:
-            raise ValueError(
-                "MCP_ALLOWED_HOSTS must not include wildcards; list exact hosts"
-            )
+            raise ValueError("MCP_ALLOWED_HOSTS must not include wildcards; list exact hosts")
         if host in seen_hosts:
             raise ValueError(f"MCP_ALLOWED_HOSTS contains duplicate host: {host!r}")
         seen_hosts.add(host)
@@ -1048,13 +989,9 @@ def require_mcp_settings_from_env() -> McpSettings:
         if not origin.strip():
             raise ValueError("MCP_ALLOWED_ORIGINS must not contain blank entries")
         if "*" in origin:
-            raise ValueError(
-                "MCP_ALLOWED_ORIGINS must not include wildcards; list exact origins"
-            )
+            raise ValueError("MCP_ALLOWED_ORIGINS must not include wildcards; list exact origins")
         if origin in seen_origins:
-            raise ValueError(
-                f"MCP_ALLOWED_ORIGINS contains duplicate origin: {origin!r}"
-            )
+            raise ValueError(f"MCP_ALLOWED_ORIGINS contains duplicate origin: {origin!r}")
         seen_origins.add(origin)
     return McpSettings(
         allowed_hosts=hosts,
@@ -1111,9 +1048,7 @@ def _load_http_adapter_settings() -> HttpAdapterSettings:
     """
     origins = _csv(os.getenv("HTTP_CORS_ORIGINS", "http://localhost:3000"))
     if "*" in origins:
-        raise ValueError(
-            "HTTP_CORS_ORIGINS must not include '*'; list explicit origins"
-        )
+        raise ValueError("HTTP_CORS_ORIGINS must not include '*'; list explicit origins")
     return HttpAdapterSettings(
         dev_cors=_env_truthy("HTTP_DEV_CORS"),
         cors_origins=origins,
@@ -1123,17 +1058,14 @@ def _load_http_adapter_settings() -> HttpAdapterSettings:
 def _load_google_drive_settings() -> GoogleDriveSettings:
     """Parse optional Drive connector env vars without reading credential JSON."""
     raw_file = _optional_env("GOOGLE_DRIVE_SERVICE_ACCOUNT_FILE")
-    service_account_file = (
-        _resolve_under_project_root(raw_file) if raw_file else None
-    )
+    service_account_file = _resolve_under_project_root(raw_file) if raw_file else None
     # Charset checks run when the connector is built so HTTP/OpenAPI bootstrap
     # stays Drive-agnostic.
     folder_id = _optional_env("GOOGLE_DRIVE_FOLDER_ID")
     page_size = _env_int("GOOGLE_DRIVE_PAGE_SIZE", "100")
     if not 1 <= page_size <= 1000:
         raise ValueError(
-            f"GOOGLE_DRIVE_PAGE_SIZE must satisfy 1 <= page_size <= 1000, "
-            f"got {page_size}"
+            f"GOOGLE_DRIVE_PAGE_SIZE must satisfy 1 <= page_size <= 1000, got {page_size}"
         )
     return GoogleDriveSettings(
         service_account_file=service_account_file,
@@ -1146,14 +1078,10 @@ def _load_github_settings() -> GitHubSettings:
     """Parse optional GitHub connector env vars without persisting tokens."""
     max_file_bytes = _env_int("GITHUB_MAX_FILE_BYTES", str(512 * 1024))
     if max_file_bytes <= 0:
-        raise ValueError(
-            f"GITHUB_MAX_FILE_BYTES must be > 0, got {max_file_bytes}"
-        )
+        raise ValueError(f"GITHUB_MAX_FILE_BYTES must be > 0, got {max_file_bytes}")
     page_size = _env_int("GITHUB_PAGE_SIZE", "100")
     if not 1 <= page_size <= 100:
-        raise ValueError(
-            f"GITHUB_PAGE_SIZE must satisfy 1 <= page_size <= 100, got {page_size}"
-        )
+        raise ValueError(f"GITHUB_PAGE_SIZE must satisfy 1 <= page_size <= 100, got {page_size}")
     project_number_raw = _optional_env("GITHUB_PROJECT_NUMBER")
     project_number = None
     if project_number_raw is not None:
@@ -1164,15 +1092,11 @@ def _load_github_settings() -> GitHubSettings:
                 f"GITHUB_PROJECT_NUMBER must be an integer, got {project_number_raw!r}"
             ) from exc
         if project_number <= 0:
-            raise ValueError(
-                f"GITHUB_PROJECT_NUMBER must be > 0, got {project_number}"
-            )
+            raise ValueError(f"GITHUB_PROJECT_NUMBER must be > 0, got {project_number}")
     ref = _optional_env("GITHUB_REF", "HEAD") or "HEAD"
     max_repositories = _env_int("GITHUB_MAX_REPOSITORIES", "16")
     if max_repositories <= 0:
-        raise ValueError(
-            f"GITHUB_MAX_REPOSITORIES must be > 0, got {max_repositories}"
-        )
+        raise ValueError(f"GITHUB_MAX_REPOSITORIES must be > 0, got {max_repositories}")
     return GitHubSettings(
         token=_optional_env("GITHUB_TOKEN"),
         owner=_optional_env("GITHUB_OWNER"),
@@ -1206,13 +1130,9 @@ def _load_rag_judge_settings() -> RagJudgeSettings:
         try:
             seed = int(seed_raw.strip())
         except ValueError as exc:
-            raise ValueError(
-                f"RAG_JUDGE_SEED must be an integer, got {seed_raw!r}"
-            ) from exc
+            raise ValueError(f"RAG_JUDGE_SEED must be an integer, got {seed_raw!r}") from exc
     if provider is not None and provider not in {"openrouter", "ollama"}:
-        raise ValueError(
-            f"RAG_JUDGE_PROVIDER must be openrouter or ollama, got {provider!r}"
-        )
+        raise ValueError(f"RAG_JUDGE_PROVIDER must be openrouter or ollama, got {provider!r}")
     return RagJudgeSettings(
         provider=provider,
         model=model,
@@ -1349,9 +1269,7 @@ def _load_jira_settings() -> JiraSettings:
     """Parse Jira sync limits; the issue ceiling bounds one sync run."""
     page_size = _env_int("JIRA_PAGE_SIZE", "100")
     if not 1 <= page_size <= 100:
-        raise ValueError(
-            f"JIRA_PAGE_SIZE must satisfy 1 <= page_size <= 100, got {page_size}"
-        )
+        raise ValueError(f"JIRA_PAGE_SIZE must satisfy 1 <= page_size <= 100, got {page_size}")
     max_issues = _env_int("JIRA_MAX_ISSUES", "5000")
     if not 1 <= max_issues <= _JIRA_MAX_ISSUES_CEILING:
         raise ValueError(
@@ -1362,9 +1280,7 @@ def _load_jira_settings() -> JiraSettings:
         include_comments=_env_bool("JIRA_INCLUDE_COMMENTS", "false"),
         page_size=page_size,
         max_issues=max_issues,
-        acceptance_criteria_field=_optional_jira_custom_field(
-            "JIRA_ACCEPTANCE_CRITERIA_FIELD"
-        ),
+        acceptance_criteria_field=_optional_jira_custom_field("JIRA_ACCEPTANCE_CRITERIA_FIELD"),
     )
 
 
@@ -1409,6 +1325,7 @@ def _load_jira_oauth_settings() -> JiraOAuthSettings:
         state_ttl_seconds=ttl,
     )
 
+
 def _load_jira_data_center_settings() -> JiraDataCenterSettings | None:
     """Parse Data Center env; only the base URL or token activates the mode."""
     raw_base_url = _optional_env("JIRA_DC_BASE_URL")
@@ -1427,16 +1344,12 @@ def _load_jira_data_center_settings() -> JiraDataCenterSettings | None:
         return None
     return JiraDataCenterSettings(
         base_url=(
-            _require_jira_dc_base_url(raw_base_url, allow_http=allow_http)
-            if raw_base_url
-            else None
+            _require_jira_dc_base_url(raw_base_url, allow_http=allow_http) if raw_base_url else None
         ),
         token=token,
         allow_http=allow_http,
         state_path=state_path,
-        acceptance_criteria_field=_optional_jira_custom_field(
-            "JIRA_DC_ACCEPTANCE_CRITERIA_FIELD"
-        ),
+        acceptance_criteria_field=_optional_jira_custom_field("JIRA_DC_ACCEPTANCE_CRITERIA_FIELD"),
     )
 
 
@@ -1468,9 +1381,7 @@ def _load_xray_test_creation() -> dict[str, object]:
     link_direction = os.getenv("XRAY_LINK_DIRECTION", "outward").strip().casefold()
     if link_direction not in {"outward", "inward"}:
         raise ValueError("XRAY_LINK_DIRECTION must be 'outward' or 'inward'")
-    template = os.getenv(
-        "XRAY_NEW_FILE_NAME_TEMPLATE", "{epic_summary}__{story_summary}"
-    ).strip()
+    template = os.getenv("XRAY_NEW_FILE_NAME_TEMPLATE", "{epic_summary}__{story_summary}").strip()
     if not template:
         raise ValueError("XRAY_NEW_FILE_NAME_TEMPLATE must be a non-empty template")
     allowed = {"{epic_key}", "{epic_summary}", "{story_key}", "{story_summary}"}
@@ -1546,9 +1457,7 @@ def _load_xray_deployment(
     link_type = os.getenv("XRAY_LINK_TYPE", "Test").strip()
     if deployment == "server":
         if jira_data_center is None or not jira_data_center.configured:
-            raise ValueError(
-                "XRAY_DEPLOYMENT=server requires JIRA_DC_BASE_URL and JIRA_DC_TOKEN"
-            )
+            raise ValueError("XRAY_DEPLOYMENT=server requires JIRA_DC_BASE_URL and JIRA_DC_TOKEN")
         return XraySettings(deployment=deployment, project_key=project_key, link_type=link_type)
     client_id = _optional_env("XRAY_CLIENT_ID")
     client_secret = _optional_env("XRAY_CLIENT_SECRET")

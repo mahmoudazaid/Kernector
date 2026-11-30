@@ -6,7 +6,7 @@ from typing import Literal
 
 from domain.auth.authorization import AuthorizationPolicy, RoleAssignments
 from domain.auth.membership_mutations import (
-    MembershipMutationDenied,
+    MembershipMutationDeniedError,
     assert_can_mutate_membership,
 )
 from domain.auth.models import WorkspaceMembership
@@ -48,18 +48,12 @@ def mutate_workspace_membership(
 
     if action == "set":
         if existing is None:
-            return store.grant_membership(
-                target_user_id, trusted_workspace_id, role=target_role
-            )
-        return store.set_membership_role(
-            target_user_id, trusted_workspace_id, target_role
-        )
+            return store.grant_membership(target_user_id, trusted_workspace_id, role=target_role)
+        return store.set_membership_role(target_user_id, trusted_workspace_id, target_role)
     if action == "regrant":
-        return store.grant_membership(
-            target_user_id, trusted_workspace_id, role=target_role
-        )
+        return store.grant_membership(target_user_id, trusted_workspace_id, role=target_role)
     if action == "disable":
         return store.disable_membership(target_user_id, trusted_workspace_id)
     if action == "revoke":
         return store.revoke_membership(target_user_id, trusted_workspace_id)
-    raise MembershipMutationDenied(f"unknown action {action}")
+    raise MembershipMutationDeniedError(f"unknown action {action}")

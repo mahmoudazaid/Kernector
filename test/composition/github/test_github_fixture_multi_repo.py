@@ -8,14 +8,13 @@ from pathlib import Path
 import pytest
 
 from application.contracts import IngestRequest, IngestResponse
-from composition import put_github_selection, sync_github_oauth
 from composition import container as composition_container
+from composition import put_github_selection, sync_github_oauth
 from composition.github import sync as github_sync
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from composition.github.models import GitHubRepoTarget
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
 from infrastructure.connectors.github.connector import GitHubKnowledgeConnector
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
-from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
 )
@@ -23,15 +22,12 @@ from infrastructure.connectors.github.repo_documents import (
     GitHubRepoConfig,
     GitHubRepoDocuments,
 )
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
 
 FIXTURE_ROOT = (
-    Path(__file__).resolve().parents[2]
-    / "fixtures"
-    / "project_intelligence"
-    / "v1"
-    / "acme"
+    Path(__file__).resolve().parents[2] / "fixtures" / "project_intelligence" / "v1" / "acme"
 )
 
 REPOS = ("proj-web", "proj-orders", "proj-tests", "proj-e2e")
@@ -144,7 +140,10 @@ def test_four_fixture_repos_sync_and_selective_purge(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert FIXTURE_ROOT.is_dir()
-    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
+    tokens = WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
+        "ws_a",
+    )
     tokens.mutate(
         lambda _c: GitHubOAuthConnection(
             access_token="gho-access-secret",

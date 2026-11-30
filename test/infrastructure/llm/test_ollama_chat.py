@@ -165,9 +165,7 @@ def test_complete_raises_provider_error_on_parse_failure() -> None:
         post=_RecordingPost(_FakeResponse(payload={"choices": []})),
     )
 
-    with pytest.raises(
-        ProviderError, match="Ollama chat response could not be parsed"
-    ) as raised:
+    with pytest.raises(ProviderError, match="Ollama chat response could not be parsed") as raised:
         chat.complete("system", (Message(role="user", content="hi"),), {})
 
     assert raised.value.__cause__ is None

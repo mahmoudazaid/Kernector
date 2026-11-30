@@ -113,14 +113,8 @@ def build_provider_links_payload(
                     type_outward = outward.strip()
             outward = item.get("outwardIssue")
             inward = item.get("inwardIssue")
-            outward_key = (
-                outward.get("key")
-                if isinstance(outward, Mapping)
-                else None
-            )
-            inward_key = (
-                inward.get("key") if isinstance(inward, Mapping) else None
-            )
+            outward_key = outward.get("key") if isinstance(outward, Mapping) else None
+            inward_key = inward.get("key") if isinstance(inward, Mapping) else None
             if isinstance(outward_key, str) and outward_key.strip() and type_name:
                 entry = {
                     "field": "issuelinks",
@@ -173,8 +167,7 @@ class JiraLinkTypeMapping:
     def fingerprint(self) -> str:
         """Return a stable hash of the configured name → relation table."""
         payload = "\n".join(
-            f"{name}={relation}:{role}"
-            for name, (relation, role) in sorted(self.by_name.items())
+            f"{name}={relation}:{role}" for name, (relation, role) in sorted(self.by_name.items())
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -249,16 +242,8 @@ class JiraExplicitLinkExtractor:
                 type_name=type_name.strip(),
                 direction=direction.strip(),
                 other_key=other_key.strip(),
-                type_inward=(
-                    type_inward.strip()
-                    if isinstance(type_inward, str)
-                    else ""
-                ),
-                type_outward=(
-                    type_outward.strip()
-                    if isinstance(type_outward, str)
-                    else ""
-                ),
+                type_inward=(type_inward.strip() if isinstance(type_inward, str) else ""),
+                type_outward=(type_outward.strip() if isinstance(type_outward, str) else ""),
             )
             if link is not None:
                 links.append(link)
@@ -301,18 +286,14 @@ class JiraExplicitLinkExtractor:
                 subject_key, object_key = issue_key, other_key
             else:
                 subject_key, object_key = other_key, issue_key
-            locator = (
-                f"field=issuelinks;type={type_name};dir=out;key={other_key}"
-            )
+            locator = f"field=issuelinks;type={type_name};dir=out;key={other_key}"
         elif direction == "inward":
             # Current issue is the inward end; other_key is the outward issue.
             if outward_role == "subject":
                 subject_key, object_key = other_key, issue_key
             else:
                 subject_key, object_key = issue_key, other_key
-            locator = (
-                f"field=issuelinks;type={type_name};dir=in;key={other_key}"
-            )
+            locator = f"field=issuelinks;type={type_name};dir=in;key={other_key}"
         else:
             return None
         return ProviderLink(

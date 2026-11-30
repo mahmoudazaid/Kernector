@@ -20,9 +20,7 @@ _PAGE_CLASS = re.compile(
 _PAGE_TYPE = re.compile(r"\bPage\b")
 _HELPER_EXPORT = re.compile(r"\bexport\s+(?:async\s+)?function\s+(\w+)")
 _FIXTURE_EXTEND = re.compile(r"\b(?:test|base)\.extend\s*\(")
-_HOOK = re.compile(
-    r"\btest\.(?:beforeEach|afterEach|beforeAll|afterAll)\s*\("
-)
+_HOOK = re.compile(r"\btest\.(?:beforeEach|afterEach|beforeAll|afterAll)\s*\(")
 
 
 class PlaywrightSpecExtractor:
@@ -42,9 +40,7 @@ class PlaywrightSpecExtractor:
             if kind is None:
                 # Only diagnose candidate paths that already import Playwright;
                 # plain Jest *.test.js / Next.js pages/ must not pollute diags.
-                if _looks_like_spec_path(file.path) and _PLAYWRIGHT_IMPORT.search(
-                    file.content
-                ):
+                if _looks_like_spec_path(file.path) and _PLAYWRIGHT_IMPORT.search(file.content):
                     diagnostics.append(
                         f"insufficient static evidence for playwright reusable "
                         f"component at {file.path}"
@@ -75,9 +71,9 @@ def _is_candidate_script(path: str) -> bool:
 def _looks_like_spec_path(path: str) -> bool:
     name = path.rsplit("/", 1)[-1]
     stem = name.rsplit(".", 1)[0]
-    if stem.endswith(".spec") or stem.endswith(".test"):
+    if stem.endswith((".spec", ".test")):
         return True
-    return path.startswith("e2e/") or "/pages/" in f"/{path}" or path.startswith("pages/")
+    return path.startswith(("e2e/", "pages/")) or "/pages/" in f"/{path}"
 
 
 def _classify(file: EvidenceFile) -> tuple[str | None, str]:

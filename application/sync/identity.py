@@ -158,9 +158,7 @@ def _resolve_one(
     )
 
 
-def _previous_locator(
-    identity: SourceIdentity, document: ConnectorDocument
-) -> str | None:
+def _previous_locator(identity: SourceIdentity, document: ConnectorDocument) -> str | None:
     listed_locator = document.locator
     if listed_locator is None or listed_locator == identity.locator:
         return None

@@ -8,7 +8,6 @@ prepared-call path can run when ``SOFTWARE_DELIVERY_AGENT_LOOP`` is on.
 from __future__ import annotations
 
 import re
-
 from dataclasses import dataclass
 
 from packs.software_delivery.contracts import (
@@ -40,8 +39,7 @@ class ChatToolSelection:
     def __post_init__(self) -> None:
         if not isinstance(self.generate_tests, bool):
             raise OrchestrationValidationError(
-                "generate_tests must be a bool, "
-                f"got {type(self.generate_tests).__name__}"
+                f"generate_tests must be a bool, got {type(self.generate_tests).__name__}"
             )
         if not isinstance(self.output_style, str):
             raise OrchestrationValidationError(

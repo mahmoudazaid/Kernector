@@ -52,44 +52,31 @@ class DeliveryDetector:
             path = file.path
             basename = path.rsplit("/", 1)[-1]
             if basename == "Dockerfile" or path.endswith("/Dockerfile"):
-                emissions.append(
-                    _fact(component_label, file, "docker", "high")
-                )
+                emissions.append(_fact(component_label, file, "docker", "high"))
                 env_names.update(_dockerfile_env_names(file.content))
             if basename in _COMPOSE_BASENAMES:
-                emissions.append(
-                    _fact(component_label, file, "docker_compose", "high")
-                )
+                emissions.append(_fact(component_label, file, "docker_compose", "high"))
             if basename == ".gitlab-ci.yml" or path.endswith("/.gitlab-ci.yml"):
-                emissions.append(
-                    _fact(component_label, file, "gitlab_ci", "high")
-                )
+                emissions.append(_fact(component_label, file, "gitlab_ci", "high"))
             if basename == "Jenkinsfile" or path.endswith("/Jenkinsfile"):
-                emissions.append(
-                    _fact(component_label, file, "jenkins", "high")
-                )
-            if "/.github/workflows/" in f"/{path}" or path.startswith(
-                ".github/workflows/"
-            ):
-                if path.endswith((".yml", ".yaml")):
-                    jobs = _workflow_job_names(file.content)
+                emissions.append(_fact(component_label, file, "jenkins", "high"))
+            if (
+                "/.github/workflows/" in f"/{path}" or path.startswith(".github/workflows/")
+            ) and path.endswith((".yml", ".yaml")):
+                jobs = _workflow_job_names(file.content)
+                emissions.append(_fact(component_label, file, "github_actions", "high"))
+                if jobs:
                     emissions.append(
-                        _fact(component_label, file, "github_actions", "high")
-                    )
-                    if jobs:
-                        emissions.append(
-                            _fact(
-                                component_label,
-                                file,
-                                _jobs_fact_value(jobs),
-                                "medium",
-                            )
+                        _fact(
+                            component_label,
+                            file,
+                            _jobs_fact_value(jobs),
+                            "medium",
                         )
-                    env_names.update(_workflow_env_names(file.content))
+                    )
+                env_names.update(_workflow_env_names(file.content))
         if env_names:
-            emissions.append(
-                DetectorEmission(diagnostic=_env_names_diagnostic(env_names))
-            )
+            emissions.append(DetectorEmission(diagnostic=_env_names_diagnostic(env_names)))
         return emissions
 
 
@@ -137,9 +124,7 @@ def _workflow_job_names(content: str) -> list[str]:
 
 def _workflow_env_names(content: str) -> set[str]:
     names: set[str] = set()
-    for match in re.finditer(
-        r"([A-Z][A-Z0-9_]*)\s*:\s*\$\{\{\s*secrets\.", content
-    ):
+    for match in re.finditer(r"([A-Z][A-Z0-9_]*)\s*:\s*\$\{\{\s*secrets\.", content):
         names.add(match.group(1))
     return names
 

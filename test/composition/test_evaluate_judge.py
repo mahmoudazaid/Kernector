@@ -7,9 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from application.errors import ApplicationValidationError, ConfigurationError, ObservationIntegrityError
+from application.errors import (
+    ApplicationValidationError,
+    ConfigurationError,
+    ObservationIntegrityError,
+)
 from composition.evaluate import (
-    JudgeSkipped,
+    JudgeSkippedError,
     LiveObservedRagSession,
     load_rag_judge_baseline,
     reject_deterministic_answer_model,
@@ -36,7 +40,7 @@ def test_reject_deterministic_answer_model() -> None:
 
 def test_auto_never_fakes(env: pytest.MonkeyPatch) -> None:
     settings = load_settings()
-    with pytest.raises(JudgeSkipped, match="refusing to substitute fake scores"):
+    with pytest.raises(JudgeSkippedError, match="refusing to substitute fake scores"):
         run_rag_judge("auto", (), settings=settings)
 
 

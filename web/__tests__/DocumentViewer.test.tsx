@@ -48,7 +48,9 @@ describe("DocumentViewer", () => {
       />,
     );
 
-    expect(await screen.findByText("<strong>plain</strong>")).toBeInTheDocument();
+    expect(
+      await screen.findByText("<strong>plain</strong>"),
+    ).toBeInTheDocument();
     expect(document.querySelector("strong")).toBeNull();
   });
 

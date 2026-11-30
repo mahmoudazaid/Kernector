@@ -45,9 +45,7 @@ def test_split_merge_and_remove_round_trip(store: SqlProjectStore) -> None:
     with store.read() as tx:
         root, web = sorted(tx.components.for_project("prj_proj"), key=lambda c: c.name)
     split = SplitComponent(store=store).execute(
-        SplitComponentRequest(
-            "prj_proj", root.component_id, root.version, MONO, "web", "mono-web"
-        )
+        SplitComponentRequest("prj_proj", root.component_id, root.version, MONO, "web", "mono-web")
     )
     merged = MergeComponents(store=store).execute(
         MergeComponentsRequest(

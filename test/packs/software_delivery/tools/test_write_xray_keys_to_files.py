@@ -80,9 +80,7 @@ def test_the_same_key_mapped_twice_is_rejected() -> None:
 def test_existing_duplicate_owners_are_rejected_even_when_unmapped() -> None:
     feature = _text("Feature: F", "  @XRay:ABC-1", "  Scenario: C", "    Given c")
 
-    error = _rejected(
-        {ROBOT_PATH: ROBOT, FEATURE_PATH: feature}, {f"{ROBOT_PATH}::B": "ABC-7"}
-    )
+    error = _rejected({ROBOT_PATH: ROBOT, FEATURE_PATH: feature}, {f"{ROBOT_PATH}::B": "ABC-7"})
 
     assert (error.path, error.line, error.reason) == (
         FEATURE_PATH,
@@ -116,7 +114,11 @@ def test_a_key_already_used_as_a_story_or_other_key_tag_is_rejected(feature: str
 
 def test_a_robot_default_tags_key_is_a_file_level_key() -> None:
     robot = _text(
-        "*** Settings ***", "Default Tags    ABC-7", "*** Test Cases ***", "Scenario: S", "  Given s"
+        "*** Settings ***",
+        "Default Tags    ABC-7",
+        "*** Test Cases ***",
+        "Scenario: S",
+        "  Given s",
     )
 
     error = _rejected({ROBOT_PATH: robot}, {f"{ROBOT_PATH}::S": "ABC-7"})

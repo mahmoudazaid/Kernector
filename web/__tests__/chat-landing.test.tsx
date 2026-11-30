@@ -66,7 +66,7 @@ async function stubSettings(): Promise<RuntimeSettingsResponse> {
     ollama: { default_base_url: null, default_model: null },
     model_settings: [],
     enabled_packs: [],
-  short_term_memory_enabled: false,
+    short_term_memory_enabled: false,
     constraints: {
       max_input_length: 10_000,
       max_upload_bytes: 5_242_880,
@@ -108,8 +108,12 @@ describe("chat landing and conversation UX (#246)", () => {
       expect.stringMatching(/^\/chat\//),
     );
 
-    expect(screen.queryByRole("link", { name: /new chat/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /new chat/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /new chat/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /new chat/i }),
+    ).not.toBeInTheDocument();
     expect(container.querySelector(".kern-chat-layout")).toBeNull();
     expect(container.querySelector("aside.kern-chat-history")).toBeNull();
     expect(container.querySelector(".kern-chat-landing")).not.toBeNull();
@@ -122,7 +126,7 @@ describe("chat landing and conversation UX (#246)", () => {
     expect(
       Boolean(
         composer.compareDocumentPosition(chatsHeading) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
+        Node.DOCUMENT_POSITION_FOLLOWING,
       ),
     ).toBe(true);
   });
@@ -200,7 +204,9 @@ describe("chat landing and conversation UX (#246)", () => {
     expect(
       document.querySelector('[data-chat-mode="conversation"]'),
     ).not.toBeNull();
-    expect(screen.queryByRole("region", { name: "Chats" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Chats" }),
+    ).not.toBeInTheDocument();
     expect(replace).toHaveBeenCalledWith(`/chat/${created.id}`);
     expect(await screen.findByText("Open me")).toBeInTheDocument();
   });
@@ -231,9 +237,15 @@ describe("chat landing and conversation UX (#246)", () => {
     expect(
       screen.queryByRole("heading", { level: 2, name: "Chats" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Chats" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /new chat/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /new chat/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Chats" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /new chat/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /new chat/i }),
+    ).not.toBeInTheDocument();
     expect(container.querySelector(".kern-chat-landing")).toBeNull();
     expect(container.querySelector(".kern-chat-conversation")).not.toBeNull();
     expect(container.querySelector(".kern-chat-layout")).toBeNull();

@@ -105,7 +105,10 @@ export function DocumentViewer({
   }, [baseUrl, contentFormat, getContent, onError, refreshToken, sourceId]);
 
   return (
-    <section className="kern-document-viewer" aria-label={`Preview ${fileName}`}>
+    <section
+      className="kern-document-viewer"
+      aria-label={`Preview ${fileName}`}
+    >
       <div className="kern-document-viewer-head">
         <h3>{fileName}</h3>
       </div>
