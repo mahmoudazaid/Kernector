@@ -710,7 +710,7 @@ def test_get_selection_returns_saved_ids_not_names_as_identity() -> None:
 
 
 def test_put_selection_replaces_by_id() -> None:
-    saved: list[object] = []
+    saved: list[dict[str, tuple[GoogleDriveSelectedItem, ...]]] = []
     app = create_app()
     app.dependency_overrides[get_google_drive_selection_write] = lambda: (
         lambda **kwargs: saved.append(kwargs)
