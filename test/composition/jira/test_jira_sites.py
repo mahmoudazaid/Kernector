@@ -52,7 +52,7 @@ def test_select_site_from_many(settings) -> None:
     gateway = FakeGateway(resources=[resource(ACME), resource(BETA)])
 
     selection = put_jira_site(
-        settings, cloud_id="cloud-beta", connection_store=tokens, gateway=gateway
+        settings, workspace_id="ws_a", cloud_id="cloud-beta", connection_store=tokens, gateway=gateway
     )
 
     assert selection.site is not None
@@ -68,7 +68,7 @@ def test_unknown_site_is_rejected(settings) -> None:
 
     with pytest.raises(InputRejectedError):
         put_jira_site(
-            settings, cloud_id="cloud-nope", connection_store=tokens, gateway=FakeGateway()
+            settings, workspace_id="ws_a", cloud_id="cloud-nope", connection_store=tokens, gateway=FakeGateway()
         )
 
     stored = tokens.load()
@@ -83,7 +83,7 @@ def test_switching_site_purges_docs_and_clears_projects(settings) -> None:
     catalog.upsert(_row("cloud-acme/ENG:ENG-1"))
 
     put_jira_site(
-        settings,
+        settings, workspace_id="ws_a",
         cloud_id="cloud-beta",
         connection_store=tokens,
         gateway=FakeGateway(resources=[resource(ACME), resource(BETA)]),
@@ -104,7 +104,7 @@ def test_reselecting_same_site_keeps_projects_and_docs(settings) -> None:
     catalog.upsert(_row("cloud-acme/ENG:ENG-1"))
 
     put_jira_site(
-        settings,
+        settings, workspace_id="ws_a",
         cloud_id="cloud-acme",
         connection_store=tokens,
         gateway=FakeGateway(),

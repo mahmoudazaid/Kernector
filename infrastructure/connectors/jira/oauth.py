@@ -20,6 +20,11 @@ from typing import Protocol
 from urllib.parse import urlencode, urlsplit
 
 from domain.errors import ConnectorAuthError
+from domain.jira.oauth import (
+    DELETE_GRANT,
+    ConnectionStoreDelete,
+    JiraOAuthConnection,
+)
 from infrastructure.config import JiraOAuthSettings
 from infrastructure.connectors.jira.json_file import (
     ExclusiveLock,
@@ -286,48 +291,6 @@ def authorization_url(settings: JiraOAuthSettings, *, state: str) -> str:
 def new_jira_connector_id() -> str:
     """Return a new opaque connector instance id."""
     return uuid.uuid4().hex
-
-
-@dataclass(frozen=True, slots=True)
-class JiraOAuthConnection:
-    """Persisted Atlassian grant plus the selected site and projects.
-
-    Tokens are ``None`` after a rejected refresh so the consumed refresh token
-    is never kept; the record remains so status and disconnect-purge still work.
-    """
-
-    access_token: str | None
-    refresh_token: str | None
-    access_token_expires_at: float | None = None
-    account_name: str | None = None
-    site: JiraSite | None = None
-    project_keys: tuple[str, ...] = ()
-    last_synced_at: str | None = None
-    last_sync_new: int | None = None
-    last_sync_updated: int | None = None
-    last_sync_unchanged: int | None = None
-    last_sync_removed: int | None = None
-    last_sync_failed: int | None = None
-    reauthorization_required: bool = False
-    connector_id: str | None = None
-
-    def __repr__(self) -> str:
-        return (
-            "JiraOAuthConnection("
-            f"access_token={_REDACTED!r}, refresh_token={_REDACTED!r}, "
-            f"account_name={self.account_name!r}, site={self.site!r}, "
-            f"project_keys={self.project_keys!r}, "
-            f"connector_id={self.connector_id!r}, "
-            f"last_synced_at={self.last_synced_at!r}, "
-            f"reauthorization_required={self.reauthorization_required})"
-        )
-
-
-class ConnectionStoreDelete:
-    """Mutator result that unlinks the grant file."""
-
-
-DELETE_GRANT = ConnectionStoreDelete()
 
 
 class JiraOAuthStateStore:
