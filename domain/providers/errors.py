@@ -1,4 +1,4 @@
-"""Errors for workspace AI credential vault operations (#461)."""
+"""Errors for workspace AI credential vault and profile operations (#461/#463)."""
 
 from __future__ import annotations
 
@@ -17,3 +17,23 @@ class CredentialNotFoundError(CredentialVaultError):
 
 class CredentialInactiveError(CredentialVaultError):
     """The credential exists but is not active for the requested operation."""
+
+
+class ProfileError(Exception):
+    """Base for workspace AI profile failures (sanitized messages only)."""
+
+
+class ProfileNotFoundError(ProfileError):
+    """No matching profile for the requested purpose or id."""
+
+
+class ProfileActivationError(ProfileError):
+    """Profile could not be activated (capability or validation failure)."""
+
+
+class ProfileValidationError(ProfileError):
+    """Profile field validation failed (sanitized message only)."""
+
+
+class ProfileCredentialError(ProfileError):
+    """Referenced credential is missing, inactive, or mismatched."""

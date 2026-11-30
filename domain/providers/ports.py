@@ -1,10 +1,12 @@
-"""Ports for workspace AI credential vault (#461)."""
+"""Ports for workspace AI credential vault and purpose profiles (#461/#463)."""
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Mapping, Protocol
 
+from domain.providers.capabilities import Purpose
 from domain.providers.credentials import WorkspaceCredential
+from domain.providers.profiles import ProfileStatus, WorkspaceAiProfile
 
 
 class CredentialStore(Protocol):
@@ -60,4 +62,43 @@ class CredentialSecretReveal(Protocol):
 
     def reveal_active_secret(self, provider: str) -> str:
         """Return plaintext for the active credential, or raise if unavailable."""
+        ...
+
+
+class ProfileStore(Protocol):
+    """Workspace-bound non-secret AI purpose profile persistence (#463)."""
+
+    def upsert(
+        self,
+        *,
+        profile_id: str,
+        purpose: Purpose,
+        provider: str,
+        model_id: str,
+        base_url: str | None,
+        credential_id: str | None,
+        parameters: Mapping[str, object],
+        status: ProfileStatus,
+    ) -> WorkspaceAiProfile:
+        """Insert or update the single profile for *purpose* in this workspace.
+
+        When a row already exists for the purpose, ``profile_id`` and
+        ``created_at`` are preserved; only mutable fields are updated.
+        """
+        ...
+
+    def get(self, purpose: Purpose) -> WorkspaceAiProfile | None:
+        """Return the profile for *purpose*, if any."""
+        ...
+
+    def get_by_id(self, profile_id: str) -> WorkspaceAiProfile | None:
+        """Return metadata for *profile_id* in this workspace, if any."""
+        ...
+
+    def list(self) -> tuple[WorkspaceAiProfile, ...]:
+        """Return all purpose profiles for this workspace."""
+        ...
+
+    def disable(self, purpose: Purpose) -> WorkspaceAiProfile:
+        """Transition the profile for *purpose* to disabled."""
         ...
