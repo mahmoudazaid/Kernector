@@ -7,9 +7,9 @@ fresh interpreter.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
-import logging
 
 import pytest
 
@@ -27,6 +27,7 @@ from composition.chat.tool_augmented_ask import ToolAugmentedAsk, ToolRunOutcome
 from domain.knowledge import DocumentChunk, ScoredChunk, SourceMetadata, SourceReference
 from domain.models import Message
 from test.log_record import flatten_log_record, operation_payload, operation_records
+
 
 @dataclass(frozen=True)
 class _Selection:
@@ -178,9 +179,7 @@ def test_tool_turn_preserves_model_latency_and_tokens_on_run_meta() -> None:
     ask = _RecordingAsk()
     outcome = ToolRunOutcome(
         answer="Generated cases.",
-        tool_outputs=(
-            InvokeToolResponse("pack.second_tool", "{}"),
-        ),
+        tool_outputs=(InvokeToolResponse("pack.second_tool", "{}"),),
         run=RunMeta(
             model="test-model",
             latency_ms=42,
@@ -194,9 +193,7 @@ def test_tool_turn_preserves_model_latency_and_tokens_on_run_meta() -> None:
         pack_id="software-delivery",
     )
 
-    response = wrapper.execute(
-        AskRequest(query="Create test cases for AUTH-101", prompt_key=None)
-    )
+    response = wrapper.execute(AskRequest(query="Create test cases for AUTH-101", prompt_key=None))
 
     assert response.run is not None
     assert response.run.path == "tools"
@@ -215,15 +212,11 @@ def test_a_tool_turn_exposes_run_view_via_consume_not_ask_response() -> None:
     ask = _RecordingAsk()
     wrapper = ToolAugmentedAsk(
         ask,
-        runner=_RecordingRunner(
-            ToolRunOutcome(answer="Scored risk.", run_view=run_view)
-        ),
+        runner=_RecordingRunner(ToolRunOutcome(answer="Scored risk.", run_view=run_view)),
         select=lambda query: _Selection(generate_tests=False, output_style="steps"),
     )
 
-    response = wrapper.execute(
-        AskRequest(query="Score the risk for AUTH-101", prompt_key=None)
-    )
+    response = wrapper.execute(AskRequest(query="Score the risk for AUTH-101", prompt_key=None))
 
     assert "run_view" not in AskResponse.__dataclass_fields__
     assert response.answer == "Scored risk."
@@ -281,6 +274,7 @@ def test_response_style_reaches_the_tool_runner() -> None:
         ("Create test cases for AUTH-101", True, "steps", ResponseStyle.FRIENDLY)
     ]
 
+
 def test_no_relevant_evidence_falls_back_to_the_grounded_insufficient_answer() -> None:
     """Chat must not invent a second vocabulary for "I don't know"."""
 
@@ -302,9 +296,7 @@ def test_no_relevant_evidence_falls_back_to_the_grounded_insufficient_answer() -
         select=lambda query: _Selection(generate_tests=True, output_style="steps"),
     )
 
-    response = wrapper.execute(
-        AskRequest(query="Create test cases for AUTH-101", prompt_key=None)
-    )
+    response = wrapper.execute(AskRequest(query="Create test cases for AUTH-101", prompt_key=None))
 
     assert response.answer == INSUFFICIENT_KNOWLEDGE_ANSWER
     assert response.tool_outputs == ()
@@ -333,9 +325,7 @@ def test_tool_turn_carries_retrieval_and_citation_counts_on_run_meta() -> None:
                 chunk_index=1,
             ),
         ),
-        tool_outputs=(
-            InvokeToolResponse("pack.example_tool", '{"score": 62}'),
-        ),
+        tool_outputs=(InvokeToolResponse("pack.example_tool", '{"score": 62}'),),
         run=RunMeta(hit_count=2, citation_count=2),
     )
     wrapper = ToolAugmentedAsk(
@@ -345,9 +335,7 @@ def test_tool_turn_carries_retrieval_and_citation_counts_on_run_meta() -> None:
         pack_id="software-delivery",
     )
 
-    response = wrapper.execute(
-        AskRequest(query="Score the risk for AUTH-101", prompt_key=None)
-    )
+    response = wrapper.execute(AskRequest(query="Score the risk for AUTH-101", prompt_key=None))
 
     assert response.run is not None
     assert response.run.path == "tools"
@@ -383,9 +371,7 @@ def test_rag_turn_still_preserves_ask_knowledge_rag_metadata() -> None:
         select=lambda query: None,
     )
 
-    response = wrapper.execute(
-        AskRequest(query="What is the session timeout?", prompt_key=None)
-    )
+    response = wrapper.execute(AskRequest(query="What is the session timeout?", prompt_key=None))
 
     assert response.run is not None
     assert response.run.path == "rag"
@@ -534,16 +520,12 @@ def test_rag_turn_binds_request_id_and_logs_path(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     ask = _AskCapturingRequestId()
-    wrapper = ToolAugmentedAsk(
-        ask, runner=_RecordingRunner(_outcome()), select=lambda query: None
-    )
+    wrapper = ToolAugmentedAsk(ask, runner=_RecordingRunner(_outcome()), select=lambda query: None)
     # Correlation is owned by CorrelatedAsk; bind here to exercise nested logging.
     _bound, token = observability.bind_request_id()
     try:
         with caplog.at_level(logging.INFO, logger="composition.chat.tool_augmented_ask"):
-            wrapper.execute(
-                AskRequest(query="What is the session timeout?", prompt_key=None)
-            )
+            wrapper.execute(AskRequest(query="What is the session timeout?", prompt_key=None))
     finally:
         observability.reset_request_id(token)
 

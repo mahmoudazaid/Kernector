@@ -40,13 +40,16 @@ def test_source_type_has_no_ticket_member() -> None:
 def test_hub_source_types_are_explicit_members() -> None:
     from domain.knowledge import HUB_SOURCE_TYPES
 
-    assert HUB_SOURCE_TYPES == frozenset(
-        {
-            SourceType.KNOWLEDGE_DOCUMENT,
-            SourceType.GOOGLE_DRIVE,
-            SourceType.GITHUB,
-            SourceType.JIRA,
-        }
+    assert (
+        frozenset(
+            {
+                SourceType.KNOWLEDGE_DOCUMENT,
+                SourceType.GOOGLE_DRIVE,
+                SourceType.GITHUB,
+                SourceType.JIRA,
+            }
+        )
+        == HUB_SOURCE_TYPES
     )
 
 
@@ -121,9 +124,7 @@ def test_valid_chunk_preserves_source_identifier_and_index() -> None:
     chunk = DocumentChunk(metadata("doc-7"), 3, "chunk text")
     assert chunk.source_id == "doc-7"
     assert chunk.index == 3
-    assert chunk.reference == SourceReference(
-        "doc-7", SourceType.KNOWLEDGE_DOCUMENT
-    )
+    assert chunk.reference == SourceReference("doc-7", SourceType.KNOWLEDGE_DOCUMENT)
 
 
 def test_chunk_accepts_zero_index() -> None:

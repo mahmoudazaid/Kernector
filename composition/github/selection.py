@@ -42,7 +42,6 @@ from domain.ports import (
 )
 from infrastructure.config import Settings
 
-
 _GITHUB_REQUEST_MESSAGE = "The GitHub request failed."
 
 
@@ -215,16 +214,10 @@ def put_github_selection(
     Sync-config-only changes for an existing identity do not purge that
     identity's documents at put time (reconcile happens on sync).
     """
-    owner_clean = (
-        owner.strip() if isinstance(owner, str) and owner.strip() else None
-    )
-    repo_clean = (
-        repo.strip() if isinstance(repo, str) and repo.strip() else None
-    )
+    owner_clean = owner.strip() if isinstance(owner, str) and owner.strip() else None
+    repo_clean = repo.strip() if isinstance(repo, str) and repo.strip() else None
     if repositories is None and (owner_clean is None) != (repo_clean is None):
-        raise InputRejectedError(
-            "Repository owner and name must be set together."
-        )
+        raise InputRejectedError("Repository owner and name must be set together.")
     targets = normalize_and_validate_targets(
         repositories,
         owner=owner_clean,
@@ -244,9 +237,7 @@ def put_github_selection(
     ):
         raise InputRejectedError("A project number must be a positive integer.")
     if (project_owner_clean is None) != (project_number is None):
-        raise InputRejectedError(
-            "Project owner and project number must be set together."
-        )
+        raise InputRejectedError("Project owner and project number must be set together.")
     tokens_store, connection = require_github_grant(
         settings,
         workspace_id=workspace_id,
@@ -269,9 +260,7 @@ def put_github_selection(
             for target in targets:
                 client.get_repository(target.owner, target.repo)
             if project_owner_clean is not None and project_number is not None:
-                client.resolve_project_v2_id(
-                    project_owner_clean, project_number
-                )
+                client.resolve_project_v2_id(project_owner_clean, project_number)
         except ConnectorAuthError as error:
             mark_github_reauth(tokens_store, error)
         except ConnectorError as error:
@@ -287,9 +276,7 @@ def put_github_selection(
         if current is None:
             raise GitHubNotConnectedError("GitHub is not connected")
         if current.reauthorization_required:
-            raise GitHubReauthorizationRequiredError(
-                "GitHub authorization was revoked"
-            )
+            raise GitHubReauthorizationRequiredError("GitHub authorization was revoked")
         updated = replace(
             current,
             owner=owner_clean,

@@ -29,7 +29,12 @@ GHERKIN_CASES = [
         4,
         Reason.UNEXPECTED_LINE,
     ),
-    ("table before steps", _lines("Feature: F", "  Scenario: S", "    | a |"), 3, Reason.ORPHAN_TABLE),
+    (
+        "table before steps",
+        _lines("Feature: F", "  Scenario: S", "    | a |"),
+        3,
+        Reason.ORPHAN_TABLE,
+    ),
     (
         "orphan doc string",
         _lines("Feature: F", "  Scenario: S", '    """', '    """'),
@@ -38,7 +43,9 @@ GHERKIN_CASES = [
     ),
     (
         "doc string after table",
-        _lines("Feature: F", "  Scenario: S", "    Given x", "      | a |", '      """', '      """'),
+        _lines(
+            "Feature: F", "  Scenario: S", "    Given x", "      | a |", '      """', '      """'
+        ),
         5,
         Reason.ORPHAN_DOC_STRING,
     ),
@@ -62,7 +69,9 @@ GHERKIN_CASES = [
     ),
     (
         "examples without data rows",
-        _lines("Feature: F", "  Scenario Outline: S", "    Given <a>", "    Examples:", "      | a |"),
+        _lines(
+            "Feature: F", "  Scenario Outline: S", "    Given <a>", "    Examples:", "      | a |"
+        ),
         4,
         Reason.EXAMPLES_WITHOUT_ROWS,
     ),
@@ -162,7 +171,12 @@ GHERKIN_CASES = [
         7,
         Reason.UNEXPECTED_LINE,
     ),
-    ("empty scenario name", _lines("Feature: F", "  Scenario:", "    Given x"), 2, Reason.EMPTY_SCENARIO_NAME),
+    (
+        "empty scenario name",
+        _lines("Feature: F", "  Scenario:", "    Given x"),
+        2,
+        Reason.EMPTY_SCENARIO_NAME,
+    ),
 ]
 
 

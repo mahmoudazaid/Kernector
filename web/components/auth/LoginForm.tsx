@@ -51,7 +51,9 @@ export function LoginForm() {
 
       <form
         className="kern-login-form"
-        onSubmit={onSubmit}
+        onSubmit={(event) => {
+          void onSubmit(event);
+        }}
         aria-labelledby="login-heading"
       >
         <div className="kern-settings-fieldset">

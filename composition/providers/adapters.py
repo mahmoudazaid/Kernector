@@ -23,8 +23,8 @@ from infrastructure.embeddings.openrouter import (
     EmbeddingConfigError as OpenRouterEmbeddingConfigError,
 )
 from infrastructure.embeddings.openrouter import OpenRouterEmbeddings
-from infrastructure.llm.anthropic import ChatConfigError as AnthropicChatConfigError
 from infrastructure.llm.anthropic import AnthropicChat
+from infrastructure.llm.anthropic import ChatConfigError as AnthropicChatConfigError
 from infrastructure.llm.gemini import ChatConfigError as GeminiChatConfigError
 from infrastructure.llm.gemini import GeminiChat
 from infrastructure.llm.ollama import (

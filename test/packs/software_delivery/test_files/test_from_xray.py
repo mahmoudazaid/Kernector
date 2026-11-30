@@ -36,9 +36,7 @@ def _details(
 
 
 def test_manual_action_and_expected_become_given_then() -> None:
-    details = _details(
-        steps=(XrayTestStep(action="Open login", expected="Form shown"),)
-    )
+    details = _details(steps=(XrayTestStep(action="Open login", expected="Form shown"),))
 
     rendered = render_scenario(details, "robot", TAGS)
 
@@ -184,9 +182,7 @@ def test_other_kind_is_unsupported() -> None:
 
 
 def test_new_file_headers_for_robot_and_feature() -> None:
-    scenario = render_scenario(
-        _details(steps=(XrayTestStep(action="Go"),)), "robot", TAGS
-    )
+    scenario = render_scenario(_details(steps=(XrayTestStep(action="Go"),)), "robot", TAGS)
     assert isinstance(scenario, ScenarioRender)
 
     robot = new_file_text(

@@ -40,7 +40,7 @@ def render_scenario(
     tags: TestFileTagConfig,
 ) -> ScenarioRender | RenderUnsupported:
     """Convert one Xray test into a ``.robot`` or ``.feature`` scenario block."""
-    warnings = (("preconditions_present",) if details.preconditions > 0 else ())
+    warnings = ("preconditions_present",) if details.preconditions > 0 else ()
     if details.kind == "other":
         return RenderUnsupported("other_kind", warnings)
     if fmt == "robot" and _ROBOT_SEPARATOR.search(details.summary):
@@ -62,12 +62,7 @@ def new_file_text(
     body = "\n\n".join(s.text.rstrip("\n") for s in scenarios)
     if fmt == "robot":
         story_tag = f"{tags.story_marker}    {story_key}"
-        return (
-            "*** Settings ***\n"
-            f"Default Tags    {story_tag}\n\n"
-            "*** Test Cases ***\n"
-            f"{body}\n"
-        )
+        return f"*** Settings ***\nDefault Tags    {story_tag}\n\n*** Test Cases ***\n{body}\n"
     story = f"@{tags.story_marker}:{story_key}"
     return f"{story}\nFeature: [{story_key}] {story_summary}\n\n{body}\n"
 
@@ -117,17 +112,13 @@ def _manual(
     if fmt == "robot":
         text = _robot_scenario(details.summary, details.key, tags, converted, plain=plain)
         return ScenarioRender("robot", details.summary, details.key, text, warnings)
-    tag_line = " ".join(
-        [f"@{tags.test_marker}:{details.key}", *[f"@{p}" for p in plain]]
-    )
+    tag_line = " ".join([f"@{tags.test_marker}:{details.key}", *[f"@{p}" for p in plain]])
     body = "\n".join(f"    {line}" for line in converted)
     text = f"  {tag_line}\n  Scenario: {details.summary}\n{body}"
     return ScenarioRender("feature", details.summary, details.key, text, warnings)
 
 
-def _manual_step_lines(
-    step: XrayTestStep, fmt: PullFormat
-) -> list[str] | RenderUnsupported:
+def _manual_step_lines(step: XrayTestStep, fmt: PullFormat) -> list[str] | RenderUnsupported:
     action_lines = _text_lines(step.action)
     if not action_lines:
         return RenderUnsupported("empty_action_step")
@@ -179,7 +170,9 @@ def _robot_scenario(
     return f"Scenario: {summary}\n{tag_line}\n{body}"
 
 
-def with_story_tag(render: ScenarioRender, story_key: str, tags: TestFileTagConfig) -> ScenarioRender:
+def with_story_tag(
+    render: ScenarioRender, story_key: str, tags: TestFileTagConfig
+) -> ScenarioRender:
     """Robot block carrying its own story tag, for suites without a file-level story."""
     xray_cell = f"[Tags]    {tags.test_marker}:{render.key}"
     story_cell = f"{tags.story_marker}:{story_key}"

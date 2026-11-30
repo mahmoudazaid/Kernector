@@ -35,9 +35,7 @@ logger = logging.getLogger(__name__)
 ProjectIdsForSource = Callable[[SourceReference], tuple[str, ...]]
 
 _WATERMARK_VERSION = "det-v1"
-_BOUNDS_CODES = frozenset(
-    {"content_too_large", "catalogue_overflow", "mention_overflow"}
-)
+_BOUNDS_CODES = frozenset({"content_too_large", "catalogue_overflow", "mention_overflow"})
 
 
 def encode_match_watermark(
@@ -96,9 +94,7 @@ class MatchProjectReferences:
         self._limits = limits
         self._rule_catalogue_version = rule_catalogue_version
         self._context_relations = dict(context_relations)
-        self._lookup = lookup or LookupArtifacts(
-            index, catalog, project_ids_for=project_ids_for
-        )
+        self._lookup = lookup or LookupArtifacts(index, catalog, project_ids_for=project_ids_for)
         self._catalogue = ProjectCatalogueBuilder(
             index, project_ids_for=project_ids_for, limits=limits
         )
@@ -146,23 +142,16 @@ class MatchProjectReferences:
         project_ids = self._project_ids_for(reference)
         if not project_ids:
             return False
-        stored = self._store.get_record_watermark(
-            reference, kind=WATERMARK_KIND_DETERMINISTIC
-        )
+        stored = self._store.get_record_watermark(reference, kind=WATERMARK_KIND_DETERMINISTIC)
         return not self._watermark_current(stored, reference, revision, project_ids)
 
     def missing_watermark(self, reference: SourceReference) -> bool:
         return (
-            self._store.get_record_watermark(
-                reference, kind=WATERMARK_KIND_DETERMINISTIC
-            )
-            is None
+            self._store.get_record_watermark(reference, kind=WATERMARK_KIND_DETERMINISTIC) is None
         )
 
     def clear_watermark(self, reference: SourceReference) -> None:
-        self._store.clear_record_watermark(
-            reference, kind=WATERMARK_KIND_DETERMINISTIC
-        )
+        self._store.clear_record_watermark(reference, kind=WATERMARK_KIND_DETERMINISTIC)
 
     def resolve_arriving(self, source: SourceDocument) -> None:
         """Deterministic matching does not resolve provider unresolved ends."""
@@ -201,9 +190,7 @@ class MatchProjectReferences:
                 # Keep fingerprint tokens aligned with ``_watermark_current``.
                 catalogue_fps.append("overflow")
                 continue
-            catalogue_fps.append(
-                catalogue_fingerprint(key_catalogue, api_operations)
-            )
+            catalogue_fps.append(catalogue_fingerprint(key_catalogue, api_operations))
             request = MatchRequest(
                 content=source.content,
                 source=source.reference,
@@ -283,13 +270,13 @@ class MatchProjectReferences:
                 continue
             fps.append(catalogue_fingerprint(key_catalogue, api_operations))
         catalogue_fp = hashlib_join(fps)
-        base = dict(
-            revision=revision,
-            project_ids=project_ids,
-            rule_catalogue_version=self._rule_catalogue_version,
-            limits=self._limits,
-            catalogue_fp=catalogue_fp,
-        )
+        base = {
+            "revision": revision,
+            "project_ids": project_ids,
+            "rule_catalogue_version": self._rule_catalogue_version,
+            "limits": self._limits,
+            "catalogue_fp": catalogue_fp,
+        }
         return stored in {
             encode_match_watermark(**base, bound_state="ok"),
             encode_match_watermark(**base, bound_state="bounds"),
@@ -312,14 +299,10 @@ class MatchProjectReferences:
             if mention.relation_type is not None:
                 relations = (mention.relation_type,)
             else:
-                relations = relations_for_contexts(
-                    subject_contexts, self._context_relations
-                )
+                relations = relations_for_contexts(subject_contexts, self._context_relations)
                 if not relations:
                     continue
-            matches = self._lookup.execute(
-                (mention.identity,), project_id=project_id
-            )
+            matches = self._lookup.execute((mention.identity,), project_id=project_id)
             if not matches:
                 # Unknown keys are ignored; unresolved API ops already diagnosed.
                 if mention.rule_id == "api_operation.mention":

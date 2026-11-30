@@ -56,9 +56,7 @@ def test_hybrid_hydrates_bm25_from_persisted_chroma_and_finds_exact_token(
     persist = tmp_path / "chroma"
     embedding = StubEmbeddingModel()
     writer = ChromaVectorStore(_chroma(persist))
-    IngestKnowledge(
-        embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
-    ).execute(
+    IngestKnowledge(embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP).execute(
         IngestRequest(
             documents=[
                 _document(
@@ -82,9 +80,7 @@ def test_hybrid_hydrates_bm25_from_persisted_chroma_and_finds_exact_token(
         hybrid_alpha=1.0,
     )
 
-    response = retrieve.execute(
-        RetrieveRequest(query="ERR-4021", retrieval_limit=2)
-    )
+    response = retrieve.execute(RetrieveRequest(query="ERR-4021", retrieval_limit=2))
 
     assert response.hits[0].chunk.source_id == "err-doc"
 
@@ -102,19 +98,14 @@ def test_hybrid_hydrate_empty_persisted_collection_returns_empty(
         hybrid_alpha=0.5,
     )
 
-    assert (
-        retrieve.execute(RetrieveRequest(query="anything", retrieval_limit=5)).hits
-        == ()
-    )
+    assert retrieve.execute(RetrieveRequest(query="anything", retrieval_limit=5)).hits == ()
 
 
 def test_hybrid_persisted_metadata_filters_still_apply(tmp_path: Path) -> None:
     persist = tmp_path / "chroma"
     embedding = StubEmbeddingModel()
     writer = ChromaVectorStore(_chroma(persist))
-    IngestKnowledge(
-        embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
-    ).execute(
+    IngestKnowledge(embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP).execute(
         IngestRequest(
             documents=[
                 _document(

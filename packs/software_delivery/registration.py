@@ -34,19 +34,6 @@ from packs.software_delivery.tools.preview_test_file_scenarios import (
     PreviewTestFileScenariosTool,
     TestFilePreviewMcpBinding,
 )
-from packs.software_delivery.tools.xray_target import TOOL_NAME as XRAY_TARGET_TOOL
-from packs.software_delivery.tools.xray_target import XrayTargetTool
-from packs.software_delivery.tools.update_xray_tests_from_files import (
-    TOOL_NAME as UPDATE_XRAY_TESTS_FROM_FILES_TOOL,
-)
-from packs.software_delivery.tools.update_xray_tests_from_files import (
-    XrayFileUpdateBinding,
-    build_update_from_binding,
-)
-from packs.software_delivery.tools.test_design_mcp import (
-    TEST_DESIGN_MCP_TOOLS,
-    TestDesignMcpBinding,
-)
 from packs.software_delivery.tools.project_profile_mcp import (
     PROJECT_PROFILE_MCP_TOOLS,
     ProjectProfileMcpBinding,
@@ -58,17 +45,28 @@ from packs.software_delivery.tools.pull_xray_tests_to_files import (
     XrayFilePullBinding,
     build_pull_from_binding,
 )
+from packs.software_delivery.tools.test_design_mcp import (
+    TEST_DESIGN_MCP_TOOLS,
+    TestDesignMcpBinding,
+)
+from packs.software_delivery.tools.update_xray_tests_from_files import (
+    TOOL_NAME as UPDATE_XRAY_TESTS_FROM_FILES_TOOL,
+)
+from packs.software_delivery.tools.update_xray_tests_from_files import (
+    XrayFileUpdateBinding,
+    build_update_from_binding,
+)
 from packs.software_delivery.tools.write_xray_keys_to_files import (
     TOOL_NAME as WRITE_XRAY_KEYS_TO_FILES_TOOL,
 )
 from packs.software_delivery.tools.write_xray_keys_to_files import WriteXrayKeysToFilesTool
+from packs.software_delivery.tools.xray_target import TOOL_NAME as XRAY_TARGET_TOOL
+from packs.software_delivery.tools.xray_target import XrayTargetTool
 
 SelectChatIntent = Callable[[str], ChatToolSelection | None]
 
 
-class XrayFileBinding(
-    XrayFileCreateBinding, XrayFileUpdateBinding, XrayFilePullBinding, Protocol
-):
+class XrayFileBinding(XrayFileCreateBinding, XrayFileUpdateBinding, XrayFilePullBinding, Protocol):
     """One composition binding serves create/update/pull from files (#397/#398/#400)."""
 
 
@@ -217,9 +215,7 @@ def build_mcp_tools(
         )
     if xray_file_binding is not None:
         file_binding = xray_file_binding
-        tools.append(
-            (CREATE_XRAY_TESTS_FROM_FILES_TOOL, lambda: build_from_binding(file_binding))
-        )
+        tools.append((CREATE_XRAY_TESTS_FROM_FILES_TOOL, lambda: build_from_binding(file_binding)))
         tools.append(
             (
                 UPDATE_XRAY_TESTS_FROM_FILES_TOOL,

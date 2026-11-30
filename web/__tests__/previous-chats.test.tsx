@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PreviousChats } from "@/components/chat/PreviousChats";
+import type * as ChatApi from "@/lib/api/chat";
 import { formatTimestamp } from "@/lib/format/timestamp";
 import {
   createConversation,
@@ -11,12 +12,10 @@ import {
   listConversations,
 } from "@/lib/session/conversations";
 
-const clearCheckpointMock = vi.hoisted(() =>
-  vi.fn().mockResolvedValue(true),
-);
+const clearCheckpointMock = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 
 vi.mock("@/lib/api/chat", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/chat")>();
+  const actual = await importOriginal<typeof ChatApi>();
   return {
     ...actual,
     clearChatCheckpointBestEffort: clearCheckpointMock,
@@ -66,7 +65,9 @@ describe("PreviousChats", () => {
       screen.getByRole("heading", { name: /no chats yet/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/ask a question above to start your first conversation/i),
+      screen.getByText(
+        /ask a question above to start your first conversation/i,
+      ),
     ).toBeInTheDocument();
 
     const empty = container.querySelector(".kern-previous-chats-empty");
@@ -117,8 +118,12 @@ describe("PreviousChats", () => {
       "href",
       `/chat/${older.id}`,
     );
-    expect(screen.queryByRole("link", { name: /new chat/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /new chat/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /new chat/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /new chat/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("uses a bullet-free list and a full-row link with a separate right-aligned time", () => {
@@ -128,7 +133,8 @@ describe("PreviousChats", () => {
         {
           id: "1",
           role: "user",
-          content: "A very long conversation title that should truncate in the UI",
+          content:
+            "A very long conversation title that should truncate in the UI",
         },
       ],
       draft: "",
@@ -189,9 +195,9 @@ describe("PreviousChats", () => {
     expect(GLOBALS_CSS).toMatch(
       /\.kern-previous-chats-list\s*\{[^}]*gap:\s*var\(--kern-space-3\)/,
     );
-    expect(container.querySelectorAll(".kern-previous-chats-card")).toHaveLength(
-      1,
-    );
+    expect(
+      container.querySelectorAll(".kern-previous-chats-card"),
+    ).toHaveLength(1);
     expect(container.querySelector(".kern-previous-chats-surface")).toBeNull();
     expect(GLOBALS_CSS).toMatch(
       /\.kern-previous-chats-row-title\s*\{[^}]*text-overflow:\s*ellipsis/,
@@ -267,8 +273,12 @@ describe("PreviousChats", () => {
     await user.click(menuButton);
 
     expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /^rename$/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /^delete$/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: /^rename$/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: /^delete$/i }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Stay put/i })).toHaveAttribute(
       "href",
       expect.stringMatching(/^\/chat\//),
@@ -298,7 +308,9 @@ describe("PreviousChats", () => {
     await waitFor(() => {
       expect(getConversation(created.id)?.title).toBe("Renamed title");
     });
-    expect(screen.getByRole("link", { name: /Renamed title/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Renamed title/i }),
+    ).toBeInTheDocument();
   });
 
   it("deletes a conversation after ConfirmDialog confirmation", async () => {
@@ -463,7 +475,9 @@ describe("PreviousChats", () => {
     render(<PreviousChats />);
 
     const unreadLink = screen.getByRole("link", { name: /Unread thread/i });
-    const unreadMain = unreadLink.querySelector(".kern-previous-chats-row-main");
+    const unreadMain = unreadLink.querySelector(
+      ".kern-previous-chats-row-main",
+    );
     const unreadDot = unreadLink.querySelector(
       ".kern-previous-chats-status--unread",
     );
@@ -486,9 +500,9 @@ describe("PreviousChats", () => {
       ".kern-previous-chats-status--pending",
     );
     expect(pendingTitle?.nextElementSibling).toBe(thinking);
-    expect(
-      screen.getByRole("status", { name: /request in progress/i }),
-    ).toBe(thinking);
+    expect(screen.getByRole("status", { name: /request in progress/i })).toBe(
+      thinking,
+    );
     expect(
       thinking?.querySelector(".kern-thinking-mark, .kern-chat-thinking-mark"),
     ).not.toBeNull();

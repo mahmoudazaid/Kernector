@@ -36,7 +36,7 @@ def profile_store(catalog_path: Path) -> SqlMcpAccessProfileStore:
 
 def _create(store: SqlMcpAccessProfileStore):
     return CreateAccessProfile(store=store).execute(
-        CreateAccessProfileRequest(user_id='usr_test', project_id="prj_alpha", name="cursor")
+        CreateAccessProfileRequest(user_id="usr_test", project_id="prj_alpha", name="cursor")
     )
 
 
@@ -45,9 +45,7 @@ def test_rotate_invalidates_old_token_immediately(
 ) -> None:
     created = _create(profile_store)
     old = created.plaintext_token
-    rotated = RotateAccessProfileToken(store=profile_store).execute(
-        created.profile.profile_id
-    )
+    rotated = RotateAccessProfileToken(store=profile_store).execute(created.profile.profile_id)
     assert rotated.plaintext_token != old
     assert profile_store.authenticate(old) is None
     assert profile_store.authenticate(rotated.plaintext_token) is not None
@@ -105,9 +103,7 @@ def test_plaintext_token_never_logged(
 ) -> None:
     with caplog.at_level(logging.DEBUG):
         created = _create(profile_store)
-        RotateAccessProfileToken(store=profile_store).execute(
-            created.profile.profile_id
-        )
+        RotateAccessProfileToken(store=profile_store).execute(created.profile.profile_id)
         RevokeAccessProfile(store=profile_store).execute(created.profile.profile_id)
     joined = "\n".join(record.getMessage() for record in caplog.records)
     assert created.plaintext_token not in joined

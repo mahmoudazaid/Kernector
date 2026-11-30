@@ -4,16 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from test.packs.software_delivery.project_profile.conftest import (
-    a0_evidence,
-    evidence_for_components,
-)
-
-from packs.software_delivery.project_profile.intake import ingest_profile_evidence
-from packs.software_delivery.project_profile.models import (
-    LineRange,
-    ReusableComponent,
-)
 from packs.software_delivery.project_profile.extractors import default_extractors
 from packs.software_delivery.project_profile.extractors.frontend_paths import (
     FrontendPathExtractor,
@@ -24,9 +14,18 @@ from packs.software_delivery.project_profile.extractors.playwright_specs import 
 from packs.software_delivery.project_profile.extractors.robot_keywords import (
     RobotKeywordExtractor,
 )
+from packs.software_delivery.project_profile.intake import ingest_profile_evidence
+from packs.software_delivery.project_profile.models import (
+    LineRange,
+    ReusableComponent,
+)
 from packs.software_delivery.project_profile.reusable import (
     ReusableComponentSource,
     collect_reusable_components,
+)
+from test.packs.software_delivery.project_profile.conftest import (
+    a0_evidence,
+    evidence_for_components,
 )
 
 
@@ -43,9 +42,7 @@ def test_robot_suite_keywords_are_not_extracted_as_reusable() -> None:
     evidence = ingest_profile_evidence(
         [{"files": [{"path": "tests/login.robot", "content": content}]}]
     )
-    components, diagnostics = RobotKeywordExtractor().extract(
-        "", evidence.components[0].files
-    )
+    components, diagnostics = RobotKeywordExtractor().extract("", evidence.components[0].files)
     assert components == ()
     assert any("Test Cases or Tasks" in item for item in diagnostics)
 
@@ -63,9 +60,7 @@ def test_robot_tasks_suite_keywords_are_not_extracted() -> None:
     evidence = ingest_profile_evidence(
         [{"files": [{"path": "tasks/login.robot", "content": content}]}]
     )
-    components, diagnostics = RobotKeywordExtractor().extract(
-        "", evidence.components[0].files
-    )
+    components, diagnostics = RobotKeywordExtractor().extract("", evidence.components[0].files)
     assert components == ()
     assert any("Test Cases or Tasks" in item for item in diagnostics)
 
@@ -93,34 +88,24 @@ def test_robot_suite_header_variants_are_not_extracted(header: str) -> None:
     evidence = ingest_profile_evidence(
         [{"files": [{"path": "tests/login_data_driven.robot", "content": content}]}]
     )
-    components, diagnostics = RobotKeywordExtractor().extract(
-        "", evidence.components[0].files
-    )
+    components, diagnostics = RobotKeywordExtractor().extract("", evidence.components[0].files)
     assert components == ()
     assert any("Test Cases or Tasks" in item for item in diagnostics)
 
 
 def test_robot_keyword_only_robot_file_is_extracted() -> None:
-    content = (
-        "*** Keywords ***\n"
-        "Log In As Admin\n"
-        "    No Operation\n"
-    )
+    content = "*** Keywords ***\nLog In As Admin\n    No Operation\n"
     evidence = ingest_profile_evidence(
         [{"files": [{"path": "resources/common.robot", "content": content}]}]
     )
-    components, _diagnostics = RobotKeywordExtractor().extract(
-        "", evidence.components[0].files
-    )
+    components, _diagnostics = RobotKeywordExtractor().extract("", evidence.components[0].files)
     assert [item.signature for item in components] == ["Log In As Admin"]
     assert components[0].path == "resources/common.robot"
 
 
 def test_robot_keywords_extracted_with_line_ranges() -> None:
     evidence = evidence_for_components({"proj-tests": "acme/proj-tests"})
-    components = collect_reusable_components(
-        evidence, extractors=(RobotKeywordExtractor(),)
-    )
+    components = collect_reusable_components(evidence, extractors=(RobotKeywordExtractor(),))
     by_sig = {c.signature: c for c in components}
     assert set(by_sig) >= {
         "Create Unpaid Order",
@@ -165,23 +150,17 @@ def test_robot_auth_api_password_placeholder_still_extracts_keywords() -> None:
         ]
     )
     assert len(evidence.components[0].files) == 1
-    components = collect_reusable_components(
-        evidence, extractors=(RobotKeywordExtractor(),)
-    )
+    components = collect_reusable_components(evidence, extractors=(RobotKeywordExtractor(),))
     by_sig = {item.signature: item for item in components}
     assert set(by_sig) == {"User logs in using API as", "User logs out using API"}
-    assert by_sig["User logs in using API as"].path == (
-        "resources/keywords/api/auth_api.resource"
-    )
+    assert by_sig["User logs in using API as"].path == ("resources/keywords/api/auth_api.resource")
     assert by_sig["User logs in using API as"].line_range == LineRange(5, 8)
     assert by_sig["User logs out using API"].line_range == LineRange(10, 11)
 
 
 def test_frontend_path_extractor_emits_route_ui_and_api_client() -> None:
     evidence = evidence_for_components({"proj-web": "acme/proj-web"})
-    components = collect_reusable_components(
-        evidence, extractors=(FrontendPathExtractor(),)
-    )
+    components = collect_reusable_components(evidence, extractors=(FrontendPathExtractor(),))
     by_kind = {}
     for item in components:
         by_kind.setdefault(item.kind, []).append(item)
@@ -332,9 +311,7 @@ def test_fake_298_source_preserves_provenance() -> None:
             return (original,)
 
     source: ReusableComponentSource = FakeCatalogue()
-    components = collect_reusable_components(
-        evidence, extractors=(), sources=(source,)
-    )
+    components = collect_reusable_components(evidence, extractors=(), sources=(source,))
     assert components == (original,)
 
 
@@ -346,8 +323,7 @@ def test_unsupported_robot_forms_produce_diagnostics() -> None:
                 "files": [
                     {
                         "path": "resources/bad.resource",
-                        "content": "*** Keywords ***\n"
-                        "${dynamic} Keyword\n    No Operation\n",
+                        "content": "*** Keywords ***\n${dynamic} Keyword\n    No Operation\n",
                     }
                 ],
             }

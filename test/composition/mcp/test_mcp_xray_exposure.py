@@ -119,7 +119,7 @@ def test_unauthorized_caller_is_unavailable_and_never_reaches_xray() -> None:
     ("approve", "code"),
     [(None, APPROVAL_REQUIRED_CODE), (_Gate(False), APPROVAL_DECLINED_CODE)],
 )
-def test_missing_or_declined_approval_never_reaches_xray(approve, code: str) -> None:  # noqa: ANN001
+def test_missing_or_declined_approval_never_reaches_xray(approve, code: str) -> None:
     importer = _Importer()
     recorded: list[tuple[str, tuple[str, ...]]] = []
 
@@ -171,7 +171,7 @@ def test_unknown_draft_is_rejected_before_the_gate() -> None:
     assert (importer.schema_calls, importer.imports) == (0, [])
 
 
-def test_mcp_registry_contributes_xray_only_when_configured(monkeypatch) -> None:  # noqa: ANN001
+def test_mcp_registry_contributes_xray_only_when_configured(monkeypatch) -> None:
     from composition.mcp.wiring import build_mcp_tool_registry
     from infrastructure.config import load_settings
 

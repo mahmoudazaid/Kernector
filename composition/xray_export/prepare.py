@@ -21,6 +21,7 @@ XRAY_EXPORT_TARGET = "Create Xray tests from the selected Test Design test cases
 class _DraftRepository(Protocol):
     def find_by_conversation_id(self, conversation_id: str) -> object | None:
         """Return the draft for ``conversation_id``, or ``None``."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

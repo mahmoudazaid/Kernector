@@ -44,13 +44,12 @@ class PendingToolApproval:
                 raise ValueError(f"{field_name} must be a non-empty string")
         if not all(isinstance(item, str) and item.strip() for item in self.item_titles):
             raise ValueError("item_titles must be non-empty strings")
-        if self.selected_title_count is not None:
-            if (
-                not isinstance(self.selected_title_count, int)
-                or isinstance(self.selected_title_count, bool)
-                or self.selected_title_count < 0
-            ):
-                raise ValueError("selected_title_count must be a non-negative int")
+        if self.selected_title_count is not None and (
+            not isinstance(self.selected_title_count, int)
+            or isinstance(self.selected_title_count, bool)
+            or self.selected_title_count < 0
+        ):
+            raise ValueError("selected_title_count must be a non-negative int")
 
 
 @dataclass(frozen=True, slots=True)

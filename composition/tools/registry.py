@@ -82,25 +82,17 @@ def build_tool_registry(
             partial export or Xray collaborator wiring.
     """
     if (export_render is None) ^ (export_uploader is None):
-        raise ConfigurationError(
-            "export_render and export_uploader must both be provided"
-        )
+        raise ConfigurationError("export_render and export_uploader must both be provided")
     if (xray_importer is None) ^ (xray_load_draft is None):
-        raise ConfigurationError(
-            "xray_importer and xray_load_draft must both be provided"
-        )
+        raise ConfigurationError("xray_importer and xray_load_draft must both be provided")
     tools: list[Tool] = []
     for pack_id in settings.domain_tools.enabled_packs:
         target = SUPPORTED_DOMAIN_TOOL_PACKS.get(pack_id)
         if target is None:
-            raise ConfigurationError(
-                f"unknown domain tool pack: {pack_id!r}"
-            )
+            raise ConfigurationError(f"unknown domain tool pack: {pack_id!r}")
         module_name, _, attr = target.partition(":")
         if not module_name or not attr:
-            raise ConfigurationError(
-                f"invalid domain tool pack target for {pack_id!r}"
-            )
+            raise ConfigurationError(f"invalid domain tool pack target for {pack_id!r}")
         module = importlib.import_module(module_name)
         build_tools = getattr(module, attr)
         if pack_id == "software-delivery":

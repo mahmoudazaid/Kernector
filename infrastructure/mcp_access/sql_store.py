@@ -92,9 +92,7 @@ class SqlMcpAccessProfileStore:
         with self._connect(write=True) as connection:
             try:
                 if not profile.user_id or not str(profile.user_id).strip():
-                    raise McpAccessProfileStoreError(
-                        "user_id is required for new access profiles"
-                    )
+                    raise McpAccessProfileStoreError("user_id is required for new access profiles")
                 connection.execute(
                     "INSERT INTO mcp_access_profiles ("
                     "workspace_id, profile_id, project_id, name, token_hash, "
@@ -119,15 +117,12 @@ class SqlMcpAccessProfileStore:
                     ),
                 )
             except sqlite3.IntegrityError as error:
-                raise McpAccessProfileStoreError(
-                    "could not insert access profile"
-                ) from error
+                raise McpAccessProfileStoreError("could not insert access profile") from error
 
     def get(self, profile_id: str) -> McpAccessProfile | None:
         with self._connect(write=False) as connection:
             row = connection.execute(
-                "SELECT * FROM mcp_access_profiles "
-                "WHERE workspace_id = ? AND profile_id = ?",
+                "SELECT * FROM mcp_access_profiles WHERE workspace_id = ? AND profile_id = ?",
                 (self._workspace_id, profile_id),
             ).fetchone()
         return None if row is None else _from_row(row)
@@ -174,8 +169,7 @@ class SqlMcpAccessProfileStore:
         token_hash = hash_access_token(plaintext_token)
         with self._connect(write=False) as connection:
             row = connection.execute(
-                "SELECT * FROM mcp_access_profiles "
-                "WHERE workspace_id = ? AND token_hash = ?",
+                "SELECT * FROM mcp_access_profiles WHERE workspace_id = ? AND token_hash = ?",
                 (self._workspace_id, token_hash),
             ).fetchone()
         if row is None:
@@ -201,7 +195,7 @@ class SqlMcpAccessProfileStore:
         begin = "BEGIN IMMEDIATE" if write else "BEGIN"
 
         class _Ctx:
-            def __enter__(self_inner):
+            def __enter__(self):
                 try:
                     connection.execute(begin)
                     return connection
@@ -211,7 +205,7 @@ class SqlMcpAccessProfileStore:
                         "could not begin MCP access-profile transaction"
                     ) from error
 
-            def __exit__(self_inner, exc_type, exc, tb):
+            def __exit__(self, exc_type, exc, tb):
                 try:
                     if exc_type is None:
                         connection.execute("COMMIT")
@@ -224,9 +218,7 @@ class SqlMcpAccessProfileStore:
         return _Ctx()
 
 
-def authenticate_access_token(
-    path: Path, plaintext_token: str
-) -> McpAccessProfile | None:
+def authenticate_access_token(path: Path, plaintext_token: str) -> McpAccessProfile | None:
     """Resolve a profile bearer across workspaces (MCP middleware)."""
     try:
         apply_migrations(path)

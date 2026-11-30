@@ -57,9 +57,7 @@ class _Index:
             return (self._descriptor,)
         return ()
 
-    def list_for_scope(
-        self, *, source_type: str | None = None
-    ) -> tuple[ArtifactDescriptor, ...]:
+    def list_for_scope(self, *, source_type: str | None = None) -> tuple[ArtifactDescriptor, ...]:
         return (self._descriptor,)
 
 
@@ -137,10 +135,7 @@ def test_bm25_only_exact_stub_replaced_by_real_hybrid_chunk() -> None:
         external_keys=("PROJ-7",),
         title="Export fails",
     )
-    body = (
-        "PROJ-7 Export fails: CSV export returns HTTP 500. "
-        "Workaround: export per year."
-    )
+    body = "PROJ-7 Export fails: CSV export returns HTTP 500. Workaround: export per year."
     chunk = _chunk(_BUG, 0, body)
     lexical = InMemoryLexicalIndex()
     lexical.upsert([EmbeddedChunk(chunk=chunk, vector=vector_for(body))])

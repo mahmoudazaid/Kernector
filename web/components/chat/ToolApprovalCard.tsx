@@ -189,7 +189,9 @@ export function ToolApprovalCard({
         <dl className="kern-approval-card__details">
           <dt>Destination</dt>
           <dd className="kern-approval-card__destination">
-            <span className="kern-approval-card__folder">{destinationLabel}</span>
+            <span className="kern-approval-card__folder">
+              {destinationLabel}
+            </span>
             <Button
               type="button"
               variant="secondary"

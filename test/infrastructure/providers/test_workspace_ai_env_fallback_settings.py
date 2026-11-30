@@ -8,9 +8,7 @@ from infrastructure.config import load_settings
 
 
 @pytest.mark.parametrize("raw", [None, "0", "false", "FALSE", "False"])
-def test_fallback_disabled_values(
-    monkeypatch: pytest.MonkeyPatch, raw: str | None
-) -> None:
+def test_fallback_disabled_values(monkeypatch: pytest.MonkeyPatch, raw: str | None) -> None:
     monkeypatch.delenv("WORKSPACE_AI_ENV_FALLBACK", raising=False)
     monkeypatch.delenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", raising=False)
     if raw is not None:
@@ -21,9 +19,7 @@ def test_fallback_disabled_values(
 
 
 @pytest.mark.parametrize("raw", ["1", "true", "TRUE", "True"])
-def test_fallback_enabled_requires_workspace_id(
-    monkeypatch: pytest.MonkeyPatch, raw: str
-) -> None:
+def test_fallback_enabled_requires_workspace_id(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
     monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", raw)
     monkeypatch.delenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", raising=False)
     with pytest.raises(ValueError, match="WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID"):

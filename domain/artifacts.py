@@ -28,9 +28,7 @@ class Artifact:
         _require_text(self.file_name, "file_name")
         _require_text(self.media_type, "media_type")
         if not isinstance(self.content, (bytes, bytearray)):
-            raise DomainValidationError(
-                f"content must be bytes, got {type(self.content).__name__}"
-            )
+            raise DomainValidationError(f"content must be bytes, got {type(self.content).__name__}")
 
 
 @dataclass(frozen=True, slots=True)

@@ -73,9 +73,7 @@ def test_malformed_legacy_json_is_preserved_and_requires_reconnect(
 
     assert path.is_file()
     assert path.read_text(encoding="utf-8") == "{not-json"
-    assert (
-        SqlJiraOAuthGrantStore(settings.document_catalog.sql_path).load("ws_a") is None
-    )
+    assert SqlJiraOAuthGrantStore(settings.document_catalog.sql_path).load("ws_a") is None
 
 
 def test_empty_legacy_grant_is_preserved(tmp_path: Path) -> None:
@@ -86,9 +84,7 @@ def test_empty_legacy_grant_is_preserved(tmp_path: Path) -> None:
     _maybe_import_legacy_jira_oauth(settings)
 
     assert path.is_file()
-    assert (
-        SqlJiraOAuthGrantStore(settings.document_catalog.sql_path).load("ws_a") is None
-    )
+    assert SqlJiraOAuthGrantStore(settings.document_catalog.sql_path).load("ws_a") is None
 
 
 def test_disconnect_does_not_reimport_without_legacy_file(tmp_path: Path) -> None:

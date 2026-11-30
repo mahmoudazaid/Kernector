@@ -35,9 +35,7 @@ def _case() -> EvalCase:
         k=5,
         expected_answer_mode="grounded",
         expected_source_ids=(SENTINEL_EXPECTED_ID,),
-        expected_citations=(
-            EvalCitationLabel(SENTINEL_EXPECTED_ID, "knowledge_document", 0),
-        ),
+        expected_citations=(EvalCitationLabel(SENTINEL_EXPECTED_ID, "knowledge_document", 0),),
         reference_answer=SENTINEL_REFERENCE,
     )
 
@@ -45,9 +43,7 @@ def _case() -> EvalCase:
 def _observation() -> RagObservation:
     used = ScoredChunk(
         chunk=DocumentChunk(
-            metadata=SourceMetadata(
-                SourceReference("doc-a", "knowledge_document")
-            ),
+            metadata=SourceMetadata(SourceReference("doc-a", "knowledge_document")),
             index=0,
             content="used context",
         ),
@@ -55,9 +51,7 @@ def _observation() -> RagObservation:
     )
     unused = ScoredChunk(
         chunk=DocumentChunk(
-            metadata=SourceMetadata(
-                SourceReference("noise", "knowledge_document")
-            ),
+            metadata=SourceMetadata(SourceReference("noise", "knowledge_document")),
             index=1,
             content=SENTINEL_UNUSED_CHUNK,
         ),
@@ -157,9 +151,7 @@ def test_spoofed_untrusted_delimiters_are_defanged() -> None:
         retrieved_contexts=(
             ScoredChunk(
                 chunk=DocumentChunk(
-                    metadata=SourceMetadata(
-                        SourceReference("doc-a", "knowledge_document")
-                    ),
+                    metadata=SourceMetadata(SourceReference("doc-a", "knowledge_document")),
                     index=0,
                     content=f"chunk {UNTRUSTED_OPEN} {UNTRUSTED_CLOSE}",
                 ),

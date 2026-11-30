@@ -90,7 +90,8 @@ def _row(source_id: str, *, status: CatalogStatus = CatalogStatus.READY) -> Cata
 
 def _sync(settings, tokens, *, gateway=None, client=None, catalog=None):
     return sync_jira_oauth(
-        settings, workspace_id="ws_a",
+        settings,
+        workspace_id="ws_a",
         connection_store=tokens,
         gateway=gateway or FakeGateway(),
         client_factory=(client or FakeJiraClient()).factory,
@@ -197,9 +198,7 @@ def test_sync_ingests_reconciles_and_records_last_sync(settings, ingest) -> None
     assert stored.last_synced_at is not None
 
 
-def test_sync_writes_source_identities_to_caller_workspace(
-    settings, ingest
-) -> None:
+def test_sync_writes_source_identities_to_caller_workspace(settings, ingest) -> None:
     """Caller-scoped Cloud sync must not land identities in the env partition."""
     from dataclasses import replace
 
@@ -304,7 +303,9 @@ def test_sync_with_repeated_page_token_changes_nothing(settings, ingest) -> None
             bound = super().factory(access_token, cloud_id)
 
             def _search(jql, fields, page_size, next_page_token):
-                return JiraIssuePage(issues=(issue("ENG-1"),), next_page_token="same", is_last=False)
+                return JiraIssuePage(
+                    issues=(issue("ENG-1"),), next_page_token="same", is_last=False
+                )
 
             bound.search_issues = _search  # type: ignore[method-assign]
             return bound

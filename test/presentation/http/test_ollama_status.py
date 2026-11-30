@@ -22,9 +22,11 @@ def test_ollama_status_returns_reachable_models() -> None:
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: _settings()
     app.dependency_overrides[get_probe_ollama_status] = lambda: ProbeOllamaStatus(
-        probe=lambda url: {"reachable": True, "models": ["llama3.2"]}
-        if url == "http://127.0.0.1:11434"
-        else {"reachable": False, "models": []}
+        probe=lambda url: (
+            {"reachable": True, "models": ["llama3.2"]}
+            if url == "http://127.0.0.1:11434"
+            else {"reachable": False, "models": []}
+        )
     )
     client = TestClient(app)
 

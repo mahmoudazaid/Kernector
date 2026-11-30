@@ -44,11 +44,80 @@ dev = [
     "robotframework>=7.0.0",
     "kernector[google-drive]",
     "kernector[github]",
+    "ruff==0.17.6",
+    "pyright==1.1.414",
 ]
 
+[tool.ruff]
+target-version = "py313"
+# Single documented line length for lint + format.
+line-length = 100
+extend-exclude = [
+    ".venv",
+    "data",
+    "output",
+    "web",
+    "test/fixtures",
+]
+
+[tool.ruff.lint]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "SIM",
+    "C4",
+    "PIE",
+    "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI / Starlette route handlers commonly use call expressions (Depends, Query,
+# Header, File, Form, Body) as default argument values; B008 is intentional there.
+"presentation/http/**/*.py" = ["B008"]
+# Pytest test function/method names and CapWords locals in helpers follow pytest
+# conventions more than PEP-8 function naming.
+"test/**/*.py" = ["N802", "N806"]
+# Google Drive client Protocols mirror upstream API keyword names (fileId, mimeType).
+"infrastructure/connectors/google_drive/connector.py" = ["N803"]
+"test/infrastructure/connectors/google_drive/test_connector.py" = ["N803"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = false
+
 [tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "standard"
 venvPath = "."
 venv = ".venv"
+include = [
+    "application",
+    "composition",
+    "domain",
+    "infrastructure",
+    "presentation",
+    "packs",
+    "test",
+]
+exclude = [
+    ".venv",
+    "**/__pycache__",
+    "data",
+    "output",
+    "web",
+    "test/fixtures",
+]
+reportMissingImports = true
+reportMissingModuleSource = false
 
 [tool.pytest.ini_options]
 testpaths = ["test"]

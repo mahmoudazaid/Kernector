@@ -14,9 +14,7 @@ from domain.ports import Tool
 
 class _FakeAgent:
     def __init__(self) -> None:
-        self.calls: list[
-            tuple[str, tuple[str, ...], int, str | None, str | None]
-        ] = []
+        self.calls: list[tuple[str, tuple[str, ...], int, str | None, str | None]] = []
 
     def run(
         self,

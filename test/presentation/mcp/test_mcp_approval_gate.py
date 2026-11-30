@@ -8,7 +8,7 @@ import pytest
 from mcp import types
 
 from domain.tool_approval import ApprovalDeferredError, PendingToolApproval
-from presentation.mcp.app import _ApprovalInputRequired, _ElicitationGate
+from presentation.mcp.app import _ApprovalInputRequiredError, _ElicitationGate
 
 
 def _pending() -> PendingToolApproval:
@@ -40,14 +40,14 @@ def test_handshake_without_backchannel_fails_closed_as_approval_required() -> No
     with pytest.raises(ApprovalDeferredError) as raised:
         gate(_pending())
 
-    assert not isinstance(raised.value, _ApprovalInputRequired)
+    assert not isinstance(raised.value, _ApprovalInputRequiredError)
     assert gate.input_required() is None
 
 
 def test_modern_without_backchannel_still_uses_input_required() -> None:
     gate = _gate(protocol="2026-07-28", can_send_request=False)
 
-    with pytest.raises(_ApprovalInputRequired):
+    with pytest.raises(_ApprovalInputRequiredError):
         gate(_pending())
 
     assert gate.input_required() is not None

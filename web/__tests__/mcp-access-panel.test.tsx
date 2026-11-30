@@ -18,15 +18,14 @@ async function openCreate(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("McpAccessPanel", () => {
-
-beforeEach(() => {
-  clearAuthSession();
-  setAuthSession({
-    user: { user_id: "usr_test", username: "tester" },
-    csrfToken: "csrf-test",
-    preferencesStatus: "ready",
+  beforeEach(() => {
+    clearAuthSession();
+    setAuthSession({
+      user: { user_id: "usr_test", username: "tester" },
+      csrfToken: "csrf-test",
+      preferencesStatus: "ready",
+    });
   });
-});
 
   it("follows GitHub-style create once, then list with delete only", async () => {
     const user = userEvent.setup();
@@ -122,12 +121,12 @@ beforeEach(() => {
     );
 
     await openCreate(user);
-    expect(screen.getByRole("combobox", { name: /project/i })).toHaveTextContent(
-      /Alpha \(alpha\)/,
-    );
-    expect(screen.getByRole("combobox", { name: /expiration/i })).toHaveTextContent(
-      /30 days/,
-    );
+    expect(
+      screen.getByRole("combobox", { name: /project/i }),
+    ).toHaveTextContent(/Alpha \(alpha\)/);
+    expect(
+      screen.getByRole("combobox", { name: /expiration/i }),
+    ).toHaveTextContent(/30 days/);
     expect(screen.getByLabelText("0 tools")).toBeInTheDocument();
     expect(screen.getByText("Tools")).toBeInTheDocument();
 
@@ -136,8 +135,12 @@ beforeEach(() => {
     expect(screen.getByRole("alert")).toHaveTextContent(/strongly recommends/i);
 
     await user.click(screen.getByRole("button", { name: /\+ add tools/i }));
-    expect(screen.queryByRole("button", { name: /^done$/i })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: /core\.project_list/i }));
+    expect(
+      screen.queryByRole("button", { name: /^done$/i }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("checkbox", { name: /core\.project_list/i }),
+    );
     expect(screen.getByLabelText("1 tools")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /remove core\.project_list/i }),
@@ -148,9 +151,9 @@ beforeEach(() => {
     await user.click(screen.getByRole("button", { name: /^generate token$/i }));
 
     await waitFor(() => {
-      expect(
-        screen.getByLabelText(/one-time access token/i),
-      ).toHaveValue("once-only-token");
+      expect(screen.getByLabelText(/one-time access token/i)).toHaveValue(
+        "once-only-token",
+      );
     });
     expect(createProfile).toHaveBeenCalledWith({
       project_id: "prj_a",
@@ -195,7 +198,9 @@ beforeEach(() => {
     });
 
     await user.click(screen.getByRole("button", { name: /^done$/i }));
-    expect(screen.queryByLabelText(/one-time access token/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/one-time access token/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("cursor")).toBeInTheDocument();
     expect(screen.getByText("CI agent")).toBeInTheDocument();
 
@@ -296,7 +301,9 @@ beforeEach(() => {
     );
     expect(enabledDay).toBeTruthy();
     await user.click(enabledDay as HTMLElement);
-    expect(screen.queryByRole("dialog", { name: /select date/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: /select date/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("sends expiry from preset days when creating a token", async () => {
@@ -420,7 +427,9 @@ beforeEach(() => {
     await user.click(screen.getByRole("combobox", { name: /expiration/i }));
     await user.click(screen.getByRole("option", { name: /no expiration/i }));
     await user.click(screen.getByRole("button", { name: /\+ add tools/i }));
-    await user.click(screen.getByRole("checkbox", { name: /core\.project_list/i }));
+    await user.click(
+      screen.getByRole("checkbox", { name: /core\.project_list/i }),
+    );
     await user.type(screen.getByLabelText(/token name/i), "cursor");
     await user.click(screen.getByRole("button", { name: /^generate token$/i }));
 

@@ -8,8 +8,7 @@ from domain.mcp_access.isolation import (
 )
 
 ISOLATION_BLOCKED_REASON = (
-    "Tool cannot guarantee project isolation until workspace index scoping "
-    "lands (#257 / #377)."
+    "Tool cannot guarantee project isolation until workspace index scoping lands (#257 / #377)."
 )
 
 __all__ = [

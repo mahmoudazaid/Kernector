@@ -6,8 +6,8 @@ LangGraph and stay out of ``application/``.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
 import re
+from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol
 
 from application.turn_routing import (
@@ -81,10 +81,7 @@ def build_test_design_clarification(providers: Sequence[str]) -> str:
         parts.append(_GITHUB_LOCATOR_TEXT)
     if "jira" in keys:
         parts.append(_JIRA_LOCATOR_TEXT)
-    if len(parts) == 1:
-        offered = parts[0]
-    else:
-        offered = ", or ".join(parts)
+    offered = parts[0] if len(parts) == 1 else ", or ".join(parts)
     return f"I can start Test Design once you share {offered}."
 
 
@@ -97,17 +94,13 @@ DRIVE_PARTIAL_CLARIFY_ANSWER = (
 )
 
 DRIVE_MISSING_PAYLOAD_CLARIFY_ANSWER = (
-    "I need a Test Design draft with selected titles before I can export to "
-    "Google Drive."
+    "I need a Test Design draft with selected titles before I can export to Google Drive."
 )
 
-DRIVE_UNAVAILABLE_CLARIFY_ANSWER = (
-    "Google Drive export is not available right now."
-)
+DRIVE_UNAVAILABLE_CLARIFY_ANSWER = "Google Drive export is not available right now."
 
 XRAY_MISSING_CASES_CLARIFY_ANSWER = (
-    "I need a Test Design draft with generated test cases before I can create "
-    "Xray tests."
+    "I need a Test Design draft with generated test cases before I can create Xray tests."
 )
 
 XRAY_UNAVAILABLE_CLARIFY_ANSWER = "Xray test creation is not available right now."
@@ -150,11 +143,7 @@ def _draft_has_selected_titles(draft: object | None) -> bool:
     for candidate in candidates:
         title = getattr(candidate, "title", None)
         selected = getattr(candidate, "selected", False)
-        if (
-            selected
-            and isinstance(title, str)
-            and title.strip()
-        ):
+        if selected and isinstance(title, str) and title.strip():
             return True
     return False
 
@@ -171,9 +160,7 @@ _AFFIRMATIVE_CONFIRMATION = re.compile(
 )
 
 # Whole-message owner/repo paste without an issue number (incomplete follow-up).
-_OWNER_REPO_ONLY = re.compile(
-    r"^\s*[A-Za-z][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9_.-]{1,100}\s*$"
-)
+_OWNER_REPO_ONLY = re.compile(r"^\s*[A-Za-z][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9_.-]{1,100}\s*$")
 
 
 def _prior_missing_field(
@@ -216,9 +203,7 @@ def build_test_design_workflow_signal(
     ambiguous_errors = (AmbiguousGitHubIssueLocatorError, AmbiguousSourceLocatorError)
 
     def _prior_awaiting_locator(request: TurnRoutingRequest) -> bool:
-        return _prior_missing_field(
-            request, workflow_hint="test_design", field="issue_locator"
-        )
+        return _prior_missing_field(request, workflow_hint="test_design", field="issue_locator")
 
     def _incomplete_missing_locator() -> WorkflowSignalResult:
         return WorkflowSignalResult(
@@ -270,9 +255,7 @@ def build_test_design_workflow_signal(
             # Follow-ups / plain questions fall through (same as test_design.py).
             if match is None:
                 return None
-            raise TestDesignValidationError(
-                "Query must reference exactly one issue"
-            ) from error
+            raise TestDesignValidationError("Query must reference exactly one issue") from error
         if parsed is not None:
             return WorkflowSignalResult(
                 workflow_hint="test_design",
@@ -316,9 +299,7 @@ def build_drive_export_workflow_signal(
             return draft_ready(conversation_id)
         if drafts is None or not conversation_id:
             return False
-        return _draft_has_selected_titles(
-            drafts.find_by_conversation_id(conversation_id)
-        )
+        return _draft_has_selected_titles(drafts.find_by_conversation_id(conversation_id))
 
     def _tool_unavailable() -> WorkflowSignalResult:
         return WorkflowSignalResult(
@@ -518,10 +499,10 @@ __all__ = [
     "DRIVE_UNAVAILABLE_CLARIFY_ANSWER",
     "MIXED_CUES_CLARIFY_ANSWER",
     "TEST_DESIGN_CLARIFY_ANSWER",
-    "build_test_design_clarification",
     "XRAY_MISSING_CASES_CLARIFY_ANSWER",
     "XRAY_UNAVAILABLE_CLARIFY_ANSWER",
     "build_drive_export_workflow_signal",
+    "build_test_design_clarification",
     "build_test_design_workflow_signal",
     "build_xray_export_workflow_signal",
     "clarification_answer_for",

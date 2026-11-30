@@ -6,12 +6,18 @@ from fastapi import APIRouter
 
 from composition.test_design.facade import (
     CreateTestDesignDraftRequest as CreateDraftFacadeRequest,
-    GenerateTestDesignCasesRequest as GenerateCasesFacadeRequest,
+)
+from composition.test_design.facade import (
     GeneratedTestCaseView,
-    PatchTestDesignDraftRequest as PatchDraftFacadeRequest,
     SourceLocatorView,
     SourceReferenceView,
     TestCandidateView,
+)
+from composition.test_design.facade import (
+    GenerateTestDesignCasesRequest as GenerateCasesFacadeRequest,
+)
+from composition.test_design.facade import (
+    PatchTestDesignDraftRequest as PatchDraftFacadeRequest,
 )
 from presentation.http.deps import TestDesignFacadeDep
 from presentation.http.errors import problem_responses
@@ -22,10 +28,10 @@ from presentation.http.schemas import (
     ExportTestDesignGoogleDriveResponse,
     ExportTestDesignXrayRequest,
     ExportTestDesignXrayResponse,
-    TestDesignXrayStatusResponse,
     GenerateTestDesignCasesRequest,
     PatchTestDesignDraftRequest,
     TestCoverageDraftResponse,
+    TestDesignXrayStatusResponse,
     test_coverage_draft_response,
 )
 
@@ -133,9 +139,7 @@ def confirm_draft(
     facade: TestDesignFacadeDep,
 ) -> TestCoverageDraftResponse:
     """Mark coverage selection ready; no-op when already ready/case_editing."""
-    view = facade.confirm_draft(
-        draft_id, expected_version=body.expected_version
-    )
+    view = facade.confirm_draft(draft_id, expected_version=body.expected_version)
     return test_coverage_draft_response(view)
 
 
@@ -159,9 +163,7 @@ def generate_cases(
         draft_id,
         GenerateCasesFacadeRequest(
             expected_version=body.expected_version,
-            candidate_ids=(
-                tuple(body.candidate_ids) if body.candidate_ids is not None else None
-            ),
+            candidate_ids=(tuple(body.candidate_ids) if body.candidate_ids is not None else None),
             type_overrides=overrides,  # type: ignore[arg-type]
             overwrite_edited=body.overwrite_edited,
         ),

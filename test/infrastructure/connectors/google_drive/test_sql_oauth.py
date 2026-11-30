@@ -5,8 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from domain.google_drive.oauth import DriveOAuthConnection
-from domain.google_drive.oauth import DriveSelectionItem, DriveSyncSnapshot, WorkspaceDriveSelection
+from domain.google_drive.oauth import (
+    DriveOAuthConnection,
+    DriveSelectionItem,
+    DriveSyncSnapshot,
+    WorkspaceDriveSelection,
+)
 from infrastructure.connectors.google_drive.sql_oauth import (
     SqlDriveOAuthConnectionStore,
     SqlDriveOAuthStateStore,
@@ -15,15 +19,15 @@ from infrastructure.connectors.google_drive.sql_oauth import (
 
 
 def _connection(connection_id: str = "gdc_1", **overrides: object) -> DriveOAuthConnection:
-    values = dict(
-        connection_id=connection_id,
-        refresh_token="1//refresh-secret",
-        access_token="ya29.access-secret",
-        account_email="ada@example.com",
-        account_email_unverified=False,
-        granted_scopes=frozenset({"scope:a", "scope:b"}),
-        reauthorization_required=False,
-    )
+    values = {
+        "connection_id": connection_id,
+        "refresh_token": "1//refresh-secret",
+        "access_token": "ya29.access-secret",
+        "account_email": "ada@example.com",
+        "account_email_unverified": False,
+        "granted_scopes": frozenset({"scope:a", "scope:b"}),
+        "reauthorization_required": False,
+    }
     values.update(overrides)
     return DriveOAuthConnection(**values)
 

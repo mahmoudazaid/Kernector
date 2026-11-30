@@ -32,9 +32,7 @@ class _MemoryRepo:
     def get(self, draft_id: str) -> TestCoverageDraft | None:
         return self._by_id.get(draft_id)
 
-    def update(
-        self, draft: TestCoverageDraft, *, expected_version: int
-    ) -> TestCoverageDraft:
+    def update(self, draft: TestCoverageDraft, *, expected_version: int) -> TestCoverageDraft:
         current = self._by_id[draft.draft_id]
         if current.version != expected_version:
             raise TestDesignValidationError("version conflict")
@@ -175,9 +173,7 @@ def test_confirm_accepts_unlabeled_implicit_component() -> None:
     """Default project_profile evidence has IMPLICIT_COMPONENT label \"\"."""
     from test.packs.software_delivery.project_profile.conftest import load_component_files
 
-    profile = profile_project(
-        [{"files": load_component_files("acme/proj-tests")}]
-    )
+    profile = profile_project([{"files": load_component_files("acme/proj-tests")}])
     assert profile.components[0].label == ""
     repo = _MemoryRepo(_draft())
     result = ConfirmFrameworkSelection(repository=repo).execute(

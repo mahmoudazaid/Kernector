@@ -15,7 +15,7 @@ from application.contracts import (
     IngestResponse,
 )
 from application.errors import ApplicationValidationError
-from application.ingest_knowledge import IngestFailure, IngestKnowledge
+from application.ingest_knowledge import IngestFailureError, IngestKnowledge
 from application.sync_connector import SyncConnectorDocuments
 from domain.errors import (
     ConnectorAuthError,
@@ -310,9 +310,7 @@ def test_skip_only_run_does_not_construct_ingest() -> None:
         calls["count"] += 1
         raise AssertionError("ingest must not be built for a skip-only run")
 
-    response = _use_case(
-        connector, catalog, factory=factory
-    ).execute()
+    response = _use_case(connector, catalog, factory=factory).execute()
 
     assert response.skipped_count == 1
     assert calls["count"] == 0
@@ -364,9 +362,7 @@ def test_skip_backfills_missing_artifact_descriptor_without_reingest() -> None:
     ingest = RecordingIngest()
     sync = _RecordingArtifactSync()
 
-    response = _use_case(
-        connector, catalog, ingest=ingest, artifact_sync=sync
-    ).execute()
+    response = _use_case(connector, catalog, ingest=ingest, artifact_sync=sync).execute()
 
     assert response.outcomes[0].status is ConnectorSyncStatus.SKIPPED
     assert ingest.calls == []
@@ -463,9 +459,7 @@ def test_fewer_new_chunks_leave_no_stale_higher_index_chunks() -> None:
         chunk_size=10,
         chunk_overlap=2,
     )
-    long_ingest.execute(
-        IngestRequest(documents=(_source(listed, content=CONTENT),))
-    )
+    long_ingest.execute(IngestRequest(documents=(_source(listed, content=CONTENT),)))
     assert max(key[2] for key in store.records if key[1] == "file-1") > 0
 
     short = _source(listed, content="short")
@@ -614,12 +608,12 @@ def test_pre_mutation_ingest_failure_restores_previous_ready_row() -> None:
     catalog.upsert(previous)
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
     ingest = RecordingIngest(
-        error=IngestFailure("embed failed", vector_mutation_started=False)
+        error=IngestFailureError("embed failed", vector_mutation_started=False)
     )
     response = _use_case(connector, catalog, ingest=ingest).execute()
 
     assert response.outcomes[0].status is ConnectorSyncStatus.FAILED
-    assert response.outcomes[0].error_type == "IngestFailure"
+    assert response.outcomes[0].error_type == "IngestFailureError"
     assert catalog.get(listed.reference) == previous
 
 
@@ -628,7 +622,7 @@ def test_pre_mutation_ingest_failure_on_new_document_persists_failed() -> None:
     catalog = InMemoryDocumentCatalog()
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
     ingest = RecordingIngest(
-        error=IngestFailure("embed failed", vector_mutation_started=False)
+        error=IngestFailureError("embed failed", vector_mutation_started=False)
     )
     response = _use_case(connector, catalog, ingest=ingest).execute()
 
@@ -656,7 +650,7 @@ def test_post_mutation_ingest_failure_persists_degraded_and_continues() -> None:
         def execute(self, request: IngestRequest) -> IngestResponse:
             self.calls += 1
             if self.calls == 1:
-                raise IngestFailure("upsert failed", vector_mutation_started=True)
+                raise IngestFailureError("upsert failed", vector_mutation_started=True)
             return IngestResponse(
                 accepted_ids=[document.source_id for document in request.documents],
                 chunk_count=1,
@@ -691,7 +685,7 @@ def test_recovery_catalog_write_failure_aborts_the_run() -> None:
     catalog.upsert(_row(listed, revision="1"))
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
     ingest = RecordingIngest(
-        error=IngestFailure("embed failed", vector_mutation_started=False)
+        error=IngestFailureError("embed failed", vector_mutation_started=False)
     )
     with pytest.raises(RuntimeError, match="catalog upsert failed"):
         _use_case(connector, catalog, ingest=ingest).execute()
@@ -1069,9 +1063,7 @@ def test_re_ingest_over_ready_row_is_updated() -> None:
 def test_re_ingest_over_failed_row_is_ingested() -> None:
     listed = _github_listed("file-1", revision="2")
     catalog = InMemoryDocumentCatalog()
-    catalog.upsert(
-        _row(listed, status=CatalogStatus.FAILED, revision="1", chunk_count=0)
-    )
+    catalog.upsert(_row(listed, status=CatalogStatus.FAILED, revision="1", chunk_count=0))
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
     response = _use_case(connector, catalog).execute()
     assert response.outcomes[0].status is ConnectorSyncStatus.INGESTED
@@ -1134,6 +1126,7 @@ def test_reconcile_source_id_prefixes_limit_deletes() -> None:
     assert catalog.get(kept_other_repo.reference) is not None
     assert catalog.get(gone.reference) is None
     assert store.delete_calls == [gone.reference]
+
 
 def test_reconcile_connector_ids_isolate_other_connectors() -> None:
     kept_other = _github_listed("other/repo:README.md", connector_id="connector-b")
@@ -1240,7 +1233,6 @@ def test_failed_listing_outcome_skips_reconcile() -> None:
     assert store.delete_calls == []
 
 
-
 # --------------------------------------------------------------------------
 # Fingerprint decision table (#380)
 # --------------------------------------------------------------------------
@@ -1289,9 +1281,7 @@ class CountingVectorStore(InMemoryVectorStore):
         self.reported_count = reported_count
         self.updates: list[tuple[SourceReference, SourceMetadata]] = []
 
-    def update_source_metadata(
-        self, reference: SourceReference, metadata: SourceMetadata
-    ) -> int:
+    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
         self.updates.append((reference, metadata))
         if self.update_error is not None:
             raise self.update_error
@@ -1304,9 +1294,7 @@ class FailingLexicalIndex(InMemoryLexicalIndex):
         super().__init__()
         self.fail_updates = True
 
-    def update_source_metadata(
-        self, reference: SourceReference, metadata: SourceMetadata
-    ) -> int:
+    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
         if self.fail_updates:
             raise RuntimeError("bm25 rebuild failed")
         return super().update_source_metadata(reference, metadata)
@@ -1332,31 +1320,23 @@ def _fingerprinted_row(
     )
 
 
-def _seed_chunks(
-    store: InMemoryVectorStore, source: SourceDocument, *, count: int
-) -> None:
+def _seed_chunks(store: InMemoryVectorStore, source: SourceDocument, *, count: int) -> None:
     metadata = dataclasses.replace(source.metadata, created_at=NOW, updated_at=NOW)
     store.upsert(
         [
-            EmbeddedChunk(
-                DocumentChunk(metadata, index, f"chunk {index}"), [1.0, 0.0]
-            )
+            EmbeddedChunk(DocumentChunk(metadata, index, f"chunk {index}"), [1.0, 0.0])
             for index in range(count)
         ]
     )
 
 
-def _chunk_metadata(
-    store: InMemoryVectorStore, reference: SourceReference
-) -> list[SourceMetadata]:
+def _chunk_metadata(store: InMemoryVectorStore, reference: SourceReference) -> list[SourceMetadata]:
     return [chunk.metadata for chunk in store.list_source_chunks(reference).chunks]
 
 
 def test_provider_hash_rename_updates_metadata_without_fetch_or_embed() -> None:
     previous = _listed(file_name="spec.md", revision="41", content_hash="9f1")
-    listed = _listed(
-        file_name="Cancellation spec.md", revision="42", content_hash="9f1"
-    )
+    listed = _listed(file_name="Cancellation spec.md", revision="42", content_hash="9f1")
     catalog = InMemoryDocumentCatalog()
     catalog.upsert(_fingerprinted_row(previous, chunk_count=6, provider_content_hash="9f1"))
     store = CountingVectorStore()
@@ -1423,9 +1403,7 @@ def test_equal_text_with_changed_metadata_rewrites_vectors_once_fetched() -> Non
     assert connector.fetched == [listed]
     assert ingest.calls == []
     assert len(store.updates) == 1
-    assert {metadata.title for metadata in _chunk_metadata(store, listed.reference)} == {
-        "renamed"
-    }
+    assert {metadata.title for metadata in _chunk_metadata(store, listed.reference)} == {"renamed"}
     stored = catalog.get(listed.reference)
     assert stored is not None
     assert stored.revision == "2"
@@ -1463,9 +1441,7 @@ def test_equal_text_with_changed_content_format_reingests() -> None:
     listed = _listed(file_name="notes.md", revision="2")
     catalog = InMemoryDocumentCatalog()
     catalog.upsert(
-        dataclasses.replace(
-            _fingerprinted_row(previous, chunk_count=2), content_format="txt"
-        )
+        dataclasses.replace(_fingerprinted_row(previous, chunk_count=2), content_format="txt")
     )
     store = CountingVectorStore()
     _seed_chunks(store, _source(previous), count=2)
@@ -1558,7 +1534,7 @@ def test_profile_change_with_failed_reingest_keeps_old_profile() -> None:
     catalog.upsert(_fingerprinted_row(listed, processing_fingerprint=OTHER_PROFILE_FP))
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
     ingest = RecordingIngest(
-        error=IngestFailure("dimension mismatch", vector_mutation_started=True)
+        error=IngestFailureError("dimension mismatch", vector_mutation_started=True)
     )
 
     response = _use_case(connector, catalog, ingest=ingest).execute()
@@ -1627,7 +1603,7 @@ def test_legacy_row_whose_reingest_fails_keeps_unknown_profile() -> None:
     catalog.upsert(legacy)
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
     ingest = RecordingIngest(
-        error=IngestFailure("embed failed", vector_mutation_started=False)
+        error=IngestFailureError("embed failed", vector_mutation_started=False)
     )
 
     response = _use_case(connector, catalog, ingest=ingest).execute()
@@ -1651,9 +1627,7 @@ def test_provider_hash_shortcut_needs_both_hashes_equal(
     _seed_chunks(store, _source(previous), count=3)
     connector = DescribingConnector((listed,), {listed.source_id: _source(listed)})
 
-    response = _use_case(
-        connector, catalog, vector_store_factory=lambda: store
-    ).execute()
+    response = _use_case(connector, catalog, vector_store_factory=lambda: store).execute()
 
     assert connector.described == []
     assert connector.fetched == [listed]
@@ -1669,9 +1643,7 @@ def test_provider_hash_shortcut_needs_a_describing_connector() -> None:
     _seed_chunks(store, _source(previous), count=3)
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
 
-    response = _use_case(
-        connector, catalog, vector_store_factory=lambda: store
-    ).execute()
+    response = _use_case(connector, catalog, vector_store_factory=lambda: store).execute()
 
     assert connector.fetched == [listed]
     assert response.outcomes[0].status is ConnectorSyncStatus.METADATA_UPDATED
@@ -1690,16 +1662,12 @@ def test_describe_failure_falls_back_to_fetch() -> None:
         describe_error=ConnectorError("previous metadata unusable"),
     )
 
-    response = _use_case(
-        connector, catalog, vector_store_factory=lambda: store
-    ).execute()
+    response = _use_case(connector, catalog, vector_store_factory=lambda: store).execute()
 
     assert len(connector.described) == 1
     assert connector.fetched == [listed]
     assert response.outcomes[0].status is ConnectorSyncStatus.METADATA_UPDATED
-    assert {metadata.title for metadata in _chunk_metadata(store, listed.reference)} == {
-        "new"
-    }
+    assert {metadata.title for metadata in _chunk_metadata(store, listed.reference)} == {"new"}
 
 
 def test_described_content_format_change_falls_back_to_fetch_and_reingests() -> None:
@@ -1871,9 +1839,7 @@ def test_lexical_failure_fails_closed_and_next_sync_converges() -> None:
     assert first.outcomes[0].status is ConnectorSyncStatus.FAILED
     assert first.outcomes[0].error_type == "VectorStoreError"
     assert catalog.get(listed.reference) == row
-    assert {metadata.title for metadata in _chunk_metadata(vector, listed.reference)} == {
-        "new"
-    }
+    assert {metadata.title for metadata in _chunk_metadata(vector, listed.reference)} == {"new"}
 
     lexical.fail_updates = False
     second = _use_case(connector, catalog, vector_store_factory=lambda: store).execute()
@@ -2007,9 +1973,7 @@ def _identity_use_case(
     if reconcile_missing:
         kwargs["reconcile_missing"] = True
         kwargs["reconcile_source_types"] = frozenset({SourceType.GOOGLE_DRIVE})
-        kwargs["vector_store_factory"] = vector_store_factory or (
-            lambda: InMemoryVectorStore()
-        )
+        kwargs["vector_store_factory"] = vector_store_factory or (lambda: InMemoryVectorStore())
     return SyncConnectorDocuments(
         connector=connector,
         catalog=catalog,
@@ -2045,9 +2009,7 @@ def test_lazy_upgrade_binds_identity_and_skips_without_reembed() -> None:
     identities = InMemorySourceIdentityStore()
     ingest = RecordingIngest()
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
-    response = _identity_use_case(
-        connector, catalog, identities, ingest=ingest
-    ).execute()
+    response = _identity_use_case(connector, catalog, identities, ingest=ingest).execute()
     assert response.outcomes[0].status is ConnectorSyncStatus.SKIPPED
     assert ingest.calls == []
     assert connector.fetched == []
@@ -2089,9 +2051,7 @@ def test_external_id_keeps_logical_reference_across_proposed_id_change() -> None
     source = _source(dataclasses.replace(listed, reference=_reference("logical-1")))
     connector = RecordingConnector((listed,), {"logical-1": source})
     ingest = RecordingIngest(chunk_count=2)
-    response = _identity_use_case(
-        connector, catalog, identities, ingest=ingest
-    ).execute()
+    response = _identity_use_case(connector, catalog, identities, ingest=ingest).execute()
     outcome = response.outcomes[0]
     assert outcome.source_id == "logical-1"
     assert outcome.previous_locator == "old-name.md"
@@ -2125,9 +2085,7 @@ def test_restored_overrides_status_after_successful_sync() -> None:
 
 def test_failed_sync_leaves_removed_tombstone() -> None:
     identities = InMemorySourceIdentityStore()
-    identities.upsert(
-        _identity_row("file-1", state="removed", removed_at=FIRST_SEEN)
-    )
+    identities.upsert(_identity_row("file-1", state="removed", removed_at=FIRST_SEEN))
     catalog = InMemoryDocumentCatalog()
     listed = _listed_identity()
     connector = RecordingConnector(
@@ -2179,7 +2137,9 @@ def test_reconcile_skips_other_connector_identities() -> None:
     )
     identities.upsert(other)
     catalog = InMemoryDocumentCatalog()
-    catalog.upsert(_row(_listed_identity("mine", external_id="gdrive:file:mine"), connector_id=CONN))
+    catalog.upsert(
+        _row(_listed_identity("mine", external_id="gdrive:file:mine"), connector_id=CONN)
+    )
     catalog.upsert(
         _row(
             _listed_identity("theirs", external_id="gdrive:file:theirs"),
@@ -2202,9 +2162,7 @@ def test_reconcile_skips_other_connector_identities() -> None:
 def test_reconcile_does_not_delete_same_scope_when_failures() -> None:
     identities = InMemorySourceIdentityStore()
     identities.upsert(_identity_row("ok", external_id="gdrive:file:ok", locator="ok.md"))
-    identities.upsert(
-        _identity_row("gone", external_id="gdrive:file:gone", locator="gone.md")
-    )
+    identities.upsert(_identity_row("gone", external_id="gdrive:file:gone", locator="gone.md"))
     catalog = InMemoryDocumentCatalog()
     catalog.upsert(
         _row(
@@ -2361,11 +2319,7 @@ def test_jira_cross_project_move_remints_source_id() -> None:
     assert response.outcomes[0].source_id == "site/OPS:OPS-5"
     assert catalog.get(old_ref) is None
     assert catalog.get(new_ref) is not None
-    active = [
-        row
-        for row in identities.for_connection(CONN)
-        if row.state == "active"
-    ]
+    active = [row for row in identities.for_connection(CONN) if row.state == "active"]
     assert len(active) == 1
     assert active[0].reference == new_ref
     assert active[0].external_id == external_id
@@ -2491,16 +2445,12 @@ def test_jira_remint_failure_keeps_old_row_when_both_projects_selected() -> None
         processing_profile=PROFILE,
         identity_store=identities,
         connector_id=CONN,
-        fully_listed_scopes=frozenset(
-            {"jira:site:project:ENG", "jira:site:project:OPS"}
-        ),
+        fully_listed_scopes=frozenset({"jira:site:project:ENG", "jira:site:project:OPS"}),
         reconcile_missing=True,
         reconcile_source_types=frozenset({SourceType.JIRA}),
         vector_store_factory=lambda: InMemoryVectorStore(),
     ).execute()
-    assert [outcome.status for outcome in response.outcomes] == [
-        ConnectorSyncStatus.FAILED
-    ]
+    assert [outcome.status for outcome in response.outcomes] == [ConnectorSyncStatus.FAILED]
     assert response.removed_count == 0
     assert catalog.get(old_ref) is not None
     assert catalog.get(old_ref).status is CatalogStatus.READY

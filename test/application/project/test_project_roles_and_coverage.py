@@ -53,9 +53,7 @@ def _associate(
 def _suggest(store: InMemoryProjectStore, scope: SourceScope) -> None:
     with store.transaction() as tx:
         tx.associations.add(
-            SourceAssociation(
-                "prj_proj", scope, (), AssociationState.SUGGESTED, (), "evidence", 1
-            )
+            SourceAssociation("prj_proj", scope, (), AssociationState.SUGGESTED, (), "evidence", 1)
         )
 
 
@@ -162,9 +160,7 @@ def test_coverage_reports_every_registered_context(
     _associate(store, ORDERS, ("backend", "api_contract"))
     _associate(store, TESTS, ("testing",))
 
-    report = ProjectContextCoverage(store=store, vocabulary=VOCABULARY).execute(
-        "prj_proj"
-    )
+    report = ProjectContextCoverage(store=store, vocabulary=VOCABULARY).execute("prj_proj")
 
     assert [(c.context, c.status) for c in report] == [
         ("business", ContextAssociationStatus.ASSOCIATED),
@@ -195,9 +191,7 @@ def test_suggested_role_does_not_count(store: InMemoryProjectStore) -> None:
             )
         )
 
-    report = ProjectContextCoverage(store=store, vocabulary=VOCABULARY).execute(
-        "prj_proj"
-    )
+    report = ProjectContextCoverage(store=store, vocabulary=VOCABULARY).execute("prj_proj")
 
     documentation = next(c for c in report if c.context == "documentation")
     assert documentation.status is ContextAssociationStatus.NOT_ASSOCIATED

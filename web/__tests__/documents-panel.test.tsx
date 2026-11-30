@@ -8,18 +8,22 @@ import type {
   DocumentListResponse,
   ListDocumentsOptions,
 } from "@/lib/api/documents";
+import type * as DocumentsApi from "@/lib/api/documents";
+import type * as ConnectorsApi from "@/lib/api/connectors";
 import type { RuntimeSettingsResponse } from "@/lib/api/settings";
 
 vi.mock("@/lib/api/documents", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/documents")>();
+  const actual = await importOriginal<typeof DocumentsApi>();
   return {
     ...actual,
-    listDocumentChunks: vi.fn().mockResolvedValue({ chunks: [], has_more: false }),
+    listDocumentChunks: vi
+      .fn()
+      .mockResolvedValue({ chunks: [], has_more: false }),
   };
 });
 
 vi.mock("@/lib/api/connectors", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/connectors")>();
+  const actual = await importOriginal<typeof ConnectorsApi>();
   return {
     ...actual,
     getGoogleDriveStatus: vi.fn().mockResolvedValue({
@@ -194,7 +198,9 @@ describe("DocumentsPanel", () => {
     expect(
       screen.getByText(/file name is ignored for identity/i),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^replace$/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^replace$/i }),
+    ).toBeInTheDocument();
   });
 
   it("shows created and updated timestamps when a document is selected", async () => {
@@ -219,8 +225,12 @@ describe("DocumentsPanel", () => {
     await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
 
     const timestamps = await screen.findByTestId("document-timestamps");
-    expect(timestamps.querySelector('time[dateTime="2026-09-05T09:12:44+00:00"]')).toBeTruthy();
-    expect(timestamps.querySelector('time[dateTime="2026-09-10T12:00:00+00:00"]')).toBeTruthy();
+    expect(
+      timestamps.querySelector('time[dateTime="2026-09-05T09:12:44+00:00"]'),
+    ).toBeTruthy();
+    expect(
+      timestamps.querySelector('time[dateTime="2026-09-10T12:00:00+00:00"]'),
+    ).toBeTruthy();
     expect(timestamps).toHaveTextContent(/Created/i);
     expect(timestamps).toHaveTextContent(/Updated/i);
   });
@@ -1004,7 +1014,9 @@ describe("DocumentsPanel", () => {
       await screen.findByRole("button", { name: /^checking/i }),
     ).toBeDisabled();
     expect(
-      screen.getByText(/settings catalog unavailable/i).closest('[role="alert"]'),
+      screen
+        .getByText(/settings catalog unavailable/i)
+        .closest('[role="alert"]'),
     ).toHaveTextContent(/settings catalog unavailable/i);
 
     finishReload(SETTINGS);
@@ -1418,7 +1430,9 @@ describe("DocumentsPanel", () => {
     expect(available?.textContent).toMatch(/google drive/i);
     expect(available?.textContent).toMatch(/github/i);
     const jiraConnect = connectLinks.find((link) =>
-      link.getAttribute("href")?.includes("/api/v1/connectors/jira/oauth/start"),
+      link
+        .getAttribute("href")
+        ?.includes("/api/v1/connectors/jira/oauth/start"),
     );
     expect(jiraConnect).toBeDefined();
     expect(available?.textContent).not.toMatch(/issues and stories/i);
@@ -1562,7 +1576,9 @@ describe("DocumentsPanel", () => {
   });
 
   it("does not open the chunk sheet for failed or zero-chunk documents", async () => {
-    const listChunks = vi.fn().mockResolvedValue({ chunks: [], has_more: false });
+    const listChunks = vi
+      .fn()
+      .mockResolvedValue({ chunks: [], has_more: false });
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
@@ -1627,9 +1643,7 @@ describe("DocumentsPanel", () => {
     );
     const user = userEvent.setup();
     await openDocumentsTab(user);
-    await user.click(
-      screen.getByRole("button", { name: /delete spec\.md/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /delete spec\.md/i }));
     expect(
       await screen.findByRole("dialog", { name: /delete document/i }),
     ).toBeInTheDocument();
@@ -1702,7 +1716,9 @@ describe("DocumentsPanel", () => {
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
-        list={vi.fn().mockResolvedValue(listResponse([doc({ chunk_count: 2 })]))}
+        list={vi
+          .fn()
+          .mockResolvedValue(listResponse([doc({ chunk_count: 2 })]))}
         listChunks={listChunks}
         loadSettings={loadSettings}
       />,
@@ -1720,9 +1736,7 @@ describe("DocumentsPanel", () => {
     expect(screen.getByText(/beta recovery codes/i)).toBeInTheDocument();
     expect(screen.queryByText(/alpha policy text/i)).not.toBeInTheDocument();
 
-    await user.clear(
-      screen.getByRole("searchbox", { name: /search chunks/i }),
-    );
+    await user.clear(screen.getByRole("searchbox", { name: /search chunks/i }));
     await user.type(
       screen.getByRole("searchbox", { name: /search chunks/i }),
       "zzzz",
@@ -1749,7 +1763,9 @@ describe("DocumentsPanel", () => {
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
-        list={vi.fn().mockResolvedValue(listResponse([doc({ chunk_count: 1 })]))}
+        list={vi
+          .fn()
+          .mockResolvedValue(listResponse([doc({ chunk_count: 1 })]))}
         listChunks={listChunks}
         loadSettings={loadSettings}
       />,
@@ -1792,16 +1808,14 @@ describe("DocumentsPanel", () => {
             resolveRefresh = resolve;
           }),
       );
-    const notFound = vi
-      .fn()
-      .mockRejectedValue(
-        new ApiError({
-          status: 404,
-          title: "Document not found",
-          detail: "The requested document was not found.",
-          code: "document_not_found",
-        }),
-      );
+    const notFound = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 404,
+        title: "Document not found",
+        detail: "The requested document was not found.",
+        code: "document_not_found",
+      }),
+    );
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
@@ -1823,16 +1837,14 @@ describe("DocumentsPanel", () => {
   });
 
   it("shows error chunk state when the chunks request fails", async () => {
-    const failing = vi
-      .fn()
-      .mockRejectedValue(
-        new ApiError({
-          status: 500,
-          title: "Operational error",
-          detail: "chunks boom",
-          code: "operational_error",
-        }),
-      );
+    const failing = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 500,
+        title: "Operational error",
+        detail: "chunks boom",
+        code: "operational_error",
+      }),
+    );
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
@@ -1851,39 +1863,46 @@ describe("DocumentsPanel", () => {
 
   it("aborts in-flight chunk fetch when the sheet closes and another opens", async () => {
     let resolveFirst:
-      | ((value: { chunks: []; has_more: boolean }) => void)
-      | undefined;
+      ((value: { chunks: []; has_more: boolean }) => void) | undefined;
     const firstSignal = { current: null as AbortSignal | null };
-    const listChunks = vi.fn().mockImplementation((options: { signal?: AbortSignal; sourceId: string }) => {
-      if (options.sourceId === "src-1") {
-        firstSignal.current = options.signal ?? null;
-        return new Promise<{ chunks: []; has_more: boolean }>((resolve) => {
-          resolveFirst = resolve;
-        });
-      }
-      return Promise.resolve({
-        chunks: [
-          {
-            index: 0,
-            content: "second doc chunk",
-            source_id: "src-2",
-            source_type: "knowledge_document",
-            title: null,
-            provider: null,
-            content_format: null,
-            extra: {},
-          },
-        ],
-        has_more: false,
-      });
-    });
+    const listChunks = vi
+      .fn()
+      .mockImplementation(
+        (options: { signal?: AbortSignal; sourceId: string }) => {
+          if (options.sourceId === "src-1") {
+            firstSignal.current = options.signal ?? null;
+            return new Promise<{ chunks: []; has_more: boolean }>((resolve) => {
+              resolveFirst = resolve;
+            });
+          }
+          return Promise.resolve({
+            chunks: [
+              {
+                index: 0,
+                content: "second doc chunk",
+                source_id: "src-2",
+                source_type: "knowledge_document",
+                title: null,
+                provider: null,
+                content_format: null,
+                extra: {},
+              },
+            ],
+            has_more: false,
+          });
+        },
+      );
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
         list={vi.fn().mockResolvedValue(
           listResponse([
             doc(),
-            doc({ source_id: "src-2", file_name: "other.md", chunk_count: 1 }),
+            doc({
+              source_id: "src-2",
+              file_name: "other.md",
+              chunk_count: 1,
+            }),
           ]),
         )}
         listChunks={listChunks}
@@ -1900,14 +1919,18 @@ describe("DocumentsPanel", () => {
     await waitFor(() => {
       expect(firstSignal.current?.aborted).toBe(true);
     });
-    await user.click(screen.getByRole("button", { name: /other\.md\s*src-2/i }));
+    await user.click(
+      screen.getByRole("button", { name: /other\.md\s*src-2/i }),
+    );
     expect(await screen.findByText("second doc chunk")).toBeInTheDocument();
     resolveFirst?.({ chunks: [], has_more: false });
     expect(screen.queryByText("first body")).not.toBeInTheDocument();
   });
 
   it("refetches chunks after replace when the sheet is reopened", async () => {
-    const listChunks = vi.fn().mockResolvedValue({ chunks: [], has_more: false });
+    const listChunks = vi
+      .fn()
+      .mockResolvedValue({ chunks: [], has_more: false });
     const list = vi
       .fn()
       .mockResolvedValueOnce(
@@ -1996,7 +2019,9 @@ describe("DocumentsPanel", () => {
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
-        list={vi.fn().mockResolvedValue(listResponse([doc({ chunk_count: 60 })]))}
+        list={vi
+          .fn()
+          .mockResolvedValue(listResponse([doc({ chunk_count: 60 })]))}
         listChunks={listChunks}
         loadSettings={loadSettings}
       />,
@@ -2004,7 +2029,9 @@ describe("DocumentsPanel", () => {
     const user = userEvent.setup();
     await openChunkSheet(user, /spec\.md\s*src-1/i);
     expect(await screen.findByText("body-0")).toBeInTheDocument();
-    expect(screen.getByText(/showing 50 chunks \(more available\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/showing 50 chunks \(more available\)/i),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /load more chunks/i }));
 
@@ -2030,11 +2057,15 @@ describe("DocumentsPanel", () => {
       content_format: "markdown",
       extra: {},
     }));
-    const listChunks = vi.fn().mockResolvedValue({ chunks: page, has_more: false });
+    const listChunks = vi
+      .fn()
+      .mockResolvedValue({ chunks: page, has_more: false });
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
-        list={vi.fn().mockResolvedValue(listResponse([doc({ chunk_count: 50 })]))}
+        list={vi
+          .fn()
+          .mockResolvedValue(listResponse([doc({ chunk_count: 50 })]))}
         listChunks={listChunks}
         loadSettings={loadSettings}
       />,
@@ -2049,9 +2080,11 @@ describe("DocumentsPanel", () => {
   });
 
   it("ignores a stale load-more response after the sheet switches documents", async () => {
-    let resolveMore: ((value: { chunks: unknown[]; has_more: boolean }) => void) | undefined;
-    const listChunks = vi.fn().mockImplementation(
-      (options: { sourceId: string; offset?: number }) => {
+    let resolveMore:
+      ((value: { chunks: unknown[]; has_more: boolean }) => void) | undefined;
+    const listChunks = vi
+      .fn()
+      .mockImplementation((options: { sourceId: string; offset?: number }) => {
         if (options.sourceId === "src-1" && (options.offset ?? 0) === 0) {
           return Promise.resolve({
             chunks: Array.from({ length: 50 }, (_, index) => ({
@@ -2068,9 +2101,11 @@ describe("DocumentsPanel", () => {
           });
         }
         if (options.sourceId === "src-1" && options.offset === 50) {
-          return new Promise<{ chunks: unknown[]; has_more: boolean }>((resolve) => {
-            resolveMore = resolve;
-          });
+          return new Promise<{ chunks: unknown[]; has_more: boolean }>(
+            (resolve) => {
+              resolveMore = resolve;
+            },
+          );
         }
         return Promise.resolve({
           chunks: [
@@ -2087,17 +2122,18 @@ describe("DocumentsPanel", () => {
           ],
           has_more: false,
         });
-      },
-    );
+      });
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
-        list={vi.fn().mockResolvedValue(
-          listResponse([
-            doc({ source_id: "src-1", file_name: "a.md", chunk_count: 60 }),
-            doc({ source_id: "src-2", file_name: "b.md", chunk_count: 1 }),
-          ]),
-        )}
+        list={vi
+          .fn()
+          .mockResolvedValue(
+            listResponse([
+              doc({ source_id: "src-1", file_name: "a.md", chunk_count: 60 }),
+              doc({ source_id: "src-2", file_name: "b.md", chunk_count: 1 }),
+            ]),
+          )}
         listChunks={listChunks}
         loadSettings={loadSettings}
       />,
@@ -2154,7 +2190,9 @@ describe("DocumentsPanel", () => {
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
-        list={vi.fn().mockResolvedValue(listResponse([doc({ chunk_count: 60 })]))}
+        list={vi
+          .fn()
+          .mockResolvedValue(listResponse([doc({ chunk_count: 60 })]))}
         listChunks={listChunks}
         loadSettings={loadSettings}
       />,
@@ -2167,11 +2205,15 @@ describe("DocumentsPanel", () => {
       await screen.findByText(/cancelled or timed out/i),
     ).toBeInTheDocument();
     expect(screen.getByText("keep-0")).toBeInTheDocument();
-    expect(screen.getByText(/showing 50 chunks \(more available\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/showing 50 chunks \(more available\)/i),
+    ).toBeInTheDocument();
   });
 
   it("refetches chunks when only chunk_count changes after reopen", async () => {
-    const listChunks = vi.fn().mockResolvedValue({ chunks: [], has_more: false });
+    const listChunks = vi
+      .fn()
+      .mockResolvedValue({ chunks: [], has_more: false });
     const list = vi
       .fn()
       .mockResolvedValueOnce(
@@ -2327,7 +2369,9 @@ describe("DocumentsPanel", () => {
       name: /delete document/i,
     });
     await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
-    expect(await screen.findByText(/deleted document new-id/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/deleted document new-id/i),
+    ).toBeInTheDocument();
     expect(getContent).not.toHaveBeenCalled();
   });
 
@@ -2392,12 +2436,8 @@ describe("DocumentsPanel", () => {
     await openDocumentsTab(user);
     await screen.findByText("spec.md");
 
-    expect(
-      screen.getByText(/still pending/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/delete it and upload again/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/still pending/i)).toBeInTheDocument();
+    expect(screen.getByText(/delete it and upload again/i)).toBeInTheDocument();
     expect(
       screen.queryByText(/original file is unavailable/i),
     ).not.toBeInTheDocument();
@@ -2446,7 +2486,9 @@ describe("DocumentsPanel", () => {
       );
     });
 
-    await user.click(screen.getByRole("button", { name: /^preview spec\.md$/i }));
+    await user.click(
+      screen.getByRole("button", { name: /^preview spec\.md$/i }),
+    );
 
     expect(await screen.findByText("# preview")).toBeInTheDocument();
     expect(getContent).toHaveBeenCalledWith(
@@ -2510,7 +2552,9 @@ describe("DocumentsPanel", () => {
     );
 
     await openDocumentsTab(user);
-    await user.click(screen.getByRole("button", { name: /^preview spec\.md$/i }));
+    await user.click(
+      screen.getByRole("button", { name: /^preview spec\.md$/i }),
+    );
     expect(await screen.findByText("# preview")).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /^download spec\.md$/i }),

@@ -9,8 +9,8 @@ import pytest
 
 from application.errors import ConfigurationError, UploadTooLargeError
 from application.manage_documents import (
-    PartialCreateFailure,
-    PartialDeleteFailure,
+    PartialCreateFailureError,
+    PartialDeleteFailureError,
     UnknownDocumentError,
 )
 from composition import container as composition_container
@@ -35,9 +35,7 @@ from presentation.http.errors import problem_from_exception
 def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv("CHROMA_COLLECTION", "kernector_test")
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog" / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog" / "catalog.sqlite"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     return load_settings()
@@ -110,9 +108,7 @@ def test_build_document_catalog_rejects_blank_sql_path(settings: Settings) -> No
         settings,
         document_catalog=replace(settings.document_catalog, sql_path=None),
     )
-    with pytest.raises(
-        ConfigurationError, match="DOCUMENT_CATALOG_SQL_PATH is blank"
-    ):
+    with pytest.raises(ConfigurationError, match="DOCUMENT_CATALOG_SQL_PATH is blank"):
         composition_container.build_document_catalog(blank)
 
 
@@ -388,7 +384,7 @@ def test_create_recovery_write_failure_maps_to_partial_operation_error(
             settings,
             UploadPayload(file_name="guide.md", content=b"# Hello world\n" * 20),
         )
-    assert isinstance(raised.value.__cause__, PartialCreateFailure)
+    assert isinstance(raised.value.__cause__, PartialCreateFailureError)
 
 
 # A credential inside a vendor error and a server path inside an adapter error:
@@ -401,9 +397,9 @@ def _partial_create_scenario(
     monkeypatch: pytest.MonkeyPatch, *, vector_mutation_started: bool
 ) -> tuple[Exception, Exception]:
     """Wire a create whose ingest fails and whose recovery write fails too."""
-    from application.ingest_knowledge import IngestFailure
+    from application.ingest_knowledge import IngestFailureError
 
-    ingest_error = IngestFailure(
+    ingest_error = IngestFailureError(
         f"openrouter rejected key {LEAKY_KEY}",
         vector_mutation_started=vector_mutation_started,
         cause=RuntimeError(f"vendor said 401 for {LEAKY_KEY}"),
@@ -455,16 +451,14 @@ def test_create_partial_failure_is_translated_without_internal_detail(
         monkeypatch, vector_mutation_started=False
     )
 
-    with caplog.at_level("ERROR"), pytest.raises(
-        PartialDocumentOperationError
-    ) as raised:
+    with caplog.at_level("ERROR"), pytest.raises(PartialDocumentOperationError) as raised:
         composition_documents.create_uploaded_document(
             settings,
             UploadPayload(file_name="guide.md", content=b"# Hello world\n" * 20),
         )
 
     message = str(raised.value)
-    assert message == PartialCreateFailure.MESSAGE
+    assert message == PartialCreateFailureError.MESSAGE
     assert LEAKY_KEY not in message
     assert LEAKY_CATALOG_PATH not in message
     assert str(ingest_error) not in message
@@ -514,13 +508,11 @@ def test_create_partial_failure_logs_safe_diagnostic_fields(
             UploadPayload(file_name="guide.md", content=b"# Hello world\n" * 20),
         )
 
-    records = [
-        record for record in caplog.records if record.name == "composition.documents"
-    ]
+    records = [record for record in caplog.records if record.name == "composition.documents"]
     assert len(records) == 1
     assert records[0].getMessage() == (
         "operation=document_create outcome=partial_failure "
-        "ingest_error=IngestFailure catalog_error=RuntimeError "
+        "ingest_error=IngestFailureError catalog_error=RuntimeError "
         f"vector_mutation_started={mutation_started}"
     )
 
@@ -544,9 +536,7 @@ def test_list_and_delete_need_no_embedding_credentials(
     def _no_embeddings(_settings: Settings) -> object:
         raise ConfigurationError("Missing OPENROUTER_API_KEY.")
 
-    monkeypatch.setattr(
-        composition_container, "build_embedding_model", _no_embeddings
-    )
+    monkeypatch.setattr(composition_container, "build_embedding_model", _no_embeddings)
 
     listed = composition_documents.list_uploaded_documents(settings)
     assert [row.reference for row in listed] == [created.reference]
@@ -597,9 +587,7 @@ def test_create_with_blank_embedding_model_is_a_configuration_error(
         )
 
 
-def test_partial_delete_is_translated(
-    settings: Settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_partial_delete_is_translated(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
     from test.doubles import StubEmbeddingModel
 
     monkeypatch.setattr(
@@ -632,7 +620,8 @@ def test_partial_delete_is_translated(
     )
     with pytest.raises(PartialDocumentOperationError) as raised:
         composition_documents.delete_uploaded_document(settings, created.reference)
-    assert isinstance(raised.value.__cause__, PartialDeleteFailure)
+    assert isinstance(raised.value.__cause__, PartialDeleteFailureError)
+
 
 def test_get_uploaded_document_content_refuses_missing_blob_sentinel(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -726,9 +715,8 @@ def test_get_uploaded_document_content_refuses_pending_rows(
     )
 
     with pytest.raises(MissingUploadContentError):
-        composition_documents.get_uploaded_document_content(
-            settings, "src-pending"
-        )
+        composition_documents.get_uploaded_document_content(settings, "src-pending")
+
 
 def test_list_uploaded_document_chunks_unknown_is_unknown_uploaded(
     settings: Settings, monkeypatch: pytest.MonkeyPatch

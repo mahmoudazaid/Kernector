@@ -8,14 +8,14 @@ from pathlib import Path
 
 from application.auth.login import Login, LoginFailedError, LoginResult
 from application.errors import ConfigurationError
+from composition.auth.authorization import (
+    build_authorization_policy,
+    load_role_assignments,
+)
 from composition.auth.project_access import (
     MembershipGrantProjectAccessPolicy,
     _UnitOfWorkProjectLookup,
     build_membership_grant_policy,
-)
-from composition.auth.authorization import (
-    build_authorization_policy,
-    load_role_assignments,
 )
 from composition.auth.system_admin import (
     bootstrap_or_grant_system_admin,
@@ -134,9 +134,7 @@ def require_csrf(presented: str | None, expected: str) -> bool:
     return csrf_tokens_match(presented, expected)
 
 
-def get_preferences(
-    store: AuthStore, user_id: str
-) -> StoredPreferences | None:
+def get_preferences(store: AuthStore, user_id: str) -> StoredPreferences | None:
     return store.get_preferences(user_id)
 
 
@@ -175,14 +173,10 @@ def build_project_access_policy(
         except ValueError as error:
             raise ConfigurationError(f"workspace_id {error}") from error
         if bound_workspace_id is None:
-            raise ConfigurationError(
-                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
-            )
+            raise ConfigurationError(f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}")
     else:
         bound_workspace_id = _require_workspace_id(resolved)
-    project_store = build_project_store(
-        resolved, workspace_id=bound_workspace_id
-    )
+    project_store = build_project_store(resolved, workspace_id=bound_workspace_id)
     return build_membership_grant_policy(
         memberships=store,
         grants=store,
@@ -248,36 +242,24 @@ def grant_workspace_access(
     resolved = settings if settings is not None else load_runtime_settings()
     try:
         store = auth_store if auth_store is not None else build_auth_store(resolved)
-        projects = (
-            project_store
-            if project_store is not None
-            else build_project_store(resolved)
-        )
+        projects = project_store if project_store is not None else build_project_store(resolved)
         bound_workspace = (
-            workspace_id
-            if workspace_id is not None
-            else _require_workspace_id(resolved)
+            workspace_id if workspace_id is not None else _require_workspace_id(resolved)
         )
 
         if all_existing_projects:
             with projects.read() as tx:  # type: ignore[attr-defined]
-                selected = tuple(
-                    project.project_id for project in tx.projects.list()
-                )
+                selected = tuple(project.project_id for project in tx.projects.list())
         else:
             selected = tuple(project_ids or ())
 
         if not all_existing_projects and not selected:
-            raise ConfigurationError(
-                "provide --project-id values or --all-existing-projects"
-            )
+            raise ConfigurationError("provide --project-id values or --all-existing-projects")
 
         if selected:
             with projects.read() as tx:  # type: ignore[attr-defined]
                 missing = [
-                    project_id
-                    for project_id in selected
-                    if tx.projects.get(project_id) is None
+                    project_id for project_id in selected if tx.projects.get(project_id) is None
                 ]
             if missing:
                 raise ConfigurationError("unknown project")
@@ -295,10 +277,7 @@ def grant_workspace_access(
         effective_role = role
         if effective_role is None:
             existing = store.get_membership(user.user_id, bound_workspace)
-            if existing is not None:
-                effective_role = existing.role
-            else:
-                effective_role = "member"
+            effective_role = existing.role if existing is not None else "member"
 
         if selected:
             store.grant_membership_with_projects(
@@ -307,9 +286,7 @@ def grant_workspace_access(
         else:
             # Empty workspace snapshot: membership only so a workspace_admin
             # can create the first project via authenticated HTTP (#447/#456).
-            store.grant_membership(
-                user.user_id, bound_workspace, role=effective_role
-            )
+            store.grant_membership(user.user_id, bound_workspace, role=effective_role)
     except ConfigurationError:
         raise
     except UserNotFoundError as error:
@@ -327,6 +304,7 @@ def grant_workspace_access(
 
 
 __all__ = [
+    "LocalAuthStore",
     "Login",
     "LoginFailedError",
     "LoginResult",
@@ -336,19 +314,19 @@ __all__ = [
     "TrustedWorkspaceSelectionRequiredError",
     "WorkspaceAccessGrant",
     "auth_settings",
-    "bootstrap_workspace_id_from_settings",
-    "process_bound_workspace_id_from_settings",
-    "build_auth_store",
-    "build_login",
     "bootstrap_or_grant_system_admin",
+    "bootstrap_workspace_id_from_settings",
+    "build_auth_store",
     "build_authorization_policy",
+    "build_login",
     "build_project_access_policy",
-    "load_role_assignments",
     "clear_auth_store_cache",
     "create_local_user",
     "derive_session_csrf",
     "get_preferences",
     "grant_workspace_access",
+    "load_role_assignments",
+    "process_bound_workspace_id_from_settings",
     "put_preferences",
     "require_csrf",
     "resolve_caller_for_principal",
@@ -356,5 +334,4 @@ __all__ = [
     "resolve_trusted_project_access_caller",
     "revoke_system_admin_for_username",
     "select_trusted_workspace",
-    "LocalAuthStore",
 ]

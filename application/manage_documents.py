@@ -12,13 +12,13 @@ from pathlib import Path
 from application.artifact.sync import ArtifactSyncHook
 from application.contracts import IngestRequest, IngestResponse
 from application.errors import ApplicationValidationError, UploadTooLargeError
-from application.ingest_knowledge import IngestFailure, IngestKnowledge
+from application.ingest_knowledge import IngestFailureError, IngestKnowledge
 from application.observability import log_operation
 from domain.knowledge import (
+    HUB_SOURCE_TYPES,
     CatalogDocument,
     CatalogStatus,
     ChunkPage,
-    HUB_SOURCE_TYPES,
     ProcessingProfile,
     SourceDocument,
     SourceMetadata,
@@ -40,9 +40,7 @@ logger = logging.getLogger(__name__)
 # Catalog ``error`` sentinel when ingest succeeded but the durable original
 # could not be written. Status stays READY so operators do not delete a
 # searchable document to "fix" a missing preview.
-MISSING_UPLOAD_BLOB_ERROR = (
-    "document ingested but original bytes could not be stored"
-)
+MISSING_UPLOAD_BLOB_ERROR = "document ingested but original bytes could not be stored"
 _MAX_ERROR_SUMMARY = 500
 
 
@@ -50,7 +48,7 @@ class DocumentManagementError(RuntimeError):
     """Base error for uploaded-document management failures."""
 
 
-class PartialCreateFailure(DocumentManagementError):
+class PartialCreateFailureError(DocumentManagementError):
     """Create failed and the catalog could not record why.
 
     Two independent failures happened, and reporting only the second would be
@@ -78,7 +76,7 @@ class PartialCreateFailure(DocumentManagementError):
         self.ingest_error = ingest_error
 
 
-class CatalogReadyWriteFailure(DocumentManagementError):
+class CatalogReadyWriteFailureError(DocumentManagementError):
     """Ingest finished, but the READY catalog write failed.
 
     Chunks (and usually the blob) are already durable. The catalog still shows
@@ -96,16 +94,14 @@ class CatalogReadyWriteFailure(DocumentManagementError):
         "retry, or delete any visible pending document."
     )
 
-    def __init__(
-        self, *, catalog_error: BaseException, reference: SourceReference
-    ) -> None:
+    def __init__(self, *, catalog_error: BaseException, reference: SourceReference) -> None:
         super().__init__(self.MESSAGE)
         self.catalog_error = catalog_error
         self.source_id = reference.source_id
         self.source_type = reference.source_type
 
 
-class VectorDeleteFailure(DocumentManagementError):
+class VectorDeleteFailureError(DocumentManagementError):
     """Vector-store delete failed before the catalog row was touched.
 
     The message is fixed by the class rather than passed in, because this
@@ -122,19 +118,17 @@ class VectorDeleteFailure(DocumentManagementError):
 
     MESSAGE = "Could not delete vector chunks; the catalog row is unchanged."
 
-    def __init__(
-        self, *, reference: SourceReference, delete_error: BaseException
-    ) -> None:
+    def __init__(self, *, reference: SourceReference, delete_error: BaseException) -> None:
         super().__init__(self.MESSAGE)
         self.source_type = reference.source_type
         self.source_id = reference.source_id
         self.delete_error = delete_error
 
 
-class PartialDeleteFailure(DocumentManagementError):
+class PartialDeleteFailureError(DocumentManagementError):
     """Vector chunks were removed but the catalog row could not be deleted.
 
-    Same rationale as :class:`PartialCreateFailure`: this exception crosses
+    Same rationale as :class:`PartialCreateFailureError`: this exception crosses
     into presentation, so the message is fixed and the locator plus vendor
     error ride as attributes.
 
@@ -144,20 +138,16 @@ class PartialDeleteFailure(DocumentManagementError):
         delete_error (BaseException): The catalog failure that left the row.
     """
 
-    MESSAGE = (
-        "Chunks were removed but the catalog row remains; retry the delete."
-    )
+    MESSAGE = "Chunks were removed but the catalog row remains; retry the delete."
 
-    def __init__(
-        self, *, reference: SourceReference, delete_error: BaseException
-    ) -> None:
+    def __init__(self, *, reference: SourceReference, delete_error: BaseException) -> None:
         super().__init__(self.MESSAGE)
         self.source_type = reference.source_type
         self.source_id = reference.source_id
         self.delete_error = delete_error
 
 
-class PartialReplaceFailure(DocumentManagementError):
+class PartialReplaceFailureError(DocumentManagementError):
     """Replace recovery could not be persisted; catalog/vector state needs retry."""
 
 
@@ -257,9 +247,7 @@ class ManageUploadedDocuments:
         self._backfill_missing_upload_descriptors(rows)
         return rows
 
-    def _backfill_missing_upload_descriptors(
-        self, rows: Sequence[CatalogDocument]
-    ) -> None:
+    def _backfill_missing_upload_descriptors(self, rows: Sequence[CatalogDocument]) -> None:
         if self._artifact_sync is None:
             return
         for row in rows:
@@ -301,9 +289,7 @@ class ManageUploadedDocuments:
                     source_type=row.reference.source_type,
                 )
 
-    def _unknown(
-        self, reference: SourceReference, *, operation: str
-    ) -> UnknownDocumentError:
+    def _unknown(self, reference: SourceReference, *, operation: str) -> UnknownDocumentError:
         error = UnknownDocumentError(reference=reference)
         log_operation(
             logger,
@@ -354,9 +340,9 @@ class ManageUploadedDocuments:
                 ``max_upload_bytes``.
             SourceIdCollisionError: The generated ``source_id`` is already in
                 the catalog, so the injected id factory is repeating.
-            PartialCreateFailure: The ingest failed *and* its status could not
+            PartialCreateFailureError: The ingest failed *and* its status could not
                 be written, leaving only the ``pending`` row on disk.
-            CatalogReadyWriteFailure: Ingest finished but the READY catalog
+            CatalogReadyWriteFailureError: Ingest finished but the READY catalog
                 write failed, leaving a stranded ``pending`` row.
         """
         self._assert_upload_size(payload)
@@ -390,9 +376,7 @@ class ManageUploadedDocuments:
         self._sync_artifact(document, ready)
         return ready
 
-    def replace(
-        self, reference: SourceReference, payload: UploadPayload
-    ) -> CatalogDocument:
+    def replace(self, reference: SourceReference, payload: UploadPayload) -> CatalogDocument:
         """Replace content for an existing catalog source under the same ID."""
         previous = self._catalog.get(reference)
         if previous is None:
@@ -401,9 +385,7 @@ class ManageUploadedDocuments:
         document = self._extractor.extract(payload, reference=reference)
         updated_at = self._now()
         created_at = previous.created_at
-        document = self._with_timestamps(
-            document, created_at=created_at, updated_at=updated_at
-        )
+        document = self._with_timestamps(document, created_at=created_at, updated_at=updated_at)
         pending = self._pending_row(
             reference,
             payload,
@@ -415,7 +397,7 @@ class ManageUploadedDocuments:
         self._catalog.upsert(pending)
         try:
             response = self._run_ingest(document)
-        except IngestFailure as error:
+        except IngestFailureError as error:
             self._recover_replace(previous, pending, payload, error)
             raise
         except ApplicationValidationError:
@@ -446,13 +428,9 @@ class ManageUploadedDocuments:
 
     def get_uploaded_row(self, source_id: str) -> CatalogDocument | None:
         """Return the upload catalog row for ``source_id`` via a keyed lookup."""
-        return self._catalog.get(
-            SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)
-        )
+        return self._catalog.get(SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT))
 
-    def get_content(
-        self, reference: SourceReference
-    ) -> UploadPayload | None:
+    def get_content(self, reference: SourceReference) -> UploadPayload | None:
         """Return original upload bytes for an uploaded-document reference."""
         if reference.source_type != SourceType.KNOWLEDGE_DOCUMENT:
             return None
@@ -462,17 +440,15 @@ class ManageUploadedDocuments:
         """Delete vector chunks, then the blob (uploads only), then the catalog row.
 
         Missing chunks or rows are no-ops so retry converges. Catalog failure
-        after a successful vector delete raises ``PartialDeleteFailure``.
-        Blob unlink failures also raise ``PartialDeleteFailure`` so the catalog
+        after a successful vector delete raises ``PartialDeleteFailureError``.
+        Blob unlink failures also raise ``PartialDeleteFailureError`` so the catalog
         row remains and a retry can reclaim the orphan. Google Drive rows skip
         the blob store entirely.
         """
         try:
             self._vector_store_factory().delete_source(reference)
         except Exception as error:
-            failure = VectorDeleteFailure(
-                reference=reference, delete_error=error
-            )
+            failure = VectorDeleteFailureError(reference=reference, delete_error=error)
             log_operation(
                 logger,
                 operation="delete",
@@ -487,9 +463,7 @@ class ManageUploadedDocuments:
             try:
                 self._blob_store.delete(reference)
             except Exception as error:
-                failure = PartialDeleteFailure(
-                    reference=reference, delete_error=error
-                )
+                failure = PartialDeleteFailureError(reference=reference, delete_error=error)
                 log_operation(
                     logger,
                     operation="delete",
@@ -505,9 +479,7 @@ class ManageUploadedDocuments:
             if self._artifact_sync is not None:
                 self._artifact_sync.on_removed(reference)
         except Exception as error:
-            failure = PartialDeleteFailure(
-                reference=reference, delete_error=error
-            )
+            failure = PartialDeleteFailureError(reference=reference, delete_error=error)
             log_operation(
                 logger,
                 operation="delete",
@@ -537,22 +509,18 @@ class ManageUploadedDocuments:
         rows that carry the missing-blob sentinel so stale bytes are never
         returned under the new name or media type.
         """
-        blob_ok = self._try_put_blob(
-            ready.reference, payload, operation=operation
-        )
+        blob_ok = self._try_put_blob(ready.reference, payload, operation=operation)
         if not blob_ok:
-            ready = dataclasses.replace(
-                ready, error=MISSING_UPLOAD_BLOB_ERROR
-            )
+            ready = dataclasses.replace(ready, error=MISSING_UPLOAD_BLOB_ERROR)
         try:
             self._catalog.upsert(ready)
         except Exception as catalog_error:
             if operation == "replace":
-                raise PartialReplaceFailure(
+                raise PartialReplaceFailureError(
                     "document was ingested but catalog could not record ready "
                     "status; retry or delete required"
                 ) from catalog_error
-            raise CatalogReadyWriteFailure(
+            raise CatalogReadyWriteFailureError(
                 catalog_error=catalog_error, reference=ready.reference
             ) from catalog_error
         return ready
@@ -611,9 +579,7 @@ class ManageUploadedDocuments:
             error=None,
             content_fingerprint=previous.content_fingerprint if previous else None,
             metadata_fingerprint=previous.metadata_fingerprint if previous else None,
-            processing_fingerprint=(
-                previous.processing_fingerprint if previous else None
-            ),
+            processing_fingerprint=(previous.processing_fingerprint if previous else None),
         )
 
     def _ready_row(
@@ -631,9 +597,7 @@ class ManageUploadedDocuments:
             processing_fingerprint=self._processing_profile_factory().fingerprint,
         )
 
-    def _sync_artifact(
-        self, document: SourceDocument, ready: CatalogDocument
-    ) -> None:
+    def _sync_artifact(self, document: SourceDocument, ready: CatalogDocument) -> None:
         if self._artifact_sync is None:
             return
         fingerprint = ready.content_fingerprint
@@ -685,21 +649,15 @@ class ManageUploadedDocuments:
 
         The summary stored in the row's ``error`` field is a catalog
         diagnostic, read back only by whoever is already looking at that
-        document. It is deliberately not what ``PartialCreateFailure`` says.
+        document. It is deliberately not what ``PartialCreateFailureError`` says.
         Blob put runs before the outcome upsert so a missing original is
         recorded in the same write as FAILED/DEGRADED (sentinel cannot be lost
         by a second annotate upsert). Annotation write failures are logged and
         the original ingest error still propagates from ``create``.
         """
-        status = (
-            CatalogStatus.DEGRADED
-            if _vector_mutation_started(error)
-            else CatalogStatus.FAILED
-        )
+        status = CatalogStatus.DEGRADED if _vector_mutation_started(error) else CatalogStatus.FAILED
         summary = _safe_error_summary(error)
-        if not self._try_put_blob(
-            pending.reference, payload, operation="create"
-        ):
+        if not self._try_put_blob(pending.reference, payload, operation="create"):
             summary = _with_missing_blob_note(summary)
         failed = dataclasses.replace(
             pending,
@@ -709,14 +667,14 @@ class ManageUploadedDocuments:
         try:
             self._catalog.upsert(failed)
         except Exception as catalog_error:
-            raise PartialCreateFailure(ingest_error=error) from catalog_error
+            raise PartialCreateFailureError(ingest_error=error) from catalog_error
 
     def _recover_replace(
         self,
         previous: CatalogDocument,
         pending: CatalogDocument,
         payload: UploadPayload,
-        error: IngestFailure,
+        error: IngestFailureError,
     ) -> None:
         if not error.vector_mutation_started:
             self._restore_previous(previous)
@@ -727,7 +685,7 @@ class ManageUploadedDocuments:
         try:
             self._catalog.upsert(previous)
         except Exception as catalog_error:
-            raise PartialReplaceFailure(
+            raise PartialReplaceFailureError(
                 "replace failed before vector mutation and catalog restore failed; "
                 "retry or delete required"
             ) from catalog_error
@@ -746,9 +704,7 @@ class ManageUploadedDocuments:
         serving refuses the sentinel and ``pending`` rows.
         """
         summary = _safe_error_summary(error)
-        if not self._try_put_blob(
-            pending.reference, payload, operation="replace"
-        ):
+        if not self._try_put_blob(pending.reference, payload, operation="replace"):
             summary = _with_missing_blob_note(summary)
         degraded = dataclasses.replace(
             pending,
@@ -758,7 +714,7 @@ class ManageUploadedDocuments:
         try:
             self._catalog.upsert(degraded)
         except Exception as catalog_error:
-            raise PartialReplaceFailure(
+            raise PartialReplaceFailureError(
                 "replace did not complete and catalog could not record degraded "
                 "status; retry or delete required"
             ) from catalog_error
@@ -766,7 +722,7 @@ class ManageUploadedDocuments:
 
 def _vector_mutation_started(error: BaseException) -> bool:
     """Whether `error` reports that the vector store may already have changed."""
-    return isinstance(error, IngestFailure) and error.vector_mutation_started
+    return isinstance(error, IngestFailureError) and error.vector_mutation_started
 
 
 def _safe_error_summary(error: BaseException) -> str:
@@ -780,7 +736,5 @@ def _with_missing_blob_note(existing: str | None) -> str:
         return MISSING_UPLOAD_BLOB_ERROR
     if MISSING_UPLOAD_BLOB_ERROR in existing:
         return existing
-    head = existing[
-        : _MAX_ERROR_SUMMARY - len(MISSING_UPLOAD_BLOB_ERROR) - 2
-    ]
+    head = existing[: _MAX_ERROR_SUMMARY - len(MISSING_UPLOAD_BLOB_ERROR) - 2]
     return f"{head}; {MISSING_UPLOAD_BLOB_ERROR}"

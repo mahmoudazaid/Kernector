@@ -38,6 +38,6 @@ def test_rejects_invalid_workspace_id(tmp_path: Path) -> None:
 
 
 def test_dir_name_is_injective_hex_of_exact_id() -> None:
-    assert workspace_chroma_dir_name("Acme") == "Acme".encode("utf-8").hex()
-    assert workspace_chroma_dir_name("acme") == "acme".encode("utf-8").hex()
+    assert workspace_chroma_dir_name("Acme") == b"Acme".hex()
+    assert workspace_chroma_dir_name("acme") == b"acme".hex()
     assert workspace_chroma_dir_name("Acme") != workspace_chroma_dir_name("acme")

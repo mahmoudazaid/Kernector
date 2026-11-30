@@ -322,9 +322,7 @@ def build_test_design_handoff_from_request(
         _require_client_locator_match(source_locator, found, sources)
     action = resolve_start_test_design_action(
         settings=settings,
-        source_locator=SourceLocatorView(
-            provider=found.provider, locator=found.locator
-        ),
+        source_locator=SourceLocatorView(provider=found.provider, locator=found.locator),
     )
     if action is None:
         return None
@@ -389,15 +387,11 @@ class TestDesignFacade:
         )
         return SourceLocatorView(provider=resolved.provider, locator=resolved.locator)
 
-    def create_draft(
-        self, request: CreateTestDesignDraftRequest
-    ) -> TestCoverageDraftView:
+    def create_draft(self, request: CreateTestDesignDraftRequest) -> TestCoverageDraftView:
         self._require_enabled()
         source, locator = self._resolve_locator(request.source_locator)
         self._require_workspace()
-        document = source.reader().fetch(
-            SourceLocator(provider=source.provider, locator=locator)
-        )
+        document = source.reader().fetch(SourceLocator(provider=source.provider, locator=locator))
         if not document.content.strip():
             raise InsufficientEvidenceError(_NO_EVIDENCE_DETAIL)
         _, _, _, budget_source_document_text = self._load_suggest_tests()
@@ -462,22 +456,18 @@ class TestDesignFacade:
     ) -> TestCoverageDraftView:
         draft_id = str(uuid.uuid4())
         (
-            SuggestTestCandidates,
-            SuggestTestCandidatesRequest,
-            CoverageEvidenceItem,
+            suggest_test_candidates,
+            suggest_test_candidates_request,
+            coverage_evidence_item,
             _budget,
-        ) = (
-            self._load_suggest_tests()
-        )
+        ) = self._load_suggest_tests()
         try:
-            evidence = (
-                CoverageEvidenceItem(reference=reference, text=budgeted()),
-            )
+            evidence = (coverage_evidence_item(reference=reference, text=budgeted()),)
             chat_model = self._build_chat_model()
             repo = self._repository()
-            use_case = SuggestTestCandidates(chat_model=chat_model, repository=repo)
+            use_case = suggest_test_candidates(chat_model=chat_model, repository=repo)
             draft = use_case.execute(
-                SuggestTestCandidatesRequest(
+                suggest_test_candidates_request(
                     draft_id=draft_id,
                     workspace_id=self._workspace_id,
                     conversation_id=_require_text(conversation_id, "conversation_id"),
@@ -494,19 +484,17 @@ class TestDesignFacade:
         except TestDesignValidationError:
             raise
         except Exception as error:
-            from packs.software_delivery.test_design.suggest_tests import (
-                TestDesignInsufficientEvidenceError,
-            )
             from packs.software_delivery.test_design.errors import (
                 TestDesignValidationError as PackTestDesignValidationError,
+            )
+            from packs.software_delivery.test_design.suggest_tests import (
+                TestDesignInsufficientEvidenceError,
             )
 
             if isinstance(error, TestDesignInsufficientEvidenceError):
                 raise InsufficientEvidenceError(str(error)) from error
             if isinstance(error, PackTestDesignValidationError):
-                raise TestDesignValidationError(
-                    _TEST_DESIGN_VALIDATION_DETAIL
-                ) from error
+                raise TestDesignValidationError(_TEST_DESIGN_VALIDATION_DETAIL) from error
             raise
         return _draft_view(draft)
 
@@ -525,9 +513,9 @@ class TestDesignFacade:
         self, draft_id: str, request: PatchTestDesignDraftRequest
     ) -> TestCoverageDraftView:
         self._require_enabled()
-        TestCandidate, TestCoverageDraft = self._load_models()
+        test_candidate, test_coverage_draft = self._load_models()
         (
-            GeneratedTestCase,
+            generated_test_case,
             coverage_candidates_equal,
             drop_generated_cases,
             is_deselection_only,
@@ -553,7 +541,7 @@ class TestDesignFacade:
         if request.candidates is not None:
             try:
                 candidates = tuple(
-                    TestCandidate(
+                    test_candidate(
                         candidate_id=item.candidate_id,
                         title=item.title,
                         category=item.category,
@@ -574,9 +562,7 @@ class TestDesignFacade:
                 )
 
                 if isinstance(error, PackTestDesignValidationError):
-                    raise TestDesignValidationError(
-                        _TEST_DESIGN_VALIDATION_DETAIL
-                    ) from error
+                    raise TestDesignValidationError(_TEST_DESIGN_VALIDATION_DETAIL) from error
                 raise
             still_selected = {
                 candidate.candidate_id for candidate in candidates if candidate.selected
@@ -620,16 +606,14 @@ class TestDesignFacade:
             existing_ids = {case.candidate_id for case in generated_cases}
             try:
                 patched_cases: list[PackGeneratedTestCase] = []
-                incoming_by_id = {
-                    item.candidate_id: item for item in request.generated_cases
-                }
+                incoming_by_id = {item.candidate_id: item for item in request.generated_cases}
                 for case in generated_cases:
                     incoming = incoming_by_id.get(case.candidate_id)
                     if incoming is None:
                         patched_cases.append(case)
                         continue
                     patched_cases.append(
-                        GeneratedTestCase(
+                        generated_test_case(
                             candidate_id=incoming.candidate_id,
                             test_type=incoming.test_type,
                             automation_fit=incoming.automation_fit,
@@ -655,9 +639,7 @@ class TestDesignFacade:
                 )
 
                 if isinstance(error, PackTestDesignValidationError):
-                    raise TestDesignValidationError(
-                        _TEST_DESIGN_VALIDATION_DETAIL
-                    ) from error
+                    raise TestDesignValidationError(_TEST_DESIGN_VALIDATION_DETAIL) from error
                 raise
 
         if request.cucumber_feature is not None:
@@ -666,7 +648,7 @@ class TestDesignFacade:
             next_cucumber_background = request.cucumber_background
 
         try:
-            updated = TestCoverageDraft(
+            updated = test_coverage_draft(
                 draft_id=current.draft_id,
                 workspace_id=current.workspace_id,
                 conversation_id=current.conversation_id,
@@ -690,14 +672,10 @@ class TestDesignFacade:
             )
 
             if isinstance(error, PackTestDesignValidationError):
-                raise TestDesignValidationError(
-                    _TEST_DESIGN_VALIDATION_DETAIL
-                ) from error
+                raise TestDesignValidationError(_TEST_DESIGN_VALIDATION_DETAIL) from error
             raise
         try:
-            saved = repo.update(
-                updated, expected_version=request.expected_version
-            )
+            saved = repo.update(updated, expected_version=request.expected_version)
         except VersionedStoreNotFoundError as error:
             raise TestDesignNotFoundError("draft not found") from error
         except VersionedStoreVersionConflictError as error:
@@ -707,11 +685,9 @@ class TestDesignFacade:
             raise
         return _draft_view(saved)
 
-    def confirm_draft(
-        self, draft_id: str, *, expected_version: int
-    ) -> TestCoverageDraftView:
+    def confirm_draft(self, draft_id: str, *, expected_version: int) -> TestCoverageDraftView:
         self._require_enabled()
-        _TestCandidate, TestCoverageDraft = self._load_models()
+        _test_candidate, test_coverage_draft = self._load_models()
         repo = self._repository()
         try:
             current = repo.get(draft_id)
@@ -725,17 +701,13 @@ class TestDesignFacade:
         if current.status in {"ready", "case_editing"}:
             return _draft_view(current)
         if not any(c.selected for c in current.candidates):
-            raise TestDesignValidationError(
-                "select at least one candidate before confirm"
-            )
+            raise TestDesignValidationError("select at least one candidate before confirm")
         _reference, _budgeted, fingerprint = self._evidence_for(current)
         selected_ids = {c.candidate_id for c in current.candidates if c.selected}
         kept_cases = tuple(
-            case
-            for case in current.generated_cases
-            if case.candidate_id in selected_ids
+            case for case in current.generated_cases if case.candidate_id in selected_ids
         )
-        updated = TestCoverageDraft(
+        updated = test_coverage_draft(
             draft_id=current.draft_id,
             workspace_id=current.workspace_id,
             conversation_id=current.conversation_id,
@@ -780,14 +752,14 @@ class TestDesignFacade:
             raise TestDesignValidationError(_TEST_DESIGN_VALIDATION_DETAIL)
 
         (
-            GenerateTestCases,
-            GenerateTestCasesRequest,
-            TypeOverride,
-            CoverageEvidenceItem,
+            generate_test_cases,
+            generate_test_cases_request,
+            type_override,
+            coverage_evidence_item,
         ) = self._load_generate_cases()
         try:
             type_overrides = tuple(
-                TypeOverride(candidate_id=candidate_id, test_type=test_type)
+                type_override(candidate_id=candidate_id, test_type=test_type)
                 for candidate_id, test_type in request.type_overrides
             )
         except Exception as error:
@@ -795,22 +767,19 @@ class TestDesignFacade:
             raise
 
         reference, budgeted, fingerprint = self._evidence_for(current)
-        if (
-            current.evidence_fingerprint is not None
-            and current.evidence_fingerprint != fingerprint
-        ):
+        if current.evidence_fingerprint is not None and current.evidence_fingerprint != fingerprint:
             raise TestDesignEvidenceChangedError("evidence changed")
 
         try:
-            outcome = GenerateTestCases(
+            outcome = generate_test_cases(
                 chat_model=self._build_chat_model(),
                 repository=repo,
             ).execute(
-                GenerateTestCasesRequest(
+                generate_test_cases_request(
                     draft_id=draft_id,
                     expected_version=request.expected_version,
                     evidence=(
-                        CoverageEvidenceItem(
+                        coverage_evidence_item(
                             reference=reference,
                             text=budgeted,
                         ),
@@ -831,9 +800,7 @@ class TestDesignFacade:
             )
 
             if isinstance(error, PackTestDesignValidationError):
-                raise TestDesignValidationError(
-                    _TEST_DESIGN_VALIDATION_DETAIL
-                ) from error
+                raise TestDesignValidationError(_TEST_DESIGN_VALIDATION_DETAIL) from error
             _raise_composition_validation_if_pack_error(error)
             raise
         return _draft_view(
@@ -903,9 +870,7 @@ class TestDesignFacade:
                 FrameworkSelectionView(
                     component_id=outcome.draft.framework_selection.component_id,
                     framework_id=outcome.draft.framework_selection.framework_id,
-                    profile_fingerprint=(
-                        outcome.draft.framework_selection.profile_fingerprint
-                    ),
+                    profile_fingerprint=(outcome.draft.framework_selection.profile_fingerprint),
                 )
                 if outcome.draft is not None and outcome.draft.framework_selection
                 else None
@@ -972,17 +937,13 @@ class TestDesignFacade:
             ),
         )
 
-    def _resolve_locator(
-        self, value: SourceLocatorView
-    ) -> tuple[TestDesignSource, str]:
+    def _resolve_locator(self, value: SourceLocatorView) -> tuple[TestDesignSource, str]:
         if not isinstance(value, SourceLocatorView):
             raise TestDesignValidationError("source_locator is required")
         source = self._sources.resolve(value.provider)
         return source, source.canonicalize(value.locator)
 
-    def _evidence_for(
-        self, draft: PackTestCoverageDraft
-    ) -> tuple[SourceReference, str, str]:
+    def _evidence_for(self, draft: PackTestCoverageDraft) -> tuple[SourceReference, str, str]:
         """Return the draft's evidence reference, budgeted text and fingerprint.
 
         Client-supplied drafts use their stored evidence; live drafts re-fetch
@@ -1072,9 +1033,7 @@ class TestDesignFacade:
             if candidate.selected and candidate.title.strip()
         )
         if not selected_titles:
-            raise TestDesignValidationError(
-                "select at least one candidate before export"
-            )
+            raise TestDesignValidationError("select at least one candidate before export")
         # Persist before upload so chat agent HITL can reuse this destination
         # even when the button-path upload later fails.
         self._destination_repository().upsert(
@@ -1095,13 +1054,9 @@ class TestDesignFacade:
         try:
             response = invoke.execute(InvokeToolRequest(TOOL_NAME, arguments))
         except ApplicationValidationError as error:
-            raise TestDesignUnavailableError(
-                "Google Drive export is unavailable"
-            ) from error
+            raise TestDesignUnavailableError("Google Drive export is unavailable") from error
         except ToolArgumentValidationError as error:
-            raise TestDesignValidationError(
-                _TEST_DESIGN_VALIDATION_DETAIL
-            ) from error
+            raise TestDesignValidationError(_TEST_DESIGN_VALIDATION_DETAIL) from error
         except ConnectorAuthError as error:
             mark_drive_reauth(tokens_store, error)
         except ToolFailureError:
@@ -1182,9 +1137,7 @@ class TestDesignFacade:
         except ToolFailureError as error:
             raise TestDesignExportFailedError(str(error)) from error
         created = tuple(str(key) for key in payload["created_keys"])
-        self._xray_receipts().append(
-            draft_id, project_key=project_key, created_keys=created
-        )
+        self._xray_receipts().append(draft_id, project_key=project_key, created_keys=created)
         return XrayExportReceiptView(
             project_key=project_key,
             created_keys=created,
@@ -1437,6 +1390,7 @@ def _require_client_locator_match(
 
 
 __all__ = [
+    "TEST_DESIGN_HANDOFF_ANSWER",
     "ChatWorkflowActionView",
     "CreateTestDesignDraftFromContentRequest",
     "CreateTestDesignDraftRequest",
@@ -1445,12 +1399,11 @@ __all__ = [
     "PatchTestDesignDraftRequest",
     "SourceLocatorView",
     "SourceReferenceView",
-    "TEST_DESIGN_HANDOFF_ANSWER",
     "TestCandidateView",
     "TestCoverageDraftView",
     "TestDesignChatHandoffView",
     "TestDesignFacade",
-    "resolve_start_test_design_action",
     "build_test_design_handoff_from_request",
+    "resolve_start_test_design_action",
     "try_test_design_chat_handoff",
 ]

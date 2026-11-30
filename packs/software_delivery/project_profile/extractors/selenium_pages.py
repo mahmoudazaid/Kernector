@@ -15,12 +15,8 @@ _SELENIUM_IMPORT = re.compile(
 _PAGE_CLASS = re.compile(
     r"class\s+(\w*(?:Page|PageObject)\w*)\b",
 )
-_FIND = re.compile(
-    r"\b(?:find_element|findElement|By\.|driver\.)\b"
-)
-_HELPER_FN = re.compile(
-    r"(?:def|function|public\s+\w+)\s+(\w+)\s*\("
-)
+_FIND = re.compile(r"\b(?:find_element|findElement|By\.|driver\.)\b")
+_HELPER_FN = re.compile(r"(?:def|function|public\s+\w+)\s+(\w+)\s*\(")
 
 
 class SeleniumPageExtractor:

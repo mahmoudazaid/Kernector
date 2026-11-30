@@ -22,7 +22,7 @@ from domain.test_management.xray import (
     XrayTestStep,
 )
 from infrastructure.connectors.xray.details import (
-    Unreadable,
+    UnreadableError,
     is_text,
     mapping,
     optional_text,
@@ -102,7 +102,7 @@ def parse_test(item: object, *, type_switch: bool) -> tuple[str, XrayTestDetails
         raise ConnectorError(MSG_REQUEST_FAILED)
     try:
         details = _details(key, str(issue_id), row, jira, type_switch=type_switch)
-    except Unreadable:
+    except UnreadableError:
         return key, None
     return key, details
 
@@ -147,17 +147,17 @@ def _details(
 ) -> XrayTestDetails:
     summary = jira.get("summary")
     if not isinstance(summary, str):
-        raise Unreadable(key)
+        raise UnreadableError(key)
     gherkin = optional_text(row.get("gherkin"))
     raw_type = row.get("scenarioType")
     scenario_type = (
         _SCENARIO_TYPES.get(str(raw_type).strip().casefold()) if is_text(raw_type) else None
     )
     if gherkin.strip() and scenario_type is None:
-        raise Unreadable(key)
+        raise UnreadableError(key)
     preconditions = mapping(row.get("preconditions")).get("total", 0)
     if not isinstance(preconditions, int) or isinstance(preconditions, bool):
-        raise Unreadable(key)
+        raise UnreadableError(key)
     editable = DEFINITION_FIELDS | ({"test_type"} if type_switch else set())
     return XrayTestDetails(
         key=key,
@@ -179,11 +179,11 @@ def _steps(value: object) -> tuple[XrayTestStep, ...]:
     if value is None:
         return ()
     if not isinstance(value, list):
-        raise Unreadable("steps")
+        raise UnreadableError("steps")
     steps: list[XrayTestStep] = []
     for step in value:
         if not isinstance(step, Mapping):
-            raise Unreadable("steps")
+            raise UnreadableError("steps")
         steps.append(
             XrayTestStep(
                 action=optional_text(step.get("action")),

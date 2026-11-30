@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
-
-from dataclasses import replace
 
 from application.errors import (
     GitHubNotConnectedError,
@@ -14,17 +13,18 @@ from application.errors import (
     InsufficientEvidenceError,
 )
 from composition import container as composition_container
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from composition.test_design.errors import TestDesignValidationError
 from composition.test_design.facade import (
+    TEST_DESIGN_HANDOFF_ANSWER,
     CreateTestDesignDraftRequest,
     PatchTestDesignDraftRequest,
     SourceLocatorView,
     SourceReferenceView,
-    TEST_DESIGN_HANDOFF_ANSWER,
     TestCandidateView,
     TestDesignFacade,
     try_test_design_chat_handoff,
 )
-from composition.test_design.errors import TestDesignValidationError
 from domain.errors import ConnectorAuthError
 from domain.knowledge import (
     SourceDocument,
@@ -37,15 +37,14 @@ from domain.models import AskResult
 from infrastructure.config import (
     DomainToolSettings,
     GitHubOAuthSettings,
-    load_settings,
     Settings,
+    load_settings,
 )
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
-from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
     GitHubOAuthGrant,
 )
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from packs.software_delivery.test_design.models import GeneratedTestCase
 from presentation.http.deps import get_settings
 from test.composition.test_design.test_design_fakes import github_sources
@@ -70,7 +69,7 @@ class _RecordingReader:
         return self.document
 
 
-def _sources():  # noqa: ANN202
+def _sources():
     return composition_container.build_test_design_sources(_settings())
 
 
@@ -221,9 +220,7 @@ def test_pack_validation_error_is_wrapped_with_sanitized_message(
                         title="secret-body " * 30,
                         category="positive",
                         rationale="Grounded.",
-                        evidence_references=(
-                            SourceReferenceView("issue:I_kwDOExample", "github"),
-                        ),
+                        evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                         selected=False,
                         origin="suggested",
                     ),
@@ -232,9 +229,7 @@ def test_pack_validation_error_is_wrapped_with_sanitized_message(
                         title="Other",
                         category="positive",
                         rationale="Grounded.",
-                        evidence_references=(
-                            SourceReferenceView("issue:I_kwDOExample", "github"),
-                        ),
+                        evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                         selected=False,
                         origin="suggested",
                     ),
@@ -294,18 +289,14 @@ def test_patch_demotes_ready_draft_when_candidates_change(
                     title="Valid",
                     category="positive",
                     rationale="Grounded.",
-                    evidence_references=(
-                        SourceReferenceView("issue:I_kwDOExample", "github"),
-                    ),
+                    evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                     selected=True,
                     origin="suggested",
                 ),
             ),
         ),
     )
-    confirmed = facade.confirm_draft(
-        selected.draft_id, expected_version=selected.version
-    )
+    confirmed = facade.confirm_draft(selected.draft_id, expected_version=selected.version)
     assert confirmed.status == "ready"
     ready_version = confirmed.version
 
@@ -319,9 +310,7 @@ def test_patch_demotes_ready_draft_when_candidates_change(
                     title="Renamed title",
                     category="positive",
                     rationale="Refined rationale.",
-                    evidence_references=(
-                        SourceReferenceView("issue:I_kwDOExample", "github"),
-                    ),
+                    evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                     selected=True,
                     origin="suggested",
                 ),
@@ -341,9 +330,7 @@ def test_patch_demotes_ready_draft_when_candidates_change(
                     title="Renamed title",
                     category="positive",
                     rationale="Grounded.",
-                    evidence_references=(
-                        SourceReferenceView("issue:I_kwDOExample", "github"),
-                    ),
+                    evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                     selected=False,
                     origin="suggested",
                 ),
@@ -363,18 +350,14 @@ def test_patch_demotes_ready_draft_when_candidates_change(
                     title="Renamed title",
                     category="positive",
                     rationale="Grounded.",
-                    evidence_references=(
-                        SourceReferenceView("issue:I_kwDOExample", "github"),
-                    ),
+                    evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                     selected=True,
                     origin="suggested",
                 ),
             ),
         ),
     )
-    reconfirmed = facade.confirm_draft(
-        reselected.draft_id, expected_version=reselected.version
-    )
+    reconfirmed = facade.confirm_draft(reselected.draft_id, expected_version=reselected.version)
     assert reconfirmed.status == "ready"
     assert reconfirmed.version == reselected.version + 1
 
@@ -388,9 +371,7 @@ def test_patch_demotes_ready_draft_when_candidates_change(
                     title="Renamed title",
                     category="positive",
                     rationale="Grounded.",
-                    evidence_references=(
-                        SourceReferenceView("issue:I_kwDOExample", "github"),
-                    ),
+                    evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                     selected=True,
                     origin="suggested",
                 ),
@@ -451,9 +432,7 @@ def test_patch_keeps_ready_status_when_only_deselecting_and_cases_on_reselect(
                 title=title,
                 category=category,
                 rationale="Grounded.",
-                evidence_references=(
-                    SourceReferenceView("issue:I_kwDOExample", "github"),
-                ),
+                evidence_references=(SourceReferenceView("issue:I_kwDOExample", "github"),),
                 selected=selected,
                 origin="suggested",
             )
@@ -470,9 +449,7 @@ def test_patch_keeps_ready_status_when_only_deselecting_and_cases_on_reselect(
             candidates=_candidates(second_selected=True),
         ),
     )
-    confirmed = facade.confirm_draft(
-        selected.draft_id, expected_version=selected.version
-    )
+    confirmed = facade.confirm_draft(selected.draft_id, expected_version=selected.version)
     assert confirmed.status == "ready"
 
     deselected = facade.patch_draft(
@@ -524,9 +501,7 @@ def test_patch_keeps_ready_status_when_only_deselecting_and_cases_on_reselect(
     assert [case.candidate_id for case in reselected.generated_cases] == ["cand-1"]
     assert reselected.cucumber_feature == "Login"
 
-    reconfirmed = facade.confirm_draft(
-        reselected.draft_id, expected_version=reselected.version
-    )
+    reconfirmed = facade.confirm_draft(reselected.draft_id, expected_version=reselected.version)
     assert reconfirmed.status == "case_editing"
     assert [case.candidate_id for case in reconfirmed.generated_cases] == ["cand-1"]
     assert reconfirmed.generated_cases[0].user_edited is True
@@ -602,9 +577,7 @@ def test_chat_handoff_rejects_locator_mismatch() -> None:
             settings=_settings(),
             query="Design tests for mahmoudazaid/Kernector#293",
             sources=_sources(),
-            source_locator=SourceLocatorView(
-                provider="github", locator="other/repo#1"
-            ),
+            source_locator=SourceLocatorView(provider="github", locator="other/repo#1"),
         )
 
 
@@ -635,9 +608,7 @@ def test_chat_handoff_declines_topical_phrase_without_issue_reference() -> None:
         "Can you explain the coverage plan we agreed on last sprint?",
     ):
         assert (
-            try_test_design_chat_handoff(
-                settings=_settings(), query=query, sources=_sources()
-            )
+            try_test_design_chat_handoff(settings=_settings(), query=query, sources=_sources())
             is None
         ), query
 
@@ -694,9 +665,14 @@ def _oauth_settings(tmp_path: Path) -> Settings:
     )
 
 
-def _save_grant(tmp_path: Path, *, refresh_token: str | None) -> WorkspaceBoundGitHubConnectionStore:
+def _save_grant(
+    tmp_path: Path, *, refresh_token: str | None
+) -> WorkspaceBoundGitHubConnectionStore:
     settings = _oauth_settings(tmp_path)
-    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
+    tokens = WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
+        "ws_a",
+    )
     tokens.save(
         GitHubOAuthConnection(
             access_token="gho-access-secret",
@@ -738,9 +714,7 @@ def test_live_reader_refreshes_token_then_retries(tmp_path: Path) -> None:
         .resolve("github")
         .reader()
     )
-    document = reader.fetch(
-        SourceLocator(provider="github", locator="mahmoudazaid/Kernector#293")
-    )
+    document = reader.fetch(SourceLocator(provider="github", locator="mahmoudazaid/Kernector#293"))
     assert document.reference.source_id == "issue:I_kwDOExample"
     assert gateway.refresh_calls == ["ghr-refresh-secret"]
     assert seen == ["gho-access-secret", "gho-refreshed-secret"]
@@ -767,9 +741,7 @@ def test_live_reader_marks_reauth_when_refresh_token_missing(tmp_path: Path) -> 
         .reader()
     )
     with pytest.raises(GitHubReauthorizationRequiredError):
-        reader.fetch(
-            SourceLocator(provider="github", locator="mahmoudazaid/Kernector#293")
-        )
+        reader.fetch(SourceLocator(provider="github", locator="mahmoudazaid/Kernector#293"))
     saved = tokens.load()
     assert saved is not None
     assert saved.reauthorization_required is True
@@ -793,9 +765,9 @@ def test_build_test_design_facade_does_not_require_vector_store(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from presentation import http
     from domain.auth.principal import Principal
     from domain.project.access import ProjectAccessCaller
+    from presentation import http
     from presentation.http import deps as http_deps
 
     settings = _oauth_settings(tmp_path)

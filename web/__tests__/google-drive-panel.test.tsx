@@ -800,7 +800,9 @@ describe("GoogleDrivePanel", () => {
     const confirm = await screen.findByRole("dialog", {
       name: /remove synced google drive documents/i,
     });
-    await user.click(within(confirm).getByRole("button", { name: /^remove$/i }));
+    await user.click(
+      within(confirm).getByRole("button", { name: /^remove$/i }),
+    );
 
     await waitFor(() => {
       expect(saveSelection).toHaveBeenCalledTimes(1);
@@ -937,7 +939,9 @@ describe("GoogleDrivePanel", () => {
       screen.getByRole("dialog", { name: /choose from google drive/i }),
     ).toBeInTheDocument();
 
-    await user.click(within(confirm).getByRole("button", { name: /^remove$/i }));
+    await user.click(
+      within(confirm).getByRole("button", { name: /^remove$/i }),
+    );
     await waitFor(() => expect(saveSelection).toHaveBeenCalled());
     expect(syncNow).not.toHaveBeenCalled();
   });
@@ -970,7 +974,9 @@ describe("GoogleDrivePanel", () => {
     const confirm = await screen.findByRole("dialog", {
       name: /remove synced google drive documents/i,
     });
-    await user.click(within(confirm).getByRole("button", { name: /^cancel$/i }));
+    await user.click(
+      within(confirm).getByRole("button", { name: /^cancel$/i }),
+    );
 
     expect(saveSelection).not.toHaveBeenCalled();
     expect(

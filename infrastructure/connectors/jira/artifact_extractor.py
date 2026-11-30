@@ -18,12 +18,8 @@ DEFAULT_JIRA_KIND_MAP: dict[str, str] = {
 class JiraArtifactDescriptorExtractor:
     """Map Jira issue type to artifact kind; external key is the issue key."""
 
-    def __init__(
-        self, *, kind_map: Mapping[str, str] | None = None
-    ) -> None:
-        self._kind_map = dict(kind_map) if kind_map is not None else dict(
-            DEFAULT_JIRA_KIND_MAP
-        )
+    def __init__(self, *, kind_map: Mapping[str, str] | None = None) -> None:
+        self._kind_map = dict(kind_map) if kind_map is not None else dict(DEFAULT_JIRA_KIND_MAP)
 
     def describe(self, document: SourceDocument) -> ArtifactDescriptor | None:
         if document.reference.source_type != SourceType.JIRA:

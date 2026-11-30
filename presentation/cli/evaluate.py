@@ -19,7 +19,7 @@ from application.rag_judge_contracts import RagJudgeReport
 from composition.errors import KnowledgeLoadError
 from composition.evaluate import (
     LIVE_JUDGE_PATH_FAILED,
-    JudgeSkipped,
+    JudgeSkippedError,
     build_evaluate_knowledge,
     load_eval_cases,
     run_rag_judge,
@@ -94,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         judge_report = run_rag_judge(args.judge_mode, cases)
-    except JudgeSkipped as error:
+    except JudgeSkippedError as error:
         print(str(error), file=sys.stderr)
         return 2
     except (ApplicationValidationError, KnowledgeLoadError, ConfigurationError) as error:
@@ -107,12 +107,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     judge_json_path = output_dir / "rag-judge-report.json"
     judge_csv_path = output_dir / "rag-judge-report.csv"
     try:
-        judge_json_path.write_text(
-            rag_judge_report_to_json(judge_report), encoding="utf-8"
-        )
-        judge_csv_path.write_text(
-            rag_judge_report_to_csv(judge_report), encoding="utf-8"
-        )
+        judge_json_path.write_text(rag_judge_report_to_json(judge_report), encoding="utf-8")
+        judge_csv_path.write_text(rag_judge_report_to_csv(judge_report), encoding="utf-8")
     except OSError as error:
         print(str(error), file=sys.stderr)
         return 2
@@ -123,10 +119,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _offline_exit_code(report: object) -> int:
-    fail_count = getattr(report, "fail_count")
+    fail_count = report.fail_count
     if fail_count >= 1:
         return 1
-    coverage = getattr(report, "coverage")
+    coverage = report.coverage
     unmet = sorted(
         name
         for name, entry in coverage.items()
@@ -141,9 +137,7 @@ def _offline_exit_code(report: object) -> int:
     return 0
 
 
-def _combined_exit_code(
-    offline_code: int, judge_report: RagJudgeReport, mode: str
-) -> int:
+def _combined_exit_code(offline_code: int, judge_report: RagJudgeReport, mode: str) -> int:
     if mode == "fake" or not judge_report.quality_gate_eligible:
         return 2
     if judge_report.gate_status == "refused_baseline":

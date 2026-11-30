@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from domain.providers.profiles import ResolvedAiProfile
 from application.providers.embedding_identity import (
     canonical_embedding_identity,
     processing_embedding_model_field,
 )
+from domain.providers.profiles import ResolvedAiProfile
 
 
 def _embedding(**overrides: object) -> ResolvedAiProfile:
@@ -24,9 +24,7 @@ def _embedding(**overrides: object) -> ResolvedAiProfile:
 
 
 def test_canonical_identity_includes_provider_model_base_url_params() -> None:
-    identity = canonical_embedding_identity(
-        _embedding(parameters={"temperature": 0.0})
-    )
+    identity = canonical_embedding_identity(_embedding(parameters={"temperature": 0.0}))
     assert '"provider":"openrouter"' in identity
     assert '"model_id":"qwen/qwen3-embedding-8b"' in identity
     assert '"base_url":"https://openrouter.ai/api/v1"' in identity
@@ -42,9 +40,7 @@ def test_credential_rotation_does_not_change_identity() -> None:
 
 def test_model_change_changes_identity() -> None:
     a = canonical_embedding_identity(_embedding())
-    b = canonical_embedding_identity(
-        _embedding(model_id="openai/text-embedding-3-small")
-    )
+    b = canonical_embedding_identity(_embedding(model_id="openai/text-embedding-3-small"))
     assert a != b
 
 
@@ -53,10 +49,6 @@ def test_processing_field_keeps_bare_openrouter_model_id() -> None:
 
 
 def test_processing_field_uses_canonical_when_params_present() -> None:
-    field = processing_embedding_model_field(
-        _embedding(parameters={"dimensions": 1024})
-    )
-    assert field == canonical_embedding_identity(
-        _embedding(parameters={"dimensions": 1024})
-    )
+    field = processing_embedding_model_field(_embedding(parameters={"dimensions": 1024}))
+    assert field == canonical_embedding_identity(_embedding(parameters={"dimensions": 1024}))
     assert field != "qwen/qwen3-embedding-8b"

@@ -53,9 +53,7 @@ class SeleniumDetector:
                 emissions.extend(self._gradle(component_label, file))
         return _dedupe_selenium(emissions)
 
-    def _requirements(
-        self, component: str, file: EvidenceFile
-    ) -> list[DetectorEmission]:
+    def _requirements(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
         for line in file.content.splitlines():
             stripped = line.strip()
             if not stripped or stripped.startswith("#"):
@@ -78,9 +76,7 @@ class SeleniumDetector:
             return emissions
         return []
 
-    def _package_json(
-        self, component: str, file: EvidenceFile
-    ) -> list[DetectorEmission]:
+    def _package_json(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
         try:
             data = json.loads(file.content)
         except json.JSONDecodeError:
@@ -120,9 +116,7 @@ class SeleniumDetector:
             root = ET.fromstring(file.content)
         except ET.ParseError:
             return [
-                DetectorEmission(
-                    diagnostic=f"malformed pom.xml could not be parsed: {file.path}"
-                )
+                DetectorEmission(diagnostic=f"malformed pom.xml could not be parsed: {file.path}")
             ]
         for dep in root.findall(".//m:dependency", _NS) or root.findall(".//dependency"):
             group = _text(dep, "groupId")
@@ -130,9 +124,7 @@ class SeleniumDetector:
             if group == "org.seleniumhq.selenium" and artifact and "selenium" in artifact:
                 emissions = [_selenium_fact(component, file)]
                 version = _text(dep, "version")
-                if version and not version.startswith("${") and re.match(
-                    r"^\d+\.\d+", version
-                ):
+                if version and not version.startswith("${") and re.match(r"^\d+\.\d+", version):
                     emissions.append(
                         DetectorEmission(
                             convention=Convention(
@@ -145,13 +137,12 @@ class SeleniumDetector:
                 return emissions
         return []
 
-    def _gradle(
-        self, component: str, file: EvidenceFile
-    ) -> list[DetectorEmission]:
+    def _gradle(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
         for line in file.content.splitlines():
-            if "org.seleniumhq.selenium" in line or "selenium-java" in line:
-                if ":" in line or '"' in line or "'" in line:
-                    return [_selenium_fact(component, file)]
+            if ("org.seleniumhq.selenium" in line or "selenium-java" in line) and (
+                ":" in line or '"' in line or "'" in line
+            ):
+                return [_selenium_fact(component, file)]
         return []
 
 

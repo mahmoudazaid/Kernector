@@ -42,9 +42,7 @@ def resolve_trusted_project_access_caller(
     """
     membership = memberships.get_membership(principal.user_id, workspace_id)
     if membership is None or membership.status != "active":
-        raise NoActiveMembershipError(
-            "active workspace membership is required"
-        )
+        raise NoActiveMembershipError("active workspace membership is required")
     return ProjectAccessCaller(principal=principal, workspace_id=workspace_id)
 
 
@@ -85,18 +83,14 @@ def select_trusted_workspace(
             a validated session selection or usable preferred workspace.
     """
     active = tuple(
-        row
-        for row in memberships.list_memberships(principal.user_id)
-        if row.status == "active"
+        row for row in memberships.list_memberships(principal.user_id) if row.status == "active"
     )
 
     if bootstrap_workspace_id is not None:
         for row in active:
             if row.workspace_id == bootstrap_workspace_id:
                 return bootstrap_workspace_id
-        raise NoActiveMembershipError(
-            "active membership required for bootstrap workspace"
-        )
+        raise NoActiveMembershipError("active membership required for bootstrap workspace")
 
     if not active:
         raise NoActiveMembershipError("active workspace membership is required")
@@ -108,18 +102,14 @@ def select_trusted_workspace(
         for row in active:
             if row.workspace_id == session_selected_workspace_id:
                 return session_selected_workspace_id
-        raise NoActiveMembershipError(
-            "session workspace selection is not an active membership"
-        )
+        raise NoActiveMembershipError("session workspace selection is not an active membership")
 
     if preferred_workspace_id is not None:
         for row in active:
             if row.workspace_id == preferred_workspace_id:
                 return preferred_workspace_id
 
-    raise TrustedWorkspaceSelectionRequiredError(
-        "workspace selection is required"
-    )
+    raise TrustedWorkspaceSelectionRequiredError("workspace selection is required")
 
 
 def bootstrap_workspace_id_from_settings(settings: Settings) -> str | None:
@@ -158,6 +148,4 @@ def resolve_caller_for_principal(
         bootstrap_workspace_id=bootstrap_workspace_id,
         preferred_workspace_id=preferred_workspace_id,
     )
-    return resolve_trusted_project_access_caller(
-        principal, workspace_id, memberships
-    )
+    return resolve_trusted_project_access_caller(principal, workspace_id, memberships)

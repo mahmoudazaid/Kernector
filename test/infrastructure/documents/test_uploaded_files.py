@@ -32,7 +32,7 @@ _TWO_PAGE_PDF = Path(__file__).resolve().parents[2] / "fixtures" / "two_page.pdf
 
 
 def test_supported_suffixes_is_the_documented_set() -> None:
-    assert SUPPORTED_SUFFIXES == frozenset({".txt", ".md", ".markdown", ".pdf"})
+    assert frozenset({".txt", ".md", ".markdown", ".pdf"}) == SUPPORTED_SUFFIXES
 
 
 def test_txt_file_becomes_source_document(tmp_path: Path) -> None:
@@ -165,9 +165,7 @@ def test_pdf_page_count_is_attached() -> None:
 
 
 @pytest.mark.parametrize("file_name", ["guide.txt", "guide.md"])
-def test_page_count_is_absent_for_text_formats(
-    tmp_path: Path, file_name: str
-) -> None:
+def test_page_count_is_absent_for_text_formats(tmp_path: Path, file_name: str) -> None:
     path = tmp_path / file_name
     path.write_text("body", encoding="utf-8")
 
@@ -228,9 +226,7 @@ def test_file_without_extractable_text_is_unreadable(
 
 
 @pytest.mark.parametrize("source_id", ["", "   ", "\n"])
-def test_blank_source_id_is_a_caller_contract_violation(
-    tmp_path: Path, source_id: str
-) -> None:
+def test_blank_source_id_is_a_caller_contract_violation(tmp_path: Path, source_id: str) -> None:
     """Identity is validated by the domain, before any file is touched.
 
     The path is missing on purpose: an adapter error here would mean the

@@ -47,9 +47,7 @@ class SqlDocumentCatalog:
                     (self._workspace_id,),
                 ).fetchall()
             except sqlite3.Error as error:
-                raise CatalogError(
-                    f"could not read catalog at {self._path}"
-                ) from error
+                raise CatalogError(f"could not read catalog at {self._path}") from error
         return tuple(_document_from_row(row) for row in rows)
 
     def get(self, reference: SourceReference) -> CatalogDocument | None:
@@ -62,9 +60,7 @@ class SqlDocumentCatalog:
                     (self._workspace_id, reference.source_type, reference.source_id),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise CatalogError(
-                    f"could not read catalog at {self._path}"
-                ) from error
+                raise CatalogError(f"could not read catalog at {self._path}") from error
         if row is None:
             return None
         return _document_from_row(row)
@@ -74,15 +70,11 @@ class SqlDocumentCatalog:
         with self._connect() as connection:
             try:
                 connection.execute("BEGIN IMMEDIATE")
-                _connection.upsert_document_row(
-                    connection, self._workspace_id, document
-                )
+                _connection.upsert_document_row(connection, self._workspace_id, document)
                 connection.commit()
             except sqlite3.Error as error:
                 connection.rollback()
-                raise CatalogError(
-                    f"could not write catalog at {self._path}"
-                ) from error
+                raise CatalogError(f"could not write catalog at {self._path}") from error
             except Exception:
                 connection.rollback()
                 raise
@@ -110,9 +102,7 @@ class SqlDocumentCatalog:
                     params,
                 ).fetchone()
             except sqlite3.Error as error:
-                raise CatalogError(
-                    f"could not read catalog at {self._path}"
-                ) from error
+                raise CatalogError(f"could not read catalog at {self._path}") from error
         return 0 if row is None else int(row[0])
 
     def delete(self, reference: SourceReference) -> None:
@@ -128,9 +118,7 @@ class SqlDocumentCatalog:
                 connection.commit()
             except sqlite3.Error as error:
                 connection.rollback()
-                raise CatalogError(
-                    f"could not write catalog at {self._path}"
-                ) from error
+                raise CatalogError(f"could not write catalog at {self._path}") from error
             except Exception:
                 connection.rollback()
                 raise
@@ -140,9 +128,7 @@ class SqlDocumentCatalog:
         try:
             connection = _connection.connect(self._path)
         except sqlite3.Error as error:
-            raise CatalogError(
-                f"could not open catalog database at {self._path}"
-            ) from error
+            raise CatalogError(f"could not open catalog database at {self._path}") from error
         try:
             yield connection
         finally:

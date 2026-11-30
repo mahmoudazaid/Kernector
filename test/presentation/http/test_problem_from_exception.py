@@ -55,13 +55,13 @@ from domain.errors import (
     ToolFailureError,
     VectorStoreError,
 )
+from domain.models import Message
 from domain.providers.errors import (
     CredentialInactiveError,
     ProfileActivationError,
     ProfileCredentialError,
     ProfileNotFoundError,
 )
-from domain.models import Message
 from presentation.failure_messages import (
     OPERATIONAL_FAILURE_MESSAGE,
     PROVIDER_AUTH_FAILURE_MESSAGE,
@@ -70,7 +70,6 @@ from presentation.failure_messages import (
     PROVIDER_NETWORK_FAILURE_MESSAGE,
     PROVIDER_RATE_LIMIT_FAILURE_MESSAGE,
     PROVIDER_TIMEOUT_FAILURE_MESSAGE,
-    TOOL_FAILURE_MESSAGE,
 )
 from presentation.http.errors import (
     DOCUMENT_NOT_FOUND_DETAIL,
@@ -183,9 +182,7 @@ from presentation.http.errors import (
         (RuntimeError("mystery"), 500, "internal_error"),
     ],
 )
-def test_problem_from_exception_maps_taxonomy(
-    exc: BaseException, status: int, code: str
-) -> None:
+def test_problem_from_exception_maps_taxonomy(exc: BaseException, status: int, code: str) -> None:
     problem = problem_from_exception(exc)
 
     assert problem.status == status
@@ -255,9 +252,7 @@ def test_operational_errors_use_fixed_sanitized_detail() -> None:
 
 
 def test_application_validation_does_not_leak_exception_text() -> None:
-    problem = problem_from_exception(
-        ApplicationValidationError("Query must not be blank.")
-    )
+    problem = problem_from_exception(ApplicationValidationError("Query must not be blank."))
 
     assert problem.status == 500
     assert problem.code == "operational_error"
@@ -311,9 +306,7 @@ def test_application_validation_from_ask_history_does_not_leak_turn_text() -> No
 
 
 def test_unknown_uploaded_document_maps_to_404() -> None:
-    problem = problem_from_exception(
-        UnknownUploadedDocumentError("missing source id-xyz")
-    )
+    problem = problem_from_exception(UnknownUploadedDocumentError("missing source id-xyz"))
 
     assert problem.status == 404
     assert problem.code == "document_not_found"
@@ -333,9 +326,7 @@ def test_plain_document_operation_error_still_maps_to_500() -> None:
 
 
 def test_document_content_error_maps_to_422_unreadable() -> None:
-    problem = problem_from_exception(
-        DocumentContentError("/tmp/scan.pdf: no extractable text")
-    )
+    problem = problem_from_exception(DocumentContentError("/tmp/scan.pdf: no extractable text"))
 
     assert problem.status == 422
     assert problem.code == "document_unreadable"
@@ -359,9 +350,7 @@ def test_document_upload_error_still_maps_to_500() -> None:
         ("delete", DOCUMENT_PARTIAL_DETAILS["delete"]),
     ],
 )
-def test_partial_document_operation_maps_to_409(
-    operation: str, detail: str
-) -> None:
+def test_partial_document_operation_maps_to_409(operation: str, detail: str) -> None:
     problem = problem_from_exception(
         PartialDocumentOperationError(
             "adapter leaked /var/chroma",
@@ -377,23 +366,17 @@ def test_partial_document_operation_maps_to_409(
 
 def test_upload_too_large_maps_to_413() -> None:
     problem = problem_from_exception(
-        UploadTooLargeError.for_file(
-            limit_bytes=5_242_880, actual_bytes=5_242_881
-        )
+        UploadTooLargeError.for_file(limit_bytes=5_242_880, actual_bytes=5_242_881)
     )
 
     assert problem.status == 413
     assert problem.code == "upload_too_large"
     assert problem.title == "Upload too large"
-    assert problem.detail == (
-        "Upload must be at most 5242880 bytes; this file is 5242881 bytes."
-    )
+    assert problem.detail == ("Upload must be at most 5242880 bytes; this file is 5242881 bytes.")
 
 
 def test_upload_too_large_without_actual_bytes_uses_limit_only_sentence() -> None:
-    problem = problem_from_exception(
-        UploadTooLargeError.for_request(limit_bytes=100)
-    )
+    problem = problem_from_exception(UploadTooLargeError.for_request(limit_bytes=100))
 
     assert problem.status == 413
     assert problem.code == "upload_too_large"
@@ -401,23 +384,17 @@ def test_upload_too_large_without_actual_bytes_uses_limit_only_sentence() -> Non
 
 
 def test_upload_too_large_detail_names_limit_without_caller_repr() -> None:
-    problem = problem_from_exception(
-        UploadTooLargeError.for_file(limit_bytes=16, actual_bytes=17)
-    )
+    problem = problem_from_exception(UploadTooLargeError.for_file(limit_bytes=16, actual_bytes=17))
     body = problem.model_dump_json()
 
-    assert problem.detail == (
-        "Upload must be at most 16 bytes; this file is 17 bytes."
-    )
+    assert problem.detail == ("Upload must be at most 16 bytes; this file is 17 bytes.")
     assert "UploadPayload(" not in body
 
 
 def test_configuration_boundary_error_maps_like_configuration_error() -> None:
     from domain.errors import ConfigurationBoundaryError
 
-    problem = problem_from_exception(
-        ConfigurationBoundaryError("adapter config missing")
-    )
+    problem = problem_from_exception(ConfigurationBoundaryError("adapter config missing"))
     assert problem.status == 500
     assert problem.code == "configuration_error"
     assert problem.detail == "The service is not configured correctly."
@@ -431,9 +408,7 @@ def test_google_drive_unconfigured_is_not_swallowed_by_configuration_error() -> 
     )
     generic = problem_from_exception(ConfigurationError("missing key"))
 
-    assert isinstance(
-        GoogleDriveNotConfiguredError("missing"), ConfigurationError
-    )
+    assert isinstance(GoogleDriveNotConfiguredError("missing"), ConfigurationError)
     assert unconfigured.status == 409
     assert unconfigured.code == "google_drive_unconfigured"
     assert "GOOGLE_DRIVE_FOLDER_ID" not in unconfigured.detail
@@ -455,9 +430,7 @@ def test_missing_provider_credentials_uses_fixed_safe_detail() -> None:
 
 def test_workspace_ai_profile_errors_use_typed_sanitized_details() -> None:
     missing = problem_from_exception(ProfileNotFoundError("profile not found /secret"))
-    invalid = problem_from_exception(
-        ProfileActivationError("capability mismatch sk-secret")
-    )
+    invalid = problem_from_exception(ProfileActivationError("capability mismatch sk-secret"))
     credential = problem_from_exception(
         ProfileCredentialError("credential is not active vault://x")
     )
@@ -476,9 +449,7 @@ def test_google_drive_oauth_errors_are_not_swallowed_by_configuration_error() ->
         GoogleDriveOAuthNotConfiguredError("GOOGLE_OAUTH_CLIENT_SECRET missing")
     )
     disconnected = problem_from_exception(GoogleDriveNotConnectedError("no grant"))
-    reauth = problem_from_exception(
-        GoogleDriveReauthorizationRequiredError("token 1//revoked")
-    )
+    reauth = problem_from_exception(GoogleDriveReauthorizationRequiredError("token 1//revoked"))
 
     assert oauth.status == 409
     assert oauth.code == "google_drive_oauth_unconfigured"
@@ -520,10 +491,7 @@ def test_problem_responses_413_describes_payload_too_large() -> None:
 
 
 def test_unsupported_document_type_maps_to_422() -> None:
-    detail = (
-        "unsupported document type ('.docx'); supported types are "
-        ".markdown, .md, .pdf, .txt"
-    )
+    detail = "unsupported document type ('.docx'); supported types are .markdown, .md, .pdf, .txt"
     problem = problem_from_exception(UnsupportedDocumentTypeError(detail))
 
     assert problem.status == 422

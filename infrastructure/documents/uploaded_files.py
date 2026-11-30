@@ -54,14 +54,11 @@ for _fmt in dict.fromkeys(_FORMAT_BY_SUFFIX.values()):
     try:
         CONTENT_TYPE_BY_FORMAT[_fmt] = _MEDIA_TYPE_BY_FORMAT[_fmt]
     except KeyError as error:
-        raise RuntimeError(
-            f"missing media type mapping for content_format {_fmt!r}"
-        ) from error
+        raise RuntimeError(f"missing media type mapping for content_format {_fmt!r}") from error
 _unused_media_types = set(_MEDIA_TYPE_BY_FORMAT) - set(CONTENT_TYPE_BY_FORMAT)
 if _unused_media_types:
     raise RuntimeError(
-        "unused media type mappings with no matching content_format: "
-        f"{sorted(_unused_media_types)}"
+        f"unused media type mappings with no matching content_format: {sorted(_unused_media_types)}"
     )
 
 # Separator between extracted PDF pages: a blank line, as between paragraphs.

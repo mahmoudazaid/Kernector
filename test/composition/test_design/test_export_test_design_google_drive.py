@@ -17,9 +17,8 @@ from composition.google_drive.connection import (
     DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
     drive_connection_store,
 )
-from composition.test_design.facade import TestDesignFacade
-from test.composition.test_design.test_design_fakes import github_sources
 from composition.test_design.errors import TestDesignValidationError
+from composition.test_design.facade import TestDesignFacade
 from domain.errors import ConnectorAuthError, ToolFailureError
 from domain.google_drive.oauth import DriveOAuthConnection
 from domain.knowledge import SourceReference, SourceType
@@ -31,12 +30,11 @@ from infrastructure.connectors.google_drive.oauth import (
 from packs.software_delivery.test_design.models import TestCandidate, TestCoverageDraft
 from presentation.http.app import create_app
 from presentation.http.deps import get_test_design_facade
+from test.composition.test_design.test_design_fakes import github_sources
 
 
 class _FakeInvoke:
-    def __init__(
-        self, *, result: str | None = None, error: BaseException | None = None
-    ) -> None:
+    def __init__(self, *, result: str | None = None, error: BaseException | None = None) -> None:
         self.result = result
         self.error = error
         self.calls: list[InvokeToolRequest] = []
@@ -51,9 +49,7 @@ class _FakeInvoke:
 
 def _settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("DOMAIN_TOOL_PACKS", "software-delivery")
-    monkeypatch.setenv(
-        "GOOGLE_OAUTH_CLIENT_ID", "client.apps.googleusercontent.com"
-    )
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "client.apps.googleusercontent.com")
     monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "client-secret")
     monkeypatch.setenv(
         "GOOGLE_OAUTH_REDIRECT_URI",
@@ -68,9 +64,7 @@ def _settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         google_oauth=GoogleOAuthSettings(
             client_id="client.apps.googleusercontent.com",
             client_secret="client-secret",
-            redirect_uri=(
-                "http://127.0.0.1:8000/api/v1/connectors/google-drive/oauth/callback"
-            ),
+            redirect_uri=("http://127.0.0.1:8000/api/v1/connectors/google-drive/oauth/callback"),
             frontend_redirect="http://localhost:3000/documents",
             token_path=tmp_path / "conn.json",
             state_path=tmp_path / "state.json",
@@ -104,9 +98,7 @@ def _seed_draft(facade: TestDesignFacade, *, selected: bool = True) -> str:
                 title="Valid login",
                 category="positive",
                 rationale="AC",
-                evidence_references=(
-                    SourceReference("issue:1", SourceType.GITHUB),
-                ),
+                evidence_references=(SourceReference("issue:1", SourceType.GITHUB),),
                 selected=selected,
                 origin="suggested",
             ),
@@ -122,8 +114,10 @@ def _save_connection(
     *,
     granted_scopes: frozenset[str] | None = None,
 ):
-    scopes = granted_scopes if granted_scopes is not None else frozenset(
-        {DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE}
+    scopes = (
+        granted_scopes
+        if granted_scopes is not None
+        else frozenset({DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE})
     )
     tokens = drive_connection_store(settings)
     tokens.underlying_connection_store().save(
@@ -139,16 +133,12 @@ def _save_connection(
     return tokens
 
 
-def test_export_happy_path_returns_receipt(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_export_happy_path_returns_receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path, monkeypatch)
     tokens = _save_connection(settings)
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
-    invoke = _FakeInvoke(
-        result='{"file_id":"drive-99","file_name":"owner-repo-1.md"}'
-    )
+    invoke = _FakeInvoke(result='{"file_id":"drive-99","file_name":"owner-repo-1.md"}')
     monkeypatch.setattr(
         "composition.container.build_invoke_tool",
         lambda *_a, **_k: invoke,
@@ -168,9 +158,7 @@ def test_export_missing_drive_file_scope_does_not_mutate_grant(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = _settings(tmp_path, monkeypatch)
-    tokens = _save_connection(
-        settings, granted_scopes=frozenset({DRIVE_READ_SCOPE})
-    )
+    tokens = _save_connection(settings, granted_scopes=frozenset({DRIVE_READ_SCOPE}))
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
     invoke = _FakeInvoke(result='{"file_id":"x","file_name":"y.md"}')
@@ -186,9 +174,7 @@ def test_export_missing_drive_file_scope_does_not_mutate_grant(
     assert invoke.calls == []
 
 
-def test_export_not_connected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_export_not_connected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path, monkeypatch)
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
@@ -233,9 +219,7 @@ def test_export_malformed_receipt_is_tool_failure(
         facade.export_to_google_drive(draft_id, folder_id="folderExport123")
 
 
-def test_export_rejects_invalid_folder_id(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_export_rejects_invalid_folder_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path, monkeypatch)
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
@@ -244,9 +228,7 @@ def test_export_rejects_invalid_folder_id(
         facade.export_to_google_drive(draft_id, folder_id="not a valid id!")
 
 
-def test_export_rejects_empty_selection(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_export_rejects_empty_selection(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path, monkeypatch)
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade, selected=False)
@@ -281,9 +263,7 @@ def test_http_export_maps_missing_scope_to_409_without_secrets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = _settings(tmp_path, monkeypatch)
-    tokens = _save_connection(
-        settings, granted_scopes=frozenset({DRIVE_READ_SCOPE})
-    )
+    tokens = _save_connection(settings, granted_scopes=frozenset({DRIVE_READ_SCOPE}))
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
     app = create_app(cors_origins=())
@@ -302,16 +282,12 @@ def test_http_export_maps_missing_scope_to_409_without_secrets(
     assert "ya29" not in body["detail"]
 
 
-def test_http_export_happy_path(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_http_export_happy_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path, monkeypatch)
     _save_connection(settings)
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
-    invoke = _FakeInvoke(
-        result='{"file_id":"drive-99","file_name":"owner-repo-1.md"}'
-    )
+    invoke = _FakeInvoke(result='{"file_id":"drive-99","file_name":"owner-repo-1.md"}')
     monkeypatch.setattr(
         "composition.container.build_invoke_tool",
         lambda *_a, **_k: invoke,

@@ -5,24 +5,21 @@ from __future__ import annotations
 from pathlib import Path
 
 from application.errors import ConfigurationError
+from domain.providers.credentials import CredentialStatus, WorkspaceCredential
 from domain.providers.errors import ProfileCredentialError
 from infrastructure.catalog.workspace import require_workspace_id
 from infrastructure.config import Settings
+from infrastructure.providers._vault import ensure_migrations, metadata_from_row, vault_connection
 from infrastructure.providers.secret_crypto import SecretCrypto
 from infrastructure.providers.sql_profiles import SqlProfileStore
 from infrastructure.providers.sql_reveal import SqlCredentialSecretReveal
 from infrastructure.providers.sql_store import SqlCredentialStore
-from infrastructure.providers._vault import ensure_migrations, vault_connection
-from infrastructure.providers._vault import metadata_from_row
-from domain.providers.credentials import CredentialStatus, WorkspaceCredential
 
 
 class UnavailableCredentialReveal:
     """Fail closed when vault crypto is not configured for this process."""
 
-    def reveal_credential(
-        self, credential_id: str, *, expected_provider: str
-    ) -> str:
+    def reveal_credential(self, credential_id: str, *, expected_provider: str) -> str:
         del credential_id, expected_provider
         raise ProfileCredentialError("credential vault is not configured")
 
@@ -68,8 +65,7 @@ class MetadataOnlyCredentialStore:
     def get(self, credential_id: str) -> WorkspaceCredential | None:
         with vault_connection(self._path, write=False) as connection:
             row = connection.execute(
-                "SELECT * FROM workspace_ai_credentials "
-                "WHERE workspace_id = ? AND id = ?",
+                "SELECT * FROM workspace_ai_credentials WHERE workspace_id = ? AND id = ?",
                 (self._workspace_id, credential_id),
             ).fetchone()
         return None if row is None else metadata_from_row(row)
@@ -87,9 +83,7 @@ class MetadataOnlyCredentialStore:
 def require_catalog_sql_path(settings: Settings) -> Path:
     path = settings.document_catalog.sql_path
     if path is None:
-        raise ConfigurationError(
-            "DOCUMENT_CATALOG_SQL_PATH is required for workspace AI profiles."
-        )
+        raise ConfigurationError("DOCUMENT_CATALOG_SQL_PATH is required for workspace AI profiles.")
     return path
 
 

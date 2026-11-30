@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import logging
+from collections.abc import Mapping
 
 from application.contracts import AskRequest, AskResponse, RunMeta
 from application.errors import ApplicationValidationError, InputRejectedError
@@ -141,9 +141,7 @@ class AskKnowledgeWithAgent:
                     citation_count=0,
                     prompt_key=request.prompt_key,
                     response_style=(
-                        None
-                        if request.response_style is None
-                        else request.response_style.value
+                        None if request.response_style is None else request.response_style.value
                     ),
                 ),
                 generation_hits=(),
@@ -167,9 +165,7 @@ class AskKnowledgeWithAgent:
                 citation_count=len(citations),
                 prompt_key=request.prompt_key,
                 response_style=(
-                    None
-                    if request.response_style is None
-                    else request.response_style.value
+                    None if request.response_style is None else request.response_style.value
                 ),
             ),
             generation_hits=(),

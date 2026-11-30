@@ -36,21 +36,27 @@ _MSG_RATE = "The model provider rate-limited the request."
 _MSG_TIMEOUT = "The model provider timed out."
 _MSG_NETWORK = "The model provider could not be reached."
 
-_CREDIT_CODES = frozenset({
-    "payment_required",
-    "insufficient_quota",
-    "billing_not_active",
-    "insufficient_credits",
-})
-_MODEL_CODES = frozenset({
-    "model_not_found",
-    "model_unavailable",
-})
-_AUTH_CODES = frozenset({
-    "invalid_api_key",
-    "invalid_api_token",
-    "authentication_error",
-})
+_CREDIT_CODES = frozenset(
+    {
+        "payment_required",
+        "insufficient_quota",
+        "billing_not_active",
+        "insufficient_credits",
+    }
+)
+_MODEL_CODES = frozenset(
+    {
+        "model_not_found",
+        "model_unavailable",
+    }
+)
+_AUTH_CODES = frozenset(
+    {
+        "invalid_api_key",
+        "invalid_api_token",
+        "authentication_error",
+    }
+)
 
 
 def classify_provider_failure(

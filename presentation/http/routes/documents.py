@@ -10,9 +10,11 @@ from fastapi import APIRouter, File, Query, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 
-from composition import UnsupportedPreviewFormatError
-from composition import UPLOAD_CONTENT_TYPE_BY_FORMAT
-from composition import unsupported_upload_type_detail
+from composition import (
+    UPLOAD_CONTENT_TYPE_BY_FORMAT,
+    UnsupportedPreviewFormatError,
+    unsupported_upload_type_detail,
+)
 from domain.knowledge import SourceReference, SourceType, UploadPayload
 from presentation.http.deps import DocumentOperationsDep
 from presentation.http.errors import (
@@ -40,9 +42,7 @@ _DEFAULT_CHUNK_LIMIT = 50
 _MAX_CHUNK_LIMIT = 200
 
 
-def _content_success_response(
-    description: str, *, include_octet_stream: bool = False
-) -> dict:
+def _content_success_response(description: str, *, include_octet_stream: bool = False) -> dict:
     media_types = set(UPLOAD_CONTENT_TYPE_BY_FORMAT.values())
     if include_octet_stream:
         media_types.add(_DOWNLOAD_FALLBACK_TYPE)
@@ -123,13 +123,9 @@ def _document_content_response(
     headers = {
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
-        "Content-Disposition": _content_disposition(
-            disposition, row.file_name
-        ),
+        "Content-Disposition": _content_disposition(disposition, row.file_name),
         "Content-Security-Policy": (
-            _PREVIEW_CONTENT_SECURITY_POLICY
-            if for_preview
-            else _DOWNLOAD_CONTENT_SECURITY_POLICY
+            _PREVIEW_CONTENT_SECURITY_POLICY if for_preview else _DOWNLOAD_CONTENT_SECURITY_POLICY
         ),
     }
     return Response(
@@ -175,9 +171,7 @@ def _read_upload(
 
     suffix = Path(upload.filename).suffix.lower()
     if suffix not in supported_suffixes:
-        raise UnsupportedDocumentTypeError(
-            unsupported_upload_type_detail(suffix)
-        )
+        raise UnsupportedDocumentTypeError(unsupported_upload_type_detail(suffix))
     return UploadPayload(file_name=upload.filename, content=content)
 
 
@@ -222,26 +216,20 @@ def create_document(
 )
 def get_document_content(source_id: str, ops: DocumentOperationsDep) -> Response:
     """Return original uploaded bytes for inline display."""
-    return _document_content_response(
-        ops, source_id, disposition="inline", for_preview=True
-    )
+    return _document_content_response(ops, source_id, disposition="inline", for_preview=True)
 
 
 @router.get(
     "/documents/{source_id:path}/download",
     response_class=Response,
     responses={
-        200: _content_success_response(
-            "Original document download", include_octet_stream=True
-        ),
+        200: _content_success_response("Original document download", include_octet_stream=True),
         **problem_responses(404, 405, 422, 500),
     },
 )
 def download_document(source_id: str, ops: DocumentOperationsDep) -> Response:
     """Return original uploaded bytes as an attachment."""
-    return _document_content_response(
-        ops, source_id, disposition="attachment", for_preview=False
-    )
+    return _document_content_response(ops, source_id, disposition="attachment", for_preview=False)
 
 
 @router.get(

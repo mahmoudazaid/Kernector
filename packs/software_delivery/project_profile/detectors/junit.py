@@ -51,10 +51,7 @@ class JUnitDetector:
         junit_sources = [
             f
             for f in files
-            if (
-                f.path.startswith("src/test/java/")
-                or f.path.startswith("src/test/kotlin/")
-            )
+            if (f.path.startswith("src/test/java/") or f.path.startswith("src/test/kotlin/"))
             and _JUNIT_USAGE.search(f.content)
         ]
         if any(f.path.startswith("src/test/java/") for f in junit_sources):
@@ -69,8 +66,10 @@ class JUnitDetector:
                 emissions.extend(self._pom(component_label, file, ownership))
             elif name in {"build.gradle", "build.gradle.kts"}:
                 emissions.extend(self._gradle(component_label, file, ownership))
-        if ownership and junit_sources and any(
-            e.fact and e.fact.framework_id == "junit" for e in emissions
+        if (
+            ownership
+            and junit_sources
+            and any(e.fact and e.fact.framework_id == "junit" for e in emissions)
         ):
             emissions.append(
                 DetectorEmission(
@@ -93,9 +92,7 @@ class JUnitDetector:
             root = ET.fromstring(file.content)
         except ET.ParseError:
             return [
-                DetectorEmission(
-                    diagnostic=f"malformed pom.xml could not be parsed: {file.path}"
-                )
+                DetectorEmission(diagnostic=f"malformed pom.xml could not be parsed: {file.path}")
             ]
         for dep in chain(
             root.findall(".//m:dependency", _NS),
@@ -103,9 +100,7 @@ class JUnitDetector:
         ):
             artifact = _text(dep, "artifactId")
             group = _text(dep, "groupId")
-            if artifact not in _JUNIT_ARTIFACTS and not (
-                group and group.startswith("org.junit")
-            ):
+            if artifact not in _JUNIT_ARTIFACTS and not (group and group.startswith("org.junit")):
                 continue
             emissions = [
                 DetectorEmission(
@@ -121,9 +116,7 @@ class JUnitDetector:
                 )
             ]
             version = _text(dep, "version")
-            if version and not version.startswith("${") and re.match(
-                r"^\d+(\.\d+)*", version
-            ):
+            if version and not version.startswith("${") and re.match(r"^\d+(\.\d+)*", version):
                 emissions.append(
                     DetectorEmission(
                         convention=Convention(
@@ -175,9 +168,7 @@ def _text(node: ET.Element, tag: str) -> str | None:
     return child.text.strip()
 
 
-def _dedupe_runner(
-    emissions: list[DetectorEmission], framework_id: str
-) -> list[DetectorEmission]:
+def _dedupe_runner(emissions: list[DetectorEmission], framework_id: str) -> list[DetectorEmission]:
     seen = False
     result: list[DetectorEmission] = []
     for emission in emissions:

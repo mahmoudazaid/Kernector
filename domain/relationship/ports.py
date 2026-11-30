@@ -9,7 +9,7 @@ from typing import Protocol
 
 from domain.artifact.models import ArtifactRef
 from domain.knowledge import SourceDocument, SourceReference
-from domain.relationship.matching import DeterministicMatcher, MatchRequest, MatchOutcome
+from domain.relationship.matching import DeterministicMatcher, MatchOutcome, MatchRequest
 from domain.relationship.models import (
     EvidenceRef,
     ProviderLink,
@@ -19,6 +19,8 @@ from domain.relationship.models import (
 
 # Re-export matcher port for composition imports.
 __all__ = (
+    "WATERMARK_KIND_DETERMINISTIC",
+    "WATERMARK_KIND_PROVIDER_DECLARED",
     "DeterministicEdgeWrite",
     "DeterministicMatcher",
     "ExplicitLinkExtractor",
@@ -26,8 +28,6 @@ __all__ = (
     "MatchRequest",
     "RelationshipListFilters",
     "RelationshipStore",
-    "WATERMARK_KIND_DETERMINISTIC",
-    "WATERMARK_KIND_PROVIDER_DECLARED",
 )
 
 WATERMARK_KIND_PROVIDER_DECLARED = "provider_declared"
@@ -84,11 +84,11 @@ class RelationshipStore(Protocol):
         ``subject_aliases`` / ``object_aliases`` are external keys that identify
         the same endpoints so unresolved rows merge when either end resolves.
         """
+        ...
 
-    def mark_stale_for_evidence(
-        self, source_ref: SourceReference, revision: str
-    ) -> None:
+    def mark_stale_for_evidence(self, source_ref: SourceReference, revision: str) -> None:
         """Mark edges that cite ``source_ref`` with no evidence at ``revision`` stale."""
+        ...
 
     def list_for_artifact(
         self,
@@ -99,6 +99,7 @@ class RelationshipStore(Protocol):
         aliases: tuple[str, ...] = (),
     ) -> tuple[Relationship, ...]:
         """Return relationships for ``ref`` in ``project_id`` only."""
+        ...
 
     def list_unresolved_for_key(
         self,
@@ -107,6 +108,7 @@ class RelationshipStore(Protocol):
         part_key: str | None = None,
     ) -> tuple[Relationship, ...]:
         """Return unresolved edges for ``key`` across every project in the workspace."""
+        ...
 
     def resolve_endpoints(
         self,
@@ -117,6 +119,7 @@ class RelationshipStore(Protocol):
         freshness: str,
     ) -> Relationship:
         """Upgrade endpoints on an existing edge without create-time validation."""
+        ...
 
     def apply_decision(
         self,
@@ -128,9 +131,11 @@ class RelationshipStore(Protocol):
         expected_version: int,
     ) -> Relationship:
         """Apply confirm or reject via compare-and-swap on ``decision_version``."""
+        ...
 
     def get(self, relationship_id: str) -> Relationship | None:
         """Return a relationship by id, or ``None``."""
+        ...
 
     def set_record_watermark(
         self,
@@ -140,6 +145,7 @@ class RelationshipStore(Protocol):
         kind: str = WATERMARK_KIND_PROVIDER_DECLARED,
     ) -> None:
         """Record that relationships for ``reference`` were written successfully."""
+        ...
 
     def get_record_watermark(
         self,
@@ -148,6 +154,7 @@ class RelationshipStore(Protocol):
         kind: str = WATERMARK_KIND_PROVIDER_DECLARED,
     ) -> str | None:
         """Return the last successful links fingerprint for ``kind``, or ``None``."""
+        ...
 
     def clear_record_watermark(
         self,
@@ -159,6 +166,7 @@ class RelationshipStore(Protocol):
 
         When ``kind`` is ``None``, every kind for the source is cleared.
         """
+        ...
 
     def replace_owned_deterministic_evidence(
         self,
@@ -178,6 +186,7 @@ class RelationshipStore(Protocol):
         Existing origin and human decision fields are preserved. The
         deterministic watermark is committed in the same transaction.
         """
+        ...
 
     def mark_owned_deterministic_stale(
         self,
@@ -190,6 +199,7 @@ class RelationshipStore(Protocol):
 
         Used for non-destructive bound failures: no evidence rows are removed.
         """
+        ...
 
 
 class ExplicitLinkExtractor(Protocol):
@@ -199,3 +209,4 @@ class ExplicitLinkExtractor(Protocol):
         self, document: SourceDocument, raw: Mapping[str, object]
     ) -> tuple[ProviderLink, ...]:
         """Return canonical links; ``raw`` is provider-decoded transport payload."""
+        ...

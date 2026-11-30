@@ -948,9 +948,7 @@ def test_coverage_draft_response(view: object) -> TestCoverageDraftResponse:
                 category=item.category,
                 rationale=item.rationale,
                 evidence_references=[
-                    SourceReferenceResponse(
-                        source_id=ref.source_id, source_type=ref.source_type
-                    )
+                    SourceReferenceResponse(source_id=ref.source_id, source_type=ref.source_type)
                     for ref in item.evidence_references
                 ],
                 selected=item.selected,
@@ -978,9 +976,7 @@ def test_coverage_draft_response(view: object) -> TestCoverageDraftResponse:
             for case in getattr(view, "generated_cases", ())
         ],
         evidence_fingerprint=getattr(view, "evidence_fingerprint", None),
-        skipped_edited_candidate_ids=list(
-            getattr(view, "skipped_edited_candidate_ids", ())
-        ),
+        skipped_edited_candidate_ids=list(getattr(view, "skipped_edited_candidate_ids", ())),
         cucumber_feature=getattr(view, "cucumber_feature", "") or "",
         cucumber_background=getattr(view, "cucumber_background", "") or "",
     )
@@ -1042,11 +1038,7 @@ def run_meta_response(run: RunMeta | None) -> RunMetaResponse | None:
         prompt_tokens=None if usage is None else usage.prompt_tokens,
         completion_tokens=None if usage is None else usage.completion_tokens,
         cost=None if usage is None else usage.cost,
-        provider=(
-            run.provider
-            if run.provider in ("openrouter", "ollama")
-            else None
-        ),
+        provider=(run.provider if run.provider in ("openrouter", "ollama") else None),
         pack=run.pack,
         query_rewritten=run.query_rewritten,
         hit_count=run.hit_count,
@@ -1067,9 +1059,7 @@ def tool_run_response(view: SoftwareDeliveryRunView) -> ToolRunResponse:
     return ToolRunResponse(
         summary=view.summary,
         calls=[
-            ToolCallResponse(
-                tool_name=call.tool_name, ok=call.ok, summary=call.summary
-            )
+            ToolCallResponse(tool_name=call.tool_name, ok=call.ok, summary=call.summary)
             for call in view.calls
         ],
         export_destination_required=bool(view.export_destination_required),
@@ -1085,10 +1075,10 @@ def pending_tool_approval_response(
     if pending is None:
         return None
     return PendingToolApprovalResponse(
-        approval_id=str(getattr(pending, "approval_id")),
-        tool_name=str(getattr(pending, "tool_name")),
-        title=str(getattr(pending, "title")),
-        summary=str(getattr(pending, "summary")),
+        approval_id=str(pending.approval_id),
+        tool_name=str(pending.tool_name),
+        title=str(pending.title),
+        summary=str(pending.summary),
         status=str(getattr(pending, "status", "pending") or "pending"),
         destination_label=getattr(pending, "destination_label", None),
         file_name=getattr(pending, "file_name", None),
@@ -1098,9 +1088,7 @@ def pending_tool_approval_response(
 
 
 _ERROR_SUMMARY_BY_STATUS: dict[CatalogStatus, str] = {
-    CatalogStatus.FAILED: (
-        "Ingestion failed for this document. Delete it and upload again."
-    ),
+    CatalogStatus.FAILED: ("Ingestion failed for this document. Delete it and upload again."),
     CatalogStatus.DEGRADED: (
         "Ingestion did not finish cleanly; some chunks may be stored. "
         "Replace or delete this document."
@@ -1116,9 +1104,7 @@ _DRIVE_ERROR_SUMMARY_BY_STATUS: dict[CatalogStatus, str] = {
     CatalogStatus.FAILED: (
         "This Google Drive file could not be indexed. Sync again or remove it in Browse."
     ),
-    CatalogStatus.DEGRADED: (
-        "Indexing did not finish cleanly. Sync again or remove it in Browse."
-    ),
+    CatalogStatus.DEGRADED: ("Indexing did not finish cleanly. Sync again or remove it in Browse."),
 }
 
 
@@ -1221,7 +1207,6 @@ def document_chunk_response(chunk: DocumentChunk) -> DocumentChunkResponse:
         content_format=chunk.metadata.content_format,
         extra=dict(chunk.metadata.extra),
     )
-
 
 
 class CreateProjectBody(BaseModel):
@@ -1350,9 +1335,7 @@ def project_association_response(association: object) -> ProjectAssociationRespo
         roles=list(association.roles),
         state=association.state.value,
         evidence=[
-            SourceReferenceResponse(
-                source_id=ref.source_id, source_type=str(ref.source_type)
-            )
+            SourceReferenceResponse(source_id=ref.source_id, source_type=str(ref.source_type))
             for ref in association.evidence
         ],
         created_by=association.created_by,

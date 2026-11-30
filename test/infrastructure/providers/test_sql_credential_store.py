@@ -72,16 +72,13 @@ def test_get_by_id_and_list(store: SqlCredentialStore) -> None:
     assert store.list() == (created,)
 
 
-def test_ciphertext_not_plaintext_at_rest(
-    store: SqlCredentialStore, catalog_path: Path
-) -> None:
+def test_ciphertext_not_plaintext_at_rest(store: SqlCredentialStore, catalog_path: Path) -> None:
     secret = "test-super-secret-value"
     _insert(store, secret=secret)
     connection = sqlite3.connect(catalog_path)
     try:
         row = connection.execute(
-            "SELECT encrypted_secret, nonce FROM workspace_ai_credentials "
-            "WHERE id = ?",
+            "SELECT encrypted_secret, nonce FROM workspace_ai_credentials WHERE id = ?",
             ("cred_1",),
         ).fetchone()
     finally:
@@ -112,9 +109,7 @@ def test_replace_active_does_not_set_rotated_at(store: SqlCredentialStore) -> No
 
 def test_rotate_active_sets_rotated_at(store: SqlCredentialStore) -> None:
     _insert(store)
-    rotated = store.rotate_active_secret(
-        "openrouter", "test-rotated-secret-value", key_hint="alue"
-    )
+    rotated = store.rotate_active_secret("openrouter", "test-rotated-secret-value", key_hint="alue")
     assert rotated.status == CredentialStatus.ACTIVE
     assert rotated.rotated_at is not None
 
@@ -139,13 +134,9 @@ def test_rewrite_fails_when_active_row_swapped(
 
     monkeypatch.setattr(store, "get_active", get_active_then_swap)
     with pytest.raises(CredentialNotFoundError):
-        store.rotate_active_secret(
-            "openrouter", "secret-three-cccc", key_hint="cccc"
-        )
+        store.rotate_active_secret("openrouter", "secret-three-cccc", key_hint="cccc")
 
-    active = SqlCredentialStore(catalog_path, "ws-a", crypto=_crypto()).get_active(
-        "openrouter"
-    )
+    active = SqlCredentialStore(catalog_path, "ws-a", crypto=_crypto()).get_active("openrouter")
     assert active is not None
     assert active.credential_id == "cred_2"
     assert active.key_hint == "bbbb"
@@ -153,9 +144,7 @@ def test_rewrite_fails_when_active_row_swapped(
 
 def test_replace_when_missing_raises_not_found(store: SqlCredentialStore) -> None:
     with pytest.raises(CredentialNotFoundError):
-        store.replace_active_secret(
-            "openrouter", "test-missing-secret-xxxx", key_hint="xxxx"
-        )
+        store.replace_active_secret("openrouter", "test-missing-secret-xxxx", key_hint="xxxx")
 
 
 def test_disable_and_revoke_require_active(store: SqlCredentialStore) -> None:

@@ -7,17 +7,17 @@ from pathlib import Path
 import pytest
 
 from composition import container as composition_container
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from composition.test_design.sources import TestDesignSource
 from domain.errors import ConnectorAuthError, ConnectorNotFoundError
 from infrastructure.config import load_settings
 from infrastructure.connectors.github.client import HttpGitHubClient
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
-from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
     GitHubOAuthGrant,
     HttpGitHubOAuthGateway,
 )
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 
 
 class _ScriptedIssueClient:
@@ -61,7 +61,9 @@ class GitHubContractHarness:
     def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(HttpGitHubClient, "__init__", _refuse_construction)
         monkeypatch.setattr(HttpGitHubOAuthGateway, "__init__", _refuse_construction)
-        self._grants = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(tmp_path / 'github-grant.sqlite'), 'ws_a')
+        self._grants = WorkspaceBoundGitHubConnectionStore(
+            SqlGitHubOAuthConnectionStore(tmp_path / "github-grant.sqlite"), "ws_a"
+        )
         self._gateway = _RefreshingGateway()
         self._calls = 0
         self._body = "Acceptance criteria: login, lockout, password length."

@@ -18,7 +18,9 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+  return (
+    Array.isArray(value) && value.every((entry) => typeof entry === "string")
+  );
 }
 
 /** Citations: non-null objects with primitive-ish provenance fields. */
@@ -110,9 +112,7 @@ function sanitizeRun(value: unknown): Record<string, unknown> | undefined {
   return run;
 }
 
-function sanitizeToolRun(
-  value: unknown,
-): Record<string, unknown> | undefined {
+function sanitizeToolRun(value: unknown): Record<string, unknown> | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -320,7 +320,9 @@ function sanitizePendingApproval(
   return pending;
 }
 
-function sanitizeChatAction(value: unknown): Record<string, unknown> | undefined {
+function sanitizeChatAction(
+  value: unknown,
+): Record<string, unknown> | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }

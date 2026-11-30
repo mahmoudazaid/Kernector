@@ -11,9 +11,7 @@ import re
 # fullmatch is load-bearing: .match()/.search() would accept injection prefixes.
 _CONVERSATION_ID = re.compile(r"[A-Za-z0-9_-]+")
 _MAX_CONVERSATION_ID_LENGTH = 64
-CONVERSATION_ID_CONTRACT = (
-    "must fullmatch [A-Za-z0-9_-]+ and be at most 64 characters"
-)
+CONVERSATION_ID_CONTRACT = "must fullmatch [A-Za-z0-9_-]+ and be at most 64 characters"
 
 
 def require_conversation_id(raw: object) -> str:
@@ -24,15 +22,11 @@ def require_conversation_id(raw: object) -> str:
             ``conversation_id``.
     """
     if not isinstance(raw, str):
-        raise ValueError(
-            f"conversation_id must be a non-empty string, got {type(raw).__name__}"
-        )
+        raise ValueError(f"conversation_id must be a non-empty string, got {type(raw).__name__}")
     value = raw.strip()
     if not value:
         raise ValueError("conversation_id must be non-empty")
-    if len(value) > _MAX_CONVERSATION_ID_LENGTH or not _CONVERSATION_ID.fullmatch(
-        value
-    ):
+    if len(value) > _MAX_CONVERSATION_ID_LENGTH or not _CONVERSATION_ID.fullmatch(value):
         raise ValueError(f"conversation_id {CONVERSATION_ID_CONTRACT}")
     return value
 

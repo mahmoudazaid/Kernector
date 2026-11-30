@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TypeVar
 
 from domain.errors import ConnectorAuthError, ConnectorUnavailableError, ToolFailureError
 from domain.test_management.xray import XrayRequiredFieldsError
@@ -16,10 +15,8 @@ MSG_REQUIRED_FIELDS = (
 )
 MAX_FIELD_NAMES = 10
 
-_T = TypeVar("_T")
 
-
-def call_xray(call: Callable[[], _T]) -> _T:
+def call_xray[T](call: Callable[[], T]) -> T:
     """Run ``call``; auth errors propagate, everything else becomes ``ToolFailureError``."""
     try:
         return call()
@@ -30,5 +27,5 @@ def call_xray(call: Callable[[], _T]) -> _T:
         raise ToolFailureError(f"{MSG_REQUIRED_FIELDS}: {names}") from exc
     except ConnectorUnavailableError as exc:
         raise ToolFailureError(MSG_XRAY_UNAVAILABLE) from exc
-    except Exception as exc:  # noqa: BLE001 - map connector and unexpected failures
+    except Exception as exc:
         raise ToolFailureError(MSG_XRAY_FAILED) from exc

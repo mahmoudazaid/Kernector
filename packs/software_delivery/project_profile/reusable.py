@@ -10,6 +10,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+# Re-export MVP extractors for existing imports.
+from packs.software_delivery.project_profile.extractors.frontend_paths import (
+    FrontendPathExtractor,
+)
+from packs.software_delivery.project_profile.extractors.playwright_specs import (
+    PlaywrightSpecExtractor,
+)
+from packs.software_delivery.project_profile.extractors.robot_keywords import (
+    RobotKeywordExtractor,
+)
 from packs.software_delivery.project_profile.intake import (
     EvidenceFile,
     ProfileEvidence,
@@ -17,24 +27,11 @@ from packs.software_delivery.project_profile.intake import (
 from packs.software_delivery.project_profile.limits import MAX_REUSABLE_COMPONENTS
 from packs.software_delivery.project_profile.models import ReusableComponent
 
-# Re-export MVP extractors for existing imports.
-from packs.software_delivery.project_profile.extractors.frontend_paths import (  # noqa: E402
-    FrontendPathExtractor,
-)
-from packs.software_delivery.project_profile.extractors.playwright_specs import (  # noqa: E402
-    PlaywrightSpecExtractor,
-)
-from packs.software_delivery.project_profile.extractors.robot_keywords import (  # noqa: E402
-    RobotKeywordExtractor,
-)
-
 
 class ReusableComponentSource(Protocol):
     """Port for persistent catalogues such as #298 Cucumber step definitions."""
 
-    def list_components(
-        self, evidence: ProfileEvidence
-    ) -> Sequence[ReusableComponent]:
+    def list_components(self, evidence: ProfileEvidence) -> Sequence[ReusableComponent]:
         """Return components whose provenance must be preserved unchanged."""
         ...
 
@@ -80,9 +77,7 @@ def collect_reusable_components(
     for component in evidence.components:
         for extractor in extractors:
             items, diags = extractor.extract(component.label, component.files)
-            collected.extend(
-                OwnedReusableComponent(component.label, item) for item in items
-            )
+            collected.extend(OwnedReusableComponent(component.label, item) for item in items)
             diagnostics.extend(diags)
             if len(collected) >= MAX_REUSABLE_COMPONENTS:
                 diagnostics.append("reusable component extraction limit reached")

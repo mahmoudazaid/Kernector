@@ -54,16 +54,13 @@ def load_eval_corpus(path: Path) -> tuple[SourceDocument, ...]:
         source_id = str(record["source_id"])
         if source_id in seen:
             raise EvalCorpusError(
-                f"eval corpus record {index} duplicates source_id from record "
-                f"{seen[source_id]}"
+                f"eval corpus record {index} duplicates source_id from record {seen[source_id]}"
             )
         seen[source_id] = index
         documents.append(
             SourceDocument(
                 metadata=SourceMetadata(
-                    reference=SourceReference(
-                        source_id, str(record["source_type"])
-                    ),
+                    reference=SourceReference(source_id, str(record["source_type"])),
                     title=str(record["title"]),
                 ),
                 content=str(record["content"]),
@@ -75,18 +72,14 @@ def load_eval_corpus(path: Path) -> tuple[SourceDocument, ...]:
 def _require_record(value: object, index: int) -> Mapping[str, object]:
     if not isinstance(value, dict):
         raise EvalCorpusError(
-            f"eval corpus record {index} must be an object, "
-            f"got {type(value).__name__}"
+            f"eval corpus record {index} must be an object, got {type(value).__name__}"
         )
     for field_name in _REQUIRED_FIELDS:
         if field_name not in value:
-            raise EvalCorpusError(
-                f"eval corpus record {index} missing required field {field_name}"
-            )
+            raise EvalCorpusError(f"eval corpus record {index} missing required field {field_name}")
         field_value = value[field_name]
         if not isinstance(field_value, str) or not field_value.strip():
             raise EvalCorpusError(
-                f"eval corpus record {index} field {field_name} must be a "
-                "non-blank string"
+                f"eval corpus record {index} field {field_name} must be a non-blank string"
             )
     return value

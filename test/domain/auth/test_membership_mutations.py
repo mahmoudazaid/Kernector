@@ -10,7 +10,7 @@ from domain.auth.authorization import (
     RoleAssignments,
 )
 from domain.auth.membership_mutations import (
-    MembershipMutationDenied,
+    MembershipMutationDeniedError,
     assert_can_mutate_membership,
     grantable_target_roles,
 )
@@ -49,7 +49,7 @@ def test_system_admin_can_set_workspace_admin_in_trusted_workspace() -> None:
 def test_workspace_admin_cannot_grant_workspace_admin() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(workspace_roles={"ws_a": "workspace_admin"})
-    with pytest.raises(MembershipMutationDenied):
+    with pytest.raises(MembershipMutationDeniedError):
         assert_can_mutate_membership(
             policy,
             assignments,
@@ -63,7 +63,7 @@ def test_workspace_admin_cannot_grant_workspace_admin() -> None:
 def test_workspace_admin_cannot_assign_system_admin_via_membership() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(workspace_roles={"ws_a": "workspace_admin"})
-    with pytest.raises(MembershipMutationDenied):
+    with pytest.raises(MembershipMutationDeniedError):
         assert_can_mutate_membership(
             policy,
             assignments,
@@ -77,7 +77,7 @@ def test_workspace_admin_cannot_assign_system_admin_via_membership() -> None:
 def test_workspace_admin_cannot_escalate_self() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(workspace_roles={"ws_a": "member"})
-    with pytest.raises(MembershipMutationDenied):
+    with pytest.raises(MembershipMutationDeniedError):
         assert_can_mutate_membership(
             policy,
             assignments,
@@ -91,7 +91,7 @@ def test_workspace_admin_cannot_escalate_self() -> None:
 def test_foreign_workspace_mutation_denied() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(workspace_roles={"ws_a": "workspace_admin"})
-    with pytest.raises(MembershipMutationDenied):
+    with pytest.raises(MembershipMutationDeniedError):
         assert_can_mutate_membership(
             policy,
             assignments,
@@ -105,7 +105,7 @@ def test_foreign_workspace_mutation_denied() -> None:
 def test_member_cannot_mutate_memberships() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(workspace_roles={"ws_a": "member"})
-    with pytest.raises(MembershipMutationDenied):
+    with pytest.raises(MembershipMutationDeniedError):
         assert_can_mutate_membership(
             policy,
             assignments,
@@ -152,7 +152,7 @@ def test_disable_revoke_regrant_use_same_grantable_matrix() -> None:
             target_user_id="usr_other",
             action=action,  # type: ignore[arg-type]
         )
-    with pytest.raises(MembershipMutationDenied):
+    with pytest.raises(MembershipMutationDeniedError):
         assert_can_mutate_membership(
             policy,
             assignments,

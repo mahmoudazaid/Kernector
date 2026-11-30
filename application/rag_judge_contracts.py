@@ -42,9 +42,7 @@ CSV_HEADERS: tuple[str, ...] = (
 
 _METRIC_STATUSES = frozenset({"scored", "judge_failure"})
 _EXECUTION_MODES = frozenset({"live", "fake"})
-_GATE_STATUSES = frozenset(
-    {"passed", "failed", "ineligible", "refused_baseline"}
-)
+_GATE_STATUSES = frozenset({"passed", "failed", "ineligible", "refused_baseline"})
 _ERROR_TYPES = frozenset(
     {
         "invalid_json",
@@ -74,14 +72,10 @@ def _require_text(value: object, field_name: str) -> str:
 
 def _require_unit_number(value: object, field_name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ApplicationValidationError(
-            f"{field_name} must be a finite number in [0, 1]"
-        )
+        raise ApplicationValidationError(f"{field_name} must be a finite number in [0, 1]")
     number = float(value)
     if not isfinite(number) or number < 0.0 or number > 1.0:
-        raise ApplicationValidationError(
-            f"{field_name} must be a finite number in [0, 1]"
-        )
+        raise ApplicationValidationError(f"{field_name} must be a finite number in [0, 1]")
     return number
 
 
@@ -118,22 +112,14 @@ class MetricResult:
                 f"metric_id must be a known judge metric, got {self.metric_id}"
             )
         if self.status not in _METRIC_STATUSES:
-            raise ApplicationValidationError(
-                "status must be scored or judge_failure"
-            )
+            raise ApplicationValidationError("status must be scored or judge_failure")
         if self.status == "scored":
             if self.score is None or isinstance(self.score, bool):
-                raise ApplicationValidationError(
-                    "scored metrics require a finite score in [0, 1]"
-                )
+                raise ApplicationValidationError("scored metrics require a finite score in [0, 1]")
             if not isinstance(self.score, (int, float)) or not isfinite(float(self.score)):
-                raise ApplicationValidationError(
-                    "scored metrics require a finite score in [0, 1]"
-                )
+                raise ApplicationValidationError("scored metrics require a finite score in [0, 1]")
             if float(self.score) < 0.0 or float(self.score) > 1.0:
-                raise ApplicationValidationError(
-                    "scored metrics require a finite score in [0, 1]"
-                )
+                raise ApplicationValidationError("scored metrics require a finite score in [0, 1]")
             object.__setattr__(self, "score", float(self.score))
             _require_text(self.explanation, "explanation")
             if self.error_type is not None:
@@ -142,13 +128,9 @@ class MetricResult:
                 )
         else:
             if self.score is not None:
-                raise ApplicationValidationError(
-                    "judge_failure metrics must not set a score"
-                )
+                raise ApplicationValidationError("judge_failure metrics must not set a score")
             if self.error_type not in _ERROR_TYPES:
-                raise ApplicationValidationError(
-                    "judge_failure requires a sanitized error_type"
-                )
+                raise ApplicationValidationError("judge_failure requires a sanitized error_type")
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,9 +160,7 @@ class JudgeMetadata:
             raise ApplicationValidationError(
                 "prompt_version must be kernector.rag-judge.prompts.v1"
             )
-        if isinstance(self.temperature, bool) or not isinstance(
-            self.temperature, (int, float)
-        ):
+        if isinstance(self.temperature, bool) or not isinstance(self.temperature, (int, float)):
             raise ApplicationValidationError("temperature must be 0")
         if float(self.temperature) != 0.0:
             raise ApplicationValidationError("temperature must be 0")
@@ -261,9 +241,7 @@ class RagJudgeFingerprints:
             or isinstance(self.retrieval_limit, bool)
             or self.retrieval_limit <= 0
         ):
-            raise ApplicationValidationError(
-                "retrieval_limit must be a positive integer"
-            )
+            raise ApplicationValidationError("retrieval_limit must be a positive integer")
         if not isinstance(self.hybrid_enabled, bool):
             raise ApplicationValidationError("hybrid_enabled must be a bool")
         for name in ("relevance_threshold", "hybrid_alpha"):
@@ -315,9 +293,7 @@ class RagJudgeBaseline:
         if not isinstance(self.accepted, bool):
             raise ApplicationValidationError("accepted must be a bool")
         if not isinstance(self.fingerprints, RagJudgeFingerprints):
-            raise ApplicationValidationError(
-                "fingerprints must be a RagJudgeFingerprints"
-            )
+            raise ApplicationValidationError("fingerprints must be a RagJudgeFingerprints")
         if not isinstance(self.means, Mapping):
             raise ApplicationValidationError("means must be a mapping")
         copied: dict[str, float] = {}
@@ -390,34 +366,22 @@ class RagJudgeCaseResult:
     def __post_init__(self) -> None:
         _require_text(self.case_id, "case_id")
         if self.slice not in _SLICES:
-            raise ApplicationValidationError(
-                "slice must be core or software_delivery"
-            )
+            raise ApplicationValidationError("slice must be core or software_delivery")
         _require_text(self.case_class, "case_class")
         if not isinstance(self.metrics, Mapping):
             raise ApplicationValidationError("metrics must be a mapping")
         copied: dict[str, MetricResult] = {}
         for key, value in self.metrics.items():
             if key not in METRIC_IDS or not isinstance(value, MetricResult):
-                raise ApplicationValidationError(
-                    "metrics must include MetricResult values"
-                )
+                raise ApplicationValidationError("metrics must include MetricResult values")
             copied[key] = value
         for required in METRIC_IDS:
             if required not in copied:
-                raise ApplicationValidationError(
-                    f"metrics missing required metric {required}"
-                )
+                raise ApplicationValidationError(f"metrics missing required metric {required}")
         object.__setattr__(self, "metrics", copied)
-        object.__setattr__(
-            self, "retrieved_source_misses", tuple(self.retrieved_source_misses)
-        )
-        object.__setattr__(
-            self, "citation_source_misses", tuple(self.citation_source_misses)
-        )
-        object.__setattr__(
-            self, "unknown_source_types", tuple(self.unknown_source_types)
-        )
+        object.__setattr__(self, "retrieved_source_misses", tuple(self.retrieved_source_misses))
+        object.__setattr__(self, "citation_source_misses", tuple(self.citation_source_misses))
+        object.__setattr__(self, "unknown_source_types", tuple(self.unknown_source_types))
         object.__setattr__(self, "failure_categories", tuple(self.failure_categories))
         if self.error_type is not None and self.error_type not in _ERROR_TYPES:
             raise ApplicationValidationError("error_type must be a sanitized code")
@@ -459,9 +423,7 @@ class RagJudgeReport:
 
     def __post_init__(self) -> None:
         if self.schema_version != RAG_JUDGE_SCHEMA_VERSION:
-            raise ApplicationValidationError(
-                "schema_version must be kernector.rag-judge.v1"
-            )
+            raise ApplicationValidationError("schema_version must be kernector.rag-judge.v1")
         if self.execution_mode not in _EXECUTION_MODES:
             raise ApplicationValidationError("execution_mode must be live or fake")
         if self.gate_status not in _GATE_STATUSES:
@@ -471,13 +433,9 @@ class RagJudgeReport:
         if not isinstance(self.quality_gate_passed, bool):
             raise ApplicationValidationError("quality_gate_passed must be a bool")
         if self.execution_mode == "fake" and self.quality_gate_eligible:
-            raise ApplicationValidationError(
-                "fake runs cannot be quality-gate eligible"
-            )
+            raise ApplicationValidationError("fake runs cannot be quality-gate eligible")
         if self.quality_gate_passed and not self.quality_gate_eligible:
-            raise ApplicationValidationError(
-                "ineligible runs cannot pass the quality gate"
-            )
+            raise ApplicationValidationError("ineligible runs cannot pass the quality gate")
         object.__setattr__(
             self, "allowed_drop", _require_unit_number(self.allowed_drop, "allowed_drop")
         )
@@ -487,6 +445,4 @@ class RagJudgeReport:
             raise ApplicationValidationError("aggregates must be a mapping")
         for required in METRIC_IDS:
             if required not in self.aggregates:
-                raise ApplicationValidationError(
-                    f"aggregates missing required metric {required}"
-                )
+                raise ApplicationValidationError(f"aggregates missing required metric {required}")

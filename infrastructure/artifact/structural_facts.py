@@ -30,13 +30,11 @@ def structural_facts_for(document: SourceDocument) -> ArtifactStructuralFacts:
     association_roles: tuple[str, ...] = ()
     raw_roles = extra.get("association_roles", "")
     if isinstance(raw_roles, str) and raw_roles.strip():
-        association_roles = tuple(
-            part.strip() for part in raw_roles.split(",") if part.strip()
-        )
+        association_roles = tuple(part.strip() for part in raw_roles.split(",") if part.strip())
 
     valid_spec_root = False
     name_lower = filename.lower()
-    if name_lower.startswith("openapi.") or name_lower.startswith("swagger."):
+    if name_lower.startswith(("openapi.", "swagger.")):
         valid_spec_root = extract_openapi_parts(document).valid_spec_root
 
     return ArtifactStructuralFacts(

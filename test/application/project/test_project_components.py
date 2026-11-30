@@ -41,8 +41,8 @@ from domain.project.models import (
 from infrastructure.connectors.github.project_scope import GitHubSourceScopeResolver
 from infrastructure.connectors.jira.project_scope import JiraSourceScopeResolver
 from test.application.project.project_fakes import (
+    InjectedFailureError,
     InMemoryProjectStore,
-    InjectedFailure,
     catalog_document,
 )
 from test.document_doubles import InMemoryDocumentCatalog
@@ -80,9 +80,7 @@ def _associate(
 def _suggest(store: InMemoryProjectStore, scope: SourceScope) -> None:
     with store.transaction() as tx:
         tx.associations.add(
-            SourceAssociation(
-                "prj_proj", scope, (), AssociationState.SUGGESTED, (), "evidence", 1
-            )
+            SourceAssociation("prj_proj", scope, (), AssociationState.SUGGESTED, (), "evidence", 1)
         )
 
 
@@ -98,21 +96,16 @@ def _components(store: InMemoryProjectStore, project_id: str = "prj_proj"):
 
 
 def _component_for(store: InMemoryProjectStore, scope: SourceScope) -> ProjectComponent:
-    return next(
-        c for c in _components(store) if any(m.scope == scope for m in c.members)
-    )
+    return next(c for c in _components(store) if any(m.scope == scope for m in c.members))
 
 
 def _resolve(store: InMemoryProjectStore, *source_ids: str):
     catalog = InMemoryDocumentCatalog()
     for source_id in source_ids:
         catalog.upsert(catalog_document(source_id, "github", "gh-1"))
-    resolve = ResolveComponentsForSource(
-        store=store, catalog=catalog, resolvers=RESOLVERS
-    )
+    resolve = ResolveComponentsForSource(store=store, catalog=catalog, resolvers=RESOLVERS)
     return {
-        source_id: resolve.execute(SourceReference(source_id, "github"))
-        for source_id in source_ids
+        source_id: resolve.execute(SourceReference(source_id, "github")) for source_id in source_ids
     }
 
 
@@ -141,7 +134,7 @@ def test_failed_default_component_rolls_back_the_confirmation(
     _suggest(store, TESTS)
     store.fail_on.add("components.add")
 
-    with pytest.raises(InjectedFailure):
+    with pytest.raises(InjectedFailureError):
         _confirm(store, TESTS)
 
     with store.read() as tx:
@@ -186,7 +179,7 @@ def test_failure_mid_remove_leaves_everything_unchanged(
     before = _components(store)
     store.fail_on.add("components.delete")
 
-    with pytest.raises(InjectedFailure):
+    with pytest.raises(InjectedFailureError):
         RemoveAssociation(store=store).execute(
             RemoveAssociationRequest("prj_proj", ORDERS, expected_version=1)
         )
@@ -199,9 +192,7 @@ def test_failure_mid_remove_leaves_everything_unchanged(
 def _split(store: InMemoryProjectStore, prefix: str, name: str) -> ProjectComponent:
     base = _component_for(store, MONO)
     return SplitComponent(store=store).execute(
-        SplitComponentRequest(
-            "prj_proj", base.component_id, base.version, MONO, prefix, name
-        )
+        SplitComponentRequest("prj_proj", base.component_id, base.version, MONO, prefix, name)
     )
 
 
@@ -286,7 +277,7 @@ def test_failure_mid_split_leaves_everything_unchanged(
     before = _components(store)
     store.fail_on.add("components.update")
 
-    with pytest.raises(InjectedFailure):
+    with pytest.raises(InjectedFailureError):
         _split(store, "web", "web")
 
     assert _components(store) == before
@@ -331,9 +322,7 @@ def test_assign_needs_versions_and_the_source_component(
 
     with pytest.raises(AssociationExistsError):
         assign.execute(
-            AssignComponentRequest(
-                "prj_proj", orders.component_id, orders.version, member
-            )
+            AssignComponentRequest("prj_proj", orders.component_id, orders.version, member)
         )
     with pytest.raises(ProjectRecordVersionConflictError):
         assign.execute(

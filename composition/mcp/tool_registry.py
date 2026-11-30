@@ -14,7 +14,6 @@ from pydantic import ValidationError
 from composition.mcp.access import McpAccessPolicy, McpCallerContext
 from domain.errors import (
     ToolArgumentValidationError,
-    TrustedToolValidationError,
     ToolEvidenceChangedError,
     ToolFailureError,
     ToolInsufficientEvidenceError,
@@ -24,6 +23,7 @@ from domain.errors import (
     ToolUnavailableError,
     ToolUnsupportedSourceError,
     ToolVersionConflictError,
+    TrustedToolValidationError,
 )
 from domain.ports import Tool
 from domain.tool_approval import (
@@ -333,9 +333,7 @@ class McpToolRegistry:
                 return prompt.render(mcp_tool_name(tool_id), value)
         return None
 
-    def _effective_prompts(
-        self, caller: McpCallerContext
-    ) -> list[tuple[str, McpToolPrompt]]:
+    def _effective_prompts(self, caller: McpCallerContext) -> list[tuple[str, McpToolPrompt]]:
         prompts: list[tuple[str, McpToolPrompt]] = []
         for tool_id in self._policy.effective_ids(caller):
             prompt = getattr(self._by_id[tool_id].get(), "mcp_prompt", None)
@@ -343,9 +341,7 @@ class McpToolRegistry:
                 prompts.append((tool_id, prompt))
         return prompts
 
-    def _failure_hint(
-        self, caller: McpCallerContext, tool: Tool, code: str
-    ) -> str | None:
+    def _failure_hint(self, caller: McpCallerContext, tool: Tool, code: str) -> str | None:
         hints = getattr(tool, "failure_hints", None) or {}
         hinted = hints.get(code)
         if hinted is None:
@@ -396,9 +392,7 @@ class McpToolRegistry:
             except Exception as error:
                 return _schema_validation_error(error)
         # Mutating tools need project.write; core read tools are allowlisted.
-        if tool_id not in _READ_ONLY_MCP_TOOLS and not getattr(
-            caller, "can_write_project", True
-        ):
+        if tool_id not in _READ_ONLY_MCP_TOOLS and not getattr(caller, "can_write_project", True):
             return _tool_unavailable()
         if self._approval_policy.requires_approval(tool_id):
             denied = self._approve(caller, tool_id, tool, args, approve)
@@ -417,9 +411,7 @@ class McpToolRegistry:
         if output_schema is not None:
             try:
                 parsed = json.loads(result)
-                structured = output_schema.model_validate(parsed).model_dump(
-                    mode="json"
-                )
+                structured = output_schema.model_validate(parsed).model_dump(mode="json")
                 result = json.dumps(structured, separators=(",", ":"))
             except Exception:
                 logger.exception("mcp_tool_output_invalid tool=%s", tool_id)

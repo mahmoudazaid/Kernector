@@ -49,9 +49,7 @@ import ast
 from pathlib import Path
 
 _NOQA_MARKER = "noqa: raise-scan"
-_CONTAINER_CALLS = frozenset(
-    {"repr", "sorted", "list", "tuple", "set", "frozenset", "dict"}
-)
+_CONTAINER_CALLS = frozenset({"repr", "sorted", "list", "tuple", "set", "frozenset", "dict"})
 _WRAPPER_CALLS = frozenset({"str", "format"})
 _VIEW_METHODS = frozenset({"keys", "values", "items"})
 _SAFE_JOIN_RECEIVERS = frozenset({"path", "posixpath", "ntpath"})
@@ -84,13 +82,7 @@ def repr_conversions_in_raises(path: Path) -> list[int]:
             for item in node.body:
                 if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     offenders.extend(_repr_sites_in(item, constants))
-    return sorted(
-        {
-            line
-            for line in offenders
-            if not _line_has_noqa(source_lines, line)
-        }
-    )
+    return sorted({line for line in offenders if not _line_has_noqa(source_lines, line)})
 
 
 def _line_has_noqa(source_lines: list[str], lineno: int) -> bool:
@@ -110,18 +102,13 @@ def _is_constant_expr(node: ast.AST | None, known: set[str]) -> bool:
         return all(_is_constant_expr(elt, known) for elt in node.elts)
     if isinstance(node, ast.Dict):
         return all(
-            (key is None or _is_constant_expr(key, known))
-            and _is_constant_expr(value, known)
-            for key, value in zip(node.keys, node.values)
+            (key is None or _is_constant_expr(key, known)) and _is_constant_expr(value, known)
+            for key, value in zip(node.keys, node.values, strict=True)
         )
-    if isinstance(node, ast.UnaryOp) and isinstance(
-        node.op, (ast.UAdd, ast.USub, ast.Not)
-    ):
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub, ast.Not)):
         return _is_constant_expr(node.operand, known)
     if isinstance(node, ast.BinOp):
-        return _is_constant_expr(node.left, known) and _is_constant_expr(
-            node.right, known
-        )
+        return _is_constant_expr(node.left, known) and _is_constant_expr(node.right, known)
     if isinstance(node, ast.Call):
         func = node.func
         if isinstance(func, ast.Name) and func.id in _CONSTANT_CTORS:
@@ -136,9 +123,7 @@ def _assignment_pairs(tree: ast.AST) -> list[tuple[list[str], ast.AST]]:
     pairs: list[tuple[list[str], ast.AST]] = []
     for node in getattr(tree, "body", ()):
         if isinstance(node, ast.Assign):
-            targets = [
-                target.id for target in node.targets if isinstance(target, ast.Name)
-            ]
+            targets = [target.id for target in node.targets if isinstance(target, ast.Name)]
             if targets:
                 pairs.append((targets, node.value))
         elif (
@@ -172,14 +157,10 @@ def _is_str_join(node: ast.Call) -> bool:
     if not isinstance(func, ast.Attribute) or func.attr != "join":
         return False
     receiver = func.value
-    if isinstance(receiver, ast.Attribute) and receiver.attr in _SAFE_JOIN_RECEIVERS:
-        return False
-    return True
+    return not (isinstance(receiver, ast.Attribute) and receiver.attr in _SAFE_JOIN_RECEIVERS)
 
 
-def _join_args_are_module_constants(
-    node: ast.Call, constants: frozenset[str]
-) -> bool:
+def _join_args_are_module_constants(node: ast.Call, constants: frozenset[str]) -> bool:
     if not node.args:
         return False
     arg = node.args[0]
@@ -226,17 +207,21 @@ def _repr_sites_in(node: ast.AST, constants: frozenset[str]) -> list[int]:
     offenders: list[int] = []
     for part in ast.walk(node):
         if isinstance(part, ast.FormattedValue):
-            if part.conversion in (ord("r"), ord("a")):
-                offenders.append(part.lineno)
-            elif _is_repr_producing_call(part.value, constants):
+            if part.conversion in (ord("r"), ord("a")) or _is_repr_producing_call(
+                part.value, constants
+            ):
                 offenders.append(part.lineno)
         elif isinstance(part, ast.BinOp) and isinstance(part.op, ast.Mod):
             left = part.left
-            if isinstance(left, ast.Constant) and isinstance(left.value, str):
-                if "%r" in left.value:
-                    offenders.append(part.lineno)
-                elif "%s" in left.value and _rhs_renders_repr(part.right, constants):
-                    offenders.append(part.lineno)
+            if (
+                isinstance(left, ast.Constant)
+                and isinstance(left.value, str)
+                and (
+                    "%r" in left.value
+                    or ("%s" in left.value and _rhs_renders_repr(part.right, constants))
+                )
+            ):
+                offenders.append(part.lineno)
         elif isinstance(part, ast.BinOp) and isinstance(part.op, ast.Add):
             if _is_repr_producing_call(part.left, constants) or _is_repr_producing_call(
                 part.right, constants
@@ -250,12 +235,13 @@ def _repr_sites_in(node: ast.AST, constants: frozenset[str]) -> list[int]:
             receiver = part.func.value
             template = (
                 receiver.value
-                if isinstance(receiver, ast.Constant)
-                and isinstance(receiver.value, str)
+                if isinstance(receiver, ast.Constant) and isinstance(receiver.value, str)
                 else ""
             )
-            if "!r" in template or "!a" in template:
-                offenders.append(part.lineno)
-            elif any(_is_repr_producing_call(arg, constants) for arg in part.args):
+            if (
+                "!r" in template
+                or "!a" in template
+                or any(_is_repr_producing_call(arg, constants) for arg in part.args)
+            ):
                 offenders.append(part.lineno)
     return offenders

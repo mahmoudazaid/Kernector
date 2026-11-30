@@ -21,9 +21,9 @@ from domain.knowledge import (
     SourceType,
 )
 from test.document_doubles import (
-    upload_profile,
     InMemoryDocumentCatalog,
     InMemoryUploadBlobStore,
+    upload_profile,
 )
 from test.doubles import InMemoryVectorStore, vector_for
 
@@ -110,9 +110,11 @@ def test_list_document_chunks_unknown_logs_operation(
 
     catalog = InMemoryDocumentCatalog()
     use_case = _use_case(catalog, InMemoryVectorStore())
-    with caplog.at_level(logging.ERROR, logger="application.manage_documents"):
-        with pytest.raises(UnknownDocumentError):
-            use_case.list_document_chunks(_reference("missing"))
+    with (
+        caplog.at_level(logging.ERROR, logger="application.manage_documents"),
+        pytest.raises(UnknownDocumentError),
+    ):
+        use_case.list_document_chunks(_reference("missing"))
 
     records = operation_records(caplog.records, operation="list_chunks")
     assert len(records) == 1
@@ -142,9 +144,7 @@ def test_list_document_chunks_known_empty_returns_empty() -> None:
     catalog.upsert(_catalog_row(reference))
     use_case = _use_case(catalog, store)
 
-    assert use_case.list_document_chunks(reference) == ChunkPage(
-        chunks=(), has_more=False
-    )
+    assert use_case.list_document_chunks(reference) == ChunkPage(chunks=(), has_more=False)
 
 
 def test_list_document_chunks_returns_ordered_chunks() -> None:

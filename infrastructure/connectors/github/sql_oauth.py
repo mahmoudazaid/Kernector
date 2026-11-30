@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -24,19 +25,15 @@ def _ensure_migrations(path: Path) -> None:
     try:
         apply_migrations(path, migrations_dir=_MIGRATIONS)
     except CatalogError as error:
-        raise RuntimeError(
-            f"could not apply GitHub OAuth migrations at {path}"
-        ) from error
+        raise RuntimeError(f"could not apply GitHub OAuth migrations at {path}") from error
     _ensure_private_permissions(path)
 
 
 def _ensure_private_permissions(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        try:
+        with contextlib.suppress(OSError):
             os.chmod(path, 0o600)
-        except OSError:
-            pass
 
 
 def _connect(path: Path) -> sqlite3.Connection:
@@ -177,9 +174,7 @@ class SqlGitHubOAuthConnectionStore:
             ).fetchone()
         return None if row is None else _connection_from_row(row)
 
-    def save(
-        self, workspace_id: str, connection: GitHubOAuthConnection
-    ) -> GitHubOAuthConnection:
+    def save(self, workspace_id: str, connection: GitHubOAuthConnection) -> GitHubOAuthConnection:
         workspace = require_workspace_id(workspace_id)
         with _connect(self._path) as db:
             db.execute("BEGIN IMMEDIATE")

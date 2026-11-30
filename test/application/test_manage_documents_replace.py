@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
-import logging
 
 import pytest
 
 from application.errors import ApplicationValidationError, UploadTooLargeError
-from application.ingest_knowledge import IngestFailure, IngestKnowledge
+from application.ingest_knowledge import IngestFailureError, IngestKnowledge
 from application.manage_documents import (
     ManageUploadedDocuments,
     UnknownDocumentError,
@@ -27,15 +27,15 @@ from domain.knowledge import (
 )
 from test.document_doubles import (
     UPLOAD_PROFILE,
-    upload_profile,
     FixedClock,
     FixedIdFactory,
     InMemoryDocumentCatalog,
     InMemoryUploadBlobStore,
     RecordingExtractor,
+    upload_profile,
 )
 from test.doubles import (
-    EmbeddingUnavailable,
+    EmbeddingUnavailableError,
     FailingEmbeddingModel,
     InMemoryVectorStore,
     StubEmbeddingModel,
@@ -53,9 +53,7 @@ def _reference(source_id: str = "id-1") -> SourceReference:
 
 
 def _document_factory(content: str):
-    def factory(
-        payload: UploadPayload, reference: SourceReference
-    ) -> SourceDocument:
+    def factory(payload: UploadPayload, reference: SourceReference) -> SourceDocument:
         return SourceDocument(
             SourceMetadata(
                 reference,
@@ -122,12 +120,14 @@ def test_replace_rejects_unknown_id(caplog: pytest.LogCaptureFixture) -> None:
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    with caplog.at_level(logging.ERROR, logger="application.manage_documents"):
-        with pytest.raises(UnknownDocumentError) as raised:
-            use_case.replace(
-                _reference(sentinel),
-                UploadPayload(file_name="other.md", content=b"x"),
-            )
+    with (
+        caplog.at_level(logging.ERROR, logger="application.manage_documents"),
+        pytest.raises(UnknownDocumentError) as raised,
+    ):
+        use_case.replace(
+            _reference(sentinel),
+            UploadPayload(file_name="other.md", content=b"x"),
+        )
     message = str(raised.value)
     assert sentinel not in message
     assert message == "unknown document"
@@ -236,14 +236,14 @@ def test_replace_failure_before_vector_mutation_leaves_previous_blob_and_previou
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    with pytest.raises(IngestFailure) as raised:
+    with pytest.raises(IngestFailureError) as raised:
         use_case.replace(
             original.reference,
             UploadPayload(file_name="guide-v2.md", content=b"v2"),
         )
 
     assert raised.value.vector_mutation_started is False
-    assert isinstance(raised.value.__cause__, EmbeddingUnavailable)
+    assert isinstance(raised.value.__cause__, EmbeddingUnavailableError)
     restored = catalog.get(original.reference)
     assert restored is not None
     assert restored.status is CatalogStatus.READY
@@ -325,7 +325,7 @@ def test_degraded_replace_stores_new_blob() -> None:
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    with pytest.raises(IngestFailure) as raised:
+    with pytest.raises(IngestFailureError) as raised:
         use_case.replace(
             reference,
             UploadPayload(file_name="guide-v2.md", content=b"v2"),
@@ -337,9 +337,7 @@ def test_degraded_replace_stores_new_blob() -> None:
     assert current.status is CatalogStatus.DEGRADED
     assert current.file_name == "guide-v2.md"
     assert current.error
-    assert blob_store.get(reference) == UploadPayload(
-        file_name="guide-v2.md", content=b"v2"
-    )
+    assert blob_store.get(reference) == UploadPayload(file_name="guide-v2.md", content=b"v2")
 
 
 def test_replace_unknown_document_wins_over_oversize() -> None:
@@ -441,9 +439,7 @@ def test_replace_blob_put_failure_keeps_ready_with_missing_blob_note() -> None:
     assert replaced.error == MISSING_UPLOAD_BLOB_ERROR
     # Transient put failure leaves the prior blob for recovery; the sentinel
     # blocks serving those bytes under the new metadata.
-    assert blob_store.get(original.reference) == UploadPayload(
-        file_name="guide.md", content=b"v1"
-    )
+    assert blob_store.get(original.reference) == UploadPayload(file_name="guide.md", content=b"v1")
 
 
 def test_degraded_replace_keeps_prior_blob_when_put_fails() -> None:
@@ -481,7 +477,7 @@ def test_degraded_replace_keeps_prior_blob_when_put_fails() -> None:
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    with pytest.raises(IngestFailure):
+    with pytest.raises(IngestFailureError):
         use_case.replace(
             reference,
             UploadPayload(file_name="report.pdf", content=b"%PDF"),
@@ -492,9 +488,7 @@ def test_degraded_replace_keeps_prior_blob_when_put_fails() -> None:
     assert current.status is CatalogStatus.DEGRADED
     assert current.file_name == "report.pdf"
     assert MISSING_UPLOAD_BLOB_ERROR in (current.error or "")
-    assert blob_store.get(reference) == UploadPayload(
-        file_name="guide.md", content=b"v1"
-    )
+    assert blob_store.get(reference) == UploadPayload(file_name="guide.md", content=b"v1")
 
 
 def _replacing_use_case(
@@ -527,9 +521,7 @@ def test_replace_ready_row_stores_new_fingerprints() -> None:
     original = _seed_ready(catalog, store)
     assert original.content_fingerprint == fingerprint_text(CONTENT_V1)
 
-    replaced = _replacing_use_case(
-        catalog, store, embedding_model=StubEmbeddingModel()
-    ).replace(
+    replaced = _replacing_use_case(catalog, store, embedding_model=StubEmbeddingModel()).replace(
         original.reference, UploadPayload(file_name="guide-v2.md", content=b"v2")
     )
 
@@ -544,10 +536,8 @@ def test_failed_replace_keeps_previous_fingerprints() -> None:
     store = FailingUpsertStore()
     original = _seed_ready(catalog, InMemoryVectorStore())
 
-    with pytest.raises(IngestFailure):
-        _replacing_use_case(
-            catalog, store, embedding_model=StubEmbeddingModel()
-        ).replace(
+    with pytest.raises(IngestFailureError):
+        _replacing_use_case(catalog, store, embedding_model=StubEmbeddingModel()).replace(
             original.reference,
             UploadPayload(file_name="guide-v2.md", content=b"v2"),
         )

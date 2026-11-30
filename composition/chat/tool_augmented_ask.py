@@ -11,9 +11,9 @@ outside this router so zero-pack chats are observed the same way.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-import logging
 from typing import Protocol
 
 from application.contracts import AskRequest, AskResponse, Citation, InvokeToolResponse, RunMeta
@@ -28,8 +28,8 @@ from application.turn_routing import (
     WorkflowSignal,
 )
 from composition.chat.clarification_context import ClarificationContextStore
-from composition.software_delivery.tools import SoftwareDeliveryRunView
 from composition.chat.workflow_signals import clarification_answer_for
+from composition.software_delivery.tools import SoftwareDeliveryRunView
 
 logger = logging.getLogger(__name__)
 
@@ -82,12 +82,6 @@ def _tool_names(outputs: Sequence[InvokeToolResponse]) -> tuple[str, ...]:
     return tuple(output.tool_name for output in outputs)
 
 
-def _routing_fields(decision: RoutingDecision) -> dict[str, object]:
-    return {
-        "intent": decision.kind.value,
-        "routing_confidence": decision.routing_confidence,
-        "ambiguous": decision.ambiguous,
-    }
 
 
 class GroundedAsk(Protocol):
@@ -99,6 +93,7 @@ class GroundedAsk(Protocol):
         settings: Mapping[str, object] | None = None,
     ) -> AskResponse:
         """Answer ``request``, optionally applying generation ``settings``."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,6 +142,7 @@ class ToolRunner(Protocol):
         need_evidence: bool = True,
     ) -> ToolRunOutcome:
         """Run the chain and project its typed results onto one outcome."""
+        ...
 
 
 SelectToolIntent = Callable[[str], ToolSelection | None]
@@ -258,9 +254,7 @@ class ToolAugmentedAsk:
             run=_merge_run(
                 response.run,
                 outcome=(
-                    response.run.outcome
-                    if response.run and response.run.outcome
-                    else "success"
+                    response.run.outcome if response.run and response.run.outcome else "success"
                 ),
                 path="task_prompt",
                 prompt_key=request.prompt_key,
@@ -318,9 +312,7 @@ class ToolAugmentedAsk:
             test_design_providers=self._test_design_providers,
         )
         self._pending_clarification_context = decision.clarification_context
-        self._set_clarification_context(
-            request.conversation_id, decision.clarification_context
-        )
+        self._set_clarification_context(request.conversation_id, decision.clarification_context)
         log_operation(
             logger,
             operation="ask_turn",
@@ -338,7 +330,9 @@ class ToolAugmentedAsk:
                 outcome="success",
                 path="clarification",
                 response_style=request.response_style,
-                **_routing_fields(decision),
+                intent=decision.kind.value,
+                routing_confidence=decision.routing_confidence,
+                ambiguous=decision.ambiguous,
             ),
         )
 
@@ -367,7 +361,9 @@ class ToolAugmentedAsk:
                 outcome="success",
                 path="general_answer",
                 response_style=request.response_style,
-                **_routing_fields(decision),
+                intent=decision.kind.value,
+                routing_confidence=decision.routing_confidence,
+                ambiguous=decision.ambiguous,
             ),
         )
 
@@ -379,9 +375,7 @@ class ToolAugmentedAsk:
     ) -> AskResponse:
         grounded = self._grounded_ask if self._grounded_ask is not None else self._ask
         response = grounded.execute(request, settings)
-        log_operation(
-            logger, operation="ask_turn", outcome="delegated", path="rag"
-        )
+        log_operation(logger, operation="ask_turn", outcome="delegated", path="rag")
         return AskResponse(
             answer=response.answer,
             citations=response.citations,
@@ -390,12 +384,12 @@ class ToolAugmentedAsk:
             run=_merge_run(
                 response.run,
                 outcome=(
-                    response.run.outcome
-                    if response.run and response.run.outcome
-                    else "success"
+                    response.run.outcome if response.run and response.run.outcome else "success"
                 ),
                 path="rag",
-                **_routing_fields(decision),
+                intent=decision.kind.value,
+                routing_confidence=decision.routing_confidence,
+                ambiguous=decision.ambiguous,
             ),
         )
 
@@ -475,7 +469,9 @@ class ToolAugmentedAsk:
                 path="tools",
                 pack=self._pack_id,
                 response_style=request.response_style,
-                **_routing_fields(decision),
+                intent=decision.kind.value,
+                routing_confidence=decision.routing_confidence,
+                ambiguous=decision.ambiguous,
             ),
         )
 
@@ -535,7 +531,9 @@ class ToolAugmentedAsk:
                     hit_count=0,
                     citation_count=0,
                     response_style=request.response_style,
-                    **_routing_fields(decision),
+                    intent=decision.kind.value,
+                routing_confidence=decision.routing_confidence,
+                ambiguous=decision.ambiguous,
                 ),
             )
         log_operation(
@@ -566,7 +564,9 @@ class ToolAugmentedAsk:
                 pack=self._pack_id,
                 tools=_tool_names(outcome.tool_outputs),
                 response_style=request.response_style,
-                **_routing_fields(decision),
+                intent=decision.kind.value,
+                routing_confidence=decision.routing_confidence,
+                ambiguous=decision.ambiguous,
             ),
         )
 
@@ -579,9 +579,7 @@ class ToolAugmentedAsk:
         selection = None if self._select is None else self._select(request.query)
         if selection is None:
             response = self._ask.execute(request, settings)
-            log_operation(
-                logger, operation="ask_turn", outcome="delegated", path="rag"
-            )
+            log_operation(logger, operation="ask_turn", outcome="delegated", path="rag")
             return AskResponse(
                 answer=response.answer,
                 citations=response.citations,
@@ -590,9 +588,7 @@ class ToolAugmentedAsk:
                 run=_merge_run(
                     response.run,
                     outcome=(
-                        response.run.outcome
-                        if response.run and response.run.outcome
-                        else "success"
+                        response.run.outcome if response.run and response.run.outcome else "success"
                     ),
                     path="rag",
                 ),

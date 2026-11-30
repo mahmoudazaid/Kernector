@@ -14,9 +14,7 @@ from infrastructure.connectors.github.issue_locator import (
 
 
 def test_parses_full_github_issue_url() -> None:
-    parsed = parse_github_issue_locator(
-        "https://github.com/mahmoudazaid/Kernector/issues/293"
-    )
+    parsed = parse_github_issue_locator("https://github.com/mahmoudazaid/Kernector/issues/293")
     assert parsed is not None
     assert parsed.owner == "mahmoudazaid"
     assert parsed.repo == "Kernector"
@@ -31,10 +29,7 @@ def test_parses_owner_repo_slash_number() -> None:
 
 
 def test_slash_locator_only_as_whole_message_not_prose() -> None:
-    assert (
-        extract_github_issue_locator("please use mahmoudazaid/kernector/218")
-        is None
-    )
+    assert extract_github_issue_locator("please use mahmoudazaid/kernector/218") is None
     parsed = extract_github_issue_locator("mahmoudazaid/kernector/218")
     assert parsed is not None
     assert parsed.canonical == "mahmoudazaid/kernector#218"
@@ -73,9 +68,7 @@ def test_canonicalize_rejects_numeric_owner_slash_form() -> None:
         ("2026/kernector#7", "2026/kernector#7"),
     ],
 )
-def test_url_and_hash_forms_allow_numeric_owner_or_repo(
-    locator: str, canonical: str
-) -> None:
+def test_url_and_hash_forms_allow_numeric_owner_or_repo(locator: str, canonical: str) -> None:
     parsed = parse_github_issue_locator(locator)
     assert parsed is not None
     assert parsed.canonical == canonical
@@ -118,9 +111,7 @@ def test_accepts_long_valid_owner_repo_locator() -> None:
 
 def test_rejects_multiple_distinct_issues() -> None:
     with pytest.raises(AmbiguousGitHubIssueLocatorError):
-        extract_github_issue_locator(
-            "Design tests for mahmoudazaid/Kernector#293 and other/repo#1"
-        )
+        extract_github_issue_locator("Design tests for mahmoudazaid/Kernector#293 and other/repo#1")
 
 
 def test_rejects_bare_number() -> None:
@@ -153,17 +144,13 @@ def test_canonicalize_rejects_malformed_locator() -> None:
 
 def test_extract_does_not_accept_url_with_extra_path() -> None:
     assert (
-        extract_github_issue_locator(
-            "Design tests for https://github.com/a/b/issues/12/extra"
-        )
+        extract_github_issue_locator("Design tests for https://github.com/a/b/issues/12/extra")
         is None
     )
 
 
 def test_canonicalize_normalizes_url_to_owner_repo_hash() -> None:
     assert (
-        canonicalize_github_issue_locator(
-            "https://github.com/mahmoudazaid/Kernector/issues/293"
-        )
+        canonicalize_github_issue_locator("https://github.com/mahmoudazaid/Kernector/issues/293")
         == "mahmoudazaid/Kernector#293"
     )

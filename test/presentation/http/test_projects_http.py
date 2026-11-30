@@ -25,16 +25,10 @@ def _no_pack_vocabulary_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _configured_github_connector(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _configured_github_connector(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GITHUB_CONNECTOR_ID", LIB["connector_id"])
-    monkeypatch.setenv(
-        "GITHUB_OAUTH_TOKEN_PATH", str(tmp_path / "github-oauth-connection.json")
-    )
-    monkeypatch.setenv(
-        "JIRA_OAUTH_TOKEN_PATH", str(tmp_path / "jira-oauth-connection.json")
-    )
+    monkeypatch.setenv("GITHUB_OAUTH_TOKEN_PATH", str(tmp_path / "github-oauth-connection.json"))
+    monkeypatch.setenv("JIRA_OAUTH_TOKEN_PATH", str(tmp_path / "jira-oauth-connection.json"))
 
 
 @pytest.fixture(autouse=True)
@@ -64,17 +58,13 @@ def _client() -> TestClient:
 
 
 def _create(client: TestClient, slug: str) -> dict:
-    response = client.post(
-        "/api/v1/projects", json={"name": slug.upper(), "slug": slug}
-    )
+    response = client.post("/api/v1/projects", json={"name": slug.upper(), "slug": slug})
     assert response.status_code == 201, response.text
     return response.json()
 
 
 def _associate(client: TestClient, project_id: str, **extra: object):
-    return client.post(
-        f"/api/v1/projects/{project_id}/sources", json={**LIB, "roles": [], **extra}
-    )
+    return client.post(f"/api/v1/projects/{project_id}/sources", json={**LIB, "roles": [], **extra})
 
 
 def _assert_problem(response, status: int, code: str) -> dict:
@@ -114,12 +104,8 @@ def test_detail_reports_context_coverage_with_pack_vocabulary(
     assert _associate(client, project_id, roles=["backend"]).status_code == 201
 
     coverage = client.get(f"/api/v1/projects/{project_id}").json()["context_coverage"]
-    assert [c["status"] for c in coverage if c["context"] == "backend"] == [
-        "associated"
-    ]
-    assert {c["context"]: c["status"] for c in coverage}["operations"] == (
-        "not_associated"
-    )
+    assert [c["status"] for c in coverage if c["context"] == "backend"] == ["associated"]
+    assert {c["context"]: c["status"] for c in coverage}["operations"] == ("not_associated")
     backend = next(c for c in coverage if c["context"] == "backend")
     assert backend["scopes"] == [LIB]
 
@@ -162,9 +148,7 @@ def test_confirmed_associations_need_roles_with_pack_vocabulary(
 
 
 def test_unknown_project_is_404() -> None:
-    _assert_problem(
-        _client().get("/api/v1/projects/prj_missing"), 404, "not_found"
-    )
+    _assert_problem(_client().get("/api/v1/projects/prj_missing"), 404, "not_found")
 
 
 def test_duplicate_slug_is_409() -> None:
@@ -177,9 +161,7 @@ def test_duplicate_slug_is_409() -> None:
 
 
 def test_invalid_slug_is_422() -> None:
-    response = _client().post(
-        "/api/v1/projects", json={"name": "X", "slug": "Bad Slug"}
-    )
+    response = _client().post("/api/v1/projects", json={"name": "X", "slug": "Bad Slug"})
 
     _assert_problem(response, 422, "project_invalid_input")
 
@@ -229,9 +211,7 @@ def test_shared_scope_requires_acknowledgement() -> None:
     pay = _create(client, "pay")["project_id"]
     _associate(client, proj)
 
-    body = _assert_problem(
-        _associate(client, pay), 409, "shared_scope_confirmation_required"
-    )
+    body = _assert_problem(_associate(client, pay), 409, "shared_scope_confirmation_required")
 
     assert [e["detail"] for e in body["errors"]] == [proj]
     assert body["errors"][0]["pointer"] == "/acknowledged_shared_with"

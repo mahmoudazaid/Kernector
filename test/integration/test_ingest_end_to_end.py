@@ -54,9 +54,7 @@ def _document(source_id: str, content: str) -> SourceDocument:
 
 
 def _both_documents() -> IngestRequest:
-    return IngestRequest(
-        documents=[_document("doc-a", CONTENT_A), _document("doc-b", CONTENT_B)]
-    )
+    return IngestRequest(documents=[_document("doc-a", CONTENT_A), _document("doc-b", CONTENT_B)])
 
 
 def _use_case(
@@ -128,9 +126,9 @@ def test_re_ingesting_unchanged_inputs_converges_on_the_same_count(
 def test_re_ingesting_with_a_wider_window_removes_stale_chunks(
     ingested: ChromaVectorStore,
 ) -> None:
-    response = _use_case(
-        ingested, chunk_size=WIDE_CHUNK_SIZE, chunk_overlap=0
-    ).execute(IngestRequest(documents=[_document("doc-a", CONTENT_A)]))
+    response = _use_case(ingested, chunk_size=WIDE_CHUNK_SIZE, chunk_overlap=0).execute(
+        IngestRequest(documents=[_document("doc-a", CONTENT_A)])
+    )
 
     assert response.chunk_count == 1
     # doc-a's indexes 1 and 2 are gone, so what remains is 1 + doc-b's 2.

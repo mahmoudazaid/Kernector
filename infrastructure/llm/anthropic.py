@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping, Sequence
-from typing import Protocol
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Protocol
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.runnables import Runnable
+from pydantic import SecretStr
 
 from domain.errors import ProviderError
 from domain.models import AskResult, Message, Usage
@@ -24,10 +26,12 @@ class ChatConfigError(RuntimeError):
     """Anthropic chat credentials or model are missing or unusable."""
 
 
+# LangChain chat models are Runnables; plain callables are coerced by ``prompt | model``.
+_ChatModel = Runnable[Any, Any] | Callable[[Any], Any]
+
+
 class _ChatModelFactory(Protocol):
-    def __call__(
-        self, config: AnthropicSettings, settings: Mapping[str, object]
-    ) -> object: ...
+    def __call__(self, config: AnthropicSettings, settings: Mapping[str, object]) -> _ChatModel: ...
 
 
 class AnthropicChat:
@@ -53,10 +57,12 @@ class AnthropicChat:
         try:
             chat_model = self._model_factory(self._config, settings)
             chain = _ask_prompt() | chat_model
-            ai_message = chain.invoke({
-                "system": system,
-                "history": _to_provider_messages(messages),
-            })
+            ai_message = chain.invoke(
+                {
+                    "system": system,
+                    "history": _to_provider_messages(messages),
+                }
+            )
         except Exception as exc:
             raise classify_provider_failure(
                 exc, fallback_message=_CONNECTION_FAILURE_MESSAGE
@@ -78,20 +84,21 @@ class AnthropicChat:
             raise ProviderError(_PARSE_FAILURE_MESSAGE) from None
 
 
-def _default_chat_model(
-    config: AnthropicSettings, settings: Mapping[str, object]
-) -> ChatAnthropic:
+def _default_chat_model(config: AnthropicSettings, settings: Mapping[str, object]) -> ChatAnthropic:
+    # `_require_chat_config` already rejected a missing model or key.
+    assert config.model is not None
+    assert config.api_key is not None
+    options: dict[str, Any] = _sampling_kwargs_for_model(config.model, settings)
+    # The stub declares the field as ``model_name``; the runtime alias is ``model``.
+    options["model"] = config.model
     return ChatAnthropic(
-        model=config.model,
-        api_key=config.api_key,
+        api_key=SecretStr(config.api_key),
         timeout=config.timeout,
-        **_sampling_kwargs_for_model(config.model, settings),
+        **options,
     )
 
 
-def _sampling_kwargs_for_model(
-    model: str, settings: Mapping[str, object]
-) -> dict[str, object]:
+def _sampling_kwargs_for_model(model: str, settings: Mapping[str, object]) -> dict[str, Any]:
     """Drop sampling knobs Claude 5.5 / Fable reject at non-default values."""
     kwargs = dict(settings)
     if not model.startswith(_FIXED_SAMPLING_PREFIXES):
@@ -103,20 +110,18 @@ def _sampling_kwargs_for_model(
 
 def _require_chat_config(config: AnthropicSettings) -> None:
     if not config.api_key:
-        raise ChatConfigError(
-            "Missing ANTHROPIC_API_KEY. Add it to .env before chatting."
-        )
+        raise ChatConfigError("Missing ANTHROPIC_API_KEY. Add it to .env before chatting.")
     if not config.model:
-        raise ChatConfigError(
-            "Missing ANTHROPIC_MODEL. Add it to .env before chatting."
-        )
+        raise ChatConfigError("Missing ANTHROPIC_MODEL. Add it to .env before chatting.")
 
 
 def _ask_prompt() -> ChatPromptTemplate:
-    return ChatPromptTemplate.from_messages([
-        ("system", "{system}"),
-        MessagesPlaceholder("history"),
-    ])
+    return ChatPromptTemplate.from_messages(
+        [
+            ("system", "{system}"),
+            MessagesPlaceholder("history"),
+        ]
+    )
 
 
 def _to_provider_messages(messages: Sequence[Message]) -> list[dict]:

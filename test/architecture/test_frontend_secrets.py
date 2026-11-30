@@ -15,9 +15,7 @@ def _web_files() -> list[Path]:
     for path in WEB_ROOT.rglob("*"):
         if any(part in _SKIPPED_DIRS for part in path.relative_to(WEB_ROOT).parts):
             continue
-        if path.is_file() and (
-            path.suffix in _SOURCE_SUFFIXES or path.name.startswith(".env")
-        ):
+        if path.is_file() and (path.suffix in _SOURCE_SUFFIXES or path.name.startswith(".env")):
             files.append(path)
     return files
 

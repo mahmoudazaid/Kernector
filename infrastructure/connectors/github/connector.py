@@ -7,7 +7,11 @@ from collections.abc import Sequence
 from domain.errors import ConnectorAuthError, ConnectorError, ConnectorUnavailableError
 from domain.knowledge import ConnectorDocument, SourceDocument
 from domain.ports import KnowledgeConnector
-from infrastructure.connectors.github.client import GitHubClient, GitHubConfigError, HttpGitHubClient
+from infrastructure.connectors.github.client import (
+    GitHubClient,
+    GitHubConfigError,
+    HttpGitHubClient,
+)
 from infrastructure.connectors.github.issue_documents import (
     GitHubIssueConfig,
     GitHubIssueDocuments,
@@ -54,9 +58,7 @@ class GitHubKnowledgeConnector:
             project_number = getattr(settings, "project_number", None)
             if project_owner and isinstance(project_number, int):
                 try:
-                    project_node_id = client.resolve_project_v2_id(
-                        project_owner, project_number
-                    )
+                    project_node_id = client.resolve_project_v2_id(project_owner, project_number)
                 except (ConnectorAuthError, ConnectorUnavailableError):
                     raise
                 except ConnectorError as error:
@@ -86,7 +88,11 @@ class GitHubKnowledgeConnector:
 
     def fetch_document(self, document: ConnectorDocument) -> SourceDocument:
         kind = document.extra.get("github_kind")
-        if kind == "repo" or (kind is None and ":" in document.source_id and not document.source_id.startswith("issue:")):
+        if kind == "repo" or (
+            kind is None
+            and ":" in document.source_id
+            and not document.source_id.startswith("issue:")
+        ):
             if self._repo_documents is None:
                 raise ConnectorError(_MSG_REQUEST_FAILED)
             return self._repo_documents.fetch_document(document)

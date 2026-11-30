@@ -39,9 +39,7 @@ def test_nested_numbered_lists() -> None:
 
 
 def test_mixed_list_nesting_aligns_to_the_parent_marker() -> None:
-    assert wiki_to_markdown("# step\n#* note\n#*# sub") == (
-        "1. step\n   - note\n     1. sub"
-    )
+    assert wiki_to_markdown("# step\n#* note\n#*# sub") == ("1. step\n   - note\n     1. sub")
 
 
 def test_list_is_separated_from_surrounding_paragraphs() -> None:
@@ -59,9 +57,7 @@ def test_emphasis_at_line_start_is_not_a_list() -> None:
 def test_code_block_with_language_keeps_content_verbatim() -> None:
     raw = "Before\n{code:java}\nint x = *1*; // [a|b]\n{code}\nAfter"
 
-    assert wiki_to_markdown(raw) == (
-        "Before\n\n```java\nint x = *1*; // [a|b]\n```\n\nAfter"
-    )
+    assert wiki_to_markdown(raw) == ("Before\n\n```java\nint x = *1*; // [a|b]\n```\n\nAfter")
 
 
 def test_code_block_without_language() -> None:
