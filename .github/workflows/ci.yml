@@ -114,7 +114,10 @@ jobs:
         run: |
           uv run pytest \
             test/composition/test_migrate_sqlite.py \
+            test/composition/test_chroma_migrate.py \
             test/presentation/cli/test_migrate_sqlite_cli.py \
+            test/presentation/cli/test_migrate_cli.py \
+            test/presentation/cli/test_migrate_chroma_workspace_cli.py \
             test/deploy/test_compose_distribution.py \
             -q
 
