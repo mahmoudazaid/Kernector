@@ -18,9 +18,10 @@ from composition.project.container import build_scope_resolvers
 from domain.google_drive.oauth import DriveOAuthConnection
 from domain.project.models import SourceScope
 from infrastructure.config import JiraDataCenterSettings, Settings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 from infrastructure.connectors.google_drive.project_scope import (
     DRIVE_FILE_SCOPE_KIND,
@@ -76,7 +77,7 @@ def _drive_oauth(settings: Settings) -> None:
 
 
 def _github_oauth(settings: Settings, connector_id: str | None) -> None:
-    GitHubOAuthConnectionStore(settings.github_oauth.token_path).save(
+    WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a').save(
         GitHubOAuthConnection(
             access_token="token",
             refresh_token=None,

@@ -9,12 +9,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from composition.github.connection import _bound_github_connection_store
 from composition.google_drive.connection import DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
 from composition.jira.cloud import _bound_jira_grant_store
 from domain.knowledge import SourceType
 from domain.project.ports import SourceScopeResolver
 from infrastructure.config import Settings
-from infrastructure.connectors.github.oauth import GitHubOAuthConnectionStore
 from infrastructure.connectors.google_drive.sql_oauth import SqlDriveOAuthConnectionStore
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
 
@@ -31,7 +31,9 @@ def configured_connectors(
     found: dict[str, str] = {}
     if settings.github.connector_id:
         found[settings.github.connector_id] = github
-    github_oauth = GitHubOAuthConnectionStore(settings.github_oauth.token_path).load()
+    github_oauth = _bound_github_connection_store(
+        settings, workspace_id=workspace_id
+    ).load()
     if github_oauth is not None and github_oauth.connector_id:
         found[github_oauth.connector_id] = github
     data_center = settings.jira_data_center

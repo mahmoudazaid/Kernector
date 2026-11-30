@@ -142,6 +142,7 @@ def build_github_oauth_connector(settings: Settings, *, token: str) -> Knowledge
 def sync_github_oauth(
     settings: Settings,
     *,
+    workspace_id: str,
     catalog: DocumentCatalog | None = None,
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
     vector_store: VectorStore | None = None,
@@ -159,7 +160,9 @@ def sync_github_oauth(
     )
 
     tokens_store, connection = require_github_grant(
-        settings, connection_store=connection_store
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     if not connection.connector_id:
         tokens_store.mutate(

@@ -9,9 +9,10 @@ import pytest
 
 from application.errors import InputRejectedError
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 from test.document_doubles import InMemoryDocumentCatalog
 
@@ -34,7 +35,7 @@ def settings(tmp_path: Path):
     )
 
 
-def _grant(tokens: GitHubOAuthConnectionStore, **overrides) -> None:
+def _grant(tokens: WorkspaceBoundGitHubConnectionStore, **overrides) -> None:
     base = dict(
         access_token="gho-access-secret",
         refresh_token=None,
@@ -67,11 +68,12 @@ def test_legacy_flat_selection_becomes_one_element_repositories(settings) -> Non
     from composition import get_github_selection, put_github_selection
     from composition.github.models import GitHubRepoTarget
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
 
     selection = put_github_selection(
         settings,
+        workspace_id="ws_a",
         owner="acme",
         repo="docs",
         connection_store=tokens,
@@ -84,7 +86,7 @@ def test_legacy_flat_selection_becomes_one_element_repositories(settings) -> Non
         GitHubRepoTarget(owner="acme", repo="docs"),
     )
 
-    loaded = get_github_selection(settings, connection_store=tokens)
+    loaded = get_github_selection(settings, workspace_id="ws_a", connection_store=tokens)
     assert loaded.repositories == (
         GitHubRepoTarget(owner="acme", repo="docs"),
     )
@@ -96,11 +98,12 @@ def test_put_two_targets_preserves_order(settings) -> None:
     from composition import put_github_selection
     from composition.github.models import GitHubRepoTarget
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
 
     selection = put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(owner="acme", repo="web"),
             GitHubRepoTarget(owner="acme", repo="orders"),
@@ -121,12 +124,13 @@ def test_duplicate_identity_case_insensitive_rejected(settings) -> None:
     from composition import put_github_selection
     from composition.github.models import GitHubRepoTarget
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
 
     with pytest.raises(InputRejectedError, match="[Dd]uplicate"):
         put_github_selection(
             settings,
+        workspace_id="ws_a",
             repositories=(
                 GitHubRepoTarget(owner="Acme", repo="Web"),
                 GitHubRepoTarget(owner="acme", repo="web"),
@@ -140,7 +144,7 @@ def test_seventeenth_target_rejected_when_max_is_sixteen(settings) -> None:
     from composition import put_github_selection
     from composition.github.models import GitHubRepoTarget
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     settings = replace(
         settings,
@@ -154,6 +158,7 @@ def test_seventeenth_target_rejected_when_max_is_sixteen(settings) -> None:
     with pytest.raises(InputRejectedError, match="16"):
         put_github_selection(
             settings,
+        workspace_id="ws_a",
             repositories=targets,
             connection_store=tokens,
             client_factory=lambda _token: _AcceptClient(),
@@ -164,12 +169,13 @@ def test_unsafe_owner_repo_and_prefixes_rejected(settings) -> None:
     from composition import put_github_selection
     from composition.github.models import GitHubRepoTarget
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
 
     with pytest.raises(InputRejectedError):
         put_github_selection(
             settings,
+        workspace_id="ws_a",
             repositories=(GitHubRepoTarget(owner="../x", repo="docs"),),
             connection_store=tokens,
             client_factory=lambda _token: _AcceptClient(),
@@ -178,6 +184,7 @@ def test_unsafe_owner_repo_and_prefixes_rejected(settings) -> None:
     with pytest.raises(InputRejectedError):
         put_github_selection(
             settings,
+        workspace_id="ws_a",
             repositories=(GitHubRepoTarget(owner="acme", repo="a/b"),),
             connection_store=tokens,
             client_factory=lambda _token: _AcceptClient(),
@@ -186,6 +193,7 @@ def test_unsafe_owner_repo_and_prefixes_rejected(settings) -> None:
     with pytest.raises(InputRejectedError):
         put_github_selection(
             settings,
+        workspace_id="ws_a",
             repositories=(
                 GitHubRepoTarget(
                     owner="acme",
@@ -202,11 +210,12 @@ def test_safe_prefixes_normalized_on_put(settings) -> None:
     from composition import put_github_selection
     from composition.github.models import GitHubRepoTarget
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
 
     selection = put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(
                 owner="acme",
@@ -228,11 +237,12 @@ def test_omitted_null_and_empty_file_rules_round_trip(settings) -> None:
     from composition import put_github_selection
     from composition.github.models import GitHubRepoTarget
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
 
     inherit = put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(GitHubRepoTarget(owner="acme", repo="a"),),
         connection_store=tokens,
         client_factory=lambda _token: _AcceptClient(),
@@ -242,6 +252,7 @@ def test_omitted_null_and_empty_file_rules_round_trip(settings) -> None:
 
     explicit_empty = put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(
                 owner="acme",
@@ -258,6 +269,7 @@ def test_omitted_null_and_empty_file_rules_round_trip(settings) -> None:
 
     explicit = put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(
                 owner="acme",
@@ -285,7 +297,7 @@ def test_config_only_change_does_not_purge_identity_docs(settings) -> None:
         SourceType,
     )
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens, owner="acme", repo="docs", connector_id="gh-1")
     catalog = InMemoryDocumentCatalog()
     ref = SourceReference("acme/docs:README.md", SourceType.GITHUB)
@@ -307,6 +319,7 @@ def test_config_only_change_does_not_purge_identity_docs(settings) -> None:
 
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(
                 owner="acme",
