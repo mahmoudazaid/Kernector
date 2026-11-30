@@ -282,6 +282,51 @@ def authenticated_hub_call(
     return result
 
 
+def _probe_candidate_server_info(client):
+    """Validate a candidate token without mutating the stored Hub row."""
+    try:
+        return client.server_info()
+    except ConnectorError as error:
+        if _is_auth_failure(error):
+            raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
+        if isinstance(error, ConnectorNotFoundError):
+            raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
+        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+
+
+def _apply_live_site_on_connect(
+    *,
+    previous: JiraDataCenterCredential | None,
+    live_site: JiraDataCenterSite,
+    settings: Settings,
+    workspace_id: str,
+    catalog: DocumentCatalog | None,
+    catalog_factory,
+    vector_store: VectorStore | None,
+    vector_store_factory,
+) -> tuple[JiraDataCenterSite, tuple[str, ...]]:
+    """Keep selection only when the live server identity is unchanged.
+
+    A changed ``serverId`` clears project keys and purges this connector's
+    documents so later sync/selection guards still see the switch.
+    """
+    if previous is None or previous.site is None:
+        keys = () if previous is None else previous.project_keys
+        return live_site, keys
+    if previous.site.instance_id == live_site.instance_id:
+        return live_site, previous.project_keys
+    _purge_jira_docs(
+        settings,
+        connector_id=previous.connector_id,
+        catalog=catalog,
+        catalog_factory=catalog_factory,
+        vector_store=vector_store,
+        vector_store_factory=vector_store_factory,
+        workspace_id=workspace_id,
+    )
+    return live_site, ()
+
+
 def refuse_env_token_fallback() -> None:
     """Guard used by tests/docs: Hub mode must never read ``JIRA_DC_TOKEN``."""
     raise JiraDataCenterHubCredentialModeError(
@@ -346,6 +391,10 @@ def complete_hub_oauth(
     credential_store=None,
     crypto=None,
     client_factory=None,
+    catalog: DocumentCatalog | None = None,
+    catalog_factory: Callable[[], DocumentCatalog] | None = None,
+    vector_store: VectorStore | None = None,
+    vector_store_factory: Callable[[], VectorStore] | None = None,
 ) -> JiraDataCenterCredentialView:
     """Consume OAuth state and persist an encrypted OAuth Hub grant."""
     instance = _require_hub_instance(settings)
@@ -380,29 +429,39 @@ def complete_hub_oauth(
     except JiraDataCenterInstanceRebindRequiredError:
         raise
 
-    site = None
-    project_keys: tuple[str, ...] = ()
-    if previous is not None:
-        project_keys = previous.project_keys
-        site = previous.site
-
     client = _hub_client(settings, grant.access_token, client_factory)
     try:
         live = client.server_info()
-        site = JiraDataCenterSite(
-            instance_id=live.instance_id,
-            site_url=live.site_url,
-            name=live.name,
-        )
-    except ConnectorError:
-        if site is None:
-            dc = settings.jira_data_center
-            assert dc is not None and dc.base_url is not None
-            site = JiraDataCenterSite(
+    except ConnectorError as error:
+        if _is_auth_failure(error):
+            raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
+        dc = settings.jira_data_center
+        assert dc is not None and dc.base_url is not None
+        if previous is not None and previous.site is not None:
+            live_site = previous.site
+            project_keys = previous.project_keys
+        else:
+            live_site = JiraDataCenterSite(
                 instance_id=instance,
                 site_url=dc.base_url,
                 name=dc.base_url,
             )
+            project_keys = () if previous is None else previous.project_keys
+    else:
+        live_site, project_keys = _apply_live_site_on_connect(
+            previous=previous,
+            live_site=JiraDataCenterSite(
+                instance_id=live.instance_id,
+                site_url=live.site_url,
+                name=live.name,
+            ),
+            settings=settings,
+            workspace_id=workspace_id,
+            catalog=catalog,
+            catalog_factory=catalog_factory,
+            vector_store=vector_store,
+            vector_store_factory=vector_store_factory,
+        )
 
     credential = JiraDataCenterCredential(
         credential_type="oauth",
@@ -412,7 +471,7 @@ def complete_hub_oauth(
         refresh_token=grant.refresh_token,
         access_token_expires_at=_expires_at(grant.expires_in),
         account_name=grant.account_name,
-        site=site,
+        site=live_site,
         project_keys=project_keys,
         reauthorization_required=False,
     )
@@ -427,6 +486,10 @@ def submit_hub_pat(
     credential_store=None,
     crypto=None,
     client_factory=None,
+    catalog: DocumentCatalog | None = None,
+    catalog_factory: Callable[[], DocumentCatalog] | None = None,
+    vector_store: VectorStore | None = None,
+    vector_store_factory: Callable[[], VectorStore] | None = None,
 ) -> JiraDataCenterCredentialView:
     """Validate PAT once, encrypt, and return a public view (secret never returned)."""
     from infrastructure.connectors.jira.oauth import new_jira_connector_id
@@ -454,20 +517,22 @@ def submit_hub_pat(
         if previous is not None and previous.connector_id
         else new_jira_connector_id()
     )
-    project_keys = previous.project_keys if previous is not None else ()
     client = _hub_client(settings, token, client_factory)
-    try:
-        live = authenticated_hub_call(tokens, client.server_info)
-    except JiraDataCenterCredentialsRejectedError:
-        raise
-    except ConnectorNotFoundError as error:
-        raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
-    except ConnectorError as error:
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
-    site = JiraDataCenterSite(
+    live = _probe_candidate_server_info(client)
+    live_site = JiraDataCenterSite(
         instance_id=live.instance_id,
         site_url=live.site_url,
         name=live.name,
+    )
+    site, project_keys = _apply_live_site_on_connect(
+        previous=previous,
+        live_site=live_site,
+        settings=settings,
+        workspace_id=workspace_id,
+        catalog=catalog,
+        catalog_factory=catalog_factory,
+        vector_store=vector_store,
+        vector_store_factory=vector_store_factory,
     )
     view = tokens.save(
         JiraDataCenterCredential(

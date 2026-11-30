@@ -179,9 +179,9 @@ class JiraDataCenterCredential:
     def __repr__(self) -> str:
         return (
             "JiraDataCenterCredential("
-            f"credential_type={self.credential_type!r}, "
-            f"configured_instance_id={self.configured_instance_id!r}, "
-            f"connector_id={self.connector_id!r}, "
+            f"credential_type='{self.credential_type}', "
+            f"configured_instance_id='{self.configured_instance_id}', "
+            f"connector_id='{self.connector_id}', "
             f"access_token='{_REDACTED}', refresh_token='{_REDACTED}', "
             f"pat='{_REDACTED}', "
             f"account_name={self.account_name}, site={self.site}, "

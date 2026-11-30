@@ -7,11 +7,14 @@ from pathlib import Path
 
 import pytest
 
+from datetime import UTC, datetime
+
 from application.errors import (
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterHubCredentialModeError,
     JiraDataCenterInstanceRebindRequiredError,
     JiraNotConnectedError,
+    JiraSelectionRequiredError,
 )
 from composition.jira import data_center as jira_dc
 from composition.jira.data_center_hub import (
@@ -23,18 +26,21 @@ from composition.jira.data_center_hub import (
     hub_put_selection,
     hub_reconnect,
     hub_status,
+    hub_sync,
     rebind_purge_hub,
     refuse_env_token_fallback,
     start_hub_oauth,
     submit_hub_pat,
     validate_hub_credential,
 )
+from domain.knowledge import CatalogDocument, CatalogStatus, SourceReference, SourceType
 from infrastructure.config import CredentialVaultSettings, load_settings
 from infrastructure.connectors.jira.data_center import configured_instance_id
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
 from infrastructure.providers.secret_crypto import SecretCrypto
 from test.composition.jira.jira_fakes import (
     DC_BASE_URL,
+    DC_OTHER_SITE,
     DC_TOKEN,
     FakeDataCenterClient,
     dc_settings,
@@ -42,6 +48,8 @@ from test.composition.jira.jira_fakes import (
 )
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
+
+_NOW = datetime(2026, 9, 1, tzinfo=UTC)
 
 _WS_A = "ws_a"
 _WS_B = "ws_b"
@@ -393,3 +401,189 @@ def test_configured_instance_id_from_admin_url_only() -> None:
     assert configured_instance_id(DC_BASE_URL) == configured_instance_id(
         DC_BASE_URL.rstrip("/") + "/"
     )
+
+
+def test_submit_hub_pat_after_reconnect_succeeds(settings, tmp_path: Path) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-first",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    hub_put_selection(
+        settings,
+        workspace_id=_WS_A,
+        project_keys=["ENG"],
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    hub_reconnect(settings, workspace_id=_WS_A, crypto=_crypto())
+    view = submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-second",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    assert view.has_secret is True
+    assert view.reauthorization_required is False
+    assert view.project_keys == ("ENG",)
+    secrets = bound_hub_credential_store(
+        settings, workspace_id=_WS_A, crypto=_crypto()
+    ).reveal()
+    assert secrets is not None
+    assert secrets.pat == "pat-second"
+
+
+def test_mistyped_pat_does_not_wipe_stored_credential(settings, tmp_path: Path) -> None:
+    good = FakeDataCenterClient()
+    bad = FakeDataCenterClient(reject=True)
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-good",
+        crypto=_crypto(),
+        client_factory=good.factory,
+    )
+    with pytest.raises(JiraDataCenterCredentialsRejectedError):
+        submit_hub_pat(
+            settings,
+            workspace_id=_WS_A,
+            pat="pat-typo",
+            crypto=_crypto(),
+            client_factory=bad.factory,
+        )
+    view = bound_hub_credential_store(
+        settings, workspace_id=_WS_A, crypto=_crypto()
+    ).load()
+    assert view is not None
+    assert view.has_secret is True
+    assert view.reauthorization_required is False
+    validate_hub_credential(
+        settings,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        client_factory=good.factory,
+    )
+
+
+def test_oauth_complete_on_new_server_id_clears_selection_and_docs(
+    settings, tmp_path: Path
+) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-a",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    selection = hub_put_selection(
+        settings,
+        workspace_id=_WS_A,
+        project_keys=["ENG"],
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    connector_id = selection.connector_id
+    assert connector_id is not None
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("SRV-1/ENG:ENG-1", SourceType.JIRA),
+            file_name="x.md",
+            title="x",
+            content_format="markdown",
+            status=CatalogStatus.READY,
+            created_at=_NOW,
+            updated_at=_NOW,
+            chunk_count=1,
+            error=None,
+            revision="r",
+            connector_id=connector_id,
+        )
+    )
+    hub_reconnect(settings, workspace_id=_WS_A, crypto=_crypto())
+    start = start_hub_oauth(
+        settings,
+        user_id=_USER,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+    )
+    migrated = FakeDataCenterClient(site=DC_OTHER_SITE)
+    view = complete_hub_oauth(
+        settings,
+        state=start.state,
+        code="auth-code",
+        user_id=_USER,
+        workspace_id=_WS_A,
+        connector_id=start.connector_id,
+        grant=JiraDataCenterOAuthGrant(
+            access_token="oauth-access",
+            refresh_token="oauth-refresh",
+            expires_in=3600,
+            account_name="Ada",
+        ),
+        crypto=_crypto(),
+        client_factory=migrated.factory,
+        catalog=catalog,
+        vector_store=InMemoryVectorStore(),
+    )
+    assert view.site is not None
+    assert view.site.instance_id == "SRV-2"
+    assert view.project_keys == ()
+    assert list(catalog.all()) == []
+    with pytest.raises(JiraSelectionRequiredError):
+        hub_sync(
+            settings,
+            workspace_id=_WS_A,
+            crypto=_crypto(),
+            client_factory=migrated.factory,
+            catalog=catalog,
+            vector_store=InMemoryVectorStore(),
+        )
+
+
+def test_pat_rotation_on_new_server_id_clears_selection(
+    settings, tmp_path: Path
+) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-a",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    hub_put_selection(
+        settings,
+        workspace_id=_WS_A,
+        project_keys=["ENG"],
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    migrated = FakeDataCenterClient(site=DC_OTHER_SITE)
+    view = submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-rotated",
+        crypto=_crypto(),
+        client_factory=migrated.factory,
+        catalog=InMemoryDocumentCatalog(),
+        vector_store=InMemoryVectorStore(),
+    )
+    assert view.site is not None
+    assert view.site.instance_id == "SRV-2"
+    assert view.project_keys == ()
+    assert view.has_secret is True
+    with pytest.raises(JiraSelectionRequiredError):
+        hub_sync(
+            settings,
+            workspace_id=_WS_A,
+            crypto=_crypto(),
+            client_factory=migrated.factory,
+            catalog=InMemoryDocumentCatalog(),
+            vector_store=InMemoryVectorStore(),
+        )
