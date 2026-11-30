@@ -156,6 +156,14 @@ class JiraDataCenterModeError(ConfigurationError):
     """A Jira Cloud-only operation (OAuth, site selection) was called in Data Center mode."""
 
 
+class JiraDataCenterInstanceRebindRequiredError(ConfigurationError):
+    """Admin ``JIRA_DC_BASE_URL`` no longer matches the Hub credential's configured instance."""
+
+
+class JiraDataCenterHubCredentialModeError(ConfigurationError):
+    """A Hub-only or env-only Data Center credential operation was called in the wrong mode."""
+
+
 class SourceItemNotFoundError(RuntimeError):
     """A live source has no item at the requested locator (or hides it from the grant)."""
 
