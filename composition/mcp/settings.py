@@ -26,17 +26,28 @@ def build_mcp_registry_for_runtime(
 
     Retrieve/Chroma is deferred until ``core.search_knowledge`` is invoked so
     Admin catalog listing does not contend with a second PersistentClient.
+    When *retrieve* is omitted, MCP stays process-bound until every registered
+    tool is caller-workspace aware.
     """
-    from composition.container import build_chat_model, build_retrieve_knowledge
-
-    retrieve_holder: list[RetrieveKnowledge | None] = [retrieve]
+    from composition.container import (
+        build_chat_model,
+        build_retrieve_knowledge,
+        build_vector_store,
+    )
+    fixed_retrieve = retrieve
+    cached_retrieve: RetrieveKnowledge | None = None
 
     def _lazy_retrieve() -> RetrieveKnowledge:
-        if retrieve_holder[0] is None:
-            retrieve_holder[0] = build_retrieve_knowledge(settings)
-        active = retrieve_holder[0]
-        assert active is not None
-        return active
+        nonlocal cached_retrieve
+        if fixed_retrieve is not None:
+            return fixed_retrieve
+        if cached_retrieve is None:
+            store = build_vector_store(settings)
+            cached_retrieve = build_retrieve_knowledge(
+                settings,
+                vector_store=store,
+            )
+        return cached_retrieve
 
     def _factory() -> ChatModel:
         if chat_model_factory is not None:
@@ -45,7 +56,7 @@ def build_mcp_registry_for_runtime(
 
     return build_mcp_tool_registry(
         settings,
-        retrieve=retrieve if retrieve is not None else _lazy_retrieve,
+        retrieve=_lazy_retrieve,
         chat_model_factory=_factory,
     )
 

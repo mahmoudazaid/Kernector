@@ -80,6 +80,7 @@ def sync_github(
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
     reconcile_source_id_prefixes: frozenset[str] | None = None,
+    workspace_id: str | None = None,
 ) -> ConnectorSyncResponse:
     """Synchronize configured GitHub content into the knowledge base."""
     try:
@@ -113,7 +114,7 @@ def sync_github(
             reconcile_connector_ids=connector_ids,
             reconcile_source_id_prefixes=reconcile_source_id_prefixes,
             vector_store_factory=get_store,
-            artifact_sync=build_artifact_sync(settings),
+            artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
         ).execute()
     except ConnectorError as error:
         raise GitHubConnectorSyncError(_GITHUB_SYNC_MESSAGE) from error
@@ -238,6 +239,7 @@ def sync_github_oauth(
                 catalog=working_catalog,
                 vector_store=vector_store,
                 vector_store_factory=vector_store_factory,
+                workspace_id=workspace_id,
             )
         else:
             result = _run_legacy_combined_oauth_sync(
@@ -251,6 +253,7 @@ def sync_github_oauth(
                 catalog=working_catalog,
                 vector_store=vector_store,
                 vector_store_factory=vector_store_factory,
+                workspace_id=workspace_id,
             )
     except ConnectorSyncError as error:
         if not isinstance(error.__cause__, ConnectorAuthError):
@@ -292,6 +295,7 @@ def sync_github_oauth(
                     catalog=working_catalog,
                     vector_store=vector_store,
                     vector_store_factory=vector_store_factory,
+                    workspace_id=workspace_id,
                 )
             else:
                 result = _run_legacy_combined_oauth_sync(
@@ -305,6 +309,7 @@ def sync_github_oauth(
                     catalog=working_catalog,
                     vector_store=vector_store,
                     vector_store_factory=vector_store_factory,
+                    workspace_id=workspace_id,
                 )
         except ConnectorSyncError as retry_error:
             if isinstance(retry_error.__cause__, ConnectorAuthError):
@@ -345,6 +350,7 @@ def _run_legacy_combined_oauth_sync(
     catalog: DocumentCatalog,
     vector_store: VectorStore | None,
     vector_store_factory: Callable[[], VectorStore] | None,
+    workspace_id: str | None = None,
 ) -> ConnectorSyncResponse:
     """Single connector sync from settings.github (pre-multi-repo path)."""
     from infrastructure.connectors.github.oauth import new_github_connector_id
@@ -379,6 +385,7 @@ def _run_legacy_combined_oauth_sync(
         catalog=catalog,
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
+        workspace_id=workspace_id,
     )
 
 
@@ -393,6 +400,7 @@ def _run_github_oauth_sync(
     catalog: DocumentCatalog,
     vector_store: VectorStore | None,
     vector_store_factory: Callable[[], VectorStore] | None,
+    workspace_id: str | None = None,
 ) -> ConnectorSyncResponse:
     from infrastructure.connectors.github.oauth import new_github_connector_id
 
@@ -415,6 +423,7 @@ def _run_github_oauth_sync(
                 catalog=catalog,
                 vector_store=vector_store,
                 vector_store_factory=vector_store_factory,
+                workspace_id=workspace_id,
             )
             outcomes.extend(result.outcomes)
         except ConnectorSyncError as error:
@@ -446,6 +455,7 @@ def _run_github_oauth_sync(
             catalog=catalog,
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
+            workspace_id=workspace_id,
         )
         outcomes.extend(result.outcomes)
         project_synced = True
@@ -472,6 +482,7 @@ def _sync_one_repo_target(
     catalog: DocumentCatalog,
     vector_store: VectorStore | None,
     vector_store_factory: Callable[[], VectorStore] | None,
+    workspace_id: str | None = None,
 ) -> ConnectorSyncResponse:
     extensions, globs = resolve_target_file_rules(
         target,
@@ -516,6 +527,7 @@ def _sync_one_repo_target(
         reconcile_source_id_prefixes=frozenset(
             {f"{target.owner}/{target.repo}:"}
         ),
+        workspace_id=workspace_id,
     )
 
 
@@ -529,6 +541,7 @@ def _sync_project_issues(
     catalog: DocumentCatalog,
     vector_store: VectorStore | None,
     vector_store_factory: Callable[[], VectorStore] | None,
+    workspace_id: str | None = None,
 ) -> ConnectorSyncResponse:
     oauth_settings = replace(
         settings,
@@ -556,5 +569,6 @@ def _sync_project_issues(
         vector_store=vector_store,
         vector_store_factory=vector_store_factory,
         reconcile_source_id_prefixes=frozenset({"issue:"}),
+        workspace_id=workspace_id,
     )
 

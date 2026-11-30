@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from infrastructure.config import load_settings
 from infrastructure.connectors.jira.client import JiraIssuePage
 from test.composition.jira.jira_fakes import (
     BETA,
+    DEFAULT_WORKSPACE_ID,
     SECRET,
     FakeGateway,
     FakeJiraClient,
@@ -193,6 +195,39 @@ def test_sync_ingests_reconciles_and_records_last_sync(settings, ingest) -> None
     assert stored.last_sync_new == 2
     assert stored.last_sync_removed == 1
     assert stored.last_synced_at is not None
+
+
+def test_sync_writes_source_identities_to_caller_workspace(
+    settings, ingest
+) -> None:
+    """Caller-scoped Cloud sync must not land identities in the env partition."""
+    assert settings.document_catalog.workspace_id == DEFAULT_WORKSPACE_ID
+    caller_workspace = "ws_b"
+    _, tokens = stores(settings, workspace_id=caller_workspace)
+    tokens.save(connection())
+    catalog = InMemoryDocumentCatalog()
+
+    response = sync_jira_oauth(
+        settings,
+        workspace_id=caller_workspace,
+        connection_store=tokens,
+        gateway=FakeGateway(),
+        client_factory=FakeJiraClient().factory,
+        catalog=catalog,
+        vector_store=InMemoryVectorStore(),
+    )
+
+    assert response.ingested_count == 1
+    path = settings.document_catalog.sql_path
+    assert path is not None
+    with sqlite3.connect(path) as db:
+        rows = db.execute(
+            "SELECT workspace_id, connector_id, external_id "
+            "FROM source_identities ORDER BY workspace_id, external_id"
+        ).fetchall()
+    assert rows
+    assert {row[0] for row in rows} == {caller_workspace}
+    assert DEFAULT_WORKSPACE_ID not in {row[0] for row in rows}
 
 
 def test_sync_when_site_access_was_revoked_requires_reauth(settings, ingest) -> None:

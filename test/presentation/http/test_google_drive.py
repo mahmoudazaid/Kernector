@@ -1,6 +1,7 @@
 """Google Drive connector HTTP adapter — OAuth and status stubbed; no Google."""
 
 from types import SimpleNamespace
+from typing import cast
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -14,6 +15,7 @@ from application.contracts import (
 from application.errors import GoogleDriveNotConnectedError
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
+from infrastructure.config import Settings
 from presentation.http.schemas import GOOGLE_DRIVE_SELECTION_LIST_MAX
 from composition import (
     ConnectorSyncError,
@@ -48,20 +50,20 @@ _SECRET_KEYS = (
 
 
 def _status(**overrides: object) -> GoogleDriveStatus:
-    values = dict(
-        configured=False,
-        available=True,
-        connected=False,
-        oauth_ready=False,
-        account_email=None,
-        document_count=0,
-        folder_count=None,
-        last_sync=None,
-        reauthorization_required=False,
-        setup_required=False,
-        connection_state="disconnected",
-        sync_scope=None,
-    )
+    values: dict[str, object] = {
+        "configured": False,
+        "available": True,
+        "connected": False,
+        "oauth_ready": False,
+        "account_email": None,
+        "document_count": 0,
+        "folder_count": None,
+        "last_sync": None,
+        "reauthorization_required": False,
+        "setup_required": False,
+        "connection_state": "disconnected",
+        "sync_scope": None,
+    }
     values.update(overrides)
     return GoogleDriveStatus(**values)  # type: ignore[arg-type]
 
@@ -85,24 +87,33 @@ def _status_json(**overrides: object) -> dict[str, object]:
     return payload
 
 
+def _bound_settings(workspace_id: str = "test-workspace") -> Settings:
+    return cast(
+        Settings,
+        SimpleNamespace(
+            document_catalog=SimpleNamespace(workspace_id=workspace_id)
+        ),
+    )
+
+
 def test_status_dep_passes_the_process_catalog(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    catalog = object()
     seen: list[object] = []
-
-    monkeypatch.setattr(http_deps, "get_document_catalog", lambda: catalog)
 
     def fake_status(_settings, *, catalog=None, catalog_factory=None):
         seen.append((catalog, catalog_factory))
         return _status()
 
     monkeypatch.setattr(http_deps, "google_drive_status", fake_status)
-    http_deps.get_google_drive_status(SimpleNamespace(), _caller=ProjectAccessCaller(
-        principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
-    ))
-    assert seen == [(None, http_deps.get_document_catalog)]
+    http_deps.get_google_drive_status(
+        _bound_settings(),
+        caller=ProjectAccessCaller(
+            principal=Principal(user_id="usr_test", username="test"),
+            workspace_id="test-workspace",
+        ),
+    )
+    assert seen == [(None, http_deps.get_env_document_catalog)]
 
 
 def test_status_dep_does_not_build_catalog_at_resolution(
@@ -115,35 +126,40 @@ def test_status_dep_does_not_build_catalog_at_resolution(
         calls.append(1)
         raise OSError("catalog directory missing")
 
-    monkeypatch.setattr(http_deps, "get_document_catalog", boom)
+    monkeypatch.setattr(http_deps, "get_env_document_catalog", boom)
 
     def fake_status(_settings, *, catalog=None, catalog_factory=None):
         seen.append((catalog, catalog_factory))
         return _status()
 
     monkeypatch.setattr(http_deps, "google_drive_status", fake_status)
-    http_deps.get_google_drive_status(SimpleNamespace(), _caller=ProjectAccessCaller(
-        principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
-    ))
+    http_deps.get_google_drive_status(
+        _bound_settings(),
+        caller=ProjectAccessCaller(
+            principal=Principal(user_id="usr_test", username="test"),
+            workspace_id="test-workspace",
+        ),
+    )
     assert calls == []
     assert seen == [(None, boom)]
 
 
 def test_sync_dep_passes_the_process_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[object] = []
-    monkeypatch.setattr(http_deps, "get_document_catalog", lambda: object())
 
     def fake_sync(_settings, *, catalog=None, catalog_factory=None, vector_store_factory=None):
         seen.append(catalog_factory)
         return ConnectorSyncResponse(outcomes=())
 
     monkeypatch.setattr(http_deps, "sync_google_drive_oauth", fake_sync)
-    http_deps.get_google_drive_sync(SimpleNamespace(), _caller=ProjectAccessCaller(
-        principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
-    ))()
-    assert seen == [http_deps.get_document_catalog]
+    http_deps.get_google_drive_sync(
+        _bound_settings(),
+        caller=ProjectAccessCaller(
+            principal=Principal(user_id="usr_test", username="test"),
+            workspace_id="test-workspace",
+        ),
+    )()
+    assert seen == [http_deps.get_env_document_catalog]
 
 
 def test_google_drive_status_returns_presentation_fields() -> None:
@@ -342,7 +358,7 @@ def test_google_drive_sync_conflicts_when_disconnected_without_calling_sync(
         store_builds.append("store")
         raise AssertionError("vector store must stay lazy on disconnected POST")
 
-    monkeypatch.setattr(http_deps, "get_vector_store", recording_store)
+    monkeypatch.setattr(http_deps, "get_env_vector_store", recording_store)
 
     app = create_app()
     app.dependency_overrides[get_trusted_caller] = lambda: ProjectAccessCaller(
@@ -352,7 +368,7 @@ def test_google_drive_sync_conflicts_when_disconnected_without_calling_sync(
     app.dependency_overrides[get_google_drive_status] = lambda: _status(
         configured=True, available=True, connected=False
     )
-    app.dependency_overrides[get_settings] = lambda: SimpleNamespace()
+    app.dependency_overrides[get_settings] = lambda: _bound_settings()
     client = TestClient(app)
 
     response = client.post("/api/v1/connectors/google-drive/sync")
@@ -400,8 +416,8 @@ def test_oauth_start_dep_uses_trusted_caller_not_client_scope(
 
     monkeypatch.setattr(http_deps, "start_google_drive_oauth", fake_start)
     start = http_deps.get_google_drive_oauth_start(
-        SimpleNamespace(),
-        _caller=ProjectAccessCaller(
+        _bound_settings("ws_trusted"),
+        caller=ProjectAccessCaller(
             principal=Principal(user_id="usr_trusted", username="trusted"),
             workspace_id="ws_trusted",
         ),
@@ -694,7 +710,7 @@ def test_get_selection_returns_saved_ids_not_names_as_identity() -> None:
 
 
 def test_put_selection_replaces_by_id() -> None:
-    saved: list[object] = []
+    saved: list[dict[str, tuple[GoogleDriveSelectedItem, ...]]] = []
     app = create_app()
     app.dependency_overrides[get_google_drive_selection_write] = lambda: (
         lambda **kwargs: saved.append(kwargs)
