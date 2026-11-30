@@ -464,8 +464,12 @@ def get_github_status(
     caller: TrustedCallerDep,
 ) -> GitHubStatus:
     """Report GitHub configuration presence and extra availability."""
-    require_process_bound_workspace(caller, settings)
-    return github_status(settings, catalog_factory=get_env_document_catalog)
+    workspace_id = caller.workspace_id
+    return github_status(
+        settings,
+        workspace_id=workspace_id,
+        catalog=get_document_catalog_for(workspace_id),
+    )
 
 
 def get_google_drive_sync(
@@ -496,13 +500,14 @@ def get_github_sync(
     caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a GitHub sync callable that builds the vector store lazily."""
-    require_process_bound_workspace(caller, settings)
+    workspace_id = caller.workspace_id
 
     def sync() -> ConnectorSyncResponse:
         return sync_github_oauth(
             settings,
-            catalog_factory=get_env_document_catalog,
-            vector_store_factory=get_env_vector_store,
+            workspace_id=workspace_id,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
 
     return sync
@@ -530,7 +535,6 @@ def get_github_oauth_start(
     caller: TrustedCallerDep,
 ) -> Callable[[], str]:
     """Return a callable that issues CSRF state and builds GitHub's auth URL."""
-    require_process_bound_workspace(caller, settings)
 
     def start() -> str:
         return start_github_oauth(
@@ -569,7 +573,6 @@ def get_github_oauth_callback(
     caller: TrustedCallerDep,
 ) -> Callable[[str | None, str | None, str | None], str]:
     """Return a callable that completes the GitHub OAuth callback."""
-    require_process_bound_workspace(caller, settings)
 
     def complete(
         state: str | None, code: str | None, error: str | None
@@ -604,10 +607,15 @@ def get_github_disconnect(
     caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that revokes and deletes the stored GitHub grant."""
-    require_process_bound_workspace(caller, settings)
+    workspace_id = caller.workspace_id
 
     def disconnect() -> None:
-        disconnect_github_oauth(settings)
+        disconnect_github_oauth(
+            settings,
+            workspace_id=workspace_id,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
+        )
 
     return disconnect
 
@@ -695,10 +703,13 @@ def get_github_repo_list(
     caller: TrustedCallerDep,
 ) -> Callable[..., GitHubRepoPage]:
     """Return a GitHub repository listing callable for the Hub picker."""
-    require_process_bound_workspace(caller, settings)
 
     def list_repos(*, page: int = 1) -> GitHubRepoPage:
-        return list_github_repositories(settings, page=page)
+        return list_github_repositories(
+            settings,
+            workspace_id=caller.workspace_id,
+            page=page,
+        )
 
     return list_repos
 
@@ -708,7 +719,6 @@ def get_github_project_list(
     caller: TrustedCallerDep,
 ) -> Callable[..., GitHubProjectPage]:
     """Return a GitHub ProjectV2 listing callable for the Hub picker."""
-    require_process_bound_workspace(caller, settings)
 
     def list_projects(
         *,
@@ -716,7 +726,10 @@ def get_github_project_list(
         after: str | None = None,
     ) -> GitHubProjectPage:
         return list_github_projects(
-            settings, owner_login=owner_login, after=after
+            settings,
+            workspace_id=caller.workspace_id,
+            owner_login=owner_login,
+            after=after,
         )
 
     return list_projects
@@ -727,10 +740,11 @@ def get_github_selection_read(
     caller: TrustedCallerDep,
 ) -> Callable[[], GitHubSelection]:
     """Return a callable that loads the saved GitHub selection."""
-    require_process_bound_workspace(caller, settings)
 
     def load() -> GitHubSelection:
-        return get_github_selection(settings)
+        return get_github_selection(
+            settings, workspace_id=caller.workspace_id
+        )
 
     return load
 
@@ -740,7 +754,6 @@ def get_github_selection_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., GitHubSelection]:
     """Return a callable that validates and replaces the saved GitHub selection."""
-    require_process_bound_workspace(caller, settings)
 
     def save(
         *,
@@ -778,13 +791,17 @@ def get_github_selection_write(
                 )
                 for item in repositories
             )
+        workspace_id = caller.workspace_id
         return put_github_selection(
             settings,
+            workspace_id=workspace_id,
             owner=owner,
             repo=repo,
             project_owner=project_owner,
             project_number=project_number,
             repositories=targets,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
 
     return save

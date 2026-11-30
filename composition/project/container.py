@@ -99,10 +99,19 @@ def build_project_use_cases(
     settings: Settings, *, workspace_id: str | None = None
 ) -> ProjectUseCases:
     """Wire the project use cases for HTTP and MCP."""
+    from composition.container import _require_workspace_id
+
     store = build_project_store(settings, workspace_id=workspace_id)
+    bound = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
+    )
     vocabulary = build_context_vocabulary(settings)
     resolvers = build_scope_resolvers()
-    connectors = ConfiguredConnectorScopeKinds(settings, resolvers)
+    connectors = ConfiguredConnectorScopeKinds(
+        settings, resolvers, workspace_id=bound
+    )
     kinds = component_forming_kinds(resolvers)
     return ProjectUseCases(
         create=CreateProject(store=store),

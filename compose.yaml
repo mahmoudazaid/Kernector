@@ -27,7 +27,7 @@ x-data-env: &data-env
   GOOGLE_OAUTH_TOKEN_PATH: /data/google-oauth-connection.json
   GOOGLE_OAUTH_STATE_PATH: /data/google-oauth-state.json
   GITHUB_OAUTH_TOKEN_PATH: /data/github-oauth-connection.json
-  GITHUB_OAUTH_STATE_PATH: /data/github-oauth-state.json
+  # GITHUB_OAUTH_STATE_PATH deprecated: CSRF state lives in github-oauth-*.sqlite
   JIRA_OAUTH_TOKEN_PATH: /data/jira-oauth-connection.json
   JIRA_OAUTH_STATE_PATH: /data/jira-oauth-state.json
   JIRA_DC_STATE_PATH: /data/jira-dc-state.json

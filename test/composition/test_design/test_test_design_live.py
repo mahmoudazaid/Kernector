@@ -40,9 +40,10 @@ from infrastructure.config import (
     load_settings,
     Settings,
 )
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
     GitHubOAuthGrant,
 )
 from packs.software_delivery.test_design.models import GeneratedTestCase
@@ -693,9 +694,9 @@ def _oauth_settings(tmp_path: Path) -> Settings:
     )
 
 
-def _save_grant(tmp_path: Path, *, refresh_token: str | None) -> GitHubOAuthConnectionStore:
+def _save_grant(tmp_path: Path, *, refresh_token: str | None) -> WorkspaceBoundGitHubConnectionStore:
     settings = _oauth_settings(tmp_path)
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     tokens.save(
         GitHubOAuthConnection(
             access_token="gho-access-secret",
