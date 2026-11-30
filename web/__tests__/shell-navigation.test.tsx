@@ -71,6 +71,10 @@ describe("shell navigation", () => {
       "href",
       "/settings",
     );
+    expect(screen.getByRole("link", { name: "Workspace AI" })).toHaveAttribute(
+      "href",
+      "/settings/ai",
+    );
     expect(screen.getByRole("link", { name: "MCP Access" })).toHaveAttribute(
       "href",
       "/settings/mcp",

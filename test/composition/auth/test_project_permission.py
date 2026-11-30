@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from composition.auth.project_permission import (
     may_access_project,
+    may_manage_ai_settings,
     may_manage_workspace_projects,
 )
 from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
@@ -111,4 +112,59 @@ def test_workspace_admin_may_manage_workspace_projects() -> None:
             workspace_id="ws_a",
         )
         is True
+    )
+
+
+def test_member_cannot_manage_ai_settings() -> None:
+    assert (
+        may_manage_ai_settings(
+            authz_policy=CatalogAuthorizationPolicy(),
+            assignments=RoleAssignments(workspace_roles={"ws_a": "member"}),
+            workspace_id="ws_a",
+        )
+        is False
+    )
+
+
+def test_viewer_cannot_manage_ai_settings() -> None:
+    assert (
+        may_manage_ai_settings(
+            authz_policy=CatalogAuthorizationPolicy(),
+            assignments=RoleAssignments(workspace_roles={"ws_a": "viewer"}),
+            workspace_id="ws_a",
+        )
+        is False
+    )
+
+
+def test_workspace_admin_may_manage_ai_settings() -> None:
+    assert (
+        may_manage_ai_settings(
+            authz_policy=CatalogAuthorizationPolicy(),
+            assignments=RoleAssignments(workspace_roles={"ws_a": "workspace_admin"}),
+            workspace_id="ws_a",
+        )
+        is True
+    )
+
+
+def test_system_admin_may_manage_ai_settings_for_trusted_workspace() -> None:
+    assert (
+        may_manage_ai_settings(
+            authz_policy=CatalogAuthorizationPolicy(),
+            assignments=RoleAssignments(system_roles=("system_admin",)),
+            workspace_id="ws_a",
+        )
+        is True
+    )
+
+
+def test_workspace_admin_ai_settings_denied_for_other_workspace_scope() -> None:
+    assert (
+        may_manage_ai_settings(
+            authz_policy=CatalogAuthorizationPolicy(),
+            assignments=RoleAssignments(workspace_roles={"ws_a": "workspace_admin"}),
+            workspace_id="ws_b",
+        )
+        is False
     )

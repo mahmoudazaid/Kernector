@@ -38,3 +38,22 @@ def may_manage_workspace_projects(
         "workspace.projects.manage",
         AuthScope.workspace(workspace_id),
     )
+
+
+def may_manage_ai_settings(
+    *,
+    authz_policy: AuthorizationPolicy,
+    assignments: RoleAssignments,
+    workspace_id: str,
+) -> bool:
+    """Return whether the caller may manage workspace AI settings in *workspace_id*.
+
+    Consumes existing ``workspace.ai_settings.manage`` from the #456 catalog.
+    Callers must already have a resolved trusted workspace (#447); this helper
+    does not bypass workspace selection.
+    """
+    return authz_policy.allows(
+        assignments,
+        "workspace.ai_settings.manage",
+        AuthScope.workspace(workspace_id),
+    )

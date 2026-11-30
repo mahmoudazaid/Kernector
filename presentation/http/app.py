@@ -42,6 +42,7 @@ from presentation.http.routes import preferences as preferences_routes
 from presentation.http.routes import projects as projects_routes
 from presentation.http.routes import settings as settings_routes
 from presentation.http.routes import test_design as test_design_routes
+from presentation.http.routes import workspace_ai_settings as workspace_ai_settings_routes
 
 _PROBLEM_MEDIA_TYPE = "application/problem+json"
 _LOG = logging.getLogger("presentation.http")
@@ -309,6 +310,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     app.include_router(jira_routes.router)
     app.include_router(test_design_routes.router)
     app.include_router(projects_routes.router)
+    app.include_router(workspace_ai_settings_routes.router)
     app.include_router(admin_mcp_routes.router)
 
     def custom_openapi() -> dict[str, Any]:

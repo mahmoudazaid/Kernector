@@ -1,4 +1,4 @@
-"""Ports for workspace AI credential vault and purpose profiles (#461/#463)."""
+"""Ports for workspace AI credential vault and purpose profiles (#461/#463/#465)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from typing import Mapping, Protocol
 
 from domain.providers.capabilities import Purpose
 from domain.providers.credentials import WorkspaceCredential
+from domain.providers.probe import ProbeOutcome
 from domain.providers.profiles import ProfileStatus, WorkspaceAiProfile
 
 
@@ -62,6 +63,17 @@ class CredentialSecretReveal(Protocol):
 
     def reveal_active_secret(self, provider: str) -> str:
         """Return plaintext for the active credential, or raise if unavailable."""
+        ...
+
+
+class CredentialProbe(Protocol):
+    """Provider-call boundary that validates a plaintext secret (#465).
+
+    Implementations must not log, retain, or echo *plaintext_secret*.
+    """
+
+    def probe(self, provider: str, plaintext_secret: str) -> ProbeOutcome:
+        """Return whether *plaintext_secret* works for *provider*."""
         ...
 
 
