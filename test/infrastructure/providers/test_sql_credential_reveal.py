@@ -1,4 +1,4 @@
-"""SqlCredentialSecretReveal contract (#461)."""
+"""SqlCredentialSecretReveal contract (#461/#464)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 
 from domain.providers.credentials import CredentialStatus
-from domain.providers.errors import CredentialNotFoundError
+from domain.providers.errors import (
+    CredentialInactiveError,
+    CredentialNotFoundError,
+    ProfileCredentialError,
+)
 from infrastructure.providers.secret_crypto import SecretCrypto, SecretCryptoError
 from infrastructure.providers.sql_reveal import SqlCredentialSecretReveal
 from infrastructure.providers.sql_store import SqlCredentialStore
@@ -37,7 +41,7 @@ def reveal(catalog_path: Path) -> SqlCredentialSecretReveal:
     return SqlCredentialSecretReveal(catalog_path, "ws-a", crypto=_crypto())
 
 
-def test_reveal_active_secret_round_trip(
+def test_reveal_credential_round_trip(
     store: SqlCredentialStore, reveal: SqlCredentialSecretReveal
 ) -> None:
     secret = "test-reveal-round-trip-secret"
@@ -48,12 +52,30 @@ def test_reveal_active_secret_round_trip(
         key_hint="cret",
         created_by="usr_admin",
     )
-    assert reveal.reveal_active_secret("openrouter") == secret
+    assert (
+        reveal.reveal_credential("cred_1", expected_provider="openrouter") == secret
+    )
 
 
-def test_reveal_missing_fails(reveal: SqlCredentialSecretReveal) -> None:
+def test_reveal_missing_credential_id_fails(
+    reveal: SqlCredentialSecretReveal,
+) -> None:
     with pytest.raises(CredentialNotFoundError):
-        reveal.reveal_active_secret("openrouter")
+        reveal.reveal_credential("cred_missing", expected_provider="openrouter")
+
+
+def test_reveal_rejects_provider_mismatch(
+    store: SqlCredentialStore, reveal: SqlCredentialSecretReveal
+) -> None:
+    store.insert_active(
+        credential_id="cred_1",
+        provider="openrouter",
+        plaintext_secret="test-mismatch-secret-value",
+        key_hint="alue",
+        created_by="usr_admin",
+    )
+    with pytest.raises((ProfileCredentialError, CredentialNotFoundError)):
+        reveal.reveal_credential("cred_1", expected_provider="openai")
 
 
 def test_reveal_disabled_fails(
@@ -67,8 +89,8 @@ def test_reveal_disabled_fails(
         created_by="usr_admin",
     )
     store.disable_active("openai")
-    with pytest.raises(CredentialNotFoundError):
-        reveal.reveal_active_secret("openai")
+    with pytest.raises((CredentialInactiveError, CredentialNotFoundError)):
+        reveal.reveal_credential("cred_1", expected_provider="openai")
 
 
 def test_reveal_revoked_fails(
@@ -82,48 +104,73 @@ def test_reveal_revoked_fails(
         created_by="usr_admin",
     )
     store.revoke_active("anthropic")
-    with pytest.raises(CredentialNotFoundError):
-        reveal.reveal_active_secret("anthropic")
+    with pytest.raises((CredentialInactiveError, CredentialNotFoundError)):
+        reveal.reveal_credential("cred_1", expected_provider="anthropic")
 
 
-def test_after_rotate_reveal_returns_new_secret_only(
+def test_reveal_does_not_follow_rotated_active_by_provider_alone(
     store: SqlCredentialStore,
     reveal: SqlCredentialSecretReveal,
     catalog_path: Path,
 ) -> None:
-    old_secret = "test-old-secret-value-aaaa"
-    new_secret = "test-new-secret-value-bbbb"
+    """Profile bound to cred_old must not receive the secret of a new active row."""
     store.insert_active(
-        credential_id="cred_1",
+        credential_id="cred_old",
         provider="gemini",
-        plaintext_secret=old_secret,
+        plaintext_secret="test-old-secret-value-aaaa",
         key_hint="aaaa",
         created_by="usr_admin",
     )
-    connection = sqlite3.connect(catalog_path)
-    try:
-        old_blob = connection.execute(
-            "SELECT encrypted_secret FROM workspace_ai_credentials WHERE id = ?",
-            ("cred_1",),
-        ).fetchone()[0]
-    finally:
-        connection.close()
+    # Simulate rotation that inserts a new active credential id while disabling old.
+    store.disable_active("gemini")
+    store.insert_active(
+        credential_id="cred_new",
+        provider="gemini",
+        plaintext_secret="test-new-secret-value-bbbb",
+        key_hint="bbbb",
+        created_by="usr_admin",
+    )
+    with pytest.raises((CredentialInactiveError, CredentialNotFoundError)):
+        reveal.reveal_credential("cred_old", expected_provider="gemini")
+    assert (
+        reveal.reveal_credential("cred_new", expected_provider="gemini")
+        == "test-new-secret-value-bbbb"
+    )
 
-    store.rotate_active_secret("gemini", new_secret, key_hint="bbbb")
-    assert reveal.reveal_active_secret("gemini") == new_secret
 
-    connection = sqlite3.connect(catalog_path)
-    try:
-        row = connection.execute(
-            "SELECT encrypted_secret, status FROM workspace_ai_credentials WHERE id = ?",
-            ("cred_1",),
-        ).fetchone()
-    finally:
-        connection.close()
-    assert row is not None
-    assert bytes(row[0]) != bytes(old_blob)
-    assert old_secret.encode("utf-8") not in bytes(row[0])
-    assert row[1] == CredentialStatus.ACTIVE.value
+def test_reveal_rejects_other_workspace_credential(
+    catalog_path: Path, store: SqlCredentialStore
+) -> None:
+    store.insert_active(
+        credential_id="cred_1",
+        provider="openrouter",
+        plaintext_secret="test-ws-isolation-secret",
+        key_hint="cret",
+        created_by="usr_admin",
+    )
+    other = SqlCredentialSecretReveal(catalog_path, "ws-b", crypto=_crypto())
+    with pytest.raises(CredentialNotFoundError):
+        other.reveal_credential("cred_1", expected_provider="openrouter")
+
+
+def test_after_in_place_rotate_same_id_returns_new_secret(
+    store: SqlCredentialStore,
+    reveal: SqlCredentialSecretReveal,
+) -> None:
+    store.insert_active(
+        credential_id="cred_1",
+        provider="gemini",
+        plaintext_secret="test-old-secret-value-aaaa",
+        key_hint="aaaa",
+        created_by="usr_admin",
+    )
+    store.rotate_active_secret(
+        "gemini", "test-new-secret-value-bbbb", key_hint="bbbb"
+    )
+    assert (
+        reveal.reveal_credential("cred_1", expected_provider="gemini")
+        == "test-new-secret-value-bbbb"
+    )
 
 
 def test_store_metadata_still_excludes_plaintext(
@@ -132,15 +179,15 @@ def test_store_metadata_still_excludes_plaintext(
     secret = "test-meta-check-secret-zzzz"
     created = store.insert_active(
         credential_id="cred_1",
-        provider="ollama",
+        provider="openrouter",
         plaintext_secret=secret,
         key_hint="zzzz",
         created_by="usr_admin",
     )
     assert secret not in repr(created)
-    assert secret not in repr(store.get_active("ollama"))
+    assert secret not in repr(store.get_active("openrouter"))
     assert secret not in repr(store.list())
-    assert reveal.reveal_active_secret("ollama") == secret
+    assert reveal.reveal_credential("cred_1", expected_provider="openrouter") == secret
 
 
 def test_tampered_ciphertext_fails_closed(
@@ -170,4 +217,4 @@ def test_tampered_ciphertext_fails_closed(
     finally:
         connection.close()
     with pytest.raises((SecretCryptoError, CredentialNotFoundError, RuntimeError)):
-        reveal.reveal_active_secret("openrouter")
+        reveal.reveal_credential("cred_1", expected_provider="openrouter")

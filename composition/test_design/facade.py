@@ -1274,9 +1274,11 @@ class TestDesignFacade:
         )
 
     def _build_chat_model(self):
-        from composition.container import build_chat_model
+        from composition.providers.runtime import build_workspace_ai_runtime
 
-        return build_chat_model(self._settings)
+        return build_workspace_ai_runtime(
+            self._settings, workspace_id=self._workspace_id
+        ).chat_model()
 
     @staticmethod
     def _load_suggest_tests():

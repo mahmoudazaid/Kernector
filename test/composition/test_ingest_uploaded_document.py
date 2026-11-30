@@ -141,7 +141,7 @@ def test_ingest_uploaded_document_executes_ingest_with_extracted_document(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings: recorder,
+        lambda _settings, **_kwargs: recorder,
     )
 
     response = ingest_uploaded_document(
@@ -193,7 +193,7 @@ def test_chroma_dimension_mismatch_becomes_document_upload_error(
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings: _FailingIngest(),
+        lambda _settings, **_kwargs: _FailingIngest(),
     )
 
     with pytest.raises(DocumentUploadError, match="embedding size") as exc_info:

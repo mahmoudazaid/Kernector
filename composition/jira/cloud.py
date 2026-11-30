@@ -37,6 +37,7 @@ from composition.errors import (
 )
 from domain.errors import ConnectorAuthError, ConnectorError, VectorStoreError
 from domain.knowledge import CatalogStatus, SourceType
+from domain.providers.errors import CredentialVaultError, ProfileError
 from domain.ports import DocumentCatalog, VectorStore
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
@@ -1002,9 +1003,13 @@ def sync_jira_oauth(
                 connector=connector,
                 catalog=working,
                 ingest_factory=lambda: _container.build_ingest_knowledge(
-                    settings, vector_store=get_store()
+                    settings,
+                    vector_store=get_store(),
+                    workspace_id=workspace_id,
                 ),
-                processing_profile=_container.build_processing_profile(settings),
+                processing_profile=_container.build_processing_profile(
+                    settings, workspace_id=workspace_id
+                ),
                 reconcile_missing=True,
                 reconcile_source_types=frozenset({SourceType.JIRA}),
                 reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
@@ -1020,7 +1025,13 @@ def sync_jira_oauth(
             ).execute()
         except _InfraIssueLimitExceededError as error:
             raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error
-        except (ConnectorError, CatalogError, VectorStoreError) as error:
+        except (
+            ConnectorError,
+            CatalogError,
+            VectorStoreError,
+            ProfileError,
+            CredentialVaultError,
+        ) as error:
             raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
 
     try:

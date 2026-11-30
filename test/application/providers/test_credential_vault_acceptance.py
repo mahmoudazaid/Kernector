@@ -46,7 +46,12 @@ def test_create_rotate_reveal_new_secret_old_blob_unreachable(
             created_by="usr_admin",
         )
     )
-    assert reveal.reveal_active_secret("openrouter") == old_secret
+    assert (
+        reveal.reveal_credential(
+            created.credential_id, expected_provider="openrouter"
+        )
+        == old_secret
+    )
 
     connection = sqlite3.connect(catalog_path)
     try:
@@ -63,7 +68,12 @@ def test_create_rotate_reveal_new_secret_old_blob_unreachable(
     )
     assert rotated.status == CredentialStatus.ACTIVE
     assert rotated.rotated_at is not None
-    assert reveal.reveal_active_secret("openrouter") == new_secret
+    assert (
+        reveal.reveal_credential(
+            created.credential_id, expected_provider="openrouter"
+        )
+        == new_secret
+    )
 
     connection = sqlite3.connect(catalog_path)
     try:

@@ -140,7 +140,9 @@ def ingest_uploaded_document(
     except DocumentExtractionError as error:
         raise DocumentUploadError(str(error)) from error
 
-    use_case = _container.build_ingest_knowledge(settings)
+    use_case = _container.build_ingest_knowledge(
+        settings, workspace_id=_container._require_workspace_id(settings)
+    )
     try:
         return use_case.execute(IngestRequest(documents=(document,)))
     except IngestFailure as error:
@@ -179,7 +181,11 @@ def build_manage_uploaded_documents(
     _vector_store = _container.lazy_vector_store(settings, vector_store=vector_store)
 
     def _ingest() -> IngestKnowledge:
-        return _container.build_ingest_knowledge(settings, vector_store=_vector_store())
+        return _container.build_ingest_knowledge(
+            settings,
+            vector_store=_vector_store(),
+            workspace_id=workspace_id,
+        )
 
     from composition.artifact.container import build_artifact_sync
     if workspace_id is None:
@@ -207,7 +213,9 @@ def build_manage_uploaded_documents(
         ingest_factory=_ingest,
         vector_store_factory=_vector_store,
         max_upload_bytes=settings.max_upload_bytes,
-        processing_profile_factory=lambda: _container.build_processing_profile(settings),
+        processing_profile_factory=lambda: _container.build_processing_profile(
+            settings, workspace_id=workspace_id
+        ),
         artifact_sync=artifact_sync,
     )
 

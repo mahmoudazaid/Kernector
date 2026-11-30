@@ -46,7 +46,7 @@ from application.rag_judge_policy import METRIC_IDS, PROMPT_VERSION
 from application.retrieve_knowledge import RetrieveKnowledge
 from application.rewrite_and_retrieve import RewriteAndRetrieveKnowledge
 from composition.container import (
-    build_chat_model,
+    _require_workspace_id,
     build_ingest_knowledge,
     build_invoke_tool,
     build_prompt_repository,
@@ -54,6 +54,7 @@ from composition.container import (
     build_vector_store,
     load_runtime_settings,
 )
+from composition.providers.runtime import build_workspace_ai_runtime
 from composition.chat.correlated_ask import CorrelatedAsk
 from composition.errors import KnowledgeLoadError
 from composition.chat.tool_augmented_ask import ToolAugmentedAsk
@@ -400,7 +401,10 @@ def reject_deterministic_answer_model(chat: ChatModel) -> None:
 
 
 def build_judge_chat_model(settings: Settings) -> ChatModel:
-    """Construct the Judge ChatModel from ``RAG_JUDGE_*`` only.
+    """Construct the Judge ChatModel from the workspace ``judge`` profile.
+
+    Falls back to env ``RAG_JUDGE_*`` via the #463 env-fallback path when
+    enabled for the trusted workspace.
 
     Args:
         settings (Settings): Loaded process settings.
@@ -411,30 +415,25 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
     Raises:
         ConfigurationError: Judge provider/model/credentials are missing.
     """
-    judge = settings.rag_judge
-    if not judge.provider or not judge.model:
-        raise ConfigurationError(
-            "RAG_JUDGE_PROVIDER and RAG_JUDGE_MODEL are required for live Judge"
-        )
-    if judge.provider == "openrouter":
-        config = settings.openrouter
-        if judge.base_url:
-            config = replace(config, base_url=judge.base_url)
-        patched = replace(settings, openrouter=replace(config, model=judge.model))
-        return build_chat_model(
-            patched, provider="openrouter", model=judge.model, base_url=judge.base_url
-        )
-    if judge.provider == "ollama":
-        config = settings.ollama
-        if judge.base_url:
-            config = replace(config, base_url=judge.base_url)
-        patched = replace(settings, ollama=replace(config, model=judge.model))
-        return build_chat_model(
-            patched, provider="ollama", model=judge.model, base_url=judge.base_url
-        )
-    raise ConfigurationError(
-        f"RAG_JUDGE_PROVIDER must be openrouter or ollama, got {judge.provider!r}"
+    from domain.providers.errors import (
+        CredentialVaultError,
+        ProfileCredentialError,
+        ProfileNotFoundError,
     )
+
+    workspace_id = _require_workspace_id(settings)
+    try:
+        return build_workspace_ai_runtime(
+            settings, workspace_id=workspace_id
+        ).purpose_chat_model("judge")
+    except (
+        ProviderError,
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+        ConfigurationError,
+    ) as error:
+        raise ConfigurationError(str(error)) from error
 
 
 def _answer_model_id(settings: Settings) -> str:
@@ -448,6 +447,10 @@ def _rewriter_fingerprint(settings: Settings) -> str:
     return f"openrouter:{model}"
 
 
+def _profile_rewriter_fingerprint(profile) -> str:
+    return f"{profile.provider}:{profile.model_id}"
+
+
 @contextmanager
 def live_observed_rag_session(
     settings: Settings,
@@ -458,7 +461,8 @@ def live_observed_rag_session(
     """Ingest the eval corpus into a temp Chroma store and yield a live runner.
 
     Never reads or mutates production ``data/chroma``. Tears down the temp
-    directory on exit.
+    directory on exit. Does not consult the production document catalog for
+    reindex guards — the eval corpus lives only in the temp store.
 
     Args:
         settings (Settings): Production-configured RAG settings.
@@ -474,9 +478,42 @@ def live_observed_rag_session(
             or provider construction failure.
         KnowledgeLoadError: Eval corpus cannot be loaded.
     """
+    from application.providers.embedding_identity import (
+        processing_embedding_model_field,
+    )
+    from domain.providers.errors import (
+        CredentialVaultError,
+        ProfileCredentialError,
+        ProfileNotFoundError,
+    )
+
+    workspace_id = _require_workspace_id(settings)
+    answer_provider = settings.provider
+    answer_model = _answer_model_id(settings)
+    rewriter_fp = _rewriter_fingerprint(settings)
+    embedding_fp = settings.openrouter.embedding_model
     try:
-        chat = chat_model if chat_model is not None else build_chat_model(settings)
-    except ProviderError as error:
+        runtime = build_workspace_ai_runtime(
+            settings, workspace_id=workspace_id
+        )
+        if chat_model is not None:
+            chat = chat_model
+        else:
+            chat_profile = runtime.resolved("chat")
+            answer_provider = chat_profile.provider
+            answer_model = chat_profile.model_id
+            chat = runtime.chat_model()
+        rewrite_profile = runtime.resolved("rewrite")
+        rewriter_fp = _profile_rewriter_fingerprint(rewrite_profile)
+        embedding_fp = processing_embedding_model_field(
+            runtime.resolved("embedding")
+        )
+    except (
+        ProviderError,
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+    ) as error:
         raise ConfigurationError(LIVE_JUDGE_PATH_FAILED) from error
     reject_deterministic_answer_model(chat)
     production_chroma = settings.chroma.persist_path.resolve()
@@ -495,13 +532,22 @@ def live_observed_rag_session(
         )
         try:
             store = build_vector_store(eval_settings)
-            ingest = build_ingest_knowledge(eval_settings, vector_store=store)
+            ingest = build_ingest_knowledge(
+                eval_settings,
+                vector_store=store,
+                workspace_id=workspace_id,
+                ai_runtime=runtime,
+            )
             documents = _load_corpus(
                 corpus_path if corpus_path is not None else EVAL_CORPUS_PATH
             )
             ingest.execute(IngestRequest(documents=documents))
             rewrite = build_rewrite_and_retrieve_knowledge(
-                eval_settings, vector_store=store
+                eval_settings,
+                vector_store=store,
+                workspace_id=workspace_id,
+                ai_runtime=runtime,
+                reindex_guard=False,
             )
             recorder = RetrievalRecorder()
             recording = RecordingRewriteAndRetrieve(rewrite, recorder)
@@ -515,8 +561,8 @@ def live_observed_rag_session(
                 keep_retrieved_hits=eval_settings.retrieval.hybrid_enabled,
             )
             answer_meta = AnswerRunMetadata(
-                provider=eval_settings.provider,
-                model=_answer_model_id(eval_settings),
+                provider=answer_provider,
+                model=answer_model,
             )
             runner = ObservedRagRunner(
                 ask,
@@ -525,14 +571,20 @@ def live_observed_rag_session(
                     provider=answer_meta.provider, model=answer_meta.model
                 ),
             )
-        except (ProviderError, VectorStoreError) as error:
+        except (
+            ProviderError,
+            VectorStoreError,
+            ProfileNotFoundError,
+            ProfileCredentialError,
+            CredentialVaultError,
+        ) as error:
             raise ConfigurationError(LIVE_JUDGE_PATH_FAILED) from error
         yield LiveObservedRagSession(
             runner=runner,
             answer_meta=answer_meta,
             persist_path=persist_path,
-            rewriter=_rewriter_fingerprint(eval_settings),
-            embedding_model=eval_settings.openrouter.embedding_model,
+            rewriter=rewriter_fp,
+            embedding_model=embedding_fp,
         )
 
 
@@ -565,11 +617,17 @@ def _fingerprints_for(
     )
 
 
-def _judge_metadata(settings: Settings, seed_applied: int | None) -> JudgeMetadata:
+def _judge_metadata(
+    settings: Settings,
+    seed_applied: int | None,
+    *,
+    provider: str | None = None,
+    model: str | None = None,
+) -> JudgeMetadata:
     judge = settings.rag_judge
     return JudgeMetadata(
-        provider=judge.provider or "unconfigured",
-        model=judge.model or "unconfigured",
+        provider=provider or judge.provider or "unconfigured",
+        model=model or judge.model or "unconfigured",
         prompt_version=PROMPT_VERSION,
         temperature=0,
         seed_configured=judge.seed,
@@ -657,16 +715,44 @@ def run_rag_judge(
         )
     if mode != "live":
         raise ConfigurationError(f"unknown judge mode {mode!r}")
-    if not judge_config_ready(settings) and judge is None:
-        raise ConfigurationError(
-            "RAG_JUDGE_PROVIDER and RAG_JUDGE_MODEL are required for live Judge"
-        )
     complete_kwargs, seed_applied = judge_complete_kwargs(settings)
+    from domain.providers.errors import (
+        CredentialVaultError,
+        ProfileCredentialError,
+        ProfileNotFoundError,
+    )
+
+    judge_provider: str | None = None
+    judge_model_id: str | None = None
     try:
-        judge_model = judge if judge is not None else build_judge_chat_model(settings)
-    except ProviderError as error:
+        if judge is not None:
+            judge_model = judge
+        else:
+            runtime = build_workspace_ai_runtime(
+                settings, workspace_id=_require_workspace_id(settings)
+            )
+            judge_profile = runtime.resolved("judge")
+            judge_provider = judge_profile.provider
+            judge_model_id = judge_profile.model_id
+            judge_model = runtime.purpose_chat_model("judge")
+    except (
+        ProviderError,
+        ProfileNotFoundError,
+        ProfileCredentialError,
+        CredentialVaultError,
+        ConfigurationError,
+    ) as error:
+        if judge is None and not judge_config_ready(settings):
+            raise ConfigurationError(
+                "RAG_JUDGE_PROVIDER and RAG_JUDGE_MODEL are required for live Judge"
+            ) from error
         raise ConfigurationError("live Judge could not be constructed") from error
-    judge_meta = _judge_metadata(settings, seed_applied)
+    judge_meta = _judge_metadata(
+        settings,
+        seed_applied,
+        provider=judge_provider,
+        model=judge_model_id,
+    )
     with live_observed_rag_session(
         settings, corpus_path=corpus, chat_model=chat_model
     ) as session:

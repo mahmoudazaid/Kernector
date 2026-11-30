@@ -157,6 +157,9 @@ class SearchKnowledgeResult(BaseModel):
     truncated: bool = False
 
 
+RetrieveProvider = RetrieveKnowledge | Callable[[], RetrieveKnowledge]
+
+
 class SearchKnowledgeTool:
     """Implements ``domain.ports.Tool`` for retrieval-first MCP search."""
 
@@ -165,7 +168,7 @@ class SearchKnowledgeTool:
 
     def __init__(
         self,
-        retrieve: RetrieveKnowledge,
+        retrieve: RetrieveProvider,
         *,
         max_hits: int = DEFAULT_MAX_HITS,
         max_content_chars: int = MAX_CONTENT_CHARS_PER_HIT,
@@ -179,6 +182,16 @@ class SearchKnowledgeTool:
         self._max_total_output_chars = max_total_output_chars
         self._project_ids_for = project_ids_for
         self._descriptor_for = descriptor_for
+
+    def _active_retrieve(self) -> RetrieveKnowledge:
+        """Resolve a retrieve use case, rebuilding lazy factories per call (#464)."""
+        retrieve = self._retrieve
+        execute = getattr(retrieve, "execute", None)
+        if execute is not None and callable(execute):
+            return retrieve  # type: ignore[return-value]
+        if callable(retrieve):
+            return retrieve()
+        raise TypeError("retrieve must provide execute() or be a zero-arg factory")
 
     @property
     def name(self) -> str:
@@ -194,7 +207,7 @@ class SearchKnowledgeTool:
         except Exception as exc:
             raise ToolArgumentValidationError("Invalid search_knowledge arguments") from exc
         limit = min(args.retrieval_limit, self._max_hits)
-        response = self._retrieve.execute(
+        response = self._active_retrieve().execute(
             RetrieveRequest(
                 query=args.query,
                 retrieval_limit=limit,

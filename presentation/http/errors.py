@@ -36,6 +36,7 @@ from application.errors import (
     UploadTooLargeError,
 )
 from application.manage_documents import PartialCreateFailure
+from application.providers.reindex_guard import ReindexRequired
 from application.submit_response_feedback import FeedbackNotFoundError
 from composition.errors import (
     ConnectorSyncError,
@@ -89,6 +90,15 @@ from domain.mcp_access.errors import (
     IsolationUnsafeToolError,
     ProjectNotInWorkspaceError,
 )
+from domain.providers.errors import (
+    CredentialInactiveError,
+    CredentialNotFoundError,
+    CredentialVaultError,
+    ProfileActivationError,
+    ProfileCredentialError,
+    ProfileError,
+    ProfileNotFoundError,
+)
 from domain.project.errors import (
     AssociationExistsError,
     AssociationNotFoundError,
@@ -115,6 +125,12 @@ from presentation.failure_messages import (
 _CONFIGURATION_FAILURE_DETAIL = "The service is not configured correctly."
 _MISSING_PROVIDER_CREDENTIALS_DETAIL = (
     "Required LLM provider credentials are missing. Check server configuration."
+)
+_WORKSPACE_AI_PROFILE_NOT_FOUND_DETAIL = (
+    "No active AI model profile is configured for this workspace."
+)
+_WORKSPACE_AI_PROFILE_INVALID_DETAIL = (
+    "The workspace AI model profile cannot be used."
 )
 _INSUFFICIENT_EVIDENCE_DETAIL = "Not enough relevant knowledge was found."
 _FEEDBACK_NOT_FOUND_DETAIL = "No feedback found for this response."
@@ -846,6 +862,61 @@ def problem_from_exception(
             title="Missing provider credentials",
             status=500,
             detail=_MISSING_PROVIDER_CREDENTIALS_DETAIL,
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, ProfileNotFoundError):
+        return _problem(
+            code="workspace_ai_profile_not_found",
+            title="Workspace AI profile not found",
+            status=500,
+            detail=_WORKSPACE_AI_PROFILE_NOT_FOUND_DETAIL,
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, ProfileActivationError):
+        return _problem(
+            code="workspace_ai_profile_invalid",
+            title="Workspace AI profile invalid",
+            status=500,
+            detail=_WORKSPACE_AI_PROFILE_INVALID_DETAIL,
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(
+        exc,
+        (
+            ProfileCredentialError,
+            CredentialInactiveError,
+            CredentialNotFoundError,
+        ),
+    ):
+        return _problem(
+            code="missing_provider_credentials",
+            title="Missing provider credentials",
+            status=500,
+            detail=_MISSING_PROVIDER_CREDENTIALS_DETAIL,
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, (ProfileError, CredentialVaultError)):
+        return _problem(
+            code="workspace_ai_configuration_error",
+            title="Workspace AI configuration error",
+            status=500,
+            detail=_CONFIGURATION_FAILURE_DETAIL,
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, ReindexRequired):
+        return _problem(
+            code="reindex_required",
+            title="Reindex required",
+            status=409,
+            detail=(
+                "Workspace documents must be re-indexed before retrieval "
+                "because the embedding or chunking profile changed."
+            ),
             instance=instance,
             request_id=request_id,
         )

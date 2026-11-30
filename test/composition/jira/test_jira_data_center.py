@@ -80,7 +80,7 @@ def ingest(monkeypatch: pytest.MonkeyPatch) -> RecordingIngest:
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
-        lambda _settings, *, vector_store=None: recorder,
+        lambda _settings, **_kwargs: recorder,
     )
     return recorder
 

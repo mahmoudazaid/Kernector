@@ -55,6 +55,12 @@ from domain.errors import (
     ToolFailureError,
     VectorStoreError,
 )
+from domain.providers.errors import (
+    CredentialInactiveError,
+    ProfileActivationError,
+    ProfileCredentialError,
+    ProfileNotFoundError,
+)
 from domain.models import Message
 from presentation.failure_messages import (
     OPERATIONAL_FAILURE_MESSAGE,
@@ -89,6 +95,22 @@ from presentation.http.errors import (
             MissingProviderCredentialsError(
                 "Missing OPENROUTER_API_KEY. Add it to .env before chatting."
             ),
+            500,
+            "missing_provider_credentials",
+        ),
+        (ProfileNotFoundError("profile not found"), 500, "workspace_ai_profile_not_found"),
+        (
+            ProfileActivationError("profile is not active"),
+            500,
+            "workspace_ai_profile_invalid",
+        ),
+        (
+            ProfileCredentialError("credential is not active"),
+            500,
+            "missing_provider_credentials",
+        ),
+        (
+            CredentialInactiveError("credential is not active"),
             500,
             "missing_provider_credentials",
         ),
@@ -429,6 +451,24 @@ def test_missing_provider_credentials_uses_fixed_safe_detail() -> None:
     assert problem.status == 500
     assert "OPENROUTER_API_KEY" not in problem.detail
     assert ".env" not in problem.detail
+
+
+def test_workspace_ai_profile_errors_use_typed_sanitized_details() -> None:
+    missing = problem_from_exception(ProfileNotFoundError("profile not found /secret"))
+    invalid = problem_from_exception(
+        ProfileActivationError("capability mismatch sk-secret")
+    )
+    credential = problem_from_exception(
+        ProfileCredentialError("credential is not active vault://x")
+    )
+
+    assert missing.code == "workspace_ai_profile_not_found"
+    assert missing.status == 500
+    assert "/secret" not in missing.detail
+    assert invalid.code == "workspace_ai_profile_invalid"
+    assert "sk-secret" not in invalid.detail
+    assert credential.code == "missing_provider_credentials"
+    assert "vault://" not in credential.detail
 
 
 def test_google_drive_oauth_errors_are_not_swallowed_by_configuration_error() -> None:

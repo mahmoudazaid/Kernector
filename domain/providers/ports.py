@@ -58,10 +58,16 @@ class CredentialStore(Protocol):
 
 
 class CredentialSecretReveal(Protocol):
-    """Narrow decrypt boundary for provider-call materialization (#462/#463)."""
+    """Narrow decrypt boundary for provider-call materialization (#464).
 
-    def reveal_active_secret(self, provider: str) -> str:
-        """Return plaintext for the active credential, or raise if unavailable."""
+    Reveal is bound to an exact credential id so profile rows cannot pick up a
+    rotated active-by-provider secret during materialization.
+    """
+
+    def reveal_credential(
+        self, credential_id: str, *, expected_provider: str
+    ) -> str:
+        """Return plaintext for *credential_id* after workspace/provider/active checks."""
         ...
 
 
