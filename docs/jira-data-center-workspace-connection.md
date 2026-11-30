@@ -95,7 +95,9 @@ are never remapped to the new URL automatically.
   master key can still recover without disconnecting. Project selection is kept.
 - **Undecryptable ciphertext** — `reveal` / Hub validate-sync paths map decrypt
   failure to reauthorization required; `hub_status` reports reconnect rather than
-  ready. Replace via Hub PAT/OAuth using metadata from `load()` (not decrypt).
+  ready but does **not** clear ciphertext (a temporary vault misconfig must not
+  destroy Hub credentials). Explicit `hub_reconnect` / replace discards secrets.
+  Replace via Hub PAT/OAuth using metadata from `load()` (not decrypt).
 - **Disconnect** — retry-safe: clear credential row, clear OAuth state for that
   connection, purge that workspace’s Jira documents; a second call is a no-op.
 

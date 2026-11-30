@@ -580,6 +580,16 @@ def test_wrong_vault_key_allows_reconnect_and_replace(
     assert status.connected is False
     assert status.project_keys == ("ENG",)
 
+    # Status must stay read-only: correcting the vault key restores the grant.
+    restored = validate_hub_credential(
+        settings,
+        workspace_id=_WS_A,
+        crypto=key_a,
+        client_factory=client.factory,
+    )
+    assert restored.has_secret is True
+    assert restored.reauthorization_required is False
+
     with pytest.raises(JiraReauthorizationRequiredError):
         validate_hub_credential(
             settings,
@@ -608,6 +618,36 @@ def test_wrong_vault_key_allows_reconnect_and_replace(
         SqlJiraDataCenterCredentialStore(path, crypto=key_b).reveal(_WS_A).pat
         == "pat-with-key-b"
     )
+
+
+def test_hub_reconnect_raises_rebind_when_base_url_changes(
+    settings, tmp_path: Path
+) -> None:
+    client = FakeDataCenterClient()
+    submit_hub_pat(
+        settings,
+        workspace_id=_WS_A,
+        pat="pat-a",
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    other = replace(
+        settings,
+        jira_data_center=replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            base_url="https://other.example.com/jira",
+        ),
+    )
+    with pytest.raises(JiraDataCenterInstanceRebindRequiredError):
+        hub_reconnect(other, workspace_id=_WS_A, crypto=_crypto())
+    # Original instance credential remains usable after reverting the URL.
+    view = validate_hub_credential(
+        settings,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        client_factory=client.factory,
+    )
+    assert view.has_secret is True
 
 
 def test_clear_secrets_does_not_decrypt(tmp_path: Path) -> None:

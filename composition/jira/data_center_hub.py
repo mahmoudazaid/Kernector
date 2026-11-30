@@ -187,7 +187,13 @@ class WorkspaceBoundJiraDataCenterCredentialStore:
         return self._store.clear(self.workspace_id)
 
     def clear_secrets(self) -> JiraDataCenterCredentialView | None:
-        """Discard ciphertext without decrypting; preserve selection metadata."""
+        """Discard ciphertext without decrypting; preserve selection metadata.
+
+        Runs ``load()`` first so a ``configured_instance_id`` mismatch still
+        raises rebind instead of wiping the foreign-instance row.
+        """
+        if self.load() is None:
+            return None
         return self._store.clear_secrets(self.workspace_id)
 
     def mutate(self, mutator) -> JiraDataCenterCredentialView | None:
@@ -640,8 +646,8 @@ def hub_status(
         try:
             tokens.reveal()
         except JiraReauthorizationRequiredError:
+            # Read-only: do not clear ciphertext on a temporary vault misconfig.
             undecryptable = True
-            view = tokens.clear_secrets() or view
     if undecryptable or view.reauthorization_required or not view.has_secret:
         connection_state = "reauthorization_required"
     elif not view.project_keys:
@@ -678,12 +684,18 @@ def hub_status(
     return JiraStatus(
         available=available,
         oauth_ready=True,
-        connected=view.has_secret and not view.reauthorization_required,
+        connected=(
+            view.has_secret
+            and not view.reauthorization_required
+            and not undecryptable
+        ),
         site=site,
         project_keys=view.project_keys,
         document_count=document_count,
         last_sync=_last_sync(view),
-        reauthorization_required=view.reauthorization_required or not view.has_secret,
+        reauthorization_required=(
+            undecryptable or view.reauthorization_required or not view.has_secret
+        ),
         setup_required=connection_state != "ready",
         connection_state=connection_state,
         sync_scope=scope,
