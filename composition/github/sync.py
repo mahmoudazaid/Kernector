@@ -101,14 +101,18 @@ def sync_github(
 
         from composition.artifact.container import build_artifact_sync
 
+        bound_workspace = workspace_id
         return SyncConnectorDocuments(
             connector=connector,
             catalog=catalog,
             ingest_factory=lambda: _container.build_ingest_knowledge(
                 settings,
                 vector_store=get_store(),
+                workspace_id=bound_workspace,
             ),
-            processing_profile=_container.build_processing_profile(settings),
+            processing_profile=_container.build_processing_profile(
+                settings, workspace_id=bound_workspace
+            ),
             reconcile_missing=True,
             reconcile_source_types=frozenset({SourceType.GITHUB}),
             reconcile_connector_ids=connector_ids,

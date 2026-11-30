@@ -30,29 +30,35 @@ def build_mcp_registry_for_runtime(
     tool is caller-workspace aware.
     """
     from composition.container import (
-        build_chat_model,
+        _require_workspace_id,
         build_retrieve_knowledge,
         build_vector_store,
     )
+    from composition.providers.runtime import build_workspace_ai_runtime
+
     fixed_retrieve = retrieve
     cached_retrieve: RetrieveKnowledge | None = None
+    workspace_id = _require_workspace_id(settings)
+    ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
 
     def _lazy_retrieve() -> RetrieveKnowledge:
         nonlocal cached_retrieve
         if fixed_retrieve is not None:
             return fixed_retrieve
         if cached_retrieve is None:
-            store = build_vector_store(settings)
+            store = build_vector_store(settings, workspace_id=workspace_id)
             cached_retrieve = build_retrieve_knowledge(
                 settings,
                 vector_store=store,
+                workspace_id=workspace_id,
+                ai_runtime=ai_runtime,
             )
         return cached_retrieve
 
     def _factory() -> ChatModel:
         if chat_model_factory is not None:
             return chat_model_factory()
-        return build_chat_model(settings)
+        return ai_runtime.chat_model()
 
     return build_mcp_tool_registry(
         settings,

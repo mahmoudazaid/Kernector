@@ -443,26 +443,47 @@ def build_vector_store(
     return DualWriteVectorStore(chroma, lexical)
 
 
-def build_processing_profile(settings: Settings) -> ProcessingProfile:
+def build_processing_profile(
+    settings: Settings,
+    *,
+    workspace_id: str | None = None,
+    ai_runtime=None,
+) -> ProcessingProfile:
     """Return the chunking and embedding profile fingerprinted on READY rows.
 
-    Raises:
-        ConfigurationError: ``OPENROUTER_EMBEDDING_MODEL`` is blank.
+    When *ai_runtime* (or *workspace_id*) is provided, ``embedding_model`` is the
+    canonical non-secret embedding identity from the resolved workspace profile
+    (#464). Env ``OPENROUTER_EMBEDDING_MODEL`` remains the transitional fallback
+    only when no runtime is available.
     """
-    if not settings.openrouter.embedding_model.strip():
-        raise ConfigurationError(
-            "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
-        )
+    from application.providers.embedding_identity import canonical_embedding_identity
+
+    if ai_runtime is None and workspace_id is not None:
+        from composition.providers.runtime import build_workspace_ai_runtime
+
+        ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
+    if ai_runtime is not None:
+        embedding_model = canonical_embedding_identity(ai_runtime.resolved("embedding"))
+    else:
+        if not settings.openrouter.embedding_model.strip():
+            raise ConfigurationError(
+                "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
+            )
+        embedding_model = settings.openrouter.embedding_model
     return ProcessingProfile(
         chunker_version=CHUNKER_VERSION,
         chunk_size=settings.chunking.chunk_size,
         chunk_overlap=settings.chunking.chunk_overlap,
-        embedding_model=settings.openrouter.embedding_model,
+        embedding_model=embedding_model,
     )
 
 
 def build_ingest_knowledge(
-    settings: Settings, *, vector_store: VectorStore | None = None
+    settings: Settings,
+    *,
+    vector_store: VectorStore | None = None,
+    workspace_id: str | None = None,
+    ai_runtime=None,
 ) -> IngestKnowledge:
     """Wire the ingest use case from the loaded settings.
 
@@ -479,12 +500,19 @@ def build_ingest_knowledge(
     Raises:
         ConfigurationError: The embedding credentials are missing or unusable.
     """
+    if ai_runtime is None and workspace_id is not None:
+        from composition.providers.runtime import build_workspace_ai_runtime
+
+        ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
     try:
-        embedding_model = build_embedding_model(settings)
+        if ai_runtime is not None:
+            embedding_model = ai_runtime.embedding_model()
+        else:
+            embedding_model = build_embedding_model(settings)
     except EmbeddingConfigError as exc:
         raise ConfigurationError(str(exc)) from exc
     if vector_store is None:
-        vector_store = build_vector_store(settings)
+        vector_store = build_vector_store(settings, workspace_id=workspace_id)
     return IngestKnowledge(
         embedding_model,
         vector_store,
@@ -498,6 +526,8 @@ def build_retrieve_knowledge(
     *,
     vector_store: VectorStore | None = None,
     workspace_id: str | None = None,
+    ai_runtime=None,
+    document_catalog: DocumentCatalog | None = None,
 ) -> RetrieveKnowledge:
     """Wire the retrieve use case from the loaded settings.
 
@@ -511,9 +541,19 @@ def build_retrieve_knowledge(
     When hybrid alpha is ``1``, no embedding adapter is constructed. When hybrid
     alpha is ``0``, BM25 is not required on the retrieve path.
 
+    When *workspace_id* / *ai_runtime* is set, READY catalog rows must match the
+    current processing fingerprint or ``ReindexRequired`` is raised (#464).
+
     Raises:
         ConfigurationError: The embedding credentials are missing or unusable.
     """
+    from application.providers.reindex_guard import require_ready_processing_fingerprint
+
+    if ai_runtime is None and workspace_id is not None:
+        from composition.providers.runtime import build_workspace_ai_runtime
+
+        ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
+
     hybrid = settings.retrieval.hybrid_enabled
     alpha = settings.retrieval.hybrid_alpha
     needs_embedding = (not hybrid) or alpha < 1.0
@@ -522,12 +562,27 @@ def build_retrieve_knowledge(
     embedding_model = None
     if needs_embedding:
         try:
-            embedding_model = build_embedding_model(settings)
+            if ai_runtime is not None:
+                embedding_model = ai_runtime.embedding_model()
+            else:
+                embedding_model = build_embedding_model(settings)
         except EmbeddingConfigError as exc:
             raise ConfigurationError(str(exc)) from exc
 
     if vector_store is None:
-        vector_store = build_vector_store(settings)
+        vector_store = build_vector_store(settings, workspace_id=workspace_id)
+
+    if ai_runtime is not None:
+        catalog = document_catalog
+        if catalog is None and _catalog_workspace_ready(settings):
+            catalog = build_document_catalog(settings, workspace_id=workspace_id)
+        if catalog is not None:
+            require_ready_processing_fingerprint(
+                catalog,
+                build_processing_profile(
+                    settings, workspace_id=workspace_id, ai_runtime=ai_runtime
+                ),
+            )
 
     lexical_index = None
     if needs_lexical:
@@ -602,6 +657,7 @@ def build_rewrite_and_retrieve_knowledge(
     *,
     vector_store: VectorStore | None = None,
     workspace_id: str | None = None,
+    ai_runtime=None,
 ) -> RewriteAndRetrieveKnowledge:
     """Wire rewrite-then-retrieve from the loaded settings.
 
@@ -617,10 +673,17 @@ def build_rewrite_and_retrieve_knowledge(
         ConfigurationError: Rewrite or embedding credentials are missing.
         UnknownProviderError / UnsupportedProviderPurposeError: Provider unfit.
     """
-    provider = settings.provider
-    require_provider_purpose(provider, "rewrite")
+    if ai_runtime is None and workspace_id is not None:
+        from composition.providers.runtime import build_workspace_ai_runtime
+
+        ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
     try:
-        rewriter = _build_query_rewriter(settings, provider)
+        if ai_runtime is not None:
+            rewriter = _build_query_rewriter_from_runtime(ai_runtime)
+        else:
+            provider = settings.provider
+            require_provider_purpose(provider, "rewrite")
+            rewriter = _build_query_rewriter(settings, provider)
     except (
         QueryRewriteConfigError,
         OpenAIChatConfigError,
@@ -629,7 +692,10 @@ def build_rewrite_and_retrieve_knowledge(
         ChatConfigError,
     ) as exc:
         raise ConfigurationError(str(exc)) from exc
-    retrieve_kwargs: dict[str, object] = {"vector_store": vector_store}
+    retrieve_kwargs: dict[str, object] = {
+        "vector_store": vector_store,
+        "ai_runtime": ai_runtime,
+    }
     if workspace_id is not None:
         retrieve_kwargs["workspace_id"] = workspace_id
     retrieve = build_retrieve_knowledge(settings, **retrieve_kwargs)
@@ -638,6 +704,69 @@ def build_rewrite_and_retrieve_knowledge(
         retrieve,
         max_input_length=settings.max_input_length,
     )
+
+
+def _build_query_rewriter_from_runtime(ai_runtime) -> object:
+    """Build a QueryRewriter from the resolved rewrite purpose profile."""
+    profile = ai_runtime.resolved("rewrite")
+    require_provider_purpose(profile.provider, "rewrite")
+    secret = ai_runtime._secret_for(profile)
+    provider = profile.provider
+    if provider in {"openrouter", "ollama"}:
+        return OpenRouterQueryRewriter(
+            OpenRouterSettings(
+                api_key=secret,
+                base_url=profile.base_url,
+                model=profile.model_id,
+                models=(profile.model_id,),
+                embedding_model="",
+                rewrite_model=profile.model_id,
+                timeout=60.0,
+            )
+        )
+    if provider == "openai":
+        from langchain_openai import ChatOpenAI
+
+        if not secret or not profile.model_id:
+            raise OpenAIChatConfigError(
+                "Missing OpenAI credentials or model for query rewrite."
+            )
+        return ChatQueryRewriter(
+            ChatOpenAI(
+                model=profile.model_id,
+                api_key=secret,
+                timeout=60.0,
+            )
+        )
+    if provider == "anthropic":
+        from langchain_anthropic import ChatAnthropic
+
+        if not secret or not profile.model_id:
+            raise AnthropicChatConfigError(
+                "Missing Anthropic credentials or model for query rewrite."
+            )
+        return ChatQueryRewriter(
+            ChatAnthropic(
+                model=profile.model_id,
+                api_key=secret,
+                timeout=60.0,
+            )
+        )
+    if provider == "gemini":
+        from langchain_google_genai import ChatGoogleGenerativeAI
+
+        if not secret or not profile.model_id:
+            raise GeminiChatConfigError(
+                "Missing Gemini credentials or model for query rewrite."
+            )
+        return ChatQueryRewriter(
+            ChatGoogleGenerativeAI(
+                model=profile.model_id,
+                google_api_key=secret,
+                timeout=60.0,
+            )
+        )
+    raise UnknownProviderError("Unknown provider.")
 
 
 def _build_query_rewriter(settings: Settings, provider: str):
@@ -1115,13 +1244,22 @@ def build_ask_knowledge(
     Generation is wrapped in `AskService` rather than handed to `AskKnowledge`
     raw, so the domain settings allowlist stays in one place.
     """
+    ai_runtime = None
+    if workspace_id is not None:
+        from composition.providers.runtime import build_workspace_ai_runtime
+
+        ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
     if chat_model is None:
-        chat_model = build_chat_model(settings)
+        if ai_runtime is not None:
+            chat_model = ai_runtime.chat_model()
+        else:
+            chat_model = build_chat_model(settings)
     if prompt_repository is None:
         prompt_repository = build_prompt_repository(settings)
     rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
     if workspace_id is not None:
         rewrite_kwargs["workspace_id"] = workspace_id
+        rewrite_kwargs["ai_runtime"] = ai_runtime
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
         settings,
         **rewrite_kwargs,
@@ -1294,6 +1432,11 @@ def _relevant_retrieve(
     rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
     if workspace_id is not None:
         rewrite_kwargs["workspace_id"] = workspace_id
+        from composition.providers.runtime import build_workspace_ai_runtime
+
+        rewrite_kwargs["ai_runtime"] = build_workspace_ai_runtime(
+            settings, workspace_id=workspace_id
+        )
     rewrite_and_retrieve = build_rewrite_and_retrieve_knowledge(
         settings,
         **rewrite_kwargs,
@@ -1328,6 +1471,7 @@ def build_tool_augmented_ask(
     client_source_locator: object | None = None,
     clarification_context_store: ClarificationContextStore | None = None,
     workspace_id: str | None = None,
+    ai_runtime=None,
 ) -> GroundedAsk:
     """Wire grounded ask with TurnRouter, AskGeneral, and pack workflow signals.
 
@@ -1371,12 +1515,24 @@ def build_tool_augmented_ask(
     if clarification_context_store is None:
         clarification_context_store = InMemoryClarificationContextStore()
 
-    effective_provider = provider or settings.provider
+    if ai_runtime is None and workspace_id is not None:
+        from composition.providers.runtime import build_workspace_ai_runtime
+
+        ai_runtime = build_workspace_ai_runtime(
+            settings, workspace_id=workspace_id
+        )
 
     if chat_model is None:
-        chat_model = build_chat_model(
-            settings, provider=provider, model=model, base_url=base_url
-        )
+        if ai_runtime is not None:
+            chat_model = ai_runtime.chat_model()
+            provider = ai_runtime.resolved("chat").provider
+            model = ai_runtime.resolved("chat").model_id
+            base_url = ai_runtime.resolved("chat").base_url
+        else:
+            chat_model = build_chat_model(
+                settings, provider=provider, model=model, base_url=base_url
+            )
+    effective_provider = provider or settings.provider
     ask_general = AskGeneral(
         build_ask_service(chat_model),
         max_input_length=settings.max_input_length,
@@ -1460,6 +1616,14 @@ def build_tool_augmented_ask(
         rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
         if workspace_id is not None:
             rewrite_kwargs["workspace_id"] = workspace_id
+            if ai_runtime is not None:
+                rewrite_kwargs["ai_runtime"] = ai_runtime
+            else:
+                from composition.providers.runtime import build_workspace_ai_runtime
+
+                rewrite_kwargs["ai_runtime"] = build_workspace_ai_runtime(
+                    settings, workspace_id=workspace_id
+                )
         retrieve_tool = RetrieveKnowledgeTool(
             build_rewrite_and_retrieve_knowledge(settings, **rewrite_kwargs),
             citation_channel,

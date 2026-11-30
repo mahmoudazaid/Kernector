@@ -11,6 +11,10 @@ from application.providers.credentials import (
     RotateWorkspaceCredential,
     key_hint_for_secret,
 )
+from application.providers.materialize import (
+    MaterializeChatModel,
+    MaterializeEmbeddingModel,
+)
 from application.providers.profiles import (
     ActivateWorkspaceAiProfile,
     ActivateWorkspaceAiProfileRequest,
@@ -28,6 +32,8 @@ __all__ = [
     "EnvAiFallbackView",
     "GetActiveWorkspaceCredential",
     "ListWorkspaceCredentials",
+    "MaterializeChatModel",
+    "MaterializeEmbeddingModel",
     "ReplaceWorkspaceCredential",
     "ResolveWorkspaceAiProfile",
     "RevokeWorkspaceCredential",

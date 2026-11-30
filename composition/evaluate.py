@@ -46,7 +46,7 @@ from application.rag_judge_policy import METRIC_IDS, PROMPT_VERSION
 from application.retrieve_knowledge import RetrieveKnowledge
 from application.rewrite_and_retrieve import RewriteAndRetrieveKnowledge
 from composition.container import (
-    build_chat_model,
+    _require_workspace_id,
     build_ingest_knowledge,
     build_invoke_tool,
     build_prompt_repository,
@@ -54,6 +54,7 @@ from composition.container import (
     build_vector_store,
     load_runtime_settings,
 )
+from composition.providers.runtime import build_workspace_ai_runtime
 from composition.chat.correlated_ask import CorrelatedAsk
 from composition.errors import KnowledgeLoadError
 from composition.chat.tool_augmented_ask import ToolAugmentedAsk
@@ -411,30 +412,14 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
     Raises:
         ConfigurationError: Judge provider/model/credentials are missing.
     """
-    judge = settings.rag_judge
-    if not judge.provider or not judge.model:
-        raise ConfigurationError(
-            "RAG_JUDGE_PROVIDER and RAG_JUDGE_MODEL are required for live Judge"
-        )
-    if judge.provider == "openrouter":
-        config = settings.openrouter
-        if judge.base_url:
-            config = replace(config, base_url=judge.base_url)
-        patched = replace(settings, openrouter=replace(config, model=judge.model))
-        return build_chat_model(
-            patched, provider="openrouter", model=judge.model, base_url=judge.base_url
-        )
-    if judge.provider == "ollama":
-        config = settings.ollama
-        if judge.base_url:
-            config = replace(config, base_url=judge.base_url)
-        patched = replace(settings, ollama=replace(config, model=judge.model))
-        return build_chat_model(
-            patched, provider="ollama", model=judge.model, base_url=judge.base_url
-        )
-    raise ConfigurationError(
-        f"RAG_JUDGE_PROVIDER must be openrouter or ollama, got {judge.provider!r}"
-    )
+    workspace_id = _require_workspace_id(settings)
+    try:
+        return build_workspace_ai_runtime(
+            settings, workspace_id=workspace_id
+        ).purpose_chat_model("judge")
+    except Exception as error:
+        # Preserve typed configuration failures for missing judge bootstrap.
+        raise ConfigurationError(str(error)) from error
 
 
 def _answer_model_id(settings: Settings) -> str:
@@ -475,7 +460,12 @@ def live_observed_rag_session(
         KnowledgeLoadError: Eval corpus cannot be loaded.
     """
     try:
-        chat = chat_model if chat_model is not None else build_chat_model(settings)
+        if chat_model is not None:
+            chat = chat_model
+        else:
+            chat = build_workspace_ai_runtime(
+                settings, workspace_id=_require_workspace_id(settings)
+            ).chat_model()
     except ProviderError as error:
         raise ConfigurationError(LIVE_JUDGE_PATH_FAILED) from error
     reject_deterministic_answer_model(chat)
