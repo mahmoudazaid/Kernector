@@ -26,15 +26,29 @@ docker compose exec api python -m presentation.cli.create_user --username alice
 
 Repeat for more accounts (e.g. `admin`, `member`).
 
+### Optional: first System Admin (#456)
+
+When no enabled System Admin exists (bootstrap / recovery):
+
+```bash
+docker compose exec api python -m presentation.cli.grant_system_admin --username alice
+```
+
+After bootstrap, granting another admin requires `--actor` naming an enabled
+System Admin. Revoke with `presentation.cli.revoke_system_admin` (blocked for
+the final enabled admin). See [ADR 0016](adr/0016-permission-catalog-and-rbac.md).
+
 ---
 
 ## 2. Grant workspace membership
 
 A user cannot use product APIs until they have membership in
-`DOCUMENT_CATALOG_WORKSPACE_ID`.
+`DOCUMENT_CATALOG_WORKSPACE_ID`. Default membership role is `member` (can
+read/write granted projects; cannot create projects). Creating projects over
+HTTP requires `workspace.projects.manage` (`workspace_admin` or System Admin).
 
-**Empty catalog (no projects yet)** — membership only, so they can create
-the first project after login:
+**Empty catalog (no projects yet)** — membership only; a `workspace_admin`
+can create the first project after login:
 
 ```bash
 docker compose exec api python -m presentation.cli.grant_workspace_access \
@@ -65,8 +79,9 @@ auto-granted later.
 
 ## 3. Create a project
 
-Projects are created over the Hub BFF after sign-in (creates self-grant the
-project to the signed-in user).
+Projects are created over the Hub BFF after sign-in (self-grants the project
+to the signed-in user). The caller needs `workspace.projects.manage`
+(`workspace_admin` or System Admin); plain `member` gets 403.
 
 ```bash
 # Sign in (cookie jar reused below)

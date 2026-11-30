@@ -62,6 +62,7 @@ class McpCallerContext:
     project_id: str
     allowlist: frozenset[str]
     user_id: str = ""
+    can_write_project: bool = True
 
     @classmethod
     def from_access_caller(
@@ -71,6 +72,7 @@ class McpCallerContext:
         profile_id: str,
         project_id: str,
         allowlist: frozenset[str],
+        can_write_project: bool = True,
     ) -> McpCallerContext:
         """Build context from a membership-verified ``ProjectAccessCaller``."""
         return cls(
@@ -79,6 +81,7 @@ class McpCallerContext:
             project_id=project_id,
             allowlist=allowlist,
             user_id=access_caller.principal.user_id,
+            can_write_project=can_write_project,
         )
 
 

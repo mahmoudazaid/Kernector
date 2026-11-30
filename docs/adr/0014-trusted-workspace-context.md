@@ -21,7 +21,8 @@ not rewrite 0013’s decision text).
 
 Physical vector/lexical isolation remains
 [#448](https://github.com/mahmoudazaid/Kernector/issues/448). Action-level RBAC
-remains [#456](https://github.com/mahmoudazaid/Kernector/issues/456).
+is [ADR 0016](0016-permission-catalog-and-rbac.md) /
+[#456](https://github.com/mahmoudazaid/Kernector/issues/456).
 
 ## Decision
 
@@ -60,7 +61,8 @@ remains [#456](https://github.com/mahmoudazaid/Kernector/issues/456).
    client-addressable foreign workspace/project identifiers.
 
 6. **`ProjectAccessPolicy.can_read`** — Project-scope isolation gate for
-   reads/mutations under #447, not write/action permission (#456).
+   reads/mutations under #447. Write/action permission is ADR 0016 / #456
+   (dual-check with `project.read` / `project.write`).
 
 7. **MCP** — Access profiles bind a required acting `user_id` (legacy null
    rows fail closed at auth; new profiles must assign non-null). Auth order:

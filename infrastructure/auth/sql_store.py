@@ -1,4 +1,4 @@
-"""SQLite store for local users, sessions, preferences, and membership (#182, #446)."""
+"""SQLite store for local users, sessions, preferences, membership, system roles."""
 
 from __future__ import annotations
 
@@ -11,11 +11,13 @@ from typing import Literal
 
 from domain.auth.models import (
     MEMBER_ROLE,
+    SYSTEM_ADMIN_ROLE,
     LoginAttemptState,
     ProjectGrant,
     StoredPreferences,
     StoredSession,
     StoredUser,
+    SystemRole,
     WorkspaceMembership,
 )
 from domain.auth.passwords import hash_password, verify_password
@@ -26,7 +28,9 @@ from domain.auth.sessions import (
 )
 from infrastructure.auth.errors import (
     AuthStoreError,
+    DisabledUserError,
     DuplicateUsernameError,
+    LastSystemAdminError,
     MembershipRequiredError,
     UserNotFoundError,
 )
@@ -89,8 +93,8 @@ class SqlAuthStore:
             try:
                 connection.execute(
                     "INSERT INTO auth_users ("
-                    "user_id, username, password_hash, created_at, updated_at"
-                    ") VALUES (?, ?, ?, ?, ?)",
+                    "user_id, username, password_hash, created_at, updated_at, status"
+                    ") VALUES (?, ?, ?, ?, ?, 'active')",
                     (user_id, username, password_hash, now, now),
                 )
             except sqlite3.IntegrityError as error:
@@ -107,6 +111,7 @@ class SqlAuthStore:
             password_hash=password_hash,
             created_at=now,
             updated_at=now,
+            status="active",
         )
 
     def get_user_by_username(self, username: str) -> StoredUser | None:
@@ -114,7 +119,8 @@ class SqlAuthStore:
         with self._connect() as connection:
             try:
                 row = connection.execute(
-                    "SELECT user_id, username, password_hash, created_at, updated_at "
+                    "SELECT user_id, username, password_hash, created_at, updated_at, "
+                    "status "
                     "FROM auth_users WHERE username = ?",
                     (username.strip(),),
                 ).fetchone()
@@ -131,7 +137,8 @@ class SqlAuthStore:
         with self._connect() as connection:
             try:
                 row = connection.execute(
-                    "SELECT user_id, username, password_hash, created_at, updated_at "
+                    "SELECT user_id, username, password_hash, created_at, updated_at, "
+                    "status "
                     "FROM auth_users WHERE user_id = ?",
                     (user_id,),
                 ).fetchone()
@@ -147,6 +154,9 @@ class SqlAuthStore:
         """Return a principal when credentials match, else ``None``."""
         user = self.get_user_by_username(username)
         if user is None:
+            verify_password(password, _DUMMY_PASSWORD_HASH)
+            return None
+        if user.status != "active":
             verify_password(password, _DUMMY_PASSWORD_HASH)
             return None
         if not verify_password(password, user.password_hash):
@@ -456,10 +466,11 @@ class SqlAuthStore:
         return clock < _parse_instant(state.locked_until)
 
     def grant_membership(
-        self, principal_id: str, workspace_id: str
+        self, principal_id: str, workspace_id: str, *, role: str = MEMBER_ROLE
     ) -> WorkspaceMembership:
-        """Ensure an active membership with opaque ``role="member"``."""
+        """Ensure an active membership. Default role remains ``member`` (#446)."""
         workspace_id = require_workspace_id(workspace_id)
+        role = _normalize_workspace_role(role)
         if self.get_user(principal_id) is None:
             raise UserNotFoundError("user not found")
         now = _now()
@@ -472,7 +483,7 @@ class SqlAuthStore:
                     "ON CONFLICT(principal_id, workspace_id) DO UPDATE SET "
                     "role = excluded.role, status = 'active', "
                     "updated_at = excluded.updated_at",
-                    (principal_id, workspace_id, MEMBER_ROLE, now, now),
+                    (principal_id, workspace_id, role, now, now),
                 )
             except sqlite3.Error as error:
                 raise AuthStoreError(
@@ -482,6 +493,34 @@ class SqlAuthStore:
         if membership is None:
             raise AuthStoreError(
                 f"could not read membership after grant at {self._path}"
+            )
+        return membership
+
+    def set_membership_role(
+        self, principal_id: str, workspace_id: str, role: str
+    ) -> WorkspaceMembership:
+        """Update role on an existing membership row."""
+        workspace_id = require_workspace_id(workspace_id)
+        role = _normalize_workspace_role(role)
+        now = _now()
+        with self._connect(write=True) as connection:
+            try:
+                cursor = connection.execute(
+                    "UPDATE auth_workspace_memberships "
+                    "SET role = ?, updated_at = ? "
+                    "WHERE principal_id = ? AND workspace_id = ?",
+                    (role, now, principal_id, workspace_id),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not set membership role at {self._path}"
+                ) from error
+            if cursor.rowcount == 0:
+                raise AuthStoreError("membership not found")
+        membership = self.get_membership(principal_id, workspace_id)
+        if membership is None:
+            raise AuthStoreError(
+                f"could not read membership after role update at {self._path}"
             )
         return membership
 
@@ -691,6 +730,171 @@ class SqlAuthStore:
                 ) from error
             return cursor.rowcount > 0
 
+    def grant_system_admin(self, user_id: str) -> SystemRole:
+        """Ensure an active ``system_admin`` row for *user_id*."""
+        now = _now()
+        with self._connect(write=True) as connection:
+            user = _fetch_user(connection, user_id)
+            if user is None:
+                raise UserNotFoundError(f"user_id {user_id!r} not found")
+            if user.status != "active":
+                raise DisabledUserError(f"user_id {user_id!r} is disabled")
+            try:
+                connection.execute(
+                    "INSERT INTO auth_system_roles ("
+                    "user_id, role, status, granted_at"
+                    ") VALUES (?, ?, 'active', ?) "
+                    "ON CONFLICT(user_id) DO UPDATE SET "
+                    "role = excluded.role, status = 'active', "
+                    "granted_at = excluded.granted_at",
+                    (user_id, SYSTEM_ADMIN_ROLE, now),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not grant system admin at {self._path}"
+                ) from error
+            row = connection.execute(
+                "SELECT user_id, role, status, granted_at "
+                "FROM auth_system_roles WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        assert row is not None
+        return _system_role_from_row(row)
+
+    def get_system_role(self, user_id: str) -> SystemRole | None:
+        """Return the system role row for *user_id*, or ``None``."""
+        with self._connect() as connection:
+            try:
+                row = connection.execute(
+                    "SELECT user_id, role, status, granted_at "
+                    "FROM auth_system_roles WHERE user_id = ?",
+                    (user_id,),
+                ).fetchone()
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not read system role at {self._path}"
+                ) from error
+        if row is None:
+            return None
+        return _system_role_from_row(row)
+
+    def list_system_roles(self, user_id: str) -> tuple[SystemRole, ...]:
+        """Return system roles for *user_id* (at most one today)."""
+        role = self.get_system_role(user_id)
+        return () if role is None else (role,)
+
+    def count_enabled_system_admins(self) -> int:
+        """Count active system_admin rows whose user account is active."""
+        with self._connect() as connection:
+            return _count_enabled_system_admins(connection)
+
+    def revoke_system_admin(self, user_id: str) -> bool:
+        """Delete the system role row; fail if last enabled admin."""
+        with self._connect(write=True) as connection:
+            role = _fetch_system_role(connection, user_id)
+            if role is None:
+                return False
+            if role.status == "active":
+                _reject_if_last_enabled_admin(connection, user_id)
+            try:
+                cursor = connection.execute(
+                    "DELETE FROM auth_system_roles WHERE user_id = ?",
+                    (user_id,),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not revoke system admin at {self._path}"
+                ) from error
+            return cursor.rowcount > 0
+
+    def disable_system_admin(self, user_id: str) -> bool:
+        """Mark the system role disabled; fail if last enabled admin."""
+        with self._connect(write=True) as connection:
+            role = _fetch_system_role(connection, user_id)
+            if role is None:
+                return False
+            if role.status == "active":
+                _reject_if_last_enabled_admin(connection, user_id)
+            try:
+                cursor = connection.execute(
+                    "UPDATE auth_system_roles SET status = 'disabled' "
+                    "WHERE user_id = ?",
+                    (user_id,),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not disable system admin at {self._path}"
+                ) from error
+            return cursor.rowcount > 0
+
+    def disable_user(self, user_id: str) -> bool:
+        """Mark the user disabled; fail if last enabled system admin."""
+        now = _now()
+        with self._connect(write=True) as connection:
+            user = _fetch_user(connection, user_id)
+            if user is None:
+                return False
+            if user.status == "disabled":
+                return True
+            role = _fetch_system_role(connection, user_id)
+            if role is not None and role.status == "active":
+                _reject_if_last_enabled_admin(connection, user_id)
+            try:
+                cursor = connection.execute(
+                    "UPDATE auth_users SET status = 'disabled', updated_at = ? "
+                    "WHERE user_id = ?",
+                    (now, user_id),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not disable user at {self._path}"
+                ) from error
+            return cursor.rowcount > 0
+
+    def delete_user(self, user_id: str) -> bool:
+        """Delete the user and related rows; fail if last enabled admin."""
+        with self._connect(write=True) as connection:
+            user = _fetch_user(connection, user_id)
+            if user is None:
+                return False
+            role = _fetch_system_role(connection, user_id)
+            if (
+                role is not None
+                and role.status == "active"
+                and user.status == "active"
+            ):
+                _reject_if_last_enabled_admin(connection, user_id)
+            try:
+                connection.execute(
+                    "DELETE FROM auth_system_roles WHERE user_id = ?",
+                    (user_id,),
+                )
+                connection.execute(
+                    "DELETE FROM auth_project_grants WHERE principal_id = ?",
+                    (user_id,),
+                )
+                connection.execute(
+                    "DELETE FROM auth_workspace_memberships WHERE principal_id = ?",
+                    (user_id,),
+                )
+                connection.execute(
+                    "DELETE FROM auth_user_preferences WHERE user_id = ?",
+                    (user_id,),
+                )
+                connection.execute(
+                    "DELETE FROM auth_sessions WHERE user_id = ?",
+                    (user_id,),
+                )
+                cursor = connection.execute(
+                    "DELETE FROM auth_users WHERE user_id = ?",
+                    (user_id,),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not delete user at {self._path}"
+                ) from error
+            return cursor.rowcount > 0
+
     @contextmanager
     def _connect(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
         try:
@@ -728,14 +932,103 @@ class SqlAuthStore:
             connection.close()
 
 
+def _count_enabled_system_admins(connection: sqlite3.Connection) -> int:
+    try:
+        row = connection.execute(
+            "SELECT COUNT(*) AS n FROM auth_system_roles r "
+            "JOIN auth_users u ON u.user_id = r.user_id "
+            "WHERE r.role = ? AND r.status = 'active' AND u.status = 'active'",
+            (SYSTEM_ADMIN_ROLE,),
+        ).fetchone()
+    except sqlite3.Error as error:
+        raise AuthStoreError("could not count enabled system admins") from error
+    return int(row["n"] if row is not None else 0)
+
+
+def _reject_if_last_enabled_admin(
+    connection: sqlite3.Connection, user_id: str
+) -> None:
+    """Raise when *user_id* is the sole enabled system admin (same txn)."""
+    enabled = _count_enabled_system_admins(connection)
+    if enabled <= 1:
+        role = _fetch_system_role(connection, user_id)
+        user = _fetch_user(connection, user_id)
+        if (
+            role is not None
+            and role.status == "active"
+            and user is not None
+            and user.status == "active"
+        ):
+            raise LastSystemAdminError(
+                "cannot remove or disable the final enabled System Admin"
+            )
+
+
+def _fetch_user(
+    connection: sqlite3.Connection, user_id: str
+) -> StoredUser | None:
+    try:
+        row = connection.execute(
+            "SELECT user_id, username, password_hash, created_at, updated_at, "
+            "status "
+            "FROM auth_users WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+    except sqlite3.Error as error:
+        raise AuthStoreError("could not read user") from error
+    if row is None:
+        return None
+    return _user_from_row(row)
+
+
+def _fetch_system_role(
+    connection: sqlite3.Connection, user_id: str
+) -> SystemRole | None:
+    try:
+        row = connection.execute(
+            "SELECT user_id, role, status, granted_at "
+            "FROM auth_system_roles WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+    except sqlite3.Error as error:
+        raise AuthStoreError("could not read system role") from error
+    if row is None:
+        return None
+    return _system_role_from_row(row)
+
+
 def _user_from_row(row: sqlite3.Row) -> StoredUser:
+    keys = set(row.keys())
+    status = row["status"] if "status" in keys else "active"
     return StoredUser(
         user_id=row["user_id"],
         username=row["username"],
         password_hash=row["password_hash"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        status=status,
     )
+
+
+def _system_role_from_row(row: sqlite3.Row) -> SystemRole:
+    return SystemRole(
+        user_id=row["user_id"],
+        role=row["role"],
+        status=row["status"],
+        granted_at=row["granted_at"],
+    )
+
+
+_WORKSPACE_ROLES = frozenset({"workspace_admin", "member", "viewer"})
+
+
+def _normalize_workspace_role(role: str) -> str:
+    if role not in _WORKSPACE_ROLES:
+        raise AuthStoreError(
+            f"invalid workspace role {role!r}; "
+            "expected workspace_admin, member, or viewer"
+        )
+    return role
 
 
 def _session_from_row(row: sqlite3.Row) -> StoredSession:

@@ -18,17 +18,26 @@ class _FakeMembershipStore:
         self._rows: dict[tuple[str, str], WorkspaceMembership] = {}
 
     def grant_membership(
-        self, principal_id: str, workspace_id: str
+        self, principal_id: str, workspace_id: str, *, role: str = MEMBER_ROLE
     ) -> WorkspaceMembership:
         key = (principal_id, workspace_id)
         membership = WorkspaceMembership(
             principal_id=principal_id,
             workspace_id=workspace_id,
-            role=MEMBER_ROLE,
+            role=role,
             status="active",
         )
         self._rows[key] = membership
         return membership
+
+    def set_membership_role(
+        self, principal_id: str, workspace_id: str, role: str
+    ) -> WorkspaceMembership:
+        key = (principal_id, workspace_id)
+        row = self._rows[key]
+        updated = dataclasses.replace(row, role=role)
+        self._rows[key] = updated
+        return updated
 
     def get_membership(
         self, principal_id: str, workspace_id: str

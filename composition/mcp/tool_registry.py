@@ -386,6 +386,8 @@ class McpToolRegistry:
             except Exception as error:
                 return _schema_validation_error(error)
         if self._approval_policy.requires_approval(tool_id):
+            if not getattr(caller, "can_write_project", True):
+                return _tool_unavailable()
             denied = self._approve(caller, tool_id, tool, args, approve)
             if denied is not None:
                 return denied

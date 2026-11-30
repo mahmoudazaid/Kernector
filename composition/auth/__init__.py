@@ -13,6 +13,14 @@ from composition.auth.project_access import (
     _UnitOfWorkProjectLookup,
     build_membership_grant_policy,
 )
+from composition.auth.authorization import (
+    build_authorization_policy,
+    load_role_assignments,
+)
+from composition.auth.system_admin import (
+    bootstrap_or_grant_system_admin,
+    revoke_system_admin_for_username,
+)
 from composition.auth.trusted_context import (
     NoActiveMembershipError,
     TrustedWorkspaceSelectionRequiredError,
@@ -307,7 +315,10 @@ __all__ = [
     "process_bound_workspace_id_from_settings",
     "build_auth_store",
     "build_login",
+    "bootstrap_or_grant_system_admin",
+    "build_authorization_policy",
     "build_project_access_policy",
+    "load_role_assignments",
     "clear_auth_store_cache",
     "create_local_user",
     "derive_session_csrf",
@@ -318,6 +329,7 @@ __all__ = [
     "resolve_caller_for_principal",
     "resolve_session",
     "resolve_trusted_project_access_caller",
+    "revoke_system_admin_for_username",
     "select_trusted_workspace",
     "LocalAuthStore",
 ]
