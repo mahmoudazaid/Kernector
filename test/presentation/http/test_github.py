@@ -1,7 +1,6 @@
 """GitHub connector HTTP adapter — OAuth and status stubbed; no GitHub network."""
 
 from types import SimpleNamespace
-from typing import cast
 
 from fastapi.testclient import TestClient
 
@@ -12,19 +11,12 @@ from application.contracts import (
 )
 from composition import GitHubLastSync, GitHubStatus
 from composition.errors import GitHubConnectorError
-from domain.auth.principal import Principal
-from domain.project.access import ProjectAccessCaller
-from infrastructure.config import Settings
 from presentation.http.app import create_app
-from presentation.http import deps as http_deps
 from presentation.http.deps import (
     get_github_disconnect,
     get_github_oauth_callback,
     get_github_oauth_start,
-    get_github_project_list,
     get_github_repo_list,
-    get_github_selection_read,
-    get_github_selection_write,
     get_github_status,
     get_github_sync,
 )
@@ -254,88 +246,3 @@ def test_put_selection_bound_overflow_returns_problem_details() -> None:
     body = response.json()
     detail = body.get("detail") or body.get("title") or str(body)
     assert "16" in str(detail)
-
-
-def test_github_deps_use_caller_workspace_id(monkeypatch) -> None:
-    """Guard rename regressions: GitHub deps must read caller.workspace_id."""
-    caller = ProjectAccessCaller(
-        principal=Principal(user_id="usr_gh", username="gh"),
-        workspace_id="ws_trusted",
-    )
-    settings = cast(
-        Settings,
-        SimpleNamespace(
-            document_catalog=SimpleNamespace(workspace_id="ws_trusted")
-        ),
-    )
-    seen: list[str] = []
-
-    def _capture_workspace(name: str):
-        def _fake(*_args, **kwargs):
-            seen.append(f"{name}:{kwargs.get('workspace_id')}")
-            if name == "status":
-                return _status(connected=True)
-            if name == "selection":
-                from composition import GitHubSelection
-
-                return GitHubSelection(
-                    owner=None,
-                    repo=None,
-                    project_owner=None,
-                    project_number=None,
-                    connector_id=None,
-                    repositories=(),
-                )
-            if name == "repos":
-                from composition import GitHubRepoPage
-
-                return GitHubRepoPage(items=(), has_next=False)
-            if name == "projects":
-                from composition import GitHubProjectPage
-
-                return GitHubProjectPage(items=(), next_cursor=None)
-            return None
-
-        return _fake
-
-    monkeypatch.setattr(http_deps, "github_status", _capture_workspace("status"))
-    monkeypatch.setattr(http_deps, "sync_github_oauth", _capture_workspace("sync"))
-    monkeypatch.setattr(
-        http_deps, "disconnect_github_oauth", _capture_workspace("disconnect")
-    )
-    monkeypatch.setattr(
-        http_deps, "list_github_repositories", _capture_workspace("repos")
-    )
-    monkeypatch.setattr(
-        http_deps, "list_github_projects", _capture_workspace("projects")
-    )
-    monkeypatch.setattr(
-        http_deps, "get_github_selection", _capture_workspace("selection")
-    )
-    monkeypatch.setattr(
-        http_deps, "put_github_selection", _capture_workspace("selection_write")
-    )
-    monkeypatch.setattr(
-        http_deps, "get_document_catalog_for", lambda _ws: object()
-    )
-    monkeypatch.setattr(
-        http_deps, "get_vector_store_for", lambda _ws: object()
-    )
-
-    assert http_deps.get_github_status(settings, caller).connected is True
-    http_deps.get_github_sync(settings, caller)()
-    http_deps.get_github_disconnect(settings, caller)()
-    http_deps.get_github_repo_list(settings, caller)()
-    http_deps.get_github_project_list(settings, caller)(owner_login="acme")
-    http_deps.get_github_selection_read(settings, caller)()
-    http_deps.get_github_selection_write(settings, caller)(repositories=[])
-
-    assert seen == [
-        "status:ws_trusted",
-        "sync:ws_trusted",
-        "disconnect:ws_trusted",
-        "repos:ws_trusted",
-        "projects:ws_trusted",
-        "selection:ws_trusted",
-        "selection_write:ws_trusted",
-    ]

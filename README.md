@@ -742,43 +742,6 @@ skipped and adopts the current profile (logged as
 READY row whose stored profile is known and different. Uploaded documents are
 re-chunked when they are next replaced.
 
-### Workspace-scoped Chroma layout (#448)
-
-Vector and BM25 indexes are bound per trusted `workspace_id`, not by project
-filters. Under `CHROMA_PERSIST_PATH` (default `data/chroma`), each workspace
-uses a case-safe subdirectory (UTF-8 hex of the exact id) with the configured
-`CHROMA_COLLECTION` name. BM25 hydrates only from that workspace’s collection.
-
-**Migrate a legacy single-root Chroma tree** before the upgraded API/MCP/sync
-processes first open Chroma. Self-hosted Compose does this in the `migrate`
-oneshot (`python -m presentation.cli.migrate`) before `api`/`mcp` start. For
-non-Compose installs:
-
-```bash
-# Stop API, MCP, and sync CLIs first so they cannot create
-# <CHROMA_PERSIST_PATH>/<hex(owner)> before migrate runs.
-uv run python -m presentation.cli.migrate_chroma_workspace \
-  --owner "$DOCUMENT_CATALOG_WORKSPACE_ID"
-```
-
-`--owner` must equal `DOCUMENT_CATALOG_WORKSPACE_ID`. The CLI stages a copy,
-verifies it, then publishes into the workspace directory; the legacy root is
-left until you archive it separately. If an empty workspace directory already
-exists alongside legacy root data (common after an upgraded service opened
-Chroma once), remove that empty directory and rerun migrate—do not clear READY
-catalog rows. If the workspace directory already holds post-upgrade chunks,
-do not delete it; merge or clear only those READY rows and re-ingest after a
-deliberate remove. If ownership cannot be verified, do not migrate—rebuild
-that workspace only (empty its Chroma dir, clear its READY catalog rows,
-re-sync / re-upload).
-
-GitHub OAuth/sync/purge is workspace-scoped
-([#449](https://github.com/mahmoudazaid/Kernector/issues/449)). Jira Cloud
-OAuth/sync/purge is workspace-scoped
-([#451](https://github.com/mahmoudazaid/Kernector/issues/451)). Jira Data
-Center stays process-bound (one deployment-wide token and selection). Drive
-connector paths remain env-bound until a per-workspace grant store ships.
-
 ### Changing the embedding model
 
 Replacing documents one by one is not a supported way to switch embedding
@@ -787,12 +750,12 @@ existing collection, and the same size would mix two vector spaces. Rebuild
 instead:
 
 1. Stop the API, MCP server, and any sync CLI.
-2. Remove the workspace directory under `CHROMA_PERSIST_PATH` (or point
-   `CHROMA_COLLECTION` at a new collection name inside that workspace dir).
+2. Point `CHROMA_COLLECTION` at a new collection name, or remove the directory
+   at `CHROMA_PERSIST_PATH` (default `data/chroma`).
 3. Clear the workspace's catalog rows. Until dedicated tooling lands
    ([#201](https://github.com/mahmoudazaid/Kernector/issues/201)), back up the
    SQLite file and run
-   `sqlite3 data/catalog/catalog.sqlite "DELETE FROM catalog_documents WHERE workspace_id = '<workspace_id>';"`.
+   `sqlite3 data/catalog/catalog.sqlite "DELETE FROM catalog_documents WHERE workspace_id = '<DOCUMENT_CATALOG_WORKSPACE_ID>';"`.
    Without this step, legacy rows are skipped and never reach the new
    collection.
 4. Set `OPENROUTER_EMBEDDING_MODEL`, start the app, re-run every connector

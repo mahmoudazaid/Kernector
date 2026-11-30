@@ -94,20 +94,21 @@ def test_connector_status_requires_authentication(auth_env) -> None:
         assert response.status_code == 401, path
 
 
-def test_documents_allow_trusted_workspace_other_than_process_bound(
+def test_documents_deny_when_trusted_workspace_differs_from_process_bound(
     auth_env,
 ) -> None:
-    """#448: upload/catalog paths bind to trusted workspace, not env equality."""
+    """Until #448, membership in another workspace cannot unlock this process."""
     client = _client()
     _login_with_membership(client, workspace_id="other-workspace")
     response = client.get("/api/v1/documents")
-    assert response.status_code == 200, response.text
+    assert response.status_code == 403
+    assert response.json()["code"] == "forbidden"
 
 
-def test_documents_prefer_process_bound_among_multiple_memberships(
+def test_documents_auto_select_process_bound_among_multiple_memberships(
     auth_env,
 ) -> None:
-    """#448: preferred-env auto-selects until the web workspace picker ships."""
+    """Multi-membership users are not locked out when bound workspace matches."""
     client = _client()
     store = build_auth_store(get_settings())
     user = store.create_user("multi", "secret-password")
@@ -121,26 +122,3 @@ def test_documents_prefer_process_bound_among_multiple_memberships(
     assert login.status_code == 200, login.text
     response = client.get("/api/v1/documents")
     assert response.status_code == 200, response.text
-
-
-def test_documents_require_selection_when_preferred_not_among_memberships(
-    auth_env,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """#448: multi-membership still requires selection when preferred misses."""
-    monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "unbound-env")
-    get_settings.cache_clear()
-    client = _client()
-    store = build_auth_store(get_settings())
-    user = store.create_user("multi", "secret-password")
-    store.grant_membership(user.user_id, "ws-a")
-    store.grant_membership(user.user_id, "ws-b")
-    login = client.post(
-        "/api/v1/auth/login",
-        json={"username": "multi", "password": "secret-password"},
-        headers={"Origin": _ORIGIN},
-    )
-    assert login.status_code == 200, login.text
-    response = client.get("/api/v1/documents")
-    assert response.status_code == 403
-    assert response.json()["code"] == "forbidden"
