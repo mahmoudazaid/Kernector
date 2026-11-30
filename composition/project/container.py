@@ -80,10 +80,14 @@ def build_project_store(settings: Settings) -> SqlProjectStore:
 
 def build_project_use_cases(settings: Settings) -> ProjectUseCases:
     """Wire the project use cases for HTTP and MCP."""
+    from composition.container import _require_workspace_id
+
     store = build_project_store(settings)
     vocabulary = build_context_vocabulary(settings)
     resolvers = build_scope_resolvers()
-    connectors = ConfiguredConnectorScopeKinds(settings, resolvers)
+    connectors = ConfiguredConnectorScopeKinds(
+        settings, resolvers, workspace_id=_require_workspace_id(settings)
+    )
     kinds = component_forming_kinds(resolvers)
     return ProjectUseCases(
         create=CreateProject(store=store),

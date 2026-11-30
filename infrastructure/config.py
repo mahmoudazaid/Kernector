@@ -393,8 +393,9 @@ class GoogleOAuthSettings:
 class GitHubOAuthSettings:
     """User OAuth for the GitHub connector.
 
-    Client secret is never exposed on HTTP responses. Token JSON is stored at
-    ``token_path`` and is not loaded into this dataclass.
+    Client secret is never exposed on HTTP responses. Token JSON at
+    ``token_path`` is legacy-only; the live grant/state SQLite is derived as
+    ``token_path.with_suffix('.sqlite')``. ``state_path`` is deprecated.
     """
 
     client_id: str | None = None
@@ -408,6 +409,7 @@ class GitHubOAuthSettings:
         default_factory=lambda: _PROJECT_ROOT / "data" / "github-oauth-state.json"
     )
     state_ttl_seconds: int = 600
+    legacy_import_workspace_id: str | None = None
 
     def __repr__(self) -> str:
         return (
@@ -416,7 +418,8 @@ class GitHubOAuthSettings:
             f"redirect_uri={self.redirect_uri!r}, "
             f"frontend_redirect={self.frontend_redirect!r}, "
             f"token_path={self.token_path!r}, state_path={self.state_path!r}, "
-            f"state_ttl_seconds={self.state_ttl_seconds})"
+            f"state_ttl_seconds={self.state_ttl_seconds}, "
+            f"legacy_import_workspace_id={self.legacy_import_workspace_id!r})"
         )
 
 
@@ -806,7 +809,16 @@ def _require_github_oauth_json_path(path: Path, env_name: str) -> Path:
         ".json"
     ):
         raise ValueError(
-            f"{env_name} must use a github-oauth-*.json filename so the grant stays gitignored"
+            f"{env_name} must use a github-oauth-*.json filename so the grant "
+            "and derived github-oauth-*.sqlite store stay gitignored"
+        )
+    sqlite_name = resolved.with_suffix(".sqlite").name
+    if not sqlite_name.startswith("github-oauth-") or not sqlite_name.endswith(
+        ".sqlite"
+    ):
+        raise ValueError(
+            f"{env_name} must derive a github-oauth-*.sqlite filename so the "
+            "SQLite grant stays gitignored"
         )
     return path
 
@@ -1265,15 +1277,26 @@ def _load_google_oauth_settings() -> GoogleOAuthSettings:
 
 def _load_github_oauth_settings() -> GitHubOAuthSettings:
     """Parse GitHub user-OAuth env without reading stored tokens."""
+    import warnings
+
     client_id = _optional_env("GITHUB_OAUTH_CLIENT_ID")
     client_secret = _optional_env("GITHUB_OAUTH_CLIENT_SECRET")
     raw_redirect = _optional_env("GITHUB_OAUTH_REDIRECT_URI")
     raw_frontend = _optional_env("GITHUB_OAUTH_FRONTEND_REDIRECT")
     raw_token = _optional_env("GITHUB_OAUTH_TOKEN_PATH")
     raw_state = _optional_env("GITHUB_OAUTH_STATE_PATH")
+    raw_legacy_workspace = _optional_env("GITHUB_OAUTH_LEGACY_IMPORT_WORKSPACE_ID")
     ttl = _env_int("GITHUB_OAUTH_STATE_TTL_SECONDS", "600")
     if ttl < 30:
         raise ValueError("GITHUB_OAUTH_STATE_TTL_SECONDS must be at least 30")
+    if raw_state:
+        warnings.warn(
+            "GITHUB_OAUTH_STATE_PATH is deprecated; GitHub OAuth CSRF state is "
+            "stored in the grant SQLite file derived from GITHUB_OAUTH_TOKEN_PATH. "
+            "The env var is ignored for live state storage.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     redirect_uri = (
         _require_absolute_http_url("GITHUB_OAUTH_REDIRECT_URI", raw_redirect)
         if raw_redirect
@@ -1300,6 +1323,11 @@ def _load_github_oauth_settings() -> GitHubOAuthSettings:
         ),
         "GITHUB_OAUTH_STATE_PATH",
     )
+    legacy_import_workspace_id = None
+    if raw_legacy_workspace is not None:
+        from infrastructure.catalog.workspace import parse_workspace_id
+
+        legacy_import_workspace_id = parse_workspace_id(raw_legacy_workspace)
     return GitHubOAuthSettings(
         client_id=client_id,
         client_secret=client_secret,
@@ -1308,6 +1336,7 @@ def _load_github_oauth_settings() -> GitHubOAuthSettings:
         token_path=token_path,
         state_path=state_path,
         state_ttl_seconds=ttl,
+        legacy_import_workspace_id=legacy_import_workspace_id,
     )
 
 

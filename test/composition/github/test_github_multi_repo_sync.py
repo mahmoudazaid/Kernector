@@ -27,9 +27,10 @@ from domain.knowledge import (
     SourceType,
 )
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
@@ -59,7 +60,7 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     )
 
 
-def _grant(tokens: GitHubOAuthConnectionStore, **overrides) -> None:
+def _grant(tokens: WorkspaceBoundGitHubConnectionStore, **overrides) -> None:
     base = dict(
         access_token="gho-access-secret",
         refresh_token=None,
@@ -152,10 +153,11 @@ def _doc(source_id: str, *, connector_id: str = "connector-a") -> ConnectorDocum
 def test_two_identities_sync_with_correct_owner_repo(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(owner="acme", repo="web"),
             GitHubRepoTarget(owner="acme", repo="orders"),
@@ -182,6 +184,7 @@ def test_two_identities_sync_with_correct_owner_repo(
 
     result = sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,
@@ -193,6 +196,7 @@ def test_two_identities_sync_with_correct_owner_repo(
 
     again = sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,
@@ -202,10 +206,11 @@ def test_two_identities_sync_with_correct_owner_repo(
 
 
 def test_remove_one_identity_purges_only_its_docs(settings) -> None:
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(owner="acme", repo="web"),
             GitHubRepoTarget(owner="acme", repo="orders"),
@@ -221,6 +226,7 @@ def test_remove_one_identity_purges_only_its_docs(settings) -> None:
 
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(GitHubRepoTarget(owner="acme", repo="web"),),
         connection_store=tokens,
         client_factory=lambda _t: _AcceptClient(),
@@ -235,10 +241,11 @@ def test_remove_one_identity_purges_only_its_docs(settings) -> None:
 def test_config_change_reconciles_paths_for_one_identity(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(
                 owner="acme",
@@ -263,6 +270,7 @@ def test_config_change_reconciles_paths_for_one_identity(
 
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(
                 owner="acme",
@@ -290,6 +298,7 @@ def test_config_change_reconciles_paths_for_one_identity(
 
     sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,
@@ -302,10 +311,11 @@ def test_config_change_reconciles_paths_for_one_identity(
 def test_partial_failure_keeps_successful_peer_docs(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(owner="acme", repo="web"),
             GitHubRepoTarget(owner="acme", repo="orders"),
@@ -331,6 +341,7 @@ def test_partial_failure_keeps_successful_peer_docs(
 
     result = sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,
@@ -351,6 +362,7 @@ def test_partial_failure_keeps_successful_peer_docs(
     monkeypatch.setattr(github_sync, "build_github_oauth_connector", build_ok)
     retry = sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,
@@ -363,10 +375,11 @@ def test_partial_failure_keeps_successful_peer_docs(
 def test_hub_selection_inherits_workspace_github_ref(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(GitHubRepoTarget(owner="acme", repo="web"),),
         connection_store=tokens,
         client_factory=lambda _t: _AcceptClient(),
@@ -392,6 +405,7 @@ def test_hub_selection_inherits_workspace_github_ref(
 
     sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,
@@ -404,10 +418,11 @@ def test_all_repo_failures_reraise(
 ) -> None:
     from composition.errors import ConnectorSyncError
 
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(GitHubRepoTarget(owner="acme", repo="web"),),
         connection_store=tokens,
         client_factory=lambda _t: _AcceptClient(),
@@ -426,6 +441,7 @@ def test_all_repo_failures_reraise(
     with pytest.raises(ConnectorSyncError):
         sync_github_oauth(
             settings,
+        workspace_id="ws_a",
             catalog=InMemoryDocumentCatalog(),
             vector_store=InMemoryVectorStore(),
             connection_store=tokens,

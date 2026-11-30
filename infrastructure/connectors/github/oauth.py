@@ -26,6 +26,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from domain.github.oauth import (
+    DELETE_GRANT,
+    ConnectionStoreDelete,
+    GitHubOAuthConnection,
+)
 from infrastructure.config import GitHubOAuthSettings
 
 _LOG = logging.getLogger(__name__)
@@ -52,22 +57,16 @@ def with_connector_id(
 
 _AUTH_ENDPOINT = "https://github.com/login/oauth/authorize"
 _TOKEN_ENDPOINT = "https://github.com/login/oauth/access_token"
-_REVOKE_ENDPOINT = "https://api.github.com/applications/{client_id}/grant"
+# Per-token revoke (not /grant): disconnecting one workspace must not invalidate
+# every token the same GitHub user holds for this app in other workspaces (#449).
+_REVOKE_ENDPOINT = "https://api.github.com/applications/{client_id}/token"
 _USER_ENDPOINT = "https://api.github.com/user"
 _GITHUB_SCOPE = "repo read:project read:org"
 _GITHUB_HTTP_TIMEOUT_SECONDS = 20
-_REDACTED = "***"
 
 
 class GitHubOAuthError(RuntimeError):
     """The GitHub OAuth token endpoint, refresh, or revoke call failed."""
-
-
-class ConnectionStoreDelete:
-    """Mutator result that unlinks the grant file."""
-
-
-DELETE_GRANT = ConnectionStoreDelete()
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,43 +75,6 @@ class GitHubOAuthGrant:
 
     access_token: str
     refresh_token: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class GitHubOAuthConnection:
-    """Persisted GitHub grant plus presentation metadata (no secrets in repr)."""
-
-    access_token: str
-    refresh_token: str | None
-    account_login: str | None
-    owner: str | None
-    repo: str | None
-    project_owner: str | None
-    project_number: int | None
-    last_synced_at: str | None
-    last_sync_new: int | None
-    last_sync_updated: int | None
-    last_sync_unchanged: int | None
-    last_sync_removed: int | None
-    last_sync_failed: int | None
-    reauthorization_required: bool
-    connector_id: str | None = None
-    # Opaque per-repo selection rows (owner/repo/ref/prefixes/rules). Composition
-    # owns the schema; infrastructure only persists JSON.
-    repositories: tuple[Mapping[str, object], ...] = ()
-
-    def __repr__(self) -> str:
-        return (
-            "GitHubOAuthConnection("
-            f"access_token={_REDACTED!r}, refresh_token={_REDACTED!r}, "
-            f"account_login={self.account_login!r}, owner={self.owner!r}, "
-            f"repo={self.repo!r}, project_owner={self.project_owner!r}, "
-            f"project_number={self.project_number!r}, "
-            f"connector_id={self.connector_id!r}, "
-            f"repositories={len(self.repositories)}, "
-            f"last_synced_at={self.last_synced_at!r}, "
-            f"reauthorization_required={self.reauthorization_required})"
-        )
 
 
 class GitHubOAuthStateStore:
@@ -354,7 +316,7 @@ class HttpGitHubOAuthGateway:
         return login if isinstance(login, str) and login else None
 
     def revoke(self, token: str) -> None:
-        """Best-effort revoke. Failure is logged without the token."""
+        """Best-effort revoke of this access token only (not the whole grant)."""
         settings = self._settings
         if settings.client_id is None or settings.client_secret is None:
             return

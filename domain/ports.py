@@ -4,6 +4,10 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 from domain.artifacts import Artifact, ArtifactReceipt
+from domain.github.oauth import (
+    ConnectionStoreDelete,
+    GitHubOAuthConnection,
+)
 from domain.google_drive.oauth import DriveOAuthConnection, WorkspaceDriveSelection
 from domain.knowledge import (
     CatalogDocument,
@@ -692,4 +696,57 @@ class WorkspaceDriveSelectionStore(Protocol):
 
     def clear(self, connection_id: str) -> bool:
         """Delete the selection for ``connection_id``. Return whether removed."""
+        ...
+
+
+class GitHubOAuthConnectionStore(Protocol):
+    """Workspace-scoped GitHub OAuth grants keyed by trusted ``workspace_id``."""
+
+    def load(self, workspace_id: str) -> GitHubOAuthConnection | None:
+        """Return the stored grant, or ``None`` when disconnected."""
+        ...
+
+    def save(
+        self, workspace_id: str, connection: GitHubOAuthConnection
+    ) -> GitHubOAuthConnection:
+        """Insert or replace the grant for ``workspace_id`` and return it."""
+        ...
+
+    def clear(self, workspace_id: str) -> bool:
+        """Delete the grant for ``workspace_id``. Return whether a row was removed."""
+        ...
+
+    def mutate(
+        self,
+        workspace_id: str,
+        mutator: Callable[
+            [GitHubOAuthConnection | None],
+            GitHubOAuthConnection | ConnectionStoreDelete | None,
+        ],
+    ) -> GitHubOAuthConnection | None:
+        """Atomically read, transform, and persist the grant.
+
+        Mutator return semantics:
+        - ``None``: no-op; leave the row unchanged and return the current value
+        - ``ConnectionStoreDelete`` / ``DELETE_GRANT``: delete the row
+        - ``GitHubOAuthConnection``: upsert under ``workspace_id``
+        """
+        ...
+
+
+class GitHubOAuthStateStore(Protocol):
+    """Single-use OAuth state bound to trusted user and workspace identity."""
+
+    def issue(self, *, user_id: str, workspace_id: str) -> str:
+        """Create a single-use plaintext token; persist only a hashed digest."""
+        ...
+
+    def consume(
+        self,
+        token: str | None,
+        *,
+        user_id: str,
+        workspace_id: str,
+    ) -> bool:
+        """Consume ``token`` once when it matches the trusted caller and workspace."""
         ...

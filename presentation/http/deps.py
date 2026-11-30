@@ -387,7 +387,11 @@ def get_github_status(
     _caller: TrustedCallerDep,
 ) -> GitHubStatus:
     """Report GitHub configuration presence and extra availability."""
-    return github_status(settings, catalog_factory=get_document_catalog)
+    return github_status(
+        settings,
+        workspace_id=_caller.workspace_id,
+        catalog_factory=get_document_catalog,
+    )
 
 
 def get_google_drive_sync(
@@ -420,6 +424,7 @@ def get_github_sync(
     def sync() -> ConnectorSyncResponse:
         return sync_github_oauth(
             settings,
+            workspace_id=_caller.workspace_id,
             catalog_factory=get_document_catalog,
             vector_store_factory=get_vector_store,
         )
@@ -520,7 +525,9 @@ def get_github_disconnect(
     """Return a callable that revokes and deletes the stored GitHub grant."""
 
     def disconnect() -> None:
-        disconnect_github_oauth(settings)
+        disconnect_github_oauth(
+            settings, workspace_id=_caller.workspace_id
+        )
 
     return disconnect
 
@@ -606,7 +613,11 @@ def get_github_repo_list(
     """Return a GitHub repository listing callable for the Hub picker."""
 
     def list_repos(*, page: int = 1) -> GitHubRepoPage:
-        return list_github_repositories(settings, page=page)
+        return list_github_repositories(
+            settings,
+            workspace_id=_caller.workspace_id,
+            page=page,
+        )
 
     return list_repos
 
@@ -623,7 +634,10 @@ def get_github_project_list(
         after: str | None = None,
     ) -> GitHubProjectPage:
         return list_github_projects(
-            settings, owner_login=owner_login, after=after
+            settings,
+            workspace_id=_caller.workspace_id,
+            owner_login=owner_login,
+            after=after,
         )
 
     return list_projects
@@ -636,7 +650,9 @@ def get_github_selection_read(
     """Return a callable that loads the saved GitHub selection."""
 
     def load() -> GitHubSelection:
-        return get_github_selection(settings)
+        return get_github_selection(
+            settings, workspace_id=_caller.workspace_id
+        )
 
     return load
 
@@ -685,6 +701,7 @@ def get_github_selection_write(
             )
         return put_github_selection(
             settings,
+            workspace_id=_caller.workspace_id,
             owner=owner,
             repo=repo,
             project_owner=project_owner,

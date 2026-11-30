@@ -54,6 +54,7 @@ data/auth/
 **/google-oauth-*.json
 **/google-oauth-*.sqlite*
 **/github-oauth-*.json
+**/github-oauth-*.sqlite*
 **/jira-oauth-*.json
 **/jira-dc-*.json
 

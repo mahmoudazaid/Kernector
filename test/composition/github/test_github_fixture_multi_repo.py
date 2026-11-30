@@ -14,9 +14,10 @@ from composition.github import sync as github_sync
 from composition.github.models import GitHubRepoTarget
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
 from infrastructure.connectors.github.connector import GitHubKnowledgeConnector
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 from infrastructure.connectors.github.repo_documents import (
     GitHubRepoConfig,
@@ -141,7 +142,7 @@ def test_four_fixture_repos_sync_and_selective_purge(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert FIXTURE_ROOT.is_dir()
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     tokens.mutate(
         lambda _c: GitHubOAuthConnection(
             access_token="gho-access-secret",
@@ -164,6 +165,7 @@ def test_four_fixture_repos_sync_and_selective_purge(
     client = FixtureGitHubClient(FIXTURE_ROOT)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=_targets(),
         connection_store=tokens,
         client_factory=lambda _token: client,
@@ -200,6 +202,7 @@ def test_four_fixture_repos_sync_and_selective_purge(
 
     result = sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,
@@ -215,6 +218,7 @@ def test_four_fixture_repos_sync_and_selective_purge(
 
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=tuple(t for t in _targets() if t.repo != "proj-e2e"),
         connection_store=tokens,
         client_factory=lambda _token: client,
@@ -231,6 +235,7 @@ def test_four_fixture_repos_sync_and_selective_purge(
     before = set(remaining)
     put_github_selection(
         settings,
+        workspace_id="ws_a",
         repositories=(
             GitHubRepoTarget(
                 owner="acme",
@@ -258,6 +263,7 @@ def test_four_fixture_repos_sync_and_selective_purge(
 
     sync_github_oauth(
         settings,
+        workspace_id="ws_a",
         catalog=catalog,
         vector_store=store,
         connection_store=tokens,

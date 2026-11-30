@@ -65,6 +65,7 @@ class GitHubTestDesignSource:
 def build_github_test_design_source(
     settings: Settings,
     *,
+    workspace_id: str | None = None,
     connection_store=None,
     oauth_gateway=None,
     client_factory=None,
@@ -74,21 +75,44 @@ def build_github_test_design_source(
     Usable OAuth tokens (including grants without Hub sync selection) keep the
     authenticated retrying reader. Missing/blank tokens and pre-existing
     ``reauthorization_required`` use an unauthenticated public Issue read.
-    Building the source never requires a connection or a network call.
+    Building the source never requires a connection, workspace, or network call;
+    workspace identity is resolved lazily when a reader is opened.
     """
+    from application.errors import ConfigurationError
     from composition.github.connection import (
         AuthRetryingGitHubIssueReader,
-        _github_connection_store,
+        _bound_github_connection_store,
     )
     from infrastructure.connectors.github.issue_source_reader import (
         GitHubIssueSourceReader,
     )
 
+    def _anonymous_reader(
+        *,
+        unreadable_as: type[Exception] = GitHubNotConnectedError,
+        unreadable_message: str = _NOT_CONNECTED,
+    ) -> LiveSourceReader:
+        return _TranslatingIssueReader(
+            GitHubIssueSourceReader(
+                _anonymous_github_client(settings, client_factory=client_factory)
+            ),
+            unreadable_as=unreadable_as,
+            unreadable_message=unreadable_message,
+        )
+
     def open_reader() -> LiveSourceReader:
-        tokens_store = (
-            connection_store
-            if connection_store is not None
-            else _github_connection_store(settings)
+        resolved = workspace_id
+        if resolved is None:
+            try:
+                from composition.container import _require_workspace_id
+
+                resolved = _require_workspace_id(settings)
+            except ConfigurationError:
+                return _anonymous_reader()
+        tokens_store = _bound_github_connection_store(
+            settings,
+            workspace_id=resolved,
+            connection_store=connection_store,
         )
         connection = tokens_store.load()
         if connection is not None and not connection.reauthorization_required:
@@ -104,21 +128,12 @@ def build_github_test_design_source(
                         client_factory=client_factory,
                     )
                 )
-        unreadable_as: type[Exception]
-        unreadable_message: str
         if connection is not None and connection.reauthorization_required:
-            unreadable_as = GitHubReauthorizationRequiredError
-            unreadable_message = _REAUTH_REQUIRED
-        else:
-            unreadable_as = GitHubNotConnectedError
-            unreadable_message = _NOT_CONNECTED
-        return _TranslatingIssueReader(
-            GitHubIssueSourceReader(
-                _anonymous_github_client(settings, client_factory=client_factory)
-            ),
-            unreadable_as=unreadable_as,
-            unreadable_message=unreadable_message,
-        )
+            return _anonymous_reader(
+                unreadable_as=GitHubReauthorizationRequiredError,
+                unreadable_message=_REAUTH_REQUIRED,
+            )
+        return _anonymous_reader()
 
     return GitHubTestDesignSource(open_reader=open_reader)
 

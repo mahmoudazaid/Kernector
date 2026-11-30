@@ -11,9 +11,10 @@ from composition import container as composition_container
 from composition.github.connection import github_status
 from domain.errors import ConnectorNotFoundError
 from infrastructure.config import DomainToolSettings, GitHubOAuthSettings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 from presentation.http.app import create_app
 from presentation.http.deps import get_github_status, get_settings, get_test_design_facade
@@ -99,9 +100,9 @@ def _client(
     payload: dict[str, object] | None = None,
     error: Exception | None = None,
     grant: GitHubOAuthConnection | None = None,
-) -> tuple[TestClient, GitHubOAuthConnectionStore]:
+) -> tuple[TestClient, WorkspaceBoundGitHubConnectionStore]:
     settings = _settings(tmp_path)
-    tokens = GitHubOAuthConnectionStore(settings.github_oauth.token_path)
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     if grant is not None:
         tokens.save(grant)
     registry = composition_container.build_test_design_sources(
@@ -113,7 +114,7 @@ def _client(
     app = create_app(cors_origins=())
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_test_design_facade] = lambda: facade
-    app.dependency_overrides[get_github_status] = lambda: github_status(settings)
+    app.dependency_overrides[get_github_status] = lambda: github_status(settings, workspace_id="ws_a")
     return TestClient(app, raise_server_exceptions=False), tokens
 
 

@@ -49,13 +49,16 @@ _GITHUB_REQUEST_MESSAGE = "The GitHub request failed."
 def list_github_repositories(
     settings: Settings,
     *,
+    workspace_id: str,
     page: int = 1,
     connection_store=None,
     client_factory=None,
 ) -> GitHubRepoPage:
     """List repositories visible to the stored GitHub grant for the Hub picker."""
     _tokens_store, connection = require_github_grant(
-        settings, connection_store=connection_store
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     client = github_picker_client(
         settings,
@@ -104,6 +107,7 @@ def list_github_repositories(
 def list_github_projects(
     settings: Settings,
     *,
+    workspace_id: str,
     owner_login: str,
     after: str | None = None,
     connection_store=None,
@@ -114,7 +118,9 @@ def list_github_projects(
     if not login:
         raise InputRejectedError("A project owner login is required.")
     _tokens_store, connection = require_github_grant(
-        settings, connection_store=connection_store
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     client = github_picker_client(
         settings,
@@ -161,11 +167,14 @@ def list_github_projects(
 def get_github_selection(
     settings: Settings,
     *,
+    workspace_id: str,
     connection_store=None,
 ) -> GitHubSelection:
     """Return the saved repository targets and optional ProjectV2 selection."""
     _tokens_store, connection = require_github_grant(
-        settings, connection_store=connection_store
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     repositories = repositories_from_connection(
         owner=connection.owner,
@@ -186,6 +195,7 @@ def get_github_selection(
 def put_github_selection(
     settings: Settings,
     *,
+    workspace_id: str,
     owner: str | None = None,
     repo: str | None = None,
     project_owner: str | None = None,
@@ -238,7 +248,9 @@ def put_github_selection(
             "Project owner and project number must be set together."
         )
     tokens_store, connection = require_github_grant(
-        settings, connection_store=connection_store
+        settings,
+        workspace_id=workspace_id,
+        connection_store=connection_store,
     )
     previous_targets = repositories_from_connection(
         owner=connection.owner,

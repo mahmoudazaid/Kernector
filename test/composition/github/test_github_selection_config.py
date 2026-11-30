@@ -11,9 +11,10 @@ from application.errors import InputRejectedError
 from composition.github.models import GitHubRepoTarget
 from composition.github.targets import resolve_target_file_rules
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
-    GitHubOAuthConnectionStore,
 )
 
 
@@ -68,7 +69,10 @@ def test_max_repositories_env_overrides_bound(monkeypatch, tmp_path: Path) -> No
     loaded = load_settings()
     assert loaded.github.max_repositories == 2
 
-    tokens = GitHubOAuthConnectionStore(tmp_path / "tok.json")
+    tokens = WorkspaceBoundGitHubConnectionStore(
+        SqlGitHubOAuthConnectionStore(tmp_path / "tok.sqlite"),
+        "ws_a",
+    )
     tokens.mutate(
         lambda _c: GitHubOAuthConnection(
             access_token="gho",
@@ -112,6 +116,7 @@ def test_max_repositories_env_overrides_bound(monkeypatch, tmp_path: Path) -> No
     with pytest.raises(InputRejectedError, match="2"):
         put_github_selection(
             settings,
+        workspace_id="ws_a",
             repositories=(
                 GitHubRepoTarget(owner="acme", repo="a"),
                 GitHubRepoTarget(owner="acme", repo="b"),
