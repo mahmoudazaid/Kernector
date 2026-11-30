@@ -30,6 +30,7 @@ class ChromaMigrateResult:
     published_path: Path
     chunk_count: int
     already_published: bool = False
+    skipped_no_legacy: bool = False
 
 
 def is_legacy_unscoped_root(root: Path) -> bool:
@@ -145,9 +146,12 @@ def migrate_chroma_workspace(
         )
 
     if not legacy_present:
-        raise ChromaMigrateError(
-            "no legacy unscoped Chroma root to migrate; "
-            "use workspace-scoped rebuild when ownership cannot be verified"
+        # Idempotent noop for fresh installs and Compose oneshot (#448/#486).
+        return ChromaMigrateResult(
+            owner_workspace_id=owner,
+            published_path=target,
+            chunk_count=0,
+            skipped_no_legacy=True,
         )
 
     staging_root = root / STAGING_DIRNAME

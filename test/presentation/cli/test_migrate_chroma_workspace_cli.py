@@ -57,6 +57,31 @@ def test_cli_prints_nonempty_conflict_hint_without_delete_guidance() -> None:
     assert "Ownership unverified" not in text
 
 
+def test_cli_exits_zero_on_noop_when_no_legacy() -> None:
+    import contextlib
+    from pathlib import Path
+
+    from composition.sqlite_migrate.chroma_workspace import ChromaMigrateResult
+
+    def noop(_settings, *, claimed_owner: str):
+        return ChromaMigrateResult(
+            owner_workspace_id=claimed_owner,
+            published_path=Path("/tmp/chroma/local"),
+            chunk_count=0,
+            skipped_no_legacy=True,
+        )
+
+    stdout = io.StringIO()
+    with contextlib.redirect_stdout(stdout):
+        code = main(
+            ["--owner", "local"],
+            load_settings=lambda: object(),
+            migrate=noop,
+        )
+    assert code == 0
+    assert "chroma_workspace_noop" in stdout.getvalue()
+
+
 def test_cli_prints_rebuild_hint_only_for_ownership_failures() -> None:
     def boom(_settings, *, claimed_owner: str):
         del claimed_owner

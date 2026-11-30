@@ -749,8 +749,10 @@ filters. Under `CHROMA_PERSIST_PATH` (default `data/chroma`), each workspace
 uses a case-safe subdirectory (UTF-8 hex of the exact id) with the configured
 `CHROMA_COLLECTION` name. BM25 hydrates only from that workspace’s collection.
 
-**Migrate a legacy single-root Chroma tree** (offline, before the upgraded
-API/MCP/sync processes first open Chroma):
+**Migrate a legacy single-root Chroma tree** before the upgraded API/MCP/sync
+processes first open Chroma. Self-hosted Compose does this in the `migrate`
+oneshot (`python -m presentation.cli.migrate`) before `api`/`mcp` start. For
+non-Compose installs:
 
 ```bash
 # Stop API, MCP, and sync CLIs first so they cannot create

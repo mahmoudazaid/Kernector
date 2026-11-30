@@ -29,13 +29,16 @@ collapse `Acme` and `acme` if the raw id were the directory name.
    BM25 hydrates only from that workspace’s Chroma collection. Process caches
    key by the exact `workspace_id` string.
 
-3. **Offline migration only** — Request paths never relocate data. Operators
-   run `presentation.cli.migrate_chroma_workspace --owner <id>` where `--owner`
+3. **Offline migration only** — Request paths never relocate data. Compose
+   `migrate` oneshot runs `presentation.cli.migrate` (SQLite then Chroma)
+   before `api`/`mcp`. Non-Compose operators run
+   `presentation.cli.migrate_chroma_workspace --owner <id>` where `--owner`
    must equal `DOCUMENT_CATALOG_WORKSPACE_ID`. Flow: stage copy → verify open →
    publish into the workspace directory → write layout marker. Legacy root is
-   preserved until publish. Interrupted runs are retryable. When ownership
-   cannot be verified: refuse migrate; rebuild that workspace only
-   (empty dir + re-ingest/re-sync/re-upload).
+   preserved until publish. Interrupted runs and fresh installs (no legacy
+   root) are retryable/idempotent exit 0. When ownership cannot be verified:
+   refuse migrate; rebuild that workspace only (empty dir +
+   re-ingest/re-sync/re-upload).
 
 4. **Selective process-bound guard** — HTTP chat and upload ingest/replace/delete
    bind catalog/vector/artifact deps to the trusted caller workspace and do not
@@ -58,7 +61,8 @@ collapse `Acme` and `acme` if the raw id were the directory name.
 ## Consequences
 
 - Operators migrating from a single shared Chroma root must run the offline
-  migrate CLI (or rebuild) before relying on multi-workspace retrieval.
+  migrate CLI (Compose oneshot or rebuild) before relying on multi-workspace
+  retrieval.
 - Connector grant stores remain process-bound until #449.
 - Until the web client ships a workspace picker (`PUT /api/v1/me/workspace`),
   product HTTP keeps ADR 0014’s preferred-env auto-pick among multiple

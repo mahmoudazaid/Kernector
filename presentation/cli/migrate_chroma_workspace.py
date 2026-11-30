@@ -74,7 +74,12 @@ def main(
             )
         return 2
 
-    state = "already_published" if result.already_published else "published"
+    if result.skipped_no_legacy:
+        state = "noop"
+    elif result.already_published:
+        state = "already_published"
+    else:
+        state = "published"
     print(
         f"chroma_workspace_{state} owner={result.owner_workspace_id} "
         f"path={result.published_path} chunks={result.chunk_count}"

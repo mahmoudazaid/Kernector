@@ -110,12 +110,15 @@ def test_interrupted_staging_is_retryable(migrate_env: Path) -> None:
     assert not (root / STAGING_DIRNAME).exists()
 
 
-def test_refuses_when_no_legacy_root(migrate_env: Path) -> None:
+def test_noop_when_no_legacy_root(migrate_env: Path) -> None:
     root = migrate_env
     root.mkdir(parents=True)
     settings = load_settings()
-    with pytest.raises(ChromaMigrateError, match="no legacy"):
-        migrate_chroma_workspace(settings, claimed_owner="local")
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+    assert result.skipped_no_legacy is True
+    assert result.chunk_count == 0
+    assert result.already_published is False
+    assert not (root / LAYOUT_MARKER).exists()
 
 
 def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path) -> None:

@@ -79,8 +79,11 @@ docker compose up -d --pull always
 
 This pulls the configured tag (`KERNECTOR_IMAGE_TAG`, default `stable`),
 recreates changed containers, **reuses** `kernector-data`, and re-runs
-`migrate` (idempotent). Ordinary pull/up never replaces existing SQLite or
-Chroma files with empty seeds.
+`migrate` (idempotent). The oneshot applies SQLite schema migrations, then
+migrates a legacy single-root Chroma tree into the workspace-scoped layout
+when present (`DOCUMENT_CATALOG_WORKSPACE_ID`, default `local`). Fresh
+installs and already-migrated volumes exit 0 with no data loss. Ordinary
+pull/up never replaces existing SQLite or Chroma files with empty seeds.
 
 ## Health and logs
 
