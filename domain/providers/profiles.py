@@ -9,7 +9,6 @@ import uuid
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal, Mapping
-from urllib.parse import urlparse
 
 from domain.errors import UnknownProviderError
 from domain.providers.capabilities import (
@@ -99,18 +98,40 @@ def validate_base_url(provider: str, raw: str | None) -> str | None:
     value = raw.strip()
     if _CONTROL_CHARS.search(value) or len(value) > 2048:
         raise ProfileValidationError("base_url is invalid")
-    parsed = urlparse(value)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise ProfileValidationError("base_url must be an absolute http(s) URL")
-    if parsed.username is not None or parsed.password is not None:
-        raise ProfileValidationError("base_url must not embed credentials")
-    if parsed.query or parsed.fragment:
-        raise ProfileValidationError("base_url must not include query or fragment")
-    host = (parsed.hostname or "").lower()
-    if parsed.scheme == "http":
+    scheme, host = _split_absolute_http_url(value)
+    if scheme == "http":
         if not (known == "ollama" and host in _LOCAL_OLLAMA_HOSTS):
             raise ProfileValidationError("base_url must use https")
     return value
+
+
+def _split_absolute_http_url(value: str) -> tuple[str, str]:
+    """Return ``(scheme, host)`` for an absolute http(s) URL without urllib."""
+    if "://" not in value:
+        raise ProfileValidationError("base_url must be an absolute http(s) URL")
+    scheme, remainder = value.split("://", 1)
+    scheme = scheme.lower()
+    if scheme not in {"http", "https"} or not remainder:
+        raise ProfileValidationError("base_url must be an absolute http(s) URL")
+    if "?" in remainder or "#" in remainder:
+        raise ProfileValidationError("base_url must not include query or fragment")
+    authority = remainder.split("/", 1)[0]
+    if not authority:
+        raise ProfileValidationError("base_url must be an absolute http(s) URL")
+    if "@" in authority:
+        raise ProfileValidationError("base_url must not embed credentials")
+    if authority.startswith("["):
+        end = authority.find("]")
+        if end < 0:
+            raise ProfileValidationError("base_url must be an absolute http(s) URL")
+        host = authority[1:end].lower()
+    elif ":" in authority:
+        host = authority.rsplit(":", 1)[0].lower()
+    else:
+        host = authority.lower()
+    if not host:
+        raise ProfileValidationError("base_url must be an absolute http(s) URL")
+    return scheme, host
 
 
 def validate_parameters(
