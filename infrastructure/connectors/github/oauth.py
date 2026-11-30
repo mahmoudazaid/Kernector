@@ -57,7 +57,9 @@ def with_connector_id(
 
 _AUTH_ENDPOINT = "https://github.com/login/oauth/authorize"
 _TOKEN_ENDPOINT = "https://github.com/login/oauth/access_token"
-_REVOKE_ENDPOINT = "https://api.github.com/applications/{client_id}/grant"
+# Per-token revoke (not /grant): disconnecting one workspace must not invalidate
+# every token the same GitHub user holds for this app in other workspaces (#449).
+_REVOKE_ENDPOINT = "https://api.github.com/applications/{client_id}/token"
 _USER_ENDPOINT = "https://api.github.com/user"
 _GITHUB_SCOPE = "repo read:project read:org"
 _GITHUB_HTTP_TIMEOUT_SECONDS = 20
@@ -314,7 +316,7 @@ class HttpGitHubOAuthGateway:
         return login if isinstance(login, str) and login else None
 
     def revoke(self, token: str) -> None:
-        """Best-effort revoke. Failure is logged without the token."""
+        """Best-effort revoke of this access token only (not the whole grant)."""
         settings = self._settings
         if settings.client_id is None or settings.client_secret is None:
             return

@@ -87,13 +87,13 @@ class GitHubOAuthConnection:
     def __repr__(self) -> str:
         return (
             "GitHubOAuthConnection("
-            f"access_token={_REDACTED!r}, refresh_token={_REDACTED!r}, "
-            f"account_login={self.account_login!r}, owner={self.owner!r}, "
-            f"repo={self.repo!r}, project_owner={self.project_owner!r}, "
-            f"project_number={self.project_number!r}, "
-            f"connector_id={self.connector_id!r}, "
+            f"access_token='{_REDACTED}', refresh_token='{_REDACTED}', "
+            f"account_login={self.account_login}, owner={self.owner}, "
+            f"repo={self.repo}, project_owner={self.project_owner}, "
+            f"project_number={self.project_number}, "
+            f"connector_id={self.connector_id}, "
             f"repositories={len(self.repositories)}, "
-            f"last_synced_at={self.last_synced_at!r}, "
+            f"last_synced_at={self.last_synced_at}, "
             f"reauthorization_required={self.reauthorization_required})"
         )
 
