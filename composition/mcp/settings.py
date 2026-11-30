@@ -52,14 +52,6 @@ def build_mcp_registry_for_runtime(
     def _factory() -> ChatModel:
         if chat_model_factory is not None:
             return chat_model_factory()
-        # MCP remains process-bound to DOCUMENT_CATALOG_WORKSPACE_ID (ADR 0015).
-        bound = getattr(settings.document_catalog, "workspace_id", None)
-        if bound:
-            from composition.providers.chat import resolve_chat_model_for_workspace
-
-            return resolve_chat_model_for_workspace(
-                settings, workspace_id=str(bound)
-            )
         return build_chat_model(settings)
 
     return build_mcp_tool_registry(

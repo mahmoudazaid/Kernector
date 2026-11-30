@@ -443,45 +443,26 @@ def build_vector_store(
     return DualWriteVectorStore(chroma, lexical)
 
 
-def build_processing_profile(
-    settings: Settings, *, workspace_id: str | None = None
-) -> ProcessingProfile:
+def build_processing_profile(settings: Settings) -> ProcessingProfile:
     """Return the chunking and embedding profile fingerprinted on READY rows.
 
-    When *workspace_id* is set, the embedding model id comes from the workspace
-    AI embedding profile (#464), falling back to env when no SQL profile exists.
-    That keeps #380 processing fingerprints aligned with the vectors in use.
-
     Raises:
-        ConfigurationError: embedding model id cannot be resolved.
+        ConfigurationError: ``OPENROUTER_EMBEDDING_MODEL`` is blank.
     """
-    if workspace_id is not None:
-        from composition.providers.embedding import (
-            resolve_embedding_model_id_for_workspace,
+    if not settings.openrouter.embedding_model.strip():
+        raise ConfigurationError(
+            "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
         )
-
-        embedding_model = resolve_embedding_model_id_for_workspace(
-            settings, workspace_id=workspace_id
-        )
-    else:
-        embedding_model = settings.openrouter.embedding_model.strip()
-        if not embedding_model:
-            raise ConfigurationError(
-                "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
-            )
     return ProcessingProfile(
         chunker_version=CHUNKER_VERSION,
         chunk_size=settings.chunking.chunk_size,
         chunk_overlap=settings.chunking.chunk_overlap,
-        embedding_model=embedding_model,
+        embedding_model=settings.openrouter.embedding_model,
     )
 
 
 def build_ingest_knowledge(
-    settings: Settings,
-    *,
-    vector_store: VectorStore | None = None,
-    workspace_id: str | None = None,
+    settings: Settings, *, vector_store: VectorStore | None = None
 ) -> IngestKnowledge:
     """Wire the ingest use case from the loaded settings.
 
@@ -495,27 +476,15 @@ def build_ingest_knowledge(
     store passes it in rather than opening a second client on the same
     collection.
 
-    When *workspace_id* is set, embeddings resolve through the workspace AI
-    profile (#464) with transitional env fallback.
-
     Raises:
         ConfigurationError: The embedding credentials are missing or unusable.
     """
     try:
-        if workspace_id is not None:
-            from composition.providers.embedding import (
-                resolve_embedding_model_for_workspace,
-            )
-
-            embedding_model = resolve_embedding_model_for_workspace(
-                settings, workspace_id=workspace_id
-            )
-        else:
-            embedding_model = build_embedding_model(settings)
+        embedding_model = build_embedding_model(settings)
     except EmbeddingConfigError as exc:
         raise ConfigurationError(str(exc)) from exc
     if vector_store is None:
-        vector_store = build_vector_store(settings, workspace_id=workspace_id)
+        vector_store = build_vector_store(settings)
     return IngestKnowledge(
         embedding_model,
         vector_store,
@@ -553,16 +522,7 @@ def build_retrieve_knowledge(
     embedding_model = None
     if needs_embedding:
         try:
-            if workspace_id is not None:
-                from composition.providers.embedding import (
-                    resolve_embedding_model_for_workspace,
-                )
-
-                embedding_model = resolve_embedding_model_for_workspace(
-                    settings, workspace_id=workspace_id
-                )
-            else:
-                embedding_model = build_embedding_model(settings)
+            embedding_model = build_embedding_model(settings)
         except EmbeddingConfigError as exc:
             raise ConfigurationError(str(exc)) from exc
 
@@ -657,19 +617,10 @@ def build_rewrite_and_retrieve_knowledge(
         ConfigurationError: Rewrite or embedding credentials are missing.
         UnknownProviderError / UnsupportedProviderPurposeError: Provider unfit.
     """
+    provider = settings.provider
+    require_provider_purpose(provider, "rewrite")
     try:
-        if workspace_id is not None:
-            from composition.providers.rewrite import (
-                resolve_query_rewriter_for_workspace,
-            )
-
-            rewriter = resolve_query_rewriter_for_workspace(
-                settings, workspace_id=workspace_id
-            )
-        else:
-            provider = settings.provider
-            require_provider_purpose(provider, "rewrite")
-            rewriter = _build_query_rewriter(settings, provider)
+        rewriter = _build_query_rewriter(settings, provider)
     except (
         QueryRewriteConfigError,
         OpenAIChatConfigError,
@@ -1165,14 +1116,7 @@ def build_ask_knowledge(
     raw, so the domain settings allowlist stays in one place.
     """
     if chat_model is None:
-        if workspace_id is not None:
-            from composition.providers.chat import resolve_chat_model_for_workspace
-
-            chat_model = resolve_chat_model_for_workspace(
-                settings, workspace_id=workspace_id
-            )
-        else:
-            chat_model = build_chat_model(settings)
+        chat_model = build_chat_model(settings)
     if prompt_repository is None:
         prompt_repository = build_prompt_repository(settings)
     rewrite_kwargs: dict[str, object] = {"vector_store": vector_store}
@@ -1430,20 +1374,9 @@ def build_tool_augmented_ask(
     effective_provider = provider or settings.provider
 
     if chat_model is None:
-        if workspace_id is not None:
-            from composition.providers.chat import resolve_chat_model_for_workspace
-
-            chat_model = resolve_chat_model_for_workspace(
-                settings,
-                workspace_id=workspace_id,
-                provider=provider,
-                model=model,
-                base_url=base_url,
-            )
-        else:
-            chat_model = build_chat_model(
-                settings, provider=provider, model=model, base_url=base_url
-            )
+        chat_model = build_chat_model(
+            settings, provider=provider, model=model, base_url=base_url
+        )
     ask_general = AskGeneral(
         build_ask_service(chat_model),
         max_input_length=settings.max_input_length,

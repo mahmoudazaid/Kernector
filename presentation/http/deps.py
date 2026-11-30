@@ -40,6 +40,7 @@ from composition import (
     ShortTermMemoryRuntime,
     browse_google_drive_items,
     create_google_drive_folder,
+    build_chat_model,
     build_document_catalog,
     build_prompt_repository,
     build_probe_ollama_status,
@@ -81,7 +82,6 @@ from composition import (
     start_jira_oauth,
     sync_jira_oauth,
 )
-from composition.providers.chat import resolve_chat_model_for_workspace
 from composition.test_design.facade import SourceLocatorView, TestDesignFacade
 from domain.knowledge import (
     CatalogDocument,
@@ -318,9 +318,8 @@ def get_ask_factory(
         provider = None if runtime is None else runtime.provider
         model = None if runtime is None else runtime.model
         base_url = None if runtime is None else runtime.ollama_base_url
-        chat_model = resolve_chat_model_for_workspace(
+        chat_model = build_chat_model(
             settings,
-            workspace_id=caller.workspace_id,
             provider=provider,
             model=model,
             base_url=base_url,

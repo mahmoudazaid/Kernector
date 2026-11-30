@@ -399,14 +399,11 @@ def reject_deterministic_answer_model(chat: ChatModel) -> None:
         )
 
 
-def build_judge_chat_model(
-    settings: Settings, *, workspace_id: str | None = None
-) -> ChatModel:
-    """Construct the Judge ChatModel from workspace judge profile or ``RAG_JUDGE_*``.
+def build_judge_chat_model(settings: Settings) -> ChatModel:
+    """Construct the Judge ChatModel from ``RAG_JUDGE_*`` only.
 
     Args:
         settings (Settings): Loaded process settings.
-        workspace_id (str | None): Trusted workspace for SQL judge profile (#464).
 
     Returns:
         ChatModel: Judge model. Never the answer-model default.
@@ -414,25 +411,6 @@ def build_judge_chat_model(
     Raises:
         ConfigurationError: Judge provider/model/credentials are missing.
     """
-    if workspace_id is not None:
-        from composition.providers.chat import (
-            build_workspace_chat_model_from_settings,
-        )
-        from domain.providers.errors import ProfileNotFoundError
-
-        try:
-            return build_workspace_chat_model_from_settings(
-                settings, workspace_id=workspace_id, purpose="judge"
-            )
-        except ProfileNotFoundError:
-            pass
-        except ConfigurationError as error:
-            # Missing catalog/vault only — not credential materialize failures.
-            if "Document catalog" in str(error) or "Credential vault" in str(error):
-                pass
-            else:
-                raise
-
     judge = settings.rag_judge
     if not judge.provider or not judge.model:
         raise ConfigurationError(
@@ -497,18 +475,7 @@ def live_observed_rag_session(
         KnowledgeLoadError: Eval corpus cannot be loaded.
     """
     try:
-        if chat_model is not None:
-            chat = chat_model
-        else:
-            bound = getattr(settings.document_catalog, "workspace_id", None)
-            if bound:
-                from composition.providers.chat import resolve_chat_model_for_workspace
-
-                chat = resolve_chat_model_for_workspace(
-                    settings, workspace_id=str(bound)
-                )
-            else:
-                chat = build_chat_model(settings)
+        chat = chat_model if chat_model is not None else build_chat_model(settings)
     except ProviderError as error:
         raise ConfigurationError(LIVE_JUDGE_PATH_FAILED) from error
     reject_deterministic_answer_model(chat)

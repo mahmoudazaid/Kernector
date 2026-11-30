@@ -107,11 +107,8 @@ def sync_github(
             ingest_factory=lambda: _container.build_ingest_knowledge(
                 settings,
                 vector_store=get_store(),
-                workspace_id=workspace_id,
             ),
-            processing_profile=_container.build_processing_profile(
-                settings, workspace_id=workspace_id
-            ),
+            processing_profile=_container.build_processing_profile(settings),
             reconcile_missing=True,
             reconcile_source_types=frozenset({SourceType.GITHUB}),
             reconcile_connector_ids=connector_ids,
