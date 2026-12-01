@@ -38,6 +38,9 @@ class ProviderConnection:
     updated_at: str
 
 
+CapabilityStatus = Literal["verified", "unverified"]
+
+
 @dataclass(frozen=True, slots=True)
 class ProviderModel:
     provider: SystemAiV1ProviderId
@@ -45,6 +48,7 @@ class ProviderModel:
     display_name: str | None
     supports_chat: bool
     supports_embedding: bool
+    capability_status: CapabilityStatus
     created_at: str
 
 
@@ -70,6 +74,7 @@ class ProviderModelView:
     via_label: str
     supports_chat: bool
     supports_embedding: bool
+    capability_status: CapabilityStatus
 
 
 @dataclass(frozen=True, slots=True)

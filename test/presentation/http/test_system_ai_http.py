@@ -140,29 +140,67 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
         json={
             "model_id": "openai/gpt-4o-mini",
             "display_name": "GPT-4o mini",
-            "supports_chat": True,
-            "supports_embedding": False,
         },
         headers={"X-CSRF-Token": csrf},
     )
     assert chat.status_code == 200, chat.text
     assert chat.json()["via_label"] == "via OpenRouter"
     assert chat.json()["model_id"] == "openai/gpt-4o-mini"
+    assert chat.json()["supports_chat"] is True
+    assert chat.json()["supports_embedding"] is False
+    assert chat.json()["capability_status"] == "verified"
 
-    embed = client.post(
+    rejected_caps = client.post(
         "/api/v1/system/ai/providers/openrouter/models",
         json={
-            "model_id": "openai/text-embedding-3-small",
-            "supports_chat": False,
+            "model_id": "anthropic/claude-sonnet-4.5",
+            "supports_chat": True,
             "supports_embedding": True,
         },
         headers={"X-CSRF-Token": csrf},
     )
+    assert rejected_caps.status_code == 422
+
+    embed = client.post(
+        "/api/v1/system/ai/providers/openrouter/models",
+        json={"model_id": "openai/text-embedding-3-small"},
+        headers={"X-CSRF-Token": csrf},
+    )
     assert embed.status_code == 200, embed.text
+    assert embed.json()["supports_embedding"] is True
+    assert embed.json()["supports_chat"] is False
+    assert embed.json()["capability_status"] == "verified"
+
+    chat_only = client.post(
+        "/api/v1/system/ai/providers/openrouter/models",
+        json={"model_id": "anthropic/claude-sonnet-4.5"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert chat_only.status_code == 200, chat_only.text
+    assert chat_only.json()["supports_embedding"] is False
 
     models = client.get("/api/v1/system/ai/providers/openrouter/models")
     assert models.status_code == 200
-    assert len(models.json()) == 2
+    assert len(models.json()) == 3
+    embedding_models = [
+        item for item in models.json() if item["supports_embedding"]
+    ]
+    assert len(embedding_models) == 1
+    assert embedding_models[0]["model_id"] == "openai/text-embedding-3-small"
+
+    # Chat-only model cannot be selected as embedding default even if bypassed.
+    bad_embed_default = client.put(
+        "/api/v1/system/ai/defaults",
+        json={
+            "chat_provider": "openrouter",
+            "chat_model": "openai/gpt-4o-mini",
+            "embedding_provider": "openrouter",
+            "embedding_model": "anthropic/claude-sonnet-4.5",
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert bad_embed_default.status_code == 422
+    assert "embedding" in bad_embed_default.json()["detail"].lower()
 
     saved = client.put(
         "/api/v1/system/ai/defaults",
@@ -177,13 +215,39 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     assert saved.status_code == 200, saved.text
     assert saved.json()["rewrite_note"].startswith("Uses the Chat")
     assert saved.json()["judge_note"].startswith("Not available")
+    assert saved.json()["embedding_provider"] == "openrouter"
+    assert saved.json()["embedding_model"] == "openai/text-embedding-3-small"
+
+    # Atomic replace of the single embedding default.
+    replaced = client.put(
+        "/api/v1/system/ai/defaults",
+        json={
+            "chat_provider": "openrouter",
+            "chat_model": "openai/gpt-4o-mini",
+            "embedding_provider": "openrouter",
+            "embedding_model": "openai/text-embedding-3-small",
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert replaced.status_code == 200, replaced.text
+    current = client.get("/api/v1/system/ai/defaults")
+    assert current.json()["embedding_model"] == "openai/text-embedding-3-small"
 
     blocked = client.post(
         "/api/v1/system/ai/providers/openrouter/disable",
         headers={"X-CSRF-Token": csrf},
     )
-    assert blocked.status_code == 422
+    assert blocked.status_code == 409
     assert "defaults" in blocked.json()["detail"].lower()
+    assert _SECRET not in blocked.text
+
+    remove_blocked = client.post(
+        "/api/v1/system/ai/providers/openrouter/models/remove",
+        json={"model_id": "openai/text-embedding-3-small"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert remove_blocked.status_code == 409
+    assert "defaults" in remove_blocked.json()["detail"].lower()
 
     clear = client.put(
         "/api/v1/system/ai/defaults",
@@ -210,6 +274,43 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     assert enabled.status_code == 200, enabled.text
     assert enabled.json()["status"] == "configured"
     assert enabled.json()["credential_status"] == "active"
+
+
+def test_unverified_model_stays_in_allowlist_but_not_embedding_default(
+    auth_env,
+) -> None:
+    client, csrf = _admin(auth_env)
+    assert (
+        client.put(
+            "/api/v1/system/ai/providers/openrouter",
+            json={"api_key": _SECRET, "request_timeout": 60},
+            headers={"X-CSRF-Token": csrf},
+        ).status_code
+        == 200
+    )
+    unknown = client.post(
+        "/api/v1/system/ai/providers/openrouter/models",
+        json={"model_id": "vendor/unknown-manual-model"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert unknown.status_code == 200, unknown.text
+    assert unknown.json()["capability_status"] == "unverified"
+    assert unknown.json()["supports_embedding"] is False
+    listed = client.get("/api/v1/system/ai/providers/openrouter/models")
+    assert any(
+        item["model_id"] == "vendor/unknown-manual-model" for item in listed.json()
+    )
+    rejected = client.put(
+        "/api/v1/system/ai/defaults",
+        json={
+            "chat_provider": None,
+            "chat_model": None,
+            "embedding_provider": "openrouter",
+            "embedding_model": "vendor/unknown-manual-model",
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert rejected.status_code == 422
 
 
 @pytest.mark.parametrize("role", ["workspace_admin", "member", "viewer"])
@@ -249,3 +350,10 @@ def test_openapi_marks_openrouter_key_write_only(auth_env) -> None:
     assert "api_key" not in schema["components"]["schemas"]["OllamaProviderBody"][
         "properties"
     ]
+    add_model = schema["components"]["schemas"]["AddModelBody"]
+    assert "supports_chat" not in add_model["properties"]
+    assert "supports_embedding" not in add_model["properties"]
+    model_response = schema["components"]["schemas"]["ProviderModelResponse"]
+    assert "capability_status" in model_response["properties"]
+    assert "supports_chat" in model_response["properties"]
+    assert "supports_embedding" in model_response["properties"]

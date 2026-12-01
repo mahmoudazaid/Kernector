@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -35,6 +36,8 @@ export type AiDefaultsPanelProps = {
   saveDefaults?: typeof putSystemAiDefaults;
 };
 
+type DefaultPairKey = `${SystemAiProviderId}::${string}`;
+
 function errorMessage(caught: unknown, fallback: string): string {
   if (caught instanceof ApiError) {
     if (caught.status === 503) {
@@ -45,8 +48,30 @@ function errorMessage(caught: unknown, fallback: string): string {
   return fallback;
 }
 
-function modelLabel(model: ProviderModel): string {
-  return `${model.display_name} — ${model.via_label}`;
+function pairKey(
+  provider: SystemAiProviderId,
+  modelId: string,
+): DefaultPairKey {
+  return `${provider}::${modelId}`;
+}
+
+function parsePairKey(
+  value: string,
+): { provider: SystemAiProviderId; modelId: string } | null {
+  const separator = value.indexOf("::");
+  if (separator <= 0) {
+    return null;
+  }
+  const provider = value.slice(0, separator) as SystemAiProviderId;
+  const modelId = value.slice(separator + 2);
+  if (!provider || !modelId) {
+    return null;
+  }
+  return { provider, modelId };
+}
+
+function optionLabel(card: ProviderCard, model: ProviderModel): string {
+  return `${card.display_name} — ${model.model_id}`;
 }
 
 export function AiDefaultsPanel({
@@ -62,15 +87,12 @@ export function AiDefaultsPanel({
     getAuthSession,
   );
   const [providers, setProviders] = useState<ProviderCard[]>([]);
-  const [chatModels, setChatModels] = useState<ProviderModel[]>([]);
-  const [embeddingModels, setEmbeddingModels] = useState<ProviderModel[]>([]);
+  const [modelsByProvider, setModelsByProvider] = useState<
+    Partial<Record<SystemAiProviderId, ProviderModel[]>>
+  >({});
   const [defaults, setDefaults] = useState<SystemAiDefaults | null>(null);
-  const [chatProvider, setChatProvider] = useState<SystemAiProviderId | "">("");
-  const [chatModel, setChatModel] = useState("");
-  const [embeddingProvider, setEmbeddingProvider] = useState<
-    SystemAiProviderId | ""
-  >("");
-  const [embeddingModel, setEmbeddingModel] = useState("");
+  const [chatDefault, setChatDefault] = useState("");
+  const [embeddingDefault, setEmbeddingDefault] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,13 +109,35 @@ export function AiDefaultsPanel({
       listProviders({ baseUrl: apiBaseUrl, signal: controller.signal }),
       loadDefaults({ baseUrl: apiBaseUrl, signal: controller.signal }),
     ])
-      .then(([cards, nextDefaults]) => {
+      .then(async ([cards, nextDefaults]) => {
         setProviders(cards);
         setDefaults(nextDefaults);
-        setChatProvider(nextDefaults.chat_provider ?? "");
-        setChatModel(nextDefaults.chat_model ?? "");
-        setEmbeddingProvider(nextDefaults.embedding_provider ?? "");
-        setEmbeddingModel(nextDefaults.embedding_model ?? "");
+        setChatDefault(
+          nextDefaults.chat_provider && nextDefaults.chat_model
+            ? pairKey(nextDefaults.chat_provider, nextDefaults.chat_model)
+            : "",
+        );
+        setEmbeddingDefault(
+          nextDefaults.embedding_provider && nextDefaults.embedding_model
+            ? pairKey(
+                nextDefaults.embedding_provider,
+                nextDefaults.embedding_model,
+              )
+            : "",
+        );
+        const active = cards.filter((card) => card.status === "configured");
+        const entries = await Promise.all(
+          active.map(async (card) => {
+            const models = await listModels(card.provider, {
+              baseUrl: apiBaseUrl,
+              signal: controller.signal,
+            });
+            return [card.provider, models] as const;
+          }),
+        );
+        if (!controller.signal.aborted) {
+          setModelsByProvider(Object.fromEntries(entries));
+        }
       })
       .catch((caught: unknown) => {
         if (!controller.signal.aborted) {
@@ -106,51 +150,47 @@ export function AiDefaultsPanel({
         }
       });
     return () => controller.abort();
-  }, [apiBaseUrl, auth.user, listProviders, loadDefaults]);
+  }, [apiBaseUrl, auth.user, listModels, listProviders, loadDefaults]);
 
-  useEffect(() => {
-    if (!chatProvider) {
-      setChatModels([]);
-      return;
-    }
-    const controller = new AbortController();
-    void listModels(chatProvider, {
-      baseUrl: apiBaseUrl,
-      signal: controller.signal,
-    })
-      .then((models) => {
-        setChatModels(models.filter((model) => model.supports_chat));
-      })
-      .catch((caught: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(errorMessage(caught, "Could not load chat models."));
-        }
-      });
-    return () => controller.abort();
-  }, [apiBaseUrl, chatProvider, listModels]);
+  const activeProviders = useMemo(
+    () => providers.filter((card) => card.status === "configured"),
+    [providers],
+  );
 
-  useEffect(() => {
-    if (!embeddingProvider) {
-      setEmbeddingModels([]);
-      return;
-    }
-    const controller = new AbortController();
-    void listModels(embeddingProvider, {
-      baseUrl: apiBaseUrl,
-      signal: controller.signal,
-    })
-      .then((models) => {
-        setEmbeddingModels(
-          models.filter((model) => model.supports_embedding),
-        );
-      })
-      .catch((caught: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(errorMessage(caught, "Could not load embedding models."));
-        }
-      });
-    return () => controller.abort();
-  }, [apiBaseUrl, embeddingProvider, listModels]);
+  const chatOptions = useMemo(() => {
+    return activeProviders.flatMap((card) => {
+      const models = modelsByProvider[card.provider] ?? [];
+      return models
+        .filter(
+          (model) =>
+            model.capability_status === "verified" && model.supports_chat,
+        )
+        .map((model) => ({
+          key: pairKey(card.provider, model.model_id),
+          label: optionLabel(card, model),
+          provider: card.provider,
+          group: card.display_name,
+        }));
+    });
+  }, [activeProviders, modelsByProvider]);
+
+  const embeddingOptions = useMemo(() => {
+    return activeProviders.flatMap((card) => {
+      const models = modelsByProvider[card.provider] ?? [];
+      return models
+        .filter(
+          (model) =>
+            model.capability_status === "verified" &&
+            model.supports_embedding,
+        )
+        .map((model) => ({
+          key: pairKey(card.provider, model.model_id),
+          label: optionLabel(card, model),
+          provider: card.provider,
+          group: card.display_name,
+        }));
+    });
+  }, [activeProviders, modelsByProvider]);
 
   if (!canManageSystemSettings(auth.user) || !auth.csrfToken) {
     return (
@@ -163,26 +203,21 @@ export function AiDefaultsPanel({
     );
   }
 
-  const activeProviders = providers.filter(
-    (card) => card.status === "configured",
-  );
-  const embeddingProviders = activeProviders.filter(
-    (card) => card.supports_embeddings,
-  );
-
   async function onSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
     setSaving(true);
     setError(null);
     setStatus(null);
     try {
+      const chat = parsePairKey(chatDefault);
+      const embedding = parsePairKey(embeddingDefault);
       const saved = await saveDefaults(
         auth.csrfToken!,
         {
-          chat_provider: chatProvider || null,
-          chat_model: chatModel || null,
-          embedding_provider: embeddingProvider || null,
-          embedding_model: embeddingModel || null,
+          chat_provider: chat?.provider ?? null,
+          chat_model: chat?.modelId ?? null,
+          embedding_provider: embedding?.provider ?? null,
+          embedding_model: embedding?.modelId ?? null,
         },
         { baseUrl: apiBaseUrl },
       );
@@ -193,6 +228,18 @@ export function AiDefaultsPanel({
     } finally {
       setSaving(false);
     }
+  }
+
+  function groupedOptions(
+    options: Array<{ key: string; label: string; group: string }>,
+  ) {
+    const groups = new Map<string, Array<{ key: string; label: string }>>();
+    for (const option of options) {
+      const bucket = groups.get(option.group) ?? [];
+      bucket.push({ key: option.key, label: option.label });
+      groups.set(option.group, bucket);
+    }
+    return groups;
   }
 
   return (
@@ -219,40 +266,25 @@ export function AiDefaultsPanel({
           <fieldset className="kern-settings-fieldset">
             <legend>Chat</legend>
             <div className="kern-settings-field">
-              <label htmlFor="ai-defaults-chat-provider">Chat provider</label>
+              <label htmlFor="ai-defaults-chat">Chat default</label>
               <select
-                id="ai-defaults-chat-provider"
+                id="ai-defaults-chat"
                 className="kern-settings-input"
-                value={chatProvider}
-                onChange={(event) => {
-                  setChatProvider(
-                    event.target.value as SystemAiProviderId | "",
-                  );
-                  setChatModel("");
-                }}
+                value={chatDefault}
+                onChange={(event) => setChatDefault(event.target.value)}
               >
-                <option value="">Select a provider</option>
-                {activeProviders.map((card) => (
-                  <option key={card.provider} value={card.provider}>
-                    {card.display_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="kern-settings-field">
-              <label htmlFor="ai-defaults-chat-model">Chat model</label>
-              <select
-                id="ai-defaults-chat-model"
-                className="kern-settings-input"
-                value={chatModel}
-                onChange={(event) => setChatModel(event.target.value)}
-              >
-                <option value="">Select a model</option>
-                {chatModels.map((model) => (
-                  <option key={model.model_id} value={model.model_id}>
-                    {modelLabel(model)}
-                  </option>
-                ))}
+                <option value="">Select a chat model</option>
+                {[...groupedOptions(chatOptions).entries()].map(
+                  ([group, options]) => (
+                    <optgroup key={group} label={group}>
+                      {options.map((option) => (
+                        <option key={option.key} value={option.key}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+                )}
               </select>
             </div>
           </fieldset>
@@ -263,44 +295,25 @@ export function AiDefaultsPanel({
               {defaults.embedding_reindex_note}
             </p>
             <div className="kern-settings-field">
-              <label htmlFor="ai-defaults-embedding-provider">
-                Embedding provider
-              </label>
+              <label htmlFor="ai-defaults-embedding">Embedding default</label>
               <select
-                id="ai-defaults-embedding-provider"
+                id="ai-defaults-embedding"
                 className="kern-settings-input"
-                value={embeddingProvider}
-                onChange={(event) => {
-                  setEmbeddingProvider(
-                    event.target.value as SystemAiProviderId | "",
-                  );
-                  setEmbeddingModel("");
-                }}
+                value={embeddingDefault}
+                onChange={(event) => setEmbeddingDefault(event.target.value)}
               >
-                <option value="">Select a provider</option>
-                {embeddingProviders.map((card) => (
-                  <option key={card.provider} value={card.provider}>
-                    {card.display_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="kern-settings-field">
-              <label htmlFor="ai-defaults-embedding-model">
-                Embedding model
-              </label>
-              <select
-                id="ai-defaults-embedding-model"
-                className="kern-settings-input"
-                value={embeddingModel}
-                onChange={(event) => setEmbeddingModel(event.target.value)}
-              >
-                <option value="">Select a model</option>
-                {embeddingModels.map((model) => (
-                  <option key={model.model_id} value={model.model_id}>
-                    {modelLabel(model)}
-                  </option>
-                ))}
+                <option value="">Select an embedding model</option>
+                {[...groupedOptions(embeddingOptions).entries()].map(
+                  ([group, options]) => (
+                    <optgroup key={group} label={group}>
+                      {options.map((option) => (
+                        <option key={option.key} value={option.key}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+                )}
               </select>
             </div>
           </fieldset>

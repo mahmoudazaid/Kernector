@@ -29,6 +29,8 @@ export type ProviderCard = {
   supports_embeddings: boolean;
 };
 
+export type ProviderModelCapabilityStatus = "verified" | "unverified";
+
 export type ProviderModel = {
   provider: SystemAiProviderId;
   model_id: string;
@@ -36,6 +38,7 @@ export type ProviderModel = {
   via_label: string;
   supports_chat: boolean;
   supports_embedding: boolean;
+  capability_status: ProviderModelCapabilityStatus;
 };
 
 export type SystemAiDefaults = {
@@ -83,6 +86,7 @@ export const DEFAULT_OLLAMA_PROBE_TIMEOUT = 5;
 export async function putOpenRouterProvider(
   csrfToken: string,
   body: {
+    display_name?: string | null;
     base_url?: string | null;
     api_key?: string | null;
   },
@@ -90,6 +94,7 @@ export async function putOpenRouterProvider(
 ): Promise<ProviderCard> {
   const request = options.request ?? apiRequest;
   const payload: Record<string, unknown> = {
+    display_name: body.display_name?.trim() || null,
     base_url: body.base_url ?? null,
     request_timeout: DEFAULT_PROVIDER_REQUEST_TIMEOUT,
   };
@@ -110,6 +115,7 @@ export async function putOpenRouterProvider(
 export async function putOllamaProvider(
   csrfToken: string,
   body: {
+    display_name?: string | null;
     base_url?: string | null;
   },
   options: SystemAiProvidersApiOptions,
@@ -123,6 +129,7 @@ export async function putOllamaProvider(
     timeoutMs: options.timeoutMs,
     headers: csrfHeaders(csrfToken),
     body: {
+      display_name: body.display_name?.trim() || null,
       base_url: body.base_url ?? null,
       request_timeout: DEFAULT_PROVIDER_REQUEST_TIMEOUT,
       probe_timeout: DEFAULT_OLLAMA_PROBE_TIMEOUT,
@@ -201,8 +208,6 @@ export async function addProviderModel(
   body: {
     model_id: string;
     display_name?: string | null;
-    supports_chat?: boolean;
-    supports_embedding?: boolean;
   },
   options: SystemAiProvidersApiOptions,
 ): Promise<ProviderModel> {
@@ -217,8 +222,6 @@ export async function addProviderModel(
     body: {
       model_id: body.model_id,
       display_name: body.display_name ?? null,
-      supports_chat: body.supports_chat ?? true,
-      supports_embedding: body.supports_embedding ?? false,
     },
   } satisfies ApiRequestOptions);
 }

@@ -12,7 +12,12 @@ from domain.providers.credentials import (
     key_hint_for_secret,
     new_credential_id,
 )
-from domain.providers.errors import ProfileCredentialError, ProfileValidationError
+from domain.providers.errors import (
+    ProfileConflictError,
+    ProfileCredentialError,
+    ProfileValidationError,
+)
+from domain.providers.model_capabilities import resolve_model_capabilities
 from domain.providers.profiles import validate_base_url
 from domain.providers.system_ai_providers import (
     DEFAULT_OLLAMA_BASE_URL,
@@ -116,12 +121,14 @@ class SqlSystemAiProvidersRepository:
         request_timeout: float,
         api_key: str | None,
         actor_user_id: str,
+        display_name: str | None = None,
     ) -> ProviderCardView:
         url = validate_base_url(
             "openrouter", (base_url or DEFAULT_OPENROUTER_BASE_URL).strip()
         )
         timeout = _require_timeout(request_timeout)
         actor = _require_actor(actor_user_id)
+        name = (display_name or "").strip() or display_name_for("openrouter")
         with self._connect(write=True) as connection:
             now = now_iso()
             existing = connection.execute(
@@ -144,7 +151,7 @@ class SqlSystemAiProvidersRepository:
                 "updated_at = excluded.updated_at",
                 (
                     "openrouter",
-                    display_name_for("openrouter"),
+                    name,
                     url,
                     timeout,
                     created_at,
@@ -176,6 +183,7 @@ class SqlSystemAiProvidersRepository:
         base_url: str | None,
         request_timeout: float,
         probe_timeout: float | None,
+        display_name: str | None = None,
     ) -> ProviderCardView:
         url = validate_base_url(
             "ollama", (base_url or DEFAULT_OLLAMA_BASE_URL).strip()
@@ -186,6 +194,7 @@ class SqlSystemAiProvidersRepository:
             if probe_timeout is None
             else _require_timeout(probe_timeout)
         )
+        name = (display_name or "").strip() or display_name_for("ollama")
         with self._connect(write=True) as connection:
             now = now_iso()
             existing = connection.execute(
@@ -208,7 +217,7 @@ class SqlSystemAiProvidersRepository:
                 "updated_at = excluded.updated_at",
                 (
                     "ollama",
-                    display_name_for("ollama"),
+                    name,
                     url,
                     timeout,
                     probe,
@@ -269,7 +278,7 @@ class SqlSystemAiProvidersRepository:
                 defaults["chat_provider"] == known
                 or defaults["embedding_provider"] == known
             ):
-                raise ProfileValidationError(
+                raise ProfileConflictError(
                     "provider is used by AI defaults; change defaults before disabling"
                 )
             row = connection.execute(
@@ -351,19 +360,10 @@ class SqlSystemAiProvidersRepository:
         *,
         model_id: str,
         display_name: str | None,
-        supports_chat: bool,
-        supports_embedding: bool,
     ) -> ProviderModelView:
         known = _require_v1(provider)
         mid = normalize_model_id(model_id)
-        if not supports_chat and not supports_embedding:
-            raise ProfileValidationError(
-                "model must support chat and/or embedding"
-            )
-        if supports_embedding and not capabilities_for(known).embeddings:
-            raise ProfileValidationError(
-                "provider does not support embeddings"
-            )
+        resolved = resolve_model_capabilities(known, mid)
         with self._connect(write=True) as connection:
             row = connection.execute(
                 "SELECT status FROM deployment_ai_provider_connections WHERE provider = ?",
@@ -377,14 +377,15 @@ class SqlSystemAiProvidersRepository:
                 connection.execute(
                     "INSERT INTO deployment_ai_provider_models ("
                     "provider, model_id, display_name, supports_chat, "
-                    "supports_embedding, created_at"
-                    ") VALUES (?, ?, ?, ?, ?, ?)",
+                    "supports_embedding, capability_status, created_at"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (
                         known,
                         mid,
                         name,
-                        1 if supports_chat else 0,
-                        1 if supports_embedding else 0,
+                        1 if resolved.supports_chat else 0,
+                        1 if resolved.supports_embedding else 0,
+                        resolved.capability_status,
                         now,
                     ),
                 )
@@ -416,7 +417,7 @@ class SqlSystemAiProvidersRepository:
                     and defaults["embedding_model"] == mid
                 )
             ):
-                raise ProfileValidationError(
+                raise ProfileConflictError(
                     "model is used by AI defaults; change defaults before removing"
                 )
             cursor = connection.execute(
@@ -498,7 +499,7 @@ class SqlSystemAiProvidersRepository:
         if row["status"] != "configured":
             raise ProfileValidationError(f"{purpose} provider is disabled")
         model_row = connection.execute(
-            "SELECT supports_chat, supports_embedding FROM deployment_ai_provider_models "
+            "SELECT model_id FROM deployment_ai_provider_models "
             "WHERE provider = ? AND model_id = ?",
             (known, mid),
         ).fetchone()
@@ -506,9 +507,15 @@ class SqlSystemAiProvidersRepository:
             raise ProfileValidationError(
                 f"{purpose} model is not in the provider allowlist"
             )
-        if purpose == "chat" and not int(model_row["supports_chat"]):
+        # Never trust stored user flags — re-resolve from provider metadata.
+        resolved = resolve_model_capabilities(known, mid)
+        if resolved.capability_status != "verified":
+            raise ProfileValidationError(
+                f"{purpose} model capability is unverified"
+            )
+        if purpose == "chat" and not resolved.supports_chat:
             raise ProfileValidationError("model does not support chat")
-        if purpose == "embedding" and not int(model_row["supports_embedding"]):
+        if purpose == "embedding" and not resolved.supports_embedding:
             raise ProfileValidationError("model does not support embedding")
         if purpose == "embedding" and not capabilities_for(known).embeddings:
             raise ProfileValidationError("provider does not support embeddings")
@@ -680,13 +687,15 @@ class SqlSystemAiProvidersRepository:
 def _model_view_from_row(row: sqlite3.Row) -> ProviderModelView:
     provider: SystemAiV1ProviderId = row["provider"]  # type: ignore[assignment]
     model_id = row["model_id"]
+    resolved = resolve_model_capabilities(provider, model_id)
     return ProviderModelView(
         provider=provider,
         model_id=model_id,
         display_name=row["display_name"] or humanize_model_id(model_id),
         via_label=via_label_for(provider),
-        supports_chat=bool(int(row["supports_chat"])),
-        supports_embedding=bool(int(row["supports_embedding"])),
+        supports_chat=resolved.supports_chat,
+        supports_embedding=resolved.supports_embedding,
+        capability_status=resolved.capability_status,
     )
 
 

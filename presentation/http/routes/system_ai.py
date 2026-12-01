@@ -21,7 +21,11 @@ from composition.auth import (
     may_manage_system_settings,
     require_csrf,
 )
-from domain.providers.errors import ProfileCredentialError, ProfileValidationError
+from domain.providers.errors import (
+    ProfileConflictError,
+    ProfileCredentialError,
+    ProfileValidationError,
+)
 from domain.providers.system_ai_providers import (
     DEFAULT_OLLAMA_BASE_URL,
     DEFAULT_OLLAMA_PROBE_TIMEOUT,
@@ -66,6 +70,7 @@ class ProviderModelResponse(BaseModel):
     via_label: str
     supports_chat: bool
     supports_embedding: bool
+    capability_status: Literal["verified", "unverified"]
 
 
 class SystemAiDefaultsResponse(BaseModel):
@@ -79,6 +84,7 @@ class SystemAiDefaultsResponse(BaseModel):
 
 
 class OpenRouterProviderBody(BaseModel):
+    display_name: str | None = None
     base_url: str | None = DEFAULT_OPENROUTER_BASE_URL
     request_timeout: float = Field(default=DEFAULT_PROVIDER_TIMEOUT, gt=0)
     api_key: SecretStr | None = Field(
@@ -88,6 +94,7 @@ class OpenRouterProviderBody(BaseModel):
 
 
 class OllamaProviderBody(BaseModel):
+    display_name: str | None = None
     base_url: str | None = DEFAULT_OLLAMA_BASE_URL
     request_timeout: float = Field(default=DEFAULT_PROVIDER_TIMEOUT, gt=0)
     probe_timeout: float | None = Field(default=DEFAULT_OLLAMA_PROBE_TIMEOUT, gt=0)
@@ -100,10 +107,10 @@ class RotateKeyBody(BaseModel):
 
 
 class AddModelBody(BaseModel):
+    model_config = {"extra": "forbid"}
+
     model_id: str = Field(min_length=1)
     display_name: str | None = None
-    supports_chat: bool = True
-    supports_embedding: bool = False
 
 
 class RemoveModelBody(BaseModel):
@@ -150,7 +157,7 @@ def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
     if isinstance(error, ProfileValidationError):
         detail = str(error)
         status = 422
-    elif isinstance(error, ProfileCredentialError):
+    elif isinstance(error, (ProfileCredentialError, ProfileConflictError)):
         detail = str(error)
         status = 409
     elif isinstance(
@@ -190,6 +197,7 @@ def _model(view: ProviderModelView) -> ProviderModelResponse:
         via_label=view.via_label,
         supports_chat=view.supports_chat,
         supports_embedding=view.supports_embedding,
+        capability_status=view.capability_status,
     )
 
 
@@ -241,6 +249,7 @@ def put_openrouter(
 
         view = UpsertOpenRouterProvider(repository=_repo()).execute(
             UpsertOpenRouterProviderRequest(
+                display_name=body.display_name,
                 base_url=body.base_url,
                 request_timeout=body.request_timeout,
                 api_key=secret,
@@ -271,6 +280,7 @@ def put_ollama(
 
         view = UpsertOllamaProvider(repository=_repo()).execute(
             UpsertOllamaProviderRequest(
+                display_name=body.display_name,
                 base_url=body.base_url,
                 request_timeout=body.request_timeout,
                 probe_timeout=body.probe_timeout,
@@ -393,8 +403,6 @@ def add_model(
             AddProviderModelRequest(
                 model_id=body.model_id,
                 display_name=body.display_name,
-                supports_chat=body.supports_chat,
-                supports_embedding=body.supports_embedding,
             ),
         )
         return _model(view)
