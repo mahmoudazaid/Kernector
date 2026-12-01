@@ -1,0 +1,113 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_OLLAMA_PROBE_TIMEOUT,
+  DEFAULT_PROVIDER_REQUEST_TIMEOUT,
+  listSystemAiProviders,
+  putOllamaProvider,
+  putOpenRouterProvider,
+  putSystemAiDefaults,
+} from "@/lib/api/system-ai-providers";
+
+const CARD = {
+  provider: "openrouter" as const,
+  display_name: "OpenRouter",
+  status: "active" as const,
+  base_url: "https://openrouter.ai/api/v1",
+  request_timeout: 60,
+  probe_timeout: null,
+  credential_key_hint: "alue",
+  credential_status: "active" as const,
+  allowed_model_count: 0,
+  supports_embeddings: true,
+};
+
+describe("system AI providers API client", () => {
+  it("lists providers without secrets", async () => {
+    const request = vi.fn().mockResolvedValue([CARD]);
+    const result = await listSystemAiProviders({ baseUrl: "", request });
+    expect(result).toEqual([CARD]);
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/providers",
+        method: "GET",
+        headers: expect.objectContaining({ "Cache-Control": "no-store" }),
+      }),
+    );
+  });
+
+  it("saves OpenRouter with CSRF, hard-coded timeout, and omits blank api key", async () => {
+    const request = vi.fn().mockResolvedValue(CARD);
+    await putOpenRouterProvider(
+      "csrf-token",
+      { api_key: null },
+      { baseUrl: "", request },
+    );
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/providers/openrouter",
+        method: "PUT",
+        headers: expect.objectContaining({
+          "X-CSRF-Token": "csrf-token",
+          "Cache-Control": "no-store",
+        }),
+        body: expect.objectContaining({
+          request_timeout: DEFAULT_PROVIDER_REQUEST_TIMEOUT,
+        }),
+      }),
+    );
+    const body = request.mock.calls[0][0].body as Record<string, unknown>;
+    expect(body).not.toHaveProperty("api_key");
+    expect(body.request_timeout).toBe(60);
+  });
+
+  it("saves Ollama without an api_key field and with hard-coded timeouts", async () => {
+    const request = vi.fn().mockResolvedValue({
+      ...CARD,
+      provider: "ollama",
+      display_name: "Ollama",
+      supports_embeddings: false,
+    });
+    await putOllamaProvider(
+      "csrf-token",
+      {
+        base_url: "http://localhost:11434",
+      },
+      { baseUrl: "", request },
+    );
+    const body = request.mock.calls[0][0].body as Record<string, unknown>;
+    expect(body).not.toHaveProperty("api_key");
+    expect(body.request_timeout).toBe(DEFAULT_PROVIDER_REQUEST_TIMEOUT);
+    expect(body.probe_timeout).toBe(DEFAULT_OLLAMA_PROBE_TIMEOUT);
+    expect(body.request_timeout).toBe(60);
+    expect(body.probe_timeout).toBe(5);
+  });
+
+  it("saves defaults with CSRF", async () => {
+    const request = vi.fn().mockResolvedValue({
+      chat_provider: "openrouter",
+      chat_model: "openai/gpt-4o-mini",
+      embedding_provider: null,
+      embedding_model: null,
+      rewrite_note: "Uses the Chat provider and model in v1",
+      judge_note: "Not available in v1",
+      embedding_reindex_note: "Changing the embedding model can require reindexing all Workspaces.",
+    });
+    await putSystemAiDefaults(
+      "csrf-token",
+      {
+        chat_provider: "openrouter",
+        chat_model: "openai/gpt-4o-mini",
+        embedding_provider: null,
+        embedding_model: null,
+      },
+      { baseUrl: "", request },
+    );
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/defaults",
+        method: "PUT",
+        headers: expect.objectContaining({ "X-CSRF-Token": "csrf-token" }),
+      }),
+    );
+  });
+});

@@ -33,12 +33,9 @@ def canonical_embedding_identity(profile: ResolvedAiProfile) -> str:
 def processing_embedding_model_field(profile: ResolvedAiProfile) -> str:
     """Value stored in ``ProcessingProfile.embedding_model`` for fingerprints.
 
-    OpenRouter embeddings with no vector-affecting parameters keep the legacy
-    bare ``model_id`` so existing READY rows are not invalidated when the
-    effective model is unchanged (#464 / #380 compatibility).
+    Always includes provider id and model id so changing either half of the
+    embedding default is treated as a configuration change (#380 / #521 / #465).
     """
     if profile.purpose != "embedding":
         raise ProfileActivationError("purpose is not embedding")
-    if profile.provider == "openrouter" and not profile.parameters:
-        return profile.model_id
     return canonical_embedding_identity(profile)

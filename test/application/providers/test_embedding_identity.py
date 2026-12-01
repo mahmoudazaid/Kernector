@@ -48,11 +48,28 @@ def test_model_change_changes_identity() -> None:
     assert a != b
 
 
-def test_processing_field_keeps_bare_openrouter_model_id() -> None:
-    assert processing_embedding_model_field(_embedding()) == "qwen/qwen3-embedding-8b"
+def test_processing_field_always_includes_provider_and_model() -> None:
+    field = processing_embedding_model_field(_embedding())
+    assert field == canonical_embedding_identity(_embedding())
+    assert '"provider":"openrouter"' in field
+    assert '"model_id":"qwen/qwen3-embedding-8b"' in field
 
 
-def test_processing_field_uses_canonical_when_params_present() -> None:
+def test_provider_change_with_same_model_id_changes_processing_field() -> None:
+    openrouter = processing_embedding_model_field(
+        _embedding(provider="openrouter", model_id="text-embedding-3-small")
+    )
+    openai = processing_embedding_model_field(
+        _embedding(
+            provider="openai",
+            model_id="text-embedding-3-small",
+            base_url="https://api.openai.com/v1",
+        )
+    )
+    assert openrouter != openai
+
+
+def test_processing_field_includes_params_in_canonical_identity() -> None:
     field = processing_embedding_model_field(
         _embedding(parameters={"dimensions": 1024})
     )
