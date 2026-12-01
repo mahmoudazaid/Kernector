@@ -1,10 +1,17 @@
-"""Provider-first System AI domain models (#527 registry)."""
+"""Provider-first System AI domain models (#527 registry / #533 catalog)."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Literal
 
+from domain.providers.model_capabilities import (
+    CapabilityStatus,
+    CatalogRefreshHealth,
+    ModelAvailability,
+)
+
+# Connection-creation UX remains limited to these providers in v1.
 SystemAiV1ProviderId = Literal["openrouter", "ollama"]
 ProviderConnectionStatus = Literal["active", "disabled", "revoked"]
 ProviderCardStatus = Literal[
@@ -14,12 +21,15 @@ ProviderCardStatus = Literal[
     "connection_test_unavailable",
 ]
 OpenRouterCredentialLifecycle = Literal["missing", "active", "disabled", "revoked"]
-CapabilityStatus = Literal["verified", "unverified"]
 
 SYSTEM_AI_V1_CONNECTABLE_PROVIDERS: tuple[SystemAiV1ProviderId, ...] = (
     "openrouter",
     "ollama",
 )
+
+# Catalog/default persistence uses normalized provider_id strings validated
+# against registered provider definitions and existing connection rows.
+ProviderId = str
 
 DEFAULT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
@@ -29,7 +39,7 @@ DEFAULT_OLLAMA_PROBE_TIMEOUT = 5.0
 
 @dataclass(frozen=True, slots=True)
 class ProviderConnection:
-    provider: SystemAiV1ProviderId
+    provider: ProviderId
     display_name: str
     base_url: str | None
     request_timeout: float
@@ -37,11 +47,15 @@ class ProviderConnection:
     status: ProviderConnectionStatus
     created_at: str
     updated_at: str
+    catalog_refresh_health: CatalogRefreshHealth | None = None
+    catalog_refresh_attempted_at: str | None = None
+    catalog_refresh_succeeded_at: str | None = None
+    active_credential_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ProviderModel:
-    provider: SystemAiV1ProviderId
+    provider: ProviderId
     model_id: str
     display_name: str | None
     supports_chat: bool
@@ -50,11 +64,14 @@ class ProviderModel:
     enabled: bool
     created_at: str
     updated_at: str
+    availability: ModelAvailability = "available"
+    capability_source: str | None = None
+    verified_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ProviderCardView:
-    provider: SystemAiV1ProviderId
+    provider: ProviderId
     display_name: str
     status: ProviderCardStatus
     base_url: str | None
@@ -64,11 +81,15 @@ class ProviderCardView:
     credential_status: OpenRouterCredentialLifecycle | None
     allowed_model_count: int
     supports_embeddings: bool
+    catalog_refresh_health: CatalogRefreshHealth | None = None
+    catalog_refresh_attempted_at: str | None = None
+    catalog_refresh_succeeded_at: str | None = None
+    active_credential_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ProviderModelView:
-    provider: SystemAiV1ProviderId
+    provider: ProviderId
     model_id: str
     display_name: str
     via_label: str
@@ -77,19 +98,35 @@ class ProviderModelView:
     capability_status: CapabilityStatus
     enabled: bool
     updated_at: str
+    availability: ModelAvailability = "available"
+    capability_source: str | None = None
+    verified_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class SystemAiDefaults:
-    chat_provider: SystemAiV1ProviderId | None
+    chat_provider: ProviderId | None
     chat_model: str | None
-    embedding_provider: SystemAiV1ProviderId | None
+    embedding_provider: ProviderId | None
     embedding_model: str | None
     rewrite_note: str = "Uses the Chat provider and model in v1"
     judge_note: str = "Not available in v1"
     embedding_reindex_note: str = (
         "Changing the embedding model can require reindexing all Workspaces."
     )
+    configuration_requires_attention: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionRefreshFingerprint:
+    """Identity used to reject stale catalog applies after concurrent changes."""
+
+    provider_id: str
+    status: str
+    base_url: str | None
+    active_credential_id: str | None
+    active_credential_key_hint: str | None = None
+    active_credential_updated_at: str | None = None
 
 
 def display_name_for(provider: str) -> str:

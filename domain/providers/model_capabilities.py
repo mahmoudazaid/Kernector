@@ -1,51 +1,68 @@
-"""Model-level capability resolution for System AI allowlists (#465).
+"""Model-level capability types and legacy Ollama discovery helpers (#465/#533).
 
-Capabilities are derived from provider metadata catalogs/adapters — never from
-client-supplied flags or vendor prefixes in the model id.
+OpenRouter capability evidence comes from the ProviderModelCatalog adapter.
+Do not infer OpenRouter capabilities from namespaces or local allowlists.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
 from typing import Literal, Mapping
 
 CapabilityStatus = Literal["verified", "unverified"]
+ModelAvailability = Literal["available", "unavailable"]
+CatalogRefreshHealth = Literal["ok", "stale", "unavailable"]
 
-# OpenRouter embeddings eligibility comes from its embeddings-model catalog.
-# Vendor prefixes alone never imply embedding fitness.
-_OPENROUTER_EMBEDDING_MODELS: frozenset[str] = frozenset(
-    {
-        "openai/text-embedding-3-small",
-        "openai/text-embedding-3-large",
-        "openai/text-embedding-ada-002",
-        "qwen/qwen3-embedding-8b",
-        "qwen/qwen3-embedding-4b",
-        "google/gemini-embedding-001",
-        "google/text-embedding-004",
-        "thenlper/gte-large",
-        "thenlper/gte-base",
-        "intfloat/e5-large-v2",
-        "intfloat/e5-base-v2",
-        "nomic-ai/nomic-embed-text-v1.5",
-        "nomic-ai/nomic-embed-text-v1",
-    }
-)
 
-# Chat routing namespaces OpenRouter exposes. Membership never implies embeddings.
-_OPENROUTER_CHAT_NAMESPACES: frozenset[str] = frozenset(
-    {
-        "openai",
-        "anthropic",
-        "google",
-        "meta-llama",
-        "mistralai",
-        "qwen",
-        "deepseek",
-        "cohere",
-        "perplexity",
-        "x-ai",
-    }
-)
+class ModelCapability(StrEnum):
+    """Normalized Kernector purposes attested by provider catalog evidence."""
+
+    CHAT = "chat"
+    EMBEDDING = "embedding"
+
+
+def normalize_capability_source(raw: str) -> str:
+    """Validate a namespaced or provider-neutral evidence source string.
+
+    Core does not maintain a closed provider-specific source enum. Adapters
+    supply values such as ``openrouter:models`` or ``catalog:legacy``.
+    """
+    if not isinstance(raw, str):
+        raise ValueError("capability source is required")
+    value = raw.strip()
+    if not value:
+        raise ValueError("capability source is required")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderModelDescriptor:
+    """Normalized catalog evidence for one provider model (#533).
+
+    Adapters omit ``verified_at``; the refresh application stamps it after a
+    complete successful snapshot using an injected clock.
+    """
+
+    provider_id: str
+    model_id: str
+    display_name: str
+    capabilities: frozenset[ModelCapability]
+    capability_status: CapabilityStatus
+    source: str
+    verified_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "source", normalize_capability_source(self.source)
+        )
+        if self.capability_status == "unverified" and self.capabilities:
+            raise ValueError(
+                "unverified descriptors must not invent capabilities"
+            )
+        if self.capability_status not in ("verified", "unverified"):
+            raise ValueError("capability_status must be verified or unverified")
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,45 +72,20 @@ class ResolvedModelCapabilities:
     capability_status: CapabilityStatus
 
 
-def is_openrouter_embedding_model(model_id: str) -> bool:
-    return model_id.strip() in _OPENROUTER_EMBEDDING_MODELS
-
-
 def resolve_model_capabilities(
     provider: str,
     model_id: str,
     *,
     discovery: Mapping[str, bool] | None = None,
 ) -> ResolvedModelCapabilities:
-    """Resolve verified/unverified chat and embedding fitness for a model.
+    """Legacy helper retained for Ollama discovery until its catalog adapter.
 
-    ``discovery`` is optional provider-adapter metadata (e.g. Ollama tags).
-    When discovery is absent and the model is not in a known catalog, the
-    result is unverified and never embedding-selectable.
+    OpenRouter and other providers must not use this for capability inference —
+    they obtain evidence via ``ProviderModelCatalog`` refresh.
     """
     mid = model_id.strip()
     known = provider.strip()
-
-    if known == "openrouter":
-        if is_openrouter_embedding_model(mid):
-            return ResolvedModelCapabilities(
-                supports_chat=False,
-                supports_embedding=True,
-                capability_status="verified",
-            )
-        namespace = mid.split("/", 1)[0] if "/" in mid else ""
-        if namespace in _OPENROUTER_CHAT_NAMESPACES:
-            # Namespace membership is never used to infer embeddings.
-            return ResolvedModelCapabilities(
-                supports_chat=True,
-                supports_embedding=False,
-                capability_status="verified",
-            )
-        return ResolvedModelCapabilities(
-            supports_chat=False,
-            supports_embedding=False,
-            capability_status="unverified",
-        )
+    _ = mid
 
     if known == "ollama":
         if discovery is not None:
@@ -111,13 +103,8 @@ def resolve_model_capabilities(
             capability_status="unverified",
         )
 
-    _ = known  # future direct providers supply their own adapters
     return ResolvedModelCapabilities(
         supports_chat=False,
         supports_embedding=False,
         capability_status="unverified",
     )
-
-
-def openrouter_embedding_catalog() -> frozenset[str]:
-    return _OPENROUTER_EMBEDDING_MODELS

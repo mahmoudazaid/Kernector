@@ -146,7 +146,7 @@ def test_empty_catalog_invents_no_registry_rows(tmp_path: Path) -> None:
     finally:
         connection.close()
     assert _fk_violations(path) == []
-    assert _schema_version(path) >= 22
+    assert _schema_version(path) >= 23
 
 
 def test_apply_migrations_twice_is_idempotent(tmp_path: Path) -> None:
@@ -180,14 +180,18 @@ def test_seed_from_system_ai_configuration_openrouter_ownership(
     models = {m.model_id: m for m in repo.list_models("openrouter")}
     assert "openai/gpt-4o-mini" in models
     assert models["openai/gpt-4o-mini"].via_label == "via OpenRouter"
-    assert models["openai/gpt-4o-mini"].supports_chat is True
+    # #533 migration distrusts legacy inferred capability columns.
+    assert models["openai/gpt-4o-mini"].supports_chat is False
+    assert models["openai/gpt-4o-mini"].capability_status == "unverified"
     assert "openai/text-embedding-3-small" in models
-    assert models["openai/text-embedding-3-small"].supports_embedding is True
+    assert models["openai/text-embedding-3-small"].supports_embedding is False
+    assert models["openai/text-embedding-3-small"].capability_status == "unverified"
     defaults = repo.get_defaults()
     assert defaults.chat_provider == "openrouter"
     assert defaults.chat_model == "openai/gpt-4o-mini"
     assert defaults.embedding_provider == "openrouter"
     assert defaults.embedding_model == "openai/text-embedding-3-small"
+    assert defaults.configuration_requires_attention is True
 
 
 def test_invalid_allowed_chat_models_json_fails_closed(tmp_path: Path) -> None:
@@ -234,7 +238,7 @@ def test_migration_failure_rolls_back_then_retry_succeeds(tmp_path: Path) -> Non
     assert _schema_version(path) == 20
 
     apply_migrations(path)
-    assert _schema_version(path) >= 22
+    assert _schema_version(path) >= 23
 
 
 def test_ollama_primary_leaves_embedding_default_unset(tmp_path: Path) -> None:

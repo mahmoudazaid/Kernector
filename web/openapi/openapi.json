@@ -727,7 +727,6 @@
           "chat_provider": {
             "anyOf": [
               {
-                "enum": ["openrouter", "ollama"],
                 "type": "string"
               },
               {
@@ -750,7 +749,6 @@
           "embedding_provider": {
             "anyOf": [
               {
-                "enum": ["openrouter", "ollama"],
                 "type": "string"
               },
               {
@@ -3369,6 +3367,40 @@
             ],
             "title": "Base Url"
           },
+          "catalog_refresh_attempted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Refresh Attempted At"
+          },
+          "catalog_refresh_health": {
+            "anyOf": [
+              {
+                "enum": ["ok", "stale", "unavailable"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Refresh Health"
+          },
+          "catalog_refresh_succeeded_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Refresh Succeeded At"
+          },
           "credential_key_hint": {
             "anyOf": [
               {
@@ -3408,7 +3440,6 @@
             "title": "Probe Timeout"
           },
           "provider": {
-            "enum": ["openrouter", "ollama"],
             "title": "Provider",
             "type": "string"
           },
@@ -3444,6 +3475,23 @@
       },
       "ProviderModelResponse": {
         "properties": {
+          "availability": {
+            "default": "available",
+            "enum": ["available", "unavailable"],
+            "title": "Availability",
+            "type": "string"
+          },
+          "capability_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability Source"
+          },
           "capability_status": {
             "enum": ["verified", "unverified"],
             "title": "Capability Status",
@@ -3462,7 +3510,6 @@
             "type": "string"
           },
           "provider": {
-            "enum": ["openrouter", "ollama"],
             "title": "Provider",
             "type": "string"
           },
@@ -3477,6 +3524,17 @@
           "updated_at": {
             "title": "Updated At",
             "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
           },
           "via_label": {
             "title": "Via Label",
@@ -4212,7 +4270,6 @@
           "chat_provider": {
             "anyOf": [
               {
-                "enum": ["openrouter", "ollama"],
                 "type": "string"
               },
               {
@@ -4220,6 +4277,11 @@
               }
             ],
             "title": "Chat Provider"
+          },
+          "configuration_requires_attention": {
+            "default": false,
+            "title": "Configuration Requires Attention",
+            "type": "boolean"
           },
           "embedding_model": {
             "anyOf": [
@@ -4235,7 +4297,6 @@
           "embedding_provider": {
             "anyOf": [
               {
-                "enum": ["openrouter", "ollama"],
                 "type": "string"
               },
               {
@@ -10366,6 +10427,7 @@
     },
     "/api/v1/system/ai/providers/{provider}/models": {
       "get": {
+        "description": "Diagnostic listing \u2014 includes unavailable and unverified models.",
         "operationId": "list_models_api_v1_system_ai_providers__provider__models_get",
         "parameters": [
           {
@@ -10373,7 +10435,6 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -10551,6 +10612,199 @@
           }
         },
         "summary": "Add Model",
+        "tags": ["system-ai"]
+      }
+    },
+    "/api/v1/system/ai/providers/{provider}/models/eligible": {
+      "get": {
+        "description": "AI Defaults selector projection using the shared eligibility predicate.",
+        "operationId": "list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "default": "chat",
+              "enum": ["chat", "embedding"],
+              "title": "Purpose",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderModelResponse"
+                  },
+                  "title": "Response List Eligible Models Api V1 System Ai Providers  Provider  Models Eligible Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List Eligible Models",
+        "tags": ["system-ai"]
+      }
+    },
+    "/api/v1/system/ai/providers/{provider}/models/refresh": {
+      "post": {
+        "description": "Refresh catalog evidence via registry-selected adapter (no provider branching).",
+        "operationId": "refresh_provider_models_api_v1_system_ai_providers__provider__models_refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Refresh Provider Models",
         "tags": ["system-ai"]
       }
     },

@@ -76,6 +76,11 @@ def test_disable_then_enable_restores_active_status(tmp_path: Path) -> None:
 
 
 def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
+    from domain.providers.model_capabilities import ModelCapability
+    from test.infrastructure.providers.system_ai_providers_contract import (
+        _verify_models,
+    )
+
     repo = _repo(tmp_path / "catalog.sqlite")
     repo.upsert_openrouter(
         base_url=None,
@@ -92,6 +97,17 @@ def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
         "openrouter",
         model_id="openai/text-embedding-3-small",
         display_name=None,
+    )
+    _verify_models(
+        repo,
+        "openrouter",
+        [
+            ("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
     )
     repo.save_defaults(
         chat_provider="openrouter",
@@ -146,6 +162,11 @@ def test_revoke_after_disable_revokes_openrouter_credential(tmp_path: Path) -> N
 
 
 def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
+    from domain.providers.model_capabilities import ModelCapability
+    from test.infrastructure.providers.system_ai_providers_contract import (
+        _verify_models,
+    )
+
     repo = _repo(tmp_path / "catalog.sqlite")
     repo.upsert_openrouter(
         base_url=None,
@@ -160,9 +181,9 @@ def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
     )
     assert model.via_label == "via OpenRouter"
     assert model.model_id == "anthropic/claude-sonnet-4.5"
-    assert model.supports_chat is True
+    assert model.supports_chat is False
     assert model.supports_embedding is False
-    assert model.capability_status == "verified"
+    assert model.capability_status == "unverified"
     assert model.enabled is True
     assert model.updated_at
     listed = repo.list_models("openrouter")
@@ -173,15 +194,28 @@ def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
         model_id="openai/text-embedding-3-small",
         display_name=None,
     )
-    assert embed.supports_embedding is True
-    assert embed.capability_status == "verified"
-    # Multiple verified embedding models may coexist in the allowlist.
+    assert embed.capability_status == "unverified"
     second = repo.add_model(
         "openrouter",
         model_id="openai/text-embedding-3-large",
         display_name=None,
     )
-    assert second.supports_embedding is True
+    assert second.capability_status == "unverified"
+    _verify_models(
+        repo,
+        "openrouter",
+        [
+            ("anthropic/claude-sonnet-4.5", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+            (
+                "openai/text-embedding-3-large",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
+    )
     with pytest.raises(ProfileValidationError, match="embedding"):
         repo.save_defaults(
             chat_provider=None,

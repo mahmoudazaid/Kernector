@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -673,7 +674,8 @@ function EditProviderDialog({
     })
       .then((loaded) => {
         setBaseline(loaded);
-        setModels(loaded);
+        // Catalog discovery may include disabled rows; only enabled rows are allowlisted.
+        setModels(loaded.filter((model) => model.enabled));
       })
       .catch((caught: unknown) => {
         if (!controller.signal.aborted) {
@@ -698,9 +700,14 @@ function EditProviderDialog({
     (baseUrl.trim() || "") !== (provider.base_url ?? "").trim() ||
     apiKeyDirty;
 
+  const allowedBaseline = useMemo(
+    () => baseline.filter((model) => model.enabled),
+    [baseline],
+  );
+
   const modelsDirty =
     modelId.trim().length > 0 ||
-    modelIdSignature(models) !== modelIdSignature(baseline);
+    modelIdSignature(models) !== modelIdSignature(allowedBaseline);
 
   const dirty = connectionDirty || modelsDirty;
 
@@ -713,6 +720,28 @@ function EditProviderDialog({
       return;
     }
     onDismiss();
+  }
+
+  function stageAllowlistedModel(normalized: string): ProviderModel {
+    const discovered = baseline.find(
+      (model) =>
+        model.model_id.toLowerCase() === normalized.toLowerCase() &&
+        !model.enabled,
+    );
+    if (discovered) {
+      return { ...discovered, enabled: true };
+    }
+    return {
+      provider: provider.provider,
+      model_id: normalized,
+      display_name: humanizeModelId(normalized),
+      supports_chat: false,
+      supports_embedding: false,
+      capability_status: "unverified",
+      enabled: true,
+      updated_at: new Date().toISOString(),
+      via_label: `via ${provider.display_name}`,
+    };
   }
 
   function stageModelFromForm(): boolean {
@@ -729,17 +758,7 @@ function EditProviderDialog({
       setLocalError("Model already allowed.");
       return false;
     }
-    const staged: ProviderModel = {
-      provider: provider.provider,
-      model_id: normalized,
-      display_name: humanizeModelId(normalized),
-      supports_chat: false,
-      supports_embedding: false,
-      capability_status: "unverified",
-      enabled: true,
-      updated_at: new Date().toISOString(),
-      via_label: `via ${provider.display_name}`,
-    };
+    const staged = stageAllowlistedModel(normalized);
     setModels((current) =>
       [...current, staged].toSorted((a, b) =>
         a.model_id.localeCompare(b.model_id),
@@ -767,17 +786,7 @@ function EditProviderDialog({
         setLocalError("Model already allowed.");
         return;
       }
-      const stagedPending: ProviderModel = {
-        provider: provider.provider,
-        model_id: pending,
-        display_name: humanizeModelId(pending),
-        supports_chat: false,
-        supports_embedding: false,
-        capability_status: "unverified",
-        enabled: true,
-        updated_at: new Date().toISOString(),
-        via_label: `via ${provider.display_name}`,
-      };
+      const stagedPending = stageAllowlistedModel(pending);
       draft = [...draft, stagedPending].toSorted((a, b) =>
         a.model_id.localeCompare(b.model_id),
       );
@@ -785,9 +794,13 @@ function EditProviderDialog({
       setModelId("");
     }
 
-    const baselineIds = new Set(baseline.map((model) => model.model_id));
+    const baselineIds = new Set(
+      allowedBaseline.map((model) => model.model_id),
+    );
     const draftIds = new Set(draft.map((model) => model.model_id));
-    const toRemove = baseline.filter((model) => !draftIds.has(model.model_id));
+    const toRemove = allowedBaseline.filter(
+      (model) => !draftIds.has(model.model_id),
+    );
     const toAdd = draft.filter((model) => !baselineIds.has(model.model_id));
     const modelsChanged = toRemove.length > 0 || toAdd.length > 0;
 

@@ -16,6 +16,8 @@ export type CredentialLifecycle =
   | "disabled"
   | "revoked";
 
+export type CatalogRefreshHealth = "ok" | "stale" | "unavailable";
+
 export type ProviderCard = {
   provider: SystemAiProviderId;
   display_name: string;
@@ -27,9 +29,13 @@ export type ProviderCard = {
   credential_status: CredentialLifecycle | null;
   allowed_model_count: number;
   supports_embeddings: boolean;
+  catalog_refresh_health?: CatalogRefreshHealth | null;
+  catalog_refresh_attempted_at?: string | null;
+  catalog_refresh_succeeded_at?: string | null;
 };
 
 export type ProviderModelCapabilityStatus = "verified" | "unverified";
+export type ModelAvailability = "available" | "unavailable";
 
 export type ProviderModel = {
   provider: SystemAiProviderId;
@@ -41,6 +47,9 @@ export type ProviderModel = {
   capability_status: ProviderModelCapabilityStatus;
   enabled: boolean;
   updated_at: string;
+  availability?: ModelAvailability;
+  capability_source?: string | null;
+  verified_at?: string | null;
 };
 
 export type SystemAiDefaults = {
@@ -51,6 +60,7 @@ export type SystemAiDefaults = {
   rewrite_note: string;
   judge_note: string;
   embedding_reindex_note: string;
+  configuration_requires_attention?: boolean;
 };
 
 export type SystemAiProvidersApiOptions = {
@@ -197,6 +207,23 @@ export async function listProviderModels(
   return request<ProviderModel[]>({
     baseUrl: options.baseUrl,
     path: `/api/v1/system/ai/providers/${provider}/models`,
+    method: "GET",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: { "Cache-Control": "no-store" },
+  } satisfies ApiRequestOptions);
+}
+
+export async function listEligibleProviderModels(
+  provider: SystemAiProviderId,
+  purpose: "chat" | "embedding",
+  options: SystemAiProvidersApiOptions,
+): Promise<ProviderModel[]> {
+  const request = options.request ?? apiRequest;
+  const params = new URLSearchParams({ purpose });
+  return request<ProviderModel[]>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/ai/providers/${provider}/models/eligible?${params}`,
     method: "GET",
     signal: options.signal,
     timeoutMs: options.timeoutMs,

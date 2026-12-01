@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/lib/api/errors";
 import {
   getSystemAiDefaults,
-  listProviderModels,
+  listEligibleProviderModels,
   listSystemAiProviders,
   putSystemAiDefaults,
   type ProviderCard,
@@ -31,7 +31,7 @@ export type AiDefaultsPanelProps = {
   listProviders?: (
     options: SystemAiProvidersApiOptions,
   ) => Promise<ProviderCard[]>;
-  listModels?: typeof listProviderModels;
+  listEligibleModels?: typeof listEligibleProviderModels;
   loadDefaults?: typeof getSystemAiDefaults;
   saveDefaults?: typeof putSystemAiDefaults;
 };
@@ -77,7 +77,7 @@ function optionLabel(card: ProviderCard, model: ProviderModel): string {
 export function AiDefaultsPanel({
   apiBaseUrl,
   listProviders = listSystemAiProviders,
-  listModels = listProviderModels,
+  listEligibleModels = listEligibleProviderModels,
   loadDefaults = getSystemAiDefaults,
   saveDefaults = putSystemAiDefaults,
 }: AiDefaultsPanelProps) {
@@ -87,7 +87,10 @@ export function AiDefaultsPanel({
     getAuthSession,
   );
   const [providers, setProviders] = useState<ProviderCard[]>([]);
-  const [modelsByProvider, setModelsByProvider] = useState<
+  const [chatModelsByProvider, setChatModelsByProvider] = useState<
+    Partial<Record<SystemAiProviderId, ProviderModel[]>>
+  >({});
+  const [embeddingModelsByProvider, setEmbeddingModelsByProvider] = useState<
     Partial<Record<SystemAiProviderId, ProviderModel[]>>
   >({});
   const [defaults, setDefaults] = useState<SystemAiDefaults | null>(null);
@@ -128,15 +131,33 @@ export function AiDefaultsPanel({
         const active = cards.filter((card) => card.status === "active");
         const entries = await Promise.all(
           active.map(async (card) => {
-            const models = await listModels(card.provider, {
-              baseUrl: apiBaseUrl,
-              signal: controller.signal,
-            });
-            return [card.provider, models] as const;
+            const [chatModels, embeddingModels] = await Promise.all([
+              listEligibleModels(card.provider, "chat", {
+                baseUrl: apiBaseUrl,
+                signal: controller.signal,
+              }),
+              listEligibleModels(card.provider, "embedding", {
+                baseUrl: apiBaseUrl,
+                signal: controller.signal,
+              }),
+            ]);
+            return [card.provider, chatModels, embeddingModels] as const;
           }),
         );
         if (!controller.signal.aborted) {
-          setModelsByProvider(Object.fromEntries(entries));
+          setChatModelsByProvider(
+            Object.fromEntries(
+              entries.map(([provider, chatModels]) => [provider, chatModels]),
+            ),
+          );
+          setEmbeddingModelsByProvider(
+            Object.fromEntries(
+              entries.map(([provider, , embeddingModels]) => [
+                provider,
+                embeddingModels,
+              ]),
+            ),
+          );
         }
       })
       .catch((caught: unknown) => {
@@ -150,7 +171,7 @@ export function AiDefaultsPanel({
         }
       });
     return () => controller.abort();
-  }, [apiBaseUrl, auth.user, listModels, listProviders, loadDefaults]);
+  }, [apiBaseUrl, auth.user, listEligibleModels, listProviders, loadDefaults]);
 
   const activeProviders = useMemo(
     () => providers.filter((card) => card.status === "active"),
@@ -159,41 +180,27 @@ export function AiDefaultsPanel({
 
   const chatOptions = useMemo(() => {
     return activeProviders.flatMap((card) => {
-      const models = modelsByProvider[card.provider] ?? [];
-      return models
-        .filter(
-          (model) =>
-            model.enabled &&
-            model.capability_status === "verified" &&
-            model.supports_chat,
-        )
-        .map((model) => ({
-          key: pairKey(card.provider, model.model_id),
-          label: optionLabel(card, model),
-          provider: card.provider,
-          group: card.display_name,
-        }));
+      const models = chatModelsByProvider[card.provider] ?? [];
+      return models.map((model) => ({
+        key: pairKey(card.provider, model.model_id),
+        label: optionLabel(card, model),
+        provider: card.provider,
+        group: card.display_name,
+      }));
     });
-  }, [activeProviders, modelsByProvider]);
+  }, [activeProviders, chatModelsByProvider]);
 
   const embeddingOptions = useMemo(() => {
     return activeProviders.flatMap((card) => {
-      const models = modelsByProvider[card.provider] ?? [];
-      return models
-        .filter(
-          (model) =>
-            model.enabled &&
-            model.capability_status === "verified" &&
-            model.supports_embedding,
-        )
-        .map((model) => ({
-          key: pairKey(card.provider, model.model_id),
-          label: optionLabel(card, model),
-          provider: card.provider,
-          group: card.display_name,
-        }));
+      const models = embeddingModelsByProvider[card.provider] ?? [];
+      return models.map((model) => ({
+        key: pairKey(card.provider, model.model_id),
+        label: optionLabel(card, model),
+        provider: card.provider,
+        group: card.display_name,
+      }));
     });
-  }, [activeProviders, modelsByProvider]);
+  }, [activeProviders, embeddingModelsByProvider]);
 
   if (!canManageSystemSettings(auth.user) || !auth.csrfToken) {
     return (
