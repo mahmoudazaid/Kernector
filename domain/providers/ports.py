@@ -15,7 +15,7 @@ from domain.providers.promotion import (
     PromoteDeploymentAiResult,
     PromotionSettingsDefaults,
 )
-from domain.providers.system_ai import SystemAiConfiguration
+from domain.providers.system_ai import SystemAiConfiguration, SystemAiSettingsView
 
 
 class CredentialStore(Protocol):
@@ -213,4 +213,31 @@ class DeploymentAiPromotionRepository(Protocol):
         defaults: PromotionSettingsDefaults,
     ) -> PromoteDeploymentAiResult:
         """Run atomic promotion; raise PromoteDeploymentAiError on failure."""
+        ...
+
+
+class SystemAiSettingsRepository(Protocol):
+    """Atomic System AI Settings read/write under one SQLite transaction (#465)."""
+
+    def get_view(self) -> SystemAiSettingsView:
+        """Return the singleton safe settings view (configured or not)."""
+        ...
+
+    def save(
+        self,
+        *,
+        primary_provider: str,
+        provider_base_url: str | None,
+        default_chat_model: str,
+        allowed_chat_models: Sequence[str],
+        embedding_model: str,
+        provider_timeout: float,
+        ollama_base_url: str | None,
+        ollama_default_model: str | None,
+        ollama_timeout: float | None,
+        ollama_probe_timeout: float | None,
+        openrouter_api_key: str | None,
+        actor_user_id: str,
+    ) -> SystemAiSettingsView:
+        """Create/rotate OpenRouter credential and upsert config atomically."""
         ...

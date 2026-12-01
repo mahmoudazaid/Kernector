@@ -2496,6 +2496,13 @@
             "title": "Csrf Token",
             "type": "string"
           },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
           "user_id": {
             "title": "User Id",
             "type": "string"
@@ -3843,6 +3850,259 @@
         },
         "required": ["source_id", "source_type"],
         "title": "SourceReferenceResponse",
+        "type": "object"
+      },
+      "SystemAiSettingsResponse": {
+        "properties": {
+          "allowed_chat_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Chat Models",
+            "type": "array"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "default_chat_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Chat Model"
+          },
+          "embedding_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Model"
+          },
+          "ollama_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Base Url"
+          },
+          "ollama_default_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Default Model"
+          },
+          "ollama_probe_timeout": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Probe Timeout"
+          },
+          "ollama_timeout": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Timeout"
+          },
+          "openrouter_credential_key_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Openrouter Credential Key Hint"
+          },
+          "openrouter_credential_status": {
+            "enum": ["missing", "active", "disabled", "revoked"],
+            "title": "Openrouter Credential Status",
+            "type": "string"
+          },
+          "primary_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Provider"
+          },
+          "provider_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Base Url"
+          },
+          "provider_timeout": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Timeout"
+          },
+          "purpose_notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Purpose Notes",
+            "type": "array"
+          }
+        },
+        "required": ["configured", "openrouter_credential_status"],
+        "title": "SystemAiSettingsResponse",
+        "type": "object"
+      },
+      "SystemAiSettingsUpdate": {
+        "properties": {
+          "allowed_chat_models": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Allowed Chat Models",
+            "type": "array"
+          },
+          "default_chat_model": {
+            "minLength": 1,
+            "title": "Default Chat Model",
+            "type": "string"
+          },
+          "embedding_model": {
+            "minLength": 1,
+            "title": "Embedding Model",
+            "type": "string"
+          },
+          "ollama_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Base Url"
+          },
+          "ollama_default_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Default Model"
+          },
+          "ollama_probe_timeout": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Probe Timeout"
+          },
+          "ollama_timeout": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ollama Timeout"
+          },
+          "openrouter_api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Openrouter Api Key",
+            "writeOnly": true
+          },
+          "primary_provider": {
+            "minLength": 1,
+            "title": "Primary Provider",
+            "type": "string"
+          },
+          "provider_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Base Url"
+          },
+          "provider_timeout": {
+            "exclusiveMinimum": 0.0,
+            "title": "Provider Timeout",
+            "type": "number"
+          }
+        },
+        "required": [
+          "primary_provider",
+          "default_chat_model",
+          "allowed_chat_models",
+          "embedding_model",
+          "provider_timeout"
+        ],
+        "title": "SystemAiSettingsUpdate",
         "type": "object"
       },
       "TestCandidateResponse": {
@@ -9311,6 +9571,162 @@
         },
         "summary": "Runtime Settings",
         "tags": ["settings"]
+      }
+    },
+    "/api/v1/system/ai": {
+      "get": {
+        "description": "Return the singleton System AI Settings view (metadata only).",
+        "operationId": "get_system_ai_api_v1_system_ai_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemAiSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get System Ai",
+        "tags": ["system-ai"]
+      },
+      "put": {
+        "description": "Create/update general System AI configuration (write-only OpenRouter key).",
+        "operationId": "put_system_ai_api_v1_system_ai_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SystemAiSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemAiSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put System Ai",
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/test-design/drafts": {

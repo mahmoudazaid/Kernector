@@ -12,6 +12,7 @@ import {
   loginRequest,
   logoutRequest,
   meRequest,
+  toAuthUser,
 } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
 import {
@@ -52,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       setAuthSession({
-        user: { user_id: me.user_id, username: me.username },
+        user: toAuthUser(me),
         csrfToken: me.csrf_token,
         preferences: null,
         preferencesStatus: "loading",
@@ -83,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAuthSession();
     const generation = getAuthSession().generation;
     setAuthSession({
-      user: { user_id: me.user_id, username: me.username },
+      user: toAuthUser(me),
       csrfToken: me.csrf_token,
       preferences: null,
       preferencesStatus: "loading",

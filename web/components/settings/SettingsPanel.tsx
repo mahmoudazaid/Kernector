@@ -38,6 +38,13 @@ import {
   setAuthPreferences,
   subscribeAuthSession,
 } from "@/lib/auth/session-store";
+import { canManageSystemSettings } from "@/lib/auth/types";
+import { SystemAiConfigurationSection } from "@/components/settings/SystemAiConfigurationSection";
+import type {
+  SystemAiApiOptions,
+  SystemAiSettingsResponse,
+  SystemAiSettingsUpdate,
+} from "@/lib/api/system-ai";
 
 const PROVIDER_LABELS: Record<string, string> = {
   openrouter: "OpenRouter",
@@ -52,6 +59,14 @@ export type SettingsPanelProps = {
   probeOllama?: (
     options: GetOllamaStatusOptions,
   ) => Promise<OllamaStatusResponse>;
+  loadSystemAi?: (
+    options: SystemAiApiOptions,
+  ) => Promise<SystemAiSettingsResponse>;
+  saveSystemAi?: (
+    csrfToken: string,
+    body: SystemAiSettingsUpdate,
+    options: SystemAiApiOptions,
+  ) => Promise<SystemAiSettingsResponse>;
 };
 
 type CatalogView =
@@ -200,6 +215,8 @@ export function SettingsPanel({
   apiBaseUrl,
   loadCatalog,
   probeOllama = getOllamaStatus,
+  loadSystemAi,
+  saveSystemAi,
 }: SettingsPanelProps) {
   const {
     catalog,
@@ -586,6 +603,15 @@ export function SettingsPanel({
         <p className="kern-settings-callout kern-settings-callout--error" role="alert">
           {prefsError}
         </p>
+      ) : null}
+
+      {canManageSystemSettings(auth.user) && auth.csrfToken ? (
+        <SystemAiConfigurationSection
+          apiBaseUrl={apiBaseUrl}
+          csrfToken={auth.csrfToken}
+          loadSystemAi={loadSystemAi}
+          saveSystemAi={saveSystemAi}
+        />
       ) : null}
 
       <fieldset className="kern-settings-fieldset">

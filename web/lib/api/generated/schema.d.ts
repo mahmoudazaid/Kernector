@@ -1116,6 +1116,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/ai": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get System Ai
+     * @description Return the singleton System AI Settings view (metadata only).
+     */
+    get: operations["get_system_ai_api_v1_system_ai_get"];
+    /**
+     * Put System Ai
+     * @description Create/update general System AI configuration (write-only OpenRouter key).
+     */
+    put: operations["put_system_ai_api_v1_system_ai_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/test-design/drafts": {
     parameters: {
       query?: never;
@@ -2375,6 +2399,8 @@ export interface components {
     MeResponse: {
       /** Csrf Token */
       csrf_token: string;
+      /** Permissions */
+      permissions?: string[];
       /** User Id */
       user_id: string;
       /** Username */
@@ -2881,6 +2907,69 @@ export interface components {
       source_id: string;
       /** Source Type */
       source_type: string;
+    };
+    /** SystemAiSettingsResponse */
+    SystemAiSettingsResponse: {
+      /** Allowed Chat Models */
+      allowed_chat_models?: string[];
+      /** Configured */
+      configured: boolean;
+      /** Default Chat Model */
+      default_chat_model?: string | null;
+      /** Embedding Model */
+      embedding_model?: string | null;
+      /** Ollama Base Url */
+      ollama_base_url?: string | null;
+      /** Ollama Default Model */
+      ollama_default_model?: string | null;
+      /** Ollama Probe Timeout */
+      ollama_probe_timeout?: number | null;
+      /** Ollama Timeout */
+      ollama_timeout?: number | null;
+      /** Openrouter Credential Key Hint */
+      openrouter_credential_key_hint?: string | null;
+      /**
+       * Openrouter Credential Status
+       * @enum {string}
+       */
+      openrouter_credential_status:
+        "missing" | "active" | "disabled" | "revoked";
+      /** Primary Provider */
+      primary_provider?: string | null;
+      /** Provider Base Url */
+      provider_base_url?: string | null;
+      /** Provider Timeout */
+      provider_timeout?: number | null;
+      /** Purpose Notes */
+      purpose_notes?: string[];
+    };
+    /** SystemAiSettingsUpdate */
+    SystemAiSettingsUpdate: {
+      /** Allowed Chat Models */
+      allowed_chat_models: string[];
+      /** Default Chat Model */
+      default_chat_model: string;
+      /** Embedding Model */
+      embedding_model: string;
+      /** Ollama Base Url */
+      ollama_base_url?: string | null;
+      /** Ollama Default Model */
+      ollama_default_model?: string | null;
+      /** Ollama Probe Timeout */
+      ollama_probe_timeout?: number | null;
+      /** Ollama Timeout */
+      ollama_timeout?: number | null;
+      /**
+       * Openrouter Api Key
+       * Format: password
+       */
+      openrouter_api_key?: string | null;
+      /** Primary Provider */
+      primary_provider: string;
+      /** Provider Base Url */
+      provider_base_url?: string | null;
+      /** Provider Timeout */
+      provider_timeout: number;
     };
     /**
      * TestCandidateResponse
@@ -6968,6 +7057,133 @@ export interface operations {
       };
       /** @description Server error */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  get_system_ai_api_v1_system_ai_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SystemAiSettingsResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  put_system_ai_api_v1_system_ai_put: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SystemAiSettingsUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SystemAiSettingsResponse"];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
         headers: {
           [name: string]: unknown;
         };

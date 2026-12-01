@@ -12,6 +12,7 @@ from application.runtime_settings import GetRuntimeSettings, ProbeOllamaStatus
 from application.run_tool_agent import ClearAgentThread
 from composition.auth import (
     NoActiveMembershipError,
+    ResolvedSession,
     TrustedWorkspaceSelectionRequiredError,
     bootstrap_workspace_id_from_settings,
     build_auth_store,
@@ -147,6 +148,26 @@ def get_trusted_caller(
 
 
 TrustedCallerDep = Annotated[ProjectAccessCaller, Depends(get_trusted_caller)]
+
+
+def get_authenticated_session(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ResolvedSession:
+    """Resolve an authenticated session without requiring Workspace selection (#465)."""
+    resolved = resolve_session(
+        build_auth_store(settings),
+        settings.auth,
+        request.cookies.get(settings.auth.cookie_name),
+    )
+    if resolved is None:
+        raise HTTPException(
+            status_code=401, detail="Authentication is required."
+        )
+    return resolved
+
+
+AuthenticatedSessionDep = Annotated[ResolvedSession, Depends(get_authenticated_session)]
 
 
 def require_process_bound_workspace(

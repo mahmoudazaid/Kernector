@@ -273,27 +273,39 @@ def build_runtime_settings(settings: Settings) -> GetRuntimeSettings:
 
     Catalog providers stay limited to what the Settings UI and preference
     schema accept until native-provider UI work lands.
+
+    Precedence for safe allowlist defaults (#465): System SQL configuration →
+    environment bootstrap. ``GetRuntimeSettings`` remains pure.
     """
+    from composition.providers.system_ai_settings import (
+        overlay_runtime_defaults_with_system_ai,
+        try_get_system_ai_settings_view,
+    )
+
     catalog_providers = tuple(
         provider
         for provider in available_providers()
         if provider in _RUNTIME_CATALOG_PROVIDERS
     )
+    env_defaults = RuntimeSettingsDefaults(
+        provider=settings.provider,
+        openrouter_models=tuple(settings.openrouter.models),
+        openrouter_default_model=settings.openrouter.model,
+        ollama_default_base_url=settings.ollama.base_url,
+        ollama_default_model=settings.ollama.model,
+        enabled_packs=enabled_domain_tool_packs(settings),
+        constraints=RuntimeConstraints(
+            max_input_length=settings.max_input_length,
+            max_upload_bytes=settings.max_upload_bytes,
+            supported_upload_suffixes=tuple(sorted(SUPPORTED_UPLOAD_SUFFIXES)),
+        ),
+    )
+    defaults = overlay_runtime_defaults_with_system_ai(
+        env_defaults, try_get_system_ai_settings_view(settings)
+    )
     return GetRuntimeSettings(
         providers=catalog_providers,
-        defaults=RuntimeSettingsDefaults(
-            provider=settings.provider,
-            openrouter_models=tuple(settings.openrouter.models),
-            openrouter_default_model=settings.openrouter.model,
-            ollama_default_base_url=settings.ollama.base_url,
-            ollama_default_model=settings.ollama.model,
-            enabled_packs=enabled_domain_tool_packs(settings),
-            constraints=RuntimeConstraints(
-                max_input_length=settings.max_input_length,
-                max_upload_bytes=settings.max_upload_bytes,
-                supported_upload_suffixes=tuple(sorted(SUPPORTED_UPLOAD_SUFFIXES)),
-            ),
-        ),
+        defaults=defaults,
     )
 
 
