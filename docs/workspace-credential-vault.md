@@ -94,9 +94,10 @@ dedicated setting exists. Legacy profiles have no allowlist: promoted
 
 ## Deployment AI provider registry (#527)
 
-Forward-only catalog migration `021_system_ai_registry_v527.sql` rebuilds
-provider connections (`active|disabled|revoked`) and model allowlists
-(`enabled`, `updated_at`), then seeds from `system_ai_configuration` (#520)
+Forward-only catalog migration `022_system_ai_registry_v527.sql` (after
+`021_provider_model_capability_status.sql`) rebuilds provider connections
+(`active|disabled|revoked`) and model allowlists (`enabled`, `updated_at`,
+`capability_status`), then seeds from `system_ai_configuration` (#520)
 with explicit ownership (never inventing provider from model-id prefixes).
 Connection rows carry **no** credential reference; `deployment_ai_credentials`
 are preserved byte-for-byte and resolved active-by-provider at read time.

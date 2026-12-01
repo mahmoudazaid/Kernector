@@ -49,6 +49,7 @@ const CHAT_MODEL: ProviderModel = {
   via_label: "via OpenRouter",
   supports_chat: true,
   supports_embedding: false,
+  capability_status: "verified",
   enabled: true,
   updated_at: "2020-01-01T00:00:00+00:00",
 };
@@ -60,6 +61,19 @@ const EMBED_MODEL: ProviderModel = {
   via_label: "via OpenRouter",
   supports_chat: false,
   supports_embedding: true,
+  capability_status: "verified",
+  enabled: true,
+  updated_at: "2020-01-01T00:00:00+00:00",
+};
+
+const UNVERIFIED_MODEL: ProviderModel = {
+  provider: "openrouter",
+  model_id: "vendor/unknown-manual-model",
+  display_name: "unknown manual model",
+  via_label: "via OpenRouter",
+  supports_chat: false,
+  supports_embedding: false,
+  capability_status: "unverified",
   enabled: true,
   updated_at: "2020-01-01T00:00:00+00:00",
 };
@@ -138,14 +152,21 @@ describe("AI Providers UX", () => {
     );
     expect(await screen.findByText("OpenRouter")).toBeInTheDocument();
     expect(screen.getByText("Ollama")).toBeInTheDocument();
-    expect(screen.getAllByText("Active")).toHaveLength(2);
-    expect(document.querySelectorAll(".kern-provider-logo")).toHaveLength(2);
+    expect(screen.getByRole("switch", { name: "OpenRouter active" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByRole("switch", { name: "Ollama active" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(document.querySelectorAll(".kern-provider-logo")).toHaveLength(0);
     expect(
       document.querySelector('img[src="/brand/providers/ollama.png"]'),
-    ).toBeTruthy();
+    ).toBeNull();
     expect(
       document.querySelector('img[src="/brand/providers/openrouter.svg"]'),
-    ).toBeTruthy();
+    ).toBeNull();
     expect(screen.getAllByText("Active models")).toHaveLength(2);
     expect(screen.queryByText("Base URL")).not.toBeInTheDocument();
     expect(screen.queryByText("Request timeout")).not.toBeInTheDocument();
@@ -191,6 +212,7 @@ describe("AI Providers UX", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(saveOpenRouter).toHaveBeenCalled());
     expect(saveOpenRouter.mock.calls[0][1]).toEqual({
+      display_name: "OpenRouter",
       base_url: "https://openrouter.ai/api/v1",
       api_key: "sk-test-secret-value",
     });
@@ -210,13 +232,14 @@ describe("AI Providers UX", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(saveOllama).toHaveBeenCalled());
     expect(saveOllama.mock.calls[0][1]).toEqual({
+      display_name: "Ollama",
       base_url: "http://localhost:11434",
     });
     expect(saveOllama.mock.calls[0][1]).not.toHaveProperty("request_timeout");
     expect(saveOllama.mock.calls[0][1]).not.toHaveProperty("probe_timeout");
   });
 
-  it("Manage models drafts locally until Save and Close; Close confirms when dirty", async () => {
+  it("Edit drafts models locally until Save and Close; Close confirms when dirty", async () => {
     const user = userEvent.setup();
     asAdmin();
     const listModels = vi.fn().mockResolvedValue([CHAT_MODEL]);
@@ -237,11 +260,17 @@ describe("AI Providers UX", () => {
         removeModel={removeModel}
       />,
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Manage models" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit OpenRouter" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Connection")).toBeInTheDocument();
+    expect(screen.getByText("Models")).toBeInTheDocument();
     expect(await screen.findByText(/Model ID:/i)).toBeInTheDocument();
     expect(screen.queryByText("via OpenRouter")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Chat")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Embedding")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(
       document.querySelector(".kern-model-list .kern-badge"),
     ).toHaveTextContent("Chat");
@@ -275,7 +304,7 @@ describe("AI Providers UX", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(
-      screen.getByRole("heading", { name: /Manage models — OpenRouter/i }),
+      screen.getByRole("heading", { name: "Edit OpenRouter" }),
     ).toBeInTheDocument();
 
     await user.click(
@@ -290,14 +319,16 @@ describe("AI Providers UX", () => {
       }),
       expect.anything(),
     );
+    expect(addModel.mock.calls[0][2]).not.toHaveProperty("supports_chat");
+    expect(addModel.mock.calls[0][2]).not.toHaveProperty("supports_embedding");
     await waitFor(() =>
       expect(
-        screen.queryByRole("heading", { name: /Manage models — OpenRouter/i }),
+        screen.queryByRole("heading", { name: "Edit OpenRouter" }),
       ).not.toBeInTheDocument(),
     );
   });
 
-  it("Manage models Close dismisses immediately when there are no changes", async () => {
+  it("Edit Close dismisses immediately when there are no changes", async () => {
     const user = userEvent.setup();
     asAdmin();
     render(
@@ -307,22 +338,20 @@ describe("AI Providers UX", () => {
         listModels={async () => [CHAT_MODEL]}
       />,
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Manage models" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
     expect(
-      await screen.findByRole("heading", { name: /Manage models — OpenRouter/i }),
+      await screen.findByRole("heading", { name: "Edit OpenRouter" }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(
       screen.queryByRole("heading", { name: "Discard unsaved changes?" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: /Manage models — OpenRouter/i }),
+      screen.queryByRole("heading", { name: "Edit OpenRouter" }),
     ).not.toBeInTheDocument();
   });
 
-  it("Edit connection replaces OpenRouter API key without a Rotate key action", async () => {
+  it("Edit shows masked API key and replaces it after in-field edit icon", async () => {
     const user = userEvent.setup();
     asAdmin();
     const saveOpenRouter = vi.fn().mockResolvedValue(OPENROUTER);
@@ -330,38 +359,97 @@ describe("AI Providers UX", () => {
       <AiProvidersPanel
         apiBaseUrl=""
         listProviders={async () => [OPENROUTER]}
+        listModels={async () => []}
         saveOpenRouter={saveOpenRouter}
       />,
     );
     expect(
       screen.queryByRole("button", { name: "Rotate key" }),
     ).not.toBeInTheDocument();
-    await user.click(
-      await screen.findByRole("button", { name: "Edit connection" }),
-    );
     expect(
-      await screen.findByRole("heading", {
-        name: "Edit OpenRouter connection",
-      }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Edit connection" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Leave blank to keep the current key/i),
+      screen.queryByRole("button", { name: "Manage models" }),
+    ).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit OpenRouter" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("****************")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Stored write-only\. Never shown in full/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("API key")).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText(/Request timeout/i),
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Probe timeout/i)).not.toBeInTheDocument();
+    const displayName = screen.getByLabelText("Display name");
+    expect(displayName).not.toHaveAttribute("readonly");
+    await user.clear(displayName);
+    await user.type(displayName, "Company OpenRouter");
+    await user.click(screen.getByRole("button", { name: "Replace API key" }));
+    expect(
+      screen.getByText(/Paste the new key, then confirm with the save icon/i),
+    ).toBeInTheDocument();
     const key = screen.getByLabelText("API key");
+    expect(key.className).toContain("kern-credential-mask-input");
     await user.type(key, "sk-rotated-secret");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      screen.getByRole("button", { name: "Cancel API key replace" }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Confirm new API key" }),
+    );
+    expect(screen.getByText("****************")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Replace API key" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save and Close" }));
     await waitFor(() => expect(saveOpenRouter).toHaveBeenCalled());
     expect(saveOpenRouter.mock.calls[0][1].api_key).toBe("sk-rotated-secret");
+    expect(saveOpenRouter.mock.calls[0][1].display_name).toBe(
+      "Company OpenRouter",
+    );
     expect(saveOpenRouter.mock.calls[0][1]).not.toHaveProperty(
       "request_timeout",
     );
   });
 
-  it("shows Enable for disabled providers and restores them", async () => {
+  it("Edit Ollama allows changing display name", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const saveOllama = vi.fn().mockResolvedValue({
+      ...OLLAMA,
+      display_name: "Local Ollama",
+    });
+    render(
+      <AiProvidersPanel
+        apiBaseUrl=""
+        listProviders={async () => [OLLAMA]}
+        listModels={async () => []}
+        saveOllama={saveOllama}
+      />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit Ollama" }),
+    ).toBeInTheDocument();
+    const displayName = screen.getByLabelText("Display name");
+    expect(displayName).toHaveValue("Ollama");
+    expect(displayName).not.toHaveAttribute("readonly");
+    await user.clear(displayName);
+    await user.type(displayName, "Local Ollama");
+    await user.click(screen.getByRole("button", { name: "Save and Close" }));
+    await waitFor(() => expect(saveOllama).toHaveBeenCalled());
+    expect(saveOllama.mock.calls[0][1]).toEqual({
+      display_name: "Local Ollama",
+      base_url: "http://localhost:11434",
+    });
+  });
+
+  it("shows Inactive switch for disabled providers and restores them", async () => {
     const user = userEvent.setup();
     asAdmin();
     const disabledCard: ProviderCard = { ...OPENROUTER, status: "disabled" };
@@ -377,13 +465,18 @@ describe("AI Providers UX", () => {
         enableProvider={enableProvider}
       />,
     );
-    expect(await screen.findByText("Disabled")).toBeInTheDocument();
+    const toggle = await screen.findByRole("switch", {
+      name: "OpenRouter active",
+    });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(
       screen.queryByRole("button", { name: "Disable" }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Enable" }));
+    await user.click(toggle);
     await waitFor(() => expect(enableProvider).toHaveBeenCalled());
-    expect(await screen.findByText("Active")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("switch", { name: "OpenRouter active" }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 
   it("disable confirmation surfaces defaults usage errors", async () => {
@@ -406,7 +499,9 @@ describe("AI Providers UX", () => {
         disableProvider={disableProvider}
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Disable" }));
+    await user.click(
+      await screen.findByRole("switch", { name: "OpenRouter active" }),
+    );
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Disable" }));
     expect(
@@ -448,13 +543,12 @@ describe("AI Defaults UX", () => {
     clearAuthSession();
   });
 
-  it("filters chat models by selected provider and hides disabled providers", async () => {
-    const user = userEvent.setup();
+  it("offers one chat and one embedding selector grouped by provider with verified models only", async () => {
     asAdmin();
     const disabled: ProviderCard = { ...OLLAMA, status: "disabled" };
     const listModels = vi.fn().mockImplementation(async (provider: string) => {
       if (provider === "openrouter") {
-        return [CHAT_MODEL, EMBED_MODEL];
+        return [CHAT_MODEL, EMBED_MODEL, UNVERIFIED_MODEL];
       }
       return [];
     });
@@ -467,31 +561,51 @@ describe("AI Defaults UX", () => {
         saveDefaults={vi.fn()}
       />,
     );
-    const chatProvider = await screen.findByLabelText("Chat provider");
-    const options = within(chatProvider).getAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual([
-      "Select a provider",
-      "OpenRouter",
-    ]);
-    await user.selectOptions(chatProvider, "openrouter");
-    await waitFor(() =>
-      expect(listModels).toHaveBeenCalledWith("openrouter", expect.anything()),
-    );
-    const chatModel = screen.getByLabelText("Chat model");
+    const chatDefault = await screen.findByLabelText("Chat default");
+    const embeddingDefault = screen.getByLabelText("Embedding default");
+    expect(
+      screen.queryByLabelText("Chat provider"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Embedding provider"),
+    ).not.toBeInTheDocument();
+
+    await waitFor(() => expect(listModels).toHaveBeenCalled());
     await waitFor(() => {
       expect(
-        within(chatModel).getByRole("option", {
-          name: /GPT-4o mini — via OpenRouter/i,
+        within(chatDefault).getByRole("option", {
+          name: "OpenRouter — openai/gpt-4o-mini",
         }),
       ).toBeInTheDocument();
     });
     expect(
-      within(chatModel).queryByRole("option", { name: /text embedding/i }),
+      within(chatDefault).queryByRole("option", {
+        name: /text-embedding-3-small/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(chatDefault).queryByRole("option", {
+        name: /unknown-manual-model/i,
+      }),
     ).not.toBeInTheDocument();
 
-    const embeddingProvider = screen.getByLabelText("Embedding provider");
     expect(
-      within(embeddingProvider).queryByRole("option", { name: "Ollama" }),
+      within(embeddingDefault).getByRole("option", {
+        name: "OpenRouter — openai/text-embedding-3-small",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(embeddingDefault).queryByRole("option", {
+        name: /gpt-4o-mini/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(embeddingDefault).queryByRole("option", {
+        name: /unknown-manual-model/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(embeddingDefault).queryByRole("option", { name: /Ollama/i }),
     ).not.toBeInTheDocument();
   });
 });

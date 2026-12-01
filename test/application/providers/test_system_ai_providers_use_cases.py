@@ -54,10 +54,11 @@ class FakeSystemAiProvidersRepository:
         request_timeout: float,
         api_key: str | None,
         actor_user_id: str,
+        display_name: str | None = None,
     ) -> ProviderCardView:
         card = ProviderCardView(
             provider="openrouter",
-            display_name="OpenRouter",
+            display_name=(display_name or "").strip() or "OpenRouter",
             status="active",
             base_url=base_url or "https://openrouter.ai/api/v1",
             request_timeout=request_timeout,
@@ -78,10 +79,11 @@ class FakeSystemAiProvidersRepository:
         base_url: str | None,
         request_timeout: float,
         probe_timeout: float | None,
+        display_name: str | None = None,
     ) -> ProviderCardView:
         card = ProviderCardView(
             provider="ollama",
-            display_name="Ollama",
+            display_name=(display_name or "").strip() or "Ollama",
             status="active",
             base_url=base_url or "http://localhost:11434",
             request_timeout=request_timeout,
@@ -150,16 +152,15 @@ class FakeSystemAiProvidersRepository:
         *,
         model_id: str,
         display_name: str | None,
-        supports_chat: bool,
-        supports_embedding: bool,
     ) -> ProviderModelView:
         view = ProviderModelView(
             provider=provider,  # type: ignore[arg-type]
             model_id=model_id,
             display_name=display_name or model_id,
             via_label=f"via {provider}",
-            supports_chat=supports_chat,
-            supports_embedding=supports_embedding,
+            supports_chat=True,
+            supports_embedding=False,
+            capability_status="unverified",
             enabled=True,
             updated_at="2020-01-01T00:00:00+00:00",
         )
@@ -234,11 +235,7 @@ def test_use_cases_delegate_through_port() -> None:
     )
     AddProviderModel(repository=repo).execute(
         "openrouter",
-        AddProviderModelRequest(
-            model_id="openai/gpt-4o-mini",
-            supports_chat=True,
-            supports_embedding=False,
-        ),
+        AddProviderModelRequest(model_id="openai/gpt-4o-mini"),
     )
     SaveSystemAiDefaults(repository=repo).execute(
         SaveSystemAiDefaultsRequest(

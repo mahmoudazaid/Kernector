@@ -461,10 +461,10 @@ def build_processing_profile(
     """Return the chunking and embedding profile fingerprinted on READY rows.
 
     When *ai_runtime* (or *workspace_id*) is provided, ``embedding_model`` comes
-    from the resolved workspace embedding profile (#464), using the legacy bare
-    model id for OpenRouter-without-params so existing READY fingerprints stay
-    valid. Env bootstrap applies only through ``ResolveWorkspaceAiProfile`` when
-    gated; profile/credential failures fail closed.
+    from the resolved embedding profile and always includes provider id + model
+    id in the processing fingerprint (#380/#521/#465). Env bootstrap applies
+    only through ``ResolveWorkspaceAiProfile`` when gated; profile/credential
+    failures fail closed.
     """
     from application.providers.embedding_identity import (
         processing_embedding_model_field,

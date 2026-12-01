@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.providers.errors import ProfileValidationError
+from domain.providers.errors import ProfileConflictError, ProfileValidationError
 from domain.providers.ports import SystemAiProvidersRepository
 from domain.providers.system_ai_providers import SystemAiDefaults
 
@@ -37,20 +37,17 @@ def assert_system_ai_providers_contract(
         "openrouter",
         model_id="openai/gpt-4o-mini",
         display_name=None,
-        supports_chat=True,
-        supports_embedding=False,
     )
     assert model.via_label == "via OpenRouter"
     assert model.model_id == "openai/gpt-4o-mini"
     assert model.enabled is True
     assert model.updated_at
+    assert model.capability_status in {"verified", "unverified"}
 
     embed = repo.add_model(
         "openrouter",
         model_id="openai/text-embedding-3-small",
         display_name=None,
-        supports_chat=False,
-        supports_embedding=True,
     )
     assert embed.supports_embedding is True
 
@@ -67,13 +64,13 @@ def assert_system_ai_providers_contract(
         embedding_model="openai/text-embedding-3-small",
     )
 
-    with pytest.raises(ProfileValidationError, match="AI defaults"):
+    with pytest.raises(ProfileConflictError, match="AI defaults"):
         repo.disable_provider("openrouter")
-    with pytest.raises(ProfileValidationError, match="AI defaults"):
+    with pytest.raises(ProfileConflictError, match="AI defaults"):
         repo.revoke_provider("openrouter")
-    with pytest.raises(ProfileValidationError, match="AI defaults"):
+    with pytest.raises(ProfileConflictError, match="AI defaults"):
         repo.set_model_enabled("openrouter", "openai/gpt-4o-mini", enabled=False)
-    with pytest.raises(ProfileValidationError, match="AI defaults"):
+    with pytest.raises(ProfileConflictError, match="AI defaults"):
         repo.remove_model("openrouter", "openai/gpt-4o-mini")
 
     prior = repo.get_defaults()
@@ -90,8 +87,6 @@ def assert_system_ai_providers_contract(
         "ollama",
         model_id="llama3",
         display_name=None,
-        supports_chat=True,
-        supports_embedding=False,
     )
     repo.save_defaults(
         chat_provider=None,
@@ -117,6 +112,10 @@ def assert_system_ai_providers_contract(
     assert got is not None
     assert got.status == "revoked"
     with pytest.raises(ProfileValidationError, match="revoked"):
+        repo.disable_provider("ollama")
+    with pytest.raises(ProfileValidationError, match="revoked"):
+        repo.enable_provider("ollama")
+    with pytest.raises(ProfileValidationError, match="revoked"):
         repo.save_defaults(
             chat_provider="ollama",
             chat_model="llama3",
@@ -138,4 +137,3 @@ def assert_system_ai_providers_contract(
             embedding_provider=None,
             embedding_model=None,
         )
-

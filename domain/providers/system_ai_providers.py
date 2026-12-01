@@ -14,6 +14,7 @@ ProviderCardStatus = Literal[
     "connection_test_unavailable",
 ]
 OpenRouterCredentialLifecycle = Literal["missing", "active", "disabled", "revoked"]
+CapabilityStatus = Literal["verified", "unverified"]
 
 SYSTEM_AI_V1_CONNECTABLE_PROVIDERS: tuple[SystemAiV1ProviderId, ...] = (
     "openrouter",
@@ -45,6 +46,7 @@ class ProviderModel:
     display_name: str | None
     supports_chat: bool
     supports_embedding: bool
+    capability_status: CapabilityStatus
     enabled: bool
     created_at: str
     updated_at: str
@@ -72,6 +74,7 @@ class ProviderModelView:
     via_label: str
     supports_chat: bool
     supports_embedding: bool
+    capability_status: CapabilityStatus
     enabled: bool
     updated_at: str
 

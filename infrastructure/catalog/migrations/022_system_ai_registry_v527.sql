@@ -1,4 +1,4 @@
--- #527: connection lifecycle active|disabled|revoked, model enabled/updated_at,
+-- #527 (022 after capability_status 021): connection lifecycle active|disabled|revoked, model enabled/updated_at,
 -- and forward seed from system_ai_configuration (#520). Forward-only.
 -- Transaction control is owned by apply_migrations.
 -- deployment_ai_credentials are never rewritten.
@@ -34,6 +34,7 @@ CREATE TABLE deployment_ai_provider_models (
     display_name TEXT,
     supports_chat INTEGER NOT NULL DEFAULT 1 CHECK (supports_chat IN (0, 1)),
     supports_embedding INTEGER NOT NULL DEFAULT 0 CHECK (supports_embedding IN (0, 1)),
+    capability_status TEXT NOT NULL DEFAULT 'unverified',
     enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
@@ -61,7 +62,7 @@ FROM deployment_ai_provider_connections__snap;
 
 INSERT INTO deployment_ai_provider_models (
     provider, model_id, display_name, supports_chat, supports_embedding,
-    enabled, created_at, updated_at
+    capability_status, enabled, created_at, updated_at
 )
 SELECT
     provider,
@@ -69,6 +70,7 @@ SELECT
     display_name,
     supports_chat,
     supports_embedding,
+    COALESCE(capability_status, 'unverified'),
     1,
     created_at,
     created_at
@@ -144,7 +146,7 @@ WHERE c.id = 1
 -- Allowed chat models belong to primary_provider only (never infer from prefixes).
 INSERT OR IGNORE INTO deployment_ai_provider_models (
     provider, model_id, display_name, supports_chat, supports_embedding,
-    enabled, created_at, updated_at
+    capability_status, enabled, created_at, updated_at
 )
 SELECT
     c.primary_provider,
@@ -152,6 +154,7 @@ SELECT
     NULL,
     1,
     0,
+    'unverified',
     1,
     c.created_at,
     c.updated_at
@@ -169,7 +172,7 @@ WHERE c.id = 1
 -- default_chat_model under primary_provider.
 INSERT OR IGNORE INTO deployment_ai_provider_models (
     provider, model_id, display_name, supports_chat, supports_embedding,
-    enabled, created_at, updated_at
+    capability_status, enabled, created_at, updated_at
 )
 SELECT
     c.primary_provider,
@@ -177,6 +180,7 @@ SELECT
     NULL,
     1,
     0,
+    'unverified',
     1,
     c.created_at,
     c.updated_at
@@ -212,7 +216,7 @@ WHERE provider = (
 -- Ollama default model under Ollama only.
 INSERT OR IGNORE INTO deployment_ai_provider_models (
     provider, model_id, display_name, supports_chat, supports_embedding,
-    enabled, created_at, updated_at
+    capability_status, enabled, created_at, updated_at
 )
 SELECT
     'ollama',
@@ -220,6 +224,7 @@ SELECT
     NULL,
     1,
     0,
+    'unverified',
     1,
     c.created_at,
     c.updated_at
@@ -234,7 +239,7 @@ WHERE c.id = 1
 -- Embedding model: only when #520 evidence is unambiguous (primary openrouter).
 INSERT OR IGNORE INTO deployment_ai_provider_models (
     provider, model_id, display_name, supports_chat, supports_embedding,
-    enabled, created_at, updated_at
+    capability_status, enabled, created_at, updated_at
 )
 SELECT
     'openrouter',
@@ -242,6 +247,7 @@ SELECT
     NULL,
     0,
     1,
+    'unverified',
     1,
     c.created_at,
     c.updated_at

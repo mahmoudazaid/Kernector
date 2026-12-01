@@ -42,21 +42,17 @@ def test_build_runtime_settings_overrides_env_from_provider_sql(
     )
     repo.add_model(
         "openrouter",
-        model_id="sql-default",
+        model_id="openai/sql-default",
         display_name=None,
-        supports_chat=True,
-        supports_embedding=False,
     )
     repo.add_model(
         "openrouter",
-        model_id="sql-alt",
+        model_id="openai/sql-alt",
         display_name=None,
-        supports_chat=True,
-        supports_embedding=False,
     )
     repo.save_defaults(
         chat_provider="openrouter",
-        chat_model="sql-default",
+        chat_model="openai/sql-default",
         embedding_provider=None,
         embedding_model=None,
     )
@@ -64,8 +60,11 @@ def test_build_runtime_settings_overrides_env_from_provider_sql(
     settings = load_runtime_settings()
     catalog_a = build_runtime_settings(settings).execute()
     catalog_b = build_runtime_settings(settings).execute()
-    assert set(catalog_a.openrouter.models) == {"sql-default", "sql-alt"}
-    assert catalog_a.openrouter.default_model == "sql-default"
+    assert set(catalog_a.openrouter.models) == {
+        "openai/sql-default",
+        "openai/sql-alt",
+    }
+    assert catalog_a.openrouter.default_model == "openai/sql-default"
     assert catalog_a == catalog_b
     dumped = repr(catalog_a)
     assert "sk-overlay-secret-value" not in dumped

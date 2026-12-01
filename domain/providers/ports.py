@@ -266,6 +266,7 @@ class SystemAiProvidersRepository(Protocol):
         request_timeout: float,
         api_key: str | None,
         actor_user_id: str,
+        display_name: str | None = None,
     ) -> ProviderCardView:
         """Create or update the OpenRouter connection as active."""
         ...
@@ -276,6 +277,7 @@ class SystemAiProvidersRepository(Protocol):
         base_url: str | None,
         request_timeout: float,
         probe_timeout: float | None,
+        display_name: str | None = None,
     ) -> ProviderCardView:
         """Create or update the Ollama connection as active."""
         ...
@@ -308,8 +310,6 @@ class SystemAiProvidersRepository(Protocol):
         *,
         model_id: str,
         display_name: str | None,
-        supports_chat: bool,
-        supports_embedding: bool,
     ) -> ProviderModelView:
         """Add an enabled model under the owning provider."""
         ...

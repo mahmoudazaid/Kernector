@@ -34,6 +34,7 @@ class UpsertOpenRouterProviderRequest:
     request_timeout: float
     api_key: str | None
     actor_user_id: str
+    display_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,14 +42,13 @@ class UpsertOllamaProviderRequest:
     base_url: str | None
     request_timeout: float
     probe_timeout: float | None
+    display_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class AddProviderModelRequest:
     model_id: str
     display_name: str | None = None
-    supports_chat: bool = True
-    supports_embedding: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +73,7 @@ class UpsertOpenRouterProvider:
 
     def execute(self, request: UpsertOpenRouterProviderRequest) -> ProviderCardView:
         return self._repository.upsert_openrouter(
+            display_name=request.display_name,
             base_url=request.base_url,
             request_timeout=request.request_timeout,
             api_key=request.api_key,
@@ -86,6 +87,7 @@ class UpsertOllamaProvider:
 
     def execute(self, request: UpsertOllamaProviderRequest) -> ProviderCardView:
         return self._repository.upsert_ollama(
+            display_name=request.display_name,
             base_url=request.base_url,
             request_timeout=request.request_timeout,
             probe_timeout=request.probe_timeout,
@@ -147,8 +149,6 @@ class AddProviderModel:
             provider,
             model_id=request.model_id,
             display_name=request.display_name,
-            supports_chat=request.supports_chat,
-            supports_embedding=request.supports_embedding,
         )
 
 

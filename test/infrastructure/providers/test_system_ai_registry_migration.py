@@ -146,7 +146,7 @@ def test_empty_catalog_invents_no_registry_rows(tmp_path: Path) -> None:
     finally:
         connection.close()
     assert _fk_violations(path) == []
-    assert _schema_version(path) >= 21
+    assert _schema_version(path) >= 22
 
 
 def test_apply_migrations_twice_is_idempotent(tmp_path: Path) -> None:
@@ -212,7 +212,8 @@ def test_invalid_allowed_chat_models_json_fails_closed(tmp_path: Path) -> None:
         connection.close()
     with pytest.raises(Exception):
         apply_migrations(path)
-    assert _schema_version(path) == 20
+    # 021 capability_status applies; 022 registry fails closed.
+    assert _schema_version(path) == 21
 
 
 def test_migration_failure_rolls_back_then_retry_succeeds(tmp_path: Path) -> None:
@@ -233,7 +234,7 @@ def test_migration_failure_rolls_back_then_retry_succeeds(tmp_path: Path) -> Non
     assert _schema_version(path) == 20
 
     apply_migrations(path)
-    assert _schema_version(path) >= 21
+    assert _schema_version(path) >= 22
 
 
 def test_ollama_primary_leaves_embedding_default_unset(tmp_path: Path) -> None:
