@@ -1202,6 +1202,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/ai/providers/{provider}/enable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Enable Provider */
+    post: operations["enable_provider_api_v1_system_ai_providers__provider__enable_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/ai/providers/{provider}/models": {
     parameters: {
       query?: never;
@@ -1412,16 +1429,6 @@ export interface components {
       display_name?: string | null;
       /** Model Id */
       model_id: string;
-      /**
-       * Supports Chat
-       * @default true
-       */
-      supports_chat: boolean;
-      /**
-       * Supports Embedding
-       * @default false
-       */
-      supports_embedding: boolean;
     };
     /**
      * AssociateSourceBody
@@ -2579,6 +2586,8 @@ export interface components {
        * @default http://localhost:11434
        */
       base_url: string | null;
+      /** Display Name */
+      display_name?: string | null;
       /**
        * Probe Timeout
        * @default 5
@@ -2622,6 +2631,8 @@ export interface components {
        * @default https://openrouter.ai/api/v1
        */
       base_url: string | null;
+      /** Display Name */
+      display_name?: string | null;
       /**
        * Request Timeout
        * @default 60
@@ -2887,13 +2898,17 @@ export interface components {
        * Status
        * @enum {string}
        */
-      status:
-        "active" | "disabled" | "revoked" | "connection_test_unavailable";
+      status: "active" | "disabled" | "revoked" | "connection_test_unavailable";
       /** Supports Embeddings */
       supports_embeddings: boolean;
     };
     /** ProviderModelResponse */
     ProviderModelResponse: {
+      /**
+       * Capability Status
+       * @enum {string}
+       */
+      capability_status: "verified" | "unverified";
       /** Display Name */
       display_name: string;
       /** Enabled */
@@ -7599,6 +7614,84 @@ export interface operations {
     };
   };
   disable_provider_api_v1_system_ai_providers__provider__disable_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path: {
+        provider: "openrouter" | "ollama";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProviderCardResponse"];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  enable_provider_api_v1_system_ai_providers__provider__enable_post: {
     parameters: {
       query?: never;
       header?: {

@@ -35,8 +35,6 @@ from domain.providers.system_ai_providers import (
     ProviderModelView,
     SystemAiDefaults,
 )
-from infrastructure.providers._vault import CredentialVaultStoreError
-from infrastructure.providers.sql_system_ai_providers import SystemAiProviderStoreError
 from presentation.http.auth_session import CSRF_HEADER, with_no_store
 from presentation.http.deps import AuthenticatedSessionDep, get_settings
 from presentation.http.errors import problem_responses
@@ -162,10 +160,7 @@ def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
     elif isinstance(error, (ProfileCredentialError, ProfileConflictError)):
         detail = str(error)
         status = 409
-    elif isinstance(
-        error,
-        (ConfigurationError, CredentialVaultStoreError, SystemAiProviderStoreError),
-    ):
+    elif isinstance(error, ConfigurationError):
         detail = "System AI settings are temporarily unavailable."
         status = 503
     else:

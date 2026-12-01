@@ -479,11 +479,24 @@ def build_processing_profile(
             ai_runtime.resolved("embedding")
         )
     else:
-        if not settings.openrouter.embedding_model.strip():
+        model_id = settings.openrouter.embedding_model.strip()
+        if not model_id:
             raise ConfigurationError(
                 "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
             )
-        embedding_model = settings.openrouter.embedding_model
+        from domain.providers.profiles import ResolvedAiProfile
+
+        embedding_model = processing_embedding_model_field(
+            ResolvedAiProfile(
+                purpose="embedding",
+                provider="openrouter",
+                model_id=model_id,
+                base_url=settings.openrouter.base_url,
+                credential_id=None,
+                parameters={},
+                source="env",
+            )
+        )
     return ProcessingProfile(
         chunker_version=CHUNKER_VERSION,
         chunk_size=settings.chunking.chunk_size,

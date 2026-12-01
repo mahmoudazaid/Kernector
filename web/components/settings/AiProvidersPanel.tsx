@@ -362,9 +362,7 @@ function AddProviderDialog({
   const [openrouterKey, setOpenrouterKey] = useState("");
   const [openrouterDisplayName, setOpenrouterDisplayName] =
     useState("OpenRouter");
-  const [openrouterBaseUrl, setOpenrouterBaseUrl] = useState(
-    "https://openrouter.ai/api/v1",
-  );
+  const [openrouterBaseUrl, setOpenrouterBaseUrl] = useState("");
   const [ollamaDisplayName, setOllamaDisplayName] = useState("Ollama");
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://localhost:11434");
   const [busy, setBusy] = useState(false);
@@ -386,7 +384,7 @@ function AddProviderDialog({
       return;
     }
     setOpenrouterDisplayName("OpenRouter");
-    setOpenrouterBaseUrl("https://openrouter.ai/api/v1");
+    setOpenrouterBaseUrl("");
     setOllamaDisplayName("Ollama");
     setOllamaBaseUrl("http://localhost:11434");
   }, [open]);

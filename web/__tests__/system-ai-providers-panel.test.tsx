@@ -213,7 +213,7 @@ describe("AI Providers UX", () => {
     await waitFor(() => expect(saveOpenRouter).toHaveBeenCalled());
     expect(saveOpenRouter.mock.calls[0][1]).toEqual({
       display_name: "OpenRouter",
-      base_url: "https://openrouter.ai/api/v1",
+      base_url: null,
       api_key: "sk-test-secret-value",
     });
     expect(saveOpenRouter.mock.calls[0][1]).not.toHaveProperty(

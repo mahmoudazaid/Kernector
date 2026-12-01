@@ -2,6 +2,7 @@
   "components": {
     "schemas": {
       "AddModelBody": {
+        "additionalProperties": false,
         "properties": {
           "display_name": {
             "anyOf": [
@@ -18,16 +19,6 @@
             "minLength": 1,
             "title": "Model Id",
             "type": "string"
-          },
-          "supports_chat": {
-            "default": true,
-            "title": "Supports Chat",
-            "type": "boolean"
-          },
-          "supports_embedding": {
-            "default": false,
-            "title": "Supports Embedding",
-            "type": "boolean"
           }
         },
         "required": ["model_id"],
@@ -2700,6 +2691,17 @@
             "default": "http://localhost:11434",
             "title": "Base Url"
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
           "probe_timeout": {
             "anyOf": [
               {
@@ -2799,6 +2801,17 @@
             ],
             "default": "https://openrouter.ai/api/v1",
             "title": "Base Url"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
           },
           "request_timeout": {
             "default": 60.0,
@@ -3405,7 +3418,7 @@
           },
           "status": {
             "enum": [
-              "configured",
+              "active",
               "disabled",
               "revoked",
               "connection_test_unavailable"
@@ -3431,9 +3444,18 @@
       },
       "ProviderModelResponse": {
         "properties": {
+          "capability_status": {
+            "enum": ["verified", "unverified"],
+            "title": "Capability Status",
+            "type": "string"
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
           },
           "model_id": {
             "title": "Model Id",
@@ -3452,6 +3474,10 @@
             "title": "Supports Embedding",
             "type": "boolean"
           },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
           "via_label": {
             "title": "Via Label",
             "type": "string"
@@ -3463,7 +3489,10 @@
           "display_name",
           "via_label",
           "supports_chat",
-          "supports_embedding"
+          "supports_embedding",
+          "capability_status",
+          "enabled",
+          "updated_at"
         ],
         "title": "ProviderModelResponse",
         "type": "object"
@@ -10225,6 +10254,113 @@
           }
         },
         "summary": "Disable Provider",
+        "tags": ["system-ai"]
+      }
+    },
+    "/api/v1/system/ai/providers/{provider}/enable": {
+      "post": {
+        "operationId": "enable_provider_api_v1_system_ai_providers__provider__enable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": ["openrouter", "ollama"],
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Enable Provider",
         "tags": ["system-ai"]
       }
     },
