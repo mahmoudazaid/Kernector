@@ -145,7 +145,9 @@ class HttpJiraClient:
             return JiraProjectPage(items=items, is_last=True, next_start_at=None)
         if not items:
             raise JiraPaginationError()
-        return JiraProjectPage(items=items, is_last=False, next_start_at=start_at + len(items))
+        return JiraProjectPage(
+            items=items, is_last=False, next_start_at=start_at + len(items)
+        )
 
     def get_project(self, key: str) -> JiraProject:
         return parse_project(self._request_json("GET", f"/project/{quote(key, safe='')}"))
@@ -203,9 +205,9 @@ def _retry_after(raw: str | None) -> int | None:
 
 
 def map_httpx_error(error: BaseException, httpx_module: object) -> ConnectorError:
-    http_status_error = httpx_module.HTTPStatusError
-    request_error = httpx_module.RequestError
-    timeout_error = httpx_module.TimeoutException
+    http_status_error = getattr(httpx_module, "HTTPStatusError")
+    request_error = getattr(httpx_module, "RequestError")
+    timeout_error = getattr(httpx_module, "TimeoutException")
     if isinstance(error, http_status_error):
         status = int(error.response.status_code)
         if status in {401, 403}:

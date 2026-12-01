@@ -58,7 +58,9 @@ def _embedding(**overrides: object) -> ResolvedAiProfile:
 
 def test_materialize_embedding_builds_from_profile_and_secret() -> None:
     factory = RecordingFactory()
-    model = MaterializeEmbeddingModel(factory).execute(_embedding(), secret="vault-secret")
+    model = MaterializeEmbeddingModel(factory).execute(
+        _embedding(), secret="vault-secret"
+    )
     assert model.secret == "vault-secret"
     assert factory.calls[0]["model_id"] == "qwen/qwen3-embedding-8b"
 
@@ -72,4 +74,6 @@ def test_materialize_embedding_rejects_chat_purpose() -> None:
 
 def test_materialize_embedding_requires_secret() -> None:
     with pytest.raises(ProfileCredentialError):
-        MaterializeEmbeddingModel(RecordingFactory()).execute(_embedding(), secret=None)
+        MaterializeEmbeddingModel(RecordingFactory()).execute(
+            _embedding(), secret=None
+        )

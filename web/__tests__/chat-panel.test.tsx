@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatPanel, type ChatPanelProps } from "@/components/chat/ChatPanel";
 import { ApiError } from "@/lib/api/errors";
 import type { ChatAskResponse } from "@/lib/api/chat";
-import type * as ChatApi from "@/lib/api/chat";
 import type { RuntimeSettingsResponse } from "@/lib/api/settings";
 import { createTestDesignDraft } from "@/lib/api/test-design";
 import {
@@ -117,10 +116,12 @@ const SUCCESS: ChatAskResponse = {
   },
 };
 
-const clearCheckpointMock = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+const clearCheckpointMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(true),
+);
 
 vi.mock("@/lib/api/chat", async (importOriginal) => {
-  const actual = await importOriginal<typeof ChatApi>();
+  const actual = await importOriginal<typeof import("@/lib/api/chat")>();
   return {
     ...actual,
     clearChatCheckpointBestEffort: clearCheckpointMock,
@@ -147,12 +148,12 @@ describe("ChatPanel", () => {
   ) {
     const created =
       props.conversationId != null
-        ? (getConversation(props.conversationId) ??
+        ? getConversation(props.conversationId) ??
           createConversation({
             title: "open",
             messages: [],
             draft: "",
-          }))
+          })
         : createConversation({
             title: "open",
             messages: [],
@@ -1464,9 +1465,7 @@ describe("ChatPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /The test-design request was invalid/i,
     );
-    expect(
-      screen.queryByRole("link", { name: /Documents/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Documents/i })).not.toBeInTheDocument();
   });
 
   it("shows Open Test Design outside the bubble when coverage is confirmed", async () => {
@@ -1525,16 +1524,10 @@ describe("ChatPanel", () => {
     expect(
       await screen.findByRole("button", { name: /open test design/i }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /export test cases/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /export test cases/i })).toBeInTheDocument();
     expect(screen.getByText("Home")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /^change$/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /approve/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^change$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /approve/i })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /open destination picker/i }),
     ).not.toBeInTheDocument();
@@ -1564,9 +1557,9 @@ describe("ChatPanel", () => {
     );
 
     expect(screen.getByLabelText(/^style$/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("combobox", { name: /^style$/i }),
-    ).toHaveTextContent("Default");
+    expect(screen.getByRole("combobox", { name: /^style$/i })).toHaveTextContent(
+      "Default",
+    );
 
     await user.type(
       await screen.findByLabelText(/message/i),
@@ -1606,17 +1599,13 @@ describe("ChatPanel", () => {
     await user.click(screen.getByRole("button", { name: /send/i }));
 
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
-    expect(ask.mock.calls[0]?.[0]?.body.runtime?.response_style).toBe(
-      "concise",
-    );
+    expect(ask.mock.calls[0]?.[0]?.body.runtime?.response_style).toBe("concise");
 
     await user.click(screen.getByRole("combobox", { name: /^style$/i }));
     await user.click(await screen.findByRole("option", { name: "Formal" }));
     expect(getConversation(id)?.responseStyle).toBe("formal");
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask.mock.calls[0]?.[0]?.body.runtime?.response_style).toBe(
-      "concise",
-    );
+    expect(ask.mock.calls[0]?.[0]?.body.runtime?.response_style).toBe("concise");
 
     pending.resolve?.(SUCCESS);
     await screen.findByText("Grounded answer from the corpus.");

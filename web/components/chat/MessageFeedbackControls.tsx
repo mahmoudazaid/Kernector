@@ -78,9 +78,7 @@ export function MessageFeedbackControls({
   const [rating, setRating] = useState<FeedbackRating | null>(
     initialRating ?? null,
   );
-  const [pendingAction, setPendingAction] = useState<PendingAction | null>(
-    null,
-  );
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [status, setStatus] = useState<FeedbackStatus>(
     initialRating ? "success" : "idle",
   );

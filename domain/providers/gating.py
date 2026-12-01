@@ -14,4 +14,6 @@ def require_provider_purpose(provider: str, purpose: Purpose) -> None:
         UnsupportedProviderPurposeError: purpose is not advertised.
     """
     if not supports(provider, purpose):
-        raise UnsupportedProviderPurposeError("Provider does not support this purpose.")
+        raise UnsupportedProviderPurposeError(
+            "Provider does not support this purpose."
+        )

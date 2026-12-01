@@ -85,7 +85,7 @@ def receipt_recorder(
     def record(draft_id: str, created_keys: tuple[str, ...]) -> None:
         try:
             repository.append(draft_id, project_key=project_key, created_keys=created_keys)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - never fail a completed create
             logger.warning("Xray receipt could not be recorded: %s", type(error).__name__)
 
     return record
@@ -110,6 +110,8 @@ def _decode(payload: str) -> XrayExportRecord:
     keys = raw.get("created_keys")
     return XrayExportRecord(
         project_key=str(raw.get("project_key", "")),
-        created_keys=tuple(k for k in keys if isinstance(k, str)) if isinstance(keys, list) else (),
+        created_keys=tuple(k for k in keys if isinstance(k, str))
+        if isinstance(keys, list)
+        else (),
         last_created_at=str(raw.get("last_created_at", "")),
     )

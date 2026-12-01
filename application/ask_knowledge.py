@@ -1,7 +1,7 @@
 """Grounded ask: retrieve context, hold the policy, optionally add a task prompt."""
 
-import logging
 from collections.abc import Mapping, Sequence
+import logging
 
 from application.ask_service import AskService
 from application.citations import build_citations
@@ -115,7 +115,7 @@ class AskKnowledge:
             UnknownPromptError: ``prompt_key`` is set but not in the repository.
             ProviderError: Rewrite, embedding, or chat provider failed.
             VectorStoreError: Vector-store search failed.
-            QueryRewriteFailureError: Query rewrite failed before retrieval.
+            QueryRewriteFailure: Query rewrite failed before retrieval.
         """
         try:
             return self._execute(request, settings)
@@ -191,7 +191,9 @@ class AskKnowledge:
                     citation_count=0,
                     prompt_key=request.prompt_key,
                     response_style=(
-                        None if request.response_style is None else request.response_style.value
+                        None
+                        if request.response_style is None
+                        else request.response_style.value
                     ),
                 ),
                 generation_hits=(),
@@ -222,7 +224,9 @@ class AskKnowledge:
             prompt_key=request.prompt_key,
             source_type=source_type,
             response_style=(
-                None if request.response_style is None else request.response_style.value
+                None
+                if request.response_style is None
+                else request.response_style.value
             ),
         )
         log_operation(
@@ -235,7 +239,9 @@ class AskKnowledge:
             model=run.model,
             latency_ms=run.latency_ms,
             prompt_tokens=None if run.usage is None else run.usage.prompt_tokens,
-            completion_tokens=(None if run.usage is None else run.usage.completion_tokens),
+            completion_tokens=(
+                None if run.usage is None else run.usage.completion_tokens
+            ),
             total_tokens=None if run.usage is None else run.usage.total_tokens,
         )
         return AskResponse(

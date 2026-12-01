@@ -1,4 +1,8 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 
 type ButtonVariant = "default" | "secondary" | "ghost" | "danger";
 
@@ -14,18 +18,14 @@ const variantClass: Record<ButtonVariant, string> = {
   danger: "kern-btn kern-btn-danger",
 };
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  function Button(
-    { variant = "default", className, children, type = "button", ...props },
-    ref,
-  ) {
-    const classes = [variantClass[variant], className]
-      .filter(Boolean)
-      .join(" ");
-    return (
-      <button ref={ref} type={type} className={classes} {...props}>
-        {children}
-      </button>
-    );
-  },
-);
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = "default", className, children, type = "button", ...props },
+  ref,
+) {
+  const classes = [variantClass[variant], className].filter(Boolean).join(" ");
+  return (
+    <button ref={ref} type={type} className={classes} {...props}>
+      {children}
+    </button>
+  );
+});

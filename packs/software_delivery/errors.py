@@ -97,7 +97,9 @@ class TestFileValidationError(TrustedToolValidationError):
 
     __test__ = False
 
-    def __init__(self, path: str | None, line: int | None, reason: TestFileErrorReason) -> None:
+    def __init__(
+        self, path: str | None, line: int | None, reason: TestFileErrorReason
+    ) -> None:
         self.path = None if path is None else _safe_path(path)
         self.line = line
         self.reason = reason
@@ -108,7 +110,9 @@ class TestFileValidationError(TrustedToolValidationError):
 
 
 def _safe_path(path: str) -> str:
-    cleaned = "".join(char for char in path if not unicodedata.category(char).startswith("C"))
+    cleaned = "".join(
+        char for char in path if not unicodedata.category(char).startswith("C")
+    )
     if len(cleaned) <= MAX_ERROR_PATH_CHARS:
         return cleaned
     return _ELLIPSIS + cleaned[-(MAX_ERROR_PATH_CHARS - len(_ELLIPSIS)) :]

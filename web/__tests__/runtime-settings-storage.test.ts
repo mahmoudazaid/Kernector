@@ -81,9 +81,7 @@ describe("runtime settings storage", () => {
 
     expect(loadGenerationSettings("alice")).toEqual({ temperature: 1.8 });
     expect(loadGenerationSettings("bob")).toEqual({ temperature: 0.2 });
-    expect(
-      localStorage.getItem(generationSettingsStorageKey("alice")),
-    ).toBeTruthy();
+    expect(localStorage.getItem(generationSettingsStorageKey("alice"))).toBeTruthy();
     expect(localStorage.getItem("kernector:generation-settings:v1")).toBeNull();
   });
 });

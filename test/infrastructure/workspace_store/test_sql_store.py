@@ -102,7 +102,9 @@ def test_timestamps_are_server_authored_utc(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("workspace_id", ["bad id", "ws/id", "", "   "])
-def test_constructor_rejects_invalid_workspace_id(tmp_path: Path, workspace_id: str) -> None:
+def test_constructor_rejects_invalid_workspace_id(
+    tmp_path: Path, workspace_id: str
+) -> None:
     path = tmp_path / "nested" / "store.sqlite"
     with pytest.raises(ValueError, match="workspace_id"):
         VersionedWorkspaceStore(path, workspace_id)

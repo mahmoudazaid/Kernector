@@ -59,7 +59,9 @@ def test_relative_path_resolves_against_the_repo_root_not_the_cwd(
     assert load_settings().chroma.persist_path == PROJECT_ROOT / "data" / "chroma"
 
 
-def test_absolute_path_is_preserved(env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_absolute_path_is_preserved(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     target = tmp_path / "vectors"
     env.setenv("CHROMA_PERSIST_PATH", str(target))
     assert load_settings().chroma.persist_path == target
@@ -77,7 +79,9 @@ def test_blank_collection_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None
         load_settings()
 
 
-def test_loading_settings_creates_no_directories(env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_loading_settings_creates_no_directories(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """Configuration loading must not touch the filesystem (§3)."""
     target = tmp_path / "not-yet-created"
     env.setenv("CHROMA_PERSIST_PATH", str(target))
@@ -87,7 +91,10 @@ def test_loading_settings_creates_no_directories(env: pytest.MonkeyPatch, tmp_pa
 
 def test_knowledge_corpus_defaults(env: pytest.MonkeyPatch) -> None:
     knowledge = load_settings().knowledge
-    assert knowledge.corpus_path == PROJECT_ROOT / "data" / "knowledge" / "documents.json"
+    assert (
+        knowledge.corpus_path
+        == PROJECT_ROOT / "data" / "knowledge" / "documents.json"
+    )
 
 
 def test_knowledge_relative_path_resolves_against_repo_root_not_cwd(
@@ -101,7 +108,9 @@ def test_knowledge_relative_path_resolves_against_repo_root_not_cwd(
     )
 
 
-def test_knowledge_absolute_path_is_preserved(env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_knowledge_absolute_path_is_preserved(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     target = tmp_path / "custom-corpus.json"
     env.setenv("KNOWLEDGE_CORPUS_PATH", str(target))
     assert load_settings().knowledge.corpus_path == target
@@ -109,11 +118,16 @@ def test_knowledge_absolute_path_is_preserved(env: pytest.MonkeyPatch, tmp_path:
 
 def test_knowledge_tilde_is_expanded(env: pytest.MonkeyPatch) -> None:
     env.setenv("KNOWLEDGE_CORPUS_PATH", "~/kernector-corpus.json")
-    assert load_settings().knowledge.corpus_path == Path.home() / "kernector-corpus.json"
+    assert (
+        load_settings().knowledge.corpus_path
+        == Path.home() / "kernector-corpus.json"
+    )
 
 
 @pytest.mark.parametrize("raw", ["", "   ", "\t\n"])
-def test_blank_knowledge_corpus_path_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_blank_knowledge_corpus_path_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("KNOWLEDGE_CORPUS_PATH", raw)
     with pytest.raises(ValueError, match="KNOWLEDGE_CORPUS_PATH"):
         load_settings()
@@ -132,14 +146,18 @@ def test_upload_blob_defaults(env: pytest.MonkeyPatch) -> None:
     assert blobs.root == PROJECT_ROOT / "data" / "uploads"
 
 
-def test_upload_blob_absolute_path_is_preserved(env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_upload_blob_absolute_path_is_preserved(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     target = tmp_path / "blobs"
     env.setenv("DOCUMENT_UPLOAD_BLOB_PATH", str(target))
     assert load_settings().upload_blobs.root == target
 
 
 @pytest.mark.parametrize("raw", ["", "   ", "\t\n"])
-def test_blank_upload_blob_path_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_blank_upload_blob_path_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("DOCUMENT_UPLOAD_BLOB_PATH", raw)
     with pytest.raises(ValueError, match="DOCUMENT_UPLOAD_BLOB_PATH"):
         load_settings()
@@ -164,7 +182,9 @@ def test_document_catalog_absolute_sql_path_is_preserved(
 
 
 @pytest.mark.parametrize("raw", ["", "   ", "\t\n"])
-def test_blank_document_catalog_sql_path_is_absent(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_blank_document_catalog_sql_path_is_absent(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("DOCUMENT_CATALOG_SQL_PATH", raw)
     assert load_settings().document_catalog.sql_path is None
 
@@ -229,7 +249,9 @@ def test_prompt_packs_resolves_csv_names_under_packs_root(
 
 
 @pytest.mark.parametrize("raw", ["", "   ", ",", " , , "])
-def test_prompt_packs_allows_empty_list(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_prompt_packs_allows_empty_list(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("PROMPT_PACKS", raw)
     assert load_settings().prompts.pack_paths == ()
 
@@ -255,14 +277,18 @@ def test_retrieval_settings_are_read_from_env(env: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("raw", ["maybe", "2", "TRUEE"])
-def test_invalid_hybrid_search_enabled_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_invalid_hybrid_search_enabled_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("HYBRID_SEARCH_ENABLED", raw)
     with pytest.raises(ValueError, match="HYBRID_SEARCH_ENABLED must be a boolean"):
         load_settings()
 
 
 @pytest.mark.parametrize("raw", ["-0.1", "1.1", "2"])
-def test_out_of_range_hybrid_alpha_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_out_of_range_hybrid_alpha_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("HYBRID_ALPHA", raw)
     with pytest.raises(ValueError, match="HYBRID_ALPHA must be within"):
         load_settings()
@@ -275,7 +301,9 @@ def test_non_numeric_hybrid_alpha_is_rejected(env: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("raw", ["0", "-1"])
-def test_non_positive_retrieval_limit_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_non_positive_retrieval_limit_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("RETRIEVAL_LIMIT", raw)
     with pytest.raises(ValueError, match="RETRIEVAL_LIMIT must be > 0"):
         load_settings()
@@ -288,7 +316,9 @@ def test_non_integer_retrieval_limit_is_rejected(env: pytest.MonkeyPatch) -> Non
 
 
 @pytest.mark.parametrize("raw", ["0", "-1"])
-def test_non_positive_max_input_length_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_non_positive_max_input_length_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("MAX_INPUT_LENGTH", raw)
     with pytest.raises(ValueError, match="MAX_INPUT_LENGTH must be > 0"):
         load_settings()
@@ -310,7 +340,9 @@ def test_max_upload_bytes_is_read_from_env(env: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("raw", ["0", "-1"])
-def test_non_positive_max_upload_bytes_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_non_positive_max_upload_bytes_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("MAX_UPLOAD_BYTES", raw)
     with pytest.raises(ValueError, match="MAX_UPLOAD_BYTES must be > 0"):
         load_settings()
@@ -323,7 +355,9 @@ def test_non_integer_max_upload_bytes_is_rejected(env: pytest.MonkeyPatch) -> No
 
 
 @pytest.mark.parametrize("raw", ["1.01", "-1.01", "42"])
-def test_out_of_range_relevance_threshold_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_out_of_range_relevance_threshold_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     """The threshold is a cosine similarity, so it shares the port's [-1, 1]
     range. A value outside it silently disables or blanks the evidence filter."""
     env.setenv("RELEVANCE_THRESHOLD", raw)
@@ -347,7 +381,9 @@ def test_prompt_default_key_is_read_from_env(env: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("raw", ["", "   ", "\t\n"])
-def test_blank_prompt_default_key_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_blank_prompt_default_key_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("PROMPT_DEFAULT_KEY", raw)
     with pytest.raises(ValueError, match="PROMPT_DEFAULT_KEY"):
         load_settings()
@@ -457,7 +493,9 @@ def test_google_drive_page_size_is_read_from_env(env: pytest.MonkeyPatch) -> Non
 
 
 @pytest.mark.parametrize("raw", ["0", "1001", "-1"])
-def test_google_drive_page_size_out_of_range_is_rejected(env: pytest.MonkeyPatch, raw: str) -> None:
+def test_google_drive_page_size_out_of_range_is_rejected(
+    env: pytest.MonkeyPatch, raw: str
+) -> None:
     env.setenv("GOOGLE_DRIVE_PAGE_SIZE", raw)
     with pytest.raises(ValueError, match="GOOGLE_DRIVE_PAGE_SIZE"):
         load_settings()
@@ -480,7 +518,9 @@ def test_google_drive_folder_id_stores_malformed_for_connector_build(
     env: pytest.MonkeyPatch,
 ) -> None:
     env.setenv("GOOGLE_DRIVE_FOLDER_ID", "x' in parents or '' = '")
-    assert load_settings().google_drive.folder_id == "x' in parents or '' = '"
+    assert (
+        load_settings().google_drive.folder_id == "x' in parents or '' = '"
+    )
 
 
 def test_google_drive_folder_id_stores_drive_url_for_connector_build(

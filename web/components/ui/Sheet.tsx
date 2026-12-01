@@ -47,9 +47,9 @@ function isRestorable(
 ): node is HTMLElement {
   return Boolean(
     node &&
-    node.isConnected &&
-    !node.hasAttribute("disabled") &&
-    node.getAttribute("aria-disabled") !== "true",
+      node.isConnected &&
+      !node.hasAttribute("disabled") &&
+      node.getAttribute("aria-disabled") !== "true",
   );
 }
 

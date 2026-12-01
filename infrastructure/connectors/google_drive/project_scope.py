@@ -49,7 +49,8 @@ class GoogleDriveSourceScopeResolver:
                 )
             )
         deduped: dict[tuple[str, str, str], SourceScope] = {
-            (scope.connector_id, scope.scope_kind, scope.scope_value): scope for scope in scopes
+            (scope.connector_id, scope.scope_kind, scope.scope_value): scope
+            for scope in scopes
         }
         return tuple(deduped.values())
 

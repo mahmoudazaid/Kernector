@@ -118,21 +118,21 @@ def _refresh_github_grant_access_token(
     access_token = grant.access_token
     refresh_token = grant.refresh_token or connection.refresh_token
     tokens_store.mutate(
-        lambda current: (
-            None
-            if current is None
-            else replace(
-                current,
-                access_token=access_token,
-                refresh_token=refresh_token,
-                reauthorization_required=False,
-            )
+        lambda current: None
+        if current is None
+        else replace(
+            current,
+            access_token=access_token,
+            refresh_token=refresh_token,
+            reauthorization_required=False,
         )
     )
     return access_token
 
 
-GITHUB_CLIENT_MISSING_MESSAGE = "GitHub client is not installed; run uv sync --extra github."
+GITHUB_CLIENT_MISSING_MESSAGE = (
+    "GitHub client is not installed; run uv sync --extra github."
+)
 
 
 def _github_oauth_ready(settings: Settings) -> bool:
@@ -262,7 +262,11 @@ def _bound_github_connection_store(
     workspace_id: str,
     connection_store=None,
 ):
-    store = connection_store if connection_store is not None else _github_connection_store(settings)
+    store = (
+        connection_store
+        if connection_store is not None
+        else _github_connection_store(settings)
+    )
     if isinstance(store, WorkspaceBoundGitHubConnectionStore):
         return store
     if not _store_expects_workspace_id(store):
@@ -274,7 +278,9 @@ def _github_hub_redirect(settings: Settings, *, result: str) -> str:
     base = settings.github_oauth.frontend_redirect
     if base is None:
         origin = (
-            settings.http.cors_origins[0] if settings.http.cors_origins else "http://localhost:3000"
+            settings.http.cors_origins[0]
+            if settings.http.cors_origins
+            else "http://localhost:3000"
         )
         base = f"{origin.rstrip('/')}/documents"
     separator = "&" if "?" in base else "?"
@@ -290,7 +296,9 @@ def github_status(
 ) -> GitHubStatus:
     """Report PAT flags plus user OAuth connection metadata."""
     github = settings.github
-    connection = _bound_github_connection_store(settings, workspace_id=workspace_id).load()
+    connection = _bound_github_connection_store(
+        settings, workspace_id=workspace_id
+    ).load()
     configured = bool(github.token and github.owner and github.repo)
     available = importlib.util.find_spec("httpx") is not None
     last_sync = None
@@ -311,7 +319,9 @@ def github_status(
             removed_count=connection.last_sync_removed,
             failed_count=connection.last_sync_failed,
         )
-    reauthorization_required = False if connection is None else connection.reauthorization_required
+    reauthorization_required = (
+        False if connection is None else connection.reauthorization_required
+    )
     # Hub selection on the grant wins; env is a fallback for pre-seeded operators.
     owner = coalesce_text(
         None if connection is None else connection.owner,
@@ -325,11 +335,19 @@ def github_status(
         None if connection is None else connection.project_owner,
         settings.github.project_owner,
     )
-    project_number = None if connection is None else connection.project_number
+    project_number = (
+        None if connection is None else connection.project_number
+    )
     if project_number is None:
         project_number = settings.github.project_number
-    has_scope = bool((owner and repo) or (project_owner and project_number is not None))
-    setup_required = bool(connection is not None and not reauthorization_required and not has_scope)
+    has_scope = bool(
+        (owner and repo) or (project_owner and project_number is not None)
+    )
+    setup_required = bool(
+        connection is not None
+        and not reauthorization_required
+        and not has_scope
+    )
     if connection is None:
         connection_state = "disconnected"
     elif reauthorization_required:
@@ -443,9 +461,13 @@ def require_github_grant(
 
 def mark_github_reauth(tokens_store, error: BaseException) -> NoReturn:
     tokens_store.mutate(
-        lambda current: None if current is None else replace(current, reauthorization_required=True)
+        lambda current: None
+        if current is None
+        else replace(current, reauthorization_required=True)
     )
-    raise GitHubReauthorizationRequiredError("GitHub authorization was revoked") from error
+    raise GitHubReauthorizationRequiredError(
+        "GitHub authorization was revoked"
+    ) from error
 
 
 def start_github_oauth(
@@ -493,8 +515,8 @@ def complete_github_oauth(
         HttpGitHubOAuthGateway,
     )
 
-    oauth_gateway = (
-        gateway if gateway is not None else HttpGitHubOAuthGateway(settings.github_oauth)
+    oauth_gateway = gateway if gateway is not None else HttpGitHubOAuthGateway(
+        settings.github_oauth
     )
     tokens_store = _bound_github_connection_store(
         settings,
@@ -557,8 +579,8 @@ def disconnect_github_oauth(
         raise GitHubNotConnectedError("GitHub is not connected")
     from infrastructure.connectors.github.oauth import HttpGitHubOAuthGateway
 
-    oauth_gateway = (
-        gateway if gateway is not None else HttpGitHubOAuthGateway(settings.github_oauth)
+    oauth_gateway = gateway if gateway is not None else HttpGitHubOAuthGateway(
+        settings.github_oauth
     )
     connector_id = connection.connector_id
     oauth_gateway.revoke(connection.access_token)
@@ -577,7 +599,9 @@ def disconnect_github_oauth(
 _GITHUB_ISSUE_SOURCE_ID_PREFIX = "issue:"
 
 
-def _github_row_in_connector_scope(row: CatalogDocument, connector_ids: frozenset[str]) -> bool:
+def _github_row_in_connector_scope(
+    row: CatalogDocument, connector_ids: frozenset[str]
+) -> bool:
     if not connector_ids:
         return True
     if row.connector_id is None:
@@ -601,7 +625,9 @@ def purge_github_connector_docs(
     When ``source_id_prefixes`` is set, only matching source ids are removed.
     Otherwise every GitHub row in connector scope is removed (disconnect).
     """
-    working = _container.resolve_catalog(settings, catalog=catalog, catalog_factory=catalog_factory)
+    working = _container.resolve_catalog(
+        settings, catalog=catalog, catalog_factory=catalog_factory
+    )
     connector_ids = (
         frozenset({connector_id.strip()})
         if isinstance(connector_id, str) and connector_id.strip()
@@ -614,7 +640,9 @@ def purge_github_connector_docs(
         if row.reference.source_type == SourceType.GITHUB
         and (
             prefixes is None
-            or any(row.reference.source_id.startswith(prefix) for prefix in prefixes)
+            or any(
+                row.reference.source_id.startswith(prefix) for prefix in prefixes
+            )
         )
         and _github_row_in_connector_scope(row, connector_ids)
     ]

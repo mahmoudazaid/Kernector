@@ -20,7 +20,8 @@ export function AppShell({ children }: AppShellProps) {
   const auth = useAuthOptional();
   const isLogin = pathname === "/login";
   // Outside AuthProvider (tests): keep workspace nav. In-app: require session.
-  const showWorkspaceNav = !isLogin && (auth === null || auth.user !== null);
+  const showWorkspaceNav =
+    !isLogin && (auth === null || auth.user !== null);
   // Single-column body whenever the sidebar is absent (login, session check,
   // outage) so AuthGate loaders stay centered in the main pane (ADR 0003 §10).
   const noSidebar = !showWorkspaceNav;

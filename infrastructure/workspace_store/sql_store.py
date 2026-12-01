@@ -21,7 +21,9 @@ from infrastructure.workspace_store.errors import (
 )
 
 _MIGRATIONS = Path(__file__).resolve().parent / "migrations"
-_SELECT_COLUMNS = "workspace_id, namespace, record_id, payload, version, created_at, updated_at"
+_SELECT_COLUMNS = (
+    "workspace_id, namespace, record_id, payload, version, created_at, updated_at"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +78,8 @@ class VersionedWorkspaceStore:
                 if existing is not None:
                     connection.rollback()
                     raise VersionedStoreConflictError(
-                        f"record already exists for namespace={namespace!r} record_id={record_id!r}"
+                        f"record already exists for namespace={namespace!r} "
+                        f"record_id={record_id!r}"
                     )
                 connection.execute(
                     "INSERT INTO versioned_workspace_records ("
@@ -173,7 +176,9 @@ class VersionedWorkspaceStore:
                 f"got {type(expected_version).__name__}"
             )
         if expected_version <= 0:
-            raise ValueError(f"expected_version must be a positive integer, got {expected_version}")
+            raise ValueError(
+                f"expected_version must be a positive integer, got {expected_version}"
+            )
         now = _utc_now()
         with self._connect() as connection:
             try:
@@ -186,7 +191,8 @@ class VersionedWorkspaceStore:
                 if current is None:
                     connection.rollback()
                     raise VersionedStoreNotFoundError(
-                        f"record not found for namespace={namespace!r} record_id={record_id!r}"
+                        f"record not found for namespace={namespace!r} "
+                        f"record_id={record_id!r}"
                     )
                 if int(current["version"]) != expected_version:
                     connection.rollback()
@@ -245,7 +251,9 @@ class VersionedWorkspaceStore:
         try:
             connection = _connection.connect(self._path)
         except sqlite3.Error as error:
-            raise VersionedStoreError(f"could not open versioned store at {self._path}") from error
+            raise VersionedStoreError(
+                f"could not open versioned store at {self._path}"
+            ) from error
         try:
             yield connection
         finally:

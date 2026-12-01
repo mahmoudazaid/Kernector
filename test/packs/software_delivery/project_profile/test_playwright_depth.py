@@ -39,9 +39,13 @@ def test_playwright_config_emits_test_root_convention() -> None:
             }
         ]
     )
-    profile = aggregate_profile(evidence, TechnologyDetectorRegistry((PlaywrightDetector(),)))
+    profile = aggregate_profile(
+        evidence, TechnologyDetectorRegistry((PlaywrightDetector(),))
+    )
     component = profile.components[0]
-    assert any(c.name == "test_root" and "tests" in c.value for c in component.conventions)
+    assert any(
+        c.name == "test_root" and "tests" in c.value for c in component.conventions
+    )
     assert any(f.framework_id == "playwright" for f in component.facts)
 
 
@@ -101,7 +105,9 @@ def test_path_only_spec_without_content_signals_yields_diagnostic() -> None:
         evidence, extractors=(PlaywrightSpecExtractor(),), return_diagnostics=True
     )
     assert components == ()
-    assert any("insufficient" in d.lower() and "stub.spec.ts" in d for d in diagnostics)
+    assert any(
+        "insufficient" in d.lower() and "stub.spec.ts" in d for d in diagnostics
+    )
     assert not any("empty.spec.ts" in d for d in diagnostics)
 
 
@@ -152,7 +158,9 @@ def test_page_object_helper_fixture_hook_require_content_evidence() -> None:
             }
         ]
     )
-    components = collect_reusable_components(evidence, extractors=(PlaywrightSpecExtractor(),))
+    components = collect_reusable_components(
+        evidence, extractors=(PlaywrightSpecExtractor(),)
+    )
     by_kind = {c.kind: c for c in components}
     assert set(by_kind) == {"page_object", "helper", "fixture", "hook"}
     assert by_kind["page_object"].signature
@@ -172,7 +180,9 @@ def test_a0_cancel_spec_extracted_as_test_spec() -> None:
     )
 
     evidence = evidence_for_components({"proj-e2e": "acme/proj-e2e"})
-    components = collect_reusable_components(evidence, extractors=(PlaywrightSpecExtractor(),))
+    components = collect_reusable_components(
+        evidence, extractors=(PlaywrightSpecExtractor(),)
+    )
     specs = [c for c in components if c.kind == "test_spec"]
     assert any(c.path.endswith("cancel-order.spec.ts") for c in specs)
     assert not any(c.kind == "page_object" for c in components)

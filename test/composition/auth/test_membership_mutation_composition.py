@@ -8,7 +8,7 @@ import pytest
 
 from composition.auth.membership_mutations import mutate_workspace_membership
 from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
-from domain.auth.membership_mutations import MembershipMutationDeniedError
+from domain.auth.membership_mutations import MembershipMutationDenied
 from infrastructure.auth.sql_store import SqlAuthStore
 
 
@@ -30,7 +30,7 @@ def test_workspace_admin_sets_member_role(tmp_path: Path) -> None:
         action="set",
         target_role="viewer",
     )
-    assert result.role == "viewer"
+    assert getattr(result, "role") == "viewer"
 
 
 def test_workspace_admin_cannot_regrant_workspace_admin(tmp_path: Path) -> None:
@@ -39,7 +39,7 @@ def test_workspace_admin_cannot_regrant_workspace_admin(tmp_path: Path) -> None:
     target = store.create_user("bob", "secret-b")
     store.grant_membership(admin.user_id, "ws_a", role="workspace_admin")
     store.grant_membership(target.user_id, "ws_a", role="member")
-    with pytest.raises(MembershipMutationDeniedError):
+    with pytest.raises(MembershipMutationDenied):
         mutate_workspace_membership(
             store=store,
             policy=CatalogAuthorizationPolicy(),
@@ -61,7 +61,7 @@ def test_workspace_admin_cannot_demote_another_workspace_admin_via_set(
     peer = store.create_user("peer", "secret-b")
     store.grant_membership(admin.user_id, "ws_a", role="workspace_admin")
     store.grant_membership(peer.user_id, "ws_a", role="workspace_admin")
-    with pytest.raises(MembershipMutationDeniedError):
+    with pytest.raises(MembershipMutationDenied):
         mutate_workspace_membership(
             store=store,
             policy=CatalogAuthorizationPolicy(),
@@ -83,7 +83,7 @@ def test_inactive_membership_does_not_authorize_mutations(tmp_path: Path) -> Non
     store.disable_membership(admin.user_id, "ws_a")
     store.grant_membership(target.user_id, "ws_a")
     # Assignments omit inactive membership — empty workspace_roles.
-    with pytest.raises(MembershipMutationDeniedError):
+    with pytest.raises(MembershipMutationDenied):
         mutate_workspace_membership(
             store=store,
             policy=CatalogAuthorizationPolicy(),

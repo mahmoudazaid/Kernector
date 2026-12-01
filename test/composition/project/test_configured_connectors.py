@@ -9,9 +9,7 @@ import pytest
 
 from application.project.associations import AssociateSource, AssociateSourceRequest
 from application.project.projects import CreateProject, CreateProjectRequest
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from composition.google_drive.connection import DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
-from composition.jira.cloud import _bound_jira_grant_store
 from composition.project.connectors import (
     ConfiguredConnectorScopeKinds,
     configured_connectors,
@@ -20,10 +18,11 @@ from composition.project.container import build_scope_resolvers
 from domain.google_drive.oauth import DriveOAuthConnection
 from domain.project.models import SourceScope
 from infrastructure.config import JiraDataCenterSettings, Settings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
 )
-from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.google_drive.project_scope import (
     DRIVE_FILE_SCOPE_KIND,
     DRIVE_FOLDER_SCOPE_KIND,
@@ -33,6 +32,7 @@ from infrastructure.connectors.jira.data_center_state import (
     JiraDataCenterState,
     JiraDataCenterStateStore,
 )
+from composition.jira.cloud import _bound_jira_grant_store
 from infrastructure.connectors.jira.oauth import JiraOAuthConnection
 from test.application.project.project_fakes import InMemoryProjectStore
 
@@ -55,13 +55,17 @@ def settings(tmp_path: Path) -> Settings:
             base.google_oauth,
             token_path=tmp_path / "google-oauth-connection.json",
         ),
-        jira_oauth=replace(base.jira_oauth, token_path=tmp_path / "jira-oauth-connection.json"),
+        jira_oauth=replace(
+            base.jira_oauth, token_path=tmp_path / "jira-oauth-connection.json"
+        ),
         jira_data_center=None,
     )
 
 
 def _drive_oauth(settings: Settings) -> None:
-    SqlDriveOAuthConnectionStore(settings.google_oauth.token_path.with_suffix(".sqlite")).save(
+    SqlDriveOAuthConnectionStore(
+        settings.google_oauth.token_path.with_suffix(".sqlite")
+    ).save(
         DriveOAuthConnection(
             connection_id=DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
             refresh_token="1//refresh-secret",
@@ -73,10 +77,7 @@ def _drive_oauth(settings: Settings) -> None:
 
 
 def _github_oauth(settings: Settings, connector_id: str | None) -> None:
-    WorkspaceBoundGitHubConnectionStore(
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
-        "ws_a",
-    ).save(
+    WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a').save(
         GitHubOAuthConnection(
             access_token="token",
             refresh_token=None,
@@ -153,9 +154,7 @@ def test_scope_kinds_are_keyed_by_the_connector_type(settings: Settings) -> None
     _github_oauth(settings, "gh-1")
     _jira_oauth(settings, "jira-1")
     _drive_oauth(settings)
-    connectors = ConfiguredConnectorScopeKinds(
-        settings, build_scope_resolvers(), workspace_id="ws_a"
-    )
+    connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers(), workspace_id="ws_a")
 
     assert connectors.scope_kinds_for("gh-1") == frozenset({"repo"})
     assert connectors.scope_kinds_for("jira-1") == frozenset({"project_key"})
@@ -182,14 +181,14 @@ def test_associate_source_accepts_drive_scopes_when_connected(
     project = CreateProject(store=store).execute(
         CreateProjectRequest(name="Drive Proj", slug="drive-proj")
     )
-    connectors = ConfiguredConnectorScopeKinds(
-        settings, build_scope_resolvers(), workspace_id="ws_a"
-    )
+    connectors = ConfiguredConnectorScopeKinds(settings, build_scope_resolvers(), workspace_id="ws_a")
     associate = AssociateSource(store=store, connectors=connectors)
     folder_scope = SourceScope(
         DEFAULT_GOOGLE_DRIVE_CONNECTION_ID, DRIVE_FOLDER_SCOPE_KIND, "folder-7"
     )
-    file_scope = SourceScope(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID, DRIVE_FILE_SCOPE_KIND, "file-1")
+    file_scope = SourceScope(
+        DEFAULT_GOOGLE_DRIVE_CONNECTION_ID, DRIVE_FILE_SCOPE_KIND, "file-1"
+    )
 
     folder = associate.execute(
         AssociateSourceRequest(project.project_id, folder_scope, (), "operator")

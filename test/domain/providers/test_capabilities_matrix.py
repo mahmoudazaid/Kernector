@@ -73,7 +73,9 @@ def test_capabilities_for_matches_literal_matrix(provider: str) -> None:
 
 @pytest.mark.parametrize("provider", list(_EXPECTED_MATRIX))
 @pytest.mark.parametrize("purpose", _CHAT_PURPOSES)
-def test_chat_capable_providers_support_chat_rewrite_judge(provider: str, purpose: str) -> None:
+def test_chat_capable_providers_support_chat_rewrite_judge(
+    provider: str, purpose: str
+) -> None:
     caps = _EXPECTED_MATRIX[provider]
     assert supports(provider, purpose) is caps.chat
 

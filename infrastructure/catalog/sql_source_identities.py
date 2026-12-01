@@ -43,7 +43,9 @@ class SqlSourceIdentityStore:
                     (self._workspace_id, connector_id),
                 ).fetchall()
             except sqlite3.Error as error:
-                raise CatalogError(f"could not read source identities at {self._path}") from error
+                raise CatalogError(
+                    f"could not read source identities at {self._path}"
+                ) from error
         return tuple(_identity_from_row(row) for row in rows)
 
     def upsert(self, identity: SourceIdentity) -> None:
@@ -121,7 +123,9 @@ class SqlSourceIdentityStore:
                         "first_seen_at": first_seen_at,
                         "last_seen_at": identity.last_seen_at.isoformat(),
                         "removed_at": (
-                            None if identity.removed_at is None else identity.removed_at.isoformat()
+                            None
+                            if identity.removed_at is None
+                            else identity.removed_at.isoformat()
                         ),
                     },
                 )
@@ -131,7 +135,9 @@ class SqlSourceIdentityStore:
                 raise
             except sqlite3.Error as error:
                 connection.rollback()
-                raise CatalogError(f"could not write source identities at {self._path}") from error
+                raise CatalogError(
+                    f"could not write source identities at {self._path}"
+                ) from error
             except Exception:
                 connection.rollback()
                 raise
@@ -141,7 +147,9 @@ class SqlSourceIdentityStore:
         try:
             connection = _connection.connect(self._path)
         except sqlite3.Error as error:
-            raise CatalogError(f"could not open catalog database at {self._path}") from error
+            raise CatalogError(
+                f"could not open catalog database at {self._path}"
+            ) from error
         try:
             yield connection
         finally:
@@ -160,5 +168,7 @@ def _identity_from_row(row: sqlite3.Row) -> SourceIdentity:
         state=str(row["state"]),  # type: ignore[arg-type]
         first_seen_at=datetime.fromisoformat(str(row["first_seen_at"])),
         last_seen_at=datetime.fromisoformat(str(row["last_seen_at"])),
-        removed_at=(None if removed_at is None else datetime.fromisoformat(str(removed_at))),
+        removed_at=(
+            None if removed_at is None else datetime.fromisoformat(str(removed_at))
+        ),
     )

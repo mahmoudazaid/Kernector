@@ -86,9 +86,7 @@ class SecretEnvelope:
     key_version: int
 
 
-def secret_crypto_from_vault_settings(
-    master_key: bytes | None, key_version: int | None
-) -> SecretCrypto:
+def secret_crypto_from_vault_settings(master_key: bytes | None, key_version: int | None) -> SecretCrypto:
     """Build ``SecretCrypto`` or fail closed when vault settings are incomplete."""
     if master_key is None or key_version is None:
         raise SecretCryptoError("credential vault master key is required")
@@ -133,11 +131,15 @@ class SecretCrypto:
         if len(envelope.nonce) != _NONCE_BYTES:
             raise SecretCryptoError("invalid nonce")
         try:
-            return self._aesgcm.decrypt(envelope.nonce, envelope.ciphertext, aad.encode())
+            return self._aesgcm.decrypt(
+                envelope.nonce, envelope.ciphertext, aad.encode()
+            )
         except InvalidTag as error:
             raise SecretCryptoError("decryption failed") from error
         except Exception as error:
             raise SecretCryptoError("decryption failed") from error
 
     def __repr__(self) -> str:
-        return f"SecretCrypto(key_version={self._key_version}, master_key='REDACTED')"
+        return (
+            f"SecretCrypto(key_version={self._key_version}, master_key='REDACTED')"
+        )

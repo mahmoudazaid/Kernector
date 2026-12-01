@@ -17,7 +17,6 @@ class ClarificationContextStore(Protocol):
 
     def get(self, conversation_id: str | None) -> Mapping[str, object] | None:
         """Return prior context for ``conversation_id``, or None."""
-        ...
 
     def set(
         self,
@@ -25,7 +24,6 @@ class ClarificationContextStore(Protocol):
         context: Mapping[str, object] | None,
     ) -> None:
         """Store or clear context for ``conversation_id`` (no-op if id missing)."""
-        ...
 
 
 class InMemoryClarificationContextStore:

@@ -15,7 +15,6 @@ import {
   type TestCoverageDraftResponse,
   type TestDesignXrayStatusResponse,
 } from "@/lib/api/test-design";
-import type * as RuntimeCatalog from "@/lib/settings/use-runtime-catalog";
 import { SETTINGS_CATALOG_UNAVAILABLE } from "@/lib/settings/use-runtime-catalog";
 
 const push = vi.fn();
@@ -95,7 +94,7 @@ const runtimeCatalogState = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/settings/use-runtime-catalog", async () => {
-  const actual = await vi.importActual<typeof RuntimeCatalog>(
+  const actual = await vi.importActual<typeof import("@/lib/settings/use-runtime-catalog")>(
     "@/lib/settings/use-runtime-catalog",
   );
   return {
@@ -173,18 +172,13 @@ function draft(
 const EVIDENCE_CHANGED = new ApiError({
   status: 409,
   title: "Evidence changed",
-  detail:
-    "The ticket changed since coverage was confirmed. Review coverage again.",
+  detail: "The ticket changed since coverage was confirmed. Review coverage again.",
   code: "test_design_evidence_changed",
 });
 
 async function renderWorkspace() {
-  render(
-    <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-  );
-  expect(
-    await screen.findByDisplayValue("Covers happy path"),
-  ).toBeInTheDocument();
+  render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
+  expect(await screen.findByDisplayValue("Covers happy path")).toBeInTheDocument();
 }
 
 function stepsDraft(
@@ -215,22 +209,14 @@ function stepsDraft(
 
 async function renderStepsWorkspace() {
   vi.mocked(getTestDesignDraft).mockResolvedValue(stepsDraft());
-  render(
-    <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-  );
-  expect(
-    await screen.findByRole("region", { name: /manual package/i }),
-  ).toBeInTheDocument();
+  render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
+  expect(await screen.findByRole("region", { name: /manual package/i })).toBeInTheDocument();
 }
 
 async function saveAndExit(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: /^exit$/i }));
-  const dialog = await screen.findByRole("dialog", {
-    name: /leave test design/i,
-  });
-  await user.click(
-    within(dialog).getByRole("button", { name: /save and exit/i }),
-  );
+  const dialog = await screen.findByRole("dialog", { name: /leave test design/i });
+  await user.click(within(dialog).getByRole("button", { name: /save and exit/i }));
 }
 
 describe("TestDesignWorkspace", () => {
@@ -305,18 +291,12 @@ describe("TestDesignWorkspace", () => {
       });
       await renderStepsWorkspace();
 
-      await user.click(
-        await screen.findByRole("button", { name: /create in xray/i }),
-      );
-      const dialog = await screen.findByRole("dialog", {
-        name: /create xray tests/i,
-      });
+      await user.click(await screen.findByRole("button", { name: /create in xray/i }));
+      const dialog = await screen.findByRole("dialog", { name: /create xray tests/i });
       expect(dialog).toHaveTextContent(/1 test in PROJ/i);
       expect(dialog).toHaveTextContent(/PROJ-721/);
       expect(dialog).not.toHaveTextContent(/already created/i);
-      await user.click(
-        within(dialog).getByRole("button", { name: /^create$/i }),
-      );
+      await user.click(within(dialog).getByRole("button", { name: /^create$/i }));
 
       expect(exportTestDesignXray).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -325,10 +305,7 @@ describe("TestDesignWorkspace", () => {
         }),
       );
       const link = await screen.findByRole("link", { name: "PROJ-801" });
-      expect(link).toHaveAttribute(
-        "href",
-        "https://jira.example.com/browse/PROJ-801",
-      );
+      expect(link).toHaveAttribute("href", "https://jira.example.com/browse/PROJ-801");
     });
 
     it("warns before creating the same tests again", async () => {
@@ -341,12 +318,8 @@ describe("TestDesignWorkspace", () => {
       );
       await renderStepsWorkspace();
 
-      await user.click(
-        await screen.findByRole("button", { name: /create in xray/i }),
-      );
-      const dialog = await screen.findByRole("dialog", {
-        name: /create xray tests/i,
-      });
+      await user.click(await screen.findByRole("button", { name: /create in xray/i }));
+      const dialog = await screen.findByRole("dialog", { name: /create xray tests/i });
       expect(dialog).toHaveTextContent(/already created PROJ-801, PROJ-802/i);
       expect(
         within(dialog).getByRole("button", { name: /create again/i }),
@@ -368,19 +341,11 @@ describe("TestDesignWorkspace", () => {
       );
       await renderStepsWorkspace();
 
-      await user.click(
-        await screen.findByRole("button", { name: /create in xray/i }),
-      );
-      const dialog = await screen.findByRole("dialog", {
-        name: /create xray tests/i,
-      });
-      await user.click(
-        within(dialog).getByRole("button", { name: /^create$/i }),
-      );
+      await user.click(await screen.findByRole("button", { name: /create in xray/i }));
+      const dialog = await screen.findByRole("dialog", { name: /create xray tests/i });
+      await user.click(within(dialog).getByRole("button", { name: /^create$/i }));
 
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        /component\/s/i,
-      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(/component\/s/i);
     });
   });
 
@@ -391,18 +356,14 @@ describe("TestDesignWorkspace", () => {
     const suggestedTitle = screen.getByDisplayValue("Covers happy path");
     await user.clear(suggestedTitle);
     await user.type(suggestedTitle, "Edited happy path");
-    await user.click(
-      screen.getByRole("button", { name: /add edge case test/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /add edge case test/i }));
     await saveAndExit(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /every candidate needs a title/i,
     );
     expect(push).not.toHaveBeenCalled();
 
-    await user.click(
-      screen.getAllByRole("button", { name: /remove candidate/i }).at(-1)!,
-    );
+    await user.click(screen.getAllByRole("button", { name: /remove candidate/i }).at(-1)!);
     expect(screen.getByDisplayValue("Edited happy path")).toBeInTheDocument();
     await saveAndExit(user);
 
@@ -422,16 +383,12 @@ describe("TestDesignWorkspace", () => {
   it("does not allow suggested candidates to be removed", async () => {
     await renderWorkspace();
 
-    const suggested = screen
-      .getByDisplayValue("Covers happy path")
-      .closest("li");
+    const suggested = screen.getByDisplayValue("Covers happy path").closest("li");
     expect(suggested).not.toBeNull();
     expect(
       within(suggested!).queryByRole("button", { name: /remove candidate/i }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("checkbox", { name: /keep covers happy path/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /keep covers happy path/i })).toBeInTheDocument();
   });
 
   it("shows Export only on Test steps, and exits without a dialog when nothing changed", async () => {
@@ -441,17 +398,11 @@ describe("TestDesignWorkspace", () => {
     expect(
       screen.queryByRole("button", { name: /export to google drive/i }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /save draft/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /back to chat/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save draft/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /back to chat/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^exit$/i }));
-    expect(
-      screen.queryByRole("dialog", { name: /leave test design/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /leave test design/i })).not.toBeInTheDocument();
     expect(push).toHaveBeenCalledWith("/chat/conv-1");
   });
 
@@ -462,22 +413,14 @@ describe("TestDesignWorkspace", () => {
     await user.type(title, " edited");
 
     await user.click(screen.getByRole("button", { name: /^exit$/i }));
-    let dialog = await screen.findByRole("dialog", {
-      name: /leave test design/i,
-    });
-    await user.click(
-      within(dialog).getByRole("button", { name: /keep editing/i }),
-    );
+    let dialog = await screen.findByRole("dialog", { name: /leave test design/i });
+    await user.click(within(dialog).getByRole("button", { name: /keep editing/i }));
     expect(push).not.toHaveBeenCalled();
-    expect(
-      screen.getByDisplayValue("Covers happy path edited"),
-    ).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Covers happy path edited")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^exit$/i }));
     dialog = await screen.findByRole("dialog", { name: /leave test design/i });
-    await user.click(
-      within(dialog).getByRole("button", { name: /exit without saving/i }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: /exit without saving/i }));
     expect(push).toHaveBeenCalledWith("/chat/conv-1");
     expect(patchTestDesignDraft).not.toHaveBeenCalled();
   });
@@ -486,9 +429,7 @@ describe("TestDesignWorkspace", () => {
     const user = userEvent.setup();
     await renderStepsWorkspace();
 
-    await user.click(
-      screen.getByRole("button", { name: /export to google drive/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /export to google drive/i }));
     await user.click(screen.getByRole("button", { name: /^export$/i }));
 
     expect(exportTestDesignGoogleDrive).toHaveBeenCalledWith(
@@ -501,9 +442,7 @@ describe("TestDesignWorkspace", () => {
       }),
     );
     expect(
-      await screen.findByText(
-        /exported mahmoudazaid-kernector-293\.md to exports/i,
-      ),
+      await screen.findByText(/exported mahmoudazaid-kernector-293\.md to exports/i),
     ).toBeInTheDocument();
   });
 
@@ -519,9 +458,7 @@ describe("TestDesignWorkspace", () => {
     );
     await renderStepsWorkspace();
 
-    await user.click(
-      screen.getByRole("button", { name: /export to google drive/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /export to google drive/i }));
     await user.click(screen.getByRole("button", { name: /^export$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -541,9 +478,7 @@ describe("TestDesignWorkspace", () => {
     await renderWorkspace();
 
     const title = screen.getByDisplayValue("Covers happy path");
-    const checkbox = screen.getByRole("checkbox", {
-      name: /keep covers happy path/i,
-    });
+    const checkbox = screen.getByRole("checkbox", { name: /keep covers happy path/i });
     await user.clear(title);
     await user.type(title, "Edited while idle");
     await saveAndExit(user);
@@ -568,11 +503,7 @@ describe("TestDesignWorkspace", () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue("Edited while idle")).toBeEnabled();
     });
-    expect(
-      screen.getByRole("checkbox", {
-        name: /keep covers happy path|keep edited while idle/i,
-      }),
-    ).toBeEnabled();
+    expect(screen.getByRole("checkbox", { name: /keep covers happy path|keep edited while idle/i })).toBeEnabled();
   });
 
   it("demotes ready to coverage_review after saving a title edit", async () => {
@@ -584,15 +515,12 @@ describe("TestDesignWorkspace", () => {
       draft({
         status: "coverage_review",
         version: 6,
-        candidates: [
-          candidate({ title: "Edited after confirm" }),
-          candidate({
-            candidate_id: "manual-1",
-            title: "Manual edge case",
-            category: "edge_case",
-            origin: "manual",
-          }),
-        ],
+        candidates: [candidate({ title: "Edited after confirm" }), candidate({
+          candidate_id: "manual-1",
+          title: "Manual edge case",
+          category: "edge_case",
+          origin: "manual",
+        })],
       }),
     );
     await renderWorkspace();
@@ -613,9 +541,7 @@ describe("TestDesignWorkspace", () => {
 
     await user.click(screen.getByRole("button", { name: /^next$/i }));
 
-    expect(
-      await screen.findByText(EVIDENCE_CHANGED.detail),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(EVIDENCE_CHANGED.detail)).toBeInTheDocument();
     expect(screen.queryByText(/changed elsewhere/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^next$/i })).toBeInTheDocument();
   });
@@ -639,16 +565,10 @@ describe("TestDesignWorkspace", () => {
           ],
         }),
       );
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       await screen.findByRole("region", { name: /manual package/i });
 
-      for (const name of [
-        /add precondition/i,
-        /add step/i,
-        /add expected result/i,
-      ]) {
+      for (const name of [/add precondition/i, /add step/i, /add expected result/i]) {
         const button = screen.getByRole("button", { name });
         if (disabled) {
           expect(button).toBeDisabled();
@@ -729,13 +649,9 @@ describe("TestDesignWorkspace", () => {
     expect(
       screen.queryByRole("button", { name: /^generate$/i }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^regenerate$/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^regenerate$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^back$/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /export to google drive/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /export to google drive/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^exit$/i })).toBeInTheDocument();
   });
 
@@ -772,9 +688,7 @@ describe("TestDesignWorkspace", () => {
     resetConversationsSnapshotForTests();
 
     await renderStepsWorkspace();
-    await user.click(
-      screen.getByRole("button", { name: /export to google drive/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /export to google drive/i }));
     await user.click(screen.getByRole("button", { name: /^export$/i }));
 
     await waitFor(() => {
@@ -798,9 +712,7 @@ describe("TestDesignWorkspace", () => {
     const step = screen.getByLabelText(/^step 1$/i);
     await user.clear(step);
     await user.type(step, "Sign in");
-    await user.click(
-      screen.getByRole("button", { name: /export to google drive/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /export to google drive/i }));
 
     await waitFor(() => {
       expect(patchTestDesignDraft).toHaveBeenCalledWith(
@@ -811,18 +723,15 @@ describe("TestDesignWorkspace", () => {
         }),
       );
     });
-    expect(
-      await screen.findByRole("dialog", { name: /export to google drive/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: /export to google drive/i })).toBeInTheDocument();
   });
+
 
   it("shows loading while runtime settings load", () => {
     runtimeCatalogState.catalog = null;
     runtimeCatalogState.loading = true;
 
-    render(
-      <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-    );
+    render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
 
     expect(screen.getByText(/loading test design/i)).toBeInTheDocument();
   });
@@ -832,13 +741,9 @@ describe("TestDesignWorkspace", () => {
     runtimeCatalogState.catalog = null;
     runtimeCatalogState.error = SETTINGS_CATALOG_UNAVAILABLE;
 
-    render(
-      <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-    );
+    render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
 
-    expect(
-      screen.getByText(/settings catalog unavailable/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/settings catalog unavailable/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^retry$/i }));
     expect(reload).toHaveBeenCalledOnce();
   });
@@ -846,26 +751,17 @@ describe("TestDesignWorkspace", () => {
   it("shows pack enablement only when settings loaded and the pack is disabled", () => {
     runtimeCatalogState.catalog = DISABLED_CATALOG;
 
-    render(
-      <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-    );
+    render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
 
-    expect(
-      screen.getByText(/enable the software delivery pack/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^retry$/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText(/enable the software delivery pack/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^retry$/i })).not.toBeInTheDocument();
   });
 
   it("loads the draft when settings are enabled", async () => {
     await renderWorkspace();
 
     expect(getTestDesignDraft).toHaveBeenCalledWith(
-      expect.objectContaining({
-        baseUrl: "http://api.test",
-        draftId: "draft-1",
-      }),
+      expect.objectContaining({ baseUrl: "http://api.test", draftId: "draft-1" }),
     );
     expect(screen.getByDisplayValue("Covers happy path")).toBeInTheDocument();
   });
@@ -918,9 +814,7 @@ describe("TestDesignWorkspace", () => {
     const typeGroup = screen.getByRole("group", {
       name: /test type for covers happy path/i,
     });
-    await user.click(
-      within(typeGroup).getByRole("button", { name: /^manual$/i }),
-    );
+    await user.click(within(typeGroup).getByRole("button", { name: /^manual$/i }));
     await user.click(screen.getByRole("button", { name: /^next$/i }));
     await waitFor(() => {
       expect(patchTestDesignDraft).toHaveBeenCalled();
@@ -934,12 +828,8 @@ describe("TestDesignWorkspace", () => {
       );
     });
     expect(await screen.findByDisplayValue("Logged out")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^test title$/i)).toHaveValue(
-      "Covers happy path",
-    );
-    expect(
-      screen.queryByRole("checkbox", { name: /keep covers happy path/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^test title$/i)).toHaveValue("Covers happy path");
+    expect(screen.queryByRole("checkbox", { name: /keep covers happy path/i })).not.toBeInTheDocument();
   });
 
   it("shows shared Feature and Background once for Cucumber cases", async () => {
@@ -986,12 +876,8 @@ describe("TestDesignWorkspace", () => {
       generated_cases: body.generated_cases ?? editingDraft.generated_cases,
     }));
 
-    render(
-      <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-    );
-    expect(
-      await screen.findByDisplayValue("Covers happy path"),
-    ).toBeInTheDocument();
+    render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
+    expect(await screen.findByDisplayValue("Covers happy path")).toBeInTheDocument();
     expect(screen.getAllByLabelText(/^scenario name$/i)).toHaveLength(2);
 
     expect(
@@ -1001,12 +887,8 @@ describe("TestDesignWorkspace", () => {
       screen.getByRole("region", { name: /shared cucumber feature/i }),
     ).toBeInTheDocument();
     expect(screen.getAllByLabelText(/cucumber feature title/i)).toHaveLength(1);
-    expect(screen.getAllByLabelText(/cucumber background steps/i)).toHaveLength(
-      1,
-    );
-    expect(
-      screen.getByDisplayValue("Personality selection"),
-    ).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/cucumber background steps/i)).toHaveLength(1);
+    expect(screen.getByDisplayValue("Personality selection")).toBeInTheDocument();
     expect(
       screen.getByDisplayValue("Given the application is running"),
     ).toBeInTheDocument();
@@ -1015,9 +897,7 @@ describe("TestDesignWorkspace", () => {
     expect(
       screen.getByLabelText(/scenario steps for covers happy path/i),
     ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(/scenario steps for manual edge case/i),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/scenario steps for manual edge case/i)).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText(/cucumber feature title/i));
     await user.type(
@@ -1065,9 +945,7 @@ describe("TestDesignWorkspace", () => {
       generated_cases: body.generated_cases ?? editingDraft.generated_cases,
     }));
 
-    render(
-      <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-    );
+    render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
     await screen.findByRole("region", { name: /manual package/i });
 
     const stepHandle = screen.getByRole("button", { name: /reorder step 3/i });
@@ -1133,9 +1011,7 @@ describe("TestDesignWorkspace", () => {
         body.cucumber_background ?? editingDraft.cucumber_background,
     }));
 
-    render(
-      <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-    );
+    render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
     await user.click(
       await screen.findByRole("button", { name: /remove background/i }),
     );
@@ -1153,9 +1029,7 @@ describe("TestDesignWorkspace", () => {
     });
 
     await user.click(await screen.findByRole("button", { name: /^next$/i }));
-    await user.click(
-      await screen.findByRole("button", { name: /add background/i }),
-    );
+    await user.click(await screen.findByRole("button", { name: /add background/i }));
     const background = screen.getByLabelText(/cucumber background steps/i);
     expect(background).toHaveValue("");
     await user.type(background, "Given a fresh session");
@@ -1195,9 +1069,7 @@ describe("TestDesignWorkspace", () => {
     });
     vi.mocked(getTestDesignDraft).mockResolvedValue(editingDraft);
 
-    render(
-      <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-    );
+    render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
     expect(
       await screen.findByRole("region", { name: /manual package/i }),
     ).toBeInTheDocument();
@@ -1208,17 +1080,13 @@ describe("TestDesignWorkspace", () => {
     expect(
       within(clarification).getByText(/ticket lacks harness detail/i),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("region", { name: /cucumber package/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /cucumber package/i })).not.toBeInTheDocument();
 
     expect(screen.getByDisplayValue("Logged out")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("1) Logged out")).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^step 1$/i)).toHaveValue("Login");
     expect(screen.getByLabelText(/^step 2$/i)).toHaveValue("Open settings");
-    expect(screen.getByLabelText(/^expected result 1$/i)).toHaveValue(
-      "Home loads",
-    );
+    expect(screen.getByLabelText(/^expected result 1$/i)).toHaveValue("Home loads");
     expect(screen.getByLabelText(/^expected result 2$/i)).toHaveValue(
       "Settings visible",
     );
@@ -1270,22 +1138,16 @@ describe("TestDesignWorkspace", () => {
         generated_cases: body.generated_cases ?? editingDraft.generated_cases,
       }));
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       const clarification = await screen.findByRole("region", {
         name: /needs more detail from the ticket/i,
       });
       await user.click(
-        within(clarification).getByRole("button", {
-          name: /write steps manually/i,
-        }),
+        within(clarification).getByRole("button", { name: /write steps manually/i }),
       );
 
       expect(
-        screen.queryByRole("region", {
-          name: /needs more detail from the ticket/i,
-        }),
+        screen.queryByRole("region", { name: /needs more detail from the ticket/i }),
       ).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: /^back$/i }));
@@ -1297,10 +1159,7 @@ describe("TestDesignWorkspace", () => {
       const stepInputs = screen.getAllByLabelText(/^step 1$/i);
       await user.type(stepInputs[stepInputs.length - 1], "Run the harness");
       const expectedInputs = screen.getAllByLabelText(/^expected result 1$/i);
-      await user.type(
-        expectedInputs[expectedInputs.length - 1],
-        "Harness passes",
-      );
+      await user.type(expectedInputs[expectedInputs.length - 1], "Harness passes");
       await user.click(screen.getByRole("button", { name: /^back$/i }));
 
       await waitFor(() => {
@@ -1333,16 +1192,12 @@ describe("TestDesignWorkspace", () => {
         generated_cases: editingDraft.generated_cases?.slice(0, 1) ?? [],
       }));
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       const clarification = await screen.findByRole("region", {
         name: /needs more detail from the ticket/i,
       });
       await user.click(
-        within(clarification).getByRole("button", {
-          name: /remove from selection/i,
-        }),
+        within(clarification).getByRole("button", { name: /remove from selection/i }),
       );
 
       await waitFor(() => {
@@ -1351,39 +1206,25 @@ describe("TestDesignWorkspace", () => {
             body: expect.objectContaining({
               expected_version: editingDraft.version,
               candidates: expect.arrayContaining([
-                expect.objectContaining({
-                  candidate_id: "manual-1",
-                  selected: false,
-                }),
-                expect.objectContaining({
-                  candidate_id: "cand-positive",
-                  selected: true,
-                }),
+                expect.objectContaining({ candidate_id: "manual-1", selected: false }),
+                expect.objectContaining({ candidate_id: "cand-positive", selected: true }),
               ]),
             }),
           }),
         );
       });
       expect(
-        screen.queryByRole("region", {
-          name: /needs more detail from the ticket/i,
-        }),
+        screen.queryByRole("region", { name: /needs more detail from the ticket/i }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("region", { name: /manual package/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: /manual package/i })).toBeInTheDocument();
     });
 
     it("shows the evidence-changed detail when regenerate hits an edited ticket", async () => {
       const user = userEvent.setup();
       vi.mocked(getTestDesignDraft).mockResolvedValue(needsDetailDraft());
-      vi.mocked(generateTestDesignCases).mockRejectedValueOnce(
-        EVIDENCE_CHANGED,
-      );
+      vi.mocked(generateTestDesignCases).mockRejectedValueOnce(EVIDENCE_CHANGED);
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       const clarification = await screen.findByRole("region", {
         name: /needs more detail from the ticket/i,
       });
@@ -1391,9 +1232,7 @@ describe("TestDesignWorkspace", () => {
         within(clarification).getByRole("button", { name: /^regenerate$/i }),
       );
 
-      expect(
-        await screen.findByText(EVIDENCE_CHANGED.detail),
-      ).toBeInTheDocument();
+      expect(await screen.findByText(EVIDENCE_CHANGED.detail)).toBeInTheDocument();
       expect(screen.queryByText(/changed elsewhere/i)).not.toBeInTheDocument();
     });
 
@@ -1403,9 +1242,7 @@ describe("TestDesignWorkspace", () => {
       vi.mocked(getTestDesignDraft).mockResolvedValue(editingDraft);
       vi.mocked(generateTestDesignCases).mockResolvedValue(editingDraft);
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       const clarification = await screen.findByRole("region", {
         name: /needs more detail from the ticket/i,
       });
@@ -1460,17 +1297,12 @@ describe("TestDesignWorkspace", () => {
       vi.mocked(patchTestDesignDraft).mockImplementation(async ({ body }) => ({
         ...initial,
         version: initial.version + 1,
-        cucumber_background:
-          body.cucumber_background ?? initial.cucumber_background,
+        cucumber_background: body.cucumber_background ?? initial.cucumber_background,
         generated_cases: body.generated_cases ?? initial.generated_cases,
       }));
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
-      await user.click(
-        await screen.findByRole("button", { name: /remove background/i }),
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
+      await user.click(await screen.findByRole("button", { name: /remove background/i }));
       screen.getByRole("button", { name: /reorder step 2/i }).focus();
       await user.keyboard("{ArrowUp}");
       expect(screen.getByText(/^unsaved changes$/i)).toBeInTheDocument();
@@ -1482,9 +1314,7 @@ describe("TestDesignWorkspace", () => {
               body: expect.objectContaining({
                 cucumber_background: "",
                 generated_cases: expect.arrayContaining([
-                  expect.objectContaining({
-                    steps: ["Open settings", "Login"],
-                  }),
+                  expect.objectContaining({ steps: ["Open settings", "Login"] }),
                 ]),
               }),
             }),
@@ -1499,9 +1329,7 @@ describe("TestDesignWorkspace", () => {
     it("saves a renamed scenario together with step edits", async () => {
       const user = userEvent.setup();
       const initial = stepsDraft({
-        candidates: [
-          candidate({ candidate_id: "cand-cuke", title: "Cucumber path" }),
-        ],
+        candidates: [candidate({ candidate_id: "cand-cuke", title: "Cucumber path" })],
         selected_candidate_ids: ["cand-cuke"],
         generated_cases: [
           {
@@ -1526,16 +1354,11 @@ describe("TestDesignWorkspace", () => {
         generated_cases: body.generated_cases ?? initial.generated_cases,
       }));
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       const name = await screen.findByLabelText(/^scenario name$/i);
       await user.clear(name);
       await user.type(name, "Guest login");
-      await user.type(
-        screen.getByLabelText(/scenario steps for/i),
-        "\nThen home",
-      );
+      await user.type(screen.getByLabelText(/scenario steps for/i), "\nThen home");
 
       await waitFor(
         () => {
@@ -1568,9 +1391,7 @@ describe("TestDesignWorkspace", () => {
       const user = userEvent.setup();
       await renderWorkspace();
 
-      await user.click(
-        screen.getByRole("checkbox", { name: /keep manual edge case/i }),
-      );
+      await user.click(screen.getByRole("checkbox", { name: /keep manual edge case/i }));
 
       await waitFor(
         () => {
@@ -1579,10 +1400,7 @@ describe("TestDesignWorkspace", () => {
               body: expect.objectContaining({
                 expected_version: 3,
                 candidates: expect.arrayContaining([
-                  expect.objectContaining({
-                    candidate_id: "manual-1",
-                    selected: false,
-                  }),
+                  expect.objectContaining({ candidate_id: "manual-1", selected: false }),
                 ]),
               }),
             }),
@@ -1648,37 +1466,21 @@ describe("TestDesignWorkspace", () => {
       const user = userEvent.setup();
       vi.mocked(getTestDesignDraft).mockResolvedValue(editingDraft());
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       await screen.findByRole("region", { name: /manual package/i });
 
       await user.click(screen.getByRole("button", { name: /^back$/i }));
-      expect(
-        await screen.findByDisplayValue("Covers happy path"),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(/existing test steps are kept/i),
-      ).toBeInTheDocument();
+      expect(await screen.findByDisplayValue("Covers happy path")).toBeInTheDocument();
+      expect(screen.getByText(/existing test steps are kept/i)).toBeInTheDocument();
 
-      const progress = screen.getByRole("navigation", {
-        name: /workflow progress/i,
-      });
-      await user.click(
-        within(progress).getByRole("button", { name: /test steps/i }),
-      );
-      expect(
-        await screen.findByRole("region", { name: /manual package/i }),
-      ).toBeInTheDocument();
+      const progress = screen.getByRole("navigation", { name: /workflow progress/i });
+      await user.click(within(progress).getByRole("button", { name: /test steps/i }));
+      expect(await screen.findByRole("region", { name: /manual package/i })).toBeInTheDocument();
       expect(screen.getByLabelText(/^step 1$/i)).toHaveValue("Login");
 
-      await user.click(
-        within(progress).getByRole("button", { name: /test selection/i }),
-      );
+      await user.click(within(progress).getByRole("button", { name: /test selection/i }));
       await user.click(await screen.findByRole("button", { name: /^next$/i }));
-      expect(
-        await screen.findByRole("region", { name: /manual package/i }),
-      ).toBeInTheDocument();
+      expect(await screen.findByRole("region", { name: /manual package/i })).toBeInTheDocument();
 
       expect(generateTestDesignCases).not.toHaveBeenCalled();
       expect(patchTestDesignDraft).not.toHaveBeenCalled();
@@ -1690,10 +1492,7 @@ describe("TestDesignWorkspace", () => {
       const initial = editingDraft();
       const reselected = {
         ...initial,
-        candidates: initial.candidates.map((item) => ({
-          ...item,
-          selected: true,
-        })),
+        candidates: initial.candidates.map((item) => ({ ...item, selected: true })),
         selected_candidate_ids: ["cand-positive", "manual-1"],
       };
       vi.mocked(getTestDesignDraft).mockResolvedValue(initial);
@@ -1713,9 +1512,7 @@ describe("TestDesignWorkspace", () => {
         generated_cases: [positiveCase, manualCase],
       });
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       await screen.findByRole("region", { name: /manual package/i });
       await user.click(screen.getByRole("button", { name: /^back$/i }));
       await user.click(
@@ -1751,9 +1548,7 @@ describe("TestDesignWorkspace", () => {
         generated_cases: body.generated_cases ?? initial.generated_cases,
       }));
 
-      render(
-        <TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />,
-      );
+      render(<TestDesignWorkspace apiBaseUrl="http://api.test" draftId="draft-1" />);
       await screen.findByRole("region", { name: /manual package/i });
       const step = screen.getByLabelText(/^step 1$/i);
       await user.clear(step);
@@ -1764,16 +1559,12 @@ describe("TestDesignWorkspace", () => {
         expect(patchTestDesignDraft).toHaveBeenCalledWith(
           expect.objectContaining({
             body: expect.objectContaining({
-              generated_cases: [
-                expect.objectContaining({ steps: ["Sign in"] }),
-              ],
+              generated_cases: [expect.objectContaining({ steps: ["Sign in"] })],
             }),
           }),
         );
       });
-      expect(
-        await screen.findByDisplayValue("Covers happy path"),
-      ).toBeInTheDocument();
+      expect(await screen.findByDisplayValue("Covers happy path")).toBeInTheDocument();
     });
   });
 });

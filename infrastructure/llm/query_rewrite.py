@@ -4,13 +4,14 @@ from typing import Any, Protocol
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
-from pydantic import SecretStr
 
 from domain.errors import QueryRewriterError
 from infrastructure.config import OpenRouterSettings
 from infrastructure.llm.provider_failures import classify_provider_failure
 
-_INVOKE_FAILURE_MESSAGE = "The OpenRouter query rewrite provider could not be reached."
+_INVOKE_FAILURE_MESSAGE = (
+    "The OpenRouter query rewrite provider could not be reached."
+)
 
 # Domain-agnostic rewrite instruction. Kept as a module constant (not a user-
 # facing prompt pack) so PROMPT_PACKS cannot hide it and the sidebar cannot
@@ -64,7 +65,7 @@ class OpenRouterQueryRewriter:
             assert rewrite_model is not None
             self._model = ChatOpenAI(
                 model=rewrite_model,
-                api_key=SecretStr(config.api_key) if config.api_key else None,
+                api_key=config.api_key,
                 base_url=config.base_url,
                 timeout=config.timeout,
             )

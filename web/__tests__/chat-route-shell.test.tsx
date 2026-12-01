@@ -71,7 +71,7 @@ async function stubSettings(): Promise<RuntimeSettingsResponse> {
     ollama: { default_base_url: null, default_model: null },
     model_settings: [],
     enabled_packs: [],
-    short_term_memory_enabled: false,
+  short_term_memory_enabled: false,
     constraints: {
       max_input_length: 10_000,
       max_upload_bytes: 5_242_880,
@@ -123,9 +123,7 @@ describe("ChatRouteClient shell", () => {
     expect(
       document.querySelector('[data-chat-mode="conversation"]'),
     ).not.toBeNull();
-    expect(
-      screen.queryByRole("region", { name: "Chats" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Chats" })).not.toBeInTheDocument();
     expect(replace).toHaveBeenCalledWith(`/chat/${created.id}`);
 
     await waitFor(() => {
@@ -313,10 +311,7 @@ describe("ChatRouteClient shell", () => {
         document.querySelector('[data-chat-mode="landing"]'),
       ).not.toBeNull();
     });
-    await user.type(
-      await screen.findByLabelText(/message/i),
-      "brand-new-thread",
-    );
+    await user.type(await screen.findByLabelText(/message/i), "brand-new-thread");
     await user.click(screen.getByRole("button", { name: /send/i }));
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith(

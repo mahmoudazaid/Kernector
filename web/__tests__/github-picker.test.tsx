@@ -74,9 +74,7 @@ describe("GitHubPicker", () => {
       await within(dialog).findByRole("checkbox", { name: /acme\/docs/i }),
     ).toBeInTheDocument();
     expect(
-      await within(dialog).findByRole("radio", {
-        name: /#19 ai course lessons/i,
-      }),
+      await within(dialog).findByRole("radio", { name: /#19 ai course lessons/i }),
     ).toBeInTheDocument();
   });
 
@@ -102,9 +100,7 @@ describe("GitHubPicker", () => {
     const save = within(dialog).getByRole("button", { name: /^save$/i });
     expect(save).toBeDisabled();
     expect(within(dialog).getByText(/0 sources selected/i)).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(/optional · up to 16/i),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/optional · up to 16/i)).toBeInTheDocument();
 
     await user.click(
       await within(dialog).findByRole("radio", {
@@ -172,7 +168,9 @@ describe("GitHubPicker", () => {
     ).not.toBeChecked();
     expect(within(dialog).getByText(/1 source selected/i)).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^save$/i }),
+    );
     expect(onConfirm).toHaveBeenCalledWith({
       owner: null,
       repo: null,
@@ -223,7 +221,9 @@ describe("GitHubPicker", () => {
     ).not.toBeChecked();
     expect(within(dialog).getByText(/1 source selected/i)).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^save$/i }),
+    );
     expect(onConfirm).toHaveBeenCalledWith({
       owner: "acme",
       repo: "api",

@@ -12,10 +12,10 @@ from typing import Any
 import anyio.from_thread
 import anyio.to_thread
 from mcp import MCPError, types
+from mcp_types.version import is_version_at_least
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.lowlevel.server import Server
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp_types.version import is_version_at_least
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -23,18 +23,18 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from composition.mcp.access import (
     CallerContextResolver,
-    McpCallerContext,
     MissingCallerContextError,
+    McpCallerContext,
     RequestScopedCallerContextResolver,
 )
 from composition.mcp.settings import McpSettings, load_mcp_settings
 from composition.mcp.tool_registry import (
-    TOOL_UNAVAILABLE_CODE,
     McpInvokeResult,
     McpPromptArgumentError,
     McpToolDescriptor,
     McpToolPrompt,
     McpToolRegistry,
+    TOOL_UNAVAILABLE_CODE,
 )
 from domain.tool_approval import ApprovalDeferredError, PendingToolApproval
 
@@ -74,7 +74,9 @@ def _to_mcp_tool(descriptor: McpToolDescriptor) -> types.Tool:
         description=descriptor.description,
         input_schema=dict(descriptor.input_schema),
         output_schema=(
-            dict(descriptor.output_schema) if descriptor.output_schema is not None else None
+            dict(descriptor.output_schema)
+            if descriptor.output_schema is not None
+            else None
         ),
     )
 
@@ -135,7 +137,7 @@ def _approval_binding(name: str, arguments: Mapping[str, object] | None) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-class _ApprovalInputRequiredError(ApprovalDeferredError):
+class _ApprovalInputRequired(ApprovalDeferredError):
     """Ends the first round so the handler can return an input request."""
 
 
@@ -167,7 +169,7 @@ class _ElicitationGate:
         # Mid-call elicitation needs a request back-channel (SSE POST response).
         # json_response=True sets can_send_request=False. Handshake clients
         # cannot parse InputRequiredResult, so fail closed with
-        # approval_required (do not set pending / raise _ApprovalInputRequiredError).
+        # approval_required (do not set pending / raise _ApprovalInputRequired).
         if not self._input_required:
             if self._ctx.session.can_send_request:
                 return anyio.from_thread.run(self._ask, pending)
@@ -175,7 +177,7 @@ class _ElicitationGate:
         if self._answer is not None and self._request_state == self._binding:
             return _approved(self._answer)
         self.pending = pending
-        raise _ApprovalInputRequiredError
+        raise _ApprovalInputRequired
 
     async def _ask(self, pending: PendingToolApproval) -> bool:
         result = await self._ctx.session.elicit_form(
@@ -422,7 +424,9 @@ async def _not_chrome_devtools(_request: Request) -> JSONResponse:
     )
 
 
-async def _answer_modern_ping(ctx: ServerRequestContext[Any], call_next: CallNext) -> HandlerResult:
+async def _answer_modern_ping(
+    ctx: ServerRequestContext[Any], call_next: CallNext
+) -> HandlerResult:
     """Answer ``ping`` on 2026-07-28, which dropped it; clients still send it as a keepalive."""
     if ctx.method == "ping" and is_version_at_least(
         ctx.protocol_version or "", _INPUT_REQUIRED_VERSION
@@ -449,7 +453,9 @@ def build_mcp_server(
             logger.warning("mcp_list_tools_missing_caller")
             return types.ListToolsResult(tools=[])
         descriptors = await anyio.to_thread.run_sync(registry.list_effective, caller)
-        return types.ListToolsResult(tools=[_to_mcp_tool(item) for item in descriptors])
+        return types.ListToolsResult(
+            tools=[_to_mcp_tool(item) for item in descriptors]
+        )
 
     async def on_call_tool(
         ctx: ServerRequestContext[Any],
@@ -522,7 +528,9 @@ def build_mcp_server(
             raise MCPError(types.INVALID_PARAMS, "Unknown prompt")
         return types.GetPromptResult(
             messages=[
-                types.PromptMessage(role="user", content=types.TextContent(type="text", text=text))
+                types.PromptMessage(
+                    role="user", content=types.TextContent(type="text", text=text)
+                )
             ]
         )
 
@@ -577,7 +585,9 @@ def create_mcp_app(
     # every registered tool binds to the caller workspace (#448/#449).
     bound_workspace = workspace_id or runtime.document_catalog.workspace_id
     if not bound_workspace or not str(bound_workspace).strip():
-        raise ValueError("DOCUMENT_CATALOG_WORKSPACE_ID is required for the MCP adapter")
+        raise ValueError(
+            "DOCUMENT_CATALOG_WORKSPACE_ID is required for the MCP adapter"
+        )
     bound_workspace = str(bound_workspace).strip()
 
     if registry is None:
@@ -585,7 +595,9 @@ def create_mcp_app(
 
     catalog_path = runtime.document_catalog.sql_path
     if catalog_path is None:
-        raise ValueError("DOCUMENT_CATALOG_SQL_PATH is required for MCP profile authentication")
+        raise ValueError(
+            "DOCUMENT_CATALOG_SQL_PATH is required for MCP profile authentication"
+        )
 
     def _authenticate(presented: str) -> McpCallerContext | None:
         """Bearer → principal → membership → ProjectAccessCaller → policy (#447/#448)."""
@@ -622,7 +634,9 @@ def create_mcp_app(
         )
         from composition.auth.project_permission import may_access_project
 
-        policy = build_project_access_policy(runtime, workspace_id=profile.workspace_id)
+        policy = build_project_access_policy(
+            runtime, workspace_id=profile.workspace_id
+        )
         authz = build_authorization_policy()
         assignments = load_role_assignments(auth, access_caller.principal.user_id)
         if not may_access_project(

@@ -47,7 +47,9 @@ class SqlCredentialSecretReveal:
     def workspace_id(self) -> str:
         return self._workspace_id
 
-    def reveal_credential(self, credential_id: str, *, expected_provider: str) -> str:
+    def reveal_credential(
+        self, credential_id: str, *, expected_provider: str
+    ) -> str:
         known_id = credential_id.strip()
         if not known_id:
             raise CredentialNotFoundError("credential not found")
@@ -63,7 +65,9 @@ class SqlCredentialSecretReveal:
                     (self._workspace_id, known_id),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise CredentialVaultStoreError("could not read credential secret") from error
+                raise CredentialVaultStoreError(
+                    "could not read credential secret"
+                ) from error
         if row is None:
             raise CredentialNotFoundError("credential not found")
         if row["provider"] != expected:
@@ -82,4 +86,6 @@ class SqlCredentialSecretReveal:
                 provider=row["provider"],
             )
         except SecretCryptoError as error:
-            raise CredentialVaultStoreError("could not decrypt credential secret") from error
+            raise CredentialVaultStoreError(
+                "could not decrypt credential secret"
+            ) from error

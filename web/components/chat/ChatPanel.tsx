@@ -18,16 +18,10 @@ import {
   type AskChatOptions,
   type ChatAskResponse,
 } from "@/lib/api/chat";
-import {
-  ToolApprovalCard,
-  ExportDestinationRequiredPanel,
-} from "@/components/chat/ToolApprovalCard";
+import { ToolApprovalCard, ExportDestinationRequiredPanel } from "@/components/chat/ToolApprovalCard";
 import type { ApprovalResolution } from "@/components/chat/ToolApprovalCard";
 import { MessageFeedbackControls } from "@/components/chat/MessageFeedbackControls";
-import {
-  createTestDesignDraft,
-  TEST_DESIGN_TIMEOUT_MS,
-} from "@/lib/api/test-design";
+import { createTestDesignDraft, TEST_DESIGN_TIMEOUT_MS } from "@/lib/api/test-design";
 import { ApiError, isAbortError } from "@/lib/api/errors";
 import type {
   GetRuntimeSettingsOptions,
@@ -344,7 +338,7 @@ function MessageRow({
       // Persist open_workflow before navigation so returning to chat resumes
       // the same draft instead of offering Start again.
       onTestDesignStarted(message.id, draft.draft_id);
-      router.push(`/test-design/${encodeURIComponent(draft.draft_id)}`);
+      await router.push(`/test-design/${encodeURIComponent(draft.draft_id)}`);
     } catch (caught) {
       startingRef.current = false;
       setStarting(false);
@@ -492,7 +486,9 @@ function promoteStartActionToOpen(
   };
 }
 
-function latestTestDesignHref(messages: readonly ChatMessage[]): string | null {
+function latestTestDesignHref(
+  messages: readonly ChatMessage[],
+): string | null {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const action = messages[index]?.action;
     if (
@@ -819,10 +815,7 @@ export function ChatPanel({
   function handleTestDesignStarted(messageId: string, draftId: string): void {
     setMessages((current) => {
       const next = current.map((message) => {
-        if (
-          message.id !== messageId ||
-          message.action?.kind !== "start_workflow"
-        ) {
+        if (message.id !== messageId || message.action?.kind !== "start_workflow") {
           return message;
         }
         return {
@@ -961,7 +954,9 @@ export function ChatPanel({
     const authPrefs = auth.preferences;
     const stored = loadRuntimeSettings();
     const knobs =
-      (auth.user !== null ? loadGenerationSettings(auth.user.user_id) : null) ??
+      (auth.user !== null
+        ? loadGenerationSettings(auth.user.user_id)
+        : null) ??
       stored?.settings ??
       {};
     const fromAuth =
@@ -1009,11 +1004,7 @@ export function ChatPanel({
     setResponseStyle(next);
     const id = boundIdRef.current ?? conversationId;
     if (id) {
-      updateConversation(
-        id,
-        { responseStyle: next },
-        { touchUpdatedAt: false },
-      );
+      updateConversation(id, { responseStyle: next }, { touchUpdatedAt: false });
     }
   }
 
@@ -1261,12 +1252,7 @@ export function ChatPanel({
         </p>
       ) : null}
 
-      <form
-        className="kern-chat-composer"
-        onSubmit={(event) => {
-          void handleSubmit(event);
-        }}
-      >
+      <form className="kern-chat-composer" onSubmit={handleSubmit}>
         <div className="kern-chat-composer-bar">
           <label className="visually-hidden" htmlFor="chat-input">
             Message

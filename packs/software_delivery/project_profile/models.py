@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
 from packs.software_delivery.project_profile.errors import ProjectProfileValidationError
 
-FacetStatus = Literal["detected", "ambiguous", "insufficient_context", "unrecognized"]
+FacetStatus = Literal[
+    "detected", "ambiguous", "insufficient_context", "unrecognized"
+]
 ProfileConfidence = Literal["high", "medium", "low"]
 EvidenceOrigin = Literal["client_supplied"]
 
@@ -40,7 +42,9 @@ class LineRange:
 
     def __post_init__(self) -> None:
         if self.start < 1 or self.end < 1 or self.end < self.start:
-            raise ProjectProfileValidationError("line_range must be 1-based with end >= start")
+            raise ProjectProfileValidationError(
+                "line_range must be 1-based with end >= start"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +79,9 @@ class Convention:
 
     def __post_init__(self) -> None:
         if not self.evidence_refs:
-            raise ProjectProfileValidationError("convention must cite at least one evidence_ref")
+            raise ProjectProfileValidationError(
+                "convention must cite at least one evidence_ref"
+            )
 
 
 @dataclass(frozen=True, slots=True)

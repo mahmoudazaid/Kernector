@@ -44,7 +44,9 @@ class _Index:
                     found.append(descriptor)
         return tuple(found)
 
-    def list_for_scope(self, *, source_type: str | None = None) -> tuple[ArtifactDescriptor, ...]:
+    def list_for_scope(
+        self, *, source_type: str | None = None
+    ) -> tuple[ArtifactDescriptor, ...]:
         return tuple(self._descriptors.values())
 
 
@@ -104,4 +106,6 @@ def test_contexts_api_contract_filters_exact_and_hybrid() -> None:
         )
     )
 
-    assert [hit.chunk.source_id for hit in response.hits] == ["acme/proj:api/openapi.yaml"]
+    assert [hit.chunk.source_id for hit in response.hits] == [
+        "acme/proj:api/openapi.yaml"
+    ]

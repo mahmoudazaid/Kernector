@@ -74,19 +74,27 @@ def test_extract_tests_link_canonicalizes_outward_and_inward() -> None:
         },
     )
 
-    outward = extractor.extract(outward_doc, decode_provider_links_raw(outward_doc.metadata.extra))
-    inward = extractor.extract(inward_doc, decode_provider_links_raw(inward_doc.metadata.extra))
+    outward = extractor.extract(
+        outward_doc, decode_provider_links_raw(outward_doc.metadata.extra)
+    )
+    inward = extractor.extract(
+        inward_doc, decode_provider_links_raw(inward_doc.metadata.extra)
+    )
 
     assert len(outward) == 1
     assert outward[0].relation_type == "tests"
     assert outward[0].subject_key == "PROJ-140"
     assert outward[0].object_key == "PROJ-123"
-    assert outward[0].locator == ("field=issuelinks;type=Tests;dir=out;key=PROJ-123")
+    assert outward[0].locator == (
+        "field=issuelinks;type=Tests;dir=out;key=PROJ-123"
+    )
     assert len(inward) == 1
     assert inward[0].relation_type == "tests"
     assert inward[0].subject_key == "PROJ-140"
     assert inward[0].object_key == "PROJ-123"
-    assert inward[0].locator == ("field=issuelinks;type=Tests;dir=in;key=PROJ-140")
+    assert inward[0].locator == (
+        "field=issuelinks;type=Tests;dir=in;key=PROJ-140"
+    )
 
 
 def test_extract_parent_and_subtask_become_child_of() -> None:
@@ -122,8 +130,12 @@ def test_extract_parent_and_subtask_become_child_of() -> None:
         },
     )
 
-    from_child = extractor.extract(child, decode_provider_links_raw(child.metadata.extra))
-    from_parent = extractor.extract(parent, decode_provider_links_raw(parent.metadata.extra))
+    from_child = extractor.extract(
+        child, decode_provider_links_raw(child.metadata.extra)
+    )
+    from_parent = extractor.extract(
+        parent, decode_provider_links_raw(parent.metadata.extra)
+    )
 
     assert from_child[0].relation_type == "child_of"
     assert from_child[0].subject_key == "PROJ-2"
@@ -180,7 +192,9 @@ def test_locator_stable_across_identical_reextracts() -> None:
     second = extractor.extract(doc, raw)
 
     assert first == second
-    assert first[0].locator == ("field=issuelinks;type=Relates;dir=out;key=PROJ-123")
+    assert first[0].locator == (
+        "field=issuelinks;type=Relates;dir=out;key=PROJ-123"
+    )
     assert first[0].relation_type == "relates_to"
 
 
@@ -222,8 +236,12 @@ def test_inward_phrase_flip_keeps_canonical_direction_from_both_ends() -> None:
         },
     )
 
-    outward = extractor.extract(from_test, decode_provider_links_raw(from_test.metadata.extra))
-    inward = extractor.extract(from_story, decode_provider_links_raw(from_story.metadata.extra))
+    outward = extractor.extract(
+        from_test, decode_provider_links_raw(from_test.metadata.extra)
+    )
+    inward = extractor.extract(
+        from_story, decode_provider_links_raw(from_story.metadata.extra)
+    )
 
     assert outward[0].relation_type == "tests"
     assert outward[0].subject_key == "TEST-1"
@@ -268,8 +286,12 @@ def test_passive_outward_phrase_keeps_canonical_direction() -> None:
         },
     )
 
-    caused = extractor.extract(caused_by, decode_provider_links_raw(caused_by.metadata.extra))
-    tested = extractor.extract(tested_by, decode_provider_links_raw(tested_by.metadata.extra))
+    caused = extractor.extract(
+        caused_by, decode_provider_links_raw(caused_by.metadata.extra)
+    )
+    tested = extractor.extract(
+        tested_by, decode_provider_links_raw(tested_by.metadata.extra)
+    )
 
     assert caused[0].relation_type == "affects"
     assert caused[0].subject_key == "STORY-1"
@@ -315,8 +337,12 @@ def test_xray_test_type_maps_via_name_and_phrases() -> None:
         },
     )
 
-    named = extractor.extract(by_name, decode_provider_links_raw(by_name.metadata.extra))
-    phrased = extractor.extract(by_phrase, decode_provider_links_raw(by_phrase.metadata.extra))
+    named = extractor.extract(
+        by_name, decode_provider_links_raw(by_name.metadata.extra)
+    )
+    phrased = extractor.extract(
+        by_phrase, decode_provider_links_raw(by_phrase.metadata.extra)
+    )
 
     assert named[0].relation_type == "tests"
     assert named[0].subject_key == "PROJ-140"
@@ -400,4 +426,6 @@ def test_decode_rejects_missing_or_wrong_version() -> None:
     with pytest.raises(ValueError):
         decode_provider_links_raw({})
     with pytest.raises(ValueError):
-        decode_provider_links_raw({PROVIDER_LINKS_EXTRA_KEY: json.dumps({"v": 2, "links": []})})
+        decode_provider_links_raw(
+            {PROVIDER_LINKS_EXTRA_KEY: json.dumps({"v": 2, "links": []})}
+        )

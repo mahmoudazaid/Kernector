@@ -26,14 +26,16 @@ from domain.project.models import (
 )
 
 
-class InjectedFailureError(RuntimeError):
+class InjectedFailure(RuntimeError):
     """Raised by a fake repository method listed in ``fail_on``."""
 
 
 @dataclass
 class _State:
     projects: dict[str, Project] = field(default_factory=dict)
-    associations: dict[tuple[str, SourceScope], SourceAssociation] = field(default_factory=dict)
+    associations: dict[tuple[str, SourceScope], SourceAssociation] = field(
+        default_factory=dict
+    )
     components: dict[tuple[str, str], ProjectComponent] = field(default_factory=dict)
     retired_versions: dict[tuple[str, SourceScope], int] = field(default_factory=dict)
 
@@ -55,7 +57,7 @@ class _Tx:
 
     def maybe_fail(self, operation: str) -> None:
         if operation in self._fail_on:
-            raise InjectedFailureError(operation)
+            raise InjectedFailure(operation)
 
 
 class _Projects:
@@ -98,7 +100,9 @@ class _Associations:
     def get(self, project_id: str, scope: SourceScope) -> SourceAssociation | None:
         return self._rows.get((project_id, scope))
 
-    def update(self, association: SourceAssociation, *, expected_version: int) -> SourceAssociation:
+    def update(
+        self, association: SourceAssociation, *, expected_version: int
+    ) -> SourceAssociation:
         self._tx.maybe_fail("associations.update")
         key = (association.project_id, association.scope)
         current = self._rows.get(key)
@@ -111,7 +115,9 @@ class _Associations:
         self._rows[key] = stored
         return stored
 
-    def delete(self, project_id: str, scope: SourceScope, *, expected_version: int) -> None:
+    def delete(
+        self, project_id: str, scope: SourceScope, *, expected_version: int
+    ) -> None:
         self._tx.maybe_fail("associations.delete")
         current = self._rows.get((project_id, scope))
         _check(
@@ -121,7 +127,9 @@ class _Associations:
         )
         del self._rows[(project_id, scope)]
         retired = self._tx._state.retired_versions
-        retired[(project_id, scope)] = max(retired.get((project_id, scope), 0), expected_version)
+        retired[(project_id, scope)] = max(
+            retired.get((project_id, scope), 0), expected_version
+        )
 
     def for_project(self, project_id: str) -> tuple[SourceAssociation, ...]:
         return tuple(a for (pid, _), a in self._rows.items() if pid == project_id)
@@ -159,7 +167,9 @@ class _Components:
     def get(self, project_id: str, component_id: str) -> ProjectComponent | None:
         return self._rows.get((project_id, component_id))
 
-    def update(self, component: ProjectComponent, *, expected_version: int) -> ProjectComponent:
+    def update(
+        self, component: ProjectComponent, *, expected_version: int
+    ) -> ProjectComponent:
         self._tx.maybe_fail("components.update")
         key = (component.project_id, component.component_id)
         current = self._rows.get(key)
@@ -173,7 +183,9 @@ class _Components:
         self._rows[key] = stored
         return stored
 
-    def delete(self, project_id: str, component_id: str, *, expected_version: int) -> None:
+    def delete(
+        self, project_id: str, component_id: str, *, expected_version: int
+    ) -> None:
         self._tx.maybe_fail("components.delete")
         current = self._rows.get((project_id, component_id))
         _check(
@@ -205,7 +217,9 @@ class InMemoryProjectStore:
         yield _Tx(copy.deepcopy(self._state), set())
 
 
-def catalog_document(source_id: str, source_type: str, connector_id: str | None) -> CatalogDocument:
+def catalog_document(
+    source_id: str, source_type: str, connector_id: str | None
+) -> CatalogDocument:
     stamp = datetime(2026, 10, 1, tzinfo=UTC)
     return CatalogDocument(
         reference=SourceReference(source_id, source_type),

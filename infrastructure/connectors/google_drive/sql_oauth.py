@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import secrets
@@ -35,8 +34,10 @@ def _ensure_migrations(path: Path) -> None:
 def _ensure_private_permissions(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        with contextlib.suppress(OSError):
+        try:
             os.chmod(path, 0o600)
+        except OSError:
+            pass
 
 
 def _connect(path: Path) -> sqlite3.Connection:
@@ -352,7 +353,9 @@ def _connection_from_row(row: sqlite3.Row) -> DriveOAuthConnection:
     except json.JSONDecodeError:
         parsed = []
     scopes = frozenset(
-        scope.strip() for scope in parsed if isinstance(scope, str) and scope.strip()
+        scope.strip()
+        for scope in parsed
+        if isinstance(scope, str) and scope.strip()
     )
     return DriveOAuthConnection(
         connection_id=str(row["connection_id"]),

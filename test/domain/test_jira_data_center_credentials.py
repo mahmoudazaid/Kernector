@@ -18,29 +18,29 @@ from domain.jira.data_center_credentials import (
 
 
 def _credential(**overrides: object) -> JiraDataCenterCredential:
-    values: dict[str, object] = {
-        "credential_type": "oauth",
-        "configured_instance_id": "url-abc123def4567890",
-        "connector_id": "jira_dc_conn_1",
-        "access_token": "dc-access-secret",
-        "refresh_token": "dc-refresh-secret",
-        "pat": None,
-        "access_token_expires_at": 1_700_000_000.0,
-        "account_name": "Ada",
-        "site": JiraDataCenterSite(
+    values: dict[str, object] = dict(
+        credential_type="oauth",
+        configured_instance_id="url-abc123def4567890",
+        connector_id="jira_dc_conn_1",
+        access_token="dc-access-secret",
+        refresh_token="dc-refresh-secret",
+        pat=None,
+        access_token_expires_at=1_700_000_000.0,
+        account_name="Ada",
+        site=JiraDataCenterSite(
             instance_id="live-server-id",
             site_url="https://jira.example.com",
             name="Example DC",
         ),
-        "project_keys": ("ALPHA", "BETA"),
-        "last_synced_at": None,
-        "last_sync_new": None,
-        "last_sync_updated": None,
-        "last_sync_unchanged": None,
-        "last_sync_removed": None,
-        "last_sync_failed": None,
-        "reauthorization_required": False,
-    }
+        project_keys=("ALPHA", "BETA"),
+        last_synced_at=None,
+        last_sync_new=None,
+        last_sync_updated=None,
+        last_sync_unchanged=None,
+        last_sync_removed=None,
+        last_sync_failed=None,
+        reauthorization_required=False,
+    )
     values.update(overrides)
     return JiraDataCenterCredential(**values)  # type: ignore[arg-type]
 

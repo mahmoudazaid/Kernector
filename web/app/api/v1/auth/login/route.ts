@@ -26,7 +26,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const body = await request.text();
     const headers: Record<string, string> = {
-      "Content-Type": request.headers.get("content-type") ?? "application/json",
+      "Content-Type":
+        request.headers.get("content-type") ?? "application/json",
     };
     // Forward Origin only when the browser sent one — never invent a trusted
     // origin (ADR 0013 §5).

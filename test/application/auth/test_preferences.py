@@ -51,8 +51,12 @@ def test_project_preferences_missing_and_stale() -> None:
     catalog = _catalog()
     missing = project_preferences(catalog, provider=None, model=None)
     assert missing.usable is False
-    stale = project_preferences(catalog, provider="openrouter", model="gone")
+    stale = project_preferences(
+        catalog, provider="openrouter", model="gone"
+    )
     assert stale.usable is False
     assert stale.model == "gone"
-    ok = project_preferences(catalog, provider="openrouter", model="model-a")
+    ok = project_preferences(
+        catalog, provider="openrouter", model="model-a"
+    )
     assert ok.usable is True

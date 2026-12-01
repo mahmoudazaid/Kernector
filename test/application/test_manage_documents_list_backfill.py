@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from application.artifact.sync import SyncArtifactDescriptors
 from application.ingest_knowledge import IngestKnowledge
 from application.manage_documents import ManageUploadedDocuments
+from application.artifact.sync import SyncArtifactDescriptors
 from domain.artifact.kinds import ArtifactKind
 from domain.knowledge import (
     CatalogDocument,
@@ -54,7 +54,7 @@ class _RecordingArtifactSync:
         self.known.discard((reference.source_type, reference.source_id))
 
 
-def _document_factory(payload, reference: SourceReference) -> SourceDocument:
+def _document_factory(payload, reference: SourceReference) -> SourceDocument:  # noqa: ANN001
     return SourceDocument(
         SourceMetadata(
             reference,

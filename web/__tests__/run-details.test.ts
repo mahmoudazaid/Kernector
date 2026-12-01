@@ -69,9 +69,9 @@ describe("runDetailLines cost (#49)", () => {
   });
 
   it("prefers reported cost over provider fallback", () => {
-    expect(runDetailLines({ provider: "ollama", cost: 0 })).toContain(
-      "Cost: 0",
-    );
+    expect(
+      runDetailLines({ provider: "ollama", cost: 0 }),
+    ).toContain("Cost: 0");
   });
 
   it("shows N/A for a multi-call merge shape with tokens but unknown cost", () => {

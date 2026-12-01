@@ -18,13 +18,9 @@ def normalize_message_content(content: object) -> str:
         for block in content:
             if isinstance(block, str):
                 parts.append(block)
-            elif isinstance(block, Mapping):
-                text = block.get("text")
-                if isinstance(text, str):
-                    parts.append(text)
-            else:
-                text = getattr(block, "text", None)
-                if isinstance(text, str):
-                    parts.append(text)
+            elif isinstance(block, Mapping) and isinstance(block.get("text"), str):
+                parts.append(block["text"])
+            elif hasattr(block, "text") and isinstance(block.text, str):
+                parts.append(block.text)
         return "".join(parts)
     raise TypeError(f"chat content must be a non-empty str, got {content!r}")

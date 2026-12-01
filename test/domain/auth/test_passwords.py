@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from domain.auth.passwords import (
     SCRYPT_DKLEN,
     SCRYPT_MAXMEM,

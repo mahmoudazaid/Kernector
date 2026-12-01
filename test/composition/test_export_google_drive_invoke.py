@@ -103,11 +103,15 @@ def test_build_invoke_tool_registers_export_when_oauth_ready(
         "GOOGLE_OAUTH_REDIRECT_URI",
         "http://127.0.0.1:8000/api/v1/connectors/google-drive/oauth/callback",
     )
-    monkeypatch.setenv("GOOGLE_OAUTH_TOKEN_PATH", str(tmp_path / "google-oauth-connection.json"))
-    monkeypatch.setenv("GOOGLE_OAUTH_STATE_PATH", str(tmp_path / "google-oauth-state.json"))
+    monkeypatch.setenv(
+        "GOOGLE_OAUTH_TOKEN_PATH", str(tmp_path / "google-oauth-connection.json")
+    )
+    monkeypatch.setenv(
+        "GOOGLE_OAUTH_STATE_PATH", str(tmp_path / "google-oauth-state.json")
+    )
     settings = load_settings()
     invoke = build_invoke_tool(settings)
-    assert TOOL_NAME in invoke._registry
+    assert TOOL_NAME in invoke._registry  # noqa: SLF001 — registry seam for wiring
 
 
 def test_build_invoke_tool_omits_export_without_oauth(
@@ -121,4 +125,4 @@ def test_build_invoke_tool_omits_export_without_oauth(
     monkeypatch.delenv("GOOGLE_OAUTH_REDIRECT_URI", raising=False)
     settings = load_settings()
     invoke = build_invoke_tool(settings)
-    assert TOOL_NAME not in invoke._registry
+    assert TOOL_NAME not in invoke._registry  # noqa: SLF001

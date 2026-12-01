@@ -5,10 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from application.artifact.fanout_recorder import FanOutRelationshipRecorder
 from application.relationship.match import MatchProjectReferences
 from domain.artifact.kinds import ArtifactKind
-from domain.artifact.models import ArtifactDescriptor, ArtifactPart, ArtifactRef, ContextAssignment
+from domain.artifact.models import ArtifactDescriptor, ArtifactPart, ContextAssignment
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
@@ -16,6 +15,8 @@ from domain.knowledge import (
     SourceMetadata,
     SourceReference,
 )
+from application.artifact.fanout_recorder import FanOutRelationshipRecorder
+from domain.artifact.models import ArtifactRef
 from domain.relationship.matching import MatchLimits
 from domain.relationship.models import (
     ORIGIN_DETERMINISTIC,
@@ -96,7 +97,9 @@ def _harness(tmp_path: Path, *descriptors: ArtifactDescriptor):
     for descriptor in descriptors:
         index.upsert(descriptor)
         catalog.upsert(_catalog_row(descriptor.reference, descriptor.revision))
-        membership[(descriptor.reference.source_type, descriptor.reference.source_id)] = (PROJECT,)
+        membership[
+            (descriptor.reference.source_type, descriptor.reference.source_id)
+        ] = (PROJECT,)
 
     def project_ids_for(reference: SourceReference) -> tuple[str, ...]:
         return membership.get((reference.source_type, reference.source_id), ())
@@ -321,7 +324,9 @@ def test_mention_overflow_is_non_destructive(tmp_path: Path) -> None:
         store,
         index,
         catalog,
-        project_ids_for=lambda ref: membership.get((ref.source_type, ref.source_id), ()),
+        project_ids_for=lambda ref: membership.get(
+            (ref.source_type, ref.source_id), ()
+        ),
         matchers=(KeyMentionTagMatcher(),),
         limits=tight,
         rule_catalogue_version="software_delivery.matchers.v1",
@@ -341,7 +346,9 @@ def test_mention_overflow_is_non_destructive(tmp_path: Path) -> None:
         store,
         index,
         catalog,
-        project_ids_for=lambda ref: membership.get((ref.source_type, ref.source_id), ()),
+        project_ids_for=lambda ref: membership.get(
+            (ref.source_type, ref.source_id), ()
+        ),
         matchers=(KeyMentionTagMatcher(),),
         limits=LIMITS,
         rule_catalogue_version="software_delivery.matchers.v1",
@@ -433,7 +440,7 @@ def test_api_operation_mention_context_matrix_and_unresolved(tmp_path: Path) -> 
 
 
 def test_unchanged_revision_skipped_until_catalogue_changes(tmp_path: Path) -> None:
-    _store, index, catalog, membership, match = _harness(tmp_path, _story("PROJ-123"))
+    store, index, catalog, membership, match = _harness(tmp_path, _story("PROJ-123"))
     source_id = "gh/file.robot"
     subject = ArtifactDescriptor(
         reference=SourceReference(source_id, "github"),
@@ -442,7 +449,9 @@ def test_unchanged_revision_skipped_until_catalogue_changes(tmp_path: Path) -> N
         contexts=(ContextAssignment("testing", "path_rule"),),
     )
     _register_subject(index, catalog, membership, subject)
-    source = _source(source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n")
+    source = _source(
+        source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n"
+    )
     match.execute(source, revision="rev1")
     assert not match.needs_record(source, revision="rev1")
     # New story appears → catalogue fingerprint changes → rematch
@@ -455,13 +464,20 @@ def test_unchanged_revision_skipped_until_catalogue_changes(tmp_path: Path) -> N
 
 
 def test_descriptor_absence_skips_matching(tmp_path: Path) -> None:
-    store, _index, _catalog, membership, match = _harness(tmp_path, _story("PROJ-123"))
+    store, index, catalog, membership, match = _harness(tmp_path, _story("PROJ-123"))
     source_id = "gh/unknown.robot"
     membership[("github", source_id)] = (PROJECT,)
-    source = _source(source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n")
+    source = _source(
+        source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n"
+    )
     assert not match.needs_record(source, revision="rev1")
     match.execute(source, revision="rev1")
-    assert store.get_record_watermark(source.reference, kind=WATERMARK_KIND_DETERMINISTIC) is None
+    assert (
+        store.get_record_watermark(
+            source.reference, kind=WATERMARK_KIND_DETERMINISTIC
+        )
+        is None
+    )
 
 
 def test_fanout_failure_isolation(tmp_path: Path) -> None:
@@ -474,7 +490,9 @@ def test_fanout_failure_isolation(tmp_path: Path) -> None:
         contexts=(ContextAssignment("testing", "path_rule"),),
     )
     _register_subject(index, catalog, membership, subject)
-    source = _source(source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n")
+    source = _source(
+        source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n"
+    )
 
     class _Boom:
         def supports(self, reference: SourceReference) -> bool:
@@ -486,7 +504,7 @@ def test_fanout_failure_isolation(tmp_path: Path) -> None:
         def execute(self, source: SourceDocument, *, revision: str) -> None:
             raise RuntimeError("provider failed")
 
-        def needs_retry(self, reference, *, revision, links_fingerprint=None):
+        def needs_retry(self, reference, *, revision, links_fingerprint=None):  # noqa: ANN001
             return True
 
         def missing_watermark(self, reference: SourceReference) -> bool:
@@ -518,7 +536,9 @@ def test_catalogue_overflow_watermark_is_stable(tmp_path: Path) -> None:
         store,
         index,
         catalog,
-        project_ids_for=lambda ref: membership.get((ref.source_type, ref.source_id), ()),
+        project_ids_for=lambda ref: membership.get(
+            (ref.source_type, ref.source_id), ()
+        ),
         matchers=(KeyMentionTagMatcher(),),
         limits=tight,
         rule_catalogue_version="software_delivery.matchers.v1",
@@ -533,7 +553,9 @@ def test_catalogue_overflow_watermark_is_stable(tmp_path: Path) -> None:
         contexts=(ContextAssignment("testing", "path_rule"),),
     )
     _register_subject(index, catalog, membership, subject)
-    source = _source(source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n")
+    source = _source(
+        source_id, "*** Test Cases ***\nX\n    [Tags]    PROJ-123\n"
+    )
     match.execute(source, revision="rev1")
     assert not match.needs_record(source, revision="rev1")
     assert not match.needs_retry(subject.reference, revision="rev1")
@@ -566,7 +588,10 @@ def test_api_operation_without_operation_id_resolves_via_raw_part_key(
         contexts=(ContextAssignment("frontend", "path_rule"),),
     )
     _register_subject(index, catalog, membership, frontend)
-    content = 'POST /orders/{orderId}/cancel\nfetch(`/orders/${id}/cancel`, { method: "POST" })\n'
+    content = (
+        "POST /orders/{orderId}/cancel\n"
+        'fetch(`/orders/${id}/cancel`, { method: "POST" })\n'
+    )
     match.execute(_source(frontend_id, content), revision="rev1")
     edges = store.list_for_artifact(PROJECT, ArtifactRef(frontend.reference))
     assert len(edges) == 1

@@ -15,7 +15,7 @@ from domain.knowledge import SourceLocator
 from test.composition.test_design.source_contract.harness import SourceContractHarness
 
 
-def _fetch(harness: SourceContractHarness):
+def _fetch(harness: SourceContractHarness):  # noqa: ANN202
     source = harness.source()
     return source.reader().fetch(
         SourceLocator(provider=source.provider, locator=harness.canonical_locator)
@@ -40,7 +40,9 @@ def test_extraction_round_trips_the_canonical_locator(
 ) -> None:
     source = harness.source()
 
-    extracted = source.extract_locator(f"Design tests for {harness.canonical_locator} please")
+    extracted = source.extract_locator(
+        f"Design tests for {harness.canonical_locator} please"
+    )
 
     assert extracted == harness.canonical_locator
     assert source.canonicalize(extracted) == extracted
@@ -116,7 +118,9 @@ def test_disconnected_unreadable_is_not_connected(
 
 
 @pytest.mark.parametrize("body", ["", "   \n\t"])
-def test_empty_evidence_is_insufficient(harness: SourceContractHarness, body: str) -> None:
+def test_empty_evidence_is_insufficient(
+    harness: SourceContractHarness, body: str
+) -> None:
     harness.serve(body)
 
     with pytest.raises(InsufficientEvidenceError):

@@ -10,7 +10,7 @@ import importlib.util
 import logging
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC
+from typing import TypeVar
 
 from application.contracts import ConnectorSyncResponse
 from application.errors import (
@@ -41,13 +41,14 @@ from composition.jira.cloud import (
 )
 from domain.errors import ConnectorError, ConnectorNotFoundError, VectorStoreError
 from domain.knowledge import CatalogStatus, SourceType
-from domain.ports import DocumentCatalog, VectorStore
 from domain.providers.errors import CredentialVaultError, ProfileError
+from domain.ports import DocumentCatalog, VectorStore
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
 
 logger = logging.getLogger(__name__)
 
+_T = TypeVar("_T")
 
 _REQUEST_MESSAGE = "The Jira request failed."
 _SETUP_MESSAGE = "Set JIRA_DC_BASE_URL and JIRA_DC_TOKEN to a reachable Jira Data Center."
@@ -166,7 +167,7 @@ def _client(settings: Settings, client_factory):
     return data_center.HttpJiraDataCenterClient(dc.base_url, dc.token)
 
 
-def authenticated_call[T](store, operation: Callable[[], T]) -> T:
+def authenticated_call(store, operation: Callable[[], _T]) -> _T:
     """Run ``operation``; record a rejected token, and clear it after any success."""
     from infrastructure.connectors.jira.data_center_state import JiraDataCenterState
 
@@ -176,15 +177,15 @@ def authenticated_call[T](store, operation: Callable[[], T]) -> T:
         if not _is_auth_failure(error):
             raise
         store.mutate(
-            lambda current: replace(current or JiraDataCenterState(), credentials_rejected=True)
+            lambda current: replace(
+                current or JiraDataCenterState(), credentials_rejected=True
+            )
         )
         raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
     store.mutate(
-        lambda current: (
-            replace(current, credentials_rejected=False)
-            if current is not None and current.credentials_rejected
-            else None
-        )
+        lambda current: replace(current, credentials_rejected=False)
+        if current is not None and current.credentials_rejected
+        else None
     )
     return result
 
@@ -204,7 +205,9 @@ def list_projects(
     try:
         page = authenticated_call(
             _store(settings, state_store),
-            lambda: client.list_projects(start_at=start_at, max_results=settings.jira.page_size),
+            lambda: client.list_projects(
+                start_at=start_at, max_results=settings.jira.page_size
+            ),
         )
     except ConnectorNotFoundError as error:
         raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
@@ -276,7 +279,9 @@ def put_selection(
             except ConnectorError as error:
                 if _is_auth_failure(error):
                     raise
-                raise InputRejectedError("A selected Jira project is inaccessible.") from error
+                raise InputRejectedError(
+                    "A selected Jira project is inaccessible."
+                ) from error
 
         site, keys = authenticated_call(store, _validate)
     switched = (
@@ -342,7 +347,7 @@ def sync(
     A changed server identity purges this connector's documents and clears the
     selection instead of syncing into a different instance.
     """
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     from infrastructure.connectors.jira.connector import JiraKnowledgeConnector
     from infrastructure.connectors.jira.data_center_state import JiraDataCenterState
@@ -365,7 +370,9 @@ def sync(
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
     if state.site is None or state.site.instance_id != site.instance_id:
         store.mutate(
-            lambda current: replace(current or JiraDataCenterState(), site=site, project_keys=())
+            lambda current: replace(
+                current or JiraDataCenterState(), site=site, project_keys=()
+            )
         )
         _purge_jira_docs(
             settings,
@@ -380,15 +387,15 @@ def sync(
             "The Jira Data Center instance changed. Select projects again."
         )
     saved = store.mutate(
-        lambda current: (
-            None
-            if current is None or current.connector_id
-            else replace(current, connector_id=new_jira_connector_id())
-        )
+        lambda current: None
+        if current is None or current.connector_id
+        else replace(current, connector_id=new_jira_connector_id())
     )
     connector_id = (saved or state).connector_id
     assert connector_id is not None
-    working = _container.resolve_catalog(settings, catalog=catalog, catalog_factory=catalog_factory)
+    working = _container.resolve_catalog(
+        settings, catalog=catalog, catalog_factory=catalog_factory
+    )
     get_store = _container.lazy_vector_store(
         settings, vector_store=vector_store, vector_store_factory=vector_store_factory
     )
@@ -405,7 +412,10 @@ def sync(
     from composition.artifact.container import build_artifact_sync
 
     fully_listed_scopes = frozenset(
-        {f"jira:{site.instance_id}:project:{project_key}" for project_key in state.project_keys}
+        {
+            f"jira:{site.instance_id}:project:{project_key}"
+            for project_key in state.project_keys
+        }
     )
     try:
         # Profile resolution runs at construction; keep it inside the sync
@@ -442,22 +452,22 @@ def sync(
         CredentialVaultError,
     ) as error:
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
-    synced_at = datetime.now(UTC).isoformat()
+    synced_at = datetime.now(timezone.utc).isoformat()
     store.mutate(
-        lambda current: (
-            None
-            if current is None
-            else replace(
-                current,
-                last_synced_at=synced_at,
-                last_sync_new=result.ingested_count,
-                last_sync_updated=(
-                    result.updated_count + result.metadata_updated_count + result.restored_count
-                ),
-                last_sync_unchanged=result.skipped_count,
-                last_sync_removed=result.removed_count,
-                last_sync_failed=result.failed_count,
-            )
+        lambda current: None
+        if current is None
+        else replace(
+            current,
+            last_synced_at=synced_at,
+            last_sync_new=result.ingested_count,
+            last_sync_updated=(
+                result.updated_count
+                + result.metadata_updated_count
+                + result.restored_count
+            ),
+            last_sync_unchanged=result.skipped_count,
+            last_sync_removed=result.removed_count,
+            last_sync_failed=result.failed_count,
         )
     )
     return result

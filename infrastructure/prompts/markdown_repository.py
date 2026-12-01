@@ -54,17 +54,24 @@ class MarkdownPromptRepository:
                     description=meta["description"],
                     system=body,
                     off_topic_marker=meta.get("off_topic_marker"),
-                    extra_reject_patterns=_split_pipe_list(meta.get("extra_reject_patterns", "")),
+                    extra_reject_patterns=_split_pipe_list(
+                        meta.get("extra_reject_patterns", "")
+                    ),
                 )
 
                 if meta.get("default", "false").lower() == "true":
-                    if self._default_key_override is None and frontmatter_default is not None:
+                    if (
+                        self._default_key_override is None
+                        and frontmatter_default is not None
+                    ):
                         raise ValueError("Multiple default prompts found")
                     frontmatter_default = key
 
         if self._default_key_override is not None:
             if self._default_key_override not in prompts:
-                raise ValueError(f"Unknown default prompt key {self._default_key_override!r}")
+                raise ValueError(
+                    f"Unknown default prompt key {self._default_key_override!r}"
+                )
             resolved_default: str | None = self._default_key_override
         else:
             resolved_default = frontmatter_default

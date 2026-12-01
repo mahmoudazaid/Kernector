@@ -53,7 +53,7 @@ def _caller(*tool_ids: str) -> McpCallerContext:
     return McpCallerContext("ws", "default", "prj_test", frozenset(tool_ids))
 
 
-def _invoke(arguments: dict[str, object]):
+def _invoke(arguments: dict[str, object]):  # noqa: ANN202
     return _registry().invoke_authorized(_caller(TOOL_NAME), TOOL_NAME, arguments)
 
 
@@ -171,7 +171,7 @@ def test_untrusted_tool_validation_errors_keep_the_generic_message() -> None:
     }
 
 
-def test_mcp_wiring_contributes_the_tool_without_xray_configured(monkeypatch) -> None:
+def test_mcp_wiring_contributes_the_tool_without_xray_configured(monkeypatch) -> None:  # noqa: ANN001
     from composition.mcp.wiring import build_mcp_tool_registry
     from infrastructure.config import load_settings
 

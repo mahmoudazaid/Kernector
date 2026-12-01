@@ -34,7 +34,9 @@ class PythonManifestDetector:
                 emissions.extend(self._requirements(component_label, file))
         return emissions
 
-    def _pyproject(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _pyproject(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         try:
             data = tomllib.loads(file.content)
         except tomllib.TOMLDecodeError:
@@ -70,7 +72,9 @@ class PythonManifestDetector:
                 )
         return emissions
 
-    def _requirements(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _requirements(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         ref = ref_for(component, file)
         emissions: list[DetectorEmission] = [
             DetectorEmission(

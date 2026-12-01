@@ -80,13 +80,10 @@ describe("auth-proxy", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
-        return new Response(
-          JSON.stringify({ detail: "Authentication is required." }),
-          {
-            status: 401,
-            headers: { "content-type": "application/json" },
-          },
-        );
+        return new Response(JSON.stringify({ detail: "Authentication is required." }), {
+          status: 401,
+          headers: { "content-type": "application/json" },
+        });
       }),
     );
 

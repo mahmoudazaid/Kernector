@@ -44,7 +44,8 @@ class ProjectStoreError(RuntimeError):
 
 _SCOPE_WHERE = "connector_id = ? AND scope_kind = ? AND scope_value = ?"
 _ASSOCIATION_COLUMNS = (
-    "project_id, connector_id, scope_kind, scope_value, roles, state, evidence, created_by, version"
+    "project_id, connector_id, scope_kind, scope_value, roles, state, evidence, "
+    "created_by, version"
 )
 
 
@@ -181,14 +182,18 @@ class _Associations:
         ).fetchone()
         return None if row is None else _association_from_row(row)
 
-    def _locked_version(self, project_id: str, scope: SourceScope) -> sqlite3.Row | None:
+    def _locked_version(
+        self, project_id: str, scope: SourceScope
+    ) -> sqlite3.Row | None:
         return self._connection.execute(
             "SELECT version FROM source_associations "
             f"WHERE workspace_id = ? AND project_id = ? AND {_SCOPE_WHERE}",
             (self._workspace_id, project_id, *_scope_params(scope)),
         ).fetchone()
 
-    def update(self, association: SourceAssociation, *, expected_version: int) -> SourceAssociation:
+    def update(
+        self, association: SourceAssociation, *, expected_version: int
+    ) -> SourceAssociation:
         _check_version(
             self._locked_version(association.project_id, association.scope),
             expected_version,
@@ -215,7 +220,9 @@ class _Associations:
         )
         return replace(association, version=new_version)
 
-    def delete(self, project_id: str, scope: SourceScope, *, expected_version: int) -> None:
+    def delete(
+        self, project_id: str, scope: SourceScope, *, expected_version: int
+    ) -> None:
         _check_version(
             self._locked_version(project_id, scope),
             expected_version,
@@ -312,7 +319,9 @@ class _Components:
             raise AssociationExistsError("component_id already exists") from error
         self._insert_members(component)
 
-    def _members(self, project_id: str, component_id: str) -> tuple[ComponentMember, ...]:
+    def _members(
+        self, project_id: str, component_id: str
+    ) -> tuple[ComponentMember, ...]:
         rows = self._connection.execute(
             "SELECT connector_id, scope_kind, scope_value, path_prefix "
             "FROM project_component_members "
@@ -354,7 +363,9 @@ class _Components:
             (self._workspace_id, project_id, component_id),
         ).fetchone()
 
-    def update(self, component: ProjectComponent, *, expected_version: int) -> ProjectComponent:
+    def update(
+        self, component: ProjectComponent, *, expected_version: int
+    ) -> ProjectComponent:
         _check_version(
             self._locked_version(component.project_id, component.component_id),
             expected_version,
@@ -380,7 +391,9 @@ class _Components:
         self._insert_members(component)
         return replace(component, version=new_version)
 
-    def delete(self, project_id: str, component_id: str, *, expected_version: int) -> None:
+    def delete(
+        self, project_id: str, component_id: str, *, expected_version: int
+    ) -> None:
         _check_version(
             self._locked_version(project_id, component_id),
             expected_version,
@@ -419,7 +432,9 @@ class SqlProjectStore:
         try:
             apply_migrations(path)
         except CatalogError as error:
-            raise ProjectStoreError(f"could not apply project migrations at {path}") from error
+            raise ProjectStoreError(
+                f"could not apply project migrations at {path}"
+            ) from error
 
     @property
     def workspace_id(self) -> str:
@@ -440,14 +455,18 @@ class SqlProjectStore:
         try:
             connection = _connection.connect(self._path)
         except sqlite3.Error as error:
-            raise ProjectStoreError(f"could not open project store at {self._path}") from error
+            raise ProjectStoreError(
+                f"could not open project store at {self._path}"
+            ) from error
         try:
             connection.execute(begin)
             yield _SqlTransaction(connection, self._workspace_id)
             connection.execute("COMMIT")
         except sqlite3.Error as error:
             _rollback(connection)
-            raise ProjectStoreError(f"could not access project store at {self._path}") from error
+            raise ProjectStoreError(
+                f"could not access project store at {self._path}"
+            ) from error
         except BaseException:
             _rollback(connection)
             raise

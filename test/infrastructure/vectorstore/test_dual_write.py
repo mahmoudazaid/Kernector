@@ -17,7 +17,9 @@ from test.doubles import InMemoryLexicalIndex, InMemoryVectorStore, vector_for
 
 def _chunk(source_id: str, content: str, *, index: int = 0) -> DocumentChunk:
     return DocumentChunk(
-        metadata=SourceMetadata(SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)),
+        metadata=SourceMetadata(
+            SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)
+        ),
         index=index,
         content=content,
     )
@@ -54,7 +56,9 @@ def test_dual_write_delete_source_removes_from_both() -> None:
 
     assert all(item.chunk.source_id != "drop" for item in vector.records.values())
     assert all(item.chunk.source_id != "drop" for item in lexical.records.values())
-    assert all(hit.chunk.source_id != "drop" for hit in lexical.search("drop-token", 5))
+    assert all(
+        hit.chunk.source_id != "drop" for hit in lexical.search("drop-token", 5)
+    )
 
 
 def test_dual_write_search_delegates_to_vector_store_only() -> None:
@@ -95,7 +99,9 @@ def test_dual_write_list_source_chunks_delegates_to_vector_only() -> None:
         [
             _embed(
                 DocumentChunk(
-                    metadata=SourceMetadata(SourceReference("doc", SourceType.KNOWLEDGE_DOCUMENT)),
+                    metadata=SourceMetadata(
+                        SourceReference("doc", SourceType.KNOWLEDGE_DOCUMENT)
+                    ),
                     index=1,
                     content="lexical-only",
                 )
@@ -103,7 +109,9 @@ def test_dual_write_list_source_chunks_delegates_to_vector_only() -> None:
         ]
     )
 
-    listed = store.list_source_chunks(SourceReference("doc", SourceType.KNOWLEDGE_DOCUMENT))
+    listed = store.list_source_chunks(
+        SourceReference("doc", SourceType.KNOWLEDGE_DOCUMENT)
+    )
 
     assert [c.content for c in listed.chunks] == ["listed body"]
     assert [c.index for c in listed.chunks] == [0]
@@ -149,7 +157,9 @@ class _FailingLexicalIndex(InMemoryLexicalIndex):
         super().__init__()
         self.fail_updates = True
 
-    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
+    def update_source_metadata(
+        self, reference: SourceReference, metadata: SourceMetadata
+    ) -> int:
         if self.fail_updates:
             raise RuntimeError("bm25 rebuild failed")
         return super().update_source_metadata(reference, metadata)
@@ -166,7 +176,9 @@ def test_dual_write_update_source_metadata_updates_both_stores() -> None:
     store.upsert([_embed(_chunk("doc", "alpha")), _embed(_chunk("doc", "beta", index=1))])
     reference = SourceReference("doc", SourceType.KNOWLEDGE_DOCUMENT)
 
-    count = store.update_source_metadata(reference, SourceMetadata(reference, title="Renamed"))
+    count = store.update_source_metadata(
+        reference, SourceMetadata(reference, title="Renamed")
+    )
 
     assert count == 2
     assert _metadata_of(vector.records) == {"Renamed"}

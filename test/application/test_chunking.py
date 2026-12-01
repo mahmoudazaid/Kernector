@@ -105,7 +105,9 @@ def test_rejects_non_source_document() -> None:
         (5, "1"),
     ],
 )
-def test_rejects_invalid_settings(chunk_size: object, chunk_overlap: object) -> None:
+def test_rejects_invalid_settings(
+    chunk_size: object, chunk_overlap: object
+) -> None:
     document = _document("hello world")
     with pytest.raises(ApplicationValidationError):
         chunk_document(

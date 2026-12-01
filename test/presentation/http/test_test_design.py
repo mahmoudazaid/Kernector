@@ -8,11 +8,6 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from composition.test_design.errors import (
-    TestDesignNotFoundError,
-    TestDesignUnavailableError,
-    TestDesignVersionConflictError,
-)
 from composition.test_design.facade import (
     ChatWorkflowActionView,
     CreateTestDesignDraftRequest,
@@ -20,6 +15,11 @@ from composition.test_design.facade import (
     SourceReferenceView,
     TestCandidateView,
     TestCoverageDraftView,
+)
+from composition.test_design.errors import (
+    TestDesignNotFoundError,
+    TestDesignUnavailableError,
+    TestDesignVersionConflictError,
 )
 from domain.knowledge import SourceDocument, SourceMetadata, SourceReference, SourceType
 from domain.models import AskResult
@@ -34,7 +34,9 @@ class _StubFacade:
     draft: TestCoverageDraftView | None = None
     conflict: bool = False
 
-    def create_draft(self, request: CreateTestDesignDraftRequest) -> TestCoverageDraftView:
+    def create_draft(
+        self, request: CreateTestDesignDraftRequest
+    ) -> TestCoverageDraftView:
         if not self.enabled:
             raise TestDesignUnavailableError("off")
         assert self.draft is not None
@@ -56,10 +58,14 @@ class _StubFacade:
             raise TestDesignVersionConflictError("stale")
         return self.get_draft(draft_id)
 
-    def confirm_draft(self, draft_id: str, *, expected_version: int) -> TestCoverageDraftView:
+    def confirm_draft(
+        self, draft_id: str, *, expected_version: int
+    ) -> TestCoverageDraftView:
         return self.get_draft(draft_id)
 
-    def generate_cases(self, draft_id: str, request: object) -> TestCoverageDraftView:
+    def generate_cases(
+        self, draft_id: str, request: object
+    ) -> TestCoverageDraftView:
         if not self.enabled:
             raise TestDesignUnavailableError("off")
         return self.get_draft(draft_id)
@@ -114,7 +120,7 @@ class _HTTPReader:
 
 
 class _HTTPChat:
-    def complete(self, system: str, *_args, **_kwargs):
+    def complete(self, system: str, *_args, **_kwargs):  # noqa: ANN002, ANN003
         if "test case author" in system:
             return AskResult(
                 content=(
@@ -145,10 +151,10 @@ def _real_facade_client(
     monkeypatch: pytest.MonkeyPatch,
     reader: _HTTPReader | None = None,
 ) -> TestClient:
-    from dataclasses import replace
-
     from composition.test_design.facade import TestDesignFacade
     from test.composition.test_design.test_design_fakes import github_sources
+
+    from dataclasses import replace
 
     live_reader = reader or _HTTPReader()
     settings = replace(
@@ -217,7 +223,9 @@ def test_missing_draft_returns_not_found_404() -> None:
 
 
 def test_version_conflict_returns_409() -> None:
-    client = _client(_StubFacade(enabled=True, draft=_draft_view(), conflict=True))
+    client = _client(
+        _StubFacade(enabled=True, draft=_draft_view(), conflict=True)
+    )
     response = client.patch(
         "/api/v1/test-design/drafts/draft-1",
         json={"expected_version": 1, "candidates": []},
@@ -309,7 +317,8 @@ def test_real_facade_patch_demotes_ready_after_semantic_edit(
         json={
             "expected_version": ready_version,
             "candidates": [
-                candidate | {"title": "Edited after confirm", "rationale": "Edited rationale."}
+                candidate
+                | {"title": "Edited after confirm", "rationale": "Edited rationale."}
             ],
         },
     )
@@ -347,7 +356,9 @@ def test_resolve_action_helper_requires_pack_and_locator(
 
     settings = get_settings()
 
-    monkeypatch.setattr(module, "software_delivery_tools_enabled", lambda _s: False)
+    monkeypatch.setattr(
+        module, "software_delivery_tools_enabled", lambda _s: False
+    )
     assert (
         module.resolve_start_test_design_action(
             settings=settings,
@@ -358,16 +369,22 @@ def test_resolve_action_helper_requires_pack_and_locator(
         is None
     )
 
-    monkeypatch.setattr(module, "software_delivery_tools_enabled", lambda _s: True)
+    monkeypatch.setattr(
+        module, "software_delivery_tools_enabled", lambda _s: True
+    )
     action = module.resolve_start_test_design_action(
         settings=settings,
-        source_locator=SourceLocatorView(provider="github", locator="mahmoudazaid/Kernector#293"),
+        source_locator=SourceLocatorView(
+            provider="github", locator="mahmoudazaid/Kernector#293"
+        ),
     )
     assert action == ChatWorkflowActionView(
         kind="start_workflow",
         workflow_id="software-delivery.test-design",
         label="Start Test Design",
-        source_locator=SourceLocatorView(provider="github", locator="mahmoudazaid/Kernector#293"),
+        source_locator=SourceLocatorView(
+            provider="github", locator="mahmoudazaid/Kernector#293"
+        ),
     )
     assert (
         module.resolve_start_test_design_action(
@@ -475,7 +492,9 @@ def test_generate_fails_closed_when_issue_body_changes(
     draft_url = f"/api/v1/test-design/drafts/{ready['draft_id']}"
 
     reader.content = "Edited acceptance criteria."
-    changed = client.post(f"{draft_url}/generate", json={"expected_version": ready["version"]})
+    changed = client.post(
+        f"{draft_url}/generate", json={"expected_version": ready["version"]}
+    )
     assert changed.status_code == 409
     assert changed.json()["code"] == "test_design_evidence_changed"
     unchanged = client.get(draft_url).json()
@@ -484,7 +503,9 @@ def test_generate_fails_closed_when_issue_body_changes(
     assert unchanged["generated_cases"] == []
 
     reader.content = _HTTPReader().content
-    restored = client.post(f"{draft_url}/generate", json={"expected_version": ready["version"]})
+    restored = client.post(
+        f"{draft_url}/generate", json={"expected_version": ready["version"]}
+    )
     assert restored.status_code == 200
     assert restored.json()["status"] == "case_editing"
 
@@ -521,7 +542,9 @@ def test_confirm_fails_closed_when_issue_identity_changes(
     ).json()
 
     reader.source_id = "issue:I_other"
-    confirmed = client.post(f"{draft_url}/confirm", json={"expected_version": selected["version"]})
+    confirmed = client.post(
+        f"{draft_url}/confirm", json={"expected_version": selected["version"]}
+    )
     assert confirmed.status_code == 409
     assert confirmed.json()["code"] == "test_design_evidence_changed"
     unchanged = client.get(draft_url).json()
@@ -644,7 +667,7 @@ class _JiraIssueClient:
         }
 
 
-def _jira_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, dc_on: bool):
+def _jira_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, dc_on: bool):  # noqa: ANN202
     from dataclasses import replace
 
     from composition.container import build_test_design_sources
@@ -681,7 +704,7 @@ def _jira_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, dc_on: bool
     return TestClient(app), DC_TOKEN
 
 
-def _create_jira(client: TestClient):
+def _create_jira(client: TestClient):  # noqa: ANN202
     return client.post(
         "/api/v1/test-design/drafts",
         json={
@@ -691,7 +714,9 @@ def _create_jira(client: TestClient):
     )
 
 
-def test_create_draft_from_jira_issue_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_draft_from_jira_issue_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     client, token = _jira_client(tmp_path, monkeypatch, dc_on=True)
 
     response = _create_jira(client)

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+import json
 
 from application.errors import ApplicationValidationError
 
@@ -94,7 +94,9 @@ def _require_positive_int(value: object, field_name: str) -> int:
             f"{field_name} must be a positive integer, got {type(value).__name__}"
         )
     if value <= 0:
-        raise ApplicationValidationError(f"{field_name} must be a positive integer, got {value}")
+        raise ApplicationValidationError(
+            f"{field_name} must be a positive integer, got {value}"
+        )
     return value
 
 
@@ -102,7 +104,8 @@ def _require_non_negative_int(value: object, field_name: str) -> int:
     """Reject missing or negative integers."""
     if not isinstance(value, int) or isinstance(value, bool):
         raise ApplicationValidationError(
-            f"{field_name} must be a non-negative integer, got {type(value).__name__}"
+            f"{field_name} must be a non-negative integer, "
+            f"got {type(value).__name__}"
         )
     if value < 0:
         raise ApplicationValidationError(
@@ -124,13 +127,15 @@ def _copy_json_value(value: object, field_name: str) -> object:
         for key, item in value.items():
             if not isinstance(key, str) or not key.strip():
                 raise ApplicationValidationError(
-                    f"{field_name} keys must be non-blank strings, got {type(key).__name__}"
+                    f"{field_name} keys must be non-blank strings, "
+                    f"got {type(key).__name__}"
                 )
             copied[key] = _copy_json_value(item, f"{field_name}.{key}")
         return copied
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return [
-            _copy_json_value(item, f"{field_name}[{index}]") for index, item in enumerate(value)
+            _copy_json_value(item, f"{field_name}[{index}]")
+            for index, item in enumerate(value)
         ]
     raise ApplicationValidationError(
         f"{field_name} must be JSON-compatible, got {type(value).__name__}"
@@ -155,7 +160,9 @@ def _forbidden_if_set(case: object, names: Sequence[str], kind: str) -> None:
     """Reject fields that the case kind must not carry."""
     for name in names:
         if getattr(case, name) is not None:
-            raise ApplicationValidationError(f"{name} is not allowed for kind {kind}")
+            raise ApplicationValidationError(
+                f"{name} is not allowed for kind {kind}"
+            )
 
 
 def _require_query_and_k(case: EvalCase) -> None:
@@ -184,7 +191,8 @@ class EvalCitationLabel:
             return
         if not isinstance(self.chunk_index, int) or isinstance(self.chunk_index, bool):
             raise ApplicationValidationError(
-                f"chunk_index must be a non-negative integer, got {type(self.chunk_index).__name__}"
+                "chunk_index must be a non-negative integer, "
+                f"got {type(self.chunk_index).__name__}"
             )
         if self.chunk_index < 0:
             raise ApplicationValidationError(
@@ -231,7 +239,9 @@ class EvalCase:
         _require_text(self.id, "id")
         _require_text(self.case_class, "case_class")
         if self.slice not in _SLICES:
-            raise ApplicationValidationError("slice must be core or software_delivery")
+            raise ApplicationValidationError(
+                "slice must be core or software_delivery"
+            )
         if self.reference_answer is not None:
             _require_text(self.reference_answer, "reference_answer")
         if self.case_class not in _KNOWN_CASE_CLASSES:
@@ -244,9 +254,13 @@ class EvalCase:
                 f"kind must be retrieve, ask, invoke_tool, or pack_off, got {self.kind}"
             )
         if self.kind == "pack_off" and self.case_class != "pack_off":
-            raise ApplicationValidationError("pack_off kind requires case_class pack_off")
+            raise ApplicationValidationError(
+                "pack_off kind requires case_class pack_off"
+            )
         if self.case_class == "pack_off" and self.kind != "pack_off":
-            raise ApplicationValidationError("pack_off class requires kind pack_off")
+            raise ApplicationValidationError(
+                "pack_off class requires kind pack_off"
+            )
         if self.kind == "invoke_tool" and self.case_class != "tool":
             raise ApplicationValidationError("invoke_tool kind requires case_class tool")
         if self.case_class == "tool" and self.kind != "invoke_tool":
@@ -263,7 +277,9 @@ class EvalCase:
     def _copy_source_ids(self) -> tuple[str, ...]:
         ids = _require_sequence(self.expected_source_ids, "expected_source_ids")
         if not ids:
-            raise ApplicationValidationError("expected_source_ids must contain at least one item")
+            raise ApplicationValidationError(
+                "expected_source_ids must contain at least one item"
+            )
         copied: list[str] = []
         for index, item in enumerate(ids):
             copied.append(_require_text(item, f"expected_source_ids[{index}]"))
@@ -287,7 +303,9 @@ class EvalCase:
         _forbidden_if_set(self, _RETRIEVE_FORBIDDEN, "retrieve")
         _require_query_and_k(self)
         if self.expected_source_ids is None:
-            raise ApplicationValidationError("expected_source_ids is required for kind retrieve")
+            raise ApplicationValidationError(
+                "expected_source_ids is required for kind retrieve"
+            )
         self._copy_source_ids()
 
     def _validate_ask(self) -> None:
@@ -298,11 +316,14 @@ class EvalCase:
                 "expected_answer_mode must be grounded or insufficient"
             )
         if self.expected_citations is None:
-            raise ApplicationValidationError("expected_citations is required for kind ask")
+            raise ApplicationValidationError(
+                "expected_citations is required for kind ask"
+            )
         labels = self._copy_citations()
         if self.expected_answer_mode == "insufficient" and labels:
             raise ApplicationValidationError(
-                "expected_citations must be empty when expected_answer_mode is insufficient"
+                "expected_citations must be empty when expected_answer_mode is "
+                "insufficient"
             )
         if self.case_class == "irrelevant":
             if self.expected_source_ids is not None:
@@ -328,7 +349,9 @@ class EvalCase:
         _forbidden_if_set(self, _INVOKE_FORBIDDEN, "invoke_tool")
         _require_text(self.tool_name, "tool_name")
         if self.arguments is None:
-            raise ApplicationValidationError("arguments is required for kind invoke_tool")
+            raise ApplicationValidationError(
+                "arguments is required for kind invoke_tool"
+            )
         object.__setattr__(self, "arguments", _copy_json_mapping(self.arguments, "arguments"))
         if self.expected_tool_result is None:
             raise ApplicationValidationError(
@@ -372,7 +395,9 @@ class EvalCaseResult:
         _require_text(self.case_class, "case_class")
         _require_text(self.kind, "kind")
         if self.status not in _RESULT_STATUSES:
-            raise ApplicationValidationError("status must be pass, fail, or skip")
+            raise ApplicationValidationError(
+                "status must be pass, fail, or skip"
+            )
         if not isinstance(self.metrics, Mapping):
             raise ApplicationValidationError(
                 f"metrics must be a mapping, got {type(self.metrics).__name__}"
@@ -380,11 +405,16 @@ class EvalCaseResult:
         metrics: dict[str, int | float | bool] = {}
         for key, value in self.metrics.items():
             _require_text(key, "metrics key")
-            if isinstance(value, (bool, int, float)):
+            if isinstance(value, bool):
+                metrics[key] = value
+            elif isinstance(value, int):
+                metrics[key] = value
+            elif isinstance(value, float):
                 metrics[key] = value
             else:
                 raise ApplicationValidationError(
-                    f"metrics[{key}] must be int, float, or bool, got {type(value).__name__}"
+                    f"metrics[{key}] must be int, float, or bool, "
+                    f"got {type(value).__name__}"
                 )
         object.__setattr__(self, "metrics", metrics)
         if not isinstance(self.checks, Mapping):
@@ -412,13 +442,19 @@ class EvalCaseResult:
                     "skip_reason must be tool_unavailable or no_case_configured"
                 )
             if self.status != "skip":
-                raise ApplicationValidationError("skip_reason is only allowed when status is skip")
+                raise ApplicationValidationError(
+                    "skip_reason is only allowed when status is skip"
+                )
         elif self.status == "skip":
-            raise ApplicationValidationError("skip_reason is required when status is skip")
+            raise ApplicationValidationError(
+                "skip_reason is required when status is skip"
+            )
         if self.error_type is not None:
             _require_text(self.error_type, "error_type")
             if self.status != "fail":
-                raise ApplicationValidationError("error_type is only allowed when status is fail")
+                raise ApplicationValidationError(
+                    "error_type is only allowed when status is fail"
+                )
 
 
 @dataclass(frozen=True, slots=True)
@@ -456,14 +492,18 @@ class EvalCoverageEntry:
 
     def __post_init__(self) -> None:
         if self.state not in _COVERAGE_STATES:
-            raise ApplicationValidationError("state must be exercised or skipped")
+            raise ApplicationValidationError(
+                "state must be exercised or skipped"
+            )
         if self.state == "skipped":
             if self.reason not in _SKIP_REASONS:
                 raise ApplicationValidationError(
                     "skipped coverage requires no_case_configured or tool_unavailable"
                 )
         elif self.reason is not None:
-            raise ApplicationValidationError("exercised coverage must not set a skip reason")
+            raise ApplicationValidationError(
+                "exercised coverage must not set a skip reason"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -492,7 +532,9 @@ class EvalReport:
 
     def __post_init__(self) -> None:
         if self.schema_version != EVAL_SCHEMA_VERSION:
-            raise ApplicationValidationError("schema_version must be kernector.eval.v1")
+            raise ApplicationValidationError(
+                "schema_version must be kernector.eval.v1"
+            )
         if self.mode != EVAL_MODE_OFFLINE:
             raise ApplicationValidationError("mode must be offline")
         results = _require_sequence(self.results, "results")
@@ -500,7 +542,8 @@ class EvalReport:
         for index, item in enumerate(results):
             if not isinstance(item, EvalCaseResult):
                 raise ApplicationValidationError(
-                    f"results[{index}] must be an EvalCaseResult, got {type(item).__name__}"
+                    f"results[{index}] must be an EvalCaseResult, "
+                    f"got {type(item).__name__}"
                 )
             copied_results.append(item)
         object.__setattr__(self, "results", tuple(copied_results))
@@ -527,12 +570,15 @@ class EvalReport:
             _require_text(key, "aggregates key")
             if not isinstance(value, EvalAggregate):
                 raise ApplicationValidationError(
-                    f"aggregates[{key}] must be an EvalAggregate, got {type(value).__name__}"
+                    f"aggregates[{key}] must be an EvalAggregate, "
+                    f"got {type(value).__name__}"
                 )
             aggregates[key] = value
         for required in REQUIRED_AGGREGATES:
             if required not in aggregates:
-                raise ApplicationValidationError(f"aggregates missing required metric {required}")
+                raise ApplicationValidationError(
+                    f"aggregates missing required metric {required}"
+                )
         object.__setattr__(self, "aggregates", aggregates)
         if not isinstance(self.coverage, Mapping):
             raise ApplicationValidationError(
@@ -543,12 +589,15 @@ class EvalReport:
             _require_text(key, "coverage key")
             if not isinstance(value, EvalCoverageEntry):
                 raise ApplicationValidationError(
-                    f"coverage[{key}] must be an EvalCoverageEntry, got {type(value).__name__}"
+                    f"coverage[{key}] must be an EvalCoverageEntry, "
+                    f"got {type(value).__name__}"
                 )
             coverage[key] = value
         for required in REQUIRED_CASE_CLASSES:
             if required not in coverage:
-                raise ApplicationValidationError(f"coverage missing required class {required}")
+                raise ApplicationValidationError(
+                    f"coverage missing required class {required}"
+                )
         object.__setattr__(self, "coverage", coverage)
 
 

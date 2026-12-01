@@ -133,12 +133,7 @@ class _Xray:
         matching = [t for t in self.tests if t["jira"]["key"] in keys]  # type: ignore[index]
         start = variables["start"]
         page = matching[start : start + min(self.page_size, variables["limit"])]
-        data = {
-            "total": len(matching),
-            "start": start,
-            "limit": variables["limit"],
-            "results": page,
-        }
+        data = {"total": len(matching), "start": start, "limit": variables["limit"], "results": page}
         return httpx.Response(200, json={"data": {"getTests": data}})
 
     @property
@@ -300,9 +295,7 @@ def test_details_are_read_in_chunks_of_fifty_keys() -> None:
     result = _importer(xray).test_details(keys)
 
     assert len(result.found) == 120
-    assert [
-        len(_KEYS.search(s["variables"]["jql"]).group(1).split(",")) for s in xray.searches
-    ] == [
+    assert [len(_KEYS.search(s["variables"]["jql"]).group(1).split(",")) for s in xray.searches] == [
         50,
         50,
         20,
@@ -406,9 +399,7 @@ def test_outline_only_update_writes_gherkin_and_reads_back_the_scenario_type() -
 
 
 def test_outline_update_not_shown_by_the_read_back_is_not_confirmed() -> None:
-    xray = _Xray(
-        _CUCUMBER, after=_test(kind="Gherkin", gherkin="Given a <x>", scenario_type="scenario")
-    )
+    xray = _Xray(_CUCUMBER, after=_test(kind="Gherkin", gherkin="Given a <x>", scenario_type="scenario"))
 
     with pytest.raises(XrayUpdateNotConfirmedError):
         _importer(xray).update_test(

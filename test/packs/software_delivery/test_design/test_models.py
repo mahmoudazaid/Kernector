@@ -96,6 +96,7 @@ def test_candidate_requires_evidence_for_suggested() -> None:
         _candidate(origin="suggested", evidence_references=())
 
 
+
 def test_draft_selected_candidate_ids() -> None:
     draft = _draft(
         candidates=(
@@ -107,7 +108,9 @@ def test_draft_selected_candidate_ids() -> None:
 
 
 def test_draft_statuses_include_case_editing() -> None:
-    assert frozenset({"coverage_review", "ready", "case_editing"}) == DRAFT_STATUSES
+    assert DRAFT_STATUSES == frozenset(
+        {"coverage_review", "ready", "case_editing"}
+    )
 
 
 def test_candidate_accepts_manual_and_cucumber_test_type() -> None:
@@ -308,7 +311,9 @@ def test_draft_rejects_generated_case_for_unselected_candidate() -> None:
 def test_coverage_fingerprint_excludes_test_type() -> None:
     left = _candidate(test_type=None)
     right = _candidate(test_type="cucumber")
-    assert coverage_candidate_fingerprint(left) == coverage_candidate_fingerprint(right)
+    assert coverage_candidate_fingerprint(left) == coverage_candidate_fingerprint(
+        right
+    )
 
 
 def test_drop_generated_cases_for_type_changes() -> None:
@@ -346,7 +351,9 @@ def test_drop_generated_cases_for_type_changes() -> None:
         _candidate(candidate_id="cand-1", test_type="cucumber"),
         _candidate(candidate_id="cand-2", test_type="cucumber"),
     )
-    kept = drop_generated_cases_for_type_changes(cases, previous=previous, updated=updated)
+    kept = drop_generated_cases_for_type_changes(
+        cases, previous=previous, updated=updated
+    )
     assert [case.candidate_id for case in kept] == ["cand-2"]
 
 
@@ -367,7 +374,8 @@ def test_draft_rejects_duplicate_candidate_ids() -> None:
 
 def test_draft_rejects_too_many_candidates() -> None:
     candidates = tuple(
-        _candidate(candidate_id=f"cand-{i}", title=f"C{i}") for i in range(MAX_CANDIDATES + 1)
+        _candidate(candidate_id=f"cand-{i}", title=f"C{i}")
+        for i in range(MAX_CANDIDATES + 1)
     )
     with pytest.raises(TestDesignValidationError, match="candidates"):
         _draft(candidates=candidates)
@@ -379,7 +387,9 @@ def test_draft_rejects_oversized_ids() -> None:
 
 
 def test_coverage_categories_are_locked() -> None:
-    assert frozenset({"positive", "negative", "edge_case"}) == COVERAGE_CATEGORIES
+    assert COVERAGE_CATEGORIES == frozenset(
+        {"positive", "negative", "edge_case"}
+    )
 
 
 def test_cucumber_gherkin_and_background_keep_step_lines_only() -> None:
@@ -431,7 +441,9 @@ def test_keep_generated_cases_for_unchanged_candidates() -> None:
         _candidate(candidate_id="cand-5", title="New", test_type="manual"),
     )
 
-    kept = keep_generated_cases_for_unchanged_candidates(cases, previous=previous, updated=updated)
+    kept = keep_generated_cases_for_unchanged_candidates(
+        cases, previous=previous, updated=updated
+    )
 
     assert [case.candidate_id for case in kept] == ["cand-1"]
 

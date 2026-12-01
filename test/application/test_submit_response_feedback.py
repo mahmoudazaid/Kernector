@@ -167,7 +167,9 @@ def test_clear_deletes_existing_rating() -> None:
     repo = _FakeRepository()
     submit = SubmitResponseFeedback(repository=repo, workspace_id="ws-a")
     submit.execute(UpsertFeedbackRequest(request_id="req-1", rating="positive"))
-    ClearResponseFeedback(repository=repo).execute(ClearFeedbackRequest(request_id="req-1"))
+    ClearResponseFeedback(repository=repo).execute(
+        ClearFeedbackRequest(request_id="req-1")
+    )
     assert repo.get("req-1") is None
 
 

@@ -162,7 +162,9 @@ def _same_except_xray(before: TestFileScenario, after: TestFileScenario) -> None
         ("f.feature", FEATURE, "  # unmapped below\n  @XRay:ABC-4\n  Scenario: Unmapped\n"),
     ],
 )
-def test_rewritten_files_round_trip_through_the_parser(path: str, text: str, unmapped: str) -> None:
+def test_rewritten_files_round_trip_through_the_parser(
+    path: str, text: str, unmapped: str
+) -> None:
     keys = {"Mapped untagged": "ABC-8"}
     keys["Mapped tagged" if path.endswith(".robot") else "Mapped tagged <v>"] = "ABC-9"
 

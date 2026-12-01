@@ -12,10 +12,7 @@ function user(content: string): ChatMessage {
   return { id: "u1", role: "user", content };
 }
 
-function assistant(
-  content: string,
-  extras: Partial<ChatMessage> = {},
-): ChatMessage {
+function assistant(content: string, extras: Partial<ChatMessage> = {}): ChatMessage {
   return { id: "a1", role: "assistant", content, ...extras };
 }
 

@@ -49,10 +49,14 @@ class ApiOperationMentionMatcher:
             )
 
         by_op_id = {
-            entry.operation_id: entry for entry in request.api_operations if entry.operation_id
+            entry.operation_id: entry
+            for entry in request.api_operations
+            if entry.operation_id
         }
         by_method_path = {
-            entry.method_path: entry for entry in request.api_operations if entry.method_path
+            entry.method_path: entry
+            for entry in request.api_operations
+            if entry.method_path
         }
 
         mentions: list[MatchMention] = []
@@ -91,7 +95,9 @@ class ApiOperationMentionMatcher:
                 line = content.count("\n", 0, match.start()) + 1
                 _add(op_id, line, resolved=True)
 
-        def _mention_identity(entry: ApiOperationCatalogueEntry, fallback: str) -> str:
+        def _mention_identity(
+            entry: ApiOperationCatalogueEntry, fallback: str
+        ) -> str:
             if entry.operation_id:
                 return entry.operation_id
             if entry.raw_part_key:
@@ -133,4 +139,6 @@ class ApiOperationMentionMatcher:
                     ),
                 )
             )
-        return MatchOutcome(mentions=tuple(mentions), diagnostics=tuple(diagnostics))
+        return MatchOutcome(
+            mentions=tuple(mentions), diagnostics=tuple(diagnostics)
+        )

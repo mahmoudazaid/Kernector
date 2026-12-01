@@ -188,7 +188,9 @@ def test_decode_maps_legacy_categories() -> None:
                     "title": "Legacy happy path",
                     "category": "happy_path",
                     "rationale": "old allowlist",
-                    "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
+                    "evidence_references": [
+                        {"source_type": "jira", "source_id": "PROJ-42"}
+                    ],
                     "selected": False,
                     "origin": "suggested",
                 },
@@ -197,7 +199,9 @@ def test_decode_maps_legacy_categories() -> None:
                     "title": "Legacy ACL",
                     "category": "permission_security",
                     "rationale": "old allowlist",
-                    "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
+                    "evidence_references": [
+                        {"source_type": "jira", "source_id": "PROJ-42"}
+                    ],
                     "selected": False,
                     "origin": "suggested",
                 },
@@ -252,7 +256,9 @@ def test_round_trip_preserves_generated_cases_and_fingerprint() -> None:
         version=4,
     )
     payload = encode_draft_payload(draft)
-    restored = decode_draft_payload(payload, draft_id=draft.draft_id, version=draft.version)
+    restored = decode_draft_payload(
+        payload, draft_id=draft.draft_id, version=draft.version
+    )
     assert restored == draft
     assert json.loads(payload)["schema_version"] == DRAFT_SCHEMA_VERSION
 
@@ -275,7 +281,9 @@ def test_decode_v2_keeps_steps_and_expected_result() -> None:
                     "title": "Valid login",
                     "category": "positive",
                     "rationale": "AC covers login.",
-                    "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
+                    "evidence_references": [
+                        {"source_type": "jira", "source_id": "PROJ-42"}
+                    ],
                     "selected": True,
                     "origin": "suggested",
                     "test_type": "manual",
@@ -305,6 +313,8 @@ def test_decode_v2_keeps_steps_and_expected_result() -> None:
     assert restored.generated_cases[0].expected_result == "Home.\nDashboard."
 
 
+
+
 def test_decode_v3_migrates_manual_step_objects() -> None:
     payload = json.dumps(
         {
@@ -323,7 +333,9 @@ def test_decode_v3_migrates_manual_step_objects() -> None:
                     "title": "Valid login",
                     "category": "positive",
                     "rationale": "AC covers login.",
-                    "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
+                    "evidence_references": [
+                        {"source_type": "jira", "source_id": "PROJ-42"}
+                    ],
                     "selected": True,
                     "origin": "suggested",
                     "test_type": "manual",
@@ -374,7 +386,9 @@ def test_decode_v1_defaults_new_fields() -> None:
                     "title": "Valid login",
                     "category": "positive",
                     "rationale": "AC covers login.",
-                    "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
+                    "evidence_references": [
+                        {"source_type": "jira", "source_id": "PROJ-42"}
+                    ],
                     "selected": True,
                     "origin": "suggested",
                 }
@@ -506,7 +520,9 @@ def test_framework_selection_round_trips_on_schema_7() -> None:
     )
     draft = _draft(status="case_editing", framework_selection=selection)
 
-    restored = decode_draft_payload(encode_draft_payload(draft), draft_id=draft.draft_id, version=2)
+    restored = decode_draft_payload(
+        encode_draft_payload(draft), draft_id=draft.draft_id, version=2
+    )
 
     assert restored.framework_selection == selection
     assert json.loads(encode_draft_payload(draft))["schema_version"] == 7

@@ -39,7 +39,9 @@ def test_prepare_binds_the_draft_id_and_counts_exportable_cases() -> None:
     )
     drafts = _Drafts(draft)
 
-    prepared = prepare_xray_export_call(conversation_id=" conv-1 ", drafts=drafts, project_key="QA")
+    prepared = prepare_xray_export_call(
+        conversation_id=" conv-1 ", drafts=drafts, project_key="QA"
+    )
 
     assert prepared == PreparedXrayExportCall(
         tool_name=TOOL_NAME,

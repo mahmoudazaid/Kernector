@@ -47,7 +47,9 @@ def test_create_rotate_reveal_new_secret_old_blob_unreachable(
         )
     )
     assert (
-        reveal.reveal_credential(created.credential_id, expected_provider="openrouter")
+        reveal.reveal_credential(
+            created.credential_id, expected_provider="openrouter"
+        )
         == old_secret
     )
 
@@ -67,7 +69,9 @@ def test_create_rotate_reveal_new_secret_old_blob_unreachable(
     assert rotated.status == CredentialStatus.ACTIVE
     assert rotated.rotated_at is not None
     assert (
-        reveal.reveal_credential(created.credential_id, expected_provider="openrouter")
+        reveal.reveal_credential(
+            created.credential_id, expected_provider="openrouter"
+        )
         == new_secret
     )
 

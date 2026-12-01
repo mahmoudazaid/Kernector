@@ -21,8 +21,6 @@ from domain.errors import UnknownProviderError
 from domain.providers.credentials import (
     CredentialStatus,
     WorkspaceCredential,
-)
-from domain.providers.credentials import (
     key_hint_for_secret as domain_key_hint,
 )
 from domain.providers.errors import CredentialConflictError, CredentialNotFoundError
@@ -48,7 +46,9 @@ class FakeCredentialStore:
         self.calls.append(("insert_active", provider))
         for row in self.rows.values():
             if row.provider == provider and row.status == CredentialStatus.ACTIVE:
-                raise CredentialConflictError("active credential already exists for provider")
+                raise CredentialConflictError(
+                    "active credential already exists for provider"
+                )
         meta = WorkspaceCredential(
             credential_id=credential_id,
             workspace_id=self.workspace_id,
@@ -118,7 +118,9 @@ class FakeCredentialStore:
     def list(self) -> tuple[WorkspaceCredential, ...]:
         return tuple(self.rows.values())
 
-    def _set_status(self, provider: str, status: CredentialStatus) -> WorkspaceCredential:
+    def _set_status(
+        self, provider: str, status: CredentialStatus
+    ) -> WorkspaceCredential:
         active = self.get_active(provider)
         if active is None:
             raise CredentialNotFoundError("active credential not found")

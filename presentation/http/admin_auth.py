@@ -31,7 +31,9 @@ def require_admin(
     if authorization is None or not authorization.lower().startswith("bearer "):
         raise _UNAUTHORIZED
     presented = authorization[7:].strip()
-    if not hmac.compare_digest(presented.encode("utf-8"), expected.encode("utf-8")):
+    if not hmac.compare_digest(
+        presented.encode("utf-8"), expected.encode("utf-8")
+    ):
         raise _UNAUTHORIZED
 
 

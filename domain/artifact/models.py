@@ -23,7 +23,9 @@ _MAX_URL_LENGTH = 2048
 
 def _require_token(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise ArtifactInputError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise ArtifactInputError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     if len(value) > _MAX_TOKEN_LENGTH or not _TOKEN.fullmatch(value):
         raise ArtifactInputError(
             f"{field_name} must fullmatch [a-z][a-z0-9_]* and be at most "
@@ -34,7 +36,9 @@ def _require_token(value: object, field_name: str) -> str:
 
 def _require_identifier(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise ArtifactInputError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise ArtifactInputError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     if len(value) > _MAX_IDENTIFIER_LENGTH or not _IDENTIFIER.fullmatch(value):
         raise ArtifactInputError(
             f"{field_name} must fullmatch [A-Za-z0-9_-]+ and be at most "
@@ -45,11 +49,15 @@ def _require_identifier(value: object, field_name: str) -> str:
 
 def _require_text(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise ArtifactInputError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise ArtifactInputError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     if not value.strip():
         raise ArtifactInputError(f"{field_name} must be non-empty")
     if len(value) > _MAX_TEXT_LENGTH:
-        raise ArtifactInputError(f"{field_name} must be at most {_MAX_TEXT_LENGTH} characters")
+        raise ArtifactInputError(
+            f"{field_name} must be at most {_MAX_TEXT_LENGTH} characters"
+        )
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise ArtifactInputError(f"{field_name} must not contain control characters")
     return value
@@ -57,11 +65,15 @@ def _require_text(value: object, field_name: str) -> str:
 
 def _require_key(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise ArtifactInputError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise ArtifactInputError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     if not value.strip():
         raise ArtifactInputError(f"{field_name} must be non-empty")
     if len(value) > _MAX_KEY_LENGTH:
-        raise ArtifactInputError(f"{field_name} must be at most {_MAX_KEY_LENGTH} characters")
+        raise ArtifactInputError(
+            f"{field_name} must be at most {_MAX_KEY_LENGTH} characters"
+        )
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise ArtifactInputError(f"{field_name} must not contain control characters")
     return value
@@ -81,7 +93,9 @@ def _require_optional_url(value: object) -> str | None:
     if not value.strip():
         raise ArtifactInputError("url must be non-empty")
     if len(value) > _MAX_URL_LENGTH:
-        raise ArtifactInputError(f"url must be at most {_MAX_URL_LENGTH} characters")
+        raise ArtifactInputError(
+            f"url must be at most {_MAX_URL_LENGTH} characters"
+        )
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise ArtifactInputError("url must not contain control characters")
     return value
@@ -165,7 +179,9 @@ class ArtifactDescriptor:
         if not isinstance(self.contexts, tuple) or not all(
             isinstance(item, ContextAssignment) for item in self.contexts
         ):
-            raise ArtifactInputError("contexts must be a tuple of ContextAssignment")
+            raise ArtifactInputError(
+                "contexts must be a tuple of ContextAssignment"
+            )
         if not isinstance(self.component_ids, tuple):
             raise ArtifactInputError(
                 f"component_ids must be a tuple, got {type(self.component_ids).__name__}"

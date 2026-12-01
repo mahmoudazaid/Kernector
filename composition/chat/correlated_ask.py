@@ -7,8 +7,8 @@ from dataclasses import replace
 
 from application.contracts import AskRequest, AskResponse, RunMeta
 from application.observability import bind_request_id, reset_request_id
-from composition.chat.tool_augmented_ask import GroundedAsk
 from composition.software_delivery.tools import SoftwareDeliveryRunView
+from composition.chat.tool_augmented_ask import GroundedAsk
 
 
 class CorrelatedAsk:

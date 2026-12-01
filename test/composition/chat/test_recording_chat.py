@@ -117,8 +117,12 @@ def test_accumulate_keeps_cost_unknown_when_any_call_cost_is_missing() -> None:
 
 def test_accumulate_keeps_cost_unknown_when_zero_meets_unknown() -> None:
     recording = RecordingChatModel(_Inner(), accumulate=True)  # type: ignore[arg-type]
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0)))
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=3, cost=None)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0))
+    )
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=3, cost=None))
+    )
     meta = recording.consume()
     assert meta is not None
     assert meta.usage == Usage(total_tokens=5, cost=None)
@@ -127,7 +131,9 @@ def test_accumulate_keeps_cost_unknown_when_zero_meets_unknown() -> None:
 def test_accumulate_treats_missing_usage_as_unknown_cost_known_then_missing() -> None:
     """usage=None on a later call must not leave a falsely complete cost total."""
     recording = RecordingChatModel(_Inner(), accumulate=True)  # type: ignore[arg-type]
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=4, cost=0.002)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=4, cost=0.002))
+    )
     recording.record(RunMeta(model="agent", latency_ms=3))
     meta = recording.consume()
     assert meta is not None
@@ -138,7 +144,9 @@ def test_accumulate_treats_missing_usage_as_unknown_cost_known_then_missing() ->
 def test_accumulate_treats_missing_usage_as_unknown_cost_missing_then_known() -> None:
     recording = RecordingChatModel(_Inner(), accumulate=True)  # type: ignore[arg-type]
     recording.record(RunMeta(model="agent", latency_ms=2))
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=7, cost=0.004)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=7, cost=0.004))
+    )
     meta = recording.consume()
     assert meta is not None
     assert meta.latency_ms == 2
@@ -147,7 +155,9 @@ def test_accumulate_treats_missing_usage_as_unknown_cost_missing_then_known() ->
 
 def test_accumulate_treats_zero_cost_plus_missing_usage_as_unknown() -> None:
     recording = RecordingChatModel(_Inner(), accumulate=True)  # type: ignore[arg-type]
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0))
+    )
     recording.record(RunMeta(model="agent", latency_ms=1))
     meta = recording.consume()
     assert meta is not None
@@ -156,9 +166,13 @@ def test_accumulate_treats_zero_cost_plus_missing_usage_as_unknown() -> None:
 
 def test_accumulate_later_known_cost_cannot_restore_total_after_missing_usage() -> None:
     recording = RecordingChatModel(_Inner(), accumulate=True)  # type: ignore[arg-type]
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=4, cost=0.002)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=4, cost=0.002))
+    )
     recording.record(RunMeta(model="agent", latency_ms=3))
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=5, cost=0.01)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=5, cost=0.01))
+    )
     meta = recording.consume()
     assert meta is not None
     assert meta.usage == Usage(total_tokens=9, cost=None)
@@ -166,8 +180,12 @@ def test_accumulate_later_known_cost_cannot_restore_total_after_missing_usage() 
 
 def test_accumulate_sums_fully_known_costs() -> None:
     recording = RecordingChatModel(_Inner(), accumulate=True)  # type: ignore[arg-type]
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=1, cost=0.001)))
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0025)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=1, cost=0.001))
+    )
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0025))
+    )
     meta = recording.consume()
     assert meta is not None
     assert meta.usage == Usage(total_tokens=3, cost=0.0035)
@@ -175,8 +193,12 @@ def test_accumulate_sums_fully_known_costs() -> None:
 
 def test_accumulate_treats_explicit_zero_costs_as_known() -> None:
     recording = RecordingChatModel(_Inner(), accumulate=True)  # type: ignore[arg-type]
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=1, cost=0.0)))
-    recording.record(RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0)))
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=1, cost=0.0))
+    )
+    recording.record(
+        RunMeta(model="agent", usage=Usage(total_tokens=2, cost=0.0))
+    )
     meta = recording.consume()
     assert meta is not None
     assert meta.usage == Usage(total_tokens=3, cost=0.0)

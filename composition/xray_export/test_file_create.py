@@ -71,9 +71,7 @@ Reason = Literal[
     "link_not_confirmed",
     "outline_not_confirmed",
 ]
-StopReason = Literal[
-    "auth_failed", "outcome_unknown", "link_not_confirmed", "outline_not_confirmed"
-]
+StopReason = Literal["auth_failed", "outcome_unknown", "link_not_confirmed", "outline_not_confirmed"]
 
 
 class _Out(BaseModel):

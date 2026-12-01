@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { RUN_RENDERED_FIELDS, runDetailLines } from "@/lib/chat/run-details";
+import {
+  RUN_RENDERED_FIELDS,
+  runDetailLines,
+} from "@/lib/chat/run-details";
 import { sanitizeStoredChatMessage } from "@/lib/chat/sanitize";
 
 describe("sanitizeStoredChatMessage", () => {
@@ -361,7 +364,9 @@ describe("sanitizeStoredChatMessage", () => {
       .join("\n");
     const read = new Set(
       [
-        ...code.matchAll(/\brun(?:\.([a-z_0-9]+)|\[["']([a-z_0-9]+)["']\])/g),
+        ...code.matchAll(
+          /\brun(?:\.([a-z_0-9]+)|\[["']([a-z_0-9]+)["']\])/g,
+        ),
       ].map((m) => m[1] ?? m[2]),
     );
     expect([...read].sort()).toEqual([...RUN_RENDERED_FIELDS].sort());

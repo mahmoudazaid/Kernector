@@ -8,8 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from composition.auth import build_auth_store, clear_auth_store_cache
-from presentation.http import deps as http_deps
 from presentation.http.app import create_app
+from presentation.http import deps as http_deps
 from presentation.http.deps import get_settings
 
 _ORIGIN = "http://localhost:3000"
@@ -45,7 +45,9 @@ def _client() -> TestClient:
 
 
 @pytest.mark.parametrize(("method", "path"), _ROUTE_INVENTORY)
-def test_route_inventory_denies_unauthenticated(auth_env, method: str, path: str) -> None:
+def test_route_inventory_denies_unauthenticated(
+    auth_env, method: str, path: str
+) -> None:
     client = _client()
     response = client.request(
         method,
@@ -78,7 +80,9 @@ def test_denial_before_oauth_start_without_membership(auth_env, monkeypatch) -> 
         calls.append("oauth")
         raise AssertionError("oauth must not start before membership")
 
-    monkeypatch.setattr("presentation.http.deps.start_google_drive_oauth", _boom)
+    monkeypatch.setattr(
+        "presentation.http.deps.start_google_drive_oauth", _boom
+    )
     client = _client()
     store = build_auth_store(get_settings())
     store.create_user("alice", "secret-password")

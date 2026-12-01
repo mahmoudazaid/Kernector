@@ -54,7 +54,9 @@ def runtime_settings(
         constraints=RuntimeConstraintsResponse(
             max_input_length=catalog.constraints.max_input_length,
             max_upload_bytes=catalog.constraints.max_upload_bytes,
-            supported_upload_suffixes=list(catalog.constraints.supported_upload_suffixes),
+            supported_upload_suffixes=list(
+                catalog.constraints.supported_upload_suffixes
+            ),
         ),
         short_term_memory_enabled=short_term_memory.short_term_memory_enabled,
     )

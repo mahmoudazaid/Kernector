@@ -157,7 +157,11 @@ class McpAccessPolicy:
     def effective_ids(self, caller: McpCallerContext) -> tuple[str, ...]:
         """Return sorted effective tool ids for *caller*."""
         return tuple(
-            sorted(tool_id for tool_id in self.tool_pack if self.is_effective(caller, tool_id))
+            sorted(
+                tool_id
+                for tool_id in self.tool_pack
+                if self.is_effective(caller, tool_id)
+            )
         )
 
 

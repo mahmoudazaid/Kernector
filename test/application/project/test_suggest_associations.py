@@ -118,11 +118,15 @@ def test_evidence_from_an_unconfirmed_source_scope_is_ignored(
     assert _suggest(store, _evidence(source=orphan)) == ()
 
 
-@pytest.mark.parametrize("state", [AssociationState.CONFIRMED, AssociationState.REJECTED])
+@pytest.mark.parametrize(
+    "state", [AssociationState.CONFIRMED, AssociationState.REJECTED]
+)
 def test_suggestion_never_overrides_an_operator_decision(
     store: InMemoryProjectStore, state: AssociationState
 ) -> None:
-    decided = SourceAssociation("prj_proj", PROJ_DOCS, ("documentation",), state, (), "operator", 4)
+    decided = SourceAssociation(
+        "prj_proj", PROJ_DOCS, ("documentation",), state, (), "operator", 4
+    )
     with store.transaction() as tx:
         tx.associations.add(decided)
 
@@ -149,7 +153,9 @@ def test_confirming_a_suggestion_for_a_shared_scope_needs_acknowledgement(
 
     with pytest.raises(SharedScopeConfirmationRequiredError) as raised:
         confirm.execute(
-            ConfirmAssociationRequest("prj_proj", PROJ_DOCS, expected_version=suggestion.version)
+            ConfirmAssociationRequest(
+                "prj_proj", PROJ_DOCS, expected_version=suggestion.version
+            )
         )
 
     assert raised.value.project_ids == ("prj_pay",)

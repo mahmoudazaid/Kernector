@@ -12,7 +12,9 @@ from domain.knowledge import Vector
 from infrastructure.config import OpenRouterSettings
 from infrastructure.llm.provider_failures import classify_provider_failure
 
-_CONNECTION_FAILURE_MESSAGE = "The OpenRouter embedding provider could not be reached."
+_CONNECTION_FAILURE_MESSAGE = (
+    "The OpenRouter embedding provider could not be reached."
+)
 
 
 class EmbeddingConfigError(RuntimeError):
@@ -70,9 +72,13 @@ class OpenRouterEmbeddings:
 def _require_embedding_config(config: OpenRouterSettings) -> None:
     """Fail fast when the embedding credentials are absent."""
     if not config.api_key:
-        raise EmbeddingConfigError("Missing OPENROUTER_API_KEY. Add it to .env before embedding.")
+        raise EmbeddingConfigError(
+            "Missing OPENROUTER_API_KEY. Add it to .env before embedding."
+        )
     if not config.base_url:
-        raise EmbeddingConfigError("Missing OPENROUTER_BASE_URL. Add it to .env before embedding.")
+        raise EmbeddingConfigError(
+            "Missing OPENROUTER_BASE_URL. Add it to .env before embedding."
+        )
     if not config.embedding_model:
         raise EmbeddingConfigError(
             "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."

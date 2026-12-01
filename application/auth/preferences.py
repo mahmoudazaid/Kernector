@@ -17,7 +17,9 @@ class PreferenceView:
     usable: bool
 
 
-def catalog_allows_pair(catalog: RuntimeSettingsCatalog, provider: str, model: str) -> bool:
+def catalog_allows_pair(
+    catalog: RuntimeSettingsCatalog, provider: str, model: str
+) -> bool:
     """Return whether *provider*/*model* is offered by *catalog*."""
     if provider not in catalog.providers:
         return False
@@ -39,7 +41,9 @@ def catalog_allows_pair(catalog: RuntimeSettingsCatalog, provider: str, model: s
     return False
 
 
-def require_catalog_pair(catalog: RuntimeSettingsCatalog, provider: str, model: str) -> None:
+def require_catalog_pair(
+    catalog: RuntimeSettingsCatalog, provider: str, model: str
+) -> None:
     """Raise when *provider*/*model* is not offered by *catalog*."""
     if not catalog_allows_pair(catalog, provider, model):
         raise ApplicationValidationError(

@@ -27,10 +27,7 @@ const FILE: GoogleDriveBrowseItemResponse = {
 
 const EMPTY = { folders: [], files: [] };
 
-async function listByKind(options: {
-  kind?: string;
-  pageToken?: string | null;
-}) {
+async function listByKind(options: { kind?: string; pageToken?: string | null }) {
   if (options.kind === "files") {
     return { items: [FILE], next_page_token: null };
   }
@@ -118,20 +115,18 @@ describe("GoogleDrivePicker", () => {
 
   it("searches folders and files through backend DTOs without exposing tokens", async () => {
     const user = userEvent.setup();
-    const listItems = vi.fn(
-      async (options: { kind?: string; query?: string }) => {
-        if (options.query === "Specs") {
-          return {
-            items:
-              options.kind === "files"
-                ? []
-                : [{ ...FOLDER, id: "folder-2", name: "Specs v2" }],
-            next_page_token: null,
-          };
-        }
-        return listByKind(options);
-      },
-    );
+    const listItems = vi.fn(async (options: { kind?: string; query?: string }) => {
+      if (options.query === "Specs") {
+        return {
+          items:
+            options.kind === "files"
+              ? []
+              : [{ ...FOLDER, id: "folder-2", name: "Specs v2" }],
+          next_page_token: null,
+        };
+      }
+      return listByKind(options);
+    });
     renderPicker({ listItems });
 
     const dialog = await screen.findByRole("dialog", {
@@ -162,20 +157,18 @@ describe("GoogleDrivePicker", () => {
 
   it("paginates with Load more using the backend page token", async () => {
     const user = userEvent.setup();
-    const listItems = vi.fn(
-      async (options: { kind?: string; pageToken?: string | null }) => {
-        if (options.kind === "files") {
-          return { items: [], next_page_token: null };
-        }
-        if (options.pageToken === "page-2") {
-          return {
-            items: [{ ...FOLDER, id: "folder-2", name: "More" }],
-            next_page_token: null,
-          };
-        }
-        return { items: [FOLDER], next_page_token: "page-2" };
-      },
-    );
+    const listItems = vi.fn(async (options: { kind?: string; pageToken?: string | null }) => {
+      if (options.kind === "files") {
+        return { items: [], next_page_token: null };
+      }
+      if (options.pageToken === "page-2") {
+        return {
+          items: [{ ...FOLDER, id: "folder-2", name: "More" }],
+          next_page_token: null,
+        };
+      }
+      return { items: [FOLDER], next_page_token: "page-2" };
+    });
     renderPicker({ listItems });
 
     const dialog = await screen.findByRole("dialog", {
@@ -218,7 +211,9 @@ describe("GoogleDrivePicker", () => {
     expect(
       within(dialog).getByRole("button", { name: /new folder/i }),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText(/exporting to: home/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/exporting to: home/i),
+    ).toBeInTheDocument();
     const exportButton = within(dialog).getByRole("button", {
       name: /^export$/i,
     });
@@ -237,17 +232,15 @@ describe("GoogleDrivePicker", () => {
       id: "folder-child",
       name: "Skating",
     };
-    const listItems = vi.fn(
-      async (options: { parentId?: string; kind?: string }) => {
-        if (options.kind === "files") {
-          return { items: [], next_page_token: null };
-        }
-        if (options.parentId === "folder-child") {
-          return { items: [], next_page_token: null };
-        }
-        return { items: [child], next_page_token: null };
-      },
-    );
+    const listItems = vi.fn(async (options: { parentId?: string; kind?: string }) => {
+      if (options.kind === "files") {
+        return { items: [], next_page_token: null };
+      }
+      if (options.parentId === "folder-child") {
+        return { items: [], next_page_token: null };
+      }
+      return { items: [child], next_page_token: null };
+    });
     const { onConfirm } = renderPicker({
       foldersOnly: true,
       singleSelect: true,
@@ -377,12 +370,8 @@ describe("GoogleDrivePicker", () => {
     const dialog = await screen.findByRole("dialog", {
       name: /choose from google drive/i,
     });
-    expect(
-      await within(dialog).findByRole("checkbox", { name: /specs/i }),
-    ).toBeChecked();
-    await user.click(
-      within(dialog).getByRole("checkbox", { name: /guide.md/i }),
-    );
+    expect(await within(dialog).findByRole("checkbox", { name: /specs/i })).toBeChecked();
+    await user.click(within(dialog).getByRole("checkbox", { name: /guide.md/i }));
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
     expect(onConfirm).toHaveBeenCalledWith({
       folders: [{ id: "folder-1", name: "Old" }],
@@ -402,9 +391,7 @@ describe("GoogleDrivePicker", () => {
       name: /choose from google drive/i,
     });
     const save = within(dialog).getByRole("button", { name: /^save$/i });
-    expect(
-      await within(dialog).findByRole("checkbox", { name: /specs/i }),
-    ).toBeChecked();
+    expect(await within(dialog).findByRole("checkbox", { name: /specs/i })).toBeChecked();
     expect(save).toBeDisabled();
 
     await user.click(within(dialog).getByRole("checkbox", { name: /specs/i }));
@@ -424,13 +411,10 @@ describe("GoogleDrivePicker", () => {
     };
     renderPicker({
       initialSelection: {
-        folders: Array.from(
-          { length: GOOGLE_DRIVE_SELECTION_ITEM_MAX },
-          (_, index) => ({
-            id: `folder-${index}`,
-            name: `Folder ${index}`,
-          }),
-        ),
+        folders: Array.from({ length: GOOGLE_DRIVE_SELECTION_ITEM_MAX }, (_, index) => ({
+          id: `folder-${index}`,
+          name: `Folder ${index}`,
+        })),
         files: [],
       },
       listItems: async (options) => {
@@ -443,25 +427,17 @@ describe("GoogleDrivePicker", () => {
     const dialog = await screen.findByRole("dialog", {
       name: /choose from google drive/i,
     });
-    await user.click(
-      await within(dialog).findByRole("checkbox", { name: /extra/i }),
-    );
+    await user.click(await within(dialog).findByRole("checkbox", { name: /extra/i }));
     expect(
-      within(dialog).getByText(
-        new RegExp(`${GOOGLE_DRIVE_SELECTION_ITEM_MAX} selected`),
-      ),
+      within(dialog).getByText(new RegExp(`${GOOGLE_DRIVE_SELECTION_ITEM_MAX} selected`)),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        new RegExp(
-          `at most ${GOOGLE_DRIVE_SELECTION_ITEM_MAX} folders or files each`,
-        ),
+        new RegExp(`at most ${GOOGLE_DRIVE_SELECTION_ITEM_MAX} folders or files each`),
       ),
     ).toBeInTheDocument();
 
-    await user.click(
-      await within(dialog).findByRole("checkbox", { name: /guide.md/i }),
-    );
+    await user.click(await within(dialog).findByRole("checkbox", { name: /guide.md/i }));
     expect(
       within(dialog).getByText(
         new RegExp(`${GOOGLE_DRIVE_SELECTION_ITEM_MAX + 1} selected`),
@@ -501,12 +477,8 @@ describe("GoogleDrivePicker", () => {
     );
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
     expect(within(dialog).queryByText("Specs")).not.toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: /^save$/i }),
-    ).toBeDisabled();
-    expect(
-      within(dialog).getByRole("button", { name: /^close$/i }),
-    ).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: /^save$/i })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /^close$/i })).toBeEnabled();
 
     rerender(<GoogleDrivePicker {...pickerProps} selectionLoading={false} />);
     expect(await within(dialog).findByRole("status")).toHaveTextContent(

@@ -28,7 +28,9 @@ JQL = 'project = "KAN" ORDER BY key ASC'
 
 
 def _client(handler) -> HttpJiraDataCenterClient:
-    return HttpJiraDataCenterClient(BASE_URL, TOKEN, transport=httpx.MockTransport(handler))
+    return HttpJiraDataCenterClient(
+        BASE_URL, TOKEN, transport=httpx.MockTransport(handler)
+    )
 
 
 def _search_payload(start_at: int, total: int, keys: list[str]) -> dict[str, object]:
@@ -231,7 +233,9 @@ def test_server_info_identifies_the_instance_by_server_id() -> None:
 
     site = _client(handler).server_info()
 
-    assert site == JiraSite(cloud_id="B8E7-4C2A-9F31-0D6E", site_url=BASE_URL, name="Example Jira")
+    assert site == JiraSite(
+        cloud_id="B8E7-4C2A-9F31-0D6E", site_url=BASE_URL, name="Example Jira"
+    )
 
 
 def test_server_info_without_server_id_falls_back_to_a_stable_url_hash() -> None:
@@ -315,7 +319,9 @@ def test_non_json_login_page_is_a_request_failure() -> None:
         (httpx.ConnectError("down"), ConnectorNetworkError),
     ],
 )
-def test_transport_failures_map_to_retryable_errors(raised: Exception, expected: type) -> None:
+def test_transport_failures_map_to_retryable_errors(
+    raised: Exception, expected: type
+) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise raised
 

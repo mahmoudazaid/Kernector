@@ -31,7 +31,9 @@ def chroma_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("HYBRID_SEARCH_ENABLED", "true")
     monkeypatch.setenv("HYBRID_ALPHA", "0.5")
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "env_ws")
-    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
+    monkeypatch.setenv(
+        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite")
+    )
     return root
 
 
@@ -49,7 +51,9 @@ def test_build_vector_store_uses_case_safe_workspace_subdir(
 def test_build_vector_store_defaults_to_env_workspace(chroma_root: Path) -> None:
     settings = load_settings()
     chroma = build_chroma_vector_store(settings)
-    assert chroma._config.persist_path == workspace_chroma_persist_path(chroma_root, "env_ws")
+    assert chroma._config.persist_path == workspace_chroma_persist_path(
+        chroma_root, "env_ws"
+    )
 
 
 def test_different_workspaces_get_isolated_stores(chroma_root: Path) -> None:
@@ -58,7 +62,9 @@ def test_different_workspaces_get_isolated_stores(chroma_root: Path) -> None:
     b = build_vector_store(settings, workspace_id="ws_b")
     chunk = EmbeddedChunk(
         chunk=DocumentChunk(
-            metadata=SourceMetadata(SourceReference("doc", SourceType.KNOWLEDGE_DOCUMENT)),
+            metadata=SourceMetadata(
+                SourceReference("doc", SourceType.KNOWLEDGE_DOCUMENT)
+            ),
             index=0,
             content="only-in-a",
         ),
@@ -69,7 +75,9 @@ def test_different_workspaces_get_isolated_stores(chroma_root: Path) -> None:
     assert b.search([1.0, 0.0, 0.0], 5) == ()
 
 
-def test_build_document_catalog_accepts_workspace_id(chroma_root: Path, tmp_path: Path) -> None:
+def test_build_document_catalog_accepts_workspace_id(
+    chroma_root: Path, tmp_path: Path
+) -> None:
     settings = load_settings()
     catalog_a = build_document_catalog(settings, workspace_id="ws_a")
     catalog_b = build_document_catalog(settings, workspace_id="ws_b")

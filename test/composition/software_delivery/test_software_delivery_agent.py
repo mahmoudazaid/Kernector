@@ -30,7 +30,9 @@ _DRIVE_RECEIPT = json.dumps({"file_id": "file-1", "file_name": "issue-482.md"})
 def _hit() -> ScoredChunk:
     return ScoredChunk(
         chunk=DocumentChunk(
-            metadata=SourceMetadata(SourceReference("AUTH-101", "user_story"), extra={}),
+            metadata=SourceMetadata(
+                SourceReference("AUTH-101", "user_story"), extra={}
+            ),
             index=0,
             content="MFA is required.",
         ),
@@ -108,7 +110,9 @@ def test_agent_defaults_to_home_destination_when_none_persisted() -> None:
         allow_empty_evidence=True,
         retrieve=lambda _target: (),
         invoke=_home_invoke,
-        orchestrate=build_agent_orchestrate(agent, prepare_export=_Prepared(prepared), max_steps=4),
+        orchestrate=build_agent_orchestrate(
+            agent, prepare_export=_Prepared(prepared), max_steps=4
+        ),
     )
 
     outcome = runner.run(
@@ -137,7 +141,9 @@ def test_agent_exports_drive_when_prepared_call_available() -> None:
         allow_empty_evidence=True,
         retrieve=lambda _target: (),
         invoke=_invoke,
-        orchestrate=build_agent_orchestrate(agent, prepare_export=_Prepared(prepared), max_steps=4),
+        orchestrate=build_agent_orchestrate(
+            agent, prepare_export=_Prepared(prepared), max_steps=4
+        ),
     )
 
     outcome = runner.run(
@@ -169,7 +175,9 @@ def test_agent_does_not_bind_retired_tools() -> None:
         allow_empty_evidence=True,
         retrieve=lambda _target: (),
         invoke=_invoke,
-        orchestrate=build_agent_orchestrate(agent, prepare_export=_Prepared(prepared)),
+        orchestrate=build_agent_orchestrate(
+            agent, prepare_export=_Prepared(prepared)
+        ),
     ).run("Export to Google Drive", conversation_id="conv-1")
 
     assert agent.seen_tools == [TOOL_NAME]
@@ -181,7 +189,9 @@ def test_agent_draft_unavailable_skips_tools() -> None:
         allow_empty_evidence=True,
         retrieve=lambda _target: (),
         invoke=_invoke,
-        orchestrate=build_agent_orchestrate(agent, prepare_export=_Prepared(DraftUnavailable())),
+        orchestrate=build_agent_orchestrate(
+            agent, prepare_export=_Prepared(DraftUnavailable())
+        ),
     ).run("Export to Google Drive", conversation_id="conv-1")
 
     assert outcome.tool_outputs == ()
@@ -207,7 +217,9 @@ def test_drive_export_does_not_bind_retrieve_tool() -> None:
         defer_retrieval=True,
         retrieve=_explode_if_called,
         invoke=_invoke,
-        orchestrate=build_agent_orchestrate(agent, prepare_export=_Prepared(prepared), max_steps=4),
+        orchestrate=build_agent_orchestrate(
+            agent, prepare_export=_Prepared(prepared), max_steps=4
+        ),
     ).run(
         "Export to Google Drive",
         conversation_id="conv-1",

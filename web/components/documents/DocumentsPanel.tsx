@@ -10,7 +10,9 @@ import {
   type FormEvent,
 } from "react";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
-import { DocumentChunksSheet } from "@/components/documents/DocumentChunksSheet";
+import {
+  DocumentChunksSheet,
+} from "@/components/documents/DocumentChunksSheet";
 import {
   GoogleDrivePanel,
   type GoogleDrivePanelProps,
@@ -165,9 +167,7 @@ function isHubSourceType(value: string): value is HubSourceType {
   );
 }
 
-function maxEmptyWindowsForSelection(
-  chunkCount: number | null | undefined,
-): number {
+function maxEmptyWindowsForSelection(chunkCount: number | null | undefined): number {
   if (typeof chunkCount === "number" && chunkCount > 0) {
     return Math.max(
       DOCUMENT_CHUNKS_MAX_EMPTY_WINDOWS,
@@ -239,9 +239,7 @@ function isJiraDocument(doc: CatalogDocumentResponse): boolean {
 }
 
 function isUploadDocument(doc: CatalogDocumentResponse): boolean {
-  return (
-    !isDriveDocument(doc) && !isGitHubDocument(doc) && !isJiraDocument(doc)
-  );
+  return !isDriveDocument(doc) && !isGitHubDocument(doc) && !isJiraDocument(doc);
 }
 
 /** Ready documents with stored chunks may open the inspect sheet. */
@@ -470,7 +468,10 @@ export function DocumentsPanel({
   const deleteRestoreRef = useRef<HTMLElement | null>(null);
   const chunksSheetRestoreRef = useRef<HTMLElement | null>(null);
   const dialogOpen =
-    pendingDelete !== null || uploadOpen || drivePickerOpen || chunksSheetOpen;
+    pendingDelete !== null ||
+    uploadOpen ||
+    drivePickerOpen ||
+    chunksSheetOpen;
 
   useEffect(() => {
     listChunksRef.current = listChunks;
@@ -649,7 +650,10 @@ export function DocumentsPanel({
   }, [hubTab, chunksSheetOpen]);
 
   useEffect(() => {
-    if (chunksSheetOpen && (!selected || !canInspectChunks(selected))) {
+    if (
+      chunksSheetOpen &&
+      (!selected || !canInspectChunks(selected))
+    ) {
       setChunksSheetOpen(false);
     }
   }, [chunksSheetOpen, selected]);
@@ -904,12 +908,7 @@ export function DocumentsPanel({
     doc: CatalogDocumentResponse,
     restoreTarget: HTMLElement | null,
   ) {
-    if (
-      pendingDelete !== null ||
-      uploadOpen ||
-      drivePickerOpen ||
-      chunksSheetOpen
-    ) {
+    if (pendingDelete !== null || uploadOpen || drivePickerOpen || chunksSheetOpen) {
       return;
     }
     selectDocument(doc.source_id);
@@ -1416,16 +1415,12 @@ export function DocumentsPanel({
                   return (
                     <tr
                       key={doc.source_id}
-                      className={
-                        [
-                          selectedRow ? "is-selected" : undefined,
-                          inspectable
-                            ? "kern-documents-row--inspectable"
-                            : undefined,
-                        ]
-                          .filter(Boolean)
-                          .join(" ") || undefined
-                      }
+                      className={[
+                        selectedRow ? "is-selected" : undefined,
+                        inspectable ? "kern-documents-row--inspectable" : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" ") || undefined}
                       onClick={(event) => {
                         if (
                           (event.target as Element).closest(
@@ -1454,9 +1449,7 @@ export function DocumentsPanel({
                           }}
                         >
                           <span className="kern-doc-name">{doc.file_name}</span>
-                          <span className="kern-doc-id">
-                            {documentLocator(doc)}
-                          </span>
+                          <span className="kern-doc-id">{documentLocator(doc)}</span>
                         </button>
                       </td>
                       <td>
@@ -1525,10 +1518,7 @@ export function DocumentsPanel({
 
         {selected ? (
           <div className="kern-documents-detail">
-            <div
-              className="kern-documents-detail-meta"
-              data-testid="document-timestamps"
-            >
+            <div className="kern-documents-detail-meta" data-testid="document-timestamps">
               <p>
                 <span className="kern-metric-label">Created</span>{" "}
                 <time dateTime={selected.created_at}>
@@ -1610,12 +1600,7 @@ export function DocumentsPanel({
         ) : null}
 
         {selected && isUploadDocument(selected) ? (
-          <form
-            className="kern-documents-form"
-            onSubmit={(event) => {
-              void onReplace(event);
-            }}
-          >
+          <form className="kern-documents-form" onSubmit={onReplace}>
             <fieldset
               className="kern-settings-fieldset"
               disabled={busy || dialogOpen || !constraints}
@@ -1688,12 +1673,7 @@ export function DocumentsPanel({
             <p>{uploadError}</p>
           </div>
         ) : null}
-        <form
-          className="kern-documents-form"
-          onSubmit={(event) => {
-            void onUpload(event);
-          }}
-        >
+        <form className="kern-documents-form" onSubmit={onUpload}>
           <label className="kern-settings-field">
             <span>Document file</span>
             <input

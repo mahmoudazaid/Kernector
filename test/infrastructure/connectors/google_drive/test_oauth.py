@@ -23,43 +23,43 @@ from infrastructure.connectors.google_drive.oauth import (
 
 
 def _connection(**overrides: object) -> GoogleOAuthConnection:
-    values = {
-        "refresh_token": "1//refresh-secret",
-        "access_token": "ya29.access-secret",
-        "account_email": "ada@example.com",
-        "last_synced_at": None,
-        "last_sync_new": None,
-        "last_sync_updated": None,
-        "last_sync_unchanged": None,
-        "last_sync_failed": None,
-        "reauthorization_required": False,
-    }
+    values = dict(
+        refresh_token="1//refresh-secret",
+        access_token="ya29.access-secret",
+        account_email="ada@example.com",
+        last_synced_at=None,
+        last_sync_new=None,
+        last_sync_updated=None,
+        last_sync_unchanged=None,
+        last_sync_failed=None,
+        reauthorization_required=False,
+    )
     values.update(overrides)
     return GoogleOAuthConnection(**values)  # type: ignore[arg-type]
 
 
 def test_state_is_single_use_and_rejects_replay(tmp_path: Path) -> None:
     store = GoogleOAuthStateStore(tmp_path / "state.json", ttl_seconds=600)
-    token = store.issue(user_id="usr_a", workspace_id="ws_a")
+    token = store.issue(user_id='usr_a', workspace_id='ws_a')
 
-    assert store.consume(token, user_id="usr_a", workspace_id="ws_a") is True
-    assert store.consume(token, user_id="usr_a", workspace_id="ws_a") is False
-    assert store.consume(None, user_id="usr_a", workspace_id="ws_a") is False
-    assert store.consume("unknown", user_id="usr_a", workspace_id="ws_a") is False
+    assert store.consume(token, user_id='usr_a', workspace_id='ws_a') is True
+    assert store.consume(token, user_id='usr_a', workspace_id='ws_a') is False
+    assert store.consume(None, user_id='usr_a', workspace_id='ws_a') is False
+    assert store.consume('unknown', user_id='usr_a', workspace_id='ws_a') is False
 
 
 def test_unknown_consume_does_not_erase_pending_states(tmp_path: Path) -> None:
     store = GoogleOAuthStateStore(tmp_path / "state.json", ttl_seconds=600)
-    token = store.issue(user_id="usr_a", workspace_id="ws_a")
+    token = store.issue(user_id='usr_a', workspace_id='ws_a')
 
-    assert store.consume("unknown", user_id="usr_a", workspace_id="ws_a") is False
-    assert store.consume(token, user_id="usr_a", workspace_id="ws_a") is True
+    assert store.consume('unknown', user_id='usr_a', workspace_id='ws_a') is False
+    assert store.consume(token, user_id='usr_a', workspace_id='ws_a') is True
 
 
 def test_state_file_is_owner_readable_only(tmp_path: Path) -> None:
     path = tmp_path / "state.json"
     store = GoogleOAuthStateStore(path, ttl_seconds=600)
-    store.issue(user_id="usr_a", workspace_id="ws_a")
+    store.issue(user_id='usr_a', workspace_id='ws_a')
 
     assert path.stat().st_mode & 0o777 == 0o600
 
@@ -135,7 +135,9 @@ def test_atomic_write_temp_uses_gitignored_name(
         return real(*args, **kwargs)
 
     monkeypatch.setattr(oauth_mod.tempfile, "mkstemp", _spy)
-    GoogleOAuthConnectionStore(tmp_path / "google-oauth-connection.json").save(_connection())
+    GoogleOAuthConnectionStore(tmp_path / "google-oauth-connection.json").save(
+        _connection()
+    )
 
     assert seen
     assert seen[0]["prefix"] == "google-oauth-tmp-"
@@ -158,7 +160,8 @@ def test_authorization_url_uses_exact_redirect_and_readonly_scope() -> None:
     assert "state=csrf-state" in url
     assert (
         "redirect_uri=http%3A%2F%2F127.0.0.1%3A8000%2Fapi%2Fv1%2Fconnectors"
-        "%2Fgoogle-drive%2Foauth%2Fcallback" in url
+        "%2Fgoogle-drive%2Foauth%2Fcallback"
+        in url
     )
 
 

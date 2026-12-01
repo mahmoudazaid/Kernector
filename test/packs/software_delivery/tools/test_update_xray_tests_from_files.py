@@ -417,11 +417,7 @@ def test_untagged_scenario_matches_the_story_test_with_the_same_summary() -> Non
     [
         ((), "not_found", []),
         ((_test("QA-5", "User logs in "),), "not_found", []),
-        (
-            (_test("QA-5", "User logs in"), _test("QA-6", "User logs in")),
-            "ambiguous",
-            ["QA-5", "QA-6"],
-        ),
+        ((_test("QA-5", "User logs in"), _test("QA-6", "User logs in")), "ambiguous", ["QA-5", "QA-6"]),
     ],
     ids=["none", "inexact", "several"],
 )
@@ -535,9 +531,7 @@ OUTLINE_GHERKIN = "Given the user <name>\n\nExamples:\n  | name |\n  | ann |"
 SCENARIO = FEATURE_STORY.format(tag="@XRay:QA-7")
 
 
-def _single(
-    xray: _FakeXray, path: str, text: str, **kw: object
-) -> tuple[dict, XrayTestPatch | None]:
+def _single(xray: _FakeXray, path: str, text: str, **kw: object) -> tuple[dict, XrayTestPatch | None]:
     payload = _run(xray, (path, text), **kw)
     [result] = payload["results"]
     return result, (xray.patches[0] if xray.patches else None)
@@ -733,11 +727,7 @@ def test_default_component_is_added_when_missing_and_others_are_kept(
         issues=[_test("QA-7"), _story("ABC-1")],
         details=[
             _manual(
-                "QA-7",
-                "User logs in",
-                "Given the login page",
-                links=(_link(),),
-                components=components,
+                "QA-7", "User logs in", "Given the login page", links=(_link(),), components=components
             )
         ],
     )
@@ -951,7 +941,7 @@ def test_lookup_failure_becomes_a_tool_failure() -> None:
     assert xray.patches == []
 
 
-def _raise(error: Exception):
+def _raise(error: Exception):  # noqa: ANN202
     def call(*_args: object) -> None:
         raise error
 

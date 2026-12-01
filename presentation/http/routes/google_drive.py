@@ -200,9 +200,13 @@ def google_drive_connector_put_selection(
     return _selection_response(
         save_selection(
             folders=tuple(
-                GoogleDriveSelectedItem(id=item.id, name=item.name) for item in body.folders
+                GoogleDriveSelectedItem(id=item.id, name=item.name)
+                for item in body.folders
             ),
-            files=tuple(GoogleDriveSelectedItem(id=item.id, name=item.name) for item in body.files),
+            files=tuple(
+                GoogleDriveSelectedItem(id=item.id, name=item.name)
+                for item in body.files
+            ),
         )
     )
 
@@ -214,6 +218,7 @@ def _selection_response(selection) -> GoogleDriveSelectionResponse:
             for item in selection.folders
         ],
         files=[
-            GoogleDriveSelectedItemResponse(id=item.id, name=item.name) for item in selection.files
+            GoogleDriveSelectedItemResponse(id=item.id, name=item.name)
+            for item in selection.files
         ],
     )

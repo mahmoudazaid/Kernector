@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Mapping
 
 import pytest
 
@@ -46,7 +46,7 @@ def _draft(
             selected=is_selected,
             origin="suggested",
         )
-        for index, (title, is_selected) in enumerate(zip(titles, selected, strict=False), start=1)
+        for index, (title, is_selected) in enumerate(zip(titles, selected), start=1)
     )
     return TestCoverageDraft(
         draft_id="draft-1",

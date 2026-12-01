@@ -20,8 +20,8 @@ from domain.test_management.xray import (
     XrayTestDetails,
 )
 from domain.tool_approval import ApprovalHints
-from packs.software_delivery.errors import PullXrayValidationError, TestFileValidationError
-from packs.software_delivery.errors import TestFileErrorReason as Reason
+from packs.software_delivery.errors import PullXrayValidationError, TestFileErrorReason as Reason
+from packs.software_delivery.errors import TestFileValidationError
 from packs.software_delivery.limits import (
     MAX_PULL_XRAY_RESULT_BYTES,
     MAX_PULL_XRAY_TESTS,
@@ -275,14 +275,18 @@ class PullXrayTestsToFilesTool:
             )
         pending_keys = [item.key for item in remote if item.key not in known]
         details = (
-            call_xray(lambda: self._updater.test_details(pending_keys)) if pending_keys else None
+            call_xray(lambda: self._updater.test_details(pending_keys))
+            if pending_keys
+            else None
         )
         results: list[_Result] = []
         proposed_paths: dict[str, str] = {}
         for item in remote:
             for fmt in parsed.formats:
                 if item.key in known:
-                    results.append(_Result(item.key, item.summary, fmt, "SKIP_KNOWN"))
+                    results.append(
+                        _Result(item.key, item.summary, fmt, "SKIP_KNOWN")
+                    )
                     continue
                 if details is None or item.key in details.unreadable:
                     results.append(_Result(item.key, item.summary, fmt, "UNREADABLE"))
@@ -360,7 +364,9 @@ class PullXrayTestsToFilesTool:
                 )
             ]
 
-        matches = inventory_matches(inventory, story_key=story_key, fmt=fmt, summary=detail.summary)
+        matches = inventory_matches(
+            inventory, story_key=story_key, fmt=fmt, summary=detail.summary
+        )
         if len(matches) > 1:
             identities = tuple(f"{path}::{detail.summary}" for path, _ in matches)
             return [
@@ -408,9 +414,7 @@ class PullXrayTestsToFilesTool:
                     )
                 ]
             return [
-                _Result(
-                    detail.key, detail.summary, fmt, "SKIP_KNOWN", story_key=story_key, path=path
-                )
+                _Result(detail.key, detail.summary, fmt, "SKIP_KNOWN", story_key=story_key, path=path)
             ]
 
         naming = call_xray(lambda: self._lookup.story_naming_context(story_key))
@@ -656,10 +660,7 @@ class PullXrayTestsToFilesTool:
         formats = _read_formats(arguments.get("formats", ["robot"]))
         files = _read_files_allow_empty(arguments.get("files", []))
         template = self._template
-        if (
-            "new_file_name_template" in arguments
-            and arguments["new_file_name_template"] is not None
-        ):
+        if "new_file_name_template" in arguments and arguments["new_file_name_template"] is not None:
             raw_t = arguments["new_file_name_template"]
             if not isinstance(raw_t, str) or not raw_t.strip():
                 raise PullXrayValidationError("new_file_name_template must be a non-empty string")

@@ -8,6 +8,7 @@ from composition.mcp.access import McpCallerContext
 from composition.mcp.tool_registry import McpToolContribution, McpToolRegistry, mcp_tool_name
 from composition.xray_export.test_file_create import XrayFileCreateBinding
 from composition.xray_export.test_file_pull import PullXrayTestsToFilesArgs
+from domain.tool_approval import ToolApprovalPolicy
 from domain.test_management.xray import (
     IssueLinkRef,
     IssueLookupResult,
@@ -17,7 +18,6 @@ from domain.test_management.xray import (
     XrayTestDetailsResult,
     XrayTestStep,
 )
-from domain.tool_approval import ToolApprovalPolicy
 from packs.software_delivery.registration import build_mcp_tools
 from packs.software_delivery.test_files.models import TestFileTagConfig
 from packs.software_delivery.tools.pull_xray_tests_to_files import (
@@ -33,9 +33,7 @@ class _Xray:
         found = {
             "ABC-1": JiraIssueSummary("ABC-1", "Login", "1", "Story", False),
         }
-        return IssueLookupResult(
-            found={k: found[k] for k in keys if k in found}, missing=frozenset()
-        )
+        return IssueLookupResult(found={k: found[k] for k in keys if k in found}, missing=frozenset())
 
     def linked_tests(self, story_key: str):
         return (JiraIssueSummary("QA-7", "User logs in", "2", "Test", True),)

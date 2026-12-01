@@ -147,7 +147,9 @@ def test_a_run_retrieves_orchestrates_and_reports_what_ran() -> None:
     """The whole seam, offline: nothing here touches a model or a vector store."""
     retrieve = _RecordingRetrieve((_hit(),))
     orchestrate = _RecordingOrchestrate(_Response(_SUMMARY, (_drive(),)))
-    runner = PackSoftwareDeliveryChat(retrieve=retrieve, invoke=_ok, orchestrate=orchestrate)
+    runner = PackSoftwareDeliveryChat(
+        retrieve=retrieve, invoke=_ok, orchestrate=orchestrate
+    )
 
     outcome = runner.run(
         "Export test cases for AUTH-101", generate_tests=False, output_style="steps"
@@ -171,7 +173,9 @@ def test_a_drive_export_run_answers_with_the_exported_file_name() -> None:
 
     outcome = runner.run("Export test cases for AUTH-101")
 
-    assert outcome.answer == ("Export finished.\n\nExported **test-cases.md** to Google Drive.")
+    assert outcome.answer == (
+        "Export finished.\n\nExported **test-cases.md** to Google Drive."
+    )
 
 
 def test_a_run_attaches_a_run_view_with_the_drive_receipt() -> None:
@@ -426,7 +430,9 @@ def test_every_citation_came_from_the_retrieved_evidence() -> None:
 
     outcome = runner.run("Export test cases for AUTH-101", generate_tests=False)
 
-    assert {citation.quote for citation in outcome.citations} <= {hit.chunk.content for hit in hits}
+    assert {citation.quote for citation in outcome.citations} <= {
+        hit.chunk.content for hit in hits
+    }
     assert [citation.chunk_index for citation in outcome.citations] == [0, 1]
     assert all(
         citation.reference == SourceReference("AUTH-101", "user_story")
@@ -464,7 +470,9 @@ def test_nothing_relevant_retrieved_is_an_outcome_not_a_crash() -> None:
 def test_an_unknown_output_style_is_rejected_before_the_pack() -> None:
     retrieve = _RecordingRetrieve((_hit(),))
     orchestrate = _RecordingOrchestrate(_Response("unused", ()))
-    runner = PackSoftwareDeliveryChat(retrieve=retrieve, invoke=_ok, orchestrate=orchestrate)
+    runner = PackSoftwareDeliveryChat(
+        retrieve=retrieve, invoke=_ok, orchestrate=orchestrate
+    )
 
     with pytest.raises(ApplicationValidationError) as excinfo:
         runner.run("Export test cases for AUTH-101", output_style="prose")
@@ -516,7 +524,11 @@ def test_project_run_view_maps_drive_receipt_to_typed_view() -> None:
 
     assert view == SoftwareDeliveryRunView(
         summary=_SUMMARY,
-        calls=(ToolCallView(_DRIVE_TOOL, ok=True, summary="Exported test cases to Google Drive"),),
+        calls=(
+            ToolCallView(
+                _DRIVE_TOOL, ok=True, summary="Exported test cases to Google Drive"
+            ),
+        ),
         drive_file_id="file-1",
         drive_file_name="test-cases.md",
         drive_destination_label="My Drive",
@@ -561,6 +573,8 @@ def test_run_view_carries_no_retired_tool_fields() -> None:
 
 def test_project_run_view_rejects_unrecognised_outcome() -> None:
     with pytest.raises(ToolRunFailedError) as excinfo:
-        project_software_delivery_run_view(_Response("Ran something new.", (object(),)))
+        project_software_delivery_run_view(
+            _Response("Ran something new.", (object(),))
+        )
 
     assert str(excinfo.value) == "The tool run produced an unrecognised result."

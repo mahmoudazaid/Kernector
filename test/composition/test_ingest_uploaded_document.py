@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from application.contracts import IngestRequest, IngestResponse
-from application.ingest_knowledge import IngestFailureError
 from composition import DocumentUploadError, ingest_uploaded_document
 from composition import container as composition_container
 from composition import documents as composition_documents
+from application.contracts import IngestRequest, IngestResponse
+from application.ingest_knowledge import IngestFailure
 from domain.errors import DomainValidationError
 from domain.knowledge import (
     SourceDocument,
@@ -64,7 +64,9 @@ def test_blank_source_id_raises_document_upload_error(
         calls.append(_settings)
         raise AssertionError("build_ingest_knowledge must not run for blank source_id")
 
-    monkeypatch.setattr(composition_container, "build_ingest_knowledge", _should_not_build)
+    monkeypatch.setattr(
+        composition_container, "build_ingest_knowledge", _should_not_build
+    )
 
     with pytest.raises(DocumentUploadError) as exc_info:
         ingest_uploaded_document(chroma_settings, path, source_id=source_id)
@@ -99,7 +101,9 @@ def test_extraction_failures_become_document_upload_error(
     monkeypatch.setattr(
         composition_documents, "extract_document", lambda *_a, **_k: (_ for _ in ()).throw(error)
     )
-    monkeypatch.setattr(composition_container, "build_ingest_knowledge", _should_not_build)
+    monkeypatch.setattr(
+        composition_container, "build_ingest_knowledge", _should_not_build
+    )
 
     with pytest.raises(DocumentUploadError, match=str(error)) as exc_info:
         ingest_uploaded_document(chroma_settings, path, source_id="doc-1")
@@ -140,7 +144,9 @@ def test_ingest_uploaded_document_executes_ingest_with_extracted_document(
         lambda _settings, **_kwargs: recorder,
     )
 
-    response = ingest_uploaded_document(chroma_settings, path, source_id="upload-001")
+    response = ingest_uploaded_document(
+        chroma_settings, path, source_id="upload-001"
+    )
 
     assert response is expected
     assert len(recorder.calls) == 1
@@ -173,7 +179,7 @@ def test_chroma_dimension_mismatch_becomes_document_upload_error(
 
     class _FailingIngest:
         def execute(self, request: IngestRequest) -> IngestResponse:
-            raise IngestFailureError(
+            raise IngestFailure(
                 str(store_error),
                 vector_mutation_started=True,
                 cause=store_error,

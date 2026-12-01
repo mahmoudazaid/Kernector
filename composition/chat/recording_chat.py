@@ -34,7 +34,9 @@ class RecordingChatModel:
         settings: Mapping[str, object],
     ) -> AskResult:
         if self._last is not None and not self._accumulate:
-            raise RuntimeError("RecordingChatModel already recorded a model call for this run")
+            raise RuntimeError(
+                "RecordingChatModel already recorded a model call for this run"
+            )
         result = self._inner.complete(system, messages, settings)
         self.record(RunMeta.from_result(result))
         return result
@@ -49,7 +51,9 @@ class RecordingChatModel:
             self._last = meta
             return
         if not self._accumulate:
-            raise RuntimeError("RecordingChatModel already recorded a model call for this run")
+            raise RuntimeError(
+                "RecordingChatModel already recorded a model call for this run"
+            )
         self._last = _merge_run_meta(self._last, meta)
 
     def clear(self) -> None:
@@ -72,10 +76,14 @@ def _merge_run_meta(left: RunMeta, right: RunMeta) -> RunMeta:
         outcome=right.outcome or left.outcome,
         hit_count=right.hit_count if right.hit_count is not None else left.hit_count,
         query_rewritten=(
-            right.query_rewritten if right.query_rewritten is not None else left.query_rewritten
+            right.query_rewritten
+            if right.query_rewritten is not None
+            else left.query_rewritten
         ),
         citation_count=(
-            right.citation_count if right.citation_count is not None else left.citation_count
+            right.citation_count
+            if right.citation_count is not None
+            else left.citation_count
         ),
         pack=right.pack or left.pack,
         path=right.path or left.path,
@@ -118,7 +126,9 @@ def _merge_usage(left: Usage | None, right: Usage | None) -> Usage | None:
         )
     return Usage(
         prompt_tokens=_sum_optional_int(left.prompt_tokens, right.prompt_tokens),
-        completion_tokens=_sum_optional_int(left.completion_tokens, right.completion_tokens),
+        completion_tokens=_sum_optional_int(
+            left.completion_tokens, right.completion_tokens
+        ),
         total_tokens=_sum_optional_int(left.total_tokens, right.total_tokens),
         cost=_sum_optional_float(left.cost, right.cost),
     )

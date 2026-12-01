@@ -13,9 +13,8 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import UTC
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, TypeVar
 
 from application.contracts import ConnectorSyncResponse
 from application.errors import (
@@ -38,21 +37,20 @@ from composition.errors import (
 )
 from domain.errors import ConnectorAuthError, ConnectorError, VectorStoreError
 from domain.knowledge import CatalogStatus, SourceType
-from domain.ports import DocumentCatalog, VectorStore
 from domain.providers.errors import CredentialVaultError, ProfileError
+from domain.ports import DocumentCatalog, VectorStore
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
 
 logger = logging.getLogger(__name__)
 
+_T = TypeVar("_T")
 _REQUEST_MESSAGE = "The Jira request failed."
 _REAUTH_MESSAGE = "Jira authorization was revoked. Connect again."
 _SYNC_MESSAGE = "The Jira connector sync failed."
 _ISSUE_LIMIT_MESSAGE = "The selected Jira projects exceed the configured issue limit."
 _REFRESH_SKEW_SECONDS = 60.0
-_DATA_CENTER_MODE_MESSAGE = (
-    "Jira runs in Data Center mode; OAuth and site selection are unavailable."
-)
+_DATA_CENTER_MODE_MESSAGE = "Jira runs in Data Center mode; OAuth and site selection are unavailable."
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,7 +205,11 @@ def _bound_jira_grant_store(
     workspace_id: str,
     connection_store=None,
 ):
-    store = connection_store if connection_store is not None else _jira_grant_store(settings)
+    store = (
+        connection_store
+        if connection_store is not None
+        else _jira_grant_store(settings)
+    )
     if isinstance(store, WorkspaceBoundJiraGrantStore):
         return store
     from infrastructure.connectors.jira.sql_oauth import SqlJiraOAuthGrantStore
@@ -215,7 +217,10 @@ def _bound_jira_grant_store(
     if isinstance(store, SqlJiraOAuthGrantStore):
         return WorkspaceBoundJiraGrantStore(store, workspace_id)
     # Duck-typed bound stores (tests) already expose load/save/mutate/clear.
-    if all(callable(getattr(store, name, None)) for name in ("load", "save", "clear", "mutate")):
+    if all(
+        callable(getattr(store, name, None))
+        for name in ("load", "save", "clear", "mutate")
+    ):
         return store
     return WorkspaceBoundJiraGrantStore(store, workspace_id)
 
@@ -232,7 +237,9 @@ def _hub_redirect(settings: Settings, *, result: str) -> str:
     base = settings.jira_oauth.frontend_redirect
     if base is None:
         origin = (
-            settings.http.cors_origins[0] if settings.http.cors_origins else "http://localhost:3000"
+            settings.http.cors_origins[0]
+            if settings.http.cors_origins
+            else "http://localhost:3000"
         )
         base = f"{origin.rstrip('/')}/documents"
     separator = "&" if "?" in base else "?"
@@ -303,7 +310,9 @@ def complete_jira_oauth(
     )
     try:
         grant = oauth_gateway.exchange_code(code)
-        sites = eligible_jira_sites(oauth_gateway.fetch_accessible_resources(grant.access_token))
+        sites = eligible_jira_sites(
+            oauth_gateway.fetch_accessible_resources(grant.access_token)
+        )
     except (JiraOAuthError, ConnectorError):
         return _hub_redirect(settings, result="error")
     if not sites:
@@ -365,7 +374,9 @@ def _mark_reauth(tokens, error: BaseException | None = None) -> NoReturn:
 
 
 def _is_auth_failure(error: BaseException) -> bool:
-    return isinstance(error, ConnectorAuthError) or isinstance(error.__cause__, ConnectorAuthError)
+    return isinstance(error, ConnectorAuthError) or isinstance(
+        error.__cause__, ConnectorAuthError
+    )
 
 
 def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
@@ -414,7 +425,11 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
     except JiraOAuthInvalidGrantError:
 
         def _after_invalid(current):
-            if current is not None and current.refresh_token != consumed and current.access_token:
+            if (
+                current is not None
+                and current.refresh_token != consumed
+                and current.access_token
+            ):
                 outcome["pair"] = (current.access_token, current.refresh_token)
                 return None
             outcome["error"] = JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
@@ -424,7 +439,7 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
         error = outcome.get("error")
         if isinstance(error, Exception):
             logger.info("Jira token refresh did not complete: %s", type(error).__name__)
-            raise error from None
+            raise error
         pair = outcome["pair"]
         assert isinstance(pair, tuple)
         return pair
@@ -433,7 +448,9 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
         raise JiraConnectorError(_REQUEST_MESSAGE) from refresh_error
 
     if not grant.refresh_token:
-        tokens.mutate(lambda current: None if current is None else _without_tokens(current))
+        tokens.mutate(
+            lambda current: None if current is None else _without_tokens(current)
+        )
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
 
     def _commit(current):
@@ -462,7 +479,7 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
     return pair
 
 
-def _with_access_token[T](tokens, connection, gateway, operation: Callable[[str], T]) -> T:
+def _with_access_token(tokens, connection, gateway, operation: Callable[[str], _T]) -> _T:
     """Run ``operation`` with a fresh token; refresh once after an auth failure."""
     access, refresh = connection.access_token, connection.refresh_token
     expires_at = connection.access_token_expires_at
@@ -555,7 +572,9 @@ def put_jira_site(
         if current is None:
             raise JiraNotConnectedError("Jira is not connected")
         same = current.site is not None and current.site.cloud_id == site.cloud_id
-        return replace(current, site=site, project_keys=current.project_keys if same else ())
+        return replace(
+            current, site=site, project_keys=current.project_keys if same else ()
+        )
 
     saved = tokens.mutate(_apply)
     if switched:
@@ -721,9 +740,13 @@ def put_jira_selection(
 
     if keys:
         try:
-            keys = _with_access_token(tokens, connection, _gateway(settings, gateway), _validate)
+            keys = _with_access_token(
+                tokens, connection, _gateway(settings, gateway), _validate
+            )
         except ConnectorError as error:
-            raise InputRejectedError("A selected Jira project is inaccessible.") from error
+            raise InputRejectedError(
+                "A selected Jira project is inaccessible."
+            ) from error
 
     def _apply(current):
         if current is None:
@@ -851,7 +874,9 @@ def jira_status(
     if settings.jira_data_center is not None:
         from composition.jira import data_center as jira_data_center
 
-        return jira_data_center.status(settings, catalog=catalog, catalog_factory=catalog_factory)
+        return jira_data_center.status(
+            settings, catalog=catalog, catalog_factory=catalog_factory
+        )
     connection = _bound_jira_grant_store(settings, workspace_id=workspace_id).load()
     available = importlib.util.find_spec("httpx") is not None
     oauth_ready = _jira_oauth_ready(settings)
@@ -869,7 +894,9 @@ def jira_status(
         account_name=connection.account_name,
         site=site,
         project_keys=connection.project_keys,
-        document_count=_document_count(settings, catalog=catalog, catalog_factory=catalog_factory),
+        document_count=_document_count(
+            settings, catalog=catalog, catalog_factory=catalog_factory
+        ),
         last_sync=_last_sync(connection),
         reauthorization_required=connection.reauthorization_required,
         setup_required=state in {"site_selection_required", "setup_required"},
@@ -885,11 +912,9 @@ def _ensure_connector_id(tokens, connection):
 
     new_id = new_jira_connector_id()
     saved = tokens.mutate(
-        lambda current: (
-            None
-            if current is None or current.connector_id
-            else replace(current, connector_id=new_id)
-        )
+        lambda current: None
+        if current is None or current.connector_id
+        else replace(current, connector_id=new_id)
     )
     if saved is None:
         raise JiraNotConnectedError("Jira is not connected")
@@ -926,7 +951,7 @@ def sync_jira_oauth(
             state_store=connection_store,
             client_factory=client_factory,
         )
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     from infrastructure.connectors.jira.connector import JiraKnowledgeConnector
     from infrastructure.connectors.jira.errors import (
@@ -943,7 +968,9 @@ def sync_jira_oauth(
     connection = _ensure_connector_id(tokens, connection)
     connector_id = connection.connector_id
     oauth_gateway = _gateway(settings, gateway)
-    working = _container.resolve_catalog(settings, catalog=catalog, catalog_factory=catalog_factory)
+    working = _container.resolve_catalog(
+        settings, catalog=catalog, catalog_factory=catalog_factory
+    )
     get_store = _container.lazy_vector_store(
         settings, vector_store=vector_store, vector_store_factory=vector_store_factory
     )
@@ -960,7 +987,9 @@ def sync_jira_oauth(
         accessible = {candidate.cloud_id for candidate in _fetch_sites(oauth_gateway, token)}
         if site.cloud_id not in accessible:
             _mark_reauth(tokens)
-        connector = JiraKnowledgeConnector(_client(client_factory, token, site.cloud_id), config)
+        connector = JiraKnowledgeConnector(
+            _client(client_factory, token, site.cloud_id), config
+        )
         try:
             from composition.artifact.container import build_artifact_sync
 
@@ -985,7 +1014,9 @@ def sync_jira_oauth(
                 reconcile_source_types=frozenset({SourceType.JIRA}),
                 reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
                 vector_store_factory=get_store,
-                artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
+                artifact_sync=build_artifact_sync(
+                    settings, workspace_id=workspace_id
+                ),
                 identity_store=_container.build_source_identity_store(
                     settings, workspace_id=workspace_id
                 ),
@@ -1009,22 +1040,22 @@ def sync_jira_oauth(
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
     except JiraConnectorError as error:
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
-    synced_at = datetime.now(UTC).isoformat()
+    synced_at = datetime.now(timezone.utc).isoformat()
     tokens.mutate(
-        lambda current: (
-            None
-            if current is None
-            else replace(
-                current,
-                last_synced_at=synced_at,
-                last_sync_new=result.ingested_count,
-                last_sync_updated=(
-                    result.updated_count + result.metadata_updated_count + result.restored_count
-                ),
-                last_sync_unchanged=result.skipped_count,
-                last_sync_removed=result.removed_count,
-                last_sync_failed=result.failed_count,
-            )
+        lambda current: None
+        if current is None
+        else replace(
+            current,
+            last_synced_at=synced_at,
+            last_sync_new=result.ingested_count,
+            last_sync_updated=(
+                result.updated_count
+                + result.metadata_updated_count
+                + result.restored_count
+            ),
+            last_sync_unchanged=result.skipped_count,
+            last_sync_removed=result.removed_count,
+            last_sync_failed=result.failed_count,
         )
     )
     return result
@@ -1094,13 +1125,18 @@ def _purge_jira_docs(
     """
     if not connector_id:
         return
-    working = _container.resolve_catalog(settings, catalog=catalog, catalog_factory=catalog_factory)
+    working = _container.resolve_catalog(
+        settings, catalog=catalog, catalog_factory=catalog_factory
+    )
     targets = [
         row
         for row in working.all()
         if row.reference.source_type == SourceType.JIRA
         and row.connector_id == connector_id
-        and (source_id_prefixes is None or row.reference.source_id.startswith(source_id_prefixes))
+        and (
+            source_id_prefixes is None
+            or row.reference.source_id.startswith(source_id_prefixes)
+        )
     ]
     if not targets:
         return

@@ -24,7 +24,9 @@ RETRIEVE_KNOWLEDGE_TOOL_DESCRIPTION = (
 )
 
 _EMPTY_CONTEXT = (
-    f"{CONTEXT_OPEN}\nNo relevant documents were retrieved for this query.\n{CONTEXT_CLOSE}"
+    f"{CONTEXT_OPEN}\n"
+    "No relevant documents were retrieved for this query.\n"
+    f"{CONTEXT_CLOSE}"
 )
 
 
@@ -122,6 +124,7 @@ def _require_query(
     query = raw.strip()
     if len(query) > max_input_length:
         raise ToolArgumentValidationError(
-            f"query must be at most {max_input_length} characters, got {len(query)}"
+            f"query must be at most {max_input_length} characters, "
+            f"got {len(query)}"
         )
     return query

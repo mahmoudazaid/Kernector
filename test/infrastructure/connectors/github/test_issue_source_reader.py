@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 import pytest
 
+from domain.errors import ConnectorError
 from domain.knowledge import SourceLocator
 from infrastructure.connectors.github.issue_locator import parse_github_issue_locator
 from infrastructure.connectors.github.issue_source_reader import (
@@ -108,12 +109,16 @@ def test_blank_body_raises_empty_body_error(body: object) -> None:
 
 def test_reader_fetch_uses_client() -> None:
     class _Client:
-        def get_issue(self, owner: str, repo: str, issue_number: int) -> Mapping[str, object]:
+        def get_issue(
+            self, owner: str, repo: str, issue_number: int
+        ) -> Mapping[str, object]:
             assert (owner, repo, issue_number) == ("mahmoudazaid", "Kernector", 293)
             return _payload()
 
     reader = GitHubIssueSourceReader(_Client())  # type: ignore[arg-type]
-    doc = reader.fetch(SourceLocator(provider="github", locator="mahmoudazaid/Kernector#293"))
+    doc = reader.fetch(
+        SourceLocator(provider="github", locator="mahmoudazaid/Kernector#293")
+    )
     assert doc.source_id == "issue:I_kwDOExample"
 
 

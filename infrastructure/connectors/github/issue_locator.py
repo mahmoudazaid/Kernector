@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import re
 from dataclasses import dataclass
 
@@ -51,7 +50,9 @@ def parse_github_issue_locator(text: str) -> ParsedGitHubIssueLocator | None:
     stripped = text.strip()
     if not stripped or stripped.isdigit():
         return None
-    url_or_hash = _URL_PATTERN.fullmatch(stripped) or _HASH_PATTERN.fullmatch(stripped)
+    url_or_hash = _URL_PATTERN.fullmatch(stripped) or _HASH_PATTERN.fullmatch(
+        stripped
+    )
     if url_or_hash is not None:
         try:
             return _from_match(url_or_hash)
@@ -98,15 +99,19 @@ def extract_github_issue_locator(text: str) -> ParsedGitHubIssueLocator | None:
     stripped = text.strip()
     slash = _SLASH_PATTERN.fullmatch(stripped)
     if slash is not None:
-        with contextlib.suppress(InvalidGitHubIssueLocatorError):
+        try:
             found.append(_from_match(slash, require_alpha=True))
+        except InvalidGitHubIssueLocatorError:
+            pass
     if not found:
         return None
     unique: dict[tuple[str, str, int], ParsedGitHubIssueLocator] = {}
     for item in found:
         unique.setdefault(item.key, item)
     if len(unique) > 1:
-        raise AmbiguousGitHubIssueLocatorError("Query must reference exactly one GitHub Issue")
+        raise AmbiguousGitHubIssueLocatorError(
+            "Query must reference exactly one GitHub Issue"
+        )
     return next(iter(unique.values()))
 
 
@@ -138,4 +143,6 @@ def _valid_segment(value: str, *, require_alpha: bool = False) -> bool:
     stripped = value.strip()
     if not stripped or stripped.strip(".") == "":
         return False
-    return not (require_alpha and not any(ch.isalpha() for ch in stripped))
+    if require_alpha and not any(ch.isalpha() for ch in stripped):
+        return False
+    return True

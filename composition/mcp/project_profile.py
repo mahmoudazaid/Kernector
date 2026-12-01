@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -27,7 +27,9 @@ FacetName = Literal[
     "reusable_components",
 ]
 
-ComponentLabel = Annotated[str, StringConstraints(strip_whitespace=True, max_length=128)]
+ComponentLabel = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=128)
+]
 
 
 class _Strict(BaseModel):
@@ -133,11 +135,15 @@ class McpProjectProfileWorkflow:
         try:
             args = ProjectProfileArgs.model_validate(dict(arguments))
         except Exception as exc:
-            raise ToolArgumentValidationError("Invalid project_profile arguments") from exc
+            raise ToolArgumentValidationError(
+                "Invalid project_profile arguments"
+            ) from exc
         groups = []
         for group in args.evidence:
             item: dict[str, object] = {
-                "files": [{"path": f.path, "content": f.content} for f in group.files]
+                "files": [
+                    {"path": f.path, "content": f.content} for f in group.files
+                ]
             }
             if group.component is not None:
                 item["component"] = group.component
@@ -195,7 +201,9 @@ def _project_profile(profile: TechnologyProfile) -> dict[str, object]:
                 facet_status=dict(component.facet_status),
                 facts=[_fact(f) for f in component.facts],
                 conventions=[_convention(c) for c in component.conventions],
-                reusable_components=[_reusable(r) for r in component.reusable_components],
+                reusable_components=[
+                    _reusable(r) for r in component.reusable_components
+                ],
                 diagnostics=list(component.diagnostics),
             )
             for component in profile.components
@@ -230,7 +238,9 @@ def _reusable(item) -> ReusableComponentOut:
         signature=item.signature,
         path=item.path,
         content_hash=item.content_hash,
-        line_range=LineRangeOut(start=item.line_range.start, end=item.line_range.end),
+        line_range=LineRangeOut(
+            start=item.line_range.start, end=item.line_range.end
+        ),
         documentation=item.documentation,
     )
 
@@ -240,5 +250,7 @@ def _ref(ref) -> EvidenceRefOut:
         component=ref.component,
         path=ref.path,
         content_hash=ref.content_hash,
-        line_range=LineRangeOut(start=ref.line_range.start, end=ref.line_range.end),
+        line_range=LineRangeOut(
+            start=ref.line_range.start, end=ref.line_range.end
+        ),
     )

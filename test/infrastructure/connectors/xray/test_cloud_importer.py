@@ -121,7 +121,9 @@ def test_manual_spec_is_created_with_steps_link_and_preconditions() -> None:
                 "description": "User exists",
             },
             "update": {
-                "issuelinks": [{"add": {"type": {"name": "Test"}, "outwardIssue": {"key": "QA-7"}}}]
+                "issuelinks": [
+                    {"add": {"type": {"name": "Test"}, "outwardIssue": {"key": "QA-7"}}}
+                ]
             },
         },
     }
@@ -238,9 +240,7 @@ def test_fresh_token_rejected_with_401_is_not_refreshed_again() -> None:
 
 def test_stale_cached_schema_is_rediscovered_once_and_the_create_retried() -> None:
     cache = XraySchemaCache()
-    _importer(
-        _Xray(test_types=[{"id": "t-old", "name": "Manual", "kind": "Steps"}]), cache
-    ).schema()
+    _importer(_Xray(test_types=[{"id": "t-old", "name": "Manual", "kind": "Steps"}]), cache).schema()
     xray = _Xray(_rejected, _created("QA-9"), _rejected)
 
     result = _importer(xray, cache).import_tests([_MANUAL, _MANUAL])
@@ -275,9 +275,7 @@ def test_stale_retry_rejected_again_counts_one_failure_without_further_discovery
 
 
 def test_spec_without_a_discovered_type_is_counted_failed_without_a_request() -> None:
-    xray = _Xray(
-        _created("QA-1"), test_types=[{"id": "t-manual", "name": "Manual", "kind": "Steps"}]
-    )
+    xray = _Xray(_created("QA-1"), test_types=[{"id": "t-manual", "name": "Manual", "kind": "Steps"}])
 
     result = _importer(xray).import_tests([_MANUAL, _CUCUMBER])
 
@@ -440,7 +438,7 @@ def test_find_issues_reads_tests_and_coverable_issues_with_their_types() -> None
         },
         missing=frozenset(),
     )
-    assert all(q["variables"]["jql"] == "key in (QA-5, ABC-1, ABC-2)" for q in xray.queries)
+    assert all("key in (QA-5, ABC-1, ABC-2)" == q["variables"]["jql"] for q in xray.queries)
 
 
 def test_find_issues_queries_keys_in_bounded_chunks() -> None:

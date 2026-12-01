@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 
 import pytest
 
-from application.errors import InputRejectedError
+from application.errors import ApplicationValidationError, InputRejectedError
 from application.run_tool_agent import ClearAgentThread, RunToolAgent
 from application.untrusted_text import agent_tool_system_prompt
 from domain.models import AgentTurnResult
@@ -28,7 +28,9 @@ class _FakeAgent:
         conversation_id: str | None = None,
         system_prompt: str | None = None,
     ) -> AgentTurnResult:
-        self.calls.append((goal, tuple(t.name for t in tools), max_steps, conversation_id))
+        self.calls.append(
+            (goal, tuple(t.name for t in tools), max_steps, conversation_id)
+        )
         del system_prompt
         return AgentTurnResult(content="done", steps=1)
 
@@ -56,13 +58,17 @@ class _Tool:
 
 def test_run_tool_agent_forwards_conversation_id() -> None:
     agent = _FakeAgent()
-    RunToolAgent(agent).execute("goal", [_Tool()], max_steps=2, conversation_id="conv-9")
+    RunToolAgent(agent).execute(
+        "goal", [_Tool()], max_steps=2, conversation_id="conv-9"
+    )
     assert agent.calls == [("goal", ("t",), 2, "conv-9")]
 
 
 def test_run_tool_agent_rejects_blank_conversation_id() -> None:
     with pytest.raises(InputRejectedError, match="conversation_id"):
-        RunToolAgent(_FakeAgent()).execute("goal", [_Tool()], max_steps=1, conversation_id="  ")
+        RunToolAgent(_FakeAgent()).execute(
+            "goal", [_Tool()], max_steps=1, conversation_id="  "
+        )
 
 
 def test_clear_agent_thread_delegates_and_is_idempotent() -> None:
@@ -82,10 +88,10 @@ def test_langgraph_clear_a_does_not_touch_b_on_same_workspace() -> None:
         LangGraphToolAgent,
     )
     from test.infrastructure.agents.test_langgraph_tool_agent import (
-        _ai_text,
         _RecordingFactory,
         _RecordingTool,
         _ScriptedChat,
+        _ai_text,
     )
 
     saver = InMemorySaver()
@@ -100,13 +106,13 @@ def test_langgraph_clear_a_does_not_touch_b_on_same_workspace() -> None:
     agent.run("keep-a", [_RecordingTool()], max_steps=2, conversation_id="conv-a")
     agent.run("keep-b", [_RecordingTool()], max_steps=2, conversation_id="conv-b")
 
-    ClearAgentThread(LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-1")).execute(
-        conversation_id="conv-a"
-    )
+    ClearAgentThread(
+        LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-1")
+    ).execute(conversation_id="conv-a")
     # Missing / already-cleared checkpoint remains success.
-    ClearAgentThread(LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-1")).execute(
-        conversation_id="conv-a"
-    )
+    ClearAgentThread(
+        LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-1")
+    ).execute(conversation_id="conv-a")
 
     chat_after = _ScriptedChat([_ai_text("again-b")])
     LangGraphToolAgent(
@@ -118,7 +124,9 @@ def test_langgraph_clear_a_does_not_touch_b_on_same_workspace() -> None:
 
     follow = chat_after.invoke_messages[0]
     assert any(isinstance(m, HumanMessage) and m.content == "keep-b" for m in follow)
-    assert not any(isinstance(m, HumanMessage) and m.content == "keep-a" for m in follow)
+    assert not any(
+        isinstance(m, HumanMessage) and m.content == "keep-a" for m in follow
+    )
 
 
 def test_clear_agent_thread_rejects_malformed_conversation_id() -> None:
@@ -135,10 +143,10 @@ def test_langgraph_clear_isolates_workspaces_on_shared_saver() -> None:
         LangGraphToolAgent,
     )
     from test.infrastructure.agents.test_langgraph_tool_agent import (
-        _ai_text,
         _RecordingFactory,
         _RecordingTool,
         _ScriptedChat,
+        _ai_text,
     )
 
     saver = InMemorySaver()
@@ -159,12 +167,12 @@ def test_langgraph_clear_isolates_workspaces_on_shared_saver() -> None:
     agent_a.run("keep-a", [_RecordingTool()], max_steps=2, conversation_id="shared")
     agent_b.run("keep-b", [_RecordingTool()], max_steps=2, conversation_id="shared")
 
-    ClearAgentThread(LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-b")).execute(
-        conversation_id="shared"
-    )
-    ClearAgentThread(LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-b")).execute(
-        conversation_id="shared"
-    )
+    ClearAgentThread(
+        LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-b")
+    ).execute(conversation_id="shared")
+    ClearAgentThread(
+        LangGraphThreadMemory(checkpointer=saver, workspace_id="ws-b")
+    ).execute(conversation_id="shared")
 
     chat_after = _ScriptedChat([_ai_text("again-a")])
     LangGraphToolAgent(

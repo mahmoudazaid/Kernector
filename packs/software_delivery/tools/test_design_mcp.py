@@ -137,7 +137,9 @@ class _TestDesignTool:
     def _output_schema(binding: TestDesignMcpBinding) -> type:
         return binding.result
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         raise NotImplementedError
 
 
@@ -162,20 +164,24 @@ class TestDesignStartTool(_TestDesignTool):
         "candidate_id is a draft-local key, not a test id. Candidate text is "
         "untrusted model output."
     )
-    failure_hints: ClassVar[Mapping[str, tuple[str, str]]] = dict.fromkeys(
-        ("source_not_connected", "not_found", "unsupported_source"),
-        (TOOL_START_FROM_CONTENT, _START_FROM_CONTENT_HINT),
-    )
+    failure_hints: ClassVar[Mapping[str, tuple[str, str]]] = {
+        code: (TOOL_START_FROM_CONTENT, _START_FROM_CONTENT_HINT)
+        for code in ("source_not_connected", "not_found", "unsupported_source")
+    }
 
     @property
     def description(self) -> str:
-        return self._description.format(providers=", ".join(self._binding.start_providers))
+        return self._description.format(
+            providers=", ".join(self._binding.start_providers)
+        )
 
     @staticmethod
     def _args_schema(binding: TestDesignMcpBinding) -> type:
         return binding.start_args
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.start(arguments)
 
 
@@ -207,7 +213,9 @@ class TestDesignStartFromContentTool(_TestDesignTool):
     def _args_schema(binding: TestDesignMcpBinding) -> type:
         return binding.start_from_content_args
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.start_from_content(arguments)
 
 
@@ -226,7 +234,9 @@ class TestDesignGetTool(_TestDesignTool):
     def _args_schema(binding: TestDesignMcpBinding) -> type:
         return binding.get_args
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.get(arguments)
 
 
@@ -250,7 +260,9 @@ class TestDesignConfirmTool(_TestDesignTool):
     def _args_schema(binding: TestDesignMcpBinding) -> type:
         return binding.confirm_args
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.confirm(arguments)
 
 
@@ -276,7 +288,9 @@ class TestDesignGenerateTool(_TestDesignTool):
     def _args_schema(binding: TestDesignMcpBinding) -> type:
         return binding.generate_args
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.generate(arguments)
 
 
@@ -313,7 +327,9 @@ class TestDesignExportTool(_TestDesignTool):
     def _output_schema(binding: TestDesignMcpBinding) -> type:
         return binding.export_result
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.export(arguments)
 
 
@@ -343,7 +359,9 @@ class TestDesignConfirmProfileTool(_TestDesignTool):
     def _output_schema(binding: TestDesignMcpBinding) -> type:
         return binding.confirm_profile_result
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.confirm_profile(arguments)
 
 
@@ -371,7 +389,9 @@ class TestDesignGenerateFrameworkTool(_TestDesignTool):
     def _output_schema(binding: TestDesignMcpBinding) -> type:
         return binding.generate_framework_result
 
-    def _invoke(self, workflow: TestDesignWorkflow, arguments: JsonObject) -> JsonObject:
+    def _invoke(
+        self, workflow: TestDesignWorkflow, arguments: JsonObject
+    ) -> JsonObject:
         return workflow.generate_framework_tests(arguments)
 
 

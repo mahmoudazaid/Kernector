@@ -38,7 +38,9 @@ from test.composition.test_design.test_design_fakes import (
 )
 
 
-def _workflow(tmp_path: Path, **kwargs) -> tuple[McpTestDesignOperations, TestDesignFacade]:
+def _workflow(
+    tmp_path: Path, **kwargs
+) -> tuple[McpTestDesignOperations, TestDesignFacade]:
     facade = build_fake_facade(tmp_path, **kwargs)
     return McpTestDesignOperations(facade), facade
 
@@ -170,7 +172,9 @@ def test_confirm_evidence_changed_keeps_saved_selection(tmp_path: Path) -> None:
         SourceReauthorizationRequiredError("grant rejected"),
     ],
 )
-def test_source_grant_errors_map_to_source_not_connected(tmp_path: Path, error: Exception) -> None:
+def test_source_grant_errors_map_to_source_not_connected(
+    tmp_path: Path, error: Exception
+) -> None:
     def _preflight() -> str:
         raise error
 
@@ -229,7 +233,7 @@ class _JiraIssueClient:
         }
 
 
-def _github_and_jira(tmp_path: Path, client: _JiraIssueClient):
+def _github_and_jira(tmp_path: Path, client: _JiraIssueClient):  # noqa: ANN202
     from composition.test_design.jira_data_center_source import (
         JiraDataCenterTestDesignSource,
     )
@@ -271,7 +275,9 @@ def _jira_workflow(
     return _mcp_workflow(tmp_path, providers=sources.providers, sources=sources)
 
 
-@pytest.mark.parametrize("locator", ["ENG-7", "https://jira.example.com/jira/browse/ENG-7"])
+@pytest.mark.parametrize(
+    "locator", ["ENG-7", "https://jira.example.com/jira/browse/ENG-7"]
+)
 def test_start_reads_jira_when_provider_is_jira(tmp_path: Path, locator: str) -> None:
     client = _JiraIssueClient()
     workflow, facade = _jira_workflow(tmp_path, client)
@@ -302,7 +308,9 @@ def test_locator_no_registered_provider_accepts_is_unsupported_source(
     workflow, _facade = _jira_workflow(tmp_path, client)
 
     with pytest.raises(ToolUnsupportedSourceError):
-        workflow.start({"provider": "jira", "locator": "https://other.example.com/browse/ENG-7"})
+        workflow.start(
+            {"provider": "jira", "locator": "https://other.example.com/browse/ENG-7"}
+        )
     assert client.calls == []
 
 
@@ -508,13 +516,7 @@ def _cloud_sources(tmp_path: Path, *, connected: bool = True, reauth: bool = Fal
 
     from composition import container as composition_container
     from infrastructure.config import load_settings
-    from test.composition.jira.jira_fakes import (
-        ACME,
-        FakeGateway,
-        connection,
-        jira_settings,
-        stores,
-    )
+    from test.composition.jira.jira_fakes import ACME, FakeGateway, connection, jira_settings, stores
     from test.composition.test_design.test_test_design_jira_cloud_source import Script
 
     settings = replace(jira_settings(load_settings(), tmp_path), jira_data_center=None)
@@ -540,7 +542,9 @@ def _cloud_sources(tmp_path: Path, *, connected: bool = True, reauth: bool = Fal
 
 def test_cloud_start_lists_jira_and_accepts_key_or_browse_url(tmp_path: Path) -> None:
     registry, script = _cloud_sources(tmp_path)
-    workflow, facade = _mcp_workflow(tmp_path, providers=registry.providers, sources=registry)
+    workflow, facade = _mcp_workflow(
+        tmp_path, providers=registry.providers, sources=registry
+    )
     schema = start_args_for(registry.providers).model_json_schema()
 
     assert "jira" in schema["properties"]["provider"]["enum"]
@@ -560,7 +564,9 @@ def test_cloud_start_without_a_usable_grant_is_source_not_connected(
     tmp_path: Path, connected: bool, reauth: bool
 ) -> None:
     registry, script = _cloud_sources(tmp_path, connected=connected, reauth=reauth)
-    workflow, _facade = _mcp_workflow(tmp_path, providers=registry.providers, sources=registry)
+    workflow, _facade = _mcp_workflow(
+        tmp_path, providers=registry.providers, sources=registry
+    )
 
     with pytest.raises(ToolSourceNotConnectedError) as caught:
         workflow.start({"provider": "jira", "locator": "FD-2"})

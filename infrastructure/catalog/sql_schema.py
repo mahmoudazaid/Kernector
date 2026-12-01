@@ -39,7 +39,9 @@ def current_schema_version(path: Path) -> int:
         raise CatalogError(f"could not read schema version at {path}") from error
 
 
-def apply_migrations(path: Path, *, migrations_dir: Path | None = None) -> None:
+def apply_migrations(
+    path: Path, *, migrations_dir: Path | None = None
+) -> None:
     """Apply numbered SQL migration files in order.
 
     Each file and its ``schema_version`` update share one transaction. A
@@ -76,7 +78,9 @@ def apply_migrations(path: Path, *, migrations_dir: Path | None = None) -> None:
         set_journal_mode(connection)
         recorded = _read_version(connection)
         if recorded > latest:
-            raise CatalogError(f"unsupported schema version {recorded}; latest shipped is {latest}")
+            raise CatalogError(
+                f"unsupported schema version {recorded}; latest shipped is {latest}"
+            )
         for version, sql in migrations:
             # Always re-read: a peer may have advanced (or we may have been
             # waiting on BEGIN IMMEDIATE while peers finished later versions).
@@ -104,7 +108,9 @@ def apply_migrations(path: Path, *, migrations_dir: Path | None = None) -> None:
 
 def _read_version(connection: sqlite3.Connection) -> int:
     try:
-        row = connection.execute("SELECT version FROM schema_version LIMIT 1").fetchone()
+        row = connection.execute(
+            "SELECT version FROM schema_version LIMIT 1"
+        ).fetchone()
     except sqlite3.OperationalError as error:
         if "no such table" not in str(error).lower():
             raise

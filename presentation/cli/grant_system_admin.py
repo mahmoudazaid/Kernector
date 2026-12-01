@@ -27,7 +27,9 @@ def main(
     """Grant System Admin and print the target user id."""
     parser = argparse.ArgumentParser(
         prog="python -m presentation.cli.grant_system_admin",
-        description=("Bootstrap the first System Admin, or grant another via --actor."),
+        description=(
+            "Bootstrap the first System Admin, or grant another via --actor."
+        ),
     )
     parser.add_argument("--username", required=True, help="Target local username")
     parser.add_argument(

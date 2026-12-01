@@ -3,7 +3,7 @@
 import pytest
 
 from application.errors import ApplicationValidationError, ConfigurationError
-from application.rewrite_and_retrieve import QueryRewriteFailureError
+from application.rewrite_and_retrieve import QueryRewriteFailure
 from domain.errors import (
     DomainValidationError,
     ProviderAuthError,
@@ -98,7 +98,7 @@ def test_query_rewrite_failure_is_provider_error_subclass() -> None:
 
 
 def test_query_rewrite_failure_application_type_is_provider_error() -> None:
-    assert issubclass(QueryRewriteFailureError, ProviderError)
+    assert issubclass(QueryRewriteFailure, ProviderError)
 
 
 @pytest.mark.parametrize(
@@ -176,8 +176,12 @@ def test_fake_tool_raises_argument_validation_error_unchanged() -> None:
 
 def test_empty_retrieval_is_not_an_error_type() -> None:
     """Ticket 'retrieval empty' maps to a normal AskResponse, not an exception."""
-    assert not hasattr(__import__("domain.errors", fromlist=["*"]), "RetrievalEmptyError")
-    assert not hasattr(__import__("domain.errors", fromlist=["*"]), "RetrievalError")
+    assert not hasattr(
+        __import__("domain.errors", fromlist=["*"]), "RetrievalEmptyError"
+    )
+    assert not hasattr(
+        __import__("domain.errors", fromlist=["*"]), "RetrievalError"
+    )
 
 
 def test_insufficient_evidence_error_is_application_owned() -> None:

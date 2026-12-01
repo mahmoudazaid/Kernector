@@ -117,7 +117,11 @@ def _modules(layer: str) -> list[Path]:
 
 def _under_presentation_adapter(module_path: Path, adapter: str) -> bool:
     rel = module_path.resolve().relative_to(REPO_ROOT)
-    return len(rel.parts) >= 2 and rel.parts[0] == "presentation" and rel.parts[1] == adapter
+    return (
+        len(rel.parts) >= 2
+        and rel.parts[0] == "presentation"
+        and rel.parts[1] == adapter
+    )
 
 
 def _under_presentation_http(module_path: Path) -> bool:
@@ -133,14 +137,20 @@ def _forbidden_for(layer: str, module_path: Path) -> set[str]:
     forbidden = set(LAYER_RULES[layer])
     if layer != "presentation":
         return forbidden
-    if not (_under_presentation_http(module_path) or _under_presentation_mcp(module_path)):
+    if not (
+        _under_presentation_http(module_path) or _under_presentation_mcp(module_path)
+    ):
         forbidden |= SERVER_FRAMEWORKS
     if not _under_presentation_mcp(module_path):
         forbidden |= MCP_SDK
     return forbidden
 
 
-CASES = [(layer, module) for layer in LAYER_RULES for module in _modules(layer)]
+CASES = [
+    (layer, module)
+    for layer in LAYER_RULES
+    for module in _modules(layer)
+]
 
 
 @pytest.mark.parametrize("layer", LAYER_RULES)
@@ -175,7 +185,9 @@ def test_packs_import_only_domain_and_stdlib(module_path: Path) -> None:
 
 
 @pytest.mark.parametrize("source", ["import pydantic\n", "from yaml import load\n"])
-def test_planted_pack_third_party_import_is_detected(tmp_path: Path, source: str) -> None:
+def test_planted_pack_third_party_import_is_detected(
+    tmp_path: Path, source: str
+) -> None:
     module = tmp_path / "bad_pack.py"
     module.write_text(source, encoding="utf-8")
     assert find_non_allowed_imports(module, allowed=PACK_ALLOWED_IMPORTS)
@@ -242,7 +254,9 @@ def test_planted_non_http_presentation_server_framework_is_detected(
     # SERVER_FRAMEWORKS (tmp_path never triggers the production helper).
     module = tmp_path / "bad_presentation.py"
     module.write_text(source, encoding="utf-8")
-    denylist = _forbidden_for("presentation", REPO_ROOT / "presentation" / "cli" / "x.py")
+    denylist = _forbidden_for(
+        "presentation", REPO_ROOT / "presentation" / "cli" / "x.py"
+    )
     assert find_forbidden_imports(module, denylist) == expected
 
 
@@ -259,9 +273,13 @@ def test_planted_non_mcp_presentation_mcp_sdk_is_detected(
     """The mcp SDK is forbidden outside presentation/mcp/**."""
     module = tmp_path / "bad_presentation.py"
     module.write_text(source, encoding="utf-8")
-    denylist = _forbidden_for("presentation", REPO_ROOT / "presentation" / "http" / "x.py")
+    denylist = _forbidden_for(
+        "presentation", REPO_ROOT / "presentation" / "http" / "x.py"
+    )
     assert find_forbidden_imports(module, denylist) == expected
-    denylist_cli = _forbidden_for("presentation", REPO_ROOT / "presentation" / "cli" / "x.py")
+    denylist_cli = _forbidden_for(
+        "presentation", REPO_ROOT / "presentation" / "cli" / "x.py"
+    )
     assert find_forbidden_imports(module, denylist_cli) == expected
 
 
@@ -269,7 +287,9 @@ def test_planted_presentation_http_may_import_fastapi(tmp_path: Path) -> None:
     """The path-prefix exception allows FastAPI under presentation/http/**."""
     module = tmp_path / "http_route.py"
     module.write_text("from fastapi import FastAPI\n", encoding="utf-8")
-    denylist = _forbidden_for("presentation", REPO_ROOT / "presentation" / "http" / "x.py")
+    denylist = _forbidden_for(
+        "presentation", REPO_ROOT / "presentation" / "http" / "x.py"
+    )
     assert find_forbidden_imports(module, denylist) == set()
     assert SERVER_FRAMEWORKS.isdisjoint(denylist)
 
@@ -280,10 +300,13 @@ def test_planted_presentation_mcp_may_import_starlette_and_mcp(
     """presentation/mcp/** may import server frameworks and the mcp SDK."""
     module = tmp_path / "mcp_app.py"
     module.write_text(
-        "from starlette.applications import Starlette\nfrom mcp.server import Server\n",
+        "from starlette.applications import Starlette\n"
+        "from mcp.server import Server\n",
         encoding="utf-8",
     )
-    denylist = _forbidden_for("presentation", REPO_ROOT / "presentation" / "mcp" / "x.py")
+    denylist = _forbidden_for(
+        "presentation", REPO_ROOT / "presentation" / "mcp" / "x.py"
+    )
     assert find_forbidden_imports(module, denylist) == set()
     assert SERVER_FRAMEWORKS.isdisjoint(denylist)
     assert MCP_SDK.isdisjoint(denylist)
@@ -293,7 +316,9 @@ def test_planted_presentation_http_may_not_import_mcp_sdk(tmp_path: Path) -> Non
     """HTTP adapter must not depend on the mcp SDK."""
     module = tmp_path / "http_route.py"
     module.write_text("from mcp.server import Server\n", encoding="utf-8")
-    denylist = _forbidden_for("presentation", REPO_ROOT / "presentation" / "http" / "x.py")
+    denylist = _forbidden_for(
+        "presentation", REPO_ROOT / "presentation" / "http" / "x.py"
+    )
     assert find_forbidden_imports(module, denylist) == {"mcp"}
 
 
@@ -309,12 +334,18 @@ def test_presentation_adapters_are_mutually_isolated() -> None:
     for adapter in _PEER_ADAPTERS:
         root = REPO_ROOT / "presentation" / adapter
         assert root.is_dir(), f"presentation/{adapter} no longer exists"
-        forbidden = {f"presentation.{peer}" for peer in _PEER_ADAPTERS if peer != adapter}
+        forbidden = {
+            f"presentation.{peer}"
+            for peer in _PEER_ADAPTERS
+            if peer != adapter
+        }
         for path in sorted(root.rglob("*.py")):
             if path.relative_to(REPO_ROOT) in PEER_IMPORT_EXEMPT:
                 continue
             hits = find_forbidden_module_prefixes(path, forbidden)
-            assert not hits, f"{path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+            assert not hits, (
+                f"{path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+            )
 
 
 @pytest.mark.parametrize(
@@ -332,7 +363,9 @@ def test_planted_pairwise_peer_adapter_import_is_detected(
     tmp_path: Path, source_adapter: str, target: str
 ) -> None:
     """Every peer direction must be caught by the isolation scan."""
-    module = _plant_presentation_module(tmp_path, source_adapter, f"import {target}\n")
+    module = _plant_presentation_module(
+        tmp_path, source_adapter, f"import {target}\n"
+    )
     assert find_forbidden_module_prefixes(module, {target}) == {target}
 
 
@@ -381,7 +414,9 @@ def test_planted_relative_import_above_package_root_is_not_resolved(
     tmp_path: Path,
 ) -> None:
     """A level that escapes the package resolves to nothing, not a bare name."""
-    module = _plant_presentation_module(tmp_path, "cli", "from ....http import deps\n")
+    module = _plant_presentation_module(
+        tmp_path, "cli", "from ....http import deps\n"
+    )
 
     assert find_forbidden_module_prefixes(module, {"presentation.http"}) == set()
     assert find_forbidden_module_prefixes(module, {"http"}) == set()
@@ -392,7 +427,9 @@ def test_composition_and_presentation_do_not_import_test() -> None:
     for layer in ("composition", "presentation"):
         for module_path in _modules(layer):
             hits = find_forbidden_imports(module_path, {"test"})
-            assert not hits, f"{module_path.relative_to(REPO_ROOT)} imports test/"
+            assert not hits, (
+                f"{module_path.relative_to(REPO_ROOT)} imports test/"
+            )
 
 
 def test_composition_does_not_reexport_raw_load_settings() -> None:
@@ -437,7 +474,9 @@ def test_software_delivery_test_design_pack_does_not_import_github() -> None:
     forbidden = {"infrastructure", "httpx", "composition", "presentation"}
     for module_path in sorted(root.rglob("*.py")):
         hits = find_forbidden_imports(module_path, forbidden)
-        assert not hits, f"{module_path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+        assert not hits, (
+            f"{module_path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+        )
         text = module_path.read_text(encoding="utf-8")
         assert "connectors.github" not in text
         assert "GitHubIssue" not in text
@@ -450,12 +489,16 @@ def test_only_infrastructure_imports_google_drive_client() -> None:
     for layer in ("application", "composition", "domain", "packs", "presentation"):
         for module_path in _modules(layer):
             hits = find_forbidden_imports(module_path, forbidden)
-            assert not hits, f"{module_path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+            assert not hits, (
+                f"{module_path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+            )
 
 
 def test_drive_sync_cli_reaches_the_connector_only_through_composition() -> None:
     cli = REPO_ROOT / "presentation" / "cli" / "sync_google_drive.py"
-    assert not find_forbidden_imports(cli, {"infrastructure", "google", "googleapiclient"})
+    assert not find_forbidden_imports(
+        cli, {"infrastructure", "google", "googleapiclient"}
+    )
     source = cli.read_text(encoding="utf-8")
     assert "from composition import" in source
     assert "sync_google_drive" in source
@@ -481,7 +524,7 @@ def test_pyproject_does_not_declare_a_github_sdk() -> None:
     forbidden = ("PyGithub", "githubkit", "gidgethub", "pygithub")
     for name in forbidden:
         assert name not in text, f"unexpected GitHub SDK dependency: {name}"
-    assert "github = [" in text or "github=[" in text
+    assert 'github = [' in text or 'github=[' in text
     assert "httpx" in text
 
 
@@ -491,7 +534,9 @@ def test_only_infrastructure_reaches_the_jira_adapter() -> None:
     for layer in ("application", "domain", "packs", "presentation"):
         for module_path in _modules(layer):
             hits = find_forbidden_module_prefixes(module_path, forbidden)
-            assert not hits, f"{module_path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+            assert not hits, (
+                f"{module_path.relative_to(REPO_ROOT)} imports {sorted(hits)}"
+            )
 
 
 def test_planted_jira_adapter_import_in_application_is_detected(tmp_path: Path) -> None:

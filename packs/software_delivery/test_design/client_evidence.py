@@ -28,7 +28,9 @@ CLIENT_EVIDENCE_LIMIT_GUIDANCE = (
 
 def client_source_reference(ticket_identifier: str) -> SourceReference:
     """Return the evidence reference for a client-supplied ticket."""
-    return SourceReference(f"client:{_normalize(ticket_identifier)}", CLIENT_SUPPLIED_SOURCE_TYPE)
+    return SourceReference(
+        f"client:{_normalize(ticket_identifier)}", CLIENT_SUPPLIED_SOURCE_TYPE
+    )
 
 
 def render_client_evidence(
@@ -82,7 +84,7 @@ def render_client_evidence(
 def evidence_fingerprint(reference: SourceReference, budgeted: str) -> str:
     """Return the SHA-256 fingerprint of budgeted evidence for *reference*."""
     return hashlib.sha256(
-        f"{reference.source_type}\0{reference.source_id}\0{budgeted}".encode()
+        f"{reference.source_type}\0{reference.source_id}\0{budgeted}".encode("utf-8")
     ).hexdigest()
 
 

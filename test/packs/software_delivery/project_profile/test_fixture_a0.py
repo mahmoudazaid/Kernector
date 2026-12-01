@@ -39,7 +39,9 @@ def test_frontend_evidence_covers_detector_and_extractor_paths() -> None:
     assert "typescript" in package
     assert "next" in package
     assert "react" in package
-    assert "CancelOrderButton" in read_text("acme/proj-web/components/CancelOrderButton.tsx")
+    assert "CancelOrderButton" in read_text(
+        "acme/proj-web/components/CancelOrderButton.tsx"
+    )
     assert "cancelOrder" in read_text("acme/proj-web/lib/api/orders.ts")
     assert "Order detail" in read_text("acme/proj-web/app/orders/[id]/page.tsx")
 

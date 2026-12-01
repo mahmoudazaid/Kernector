@@ -52,7 +52,9 @@ describe("documents api wrappers", () => {
   });
 
   it("propagates ApiError from listDocumentChunks", async () => {
-    const request = vi.fn().mockRejectedValue(ApiError.generic(404));
+    const request = vi
+      .fn()
+      .mockRejectedValue(ApiError.generic(404));
 
     await expect(
       listDocumentChunks({
@@ -107,7 +109,9 @@ describe("documents api wrappers", () => {
   });
 
   it("deletes and propagates ApiError", async () => {
-    const request = vi.fn().mockRejectedValue(ApiError.generic(500));
+    const request = vi
+      .fn()
+      .mockRejectedValue(ApiError.generic(500));
 
     await expect(
       deleteDocument({
@@ -171,18 +175,20 @@ describe("documents api wrappers", () => {
   });
 
   it("rejects content problem+json 404 with ApiError detail", async () => {
-    const requestBlob = vi.fn().mockRejectedValue(
-      ApiError.fromProblem({
-        type: "https://kernector.dev/problems/document_content_unavailable",
-        title: "Document content unavailable",
-        status: 404,
-        detail: "no stored content for this document",
-        code: "document_content_unavailable",
-        errors: null,
-        instance: null,
-        request_id: null,
-      }),
-    );
+    const requestBlob = vi
+      .fn()
+      .mockRejectedValue(
+        ApiError.fromProblem({
+          type: "https://kernector.dev/problems/document_content_unavailable",
+          title: "Document content unavailable",
+          status: 404,
+          detail: "no stored content for this document",
+          code: "document_content_unavailable",
+          errors: null,
+          instance: null,
+          request_id: null,
+        }),
+      );
 
     await expect(
       getDocumentContent({

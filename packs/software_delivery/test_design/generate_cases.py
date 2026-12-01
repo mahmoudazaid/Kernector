@@ -52,7 +52,9 @@ class TypeOverride:
         if not isinstance(self.candidate_id, str) or not self.candidate_id.strip():
             raise TestDesignValidationError("candidate_id must be non-empty")
         if self.test_type not in TEST_CASE_TYPES:
-            raise TestDesignValidationError(f"test_type must be one of {TEST_CASE_TYPES_DISPLAY}")
+            raise TestDesignValidationError(
+                f"test_type must be one of {TEST_CASE_TYPES_DISPLAY}"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,28 +119,40 @@ class GenerateTestCases:
         if current is None:
             raise TestDesignValidationError("draft not found")
         if current.status not in {"ready", "case_editing"}:
-            raise TestDesignValidationError("generate requires draft status ready or case_editing")
+            raise TestDesignValidationError(
+                "generate requires draft status ready or case_editing"
+            )
 
         candidates = _apply_type_overrides(current.candidates, request.type_overrides)
         selected = [item for item in candidates if item.selected]
         if not selected:
-            raise TestDesignValidationError("select at least one candidate before generate")
+            raise TestDesignValidationError(
+                "select at least one candidate before generate"
+            )
 
         target_ids = _resolve_target_ids(
             request.candidate_ids,
             selected_ids=tuple(item.candidate_id for item in selected),
         )
-        existing_by_id = {case.candidate_id: case for case in current.generated_cases}
+        existing_by_id = {
+            case.candidate_id: case for case in current.generated_cases
+        }
         skipped: list[str] = []
         to_generate: list[TestCandidate] = []
         retained: list[GeneratedTestCase] = [
-            case for case in current.generated_cases if case.candidate_id not in target_ids
+            case
+            for case in current.generated_cases
+            if case.candidate_id not in target_ids
         ]
         for candidate in candidates:
             if candidate.candidate_id not in target_ids:
                 continue
             existing = existing_by_id.get(candidate.candidate_id)
-            if existing is not None and existing.user_edited and not request.overwrite_edited:
+            if (
+                existing is not None
+                and existing.user_edited
+                and not request.overwrite_edited
+            ):
                 skipped.append(candidate.candidate_id)
                 retained.append(existing)
                 continue
@@ -164,7 +178,9 @@ class GenerateTestCases:
                     client_evidence_text=current.client_evidence_text,
                     framework_selection=current.framework_selection,
                 )
-                saved = self._repository.update(updated, expected_version=request.expected_version)
+                saved = self._repository.update(
+                    updated, expected_version=request.expected_version
+                )
                 return GenerateTestCasesResult(
                     draft=saved,
                     skipped_edited_candidate_ids=tuple(skipped),
@@ -174,7 +190,10 @@ class GenerateTestCases:
                 skipped_edited_candidate_ids=tuple(skipped),
             )
 
-        allowed_refs = {(item.reference.source_type, item.reference.source_id) for item in evidence}
+        allowed_refs = {
+            (item.reference.source_type, item.reference.source_id)
+            for item in evidence
+        }
         result = self._chat_model.complete(
             GENERATE_CASES_SYSTEM,
             (
@@ -199,7 +218,9 @@ class GenerateTestCases:
         )
         problems = _examples_problems(generated)
         if problems:
-            retry_candidates = [item for item in to_generate if item.candidate_id in problems]
+            retry_candidates = [
+                item for item in to_generate if item.candidate_id in problems
+            ]
             try:
                 retried, _, _ = _parse_generated_cases(
                     self._chat_model.complete(
@@ -216,9 +237,13 @@ class GenerateTestCases:
                             ),
                             Message(
                                 role="assistant",
-                                content=result.content if isinstance(result.content, str) else "",
+                                content=result.content
+                                if isinstance(result.content, str)
+                                else "",
                             ),
-                            Message(role="user", content=_examples_feedback(problems)),
+                            Message(
+                                role="user", content=_examples_feedback(problems)
+                            ),
                         ),
                         GENERATE_CASES_MODEL_SETTINGS,
                     ),
@@ -231,14 +256,18 @@ class GenerateTestCases:
                 _drop_unused_examples(case) for case in _merge_cases(generated, retried)
             )
         if any(
-            case.test_type == "cucumber" and case.availability == "available" for case in retained
+            case.test_type == "cucumber" and case.availability == "available"
+            for case in retained
         ):
             cucumber_feature = current.cucumber_feature.strip() or cucumber_feature
             cucumber_background = current.cucumber_background
-        generated = tuple(_strip_background_steps(case, cucumber_background) for case in generated)
+        generated = tuple(
+            _strip_background_steps(case, cucumber_background) for case in generated
+        )
         merged = _merge_cases(retained, generated)
         has_cucumber = any(
-            case.test_type == "cucumber" and case.availability == "available" for case in merged
+            case.test_type == "cucumber" and case.availability == "available"
+            for case in merged
         )
         updated = TestCoverageDraft(
             draft_id=current.draft_id,
@@ -258,7 +287,9 @@ class GenerateTestCases:
             client_evidence_text=current.client_evidence_text,
             framework_selection=current.framework_selection,
         )
-        saved = self._repository.update(updated, expected_version=request.expected_version)
+        saved = self._repository.update(
+            updated, expected_version=request.expected_version
+        )
         return GenerateTestCasesResult(
             draft=saved,
             skipped_edited_candidate_ids=tuple(skipped),
@@ -270,7 +301,8 @@ def _require_id(value: object, field_name: str) -> str:
         raise TestDesignValidationError(f"{field_name} must be non-empty")
     if len(value) > MAX_ID_CHARS:
         raise TestDesignValidationError(
-            f"{field_name} must be at most {MAX_ID_CHARS} characters, got {len(value)}"
+            f"{field_name} must be at most {MAX_ID_CHARS} characters, "
+            f"got {len(value)}"
         )
     return value
 
@@ -282,7 +314,9 @@ def _apply_type_overrides(
     override_map = {item.candidate_id: item.test_type for item in overrides}
     unknown = set(override_map) - {item.candidate_id for item in candidates}
     if unknown:
-        raise TestDesignValidationError("type_overrides candidate_id must match a draft candidate")
+        raise TestDesignValidationError(
+            "type_overrides candidate_id must match a draft candidate"
+        )
     return [
         replace(item, test_type=override_map[item.candidate_id])  # type: ignore[arg-type]
         if item.candidate_id in override_map
@@ -306,7 +340,9 @@ def _resolve_target_ids(
         seen: set[str] = set()
         for item in requested:
             if not isinstance(item, str) or not item.strip():
-                raise TestDesignValidationError("candidate_ids items must be non-empty strings")
+                raise TestDesignValidationError(
+                    "candidate_ids items must be non-empty strings"
+                )
             if item not in selected_set:
                 raise TestDesignValidationError(
                     "candidate_ids must be a subset of selected candidates"
@@ -316,10 +352,13 @@ def _resolve_target_ids(
             seen.add(item)
             targets.append(item)
     if not targets:
-        raise TestDesignValidationError("select at least one candidate before generate")
+        raise TestDesignValidationError(
+            "select at least one candidate before generate"
+        )
     if len(targets) > MAX_GENERATE_CANDIDATES:
         raise TestDesignValidationError(
-            f"candidate_ids must have at most {MAX_GENERATE_CANDIDATES} items, got {len(targets)}"
+            f"candidate_ids must have at most {MAX_GENERATE_CANDIDATES} items, "
+            f"got {len(targets)}"
         )
     return set(targets)
 
@@ -373,7 +412,9 @@ def _parse_generated_cases(
         raise ToolFailureError("cases must be a sequence")
 
     feature = _as_str(data.get("cucumber_feature"), "cucumber_feature").strip()
-    background = _as_str(data.get("cucumber_background"), "cucumber_background").strip()
+    background = _as_str(
+        data.get("cucumber_background"), "cucumber_background"
+    ).strip()
     if not feature:
         feature = existing_feature.strip()
     if not background:
@@ -387,7 +428,9 @@ def _parse_generated_cases(
             raise ToolFailureError("cases items must be objects")
         candidate_id = item.get("candidate_id")
         if not isinstance(candidate_id, str) or candidate_id not in requested_by_id:
-            raise ToolFailureError("cases candidate_id must match a requested selected candidate")
+            raise ToolFailureError(
+                "cases candidate_id must match a requested selected candidate"
+            )
         if candidate_id in seen:
             raise ToolFailureError("cases items must have unique candidate_id")
         seen.add(candidate_id)
@@ -397,7 +440,9 @@ def _parse_generated_cases(
         if candidate.test_type is not None:
             test_type = candidate.test_type
         gherkin_raw = _as_str(item.get("gherkin"), "gherkin")
-        extracted_feature, extracted_background, scenario = _split_gherkin_blocks(gherkin_raw)
+        extracted_feature, extracted_background, scenario = _split_gherkin_blocks(
+            gherkin_raw
+        )
         if extracted_feature and not feature:
             feature = extracted_feature
         if extracted_background and not background:
@@ -405,7 +450,9 @@ def _parse_generated_cases(
         steps, expected_result = _parse_manual_case_fields(
             item.get("steps"), item.get("expected_result")
         )
-        preconditions = _join_stripped_lines(item.get("preconditions"), "preconditions")
+        preconditions = _join_stripped_lines(
+            item.get("preconditions"), "preconditions"
+        )
         try:
             cases.append(
                 GeneratedTestCase(
@@ -424,11 +471,15 @@ def _parse_generated_cases(
                 )
             )
         except TestDesignValidationError as error:
-            raise ToolFailureError("Test case generation result failed case validation") from error
+            raise ToolFailureError(
+                "Test case generation result failed case validation"
+            ) from error
 
     missing = set(requested_by_id) - seen
     if missing:
-        raise ToolFailureError("Test case generation result missing cases for requested candidates")
+        raise ToolFailureError(
+            "Test case generation result missing cases for requested candidates"
+        )
     return tuple(cases), feature, background
 
 
@@ -438,7 +489,9 @@ def _parse_manual_case_fields(
     """Parse steps + expected_result; coerce paired ManualStep objects if present."""
     if raw_steps is None:
         return (), _join_stripped_lines(raw_expected, "expected_result")
-    if isinstance(raw_steps, Sequence) and not isinstance(raw_steps, (str, bytes, bytearray)):
+    if isinstance(raw_steps, Sequence) and not isinstance(
+        raw_steps, (str, bytes, bytearray)
+    ):
         if not raw_steps:
             return (), _join_stripped_lines(raw_expected, "expected_result")
         if all(isinstance(item, Mapping) for item in raw_steps):
@@ -446,14 +499,18 @@ def _parse_manual_case_fields(
             expected_lines: list[str] = []
             for item in raw_steps:
                 action = _strip_list_prefix(_as_str(item.get("action"), "action"))
-                expected = _strip_list_prefix(_as_str(item.get("expected"), "expected"))
+                expected = _strip_list_prefix(
+                    _as_str(item.get("expected"), "expected")
+                )
                 if action:
                     actions.append(action)
                 if expected:
                     expected_lines.append(expected)
             if expected_lines:
                 return tuple(actions), "\n".join(expected_lines)
-            return tuple(actions), _join_stripped_lines(raw_expected, "expected_result")
+            return tuple(actions), _join_stripped_lines(
+                raw_expected, "expected_result"
+            )
         step_actions = tuple(
             _strip_list_prefix(step)
             for step in _as_str_list(raw_steps, "steps")
@@ -539,7 +596,9 @@ def _step_body(line: str) -> str:
     return " ".join(_STEP_KEYWORD.sub("", line.strip()).split()).lower()
 
 
-def _strip_background_steps(case: GeneratedTestCase, background: str) -> GeneratedTestCase:
+def _strip_background_steps(
+    case: GeneratedTestCase, background: str
+) -> GeneratedTestCase:
     """Remove leading scenario steps that repeat the shared Background."""
     if case.test_type != "cucumber" or not background.strip():
         return case
@@ -561,7 +620,8 @@ def _strip_background_steps(case: GeneratedTestCase, background: str) -> Generat
         or repeated == len(steps)
         or not _STEP_KEYWORD.match(steps[repeated].strip())
         or (
-            repeated < len(background_lines) and not _STEP_KEYWORD.match(background_lines[repeated])
+            repeated < len(background_lines)
+            and not _STEP_KEYWORD.match(background_lines[repeated])
         )
     ):
         return case
@@ -570,7 +630,7 @@ def _strip_background_steps(case: GeneratedTestCase, background: str) -> Generat
     keyword = _STEP_KEYWORD.match(first.strip())
     if keyword is not None and keyword.group(1).lower() in ("and", "but"):
         indent = first[: len(first) - len(first.lstrip())]
-        remaining[0] = f"{indent}Given {first.strip()[keyword.end() :]}"
+        remaining[0] = f"{indent}Given {first.strip()[keyword.end():]}"
     return replace(case, gherkin="\n".join([*remaining, *examples]).strip())
 
 
@@ -581,7 +641,7 @@ def _examples_feedback(problems: Mapping[str, str]) -> str:
     return (
         "These cucumber cases break the Examples rule:\n"
         f"{details}\n"
-        'Return JSON with "cases" for only these candidate_ids. Either make '
+        "Return JSON with \"cases\" for only these candidate_ids. Either make "
         "the steps use a <placeholder> for every Examples column, or remove "
         "the Examples table and write literal values."
     )
@@ -609,7 +669,7 @@ def _split_gherkin_blocks(gherkin: str) -> tuple[str, str, str]:
         if lower.startswith("background:"):
             mode = "background"
             continue
-        if lower.startswith(("scenario:", "scenario outline:")):
+        if lower.startswith("scenario:") or lower.startswith("scenario outline:"):
             mode = "scenario"
             scenario_lines.append(line)
             continue
@@ -642,9 +702,13 @@ def _reject_untrusted_case_refs(
         source_id = item.get("source_id")
         source_type = item.get("source_type")
         if not isinstance(source_id, str) or not isinstance(source_type, str):
-            raise ToolFailureError("evidence_references items must use string source fields")
+            raise ToolFailureError(
+                "evidence_references items must use string source fields"
+            )
         if (source_type, source_id) not in allowed_refs:
-            raise ToolFailureError("evidence_references must cite sources from the evidence bundle")
+            raise ToolFailureError(
+                "evidence_references must cite sources from the evidence bundle"
+            )
 
 
 def _as_str(value: object, field_name: str) -> str:
@@ -689,7 +753,9 @@ def _join_stripped_lines(value: object, field_name: str) -> str:
     return "\n".join(lines)
 
 
-def _as_aligned_lines(value: object, field_name: str, *, length: int | None) -> tuple[str, ...]:
+def _as_aligned_lines(
+    value: object, field_name: str, *, length: int | None
+) -> tuple[str, ...]:
     if value is None:
         lines: list[str] = []
     elif isinstance(value, str):

@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from presentation.http.app import cors_origins_from_env, create_app
+from presentation.http.app import create_app, cors_origins_from_env
 
 _ORIGIN = "http://localhost:3000"
 

@@ -60,27 +60,28 @@ describe("apiRequest", () => {
   });
 
   it("keeps timeout armed while reading a stalled response body", async () => {
-    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
-      Promise.resolve({
-        ok: true,
-        status: 200,
-        headers: new Headers({ "Content-Type": "application/json" }),
-        json: () =>
-          new Promise((_resolve, reject) => {
-            const signal = init?.signal;
-            if (signal?.aborted) {
-              reject(signal.reason);
-              return;
-            }
-            signal?.addEventListener(
-              "abort",
-              () => {
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "Content-Type": "application/json" }),
+          json: () =>
+            new Promise((_resolve, reject) => {
+              const signal = init?.signal;
+              if (signal?.aborted) {
                 reject(signal.reason);
-              },
-              { once: true },
-            );
-          }),
-      } as Response),
+                return;
+              }
+              signal?.addEventListener(
+                "abort",
+                () => {
+                  reject(signal.reason);
+                },
+                { once: true },
+              );
+            }),
+        } as Response),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -98,27 +99,28 @@ describe("apiRequest", () => {
 
   it("propagates caller AbortSignal while reading the body", async () => {
     const controller = new AbortController();
-    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
-      Promise.resolve({
-        ok: true,
-        status: 200,
-        headers: new Headers({ "Content-Type": "application/json" }),
-        json: () =>
-          new Promise((_resolve, reject) => {
-            const signal = init?.signal;
-            if (signal?.aborted) {
-              reject(signal.reason);
-              return;
-            }
-            signal?.addEventListener(
-              "abort",
-              () => {
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "Content-Type": "application/json" }),
+          json: () =>
+            new Promise((_resolve, reject) => {
+              const signal = init?.signal;
+              if (signal?.aborted) {
                 reject(signal.reason);
-              },
-              { once: true },
-            );
-          }),
-      } as Response),
+                return;
+              }
+              signal?.addEventListener(
+                "abort",
+                () => {
+                  reject(signal.reason);
+                },
+                { once: true },
+              );
+            }),
+        } as Response),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -356,9 +358,7 @@ describe("apiRequest", () => {
   });
 
   it("returns undefined for 204 No Content", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(new Response(null, { status: 204 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await apiRequest<undefined>({

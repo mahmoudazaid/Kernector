@@ -83,7 +83,9 @@ class SqlCredentialStore:
                     "active credential already exists for provider"
                 ) from error
             except sqlite3.Error as error:
-                raise CredentialVaultStoreError("could not insert credential") from error
+                raise CredentialVaultStoreError(
+                    "could not insert credential"
+                ) from error
         metadata = self.get(credential_id)
         if metadata is None:
             raise CredentialVaultStoreError("credential insert did not persist")
@@ -121,7 +123,8 @@ class SqlCredentialStore:
     def get(self, credential_id: str) -> WorkspaceCredential | None:
         with vault_connection(self._path, write=False) as connection:
             row = connection.execute(
-                "SELECT * FROM workspace_ai_credentials WHERE workspace_id = ? AND id = ?",
+                "SELECT * FROM workspace_ai_credentials "
+                "WHERE workspace_id = ? AND id = ?",
                 (self._workspace_id, credential_id),
             ).fetchone()
         return None if row is None else metadata_from_row(row)
@@ -177,7 +180,9 @@ class SqlCredentialStore:
                     ),
                 )
             except sqlite3.Error as error:
-                raise CredentialVaultStoreError("could not update credential secret") from error
+                raise CredentialVaultStoreError(
+                    "could not update credential secret"
+                ) from error
             if cursor.rowcount != 1:
                 raise CredentialNotFoundError("active credential not found")
         metadata = self.get(active.credential_id)
@@ -185,7 +190,9 @@ class SqlCredentialStore:
             raise CredentialVaultStoreError("credential update did not persist")
         return metadata
 
-    def _set_active_status(self, provider: str, status: CredentialStatus) -> WorkspaceCredential:
+    def _set_active_status(
+        self, provider: str, status: CredentialStatus
+    ) -> WorkspaceCredential:
         now = now_iso()
         with vault_connection(self._path, write=True) as connection:
             try:
@@ -201,7 +208,9 @@ class SqlCredentialStore:
                     ),
                 )
             except sqlite3.Error as error:
-                raise CredentialVaultStoreError("could not update credential status") from error
+                raise CredentialVaultStoreError(
+                    "could not update credential status"
+                ) from error
             if cursor.rowcount != 1:
                 raise CredentialNotFoundError("active credential not found")
             row = connection.execute(

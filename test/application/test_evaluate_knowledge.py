@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+import pytest
+
 from application.contracts import (
     AskRequest,
     AskResponse,
@@ -242,7 +244,9 @@ def test_single_source_retrieve_scores_hit_mrr_and_recall_literals() -> None:
 
 
 def test_single_source_retrieve_miss_scores_zeros_and_fails() -> None:
-    report = _evaluate(retrieve=_FakeRetrieve((_hit("other"),))).execute((_retrieve_case(k=1),))
+    report = _evaluate(retrieve=_FakeRetrieve((_hit("other"),))).execute(
+        (_retrieve_case(k=1),)
+    )
 
     result = report.results[0]
     assert result.status == "fail"
@@ -456,7 +460,9 @@ def test_unexpected_citation_versus_gold_fails_gold_precision() -> None:
         run=RunMeta(outcome="success", hit_count=2),
     )
     report = _evaluate(
-        observed_rag=_FakeObservedRag(_observation(case, ask, (_hit("doc-a"), _hit("doc-extra")))),
+        observed_rag=_FakeObservedRag(
+            _observation(case, ask, (_hit("doc-a"), _hit("doc-extra")))
+        ),
     ).execute((case,))
 
     result = report.results[0]
@@ -504,10 +510,7 @@ def test_conflicting_ask_requires_both_labeled_sources_retrieved_and_cited() -> 
     )
     ask = AskResponse(
         answer="Sources disagree.",
-        citations=(
-            _citation("sla-fast", chunk_index=None),
-            _citation("sla-slow", chunk_index=None),
-        ),
+        citations=(_citation("sla-fast", chunk_index=None), _citation("sla-slow", chunk_index=None)),
         run=RunMeta(outcome="success", hit_count=2),
     )
     report = _evaluate(
@@ -613,7 +616,9 @@ def test_malformed_tool_json_fails_the_case_and_suite_continues() -> None:
     later = _retrieve_case("after")
     report = _evaluate(
         retrieve=_FakeRetrieve((_hit("checkout-retry"),)),
-        invoke=_FakeInvoke(InvokeToolResponse("pack.example_tool", "{not-json")),
+        invoke=_FakeInvoke(
+            InvokeToolResponse("pack.example_tool", "{not-json")
+        ),
     ).execute(
         (
             EvalCase(
@@ -692,7 +697,9 @@ def test_case_exception_fails_with_execution_error_and_remaining_cases_run() -> 
 
 
 def test_failed_case_still_marks_its_class_exercised() -> None:
-    report = _evaluate(retrieve=_FakeRetrieve((_hit("other"),))).execute((_retrieve_case(),))
+    report = _evaluate(retrieve=_FakeRetrieve((_hit("other"),))).execute(
+        (_retrieve_case(),)
+    )
 
     assert report.results[0].status == "fail"
     assert report.coverage["single_source"].state == "exercised"

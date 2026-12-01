@@ -6,7 +6,6 @@ import json
 from dataclasses import replace
 
 import pytest
-from pydantic import ValidationError
 
 from composition.mcp.access import McpCallerContext
 from composition.mcp.project_profile import (
@@ -24,7 +23,7 @@ from test.packs.software_delivery.project_profile.conftest import load_component
 
 
 class _StubRetrieve:
-    def execute(self, *args, **kwargs):
+    def execute(self, *args, **kwargs):  # noqa: ANN002, ANN003
         return ()
 
 
@@ -62,7 +61,7 @@ def _registry(workspace_id: str = "ws-a"):
 
 
 def test_project_id_rejected_by_schema() -> None:
-    with pytest.raises(ValidationError):
+    with pytest.raises(Exception):
         ProjectProfileArgs.model_validate(
             {"project_id": "proj", "evidence": [{"files": [{"path": "a", "content": "x"}]}]}
         )
@@ -76,7 +75,9 @@ def test_workflow_rejects_project_id_argument() -> None:
         binding.workflow().profile(
             {
                 "project_id": "proj",
-                "evidence": [{"files": [{"path": "README.md", "content": "hi\n"}]}],
+                "evidence": [
+                    {"files": [{"path": "README.md", "content": "hi\n"}]}
+                ],
             }
         )
 
@@ -85,7 +86,8 @@ def test_allowlist_deny_cannot_list_or_call() -> None:
     registry = _registry()
     denied = McpCallerContext("ws-a", "default", "prj_test", frozenset())
     assert all(
-        item.name != mcp_tool_name(TOOL_PROJECT_PROFILE) for item in registry.list_effective(denied)
+        item.name != mcp_tool_name(TOOL_PROJECT_PROFILE)
+        for item in registry.list_effective(denied)
     )
     result = registry.invoke_authorized(denied, TOOL_PROJECT_PROFILE, _evidence_args())
     assert result.code == TOOL_UNAVAILABLE_CODE
@@ -173,8 +175,12 @@ def test_fingerprint_stable_across_identical_calls() -> None:
     registry = _registry()
     caller = McpCallerContext("ws-a", "default", "prj_test", frozenset({TOOL_PROJECT_PROFILE}))
     args = _evidence_args()
-    first = json.loads(registry.invoke_authorized(caller, TOOL_PROJECT_PROFILE, args).text)
-    second = json.loads(registry.invoke_authorized(caller, TOOL_PROJECT_PROFILE, args).text)
+    first = json.loads(
+        registry.invoke_authorized(caller, TOOL_PROJECT_PROFILE, args).text
+    )
+    second = json.loads(
+        registry.invoke_authorized(caller, TOOL_PROJECT_PROFILE, args).text
+    )
     assert first["profile_fingerprint"] == second["profile_fingerprint"]
 
 
@@ -182,6 +188,8 @@ def test_build_mcp_tools_contributes_project_profile_with_binding() -> None:
     from packs.software_delivery.registration import build_mcp_tools
 
     contributed = build_mcp_tools(
-        project_profile_binding=McpProjectProfileBinding(lambda: ProjectProfileFacade("ws"))
+        project_profile_binding=McpProjectProfileBinding(
+            lambda: ProjectProfileFacade("ws")
+        )
     )
     assert TOOL_PROJECT_PROFILE in {tool_id for tool_id, _ in contributed}

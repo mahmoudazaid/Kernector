@@ -51,7 +51,9 @@ class CypressDetector:
             (f for f in files if f.path.rsplit("/", 1)[-1] == "package.json"),
             None,
         )
-        configs = [f for f in files if f.path.rsplit("/", 1)[-1] in _CONFIG_NAMES]
+        configs = [
+            f for f in files if f.path.rsplit("/", 1)[-1] in _CONFIG_NAMES
+        ]
         cypress_files = [f for f in files if f.path.startswith("cypress/")]
 
         if package is not None:
@@ -60,7 +62,9 @@ class CypressDetector:
             except json.JSONDecodeError:
                 emissions.append(
                     DetectorEmission(
-                        diagnostic=(f"malformed package.json could not be parsed: {package.path}")
+                        diagnostic=(
+                            f"malformed package.json could not be parsed: {package.path}"
+                        )
                     )
                 )
                 data = None
@@ -80,7 +84,9 @@ class CypressDetector:
                             )
                         )
 
-        if configs and not any(e.fact and e.fact.framework_id == "cypress" for e in emissions):
+        if configs and not any(
+            e.fact and e.fact.framework_id == "cypress" for e in emissions
+        ):
             emissions.append(_cypress_fact(component_label, configs[0]))
 
         if configs or cypress_files:

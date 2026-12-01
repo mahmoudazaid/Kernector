@@ -26,7 +26,9 @@ class _Index:
     def find_by_key(self, keys: tuple[str, ...]) -> tuple[ArtifactDescriptor, ...]:
         return ()
 
-    def list_for_scope(self, *, source_type: str | None = None) -> tuple[ArtifactDescriptor, ...]:
+    def list_for_scope(
+        self, *, source_type: str | None = None
+    ) -> tuple[ArtifactDescriptor, ...]:
         return (self.descriptor,)
 
 

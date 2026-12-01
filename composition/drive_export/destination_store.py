@@ -63,7 +63,9 @@ class VersionedExportDestinationRepository:
         existing = self._store.get(EXPORT_DESTINATION_NAMESPACE, conversation_id)
         if existing is None:
             try:
-                record = self._store.create(EXPORT_DESTINATION_NAMESPACE, conversation_id, payload)
+                record = self._store.create(
+                    EXPORT_DESTINATION_NAMESPACE, conversation_id, payload
+                )
             except VersionedStoreConflictError:
                 existing = self._store.get(EXPORT_DESTINATION_NAMESPACE, conversation_id)
                 if existing is None:
@@ -83,7 +85,9 @@ class VersionedExportDestinationRepository:
                 expected_version=existing.version,
             )
         except VersionedStoreNotFoundError:
-            record = self._store.create(EXPORT_DESTINATION_NAMESPACE, conversation_id, payload)
+            record = self._store.create(
+                EXPORT_DESTINATION_NAMESPACE, conversation_id, payload
+            )
         return _decode(record.payload, version=record.version)
 
 

@@ -20,7 +20,9 @@ def _jira_document(
 ) -> SourceDocument:
     return SourceDocument(
         SourceMetadata(
-            reference=SourceReference(f"cloud-abc/PROJ:{key}", SourceType.JIRA),
+            reference=SourceReference(
+                f"cloud-abc/PROJ:{key}", SourceType.JIRA
+            ),
             title=title or f"{key}: Customer can cancel an unpaid order",
             provider="jira",
             content_format="markdown",
@@ -63,7 +65,9 @@ def test_bug_and_test_default_mapping() -> None:
 def test_unmapped_issue_type_falls_back_to_work_item() -> None:
     extractor = JiraArtifactDescriptorExtractor()
 
-    descriptor = extractor.describe(_jira_document(key="PROJ-200", issue_type="Epic"))
+    descriptor = extractor.describe(
+        _jira_document(key="PROJ-200", issue_type="Epic")
+    )
 
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.WORK_ITEM
@@ -75,7 +79,9 @@ def test_kind_map_is_configurable() -> None:
         kind_map={"Epic": ArtifactKind.STORY, **DEFAULT_JIRA_KIND_MAP}
     )
 
-    descriptor = extractor.describe(_jira_document(key="PROJ-201", issue_type="Epic"))
+    descriptor = extractor.describe(
+        _jira_document(key="PROJ-201", issue_type="Epic")
+    )
 
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.STORY

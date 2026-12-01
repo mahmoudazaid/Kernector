@@ -52,7 +52,10 @@ def main(
         "--keep",
         type=int,
         default=5,
-        help=("Newest backups to retain per database label after a successful run (default: 5)"),
+        help=(
+            "Newest backups to retain per database label after a successful "
+            "run (default: 5)"
+        ),
     )
     try:
         args = parser.parse_args(list(sys.argv[1:] if argv is None else argv))

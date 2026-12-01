@@ -15,26 +15,26 @@ from infrastructure.connectors.jira.sql_oauth import (
 
 
 def _connection(**overrides: object) -> JiraOAuthConnection:
-    values: dict[str, object] = {
-        "access_token": "jira-access-secret",
-        "refresh_token": "jira-refresh-secret",
-        "access_token_expires_at": 1_700_000_000.0,
-        "account_name": "Ada",
-        "site": JiraOAuthSite(
+    values: dict[str, object] = dict(
+        access_token="jira-access-secret",
+        refresh_token="jira-refresh-secret",
+        access_token_expires_at=1_700_000_000.0,
+        account_name="Ada",
+        site=JiraOAuthSite(
             cloud_id="cloud-acme",
             site_url="https://acme.atlassian.net",
             name="Acme",
         ),
-        "project_keys": ("ALPHA", "BETA"),
-        "last_synced_at": None,
-        "last_sync_new": None,
-        "last_sync_updated": None,
-        "last_sync_unchanged": None,
-        "last_sync_removed": None,
-        "last_sync_failed": None,
-        "reauthorization_required": False,
-        "connector_id": "jira_conn_1",
-    }
+        project_keys=("ALPHA", "BETA"),
+        last_synced_at=None,
+        last_sync_new=None,
+        last_sync_updated=None,
+        last_sync_unchanged=None,
+        last_sync_removed=None,
+        last_sync_failed=None,
+        reauthorization_required=False,
+        connector_id="jira_conn_1",
+    )
     values.update(overrides)
     return JiraOAuthConnection(**values)  # type: ignore[arg-type]
 

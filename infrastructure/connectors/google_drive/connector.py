@@ -26,8 +26,6 @@ from domain.ports import DocumentExtractor
 from infrastructure.config import GoogleDriveSettings
 from infrastructure.connectors.google_drive.http_errors import (
     MSG_REQUEST_FAILED as _MSG_REQUEST_FAILED,
-)
-from infrastructure.connectors.google_drive.http_errors import (
     map_google_error as _map_google_error,
 )
 from infrastructure.documents.uploaded_files import (
@@ -165,7 +163,9 @@ class GoogleDriveConnector:
             )
         )
         self._connector_id = (
-            connector_id.strip() if isinstance(connector_id, str) and connector_id.strip() else None
+            connector_id.strip()
+            if isinstance(connector_id, str) and connector_id.strip()
+            else None
         )
 
     def list_documents(self) -> Sequence[ConnectorDocument]:
@@ -197,7 +197,9 @@ class GoogleDriveConnector:
             for file_id in self._file_ids:
                 if file_id in documents:
                     continue
-                document = self._document_from_id(file_id, scope=_drive_file_scope(file_id))
+                document = self._document_from_id(
+                    file_id, scope=_drive_file_scope(file_id)
+                )
                 if document is not None:
                     documents[document.source_id] = document
         except ConnectorError:
@@ -313,7 +315,9 @@ class GoogleDriveConnector:
                 page_token = next_token
             if self._recursive:
                 for child_id in child_folders:
-                    self._collect_folder(child_id, documents, visited, root_id=root_id)
+                    self._collect_folder(
+                        child_id, documents, visited, root_id=root_id
+                    )
         except HttpError as error:
             raise _map_google_error(error) from error
 
@@ -330,7 +334,9 @@ class GoogleDriveConnector:
         )
         return _execute(request)
 
-    def _document_from_id(self, file_id: str, *, scope: str) -> ConnectorDocument | None:
+    def _document_from_id(
+        self, file_id: str, *, scope: str
+    ) -> ConnectorDocument | None:
         try:
             entry = self._get_file(file_id)
         except HttpError as error:
@@ -339,7 +345,9 @@ class GoogleDriveConnector:
             return None
         if entry.get("mimeType") == _FOLDER_MIME:
             return None
-        return _document_from_file(entry, scope=scope, connector_id=self._connector_id)
+        return _document_from_file(
+            entry, scope=scope, connector_id=self._connector_id
+        )
 
     def _get_file(self, file_id: str) -> Mapping[str, object]:
         request = self._files.get(
@@ -410,7 +418,9 @@ class GoogleDriveConnector:
         """
         if previous.reference != document.reference or not previous.content_format:
             raise ConnectorError(_MSG_DESCRIBE)
-        payload_name = _payload_file_name(document.file_name, document.extra.get("mime_type", ""))
+        payload_name = _payload_file_name(
+            document.file_name, document.extra.get("mime_type", "")
+        )
         if content_format_for_name(payload_name) != previous.content_format:
             raise ConnectorError(_MSG_DESCRIBE)
         return _source_metadata(
@@ -553,7 +563,9 @@ def _document_from_file(
         content_hash = checksum
     parents = entry.get("parents")
     if isinstance(parents, list):
-        parent_ids = sorted(parent for parent in parents if isinstance(parent, str) and parent)
+        parent_ids = sorted(
+            parent for parent in parents if isinstance(parent, str) and parent
+        )
         if parent_ids:
             extra["drive_parent_ids"] = ",".join(parent_ids)
     return ConnectorDocument(
@@ -598,7 +610,9 @@ def _can_download(entry: Mapping[str, object]) -> bool:
     if not isinstance(capabilities, Mapping):
         return True
     can_download = capabilities.get("canDownload")
-    return can_download is not False
+    if can_download is False:
+        return False
+    return True
 
 
 def _require_entry_text(entry: Mapping[str, object], field: str) -> str:

@@ -73,7 +73,9 @@ def test_run_sqlite_migrations_backs_up_existing_sqlite_before_migrate(
     # Pre-existing DB behind shipped migrations so a backup is required.
     connection = sqlite3.connect(catalog)
     try:
-        connection.execute("CREATE TABLE IF NOT EXISTS customer_marker (id INTEGER PRIMARY KEY)")
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS customer_marker (id INTEGER PRIMARY KEY)"
+        )
         connection.execute("INSERT INTO customer_marker (id) VALUES (42)")
         connection.commit()
     finally:

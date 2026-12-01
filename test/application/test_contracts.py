@@ -509,8 +509,8 @@ def test_ask_response_accepts_opaque_invoke_tool_response_entries() -> None:
 
 
 def test_ask_response_rejects_presentation_view_types_in_tool_outputs() -> None:
-    from composition.software_delivery.tools import SoftwareDeliveryRunView
     from composition.tools.runs import ToolCallView
+    from composition.software_delivery.tools import SoftwareDeliveryRunView
 
     with pytest.raises(ApplicationValidationError, match=r"tool_outputs\[0\]"):
         AskResponse(
@@ -668,9 +668,7 @@ def test_ingest_request_rejects_non_document_item() -> None:
 
 
 def test_ingest_request_rejects_empty_documents() -> None:
-    with pytest.raises(
-        ApplicationValidationError, match="documents must contain at least one item"
-    ):
+    with pytest.raises(ApplicationValidationError, match="documents must contain at least one item"):
         IngestRequest()
 
 
@@ -836,7 +834,9 @@ def test_contracts_serialize_with_asdict() -> None:
         },
     )
     assert asdict(ask_response)["citations"][0]["quote"] == "relevant excerpt"
-    assert asdict(ask_response)["tool_outputs"] == ({"tool_name": "search", "result": "2 hits"},)
+    assert asdict(ask_response)["tool_outputs"] == (
+        {"tool_name": "search", "result": "2 hits"},
+    )
     ingest_dict = asdict(ingest_request)
     assert ingest_dict["documents"][0]["content"] == "knowledge content"
     assert "tickets" not in ingest_dict
@@ -1048,7 +1048,9 @@ def test_connector_sync_response_counts_outcomes_by_status() -> None:
         outcomes=(
             ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 3),
             ConnectorSyncOutcome("b", ConnectorSyncStatus.SKIPPED, 2),
-            ConnectorSyncOutcome("c", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorError"),
+            ConnectorSyncOutcome(
+                "c", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorError"
+            ),
             ConnectorSyncOutcome("d", ConnectorSyncStatus.INGESTED, 1),
             ConnectorSyncOutcome("e", ConnectorSyncStatus.UPDATED, 4),
             ConnectorSyncOutcome("f", ConnectorSyncStatus.REMOVED, 0),

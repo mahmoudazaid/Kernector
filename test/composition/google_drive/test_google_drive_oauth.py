@@ -24,8 +24,8 @@ from application.errors import (
 )
 from composition import (
     browse_google_drive_items,
-    complete_google_drive_oauth,
     create_google_drive_folder,
+    complete_google_drive_oauth,
     delete_uploaded_document,
     disconnect_google_drive_oauth,
     get_google_drive_selection,
@@ -35,12 +35,12 @@ from composition import (
     sync_google_drive_oauth,
 )
 from composition import container as composition_container
-from composition.errors import DocumentOperationError, GoogleDriveConnectorError
 from composition.google_drive import sync as google_drive_sync
-from composition.google_drive.connection import drive_connection_store
 from composition.google_drive.models import GoogleDriveSelectedItem
 from composition.google_drive.selection import _DRIVE_SELECTION_VALIDATE_WORKERS
 from composition.google_drive.sync import build_google_drive_oauth_connector
+from composition.google_drive.connection import drive_connection_store
+from composition.errors import DocumentOperationError, GoogleDriveConnectorError
 from domain.errors import ConnectorAuthError, ConnectorError
 from domain.knowledge import (
     CatalogDocument,
@@ -48,18 +48,17 @@ from domain.knowledge import (
     SourceReference,
     SourceType,
 )
-from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import GoogleOAuthSettings, load_settings
 from infrastructure.connectors.google_drive.oauth import (
     DRIVE_FILE_SCOPE,
     DRIVE_READ_SCOPE,
+    GoogleDriveSelectedItem as StoredItem,
     GoogleOAuthConnection,
+    GoogleOAuthConnectionStore,
     GoogleOAuthGrant,
     GoogleOAuthStateStore,
 )
-from infrastructure.connectors.google_drive.oauth import (
-    GoogleDriveSelectedItem as StoredItem,
-)
+from infrastructure.catalog.errors import CatalogError
 from test.document_doubles import InMemoryDocumentCatalog
 
 
@@ -93,7 +92,9 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         google_oauth=GoogleOAuthSettings(
             client_id="client.apps.googleusercontent.com",
             client_secret="client-secret",
-            redirect_uri=("http://127.0.0.1:8000/api/v1/connectors/google-drive/oauth/callback"),
+            redirect_uri=(
+                "http://127.0.0.1:8000/api/v1/connectors/google-drive/oauth/callback"
+            ),
             frontend_redirect="http://localhost:3000/documents",
             token_path=tmp_path / "conn.json",
             state_path=tmp_path / "state.json",
@@ -108,16 +109,16 @@ def test_start_without_oauth_client_returns_hub_redirect(
     monkeypatch.delenv("GOOGLE_OAUTH_CLIENT_ID", raising=False)
     monkeypatch.delenv("GOOGLE_OAUTH_CLIENT_SECRET", raising=False)
     monkeypatch.delenv("GOOGLE_OAUTH_REDIRECT_URI", raising=False)
-    url = start_google_drive_oauth(load_settings(), user_id="usr_a", workspace_id="ws_a")
+    url = start_google_drive_oauth(
+        load_settings(), user_id="usr_a", workspace_id="ws_a"
+    )
     assert url.endswith("drive=unconfigured")
     assert "accounts.google.com" not in url
 
 
 def test_start_issues_state_and_returns_google_url(settings) -> None:
     store = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
-    url = start_google_drive_oauth(
-        settings, user_id="usr_a", workspace_id="ws_a", state_store=store
-    )
+    url = start_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a', state_store=store)
 
     assert url.startswith("https://accounts.google.com/o/oauth2/v2/auth")
     assert "client-secret" not in url
@@ -128,10 +129,7 @@ def test_start_issues_state_and_returns_google_url(settings) -> None:
 
 def test_callback_denied_does_not_persist(settings) -> None:
     store = drive_connection_store(settings)
-    url = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=None,
         code=None,
         error="access_denied",
@@ -147,12 +145,9 @@ def test_callback_rejects_replayed_state(settings) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
     tokens = drive_connection_store(settings)
     gateway = FakeGateway()
-    state = states.issue(user_id="usr_a", workspace_id="ws_a")
+    state = states.issue(user_id='usr_a', workspace_id='ws_a')
 
-    first = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    first = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -160,10 +155,7 @@ def test_callback_rejects_replayed_state(settings) -> None:
         connection_store=tokens,
         gateway=gateway,
     )
-    second = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    second = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -206,11 +198,8 @@ def test_callback_reconnect_keeps_saved_scope(settings) -> None:
             files=(),
         )
     )
-    state = states.issue(user_id="usr_a", workspace_id="ws_a")
-    url = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    state = states.issue(user_id='usr_a', workspace_id='ws_a')
+    url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -252,11 +241,8 @@ def test_callback_reconnect_as_other_account_resets_scope(settings) -> None:
             files=(),
         )
     )
-    state = states.issue(user_id="usr_a", workspace_id="ws_a")
-    url = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    state = states.issue(user_id='usr_a', workspace_id='ws_a')
+    url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -293,11 +279,8 @@ def test_callback_reconnect_with_unknown_stored_email_resets_scope(
             files=(),
         )
     )
-    state = states.issue(user_id="usr_a", workspace_id="ws_a")
-    url = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    state = states.issue(user_id='usr_a', workspace_id='ws_a')
+    url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -337,11 +320,8 @@ def test_callback_reconnect_with_unknown_email_drops_scope(settings) -> None:
             files=(),
         )
     )
-    state = states.issue(user_id="usr_a", workspace_id="ws_a")
-    url = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    state = states.issue(user_id='usr_a', workspace_id='ws_a')
+    url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -369,11 +349,8 @@ def test_callback_reconnect_with_unknown_email_drops_scope(settings) -> None:
 def test_callback_first_connect_with_unknown_email_is_not_revoked(settings) -> None:
     states = GoogleOAuthStateStore(settings.google_oauth.state_path, ttl_seconds=600)
     tokens = drive_connection_store(settings)
-    state = states.issue(user_id="usr_a", workspace_id="ws_a")
-    url = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    state = states.issue(user_id='usr_a', workspace_id='ws_a')
+    url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -416,11 +393,8 @@ def test_callback_reconnect_after_unverified_probe_resets_on_other_account(
             account_email_unverified=True,
         )
     )
-    state = states.issue(user_id="usr_a", workspace_id="ws_a")
-    url = complete_google_drive_oauth(
-        settings,
-        user_id="usr_a",
-        workspace_id="ws_a",
+    state = states.issue(user_id='usr_a', workspace_id='ws_a')
+    url = complete_google_drive_oauth(settings, user_id='usr_a', workspace_id='ws_a',
         state=state,
         code="4/auth-code",
         error=None,
@@ -606,12 +580,16 @@ def test_disconnect_revokes_and_clears(settings) -> None:
     )
     gateway = FakeGateway()
 
-    disconnect_google_drive_oauth(settings, connection_store=tokens, gateway=gateway)
+    disconnect_google_drive_oauth(
+        settings, connection_store=tokens, gateway=gateway
+    )
 
     assert gateway.revoked == ["1//refresh-secret"]
     assert tokens.load() is None
     with pytest.raises(GoogleDriveNotConnectedError):
-        disconnect_google_drive_oauth(settings, connection_store=tokens, gateway=gateway)
+        disconnect_google_drive_oauth(
+            settings, connection_store=tokens, gateway=gateway
+        )
 
 
 def test_disconnect_purges_google_drive_docs(settings) -> None:
@@ -793,7 +771,9 @@ def test_put_google_drive_selection_drops_file_purges_that_doc(settings) -> None
     class Connector:
         def get_item(self, item_id: str):
             assert item_id == "file-keep"
-            return SimpleNamespace(id="file-keep", name="keep.md", kind="file", supported=True)
+            return SimpleNamespace(
+                id="file-keep", name="keep.md", kind="file", supported=True
+            )
 
     put_google_drive_selection(
         settings,
@@ -809,7 +789,9 @@ def test_put_google_drive_selection_drops_file_purges_that_doc(settings) -> None
     assert ids == {"file-keep"}
 
 
-def test_oauth_sync_persists_last_sync_counts(settings, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_oauth_sync_persists_last_sync_counts(
+    settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
@@ -905,7 +887,9 @@ def test_oauth_sync_persists_last_sync_counts(settings, monkeypatch: pytest.Monk
     assert stored.reauthorization_required is False
 
 
-def test_sync_without_selection_conflicts(settings, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_sync_without_selection_conflicts(
+    settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tokens = drive_connection_store(settings)
     tokens.save(
         GoogleOAuthConnection(
@@ -1208,7 +1192,9 @@ def test_put_selection_allows_empty(settings) -> None:
             folders=(StoredItem(id="folder-1", name="Specs"),),
         )
     )
-    saved = put_google_drive_selection(settings, folders=(), files=(), connection_store=tokens)
+    saved = put_google_drive_selection(
+        settings, folders=(), files=(), connection_store=tokens
+    )
     assert saved.folders == ()
     assert saved.files == ()
     loaded = get_google_drive_selection(settings, connection_store=tokens)
@@ -1255,7 +1241,8 @@ def test_put_selection_reuses_one_connector_per_worker(settings) -> None:
         return Connector()
 
     items = tuple(
-        GoogleDriveSelectedItem(id=f"folder-{index}", name=f"Folder {index}") for index in range(20)
+        GoogleDriveSelectedItem(id=f"folder-{index}", name=f"Folder {index}")
+        for index in range(20)
     )
     saved = put_google_drive_selection(
         settings,
@@ -1305,7 +1292,8 @@ def test_put_selection_cancels_remaining_validation_jobs(settings) -> None:
                     finished.append(item_id)
 
     items = tuple(
-        GoogleDriveSelectedItem(id=f"folder-{index}", name=f"Folder {index}") for index in range(40)
+        GoogleDriveSelectedItem(id=f"folder-{index}", name=f"Folder {index}")
+        for index in range(40)
     )
     try:
         with pytest.raises(InputRejectedError):
@@ -1424,7 +1412,9 @@ def test_delete_drive_document_drops_file_from_selection(
             revision="1",
         )
     )
-    monkeypatch.setattr(composition_container, "build_document_catalog", lambda _settings: catalog)
+    monkeypatch.setattr(
+        composition_container, "build_document_catalog", lambda _settings: catalog
+    )
     monkeypatch.setattr(
         composition_container,
         "build_vector_store",
@@ -1471,16 +1461,12 @@ class _CreateFolderRequest:
 class _FakeCreateFolderFiles:
     def __init__(self, *, payload: object | None = None) -> None:
         self.calls: list[dict[str, object]] = []
-        self._payload = (
-            payload
-            if payload is not None
-            else {
-                "id": "folder-new",
-                "name": "Exports",
-                "mimeType": "application/vnd.google-apps.folder",
-                "modifiedTime": "2026-09-15T12:00:00.000Z",
-            }
-        )
+        self._payload = payload if payload is not None else {
+            "id": "folder-new",
+            "name": "Exports",
+            "mimeType": "application/vnd.google-apps.folder",
+            "modifiedTime": "2026-09-15T12:00:00.000Z",
+        }
 
     def create(self, **kwargs: object) -> _CreateFolderRequest:
         self.calls.append(kwargs)
@@ -1493,10 +1479,8 @@ def _save_drive_connection(
     granted_scopes: frozenset[str] | None = None,
 ):
     tokens = drive_connection_store(settings)
-    scopes = (
-        granted_scopes
-        if granted_scopes is not None
-        else frozenset({DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE})
+    scopes = granted_scopes if granted_scopes is not None else frozenset(
+        {DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE}
     )
     tokens.save(
         GoogleOAuthConnection(
@@ -1584,7 +1568,9 @@ def test_create_folder_rejects_invalid_parent(settings) -> None:
 
 
 def test_create_folder_requires_drive_file_scope(settings) -> None:
-    tokens = _save_drive_connection(settings, granted_scopes=frozenset({DRIVE_READ_SCOPE}))
+    tokens = _save_drive_connection(
+        settings, granted_scopes=frozenset({DRIVE_READ_SCOPE})
+    )
     with pytest.raises(GoogleDriveReauthorizationRequiredError):
         create_google_drive_folder(
             settings,

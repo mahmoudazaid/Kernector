@@ -2,9 +2,9 @@
 
 from application.grounded_rag_policy import GROUNDED_RAG_SYSTEM
 from application.response_style_policy import (
-    CONCISE_STYLE_INSTRUCTION,
     FORMAL_STYLE_INSTRUCTION,
     FRIENDLY_STYLE_INSTRUCTION,
+    CONCISE_STYLE_INSTRUCTION,
     ResponseStyle,
     compose_agent_system,
     compose_grounded_system,
@@ -27,7 +27,7 @@ _EXPECTED_FRIENDLY = (
     "- Use warm, conversational plain language and address the user directly "
     "(you/your).\n"
     "- Contractions are fine. Begin with a short natural explanatory phrase "
-    '(for example: "Here\'s what I found:" or "In short:").\n'
+    "(for example: \"Here's what I found:\" or \"In short:\").\n"
     "- No emojis and no exaggerated enthusiasm.\n"
     "- Preserve every fact and citation from the evidence; do not invent "
     "details.\n"
@@ -79,7 +79,7 @@ def test_compose_grounded_system_appends_exact_style_without_mutating_constant()
     composed = compose_grounded_system(ResponseStyle.FORMAL)
 
     assert composed == f"{GROUNDED_RAG_SYSTEM}\n\n{_EXPECTED_FORMAL}"
-    assert before == GROUNDED_RAG_SYSTEM
+    assert GROUNDED_RAG_SYSTEM == before
     assert GROUNDED_RAG_SYSTEM is before
     assert _EXPECTED_FORMAL not in GROUNDED_RAG_SYSTEM
 

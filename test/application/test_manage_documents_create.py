@@ -22,12 +22,12 @@ from domain.knowledge import (
 )
 from test.document_doubles import (
     UPLOAD_PROFILE,
+    upload_profile,
     FixedClock,
     FixedIdFactory,
     InMemoryDocumentCatalog,
     InMemoryUploadBlobStore,
     RecordingExtractor,
-    upload_profile,
 )
 from test.doubles import InMemoryVectorStore, StubEmbeddingModel
 
@@ -35,7 +35,9 @@ CONTENT = "abcdefghijklmnopqrstuvwxyz"  # 3 chunks at size 10 / overlap 2
 _MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 
-def _document_factory(payload: UploadPayload, reference: SourceReference) -> SourceDocument:
+def _document_factory(
+    payload: UploadPayload, reference: SourceReference
+) -> SourceDocument:
     return SourceDocument(
         SourceMetadata(
             reference,
@@ -66,11 +68,13 @@ def _use_case(
     return ManageUploadedDocuments(
         catalog=catalog,
         blob_store=InMemoryUploadBlobStore(),
-        extractor=extractor or RecordingExtractor(document_factory=_document_factory),
+        extractor=extractor
+        or RecordingExtractor(document_factory=_document_factory),
         ingest_factory=lambda: ingest,
         vector_store_factory=lambda: store,
         new_source_id=ids or FixedIdFactory("11111111-1111-1111-1111-111111111111"),
-        now=clock or FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
+        now=clock
+        or FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
@@ -132,6 +136,7 @@ def test_two_creates_with_same_filename_get_distinct_ids() -> None:
 
 
 def test_create_observes_pending_then_ready_transitions() -> None:
+    catalog = InMemoryDocumentCatalog()
     statuses: list[CatalogStatus] = []
 
     class TrackingCatalog(InMemoryDocumentCatalog):
@@ -140,7 +145,9 @@ def test_create_observes_pending_then_ready_transitions() -> None:
             super().upsert(document)
 
     tracking = TrackingCatalog()
-    result = _use_case(tracking).create(UploadPayload(file_name="guide.md", content=b"# Guide\n"))
+    result = _use_case(tracking).create(
+        UploadPayload(file_name="guide.md", content=b"# Guide\n")
+    )
 
     assert statuses == [CatalogStatus.PENDING, CatalogStatus.READY]
     assert result.status is CatalogStatus.READY
@@ -168,7 +175,9 @@ def test_oversized_create_is_rejected_before_extract_or_catalog() -> None:
     )
 
     with pytest.raises(UploadTooLargeError, match="at most 16 bytes") as raised:
-        use_case.create(UploadPayload(file_name="big.md", content=b"x" * (limit + 1)))
+        use_case.create(
+            UploadPayload(file_name="big.md", content=b"x" * (limit + 1))
+        )
 
     assert raised.value.limit_bytes == limit
     assert raised.value.actual_bytes == limit + 1
@@ -178,7 +187,9 @@ def test_oversized_create_is_rejected_before_extract_or_catalog() -> None:
 
 def test_list_includes_google_drive_catalog_rows() -> None:
     catalog = InMemoryDocumentCatalog()
-    uploaded = _use_case(catalog).create(UploadPayload(file_name="guide.md", content=b"# Guide\n"))
+    uploaded = _use_case(catalog).create(
+        UploadPayload(file_name="guide.md", content=b"# Guide\n")
+    )
     drive = CatalogDocument(
         reference=SourceReference("drive-file-1", SourceType.GOOGLE_DRIVE),
         file_name="notes.md",
@@ -258,7 +269,9 @@ def test_create_ready_blob_put_failure_degrades_without_raising() -> None:
         processing_profile_factory=upload_profile,
     )
 
-    created = use_case.create(UploadPayload(file_name="guide.md", content=b"# Guide\n"))
+    created = use_case.create(
+        UploadPayload(file_name="guide.md", content=b"# Guide\n")
+    )
 
     assert created.status is CatalogStatus.READY
     assert created.error == "document ingested but original bytes could not be stored"

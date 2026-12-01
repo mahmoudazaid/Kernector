@@ -239,8 +239,8 @@ class UpdateXrayTestsFromFilesTool:
                 continue
             current = details.found.get(match.key)
             if current is None or match.key in details.unreadable:
-                reason = (
-                    "details_unreadable" if match.key in details.unreadable else ("details_missing")
+                reason = "details_unreadable" if match.key in details.unreadable else (
+                    "details_missing"
                 )
                 entries.append(_Entry(match, "ERROR", reason))
                 continue
@@ -308,7 +308,7 @@ class UpdateXrayTestsFromFilesTool:
             entry.reason = "partially_applied" if error.partial else "outcome_unknown"
         except XrayUpdateNotConfirmedError:
             entry.status, entry.reason = "ERROR", "not_confirmed"
-        except Exception:
+        except Exception:  # noqa: BLE001 - the update may have been written
             entry.status, entry.reason = "ERROR", "outcome_unknown"
         else:
             entry.status = "UPDATED"
@@ -316,7 +316,7 @@ class UpdateXrayTestsFromFilesTool:
         return entry.reason
 
 
-def _blocked(
+def _blocked(  # noqa: PLR0911 - one return per capability check
     patch: XrayTestPatch, details: XrayTestDetails, capabilities: XrayUpdateCapabilities
 ) -> str | None:
     """Why ``patch`` cannot be written to this test, checked before any write."""
@@ -326,10 +326,8 @@ def _blocked(
     if patch.add_story_link is not None and not capabilities.story_link_type:
         return "link_type_unavailable"
     allowed = details.allowed_components
-    if (
-        patch.add_component is not None
-        and allowed is not None
-        and (patch.add_component not in allowed)
+    if patch.add_component is not None and allowed is not None and (
+        patch.add_component not in allowed
     ):
         return "component_not_allowed"
     if not changed <= details.editable:

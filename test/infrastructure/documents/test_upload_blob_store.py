@@ -162,7 +162,7 @@ def test_get_during_put_returns_only_complete_old_or_new_blob(
     def writer() -> None:
         try:
             store.put(reference, new_payload)
-        except BaseException as error:
+        except BaseException as error:  # noqa: BLE001 - asserted below.
             errors.append(error)
 
     def reader() -> None:
@@ -171,7 +171,7 @@ def test_get_during_put_returns_only_complete_old_or_new_blob(
             observed_payload = store.get(reference)
             assert observed_payload is not None
             observed.append(observed_payload.content)
-        except BaseException as error:
+        except BaseException as error:  # noqa: BLE001 - asserted below.
             errors.append(error)
 
     writer_thread = threading.Thread(target=writer)

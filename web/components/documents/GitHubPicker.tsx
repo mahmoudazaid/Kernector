@@ -41,7 +41,9 @@ export type GitHubPickerProps = {
   listRepos?: (
     options: ListGitHubReposOptions,
   ) => Promise<{ items: GitHubRepoItemResponse[]; has_next: boolean }>;
-  listProjects?: (options: ListGitHubProjectsOptions) => Promise<{
+  listProjects?: (
+    options: ListGitHubProjectsOptions,
+  ) => Promise<{
     items: GitHubProjectItemResponse[];
     next_cursor: string | null;
   }>;

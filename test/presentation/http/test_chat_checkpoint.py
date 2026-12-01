@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from presentation.http.app import create_app
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
-from presentation.http.app import create_app
 from presentation.http.deps import (
     get_clear_agent_thread,
     get_settings,

@@ -8,16 +8,16 @@ from pathlib import Path
 import pytest
 
 from application.contracts import AskRequest
-from composition.test_design.errors import (
-    TestDesignUnavailableError,
-    TestDesignValidationError,
-)
 from composition.test_design.facade import (
     CreateTestDesignDraftRequest,
     GenerateTestDesignCasesRequest,
     SourceLocatorView,
     TestCandidateView,
     build_test_design_handoff_from_request,
+)
+from composition.test_design.errors import (
+    TestDesignUnavailableError,
+    TestDesignValidationError,
 )
 from composition.test_design.sources import TestDesignSourceRegistry
 from composition.test_design.store import TEST_DESIGN_NAMESPACE
@@ -35,7 +35,7 @@ def _registry(*sources: FakeTestDesignSource) -> TestDesignSourceRegistry:
     return TestDesignSourceRegistry(sources)
 
 
-def _create(facade, provider: str, locator: str):
+def _create(facade, provider: str, locator: str):  # noqa: ANN001, ANN202
     return facade.create_draft(
         CreateTestDesignDraftRequest(
             conversation_id="conv-1",
@@ -44,7 +44,7 @@ def _create(facade, provider: str, locator: str):
     )
 
 
-def _select_first(facade, draft):
+def _select_first(facade, draft):  # noqa: ANN001, ANN202
     from composition.test_design.facade import PatchTestDesignDraftRequest
 
     return facade.patch_draft(
@@ -64,7 +64,9 @@ def _fields(item: TestCandidateView) -> dict[str, object]:
 
 
 @pytest.mark.parametrize("provider", ["", "gitlab"])
-def test_unknown_provider_is_rejected_before_any_fetch(tmp_path: Path, provider: str) -> None:
+def test_unknown_provider_is_rejected_before_any_fetch(
+    tmp_path: Path, provider: str
+) -> None:
     acme = FakeTestDesignSource("acme")
     facade = build_fake_facade(tmp_path, sources=_registry(acme))
 

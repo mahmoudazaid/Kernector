@@ -90,20 +90,16 @@ def test_framework_selection_rejects_empty_framework_id() -> None:
 def test_vocabulary_keeps_syntax_framework_and_test_type_distinct() -> None:
     assert "gherkin" not in FRAMEWORK_RESULT_STATUSES
     assert "cucumber" not in FRAMEWORK_RESULT_STATUSES
-    assert (
-        frozenset({"reused", "ambiguous", "implementation_required", "unsupported"})
-        == STEP_REUSE_OUTCOMES
+    assert STEP_REUSE_OUTCOMES == frozenset(
+        {"reused", "ambiguous", "implementation_required", "unsupported"}
     )
-    assert (
-        frozenset(
-            {
-                "ok",
-                "framework_choice_required",
-                "profile_required",
-                "unsupported_framework",
-            }
-        )
-        == FRAMEWORK_RESULT_STATUSES
+    assert FRAMEWORK_RESULT_STATUSES == frozenset(
+        {
+            "ok",
+            "framework_choice_required",
+            "profile_required",
+            "unsupported_framework",
+        }
     )
 
 

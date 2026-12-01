@@ -13,10 +13,7 @@ export const CSRF_HEADER = "X-CSRF-Token";
 const NO_STORE = "no-store";
 
 export function browserRequestIsHttps(request: Request): boolean {
-  const forwarded = request.headers
-    .get("x-forwarded-proto")
-    ?.split(",")[0]
-    ?.trim();
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   if (forwarded) {
     return forwarded.toLowerCase() === "https";
   }

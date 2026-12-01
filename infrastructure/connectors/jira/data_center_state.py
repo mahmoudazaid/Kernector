@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,8 +65,10 @@ class JiraDataCenterStateStore:
             if next_value is None:
                 return current
             if isinstance(next_value, StateStoreDelete):
-                with contextlib.suppress(FileNotFoundError):
+                try:
                     self._path.unlink()
+                except FileNotFoundError:
+                    pass
                 return None
             atomic_write_json(self._path, _state_payload(next_value))
             return next_value

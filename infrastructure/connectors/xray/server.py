@@ -37,17 +37,17 @@ from domain.test_management.xray import (
     XrayUpdateUncertainError,
 )
 from infrastructure.connectors.xray.batch import create_each
-from infrastructure.connectors.xray.details import UnreadableError, confirms_definition
 from infrastructure.connectors.xray.errors import (
     MSG_AUTH,
     MSG_REQUEST_FAILED,
     MSG_UNAVAILABLE,
-    XrayHttpDiagnosticError,
+    XrayHttpDiagnostic,
     XrayRejectedError,
     XraySchemaError,
     diagnostic,
     map_http_error,
 )
+from infrastructure.connectors.xray.details import Unreadable, confirms_definition
 from infrastructure.connectors.xray.jql import jql_string
 from infrastructure.connectors.xray.schema import SchemaKey, XraySchemaCache
 from infrastructure.connectors.xray.server_update import (
@@ -151,7 +151,7 @@ class XrayServerImporter:
         self._project_key = project_key
         self._link_type = link_type.strip()
         self._cache = cache
-        self._epic_link_field: str | object | None = _UNREADABLE
+        self._epic_link_field: str | None | object = _UNREADABLE
         self._client = httpx.Client(
             base_url=f"{self._base_url}/rest/api/2",
             timeout=timeout,
@@ -318,11 +318,7 @@ class XrayServerImporter:
                 raise ConnectorError(MSG_REQUEST_FAILED)
             issues = payload.get("issues")
             total = payload.get("total")
-            if (
-                not isinstance(issues, list)
-                or not isinstance(total, int)
-                or isinstance(total, bool)
-            ):
+            if not isinstance(issues, list) or not isinstance(total, int) or isinstance(total, bool):
                 raise ConnectorError(MSG_REQUEST_FAILED)
             if not issues:
                 if start_at >= total:
@@ -362,11 +358,7 @@ class XrayServerImporter:
         naming = _story_naming(
             story_key, summary, fields if isinstance(fields, Mapping) else {}, epic_field
         )
-        if (
-            naming.epic_presence != "failed"
-            or epic_field is None
-            or not isinstance(fields, Mapping)
-        ):
+        if naming.epic_presence != "failed" or epic_field is None or not isinstance(fields, Mapping):
             return naming
         raw = fields.get(epic_field)
         if not isinstance(raw, str) or not raw.strip():
@@ -456,11 +448,13 @@ class XrayServerImporter:
                 failure = XrayUpdateRejectedError()
             else:
                 failure = XrayUpdateUncertainError(partial=False)
-            cause = XrayHttpDiagnosticError(f"HTTP {status}", status)
+            cause = XrayHttpDiagnostic(f"HTTP {status}", status)
         # Raised outside the handler so the httpx error is not kept as __context__.
         raise failure from cause
 
-    def _read_test(self, key: str) -> tuple[XrayTestDetails, EditTarget] | object | None:
+    def _read_test(
+        self, key: str
+    ) -> tuple[XrayTestDetails, EditTarget] | None | object:
         payload = self._request(
             "GET", f"/issue/{quote(key, safe='')}", params=DETAILS_PARAMS, missing_ok=True
         )
@@ -468,7 +462,7 @@ class XrayServerImporter:
             return None
         try:
             return parse_issue(key, payload)
-        except UnreadableError:
+        except Unreadable:
             return _UNREADABLE
 
     def _rediscover(self) -> ServerFieldMapping:
@@ -724,7 +718,9 @@ def _mapping(issue_type_id: str, fields: list[Mapping[str, object]]) -> ServerFi
     )
 
 
-def _required_field(field_id: str, field: Mapping[str, object], schema: object) -> RequiredField:
+def _required_field(
+    field_id: str, field: Mapping[str, object], schema: object
+) -> RequiredField:
     name = field.get("name")
     options = field.get("allowedValues")
     return RequiredField(
@@ -742,7 +738,9 @@ def _required_field(field_id: str, field: Mapping[str, object], schema: object) 
 def _resolve(field: RequiredField, source_value: object) -> object | None:
     """Create-ready value for ``field``, or ``None`` when it cannot be filled."""
     candidates = source_value if isinstance(source_value, list) else [source_value]
-    picked = [ref for ref in (_reference(c, field.allowed) for c in candidates) if ref is not None]
+    picked = [
+        ref for ref in (_reference(c, field.allowed) for c in candidates) if ref is not None
+    ]
     if picked:
         return picked if field.is_array else picked[0]
     if field.allowed is not None and len(field.allowed) == 1:

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from composition.container import (
+    build_vector_store,
     load_settings,
     reindex_filter_metadata,
 )
@@ -32,7 +33,9 @@ def hybrid_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HYBRID_SEARCH_ENABLED", "true")
     monkeypatch.setenv("HYBRID_ALPHA", "0.5")
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_a")
-    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
+    monkeypatch.setenv(
+        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite")
+    )
     get_settings.cache_clear()
     invalidate_vector_store_cache()
     yield
@@ -66,10 +69,14 @@ def test_replace_and_delete_update_cached_bm25(hybrid_env) -> None:
     store = get_vector_store_for("ws_a")
     assert isinstance(store, DualWriteVectorStore)
     store.upsert([_embed("first-token-body")])
-    assert store.lexical.search("first-token-body", 1)[0].chunk.content == ("first-token-body")
+    assert store.lexical.search("first-token-body", 1)[0].chunk.content == (
+        "first-token-body"
+    )
 
     store.upsert([_embed("second-token-body")])
-    assert store.lexical.search("second-token-body", 1)[0].chunk.content == ("second-token-body")
+    assert store.lexical.search("second-token-body", 1)[0].chunk.content == (
+        "second-token-body"
+    )
     assert all(
         "first-token-body" not in hit.chunk.content
         for hit in store.lexical.search("first-token-body", 5)
@@ -92,4 +99,6 @@ def test_reindex_invalidates_cached_dual_write_bm25(hybrid_env) -> None:
     rebuilt = get_vector_store_for("ws_a")
     assert rebuilt is not store
     assert isinstance(rebuilt, DualWriteVectorStore)
-    assert rebuilt.lexical.search("filterable-body", 1)[0].chunk.content == ("filterable-body")
+    assert rebuilt.lexical.search("filterable-body", 1)[0].chunk.content == (
+        "filterable-body"
+    )

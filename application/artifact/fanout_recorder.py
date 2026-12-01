@@ -24,7 +24,8 @@ class FanOutRelationshipRecorder:
 
     def needs_record(self, source: SourceDocument, *, revision: str) -> bool:
         return any(
-            child.supports(source.reference) and child.needs_record(source, revision=revision)
+            child.supports(source.reference)
+            and child.needs_record(source, revision=revision)
             for child in self._recorders
         )
 

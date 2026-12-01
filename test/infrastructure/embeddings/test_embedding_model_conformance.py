@@ -131,10 +131,7 @@ def test_anthropic_embeddings_module_is_absent() -> None:
 @pytest.mark.parametrize(
     ("builder", "error_type"),
     [
-        (
-            lambda: OpenRouterEmbeddings(_openrouter_settings(api_key="")),
-            OpenRouterEmbeddingConfigError,
-        ),
+        (lambda: OpenRouterEmbeddings(_openrouter_settings(api_key="")), OpenRouterEmbeddingConfigError),
         (lambda: OpenAIEmbeddings(_openai_settings(api_key="")), OpenAIEmbeddingConfigError),
         (lambda: GeminiEmbeddings(_gemini_settings(api_key="")), GeminiEmbeddingConfigError),
     ],

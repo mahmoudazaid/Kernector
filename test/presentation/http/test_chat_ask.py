@@ -75,7 +75,9 @@ class _StubAsk:
 
 def _client_with_ask(ask: _StubAsk) -> TestClient:
     app = create_app()
-    app.dependency_overrides[get_ask_factory] = lambda: lambda _runtime=None, **_kwargs: ask
+    app.dependency_overrides[get_ask_factory] = lambda: (
+        lambda _runtime=None, **_kwargs: ask
+    )
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -403,7 +405,9 @@ def test_tools_used_and_tool_run_projection_omit_opaque_payload() -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["tools_used"] == [{"tool_name": "pack.example_tool", "result_chars": len(secret)}]
+    assert body["tools_used"] == [
+        {"tool_name": "pack.example_tool", "result_chars": len(secret)}
+    ]
     assert secret not in response.text
     assert body["tool_run"]["summary"] == "Export finished."
     assert body["tool_run"]["calls"] == [
@@ -545,7 +549,9 @@ def test_chat_ask_forwards_conversation_id() -> None:
 
 
 def test_chat_ask_rejects_malformed_conversation_id() -> None:
-    ask = _StubAsk(AskResponse(answer="ok", run=RunMeta(request_id="req-c", outcome="success")))
+    ask = _StubAsk(
+        AskResponse(answer="ok", run=RunMeta(request_id="req-c", outcome="success"))
+    )
     client = _client_with_ask(ask)
 
     response = client.post(
@@ -555,3 +561,4 @@ def test_chat_ask_rejects_malformed_conversation_id() -> None:
 
     assert response.status_code == 422
     assert response.headers["content-type"].startswith("application/problem+json")
+

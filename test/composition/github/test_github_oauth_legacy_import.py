@@ -65,9 +65,9 @@ def test_without_legacy_import_workspace_json_is_preserved(tmp_path: Path) -> No
 
     assert settings.github_oauth.token_path.is_file()
     assert (
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")).load(
-            "ws_a"
-        )
+        SqlGitHubOAuthConnectionStore(
+            settings.github_oauth.token_path.with_suffix(".sqlite")
+        ).load("ws_a")
         is None
     )
 
@@ -79,7 +79,9 @@ def test_explicit_legacy_import_is_idempotent_and_unlinks_after_commit(
     _write_legacy(settings.github_oauth.token_path)
 
     _maybe_import_legacy_github_oauth(settings)
-    store = SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite"))
+    store = SqlGitHubOAuthConnectionStore(
+        settings.github_oauth.token_path.with_suffix(".sqlite")
+    )
     first = store.load("ws_migrate")
     assert first is not None
     assert first.account_login == "legacy"
@@ -102,12 +104,17 @@ def test_malformed_legacy_json_is_preserved(tmp_path: Path) -> None:
 
     assert path.is_file()
     assert path.read_text(encoding="utf-8") == "{not-json"
-    assert SqlGitHubOAuthConnectionStore(path.with_suffix(".sqlite")).load("ws_migrate") is None
+    assert (
+        SqlGitHubOAuthConnectionStore(path.with_suffix(".sqlite")).load("ws_migrate")
+        is None
+    )
 
 
 def test_disconnect_does_not_silently_reimport_without_env(tmp_path: Path) -> None:
     settings = _settings(tmp_path, legacy_workspace=None)
-    store = SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite"))
+    store = SqlGitHubOAuthConnectionStore(
+        settings.github_oauth.token_path.with_suffix(".sqlite")
+    )
     store.save(
         "ws_a",
         GitHubOAuthConnection(

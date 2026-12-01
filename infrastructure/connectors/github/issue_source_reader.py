@@ -166,7 +166,9 @@ def _canonical_issue_url(
     value: object,
     expected: ParsedGitHubIssueLocator,
 ) -> str:
-    canonical = f"https://github.com/{expected.owner}/{expected.repo}/issues/{expected.number}"
+    canonical = (
+        f"https://github.com/{expected.owner}/{expected.repo}/issues/{expected.number}"
+    )
     if not isinstance(value, str) or not value.strip():
         return canonical
     parsed = parse_github_issue_locator(value.strip())

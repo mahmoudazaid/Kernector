@@ -120,7 +120,9 @@ def test_probe_ollama_status_reachable_with_models() -> None:
 
 
 def test_probe_ollama_status_unreachable() -> None:
-    use_case = ProbeOllamaStatus(probe=lambda _url: {"reachable": False, "models": []})
+    use_case = ProbeOllamaStatus(
+        probe=lambda _url: {"reachable": False, "models": []}
+    )
 
     status = use_case.execute("http://127.0.0.1:11434")
 

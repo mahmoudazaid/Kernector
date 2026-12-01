@@ -11,8 +11,6 @@ from domain.github.oauth import (
 from domain.google_drive.oauth import DriveOAuthConnection, WorkspaceDriveSelection
 from domain.jira.oauth import (
     ConnectionStoreDelete as JiraConnectionStoreDelete,
-)
-from domain.jira.oauth import (
     JiraOAuthConnection,
 )
 from domain.knowledge import (
@@ -124,7 +122,6 @@ class VectorStore(Protocol):
         Raises:
             VectorStoreError: On any adapter-level failure.
         """
-        ...
 
     def search(
         self,
@@ -159,7 +156,6 @@ class VectorStore(Protocol):
         Raises:
             VectorStoreError: On any adapter-level failure.
         """
-        ...
 
     def delete_source(self, reference: SourceReference) -> None:
         """Delete all chunks belonging to one complete source reference.
@@ -175,9 +171,10 @@ class VectorStore(Protocol):
         Raises:
             VectorStoreError: On any adapter-level failure.
         """
-        ...
 
-    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
+    def update_source_metadata(
+        self, reference: SourceReference, metadata: SourceMetadata
+    ) -> int:
         """Replace the source metadata on every stored chunk of one source.
 
         Never embeds. Each chunk keeps its identity, index, text, and
@@ -194,7 +191,6 @@ class VectorStore(Protocol):
                 ``reference``, or on any adapter-level failure. On failure the
                 previous metadata is kept.
         """
-        ...
 
     def list_source_chunks(
         self,
@@ -220,7 +216,6 @@ class VectorStore(Protocol):
                 ``offset`` or a non-int ``limit``/``offset`` where the adapter
                 validates types.
         """
-        ...
 
 
 class LexicalIndex(Protocol):
@@ -232,7 +227,6 @@ class LexicalIndex(Protocol):
         Idempotent: re-adding the same identity replaces content and metadata.
         Empty ``embedded`` is a no-op.
         """
-        ...
 
     def search(
         self,
@@ -247,18 +241,17 @@ class LexicalIndex(Protocol):
         as ``VectorStore.search``. ``None`` and ``{}`` mean unfiltered.
         Empty corpus or ``limit <= 0`` returns an empty sequence.
         """
-        ...
 
     def delete_source(self, reference: SourceReference) -> None:
         """Remove all chunks for ``reference``. Missing references are a no-op."""
-        ...
 
-    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
+    def update_source_metadata(
+        self, reference: SourceReference, metadata: SourceMetadata
+    ) -> int:
         """Replace one source's metadata on its chunks; text is untouched.
 
         Same contract as ``VectorStore.update_source_metadata``.
         """
-        ...
 
 
 class Tool(Protocol):
@@ -336,19 +329,15 @@ class DocumentCatalog(Protocol):
 
     def all(self) -> Sequence[CatalogDocument]:
         """Return every catalog record, reloading durable state if needed."""
-        ...
 
     def get(self, reference: SourceReference) -> CatalogDocument | None:
         """Return the record for ``reference``, or ``None`` when absent."""
-        ...
 
     def upsert(self, document: CatalogDocument) -> None:
         """Insert or replace the record keyed by ``document.reference``."""
-        ...
 
     def delete(self, reference: SourceReference) -> None:
         """Remove the record for ``reference``. Missing references are a no-op."""
-        ...
 
     def count(
         self,
@@ -373,7 +362,6 @@ class SourceIdentityStore(Protocol):
 
     def for_connection(self, connector_id: str) -> Sequence[SourceIdentity]:
         """Return active and removed identities for ``connector_id``."""
-        ...
 
     def upsert(self, identity: SourceIdentity) -> None:
         """Insert or replace the identity keyed by ``identity.reference``.
@@ -381,7 +369,6 @@ class SourceIdentityStore(Protocol):
         Callers must preserve ``first_seen_at`` across updates. Tombstone
         transitions are expressed by upserting ``state='removed'``.
         """
-        ...
 
 
 class UploadBlobStore(Protocol):
@@ -404,7 +391,6 @@ class DocumentExtractor(Protocol):
         reference: SourceReference,
     ) -> SourceDocument:
         """Extract text and metadata for ``payload`` under ``reference``."""
-        ...
 
 
 class KnowledgeConnector(Protocol):
@@ -724,7 +710,9 @@ class GitHubOAuthConnectionStore(Protocol):
         """Return the stored grant, or ``None`` when disconnected."""
         ...
 
-    def save(self, workspace_id: str, connection: GitHubOAuthConnection) -> GitHubOAuthConnection:
+    def save(
+        self, workspace_id: str, connection: GitHubOAuthConnection
+    ) -> GitHubOAuthConnection:
         """Insert or replace the grant for ``workspace_id`` and return it."""
         ...
 
@@ -779,7 +767,9 @@ class JiraOAuthGrantStore(Protocol):
         """Return the stored grant, or ``None`` when disconnected."""
         ...
 
-    def save(self, workspace_id: str, connection: JiraOAuthConnection) -> JiraOAuthConnection:
+    def save(
+        self, workspace_id: str, connection: JiraOAuthConnection
+    ) -> JiraOAuthConnection:
         """Insert or replace the grant for ``workspace_id`` and return it."""
         ...
 

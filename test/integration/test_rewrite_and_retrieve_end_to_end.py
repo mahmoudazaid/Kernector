@@ -75,7 +75,9 @@ def test_rewritten_query_ranks_matching_chunk_first(
         max_input_length=10_000,
     )
 
-    response = use_case.execute(RetrieveRequest(query="what broke last week?", retrieval_limit=2))
+    response = use_case.execute(
+        RetrieveRequest(query="what broke last week?", retrieval_limit=2)
+    )
 
     assert response.original_query == "what broke last week?"
     assert response.rewritten_query == rewritten

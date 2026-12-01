@@ -23,7 +23,9 @@ def _now() -> str:
 
 
 def _contexts_json(contexts: tuple[ContextAssignment, ...]) -> str:
-    return json.dumps([{"context": item.context, "reason": item.reason} for item in contexts])
+    return json.dumps(
+        [{"context": item.context, "reason": item.reason} for item in contexts]
+    )
 
 
 def _parts_json(parts: tuple[ArtifactPart, ...]) -> str:
@@ -212,7 +214,9 @@ class SqlArtifactIndex:
         finally:
             connection.close()
 
-    def list_for_scope(self, *, source_type: str | None = None) -> tuple[ArtifactDescriptor, ...]:
+    def list_for_scope(
+        self, *, source_type: str | None = None
+    ) -> tuple[ArtifactDescriptor, ...]:
         connection = _connection.connect(self._path)
         try:
             if source_type is None:

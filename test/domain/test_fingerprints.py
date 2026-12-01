@@ -16,7 +16,9 @@ from domain.knowledge import (
 
 TEXT_DIGEST = "880553fca8fcea94e325ee2cfb48e5a985cc797f39a14cc6d3cedecfeb2ae4d2"
 METADATA_DIGEST = "515a86f526977c30998135bd5e94764d7607694e6948b154f606e9f99af0a646"
-EMPTY_METADATA_DIGEST = "a6222c0e3a4480af68ad6d87ab2e1ab9db5a113fb57431dcf7609e6f6b52f7d5"
+EMPTY_METADATA_DIGEST = (
+    "a6222c0e3a4480af68ad6d87ab2e1ab9db5a113fb57431dcf7609e6f6b52f7d5"
+)
 PROFILE_DIGEST = "45e15a4c30dd84b762d4485c06d87bf903c6463022fd97df32867148ede0c8c9"
 
 
@@ -70,7 +72,9 @@ def test_metadata_fingerprint_of_empty_metadata() -> None:
 
 
 def test_metadata_fingerprint_ignores_extra_key_order() -> None:
-    assert fingerprint_metadata(_metadata(extra={"b": "2", "a": "1"})) == (METADATA_DIGEST)
+    assert fingerprint_metadata(_metadata(extra={"b": "2", "a": "1"})) == (
+        METADATA_DIGEST
+    )
 
 
 def test_metadata_fingerprint_excludes_timestamps() -> None:

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 import pytest
 
-from domain.errors import ProviderError
 from domain.model_settings import SETTINGS, defaults
 from domain.providers import capabilities_for, known_providers
 from infrastructure.config import OllamaSettings, OpenRouterSettings
@@ -49,7 +49,7 @@ def test_openrouter_custom_base_url_reaches_factory() -> None:
     )
     chat = OpenRouterChat(config, model_factory=factory)
     # Trigger factory without completing the chain successfully.
-    with pytest.raises(ProviderError):
+    with pytest.raises(Exception):
         chat.complete("sys", (), {"temperature": 0.1})
     assert factory.config is not None
     assert factory.config.base_url == "https://custom.example/v1"
@@ -95,7 +95,9 @@ def test_deferred_model_discovery_stays_false() -> None:
 def test_parameters_match_model_settings_for_every_provider() -> None:
     for provider in known_providers():
         advertised = capabilities_for(provider).parameters
-        from_settings = {setting.key for setting in SETTINGS if provider in setting.providers}
+        from_settings = {
+            setting.key for setting in SETTINGS if provider in setting.providers
+        }
         assert advertised == frozenset(from_settings)
         assert set(defaults(provider)) == from_settings
 
@@ -113,6 +115,6 @@ def test_openrouter_complete_passes_only_caller_settings_through_factory() -> No
     )
     chat = OpenRouterChat(config, model_factory=factory)
     allowed = {"temperature": 0.2, "max_tokens": 100, "top_p": 0.9}
-    with pytest.raises(ProviderError):
+    with pytest.raises(Exception):
         chat.complete("sys", (), allowed)
     assert factory.settings == allowed

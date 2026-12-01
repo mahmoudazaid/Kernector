@@ -114,11 +114,15 @@ def ingest_profile_evidence(groups: object) -> ProfileEvidence:
     for group in groups:
         component, group_diags, group_bytes, group_files = _ingest_group(group)
         if component.label in seen_labels:
-            raise ProjectProfileValidationError("duplicate component label is not allowed")
+            raise ProjectProfileValidationError(
+                "duplicate component label is not allowed"
+            )
         seen_labels.add(component.label)
         total_files += group_files
         if total_files > MAX_PROFILE_FILES:
-            raise ProjectProfileValidationError(f"at most {MAX_PROFILE_FILES} files are allowed")
+            raise ProjectProfileValidationError(
+                f"at most {MAX_PROFILE_FILES} files are allowed"
+            )
         total_bytes += group_bytes
         if total_bytes > MAX_PROFILE_TOTAL_BYTES:
             raise ProjectProfileValidationError(
@@ -141,7 +145,9 @@ def _ingest_group(
     unexpected = set(group) - {"component", "files"}
     if unexpected:
         fields = ", ".join(sorted(map(str, unexpected)))
-        raise ProjectProfileValidationError(f"evidence group has unsupported fields: {fields}")
+        raise ProjectProfileValidationError(
+            f"evidence group has unsupported fields: {fields}"
+        )
     label = group.get("component", IMPLICIT_COMPONENT)
     if label is None:
         label = IMPLICIT_COMPONENT
@@ -166,7 +172,9 @@ def _ingest_group(
         path, content = _file_item(item)
         considered += 1
         if path in seen:
-            raise ProjectProfileValidationError(f"duplicate path within component: {path}")
+            raise ProjectProfileValidationError(
+                f"duplicate path within component: {path}"
+            )
         seen.add(path)
 
         size = len(content.encode("utf-8"))
@@ -188,7 +196,9 @@ def _ingest_group(
             continue
 
         group_bytes += size
-        kept.append(EvidenceFile(path=path, content=content, content_hash=content_hash(content)))
+        kept.append(
+            EvidenceFile(path=path, content=content, content_hash=content_hash(content))
+        )
 
     return (
         EvidenceComponent(label=label, files=tuple(kept)),
@@ -208,7 +218,7 @@ def _file_item(item: object) -> tuple[str, str]:
         raise ProjectProfileValidationError(
             f"path must be at most {MAX_PROFILE_PATH_CHARS} characters"
         )
-    if path.startswith(("~", "/")) or re.match(r"^[A-Za-z]:", path):
+    if path.startswith("~") or path.startswith("/") or re.match(r"^[A-Za-z]:", path):
         raise ProjectProfileValidationError(f"unsafe path rejected: {path}")
     if "\\" in path or ".." in path.split("/"):
         raise ProjectProfileValidationError(f"unsafe path rejected: {path}")

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import sqlite3
-import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import sqlite3
+import threading
 
 import pytest
 
@@ -44,7 +44,12 @@ def test_legacy_uploaded_at_backfills_created_and_updated_then_drops_column(
     )
     from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 
-    shipped_dir = Path(__file__).resolve().parents[3] / "infrastructure" / "catalog" / "migrations"
+    shipped_dir = (
+        Path(__file__).resolve().parents[3]
+        / "infrastructure"
+        / "catalog"
+        / "migrations"
+    )
     migrations = tmp_path / "migrations"
     migrations.mkdir()
     for name in ("001_catalog_documents.sql", "002_catalog_connector_id.sql"):
@@ -88,7 +93,10 @@ def test_legacy_uploaded_at_backfills_created_and_updated_then_drops_column(
 
     connection = sqlite3.connect(path)
     try:
-        columns = {row[1] for row in connection.execute("PRAGMA table_info(catalog_documents)")}
+        columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(catalog_documents)")
+        }
     finally:
         connection.close()
     assert "uploaded_at" not in columns
@@ -96,7 +104,9 @@ def test_legacy_uploaded_at_backfills_created_and_updated_then_drops_column(
     assert "updated_at" in columns
 
     catalog = SqlDocumentCatalog(path, "ws-a")
-    document = catalog.get(SourceReference("legacy-1", SourceType.KNOWLEDGE_DOCUMENT))
+    document = catalog.get(
+        SourceReference("legacy-1", SourceType.KNOWLEDGE_DOCUMENT)
+    )
     assert document is not None
     expected = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
     assert document.created_at == expected
@@ -152,17 +162,21 @@ def test_sqlite_error_during_migration_is_catalog_error(
 def test_failing_second_migration_rolls_back_and_keeps_prior_catalog(
     tmp_path: Path,
 ) -> None:
-    from datetime import UTC, datetime
-
+    from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
     from domain.knowledge import (
         CatalogDocument,
         CatalogStatus,
         SourceReference,
         SourceType,
     )
-    from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
+    from datetime import UTC, datetime
 
-    shipped_dir = Path(__file__).resolve().parents[3] / "infrastructure" / "catalog" / "migrations"
+    shipped_dir = (
+        Path(__file__).resolve().parents[3]
+        / "infrastructure"
+        / "catalog"
+        / "migrations"
+    )
     migrations = tmp_path / "migrations"
     migrations.mkdir()
     for name in ("001_catalog_documents.sql", "002_catalog_connector_id.sql"):
@@ -230,7 +244,9 @@ def test_set_journal_mode_tolerates_locked_transition(
 ) -> None:
     from infrastructure.catalog._connection import set_journal_mode
 
-    monkeypatch.setattr("infrastructure.catalog._connection.journal_mode", lambda: "WAL")
+    monkeypatch.setattr(
+        "infrastructure.catalog._connection.journal_mode", lambda: "WAL"
+    )
     path = tmp_path / "busy.sqlite"
     bootstrap = sqlite3.connect(path)
     bootstrap.execute("CREATE TABLE t (x)")
@@ -256,7 +272,9 @@ def test_set_journal_mode_reraises_non_busy_operational_error(
 ) -> None:
     from infrastructure.catalog._connection import set_journal_mode
 
-    monkeypatch.setattr("infrastructure.catalog._connection.journal_mode", lambda: "WAL")
+    monkeypatch.setattr(
+        "infrastructure.catalog._connection.journal_mode", lambda: "WAL"
+    )
     path = tmp_path / "readonly.sqlite"
     bootstrap = sqlite3.connect(path)
     bootstrap.execute("CREATE TABLE t (x)")
@@ -289,11 +307,18 @@ def test_rows_written_before_fingerprints_read_back_with_null_fingerprints(
     from domain.knowledge import SourceReference, SourceType
     from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 
-    shipped_dir = Path(__file__).resolve().parents[3] / "infrastructure" / "catalog" / "migrations"
+    shipped_dir = (
+        Path(__file__).resolve().parents[3]
+        / "infrastructure"
+        / "catalog"
+        / "migrations"
+    )
     migrations = tmp_path / "migrations"
     migrations.mkdir()
     for source in sorted(shipped_dir.glob("00[1-5]_*.sql")):
-        (migrations / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+        (migrations / source.name).write_text(
+            source.read_text(encoding="utf-8"), encoding="utf-8"
+        )
     path = tmp_path / "catalog.sqlite"
     apply_migrations(path, migrations_dir=migrations)
     assert current_schema_version(path) == 5
