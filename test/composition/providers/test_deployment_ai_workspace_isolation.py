@@ -10,7 +10,7 @@ from domain.knowledge import CatalogDocument, CatalogStatus, SourceReference, So
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 from infrastructure.providers.secret_crypto import SecretCrypto
 from infrastructure.providers.sql_deployment_store import SqlDeploymentCredentialStore
-from infrastructure.providers.sql_system_ai import SqlSystemAiConfigurationStore
+from infrastructure.providers.sql_system_ai_providers import SqlSystemAiProvidersRepository
 
 
 def _crypto() -> SecretCrypto:
@@ -21,36 +21,40 @@ def test_shared_ai_resolution_with_isolated_catalogs(tmp_path: Path) -> None:
     catalog_path = tmp_path / "catalog.sqlite"
     crypto = _crypto()
     creds = SqlDeploymentCredentialStore(catalog_path, crypto=crypto)
-    created = creds.insert_active(
-        credential_id="cred_or",
-        provider="openrouter",
-        plaintext_secret="shared-deployment-secret-xx",
-        key_hint="t-xx",
-        created_by="usr_admin",
+    # Seed registry via providers repo (creates credential + models + defaults).
+    providers = SqlSystemAiProvidersRepository(catalog_path, crypto=crypto)
+    providers.upsert_openrouter(
+        base_url="https://openrouter.ai/api/v1",
+        request_timeout=60.0,
+        api_key="shared-deployment-secret-xx",
+        actor_user_id="usr_admin",
     )
-    SqlSystemAiConfigurationStore(catalog_path).upsert(
-        primary_provider="openrouter",
-        provider_base_url=None,
-        credential_id=created.credential_id,
-        default_chat_model="model-a",
-        allowed_chat_models=["model-a"],
-        embedding_model="embed-a",
-        provider_timeout=60.0,
-        ollama_base_url=None,
-        ollama_default_model=None,
-        ollama_timeout=None,
-        ollama_probe_timeout=None,
+    providers.add_model(
+        "openrouter", model_id="openai/gpt-4o-mini", display_name=None
     )
+    providers.add_model(
+        "openrouter",
+        model_id="openai/text-embedding-3-small",
+        display_name=None,
+    )
+    providers.save_defaults(
+        chat_provider="openrouter",
+        chat_model="openai/gpt-4o-mini",
+        embedding_provider="openrouter",
+        embedding_model="openai/text-embedding-3-small",
+    )
+    active = creds.get_active("openrouter")
+    assert active is not None
 
     resolve = ResolveDeploymentAiPurpose(
-        config_store=SqlSystemAiConfigurationStore(catalog_path),
+        providers=providers,
         credential_store=creds,
         ensure_promotion_ready=lambda: None,
     )
     assert resolve.execute("chat").model_id == resolve.execute("chat").model_id
     chat_a = resolve.execute("chat")
     chat_b = resolve.execute("chat")
-    assert chat_a.credential_id == chat_b.credential_id == created.credential_id
+    assert chat_a.credential_id == chat_b.credential_id == active.credential_id
 
     now = datetime(2026, 1, 1, tzinfo=UTC)
     cat_a = SqlDocumentCatalog(catalog_path, "ws-a")

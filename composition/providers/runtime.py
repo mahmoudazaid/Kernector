@@ -216,7 +216,7 @@ def build_workspace_ai_runtime(
     *,
     workspace_id: str,
     preferred_chat_model: str | None = None,
-    config_store=None,
+    providers=None,
     deployment_credential_store=None,
     reveal: CredentialReveal | None = None,
     ensure_promotion_ready: Callable[[], None] | None = None,
@@ -225,12 +225,13 @@ def build_workspace_ai_runtime(
     from composition.providers.stores import (
         build_deployment_credential_reveal,
         build_deployment_credential_store,
-        build_system_ai_config_store,
         require_catalog_sql_path,
     )
+    from composition.providers.system_ai_providers_wiring import (
+        build_system_ai_providers_repository,
+    )
+    from domain.providers.system_ai_providers import SystemAiDefaults
 
-    if config_store is None:
-        config_store = build_system_ai_config_store(settings)
     if deployment_credential_store is None:
         deployment_credential_store = build_deployment_credential_store(settings)
     if reveal is None:
@@ -243,6 +244,28 @@ def build_workspace_ai_runtime(
         catalog_path = require_catalog_sql_path(settings)
     except ConfigurationError:
         catalog_path = None
+
+    if providers is None:
+        try:
+            providers = build_system_ai_providers_repository(settings)
+        except ConfigurationError:
+
+            class _AbsentProviders:
+                def get_defaults(self) -> SystemAiDefaults:
+                    return SystemAiDefaults(
+                        chat_provider=None,
+                        chat_model=None,
+                        embedding_provider=None,
+                        embedding_model=None,
+                    )
+
+                def get_provider_card(self, provider: str):
+                    return None
+
+                def list_models(self, provider: str):
+                    return ()
+
+            providers = _AbsentProviders()
 
     if ensure_promotion_ready is None and catalog_path is not None:
         path = catalog_path
@@ -266,7 +289,7 @@ def build_workspace_ai_runtime(
         )
 
     resolve = ResolveDeploymentAiPurpose(
-        config_store=config_store,
+        providers=providers,
         credential_store=deployment_credential_store,
         env_fallback_enabled=env_enabled,
         env_fallback=(build_env_ai_fallback_view(settings) if env_enabled else None),

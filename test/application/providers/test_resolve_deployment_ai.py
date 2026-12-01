@@ -1,4 +1,4 @@
-"""Resolve deployment AI purposes from SystemAiConfiguration (#521)."""
+"""Resolve deployment AI purposes from provider registry + defaults (#521/#527)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,11 @@ from domain.providers.errors import (
     ProfileValidationError,
     PromoteDeploymentAiError,
 )
-from domain.providers.system_ai import SystemAiConfiguration
+from domain.providers.system_ai_providers import (
+    ProviderCardView,
+    ProviderModelView,
+    SystemAiDefaults,
+)
 
 
 @dataclass
@@ -53,13 +57,58 @@ class FakeDeploymentCredentialStore:
 
 
 @dataclass
-class FakeConfigStore:
-    row: SystemAiConfiguration | None = None
+class FakeProvidersRepository:
+    cards: dict[str, ProviderCardView] = field(default_factory=dict)
+    models: dict[tuple[str, str], ProviderModelView] = field(default_factory=dict)
+    defaults: SystemAiDefaults = field(
+        default_factory=lambda: SystemAiDefaults(
+            chat_provider=None,
+            chat_model=None,
+            embedding_provider=None,
+            embedding_model=None,
+        )
+    )
 
-    def get(self) -> SystemAiConfiguration | None:
-        return self.row
+    def list_provider_cards(self) -> tuple[ProviderCardView, ...]:
+        return tuple(self.cards.values())
 
-    def upsert(self, **kwargs):  # pragma: no cover
+    def get_provider_card(self, provider: str) -> ProviderCardView | None:
+        return self.cards.get(provider)
+
+    def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
+        return tuple(m for (p, _), m in self.models.items() if p == provider)
+
+    def get_defaults(self) -> SystemAiDefaults:
+        return self.defaults
+
+    def save_defaults(self, **kwargs):  # pragma: no cover
+        raise NotImplementedError
+
+    def upsert_openrouter(self, **kwargs):  # pragma: no cover
+        raise NotImplementedError
+
+    def upsert_ollama(self, **kwargs):  # pragma: no cover
+        raise NotImplementedError
+
+    def enable_provider(self, provider: str):  # pragma: no cover
+        raise NotImplementedError
+
+    def disable_provider(self, provider: str):  # pragma: no cover
+        raise NotImplementedError
+
+    def revoke_provider(self, provider: str):  # pragma: no cover
+        raise NotImplementedError
+
+    def rotate_provider_key(self, provider: str, **kwargs):  # pragma: no cover
+        raise NotImplementedError
+
+    def add_model(self, provider: str, **kwargs):  # pragma: no cover
+        raise NotImplementedError
+
+    def set_model_enabled(self, provider: str, model_id: str, *, enabled: bool):  # pragma: no cover
+        raise NotImplementedError
+
+    def remove_model(self, provider: str, model_id: str) -> None:  # pragma: no cover
         raise NotImplementedError
 
 
@@ -76,24 +125,95 @@ def _active(provider: str = "openrouter", credential_id: str = "cred_or") -> Dep
     )
 
 
-def _cfg(**overrides: object) -> SystemAiConfiguration:
-    base = dict(
-        primary_provider="openrouter",
-        provider_base_url=None,
-        credential_id="cred_or",
-        default_chat_model="model-a",
-        allowed_chat_models=("model-a", "model-b"),
-        embedding_model="embed-a",
-        provider_timeout=120.0,
-        ollama_base_url=None,
-        ollama_default_model=None,
-        ollama_timeout=None,
-        ollama_probe_timeout=None,
-        created_at="t",
+def _card(
+    provider: str = "openrouter",
+    *,
+    status: str = "active",
+    base_url: str | None = "https://openrouter.ai/api/v1",
+) -> ProviderCardView:
+    return ProviderCardView(
+        provider=provider,  # type: ignore[arg-type]
+        display_name=provider,
+        status=status,  # type: ignore[arg-type]
+        base_url=base_url,
+        request_timeout=30.0,
+        probe_timeout=None,
+        credential_key_hint="cret",
+        credential_status="active",
+        allowed_model_count=0,
+        supports_embeddings=True,
+    )
+
+
+def _model(
+    provider: str,
+    model_id: str,
+    *,
+    supports_chat: bool = True,
+    supports_embedding: bool = False,
+    enabled: bool = True,
+) -> ProviderModelView:
+    return ProviderModelView(
+        provider=provider,  # type: ignore[arg-type]
+        model_id=model_id,
+        display_name=model_id,
+        via_label=f"via {provider}",
+        supports_chat=supports_chat,
+        supports_embedding=supports_embedding,
+        capability_status="unverified",
+        enabled=enabled,
         updated_at="t",
     )
-    base.update(overrides)
-    return SystemAiConfiguration(**base)  # type: ignore[arg-type]
+
+
+def _providers(
+    *,
+    chat_provider: str | None = "openrouter",
+    chat_model: str | None = "model-a",
+    embedding_provider: str | None = "openrouter",
+    embedding_model: str | None = "embed-a",
+    chat_models: tuple[str, ...] = ("model-a", "model-b"),
+    embedding_models: tuple[str, ...] = ("embed-a",),
+    card_status: str = "active",
+) -> FakeProvidersRepository:
+    cards: dict[str, ProviderCardView] = {}
+    models: dict[tuple[str, str], ProviderModelView] = {}
+    if chat_provider:
+        cards[chat_provider] = _card(chat_provider, status=card_status)
+        for mid in chat_models:
+            models[(chat_provider, mid)] = _model(chat_provider, mid, supports_chat=True)
+    if embedding_provider:
+        cards.setdefault(
+            embedding_provider, _card(embedding_provider, status=card_status)
+        )
+        for mid in embedding_models:
+            key = (embedding_provider, mid)
+            existing = models.get(key)
+            if existing is None:
+                models[key] = _model(
+                    embedding_provider,
+                    mid,
+                    supports_chat=False,
+                    supports_embedding=True,
+                )
+            else:
+                models[key] = _model(
+                    embedding_provider,
+                    mid,
+                    supports_chat=existing.supports_chat,
+                    supports_embedding=True,
+                    enabled=existing.enabled,
+                )
+    return FakeProvidersRepository(
+        cards=cards,
+        models=models,
+        defaults=SystemAiDefaults(
+            chat_provider=chat_provider,  # type: ignore[arg-type]
+            chat_model=chat_model,
+            embedding_provider=embedding_provider,  # type: ignore[arg-type]
+            embedding_model=embedding_model,
+        ),
+    )
 
 
 def _env() -> EnvAiFallbackView:
@@ -108,13 +228,12 @@ def _env() -> EnvAiFallbackView:
 
 def _resolver(
     *,
-    cfg: SystemAiConfiguration | None = None,
+    providers: FakeProvidersRepository | None = None,
     creds: FakeDeploymentCredentialStore | None = None,
     env_fallback_enabled: bool = False,
     env_fallback: EnvAiFallbackView | None = None,
     promotion_ready: bool = True,
 ) -> ResolveDeploymentAiPurpose:
-    store = FakeConfigStore(row=cfg)
     credential_store = creds or FakeDeploymentCredentialStore(
         rows={"cred_or": _active()}
     )
@@ -124,7 +243,7 @@ def _resolver(
             raise PromoteDeploymentAiError("promotion incomplete")
 
     return ResolveDeploymentAiPurpose(
-        config_store=store,
+        providers=providers if providers is not None else _providers(),
         credential_store=credential_store,
         env_fallback_enabled=env_fallback_enabled,
         env_fallback=env_fallback,
@@ -133,7 +252,7 @@ def _resolver(
 
 
 def test_chat_and_rewrite_share_validated_selection() -> None:
-    resolve = _resolver(cfg=_cfg())
+    resolve = _resolver()
     chat = resolve.execute("chat")
     rewrite = resolve.execute("rewrite")
     assert chat.purpose == "chat"
@@ -146,8 +265,8 @@ def test_chat_and_rewrite_share_validated_selection() -> None:
     assert chat.source == rewrite.source == "sql"
 
 
-def test_embedding_uses_system_embedding_and_openrouter_credential() -> None:
-    resolve = _resolver(cfg=_cfg())
+def test_embedding_uses_registry_embedding_provider_and_model() -> None:
+    resolve = _resolver()
     embedding = resolve.execute("embedding")
     assert embedding.purpose == "embedding"
     assert embedding.provider == "openrouter"
@@ -157,20 +276,20 @@ def test_embedding_uses_system_embedding_and_openrouter_credential() -> None:
 
 
 def test_judge_is_unavailable() -> None:
-    resolve = _resolver(cfg=_cfg())
+    resolve = _resolver()
     with pytest.raises(JudgePurposeUnavailableError):
         resolve.execute("judge")
 
 
 def test_preferred_chat_model_in_allowlist() -> None:
-    resolve = _resolver(cfg=_cfg())
+    resolve = _resolver()
     chat = resolve.execute("chat", preferred_chat_model="model-b")
     rewrite = resolve.execute("rewrite", preferred_chat_model="model-b")
     assert chat.model_id == rewrite.model_id == "model-b"
 
 
 def test_preferred_chat_model_outside_allowlist_fails_closed() -> None:
-    resolve = _resolver(cfg=_cfg())
+    resolve = _resolver()
     with pytest.raises(ProfileValidationError):
         resolve.execute("chat", preferred_chat_model="not-allowed")
 
@@ -188,7 +307,6 @@ def test_inactive_credential_fails_closed_without_env_fallthrough() -> None:
     )
     creds = FakeDeploymentCredentialStore(rows={"cred_or": inactive})
     resolve = _resolver(
-        cfg=_cfg(),
         creds=creds,
         env_fallback_enabled=True,
         env_fallback=_env(),
@@ -198,10 +316,7 @@ def test_inactive_credential_fails_closed_without_env_fallthrough() -> None:
 
 
 def test_missing_credential_fails_closed() -> None:
-    resolve = _resolver(
-        cfg=_cfg(credential_id="cred_missing"),
-        creds=FakeDeploymentCredentialStore(rows={"cred_or": _active()}),
-    )
+    resolve = _resolver(creds=FakeDeploymentCredentialStore(rows={}))
     with pytest.raises(ProfileCredentialError):
         resolve.execute("chat")
 
@@ -209,8 +324,8 @@ def test_missing_credential_fails_closed() -> None:
 def test_credential_provider_mismatch_fails_closed() -> None:
     creds = FakeDeploymentCredentialStore(
         rows={
-            "cred_or": DeploymentCredential(
-                credential_id="cred_or",
+            "cred_oa": DeploymentCredential(
+                credential_id="cred_oa",
                 provider="openai",
                 key_hint="cret",
                 status=CredentialStatus.ACTIVE,
@@ -221,62 +336,67 @@ def test_credential_provider_mismatch_fails_closed() -> None:
             )
         }
     )
-    resolve = _resolver(cfg=_cfg(), creds=creds)
+    resolve = _resolver(creds=creds)
     with pytest.raises(ProfileCredentialError):
         resolve.execute("chat")
 
 
 def test_unsupported_provider_fails_closed() -> None:
-    resolve = _resolver(cfg=_cfg(primary_provider="not-a-provider"))
+    resolve = _resolver(
+        providers=_providers(chat_provider="not-a-provider", chat_model="model-a")
+    )
     with pytest.raises(ProfileActivationError):
         resolve.execute("chat")
 
 
-def test_blank_default_chat_model_fails_closed() -> None:
-    resolve = _resolver(cfg=_cfg(default_chat_model=""))
-    with pytest.raises((ProfileValidationError, ProfileActivationError)):
+def test_blank_default_chat_model_falls_to_env_or_not_found() -> None:
+    resolve = _resolver(
+        providers=_providers(chat_provider="openrouter", chat_model=None)
+    )
+    with pytest.raises(ProfileNotFoundError):
         resolve.execute("chat")
 
 
 def test_default_chat_model_must_be_in_allowlist() -> None:
     resolve = _resolver(
-        cfg=_cfg(default_chat_model="model-z", allowed_chat_models=("model-a",))
+        providers=_providers(
+            chat_model="model-z",
+            chat_models=("model-a",),
+            embedding_provider=None,
+            embedding_model=None,
+        )
     )
     with pytest.raises(ProfileValidationError):
         resolve.execute("chat")
 
 
-def test_embedding_requires_active_openrouter_credential() -> None:
-    creds = FakeDeploymentCredentialStore(
-        rows={
-            "cred_or": _active(),
-            "cred_oa": _active(provider="openai", credential_id="cred_oa"),
-        }
-    )
-    # Primary is openai with its credential; no active openrouter for embedding.
-    creds.rows.pop("cred_or")
-    resolve = _resolver(
-        cfg=_cfg(
-            primary_provider="openai",
-            credential_id="cred_oa",
-            default_chat_model="gpt",
-            allowed_chat_models=("gpt",),
-        ),
-        creds=creds,
-    )
+def test_embedding_requires_active_provider_credential() -> None:
+    creds = FakeDeploymentCredentialStore(rows={})
+    resolve = _resolver(creds=creds)
     with pytest.raises(ProfileCredentialError, match="openrouter"):
         resolve.execute("embedding")
 
 
+def test_inactive_provider_card_fails_closed() -> None:
+    resolve = _resolver(providers=_providers(card_status="disabled"))
+    with pytest.raises(ProfileActivationError):
+        resolve.execute("chat")
+
+
 def test_incomplete_promotion_fails_closed_before_resolution() -> None:
-    resolve = _resolver(cfg=_cfg(), promotion_ready=False)
+    resolve = _resolver(promotion_ready=False)
     with pytest.raises(PromoteDeploymentAiError):
         resolve.execute("chat")
 
 
 def test_incomplete_promotion_blocks_env_fallback() -> None:
     resolve = _resolver(
-        cfg=None,
+        providers=_providers(
+            chat_provider=None,
+            chat_model=None,
+            embedding_provider=None,
+            embedding_model=None,
+        ),
         env_fallback_enabled=True,
         env_fallback=_env(),
         promotion_ready=False,
@@ -285,9 +405,14 @@ def test_incomplete_promotion_blocks_env_fallback() -> None:
         resolve.execute("chat")
 
 
-def test_env_fallback_when_config_absent_and_enabled() -> None:
+def test_env_fallback_when_defaults_absent_and_enabled() -> None:
     resolve = _resolver(
-        cfg=None,
+        providers=_providers(
+            chat_provider=None,
+            chat_model=None,
+            embedding_provider=None,
+            embedding_model=None,
+        ),
         env_fallback_enabled=True,
         env_fallback=_env(),
     )
@@ -305,15 +430,23 @@ def test_env_fallback_when_config_absent_and_enabled() -> None:
         resolve.execute("judge")
 
 
-def test_env_fallback_disabled_fails_when_config_absent() -> None:
-    resolve = _resolver(cfg=None, env_fallback_enabled=False, env_fallback=_env())
+def test_env_fallback_disabled_fails_when_defaults_absent() -> None:
+    resolve = _resolver(
+        providers=_providers(
+            chat_provider=None,
+            chat_model=None,
+            embedding_provider=None,
+            embedding_model=None,
+        ),
+        env_fallback_enabled=False,
+        env_fallback=_env(),
+    )
     with pytest.raises(ProfileNotFoundError):
         resolve.execute("chat")
 
 
-def test_config_present_ignores_env_fallback() -> None:
+def test_defaults_present_ignores_env_fallback() -> None:
     resolve = _resolver(
-        cfg=_cfg(),
         env_fallback_enabled=True,
         env_fallback=_env(),
     )
@@ -323,7 +456,7 @@ def test_config_present_ignores_env_fallback() -> None:
 
 
 def test_resolved_profile_has_no_secret_material() -> None:
-    resolve = _resolver(cfg=_cfg())
+    resolve = _resolver()
     chat = resolve.execute("chat")
     text = repr(chat)
     assert "sk-" not in text

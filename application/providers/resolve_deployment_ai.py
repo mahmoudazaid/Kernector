@@ -1,4 +1,4 @@
-"""Resolve effective AI configuration from deployment System AI (#521)."""
+"""Resolve effective AI configuration from the deployment provider registry (#521/#527)."""
 
 from __future__ import annotations
 
@@ -16,17 +16,16 @@ from domain.providers.errors import (
     ProfileValidationError,
 )
 from domain.providers.gating import require_provider_purpose
-from domain.providers.ports import DeploymentCredentialStore, SystemAiConfigurationStore
+from domain.providers.ports import DeploymentCredentialStore, SystemAiProvidersRepository
 from domain.providers.profiles import (
     ResolvedAiProfile,
     is_credentialless_provider,
     validate_base_url,
-    validate_credential_id,
     validate_model_id,
     validate_provider,
     validate_purpose,
 )
-from domain.providers.system_ai import SystemAiConfiguration
+from domain.providers.system_ai_providers import SystemAiDefaults
 
 __all__ = [
     "ResolveDeploymentAiPurpose",
@@ -34,18 +33,18 @@ __all__ = [
 
 
 class ResolveDeploymentAiPurpose:
-    """Map general SystemAiConfiguration to purpose profiles for every workspace."""
+    """Map provider registry + AI defaults to purpose profiles for every workspace."""
 
     def __init__(
         self,
         *,
-        config_store: SystemAiConfigurationStore,
+        providers: SystemAiProvidersRepository,
         credential_store: DeploymentCredentialStore,
         env_fallback_enabled: bool = False,
         env_fallback: EnvAiFallbackView | None = None,
         ensure_promotion_ready: Callable[[], None] | None = None,
     ) -> None:
-        self._config_store = config_store
+        self._providers = providers
         self._credentials = credential_store
         self._env_fallback_enabled = env_fallback_enabled
         self._env_fallback = env_fallback
@@ -62,39 +61,30 @@ class ResolveDeploymentAiPurpose:
         if self._ensure_promotion_ready is not None:
             self._ensure_promotion_ready()
 
-        configuration = self._config_store.get()
-        if configuration is not None:
-            return self._resolve_from_configuration(
-                configuration, known, preferred_chat_model=preferred_chat_model
-            )
-        return self._resolve_from_env(known)
-
-    def _resolve_from_configuration(
-        self,
-        configuration: SystemAiConfiguration,
-        purpose: Purpose,
-        *,
-        preferred_chat_model: str | None,
-    ) -> ResolvedAiProfile:
-        if purpose in {"chat", "rewrite"}:
-            return self._resolve_chat_selection(
-                configuration, purpose=purpose, preferred_chat_model=preferred_chat_model
-            )
-        if purpose == "embedding":
-            return self._resolve_embedding(configuration)
+        defaults = self._providers.get_defaults()
+        if known in {"chat", "rewrite"}:
+            if defaults.chat_provider and defaults.chat_model:
+                return self._resolve_chat_from_registry(
+                    defaults, known, preferred_chat_model=preferred_chat_model
+                )
+            return self._resolve_from_env(known)
+        if known == "embedding":
+            if defaults.embedding_provider and defaults.embedding_model:
+                return self._resolve_embedding_from_registry(defaults)
+            return self._resolve_from_env(known)
         raise JudgePurposeUnavailableError(
             "judge purpose is unavailable until purpose overrides are enabled"
         )
 
-    def _resolve_chat_selection(
+    def _resolve_chat_from_registry(
         self,
-        configuration: SystemAiConfiguration,
-        *,
+        defaults: SystemAiDefaults,
         purpose: Purpose,
+        *,
         preferred_chat_model: str | None,
     ) -> ResolvedAiProfile:
         try:
-            provider = validate_provider(configuration.primary_provider)
+            provider = validate_provider(defaults.chat_provider)
         except (UnknownProviderError, ProfileValidationError) as error:
             raise ProfileActivationError(
                 "Provider does not support this purpose."
@@ -106,10 +96,15 @@ class ResolveDeploymentAiPurpose:
                 "Provider does not support this purpose."
             ) from error
 
-        allowed = _require_allowlist(configuration.allowed_chat_models)
-        default_chat = _require_nonblank(
-            configuration.default_chat_model, field="default_chat_model"
+        card = self._providers.get_provider_card(provider)
+        if card is None or card.status != "active":
+            raise ProfileActivationError("Provider does not support this purpose.")
+
+        models = self._providers.list_models(provider)
+        allowed = _require_allowlist(
+            tuple(m.model_id for m in models if m.supports_chat and m.enabled)
         )
+        default_chat = _require_nonblank(defaults.chat_model, field="default_chat_model")
         if default_chat not in allowed:
             raise ProfileValidationError(
                 "default_chat_model must be in allowed_chat_models"
@@ -124,15 +119,11 @@ class ResolveDeploymentAiPurpose:
             model_id = preferred
         try:
             model_id = validate_model_id(model_id)
-            base_url = validate_base_url(provider, configuration.provider_base_url)
+            base_url = validate_base_url(provider, card.base_url)
         except ProfileValidationError as error:
             raise ProfileActivationError("profile is invalid") from error
 
-        credential_id = _require_deployment_credential(
-            self._credentials,
-            provider=provider,
-            credential_id=configuration.credential_id,
-        )
+        credential_id = _require_active_by_provider(self._credentials, provider)
         return ResolvedAiProfile(
             purpose=purpose,
             provider=provider,
@@ -143,36 +134,50 @@ class ResolveDeploymentAiPurpose:
             source="sql",
         )
 
-    def _resolve_embedding(
-        self, configuration: SystemAiConfiguration
+    def _resolve_embedding_from_registry(
+        self, defaults: SystemAiDefaults
     ) -> ResolvedAiProfile:
-        provider = "openrouter"
+        try:
+            provider = validate_provider(defaults.embedding_provider)
+        except (UnknownProviderError, ProfileValidationError) as error:
+            raise ProfileActivationError(
+                "Provider does not support this purpose."
+            ) from error
         try:
             require_provider_purpose(provider, "embedding")
         except (UnknownProviderError, UnsupportedProviderPurposeError) as error:
             raise ProfileActivationError(
                 "Provider does not support this purpose."
             ) from error
+
+        card = self._providers.get_provider_card(provider)
+        if card is None or card.status != "active":
+            raise ProfileActivationError("Provider does not support this purpose.")
+
+        models = self._providers.list_models(provider)
+        allowed = {
+            m.model_id for m in models if m.supports_embedding and m.enabled
+        }
         model_id = _require_nonblank(
-            configuration.embedding_model, field="embedding_model"
+            defaults.embedding_model, field="embedding_model"
         )
         try:
             model_id = validate_model_id(model_id)
-            base_url = validate_base_url(provider, None)
+            base_url = validate_base_url(provider, card.base_url)
         except ProfileValidationError as error:
             raise ProfileActivationError("profile is invalid") from error
-
-        openrouter = self._credentials.get_active("openrouter")
-        if openrouter is None:
-            raise ProfileCredentialError(
-                "active openrouter credential is required for embedding"
+        if model_id not in allowed:
+            raise ProfileValidationError(
+                "embedding_model is not in the provider allowlist"
             )
+
+        credential_id = _require_active_by_provider(self._credentials, provider)
         return ResolvedAiProfile(
             purpose="embedding",
             provider=provider,
             model_id=model_id,
             base_url=base_url,
-            credential_id=openrouter.credential_id,
+            credential_id=credential_id,
             parameters={},
             source="sql",
         )
@@ -210,24 +215,14 @@ def _require_allowlist(raw: tuple[str, ...] | list[str]) -> tuple[str, ...]:
     return values
 
 
-def _require_deployment_credential(
-    store: DeploymentCredentialStore,
-    *,
-    provider: str,
-    credential_id: str | None,
+def _require_active_by_provider(
+    store: DeploymentCredentialStore, provider: str
 ) -> str | None:
     if is_credentialless_provider(provider):
-        if credential_id is not None and str(credential_id).strip():
-            raise ProfileCredentialError("credential is not allowed for provider")
         return None
-    if credential_id is None or not str(credential_id).strip():
-        raise ProfileCredentialError("credential is required")
-    known_id = validate_credential_id(credential_id)
-    meta = store.get(known_id)
-    if meta is None:
-        raise ProfileCredentialError("credential not found")
-    if meta.status is not CredentialStatus.ACTIVE:
-        raise ProfileCredentialError("credential is not active")
-    if meta.provider != provider:
-        raise ProfileCredentialError("credential provider mismatch")
-    return known_id
+    active = store.get_active(provider)
+    if active is None or active.status is not CredentialStatus.ACTIVE:
+        raise ProfileCredentialError(
+            f"active {provider} credential is required"
+        )
+    return active.credential_id

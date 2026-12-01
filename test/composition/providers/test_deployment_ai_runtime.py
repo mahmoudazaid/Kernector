@@ -1,4 +1,4 @@
-"""Deployment AI runtime inherits SystemAiConfiguration across workspaces (#521)."""
+"""Deployment AI runtime inherits registry defaults across workspaces (#521/#527)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,11 @@ from domain.providers.errors import (
     JudgePurposeUnavailableError,
     ProfileCredentialError,
 )
-from domain.providers.system_ai import SystemAiConfiguration
+from domain.providers.system_ai_providers import (
+    ProviderCardView,
+    ProviderModelView,
+    SystemAiDefaults,
+)
 
 
 @dataclass
@@ -91,14 +95,26 @@ class FakeReveal:
 
 
 @dataclass
-class FakeConfigStore:
-    row: SystemAiConfiguration | None = None
+class FakeProvidersRepository:
+    cards: dict[str, ProviderCardView] = field(default_factory=dict)
+    models: dict[tuple[str, str], ProviderModelView] = field(default_factory=dict)
+    defaults: SystemAiDefaults = field(
+        default_factory=lambda: SystemAiDefaults(
+            chat_provider=None,
+            chat_model=None,
+            embedding_provider=None,
+            embedding_model=None,
+        )
+    )
 
-    def get(self) -> SystemAiConfiguration | None:
-        return self.row
+    def get_provider_card(self, provider: str) -> ProviderCardView | None:
+        return self.cards.get(provider)
 
-    def upsert(self, **kwargs):  # pragma: no cover
-        raise NotImplementedError
+    def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
+        return tuple(m for (p, _), m in self.models.items() if p == provider)
+
+    def get_defaults(self) -> SystemAiDefaults:
+        return self.defaults
 
 
 @dataclass
@@ -146,21 +162,67 @@ def _active(credential_id: str = "cred_or") -> DeploymentCredential:
     )
 
 
-def _cfg() -> SystemAiConfiguration:
-    return SystemAiConfiguration(
-        primary_provider="openrouter",
-        provider_base_url=None,
-        credential_id="cred_or",
-        default_chat_model="model-a",
-        allowed_chat_models=("model-a", "model-b"),
-        embedding_model="embed-a",
-        provider_timeout=120.0,
-        ollama_base_url=None,
-        ollama_default_model=None,
-        ollama_timeout=None,
-        ollama_probe_timeout=None,
-        created_at="t",
-        updated_at="t",
+def _providers(
+    *,
+    chat_model: str | None = "model-a",
+    embedding_model: str | None = "embed-a",
+) -> FakeProvidersRepository:
+    card = ProviderCardView(
+        provider="openrouter",
+        display_name="OpenRouter",
+        status="active",
+        base_url="https://openrouter.ai/api/v1",
+        request_timeout=30.0,
+        probe_timeout=None,
+        credential_key_hint="cret",
+        credential_status="active",
+        allowed_model_count=2,
+        supports_embeddings=True,
+    )
+    models = {
+        ("openrouter", "model-a"): ProviderModelView(
+            provider="openrouter",
+            model_id="model-a",
+            display_name="model-a",
+            via_label="via OpenRouter",
+            supports_chat=True,
+            supports_embedding=False,
+            capability_status="unverified",
+            enabled=True,
+            updated_at="t",
+        ),
+        ("openrouter", "model-b"): ProviderModelView(
+            provider="openrouter",
+            model_id="model-b",
+            display_name="model-b",
+            via_label="via OpenRouter",
+            supports_chat=True,
+            supports_embedding=False,
+            capability_status="unverified",
+            enabled=True,
+            updated_at="t",
+        ),
+        ("openrouter", "embed-a"): ProviderModelView(
+            provider="openrouter",
+            model_id="embed-a",
+            display_name="embed-a",
+            via_label="via OpenRouter",
+            supports_chat=False,
+            supports_embedding=True,
+            capability_status="unverified",
+            enabled=True,
+            updated_at="t",
+        ),
+    }
+    return FakeProvidersRepository(
+        cards={"openrouter": card},
+        models=models,
+        defaults=SystemAiDefaults(
+            chat_provider="openrouter" if chat_model else None,
+            chat_model=chat_model,
+            embedding_provider="openrouter" if embedding_model else None,
+            embedding_model=embedding_model,
+        ),
     )
 
 
@@ -183,7 +245,7 @@ def _runtime(
 ) -> tuple[WorkspaceAiRuntime, RecordingChatFactory, FakeReveal]:
     creds = FakeDeploymentCredentialStore(rows={"cred_or": _active()})
     resolve = ResolveDeploymentAiPurpose(
-        config_store=FakeConfigStore(row=_cfg()),
+        providers=_providers(),
         credential_store=creds,
         ensure_promotion_ready=lambda: None,
     )
@@ -311,10 +373,11 @@ def test_build_workspace_ai_runtime_uses_injected_deployment_stores(
 
     creds = FakeDeploymentCredentialStore(rows={"cred_or": _active()})
     reveal = FakeReveal(secrets={"cred_or": "deployment-secret"})
+    providers = _providers()
     a = build_workspace_ai_runtime(
         settings,
         workspace_id="ws-a",
-        config_store=FakeConfigStore(row=_cfg()),
+        providers=providers,
         deployment_credential_store=creds,
         reveal=reveal,
         ensure_promotion_ready=lambda: None,
@@ -322,7 +385,7 @@ def test_build_workspace_ai_runtime_uses_injected_deployment_stores(
     b = build_workspace_ai_runtime(
         settings,
         workspace_id="ws-b",
-        config_store=FakeConfigStore(row=_cfg()),
+        providers=providers,
         deployment_credential_store=creds,
         reveal=reveal,
         ensure_promotion_ready=lambda: None,
@@ -332,10 +395,10 @@ def test_build_workspace_ai_runtime_uses_injected_deployment_stores(
     assert a.resolved("embedding").model_id == b.resolved("embedding").model_id
 
 
-def test_env_bootstrap_through_runtime_when_config_absent() -> None:
+def test_env_bootstrap_through_runtime_when_defaults_absent() -> None:
     chat_factory = RecordingChatFactory()
     resolve = ResolveDeploymentAiPurpose(
-        config_store=FakeConfigStore(row=None),
+        providers=_providers(chat_model=None, embedding_model=None),
         credential_store=FakeDeploymentCredentialStore(),
         env_fallback_enabled=True,
         env_fallback=EnvAiFallbackView(
