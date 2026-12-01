@@ -8,6 +8,9 @@ from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field, SecretStr
 
 from application.errors import ConfigurationError
+from application.providers.refresh_provider_model_catalog import (
+    UnknownCatalogAdapterError,
+)
 from application.providers.system_ai_providers import (
     AddProviderModelRequest,
     SaveSystemAiDefaultsRequest,
@@ -41,15 +44,17 @@ from presentation.http.errors import problem_responses
 
 router = APIRouter(prefix="/api/v1/system/ai", tags=["system-ai"])
 
+# Connection-creation routes remain openrouter/ollama; catalog/defaults use str ids.
 ProviderIdLiteral = Literal["openrouter", "ollama"]
 CardStatusLiteral = Literal[
     "active", "disabled", "revoked", "connection_test_unavailable"
 ]
 CredentialStatusLiteral = Literal["missing", "active", "disabled", "revoked"]
+CatalogRefreshHealthLiteral = Literal["ok", "stale", "unavailable"]
 
 
 class ProviderCardResponse(BaseModel):
-    provider: ProviderIdLiteral
+    provider: str
     display_name: str
     status: CardStatusLiteral
     base_url: str | None = None
@@ -59,10 +64,13 @@ class ProviderCardResponse(BaseModel):
     credential_status: CredentialStatusLiteral | None = None
     allowed_model_count: int
     supports_embeddings: bool
+    catalog_refresh_health: CatalogRefreshHealthLiteral | None = None
+    catalog_refresh_attempted_at: str | None = None
+    catalog_refresh_succeeded_at: str | None = None
 
 
 class ProviderModelResponse(BaseModel):
-    provider: ProviderIdLiteral
+    provider: str
     model_id: str
     display_name: str
     via_label: str
@@ -71,16 +79,20 @@ class ProviderModelResponse(BaseModel):
     capability_status: Literal["verified", "unverified"]
     enabled: bool
     updated_at: str
+    availability: Literal["available", "unavailable"] = "available"
+    capability_source: str | None = None
+    verified_at: str | None = None
 
 
 class SystemAiDefaultsResponse(BaseModel):
-    chat_provider: ProviderIdLiteral | None = None
+    chat_provider: str | None = None
     chat_model: str | None = None
-    embedding_provider: ProviderIdLiteral | None = None
+    embedding_provider: str | None = None
     embedding_model: str | None = None
     rewrite_note: str
     judge_note: str
     embedding_reindex_note: str
+    configuration_requires_attention: bool = False
 
 
 class OpenRouterProviderBody(BaseModel):
@@ -118,9 +130,9 @@ class RemoveModelBody(BaseModel):
 
 
 class DefaultsBody(BaseModel):
-    chat_provider: ProviderIdLiteral | None = None
+    chat_provider: str | None = None
     chat_model: str | None = None
-    embedding_provider: ProviderIdLiteral | None = None
+    embedding_provider: str | None = None
     embedding_model: str | None = None
 
 
@@ -157,6 +169,9 @@ def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
     if isinstance(error, ProfileValidationError):
         detail = str(error)
         status = 422
+    elif isinstance(error, UnknownCatalogAdapterError):
+        detail = "catalog refresh is not supported for this provider"
+        status = 422
     elif isinstance(error, (ProfileCredentialError, ProfileConflictError)):
         detail = str(error)
         status = 409
@@ -183,6 +198,9 @@ def _card(view: ProviderCardView) -> ProviderCardResponse:
         credential_status=view.credential_status,
         allowed_model_count=view.allowed_model_count,
         supports_embeddings=view.supports_embeddings,
+        catalog_refresh_health=view.catalog_refresh_health,
+        catalog_refresh_attempted_at=view.catalog_refresh_attempted_at,
+        catalog_refresh_succeeded_at=view.catalog_refresh_succeeded_at,
     )
 
 
@@ -197,6 +215,9 @@ def _model(view: ProviderModelView) -> ProviderModelResponse:
         capability_status=view.capability_status,
         enabled=view.enabled,
         updated_at=view.updated_at,
+        availability=view.availability,
+        capability_source=view.capability_source,
+        verified_at=view.verified_at,
     )
 
 
@@ -209,6 +230,7 @@ def _defaults(view: SystemAiDefaults) -> SystemAiDefaultsResponse:
         rewrite_note=view.rewrite_note,
         judge_note=view.judge_note,
         embedding_reindex_note=view.embedding_reindex_note,
+        configuration_requires_attention=view.configuration_requires_attention,
     )
 
 
@@ -367,14 +389,68 @@ def enable_provider(
     responses=problem_responses(401, 403, 422, 503),
 )
 def list_models(
-    provider: ProviderIdLiteral,
+    provider: str,
     session: AuthenticatedSessionDep,
     response: Response,
 ) -> list[ProviderModelResponse]:
+    """Diagnostic listing — includes unavailable and unverified models."""
     _require_manage(session)
     with_no_store(response)
     try:
         return [_model(item) for item in _repo().list_models(provider)]
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.get(
+    "/providers/{provider}/models/eligible",
+    response_model=list[ProviderModelResponse],
+    responses=problem_responses(401, 403, 422, 503),
+)
+def list_eligible_models(
+    provider: str,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    purpose: Literal["chat", "embedding"] = "chat",
+) -> list[ProviderModelResponse]:
+    """AI Defaults selector projection using the shared eligibility predicate."""
+    _require_manage(session)
+    with_no_store(response)
+    try:
+        return [
+            _model(item)
+            for item in _repo().list_eligible_default_models(
+                provider, purpose=purpose
+            )
+        ]
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.post(
+    "/providers/{provider}/models/refresh",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def refresh_provider_models(
+    provider: str,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    """Refresh catalog evidence via registry-selected adapter (no provider branching)."""
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from composition.providers.catalog_wiring import (
+            build_refresh_provider_model_catalog,
+        )
+
+        result = build_refresh_provider_model_catalog(get_settings()).execute(
+            provider
+        )
+        return _card(result.card)
     except Exception as error:
         raise _map_error(error) from error
 
