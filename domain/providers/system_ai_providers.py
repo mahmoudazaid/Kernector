@@ -1,4 +1,4 @@
-"""Provider-first System AI domain models (#527 registry / #533 catalog)."""
+"""Provider-first System AI domain models (#465 UX + #527/#533 registry)."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ ProviderCardStatus = Literal[
     "connection_test_unavailable",
 ]
 OpenRouterCredentialLifecycle = Literal["missing", "active", "disabled", "revoked"]
+ModelsDiscoveryStatus = Literal["ok", "unavailable"]
 
 SYSTEM_AI_V1_CONNECTABLE_PROVIDERS: tuple[SystemAiV1ProviderId, ...] = (
     "openrouter",
@@ -79,8 +80,10 @@ class ProviderCardView:
     probe_timeout: float | None
     credential_key_hint: str | None
     credential_status: OpenRouterCredentialLifecycle | None
+    available_model_count: int
     allowed_model_count: int
     supports_embeddings: bool
+    models_discovery_status: ModelsDiscoveryStatus | None = None
     catalog_refresh_health: CatalogRefreshHealth | None = None
     catalog_refresh_attempted_at: str | None = None
     catalog_refresh_succeeded_at: str | None = None

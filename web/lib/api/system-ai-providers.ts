@@ -16,6 +16,7 @@ export type CredentialLifecycle =
   | "disabled"
   | "revoked";
 
+export type ModelsDiscoveryStatus = "ok" | "unavailable";
 export type CatalogRefreshHealth = "ok" | "stale" | "unavailable";
 
 export type ProviderCard = {
@@ -27,8 +28,10 @@ export type ProviderCard = {
   probe_timeout: number | null;
   credential_key_hint: string | null;
   credential_status: CredentialLifecycle | null;
+  available_model_count: number;
   allowed_model_count: number;
   supports_embeddings: boolean;
+  models_discovery_status?: ModelsDiscoveryStatus | null;
   catalog_refresh_health?: CatalogRefreshHealth | null;
   catalog_refresh_attempted_at?: string | null;
   catalog_refresh_succeeded_at?: string | null;
@@ -94,6 +97,92 @@ export async function listSystemAiProviders(
 /** Hard-coded connection defaults — not user-configurable in Settings UX. */
 export const DEFAULT_PROVIDER_REQUEST_TIMEOUT = 60;
 export const DEFAULT_OLLAMA_PROBE_TIMEOUT = 5;
+
+export async function connectAiProvider(
+  csrfToken: string,
+  body: {
+    base_url: string;
+    api_key?: string | null;
+  },
+  options: SystemAiProvidersApiOptions,
+): Promise<ProviderCard> {
+  const request = options.request ?? apiRequest;
+  const payload: Record<string, unknown> = {
+    base_url: body.base_url.trim(),
+  };
+  if (body.api_key?.trim()) {
+    payload.api_key = body.api_key.trim();
+  }
+  return request<ProviderCard>({
+    baseUrl: options.baseUrl,
+    path: "/api/v1/system/ai/providers/connections",
+    method: "POST",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+    body: payload,
+  } satisfies ApiRequestOptions);
+}
+
+export async function updateAiConnection(
+  csrfToken: string,
+  provider: SystemAiProviderId,
+  body: {
+    base_url: string;
+    api_key?: string | null;
+  },
+  options: SystemAiProvidersApiOptions,
+): Promise<ProviderCard> {
+  const request = options.request ?? apiRequest;
+  const payload: Record<string, unknown> = {
+    base_url: body.base_url.trim(),
+  };
+  if (body.api_key?.trim()) {
+    payload.api_key = body.api_key.trim();
+  }
+  return request<ProviderCard>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/ai/providers/${provider}/connection`,
+    method: "PUT",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+    body: payload,
+  } satisfies ApiRequestOptions);
+}
+
+export async function rediscoverProviderModels(
+  csrfToken: string,
+  provider: SystemAiProviderId,
+  options: SystemAiProvidersApiOptions,
+): Promise<ProviderCard> {
+  const request = options.request ?? apiRequest;
+  return request<ProviderCard>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/ai/providers/${provider}/models/rediscover`,
+    method: "POST",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+  } satisfies ApiRequestOptions);
+}
+
+/** Catalog evidence refresh (#533) — OpenRouter and future catalog adapters. */
+export async function refreshProviderModels(
+  csrfToken: string,
+  provider: SystemAiProviderId,
+  options: SystemAiProvidersApiOptions,
+): Promise<ProviderCard> {
+  const request = options.request ?? apiRequest;
+  return request<ProviderCard>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/ai/providers/${provider}/models/refresh`,
+    method: "POST",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+  } satisfies ApiRequestOptions);
+}
 
 export async function putOpenRouterProvider(
   csrfToken: string,
@@ -251,6 +340,28 @@ export async function addProviderModel(
     body: {
       model_id: body.model_id,
       display_name: body.display_name ?? null,
+    },
+  } satisfies ApiRequestOptions);
+}
+
+export async function setProviderModelEnabled(
+  csrfToken: string,
+  provider: SystemAiProviderId,
+  modelId: string,
+  enabled: boolean,
+  options: SystemAiProvidersApiOptions,
+): Promise<ProviderModel> {
+  const request = options.request ?? apiRequest;
+  return request<ProviderModel>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/ai/providers/${provider}/models/enabled`,
+    method: "PATCH",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+    body: {
+      model_id: modelId,
+      enabled,
     },
   } satisfies ApiRequestOptions);
 }

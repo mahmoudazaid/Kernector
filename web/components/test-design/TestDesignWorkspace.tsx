@@ -418,9 +418,6 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
   if (catalogLoading && !catalog) {
     return (
       <section className="kern-test-design" aria-busy="true">
-        <header className="kern-hub-head">
-          <h1>Test Design</h1>
-        </header>
         <div className="kern-content-state">
           <LoadingState label="Loading Test Design" />
         </div>
@@ -472,9 +469,6 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
   if (!catalog) {
     return (
       <section className="kern-test-design" aria-busy="true">
-        <header className="kern-hub-head">
-          <h1>Test Design</h1>
-        </header>
         <div className="kern-content-state">
           <LoadingState label="Loading Test Design" />
         </div>
@@ -498,9 +492,6 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
   if (!draft) {
     return (
       <section className="kern-test-design" aria-busy="true">
-        <header className="kern-hub-head">
-          <h1>Test Design</h1>
-        </header>
         <div className="kern-content-state">
           <LoadingState label="Loading draft" />
         </div>

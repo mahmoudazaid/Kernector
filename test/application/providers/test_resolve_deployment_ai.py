@@ -166,6 +166,7 @@ def _card(
         probe_timeout=None,
         credential_key_hint="cret",
         credential_status="active",
+        available_model_count=0,
         allowed_model_count=0,
         supports_embeddings=True,
     )

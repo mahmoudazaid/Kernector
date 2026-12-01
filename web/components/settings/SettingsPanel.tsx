@@ -532,8 +532,7 @@ export function SettingsPanel({
 
   if (catalogView.kind === "loading" || !prefsReady) {
     return (
-      <div className="kern-settings" aria-busy="true">
-        <h1>Generation parameters</h1>
+      <div aria-busy="true">
         <div className="kern-content-state">
           <LoadingState label="Loading settings" />
         </div>

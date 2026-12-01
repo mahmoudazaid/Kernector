@@ -65,6 +65,7 @@ class FakeSystemAiProvidersRepository:
             probe_timeout=None,
             credential_key_hint=(api_key or "")[-4:] or None,
             credential_status="active",
+            available_model_count=0,
             allowed_model_count=0,
             supports_embeddings=True,
         )
@@ -90,6 +91,7 @@ class FakeSystemAiProvidersRepository:
             probe_timeout=probe_timeout,
             credential_key_hint=None,
             credential_status=None,
+            available_model_count=0,
             allowed_model_count=0,
             supports_embeddings=False,
         )
@@ -222,7 +224,7 @@ def test_use_cases_delegate_through_port() -> None:
         UpsertOpenRouterProviderRequest(
             base_url=None,
             request_timeout=60,
-            api_key="sk-openrouter-secret",
+            api_key="test-openrouter-secret",
             actor_user_id="usr_admin",
         )
     )

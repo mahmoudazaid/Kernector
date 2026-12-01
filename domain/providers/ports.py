@@ -328,12 +328,17 @@ class SystemAiProvidersRepository(Protocol):
         """Return allowlisted models for a provider (metadata only)."""
         ...
 
+    def reveal_active_secret(self, provider: str) -> str | None:
+        """Return the active plaintext secret for rediscovery probes, or None."""
+        ...
+
     def add_model(
         self,
         provider: str,
         *,
         model_id: str,
         display_name: str | None,
+        discovery: dict[str, bool] | None = None,
     ) -> ProviderModelView:
         """Allowlist a model (insert, or enable an existing disabled row)."""
         ...

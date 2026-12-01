@@ -4,16 +4,18 @@ import { LoadingState } from "@/components/states/LoadingState";
 
 export default function LoginPage() {
   return (
-    <div className="kern-page kern-login-page">
-      <Suspense
-        fallback={
-          <div className="kern-content-state" aria-busy="true">
+    <Suspense
+      fallback={
+        <div aria-busy="true">
+          <div className="kern-content-state">
             <LoadingState label="Loading sign in" />
           </div>
-        }
-      >
+        </div>
+      }
+    >
+      <div className="kern-page kern-login-page">
         <LoginForm />
-      </Suspense>
-    </div>
+      </div>
+    </Suspense>
   );
 }

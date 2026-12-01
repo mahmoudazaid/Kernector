@@ -22,6 +22,7 @@ from domain.providers.model_capabilities import (
     CatalogRefreshHealth,
     ModelCapability,
     ProviderModelDescriptor,
+    resolve_model_capabilities,
 )
 from domain.providers.profiles import validate_base_url
 from domain.providers.system_ai_providers import (
@@ -395,12 +396,41 @@ class SqlSystemAiProvidersRepository:
             assert refreshed is not None
             return self._card_from_row(connection, refreshed)
 
+
+    def reveal_active_secret(self, provider: str) -> str | None:
+        """Return the active plaintext secret for rediscovery probes, or None."""
+        known = _require_provider_id(provider)
+        if known != "openrouter":
+            return None
+        with self._connect(write=False) as connection:
+            active = self._get_active_credential(connection, known)
+            if active is None:
+                return None
+            from infrastructure.providers._vault import decrypt_deployment_secret
+
+            row = connection.execute(
+                "SELECT encrypted_secret, nonce, encryption_key_version, id, provider "
+                "FROM deployment_ai_credentials WHERE id = ?",
+                (active.credential_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            return decrypt_deployment_secret(
+                self._crypto,
+                ciphertext=bytes(row["encrypted_secret"]),
+                nonce=bytes(row["nonce"]),
+                key_version=int(row["encryption_key_version"]),
+                credential_id=row["id"],
+                provider=row["provider"],
+            )
+
     def add_model(
         self,
         provider: str,
         *,
         model_id: str,
         display_name: str | None,
+        discovery: dict[str, bool] | None = None,
     ) -> ProviderModelView:
         """Allowlist a model.
 
@@ -442,14 +472,36 @@ class SqlSystemAiProvidersRepository:
                     )
             else:
                 name = (display_name or "").strip() or humanize_model_id(mid)
+                resolved = resolve_model_capabilities(
+                    known, mid, discovery=discovery
+                )
+                source = (
+                    "ollama:discover"
+                    if known == "ollama"
+                    and resolved.capability_status == "verified"
+                    else None
+                )
+                verified_at = (
+                    now if resolved.capability_status == "verified" else None
+                )
                 connection.execute(
                     "INSERT INTO deployment_ai_provider_models ("
                     "provider, model_id, display_name, supports_chat, "
                     "supports_embedding, capability_status, capability_source, "
                     "verified_at, availability, enabled, created_at, updated_at"
-                    ") VALUES (?, ?, ?, 0, 0, 'unverified', NULL, NULL, "
-                    "'available', 1, ?, ?)",
-                    (known, mid, name, now, now),
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available', 1, ?, ?)",
+                    (
+                        known,
+                        mid,
+                        name,
+                        1 if resolved.supports_chat else 0,
+                        1 if resolved.supports_embedding else 0,
+                        resolved.capability_status,
+                        source,
+                        verified_at,
+                        now,
+                        now,
+                    ),
                 )
             stored = connection.execute(
                 "SELECT * FROM deployment_ai_provider_models "
@@ -952,6 +1004,11 @@ class SqlSystemAiProvidersRepository:
         self, connection: sqlite3.Connection, row: sqlite3.Row
     ) -> ProviderCardView:
         provider = row["provider"]
+        available_count = connection.execute(
+            "SELECT COUNT(*) AS n FROM deployment_ai_provider_models "
+            "WHERE provider = ?",
+            (provider,),
+        ).fetchone()["n"]
         count = connection.execute(
             "SELECT COUNT(*) AS n FROM deployment_ai_provider_models "
             "WHERE provider = ? AND enabled = 1",
@@ -1009,6 +1066,7 @@ class SqlSystemAiProvidersRepository:
             ),
             credential_key_hint=hint,
             credential_status=credential_status,
+            available_model_count=int(available_count),
             allowed_model_count=int(count),
             supports_embeddings=capabilities_for(provider).embeddings,
             catalog_refresh_health=_row_optional_str(row, "catalog_refresh_health"),  # type: ignore[arg-type]

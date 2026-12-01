@@ -2,10 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_OLLAMA_PROBE_TIMEOUT,
   DEFAULT_PROVIDER_REQUEST_TIMEOUT,
+  connectAiProvider,
   listSystemAiProviders,
   putOllamaProvider,
   putOpenRouterProvider,
   putSystemAiDefaults,
+  rediscoverProviderModels,
+  refreshProviderModels,
+  setProviderModelEnabled,
+  updateAiConnection,
 } from "@/lib/api/system-ai-providers";
 
 const CARD = {
@@ -17,6 +22,7 @@ const CARD = {
   probe_timeout: null,
   credential_key_hint: "alue",
   credential_status: "active" as const,
+  available_model_count: 0,
   allowed_model_count: 0,
   supports_embeddings: true,
 };
@@ -31,6 +37,83 @@ describe("system AI providers API client", () => {
         path: "/api/v1/system/ai/providers",
         method: "GET",
         headers: expect.objectContaining({ "Cache-Control": "no-store" }),
+      }),
+    );
+  });
+
+  it("connects with URL and optional write-only key only", async () => {
+    const request = vi.fn().mockResolvedValue(CARD);
+    await connectAiProvider(
+      "csrf-token",
+      { base_url: "https://openrouter.ai/api/v1", api_key: "sk-secret" },
+      { baseUrl: "", request },
+    );
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/providers/connections",
+        method: "POST",
+        body: {
+          base_url: "https://openrouter.ai/api/v1",
+          api_key: "sk-secret",
+        },
+      }),
+    );
+    await updateAiConnection(
+      "csrf-token",
+      "openrouter",
+      { base_url: "https://openrouter.ai/api/v1" },
+      { baseUrl: "", request },
+    );
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/providers/openrouter/connection",
+        method: "PUT",
+        body: { base_url: "https://openrouter.ai/api/v1" },
+      }),
+    );
+    await rediscoverProviderModels("csrf-token", "ollama", {
+      baseUrl: "",
+      request,
+    });
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/providers/ollama/models/rediscover",
+        method: "POST",
+      }),
+    );
+    await refreshProviderModels("csrf-token", "openrouter", {
+      baseUrl: "",
+      request,
+    });
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/providers/openrouter/models/refresh",
+        method: "POST",
+        headers: expect.objectContaining({
+          "X-CSRF-Token": "csrf-token",
+          "Cache-Control": "no-store",
+        }),
+      }),
+    );
+    await setProviderModelEnabled(
+      "csrf-token",
+      "openrouter",
+      "openai/text-embedding-3-small",
+      true,
+      { baseUrl: "", request },
+    );
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/providers/openrouter/models/enabled",
+        method: "PATCH",
+        headers: expect.objectContaining({
+          "X-CSRF-Token": "csrf-token",
+          "Cache-Control": "no-store",
+        }),
+        body: {
+          model_id: "openai/text-embedding-3-small",
+          enabled: true,
+        },
       }),
     );
   });
