@@ -21,7 +21,7 @@ describe("McpAccessPanel", () => {
   beforeEach(() => {
     clearAuthSession();
     setAuthSession({
-      user: { user_id: "usr_test", username: "tester" },
+      user: { user_id: "usr_test", username: "tester", permissions: [] },
       csrfToken: "csrf-test",
       preferencesStatus: "ready",
     });

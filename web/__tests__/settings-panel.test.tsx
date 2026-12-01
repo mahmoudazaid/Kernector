@@ -91,9 +91,11 @@ describe("SettingsPanel", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "Settings" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", { name: "Generation parameters" }),
+    ).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(/loading settings/i);
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(document.querySelector(".kern-content-state")).not.toBeNull();
     expect(screen.queryByText(/loading provider catalog/i)).toBeNull();
   });
 
@@ -107,7 +109,10 @@ describe("SettingsPanel", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Settings" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Generation parameters",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /OpenRouter/i })).toBeChecked();
     expect(screen.getByLabelText(/OpenRouter model/i)).toHaveTextContent(

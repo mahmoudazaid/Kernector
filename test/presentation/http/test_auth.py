@@ -65,8 +65,33 @@ def test_login_success_sets_cookie_and_csrf(auth_env) -> None:
     assert body["username"] == "alice"
     assert body["user_id"].startswith("usr_")
     assert body["csrf_token"]
+    assert body["permissions"] == []
     assert "secret-password" not in response.text
     assert client.cookies.get("kernector_session")
+
+
+def test_login_and_me_expose_sorted_system_permissions_for_admin(auth_env) -> None:
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    store.grant_membership(admin.user_id, "ws_a", role="workspace_admin")
+    client = _client()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    )
+    assert login.status_code == 200, login.text
+    expected = [
+        "system.settings.manage",
+        "system.users.manage",
+        "system.workspaces.manage",
+    ]
+    assert login.json()["permissions"] == expected
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["permissions"] == expected
+    assert "workspace.projects.manage" not in me.json()["permissions"]
 
 
 def test_me_restores_same_csrf_without_rotation(auth_env) -> None:

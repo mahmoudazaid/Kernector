@@ -4,7 +4,22 @@ import { apiRequest, type ApiRequestOptions } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { AuthPreferences, AuthUser } from "@/lib/auth/types";
 
-export type MeResponse = AuthUser & { csrf_token: string };
+export type MeResponse = {
+  user_id: string;
+  username: string;
+  csrf_token: string;
+  permissions?: string[];
+};
+
+function toAuthUser(me: MeResponse): AuthUser {
+  return {
+    user_id: me.user_id,
+    username: me.username,
+    permissions: Array.isArray(me.permissions) ? [...me.permissions].sort() : [],
+  };
+}
+
+export { toAuthUser };
 
 export type AuthApiOptions = {
   /** Same-origin BFF base (empty string) or absolute origin for tests. */

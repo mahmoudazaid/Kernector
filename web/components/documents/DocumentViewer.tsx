@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Loader } from "@/components/ui/Loader";
 import type { ApiBlobResult } from "@/lib/api/client";
 import {
   getDocumentContent,
@@ -113,9 +114,9 @@ export function DocumentViewer({
         <h3>{fileName}</h3>
       </div>
       {state.kind === "loading" ? (
-        <p className="kern-settings-hint" role="status">
-          Loading preview…
-        </p>
+        <div className="kern-document-viewer-loading">
+          <Loader label="Loading preview" size="sm" />
+        </div>
       ) : null}
       {state.kind === "text" ? (
         <pre className="kern-document-viewer-text">{state.text}</pre>

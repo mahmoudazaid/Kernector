@@ -101,7 +101,7 @@ class UpsertSystemAiConfiguration:
                 raise ProfileCredentialError("credential provider mismatch")
 
         # Embedding uses OpenRouter in v1; ensure an active OpenRouter credential exists
-        # when embedding is configured (materialization remains #521).
+        # when embedding is configured (runtime materialization: #521).
         openrouter = self._credential_store.get_active("openrouter")
         if openrouter is None:
             raise ProfileCredentialError(

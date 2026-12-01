@@ -255,25 +255,34 @@ def build_runtime_settings(settings: Settings) -> GetRuntimeSettings:
 
     Catalog providers stay limited to what the Settings UI and preference
     schema accept until native-provider UI work lands.
+
+    Precedence for safe allowlist defaults (#465): System SQL configuration →
+    environment bootstrap. ``GetRuntimeSettings`` remains pure.
     """
+    from composition.providers.system_ai_providers_wiring import (
+        try_overlay_defaults_from_providers,
+    )
+
     catalog_providers = tuple(
         provider for provider in available_providers() if provider in _RUNTIME_CATALOG_PROVIDERS
     )
+    env_defaults = RuntimeSettingsDefaults(
+        provider=settings.provider,
+        openrouter_models=tuple(settings.openrouter.models),
+        openrouter_default_model=settings.openrouter.model,
+        ollama_default_base_url=settings.ollama.base_url,
+        ollama_default_model=settings.ollama.model,
+        enabled_packs=enabled_domain_tool_packs(settings),
+        constraints=RuntimeConstraints(
+            max_input_length=settings.max_input_length,
+            max_upload_bytes=settings.max_upload_bytes,
+            supported_upload_suffixes=tuple(sorted(SUPPORTED_UPLOAD_SUFFIXES)),
+        ),
+    )
+    defaults = try_overlay_defaults_from_providers(env_defaults, settings)
     return GetRuntimeSettings(
         providers=catalog_providers,
-        defaults=RuntimeSettingsDefaults(
-            provider=settings.provider,
-            openrouter_models=tuple(settings.openrouter.models),
-            openrouter_default_model=settings.openrouter.model,
-            ollama_default_base_url=settings.ollama.base_url,
-            ollama_default_model=settings.ollama.model,
-            enabled_packs=enabled_domain_tool_packs(settings),
-            constraints=RuntimeConstraints(
-                max_input_length=settings.max_input_length,
-                max_upload_bytes=settings.max_upload_bytes,
-                supported_upload_suffixes=tuple(sorted(SUPPORTED_UPLOAD_SUFFIXES)),
-            ),
-        ),
+        defaults=defaults,
     )
 
 
@@ -422,10 +431,10 @@ def build_processing_profile(
     """Return the chunking and embedding profile fingerprinted on READY rows.
 
     When *ai_runtime* (or *workspace_id*) is provided, ``embedding_model`` comes
-    from the resolved workspace embedding profile (#464), using the legacy bare
-    model id for OpenRouter-without-params so existing READY fingerprints stay
-    valid. Env bootstrap applies only through ``ResolveWorkspaceAiProfile`` when
-    gated; profile/credential failures fail closed.
+    from the deployment-resolved embedding purpose (#521) and includes provider
+    id + model id in the processing fingerprint (#380/#527). Env bootstrap
+    applies only through deployment resolution when config is absent and
+    explicitly gated; profile/credential failures fail closed.
     """
     from application.providers.embedding_identity import (
         processing_embedding_model_field,
@@ -438,11 +447,24 @@ def build_processing_profile(
     if ai_runtime is not None:
         embedding_model = processing_embedding_model_field(ai_runtime.resolved("embedding"))
     else:
-        if not settings.openrouter.embedding_model.strip():
+        model_id = settings.openrouter.embedding_model.strip()
+        if not model_id:
             raise ConfigurationError(
                 "Missing OPENROUTER_EMBEDDING_MODEL. Add it to .env before embedding."
             )
-        embedding_model = settings.openrouter.embedding_model
+        from domain.providers.profiles import ResolvedAiProfile
+
+        embedding_model = processing_embedding_model_field(
+            ResolvedAiProfile(
+                purpose="embedding",
+                provider="openrouter",
+                model_id=model_id,
+                base_url=settings.openrouter.base_url,
+                credential_id=None,
+                parameters={},
+                source="env",
+            )
+        )
     return ProcessingProfile(
         chunker_version=CHUNKER_VERSION,
         chunk_size=settings.chunking.chunk_size,

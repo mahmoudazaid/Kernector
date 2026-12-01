@@ -3,7 +3,13 @@
 export type AuthUser = {
   user_id: string;
   username: string;
+  /** Effective permissions at system scope (from login /me). */
+  permissions: string[];
 };
+
+export function canManageSystemSettings(user: AuthUser | null): boolean {
+  return Boolean(user?.permissions.includes("system.settings.manage"));
+}
 
 export type AuthPreferences = {
   provider: string | null;

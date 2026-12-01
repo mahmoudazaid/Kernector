@@ -158,9 +158,13 @@ describe("DocumentsPanel", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Knowledge Hub" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/loading documents/i);
+      screen.queryByRole("heading", { name: "Knowledge Hub" }),
+    ).toBeNull();
+    expect(
+      await screen.findByRole("status"),
+    ).toHaveTextContent(/loading documents/i);
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(document.querySelector(".kern-content-state")).not.toBeNull();
     expect(screen.queryByText(/loading uploaded documents/i)).toBeNull();
   });
 

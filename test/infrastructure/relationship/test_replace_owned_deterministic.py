@@ -78,7 +78,7 @@ def test_migration_preserves_provider_watermarks_as_kind(
         connection.close()
 
     apply_migrations(db)
-    assert current_schema_version(db) == 19
+    assert current_schema_version(db) == 23
     store = SqlRelationshipStore(db, "ws-a")
     assert (
         store.get_record_watermark(
