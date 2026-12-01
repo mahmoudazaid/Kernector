@@ -717,7 +717,7 @@ a {
 }
 
 .kern-settings--wide {
-  max-width: 56rem;
+  max-width: min(72rem, 100%);
 }
 
 .kern-settings-empty {
@@ -730,9 +730,18 @@ a {
   background: var(--kern-surface);
 }
 
-.kern-provider-grid {
+.kern-provider-list {
   display: grid;
   gap: var(--kern-space-4);
+  container-type: inline-size;
+  container-name: providers;
+}
+
+.kern-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--kern-space-3);
+  align-items: start;
 }
 
 .kern-provider-toolbar {
@@ -741,11 +750,16 @@ a {
 }
 
 .kern-provider-card {
-  display: grid;
-  gap: var(--kern-space-3);
-  padding: var(--kern-space-4);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kern-space-2);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
-  border-radius: 20px;
+  border-radius: 18px;
   background:
     var(--kern-control-sheen),
     var(--kern-surface);
@@ -755,20 +769,43 @@ a {
 .kern-provider-card-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--kern-space-2);
 }
 
 .kern-provider-card-header h2 {
   margin: 0;
-  font-size: var(--kern-text-lg);
+  font-size: var(--kern-text-md, 1.05rem);
   font-weight: 500;
 }
 
-.kern-provider-status {
-  margin: 0;
-  color: var(--kern-muted);
+.kern-provider-logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding-block: var(--kern-space-1);
+}
+
+.kern-provider-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
+  border-radius: 14px;
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface-2);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-provider-logo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .kern-provider-meta {
@@ -788,8 +825,25 @@ a {
 
 .kern-provider-actions {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
-  gap: var(--kern-space-2);
+  align-items: center;
+  gap: var(--kern-space-1);
+}
+
+.kern-provider-actions .kern-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.1rem;
+  padding-block: 0.35rem;
+  padding-inline: 0.55rem;
+  font-size: var(--kern-text-sm);
+}
+
+@container providers (max-width: 520px) {
+  .kern-provider-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .kern-model-list {
@@ -803,12 +857,59 @@ a {
 .kern-model-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--kern-space-3);
   padding: var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 70%, transparent);
   border-radius: 16px;
+}
+
+.kern-model-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  align-self: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
+  border-radius: 50%;
+  line-height: 0;
+  color: var(--kern-danger);
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+  cursor: pointer;
+  transition:
+    transform var(--kern-duration-emphasis) var(--kern-ease-out),
+    box-shadow var(--kern-duration) var(--kern-ease),
+    border-color var(--kern-duration) var(--kern-ease);
+}
+
+.kern-model-remove:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--kern-control-emboss-press);
+  border-color: color-mix(in srgb, var(--kern-danger) 40%, var(--kern-line));
+}
+
+.kern-model-remove:focus-visible {
+  outline: 2px solid var(--kern-focus);
+  outline-offset: 2px;
+}
+
+.kern-model-remove:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kern-model-remove-icon {
+  width: var(--kern-icon-sm);
+  height: var(--kern-icon-sm);
+  display: block;
+  flex-shrink: 0;
 }
 
 .kern-badge {

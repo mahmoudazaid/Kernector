@@ -39,6 +39,30 @@ def test_openrouter_and_ollama_can_both_exist(tmp_path: Path) -> None:
     assert ollama.base_url == "http://localhost:11434"
 
 
+def test_disable_then_enable_restores_configured_status(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "catalog.sqlite")
+    repo.upsert_openrouter(
+        base_url=None,
+        request_timeout=60,
+        api_key="sk-openrouter-secret",
+        actor_user_id="usr_admin",
+    )
+    repo.upsert_ollama(
+        base_url="http://localhost:11434",
+        request_timeout=30,
+        probe_timeout=5,
+    )
+    disabled_or = repo.disable_provider("openrouter")
+    disabled_ol = repo.disable_provider("ollama")
+    assert disabled_or.status == "disabled"
+    assert disabled_ol.status == "disabled"
+    enabled_or = repo.enable_provider("openrouter")
+    enabled_ol = repo.enable_provider("ollama")
+    assert enabled_or.status == "configured"
+    assert enabled_or.credential_status == "active"
+    assert enabled_ol.status == "configured"
+
+
 def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
     repo = _repo(tmp_path / "catalog.sqlite")
     repo.upsert_openrouter(

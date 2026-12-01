@@ -68,12 +68,14 @@ inventing a local look.
    product surface that shows controls or chrome, including at least:
 
    - Shell: sidebar nav pills, brand mark, theme / menu triggers
-   - Buttons: `.kern-btn`, secondary / ghost / danger variants
+   - Buttons: `.kern-btn`, secondary / ghost / danger variants; primary
+     labels **Save** / **Add** (decision 14)
    - Chat: bubbles, composer, **circular** send control
-   - Settings: fieldsets, radios, range thumbs, SoftSelect, SoftDatePicker
+   - Settings: fieldsets, radios, range thumbs, SoftSelect, SoftDatePicker,
+     System AI provider status pills (decision 13)
    - Knowledge Hub: fieldsets, file inputs (`::file-selector-button`),
      row actions, confirm dialogs, **connector cards and browse pickers**
-     (decision 12)
+     (decision 12), status pills (decision 13)
    - Waits: brand `Loader` (`web/components/ui/Loader.tsx`) on every
      screen-level load
    - Dialogs: `DialogFrame` (`.kern-dialog`) for every overlay; `ConfirmDialog`
@@ -256,6 +258,50 @@ inventing a local look.
     `source_type="github"` alone. Changing the repository or Project keeps the
     same `connector_id`; a new Connect after disconnect mints a new id.
 
+13. **Status pills (required badge recipe)** — Card / row connection status
+    uses the shared Knowledge Hub pill (`.kern-source-status`), not plain
+    muted text like `Status: Configured`. One chrome recipe everywhere:
+
+    | Modifier | Use |
+    | --- | --- |
+    | `.kern-source-status` (default) | Healthy / on — green success border + dot |
+    | `.kern-source-status.is-muted` | Off / reconnect / disabled — muted border + dot |
+    | `.kern-source-status.is-setup` | Needs attention / unavailable — warn border + dot |
+
+    Label copy is product-domain, but the pill chrome stays identical:
+
+    - Knowledge Hub connectors: **Connected** / reconnect / setup (and
+      catalog **Ready** where that surface already uses it)
+    - System AI provider cards
+      ([`AiProvidersPanel`](../../web/components/settings/AiProvidersPanel.tsx)):
+      **Active** (configured / enabled) and **Disabled** (turned off) —
+      never **Configured** or `Status: …` prose
+
+    Do not invent a second status badge (custom span, eyebrow, or
+    `.kern-provider-status`). Extend `.kern-source-status` modifiers if a
+    new state needs a color; keep the embossed pill + leading dot.
+
+14. **Primary action labels (Save / Add)** — Affirmative product actions use
+    the shared default primary control (`.kern-btn` / `Button` default
+    variant): accent-filled teal pill, light label, soft-glass emboss —
+    the same chrome as Knowledge Hub **Save**, Settings submits, and other
+    Instrument primary actions. Do not invent a second filled style for one
+    screen.
+
+    Label copy stays short and generic:
+
+    | Action | Label | Do not use |
+    | --- | --- | --- |
+    | Persist / confirm | **Save** | “Save provider”, “Save connection”, “Save and sync”, “Save sources” |
+    | Create / append | **Add** | “Add provider”, “Add model”, “Add source” |
+
+    Busy states may keep a short progressive form (**Saving…** / **Adding…**)
+    while the control stays the same primary variant. Secondary / cancel /
+    back / close stay `.kern-btn-secondary` (or ghost). Destructive confirms
+    stay `.kern-btn-danger`. Dialog titles and field labels may still name
+    the object (“Add provider”, “Add model ID”); only the **button** label
+    is shortened. Same rule as Hub picker confirms in decision 12.
+
 ## Consequences
 
 - PRs that add or restyle `web/` UI are incomplete if controls look native or
@@ -263,13 +309,17 @@ inventing a local look.
   checkboxes omit a visible check mark when selected, if workspace pages leave
   unused side gutters from an artificial content `max-width`, if confirms use
   browser system dialogs, if calendars use native OS date chrome instead of
-  SoftDatePicker, or if a new connector ships a divergent card metrics
-  layout or an inline / non-`DialogFrame` browse picker.
+  SoftDatePicker, if a new connector ships a divergent card metrics
+  layout or an inline / non-`DialogFrame` browse picker, or if status is
+  shown as plain text / a one-off badge instead of `.kern-source-status`
+  (Active / Disabled on System AI providers; Connected / Ready on Hub), or
+  if primary actions use specialized labels (“Save provider”, “Add model”)
+  instead of **Save** / **Add** on the default `.kern-btn`.
 - Changing the identity (palette, emboss model, type, main-pane fill,
-  dialog recipe, or connector card / picker recipe) requires updating this
-  ADR (or a superseding ADR), `tokens.css`, `web/README.md` Visual
-  direction, and the design-token tests together — not a silent CSS drift on
-  one route.
+  dialog recipe, connector card / picker recipe, status-pill recipe, or
+  primary Save / Add labeling) requires updating this ADR (or a
+  superseding ADR), `tokens.css`, `web/README.md` Visual direction, and
+  the design-token tests together — not a silent CSS drift on one route.
 - Accessibility for filled controls is part of the identity: prefer
   `--kern-control-sheen-fill` and verified contrast over stronger gloss.
 - Streamlit presentation is out of scope for this ADR; it is not required to
@@ -296,5 +346,8 @@ inventing a local look.
 - [web/components/documents/GitHubPanel.tsx](../../web/components/documents/GitHubPanel.tsx)
   / [GitHubPicker.tsx](../../web/components/documents/GitHubPicker.tsx)
   — second connector following the same recipe
+- [web/components/settings/AiProvidersPanel.tsx](../../web/components/settings/AiProvidersPanel.tsx)
+  — System AI provider cards reuse `.kern-source-status` with
+  **Active** / **Disabled**
 - [ADR 0002](0002-nextjs-presentation-migration.md) — Next.js / HTTP ownership
   of `web/`

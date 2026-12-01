@@ -203,6 +203,14 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     assert disabled.status_code == 200, disabled.text
     assert disabled.json()["status"] == "disabled"
 
+    enabled = client.post(
+        "/api/v1/system/ai/providers/openrouter/enable",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert enabled.status_code == 200, enabled.text
+    assert enabled.json()["status"] == "configured"
+    assert enabled.json()["credential_status"] == "active"
+
 
 @pytest.mark.parametrize("role", ["workspace_admin", "member", "viewer"])
 def test_workspace_roles_denied_even_with_csrf(auth_env, role: str) -> None:

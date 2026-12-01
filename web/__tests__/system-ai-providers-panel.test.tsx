@@ -103,20 +103,18 @@ describe("AI Providers UX", () => {
       await screen.findByText(/System administrator access is required/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Add provider" }),
+      screen.queryByRole("button", { name: "Add" }),
     ).not.toBeInTheDocument();
   });
 
-  it("empty state contains only Add provider and no preselected provider", async () => {
+  it("empty state contains only Add and no preselected provider", async () => {
     asAdmin();
     render(<AiProvidersPanel apiBaseUrl="" listProviders={async () => []} />);
     expect(
       await screen.findByRole("heading", { name: "AI Providers" }),
     ).toBeInTheDocument();
     expect(screen.getByText("No AI providers configured")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add provider" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(
       screen.queryByText(/OpenRouter credential: missing/i),
@@ -126,7 +124,7 @@ describe("AI Providers UX", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders OpenRouter and Ollama cards together with metadata-only status", async () => {
+  it("renders OpenRouter and Ollama cards with name, status, and Active models only", async () => {
     asAdmin();
     render(
       <AiProvidersPanel
@@ -136,12 +134,26 @@ describe("AI Providers UX", () => {
     );
     expect(await screen.findByText("OpenRouter")).toBeInTheDocument();
     expect(screen.getByText("Ollama")).toBeInTheDocument();
-    expect(screen.getAllByText(/Status: Configured/i)).toHaveLength(2);
-    expect(screen.getByText("…cret")).toBeInTheDocument();
+    expect(screen.getAllByText("Active")).toHaveLength(2);
+    expect(document.querySelectorAll(".kern-provider-logo")).toHaveLength(2);
+    expect(
+      document.querySelector('img[src="/brand/providers/ollama.png"]'),
+    ).toBeTruthy();
+    expect(
+      document.querySelector('img[src="/brand/providers/openrouter.svg"]'),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Active models")).toHaveLength(2);
+    expect(screen.queryByText("Base URL")).not.toBeInTheDocument();
+    expect(screen.queryByText("Request timeout")).not.toBeInTheDocument();
+    expect(screen.queryByText("API key hint")).not.toBeInTheDocument();
+    expect(screen.queryByText("…cret")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Rotate key" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue(/sk-/i)).not.toBeInTheDocument();
   });
 
-  it("Add OpenRouter flow has write-only key; Ollama form has no API key", async () => {
+  it("Add OpenRouter flow has write-only key; Ollama form has no API key or timeouts", async () => {
     const user = userEvent.setup();
     asAdmin();
     const saveOpenRouter = vi.fn().mockResolvedValue(OPENROUTER);
@@ -159,7 +171,7 @@ describe("AI Providers UX", () => {
         saveOllama={saveOllama}
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add provider" }));
+    await user.click(await screen.findByRole("button", { name: "Add" }));
     expect(
       await screen.findByRole("heading", { name: "Add provider" }),
     ).toBeInTheDocument();
@@ -167,27 +179,43 @@ describe("AI Providers UX", () => {
     const key = screen.getByLabelText("API key");
     expect(key).toHaveAttribute("type", "password");
     expect(key).toHaveValue("");
+    expect(
+      screen.queryByLabelText(/Request timeout/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Probe timeout/i)).not.toBeInTheDocument();
     await user.type(key, "sk-test-secret-value");
-    await user.click(screen.getByRole("button", { name: "Save provider" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(saveOpenRouter).toHaveBeenCalled());
-    expect(saveOpenRouter.mock.calls[0][1].api_key).toBe("sk-test-secret-value");
+    expect(saveOpenRouter.mock.calls[0][1]).toEqual({
+      base_url: "https://openrouter.ai/api/v1",
+      api_key: "sk-test-secret-value",
+    });
+    expect(saveOpenRouter.mock.calls[0][1]).not.toHaveProperty(
+      "request_timeout",
+    );
     expect(JSON.stringify(localStorage)).not.toContain("sk-test-secret-value");
     expect(JSON.stringify(sessionStorage)).not.toContain("sk-test-secret-value");
 
-    await user.click(screen.getByRole("button", { name: "Add provider" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /^Ollama/ }));
     expect(screen.queryByLabelText("API key")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save provider" }));
+    expect(
+      screen.queryByLabelText(/Request timeout/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Probe timeout/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(saveOllama).toHaveBeenCalled());
+    expect(saveOllama.mock.calls[0][1]).toEqual({
+      base_url: "http://localhost:11434",
+    });
+    expect(saveOllama.mock.calls[0][1]).not.toHaveProperty("request_timeout");
+    expect(saveOllama.mock.calls[0][1]).not.toHaveProperty("probe_timeout");
   });
 
-  it("Manage models shows via OpenRouter rows and no comma-separated field", async () => {
+  it("Manage models drafts locally until Save and Close; Close confirms when dirty", async () => {
     const user = userEvent.setup();
     asAdmin();
-    const listModels = vi
-      .fn()
-      .mockResolvedValueOnce([CHAT_MODEL])
-      .mockResolvedValue([CHAT_MODEL, EMBED_MODEL]);
+    const listModels = vi.fn().mockResolvedValue([CHAT_MODEL]);
     const addModel = vi.fn().mockResolvedValue({
       ...EMBED_MODEL,
       model_id: "anthropic/claude-sonnet-4.5",
@@ -195,31 +223,163 @@ describe("AI Providers UX", () => {
       supports_chat: true,
       supports_embedding: false,
     });
+    const removeModel = vi.fn().mockResolvedValue(undefined);
     render(
       <AiProvidersPanel
         apiBaseUrl=""
         listProviders={async () => [OPENROUTER]}
         listModels={listModels}
         addModel={addModel}
+        removeModel={removeModel}
+      />,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Manage models" }),
+    );
+    expect(await screen.findByText(/Model ID:/i)).toBeInTheDocument();
+    expect(screen.queryByText("via OpenRouter")).not.toBeInTheDocument();
+    expect(
+      document.querySelector(".kern-model-list .kern-badge"),
+    ).toHaveTextContent("Chat");
+    expect(screen.getByLabelText("Add model ID")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Save and Close" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Remove from Active models/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove GPT-4o mini" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Remove GPT-4o mini" }));
+    expect(removeModel).not.toHaveBeenCalled();
+    expect(screen.queryByText("GPT-4o mini")).not.toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText("Add model ID"),
+      "anthropic/claude-sonnet-4.5",
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(addModel).not.toHaveBeenCalled();
+    expect(screen.getByText("claude sonnet 4.5")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(
+      await screen.findByRole("heading", { name: "Discard unsaved changes?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(
+      screen.getByRole("heading", { name: /Manage models — OpenRouter/i }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save and Close" }),
+    );
+    await waitFor(() => expect(removeModel).toHaveBeenCalled());
+    expect(addModel).toHaveBeenCalledWith(
+      expect.any(String),
+      "openrouter",
+      expect.objectContaining({
+        model_id: "anthropic/claude-sonnet-4.5",
+      }),
+      expect.anything(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: /Manage models — OpenRouter/i }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("Manage models Close dismisses immediately when there are no changes", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    render(
+      <AiProvidersPanel
+        apiBaseUrl=""
+        listProviders={async () => [OPENROUTER]}
+        listModels={async () => [CHAT_MODEL]}
       />,
     );
     await user.click(
       await screen.findByRole("button", { name: "Manage models" }),
     );
     expect(
-      await screen.findByText("via OpenRouter"),
+      await screen.findByRole("heading", { name: /Manage models — OpenRouter/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Model ID:/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Add model ID")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close" }));
     expect(
-      screen.queryByLabelText(/Allowed chat models/i),
+      screen.queryByRole("heading", { name: "Discard unsaved changes?" }),
     ).not.toBeInTheDocument();
-    await user.type(
-      screen.getByLabelText("Add model ID"),
-      "anthropic/claude-sonnet-4.5",
+    expect(
+      screen.queryByRole("heading", { name: /Manage models — OpenRouter/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Edit connection replaces OpenRouter API key without a Rotate key action", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const saveOpenRouter = vi.fn().mockResolvedValue(OPENROUTER);
+    render(
+      <AiProvidersPanel
+        apiBaseUrl=""
+        listProviders={async () => [OPENROUTER]}
+        saveOpenRouter={saveOpenRouter}
+      />,
     );
-    await user.click(screen.getByRole("button", { name: "Add model" }));
-    await waitFor(() => expect(addModel).toHaveBeenCalled());
+    expect(
+      screen.queryByRole("button", { name: "Rotate key" }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Edit connection" }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        name: "Edit OpenRouter connection",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Leave blank to keep the current key/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/Request timeout/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Probe timeout/i)).not.toBeInTheDocument();
+    const key = screen.getByLabelText("API key");
+    await user.type(key, "sk-rotated-secret");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveOpenRouter).toHaveBeenCalled());
+    expect(saveOpenRouter.mock.calls[0][1].api_key).toBe("sk-rotated-secret");
+    expect(saveOpenRouter.mock.calls[0][1]).not.toHaveProperty(
+      "request_timeout",
+    );
+  });
+
+  it("shows Enable for disabled providers and restores them", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const disabledCard: ProviderCard = { ...OPENROUTER, status: "disabled" };
+    const enableProvider = vi.fn().mockResolvedValue(OPENROUTER);
+    const listProviders = vi
+      .fn()
+      .mockResolvedValueOnce([disabledCard])
+      .mockResolvedValueOnce([OPENROUTER]);
+    render(
+      <AiProvidersPanel
+        apiBaseUrl=""
+        listProviders={listProviders}
+        enableProvider={enableProvider}
+      />,
+    );
+    expect(await screen.findByText("Disabled")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Disable" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Enable" }));
+    await waitFor(() => expect(enableProvider).toHaveBeenCalled());
+    expect(await screen.findByText("Active")).toBeInTheDocument();
   });
 
   it("disable confirmation surfaces defaults usage errors", async () => {

@@ -16,12 +16,12 @@ import { ApiError } from "@/lib/api/errors";
 import {
   addProviderModel,
   disableSystemAiProvider,
+  enableSystemAiProvider,
   listProviderModels,
   listSystemAiProviders,
   putOllamaProvider,
   putOpenRouterProvider,
   removeProviderModel,
-  rotateSystemAiProviderKey,
   type ProviderCard,
   type ProviderModel,
   type SystemAiProviderId,
@@ -40,8 +40,8 @@ export type AiProvidersPanelProps = {
   ) => Promise<ProviderCard[]>;
   saveOpenRouter?: typeof putOpenRouterProvider;
   saveOllama?: typeof putOllamaProvider;
-  rotateKey?: typeof rotateSystemAiProviderKey;
   disableProvider?: typeof disableSystemAiProvider;
+  enableProvider?: typeof enableSystemAiProvider;
   listModels?: typeof listProviderModels;
   addModel?: typeof addProviderModel;
   removeModel?: typeof removeProviderModel;
@@ -50,11 +50,52 @@ export type AiProvidersPanelProps = {
 type AddStep = "choose" | "openrouter" | "ollama";
 
 const STATUS_LABEL: Record<ProviderCard["status"], string> = {
-  configured: "Configured",
+  configured: "Active",
   disabled: "Disabled",
   revoked: "Revoked",
-  connection_test_unavailable: "Connection test unavailable",
+  connection_test_unavailable: "Unavailable",
 };
+
+function statusClassName(status: ProviderCard["status"]): string {
+  if (status === "configured") {
+    return "kern-source-status";
+  }
+  if (status === "connection_test_unavailable") {
+    return "kern-source-status is-setup";
+  }
+  return "kern-source-status is-muted";
+}
+
+const PROVIDER_LOGOS: Record<
+  SystemAiProviderId,
+  { src: string; width: number; height: number }
+> = {
+  ollama: {
+    src: "/brand/providers/ollama.png",
+    width: 460,
+    height: 460,
+  },
+  openrouter: {
+    src: "/brand/providers/openrouter.svg",
+    width: 1024,
+    height: 730,
+  },
+};
+
+function ProviderLogo({ provider }: { provider: SystemAiProviderId }) {
+  const logo = PROVIDER_LOGOS[provider];
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- static brand asset from /public
+    <img
+      className="kern-provider-logo-img"
+      src={logo.src}
+      alt=""
+      width={logo.width}
+      height={logo.height}
+      decoding="async"
+    />
+  );
+}
 
 function errorMessage(caught: unknown, fallback: string): string {
   if (caught instanceof ApiError) {
@@ -71,8 +112,8 @@ export function AiProvidersPanel({
   listProviders = listSystemAiProviders,
   saveOpenRouter = putOpenRouterProvider,
   saveOllama = putOllamaProvider,
-  rotateKey = rotateSystemAiProviderKey,
   disableProvider = disableSystemAiProvider,
+  enableProvider = enableSystemAiProvider,
   listModels = listProviderModels,
   addModel = addProviderModel,
   removeModel = removeProviderModel,
@@ -87,13 +128,27 @@ export function AiProvidersPanel({
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [addStep, setAddStep] = useState<AddStep>("choose");
+  const [editingProvider, setEditingProvider] = useState<ProviderCard | null>(
+    null,
+  );
   const [manageProvider, setManageProvider] = useState<ProviderCard | null>(
     null,
   );
   const [disableTarget, setDisableTarget] = useState<ProviderCard | null>(null);
-  const [rotateTarget, setRotateTarget] = useState<ProviderCard | null>(null);
   const addTriggerRef = useRef<HTMLButtonElement>(null);
   const manageTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  function openAddProvider(): void {
+    setEditingProvider(null);
+    setAddStep("choose");
+    setAddOpen(true);
+  }
+
+  function openEditConnection(card: ProviderCard): void {
+    setEditingProvider(card);
+    setAddStep(card.provider);
+    setAddOpen(true);
+  }
 
   async function reload(signal?: AbortSignal): Promise<void> {
     const cards = await listProviders({ baseUrl: apiBaseUrl, signal });
@@ -154,102 +209,93 @@ export function AiProvidersPanel({
       ) : providers.length === 0 ? (
         <div className="kern-settings-empty" role="status">
           <p>No AI providers configured</p>
-          <Button
-            ref={addTriggerRef}
-            onClick={() => {
-              setAddStep("choose");
-              setAddOpen(true);
-            }}
-          >
-            Add provider
+          <Button ref={addTriggerRef} onClick={openAddProvider}>
+            Add
           </Button>
         </div>
       ) : (
-        <div className="kern-provider-grid">
+        <div className="kern-provider-list">
           <div className="kern-provider-toolbar">
-            <Button
-              ref={addTriggerRef}
-              onClick={() => {
-                setAddStep("choose");
-                setAddOpen(true);
-              }}
-            >
-              Add provider
+            <Button ref={addTriggerRef} onClick={openAddProvider}>
+              Add
             </Button>
           </div>
-          {providers.map((card) => (
-            <article
-              key={card.provider}
-              className="kern-provider-card"
-              aria-label={`${card.display_name} provider`}
-            >
-              <header className="kern-provider-card-header">
-                <h2>{card.display_name}</h2>
-                <p className="kern-provider-status" role="status">
-                  Status: {STATUS_LABEL[card.status]}
-                </p>
-              </header>
-              <dl className="kern-provider-meta">
-                {card.base_url ? (
-                  <>
-                    <dt>Base URL</dt>
-                    <dd>{card.base_url}</dd>
-                  </>
-                ) : null}
-                <dt>Request timeout</dt>
-                <dd>{card.request_timeout}s</dd>
-                {card.probe_timeout != null ? (
-                  <>
-                    <dt>Probe timeout</dt>
-                    <dd>{card.probe_timeout}s</dd>
-                  </>
-                ) : null}
-                {card.credential_key_hint ? (
-                  <>
-                    <dt>API key hint</dt>
-                    <dd>…{card.credential_key_hint}</dd>
-                  </>
-                ) : null}
-                <dt>Allowed models</dt>
-                <dd>{card.allowed_model_count}</dd>
-              </dl>
-              <div className="kern-provider-actions">
-                <Button
-                  variant="secondary"
-                  onClick={(event) => {
-                    manageTriggerRef.current = event.currentTarget;
-                    setManageProvider(card);
-                  }}
-                >
-                  Manage models
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setAddStep(card.provider);
-                    setAddOpen(true);
-                  }}
-                >
-                  Edit connection
-                </Button>
-                {card.provider === "openrouter" ? (
+          <div className="kern-provider-grid">
+            {providers.map((card) => (
+              <article
+                key={card.provider}
+                className="kern-provider-card"
+                aria-label={`${card.display_name} provider`}
+              >
+                <header className="kern-provider-card-header">
+                  <h2>{card.display_name}</h2>
+                  <span
+                    className={statusClassName(card.status)}
+                    role="status"
+                  >
+                    {STATUS_LABEL[card.status]}
+                  </span>
+                </header>
+                <div className="kern-provider-logo" aria-hidden="true">
+                  <span className="kern-provider-logo-mark">
+                    <ProviderLogo provider={card.provider} />
+                  </span>
+                </div>
+                <dl className="kern-provider-meta">
+                  <dt>Active models</dt>
+                  <dd>{card.allowed_model_count}</dd>
+                </dl>
+                <div className="kern-provider-actions">
                   <Button
                     variant="secondary"
-                    onClick={() => setRotateTarget(card)}
+                    onClick={(event) => {
+                      manageTriggerRef.current = event.currentTarget;
+                      setManageProvider(card);
+                    }}
                   >
-                    Rotate key
+                    Manage models
                   </Button>
-                ) : null}
-                <Button
-                  variant="secondary"
-                  disabled={card.status === "disabled"}
-                  onClick={() => setDisableTarget(card)}
-                >
-                  Disable
-                </Button>
-              </div>
-            </article>
-          ))}
+                  <Button
+                    variant="secondary"
+                    onClick={() => openEditConnection(card)}
+                  >
+                    Edit connection
+                  </Button>
+                  {card.status === "disabled" ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        void enableProvider(csrf, card.provider, {
+                          baseUrl: apiBaseUrl,
+                        })
+                          .then(async () => {
+                            setError(null);
+                            await reload();
+                          })
+                          .catch((caught: unknown) => {
+                            setError(
+                              errorMessage(
+                                caught,
+                                "Could not enable provider.",
+                              ),
+                            );
+                          });
+                      }}
+                    >
+                      Enable
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      onClick={() => setDisableTarget(card)}
+                    >
+                      Disable
+                    </Button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       )}
 
@@ -258,14 +304,17 @@ export function AiProvidersPanel({
         step={addStep}
         setStep={setAddStep}
         configuredIds={configuredIds}
+        editingProvider={editingProvider}
         restoreFocusRef={addTriggerRef}
         onDismiss={() => {
           setAddOpen(false);
           setAddStep("choose");
+          setEditingProvider(null);
         }}
         onSaved={async () => {
           setAddOpen(false);
           setAddStep("choose");
+          setEditingProvider(null);
           setError(null);
           await reload();
         }}
@@ -321,21 +370,6 @@ export function AiProvidersPanel({
             });
         }}
       />
-
-      <RotateKeyDialog
-        open={rotateTarget !== null}
-        provider={rotateTarget}
-        csrfToken={csrf}
-        apiBaseUrl={apiBaseUrl}
-        rotateKey={rotateKey}
-        onDismiss={() => setRotateTarget(null)}
-        onSaved={async () => {
-          setRotateTarget(null);
-          setError(null);
-          await reload();
-        }}
-        onError={setError}
-      />
     </div>
   );
 }
@@ -345,6 +379,7 @@ function AddProviderDialog({
   step,
   setStep,
   configuredIds,
+  editingProvider,
   restoreFocusRef,
   onDismiss,
   onSaved,
@@ -358,6 +393,7 @@ function AddProviderDialog({
   step: AddStep;
   setStep: (step: AddStep) => void;
   configuredIds: Set<SystemAiProviderId>;
+  editingProvider: ProviderCard | null;
   restoreFocusRef: RefObject<HTMLElement | null>;
   onDismiss: () => void;
   onSaved: () => Promise<void>;
@@ -374,20 +410,42 @@ function AddProviderDialog({
   const [openrouterBaseUrl, setOpenrouterBaseUrl] = useState(
     "https://openrouter.ai/api/v1",
   );
-  const [openrouterTimeout, setOpenrouterTimeout] = useState("60");
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://localhost:11434");
-  const [ollamaTimeout, setOllamaTimeout] = useState("60");
-  const [ollamaProbe, setOllamaProbe] = useState("5");
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const updatingOpenRouter =
+    editingProvider?.provider === "openrouter" ||
+    (step === "openrouter" && configuredIds.has("openrouter"));
+  const dialogTitle =
+    step === "choose"
+      ? "Add provider"
+      : editingProvider
+        ? `Edit ${editingProvider.display_name} connection`
+        : step === "openrouter"
+          ? "Connect OpenRouter"
+          : "Connect Ollama";
 
   useEffect(() => {
     if (!open) {
       setOpenrouterKey("");
       setLocalError(null);
       setBusy(false);
+      return;
     }
-  }, [open]);
+    if (editingProvider?.provider === "openrouter") {
+      setOpenrouterBaseUrl(
+        editingProvider.base_url ?? "https://openrouter.ai/api/v1",
+      );
+      setOpenrouterKey("");
+      return;
+    }
+    if (editingProvider?.provider === "ollama") {
+      setOllamaBaseUrl(editingProvider.base_url ?? "http://localhost:11434");
+      return;
+    }
+    setOpenrouterBaseUrl("https://openrouter.ai/api/v1");
+    setOllamaBaseUrl("http://localhost:11434");
+  }, [open, editingProvider]);
 
   useEffect(() => {
     return () => {
@@ -404,7 +462,6 @@ function AddProviderDialog({
         csrfToken,
         {
           base_url: openrouterBaseUrl.trim() || null,
-          request_timeout: Number(openrouterTimeout),
           api_key: openrouterKey.trim() || null,
         },
         { baseUrl: apiBaseUrl },
@@ -429,8 +486,6 @@ function AddProviderDialog({
         csrfToken,
         {
           base_url: ollamaBaseUrl.trim() || null,
-          request_timeout: Number(ollamaTimeout),
-          probe_timeout: Number(ollamaProbe),
         },
         { baseUrl: apiBaseUrl },
       );
@@ -455,11 +510,7 @@ function AddProviderDialog({
       panelClassName="kern-dialog-panel--settings"
     >
       <h2 id={titleId} className="kern-dialog-title">
-        {step === "choose"
-          ? "Add provider"
-          : step === "openrouter"
-            ? "Connect OpenRouter"
-            : "Connect Ollama"}
+        {dialogTitle}
       </h2>
       <p id={descriptionId} className="kern-dialog-body">
         {step === "choose"
@@ -539,34 +590,26 @@ function AddProviderDialog({
               onChange={(event) => setOpenrouterKey(event.target.value)}
             />
             <p id="add-or-api-key-hint" className="kern-settings-hint">
-              Write-only. The key is never shown again after save.
+              {updatingOpenRouter
+                ? "Leave blank to keep the current key. Enter a new key to replace it. Write-only; never shown again after save."
+                : "Write-only. The key is never shown again after save."}
             </p>
           </div>
-          <div className="kern-settings-field">
-            <label htmlFor="add-or-timeout">Request timeout (seconds)</label>
-            <input
-              id="add-or-timeout"
-              className="kern-settings-input"
-              type="number"
-              min={1}
-              step={1}
-              value={openrouterTimeout}
-              onChange={(event) => setOpenrouterTimeout(event.target.value)}
-            />
-          </div>
           <div className="kern-dialog-actions">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setStep("choose")}
-            >
-              Back
-            </Button>
+            {editingProvider ? null : (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setStep("choose")}
+              >
+                Back
+              </Button>
+            )}
             <Button type="button" variant="secondary" onClick={onDismiss}>
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save provider"}
+              {busy ? "Saving…" : "Save"}
             </Button>
           </div>
         </form>
@@ -593,49 +636,41 @@ function AddProviderDialog({
               onChange={(event) => setOllamaBaseUrl(event.target.value)}
             />
           </div>
-          <div className="kern-settings-field">
-            <label htmlFor="add-ollama-timeout">Request timeout (seconds)</label>
-            <input
-              id="add-ollama-timeout"
-              className="kern-settings-input"
-              type="number"
-              min={1}
-              step={1}
-              value={ollamaTimeout}
-              onChange={(event) => setOllamaTimeout(event.target.value)}
-            />
-          </div>
-          <div className="kern-settings-field">
-            <label htmlFor="add-ollama-probe">Probe timeout (seconds)</label>
-            <input
-              id="add-ollama-probe"
-              className="kern-settings-input"
-              type="number"
-              min={1}
-              step={1}
-              value={ollamaProbe}
-              onChange={(event) => setOllamaProbe(event.target.value)}
-            />
-          </div>
           <div className="kern-dialog-actions">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setStep("choose")}
-            >
-              Back
-            </Button>
+            {editingProvider ? null : (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setStep("choose")}
+              >
+                Back
+              </Button>
+            )}
             <Button type="button" variant="secondary" onClick={onDismiss}>
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save provider"}
+              {busy ? "Saving…" : "Save"}
             </Button>
           </div>
         </form>
       ) : null}
     </DialogFrame>
   );
+}
+
+function humanizeModelId(modelId: string): string {
+  const leaf = modelId.includes("/")
+    ? modelId.slice(modelId.lastIndexOf("/") + 1)
+    : modelId;
+  return leaf.replace(/[-_]/g, " ").trim() || modelId;
+}
+
+function modelIdSignature(models: ProviderModel[]): string {
+  return models
+    .map((model) => model.model_id)
+    .toSorted((a, b) => a.localeCompare(b))
+    .join("\0");
 }
 
 function ManageModelsDialog({
@@ -664,12 +699,14 @@ function ManageModelsDialog({
   const titleId = useId();
   const descriptionId = useId();
   const initialRef = useRef<HTMLInputElement>(null);
+  const [baseline, setBaseline] = useState<ProviderModel[]>([]);
   const [models, setModels] = useState<ProviderModel[]>([]);
   const [modelId, setModelId] = useState("");
   const [supportsChat, setSupportsChat] = useState(true);
   const [supportsEmbedding, setSupportsEmbedding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -677,7 +714,10 @@ function ManageModelsDialog({
       baseUrl: apiBaseUrl,
       signal: controller.signal,
     })
-      .then(setModels)
+      .then((loaded) => {
+        setBaseline(loaded);
+        setModels(loaded);
+      })
       .catch((caught: unknown) => {
         if (!controller.signal.aborted) {
           setLocalError(errorMessage(caught, "Could not load models."));
@@ -686,35 +726,123 @@ function ManageModelsDialog({
     return () => controller.abort();
   }, [apiBaseUrl, listModels, provider.provider]);
 
-  async function onAdd(event: FormEvent): Promise<void> {
-    event.preventDefault();
+  const dirty =
+    modelId.trim().length > 0 ||
+    modelIdSignature(models) !== modelIdSignature(baseline);
+
+  function requestClose(): void {
+    if (busy) {
+      return;
+    }
+    if (dirty) {
+      setDiscardOpen(true);
+      return;
+    }
+    onDismiss();
+  }
+
+  function stageModelFromForm(): boolean {
     const normalized = modelId.trim();
     if (!normalized) {
       setLocalError("Model ID is required.");
+      return false;
+    }
+    if (
+      models.some(
+        (model) => model.model_id.toLowerCase() === normalized.toLowerCase(),
+      )
+    ) {
+      setLocalError("Model already allowed.");
+      return false;
+    }
+    const staged: ProviderModel = {
+      provider: provider.provider,
+      model_id: normalized,
+      display_name: humanizeModelId(normalized),
+      supports_chat: supportsChat,
+      supports_embedding: supportsEmbedding,
+      via_label: `via ${provider.display_name}`,
+    };
+    setModels((current) =>
+      [...current, staged].toSorted((a, b) =>
+        a.model_id.localeCompare(b.model_id),
+      ),
+    );
+    setModelId("");
+    setSupportsChat(true);
+    setSupportsEmbedding(false);
+    setLocalError(null);
+    return true;
+  }
+
+  function onAdd(event: FormEvent): void {
+    event.preventDefault();
+    stageModelFromForm();
+  }
+
+  async function onSaveAndClose(): Promise<void> {
+    let draft = models;
+    const pending = modelId.trim();
+    if (pending) {
+      if (
+        draft.some(
+          (model) => model.model_id.toLowerCase() === pending.toLowerCase(),
+        )
+      ) {
+        setLocalError("Model already allowed.");
+        return;
+      }
+      draft = [
+        ...draft,
+        {
+          provider: provider.provider,
+          model_id: pending,
+          display_name: humanizeModelId(pending),
+          supports_chat: supportsChat,
+          supports_embedding: supportsEmbedding,
+          via_label: `via ${provider.display_name}`,
+        },
+      ].toSorted((a, b) => a.model_id.localeCompare(b.model_id));
+      setModels(draft);
+      setModelId("");
+      setSupportsChat(true);
+      setSupportsEmbedding(false);
+    }
+
+    const baselineIds = new Set(baseline.map((model) => model.model_id));
+    const draftIds = new Set(draft.map((model) => model.model_id));
+    const toRemove = baseline.filter((model) => !draftIds.has(model.model_id));
+    const toAdd = draft.filter((model) => !baselineIds.has(model.model_id));
+
+    if (toRemove.length === 0 && toAdd.length === 0) {
+      onDismiss();
       return;
     }
+
     setBusy(true);
     setLocalError(null);
     try {
-      const created = await addModel(
-        csrfToken,
-        provider.provider,
-        {
-          model_id: normalized,
-          supports_chat: supportsChat,
-          supports_embedding: supportsEmbedding,
-        },
-        { baseUrl: apiBaseUrl },
-      );
-      setModels((current) =>
-        [...current, created].toSorted((a, b) =>
-          a.model_id.localeCompare(b.model_id),
-        ),
-      );
-      setModelId("");
+      for (const model of toRemove) {
+        await removeModel(csrfToken, provider.provider, model.model_id, {
+          baseUrl: apiBaseUrl,
+        });
+      }
+      for (const model of toAdd) {
+        await addModel(
+          csrfToken,
+          provider.provider,
+          {
+            model_id: model.model_id,
+            supports_chat: model.supports_chat,
+            supports_embedding: model.supports_embedding,
+          },
+          { baseUrl: apiBaseUrl },
+        );
+      }
       await onChanged();
+      onDismiss();
     } catch (caught: unknown) {
-      const message = errorMessage(caught, "Could not add model.");
+      const message = errorMessage(caught, "Could not save models.");
       setLocalError(message);
       onError(message);
     } finally {
@@ -723,224 +851,151 @@ function ManageModelsDialog({
   }
 
   return (
-    <DialogFrame
-      open
-      titleId={titleId}
-      descriptionId={descriptionId}
-      initialFocusRef={initialRef}
-      restoreFocusRef={restoreFocusRef}
-      onDismiss={onDismiss}
-      panelClassName="kern-dialog-panel--settings"
-    >
-      <h2 id={titleId} className="kern-dialog-title">
-        Manage models — {provider.display_name}
-      </h2>
-      <p id={descriptionId} className="kern-dialog-body">
-        Allowed models for this provider connection. Discovery catalogs are not
-        available yet; add model IDs manually.
-      </p>
-      {localError ? (
-        <div className="kern-settings-callout kern-settings-callout--error">
-          <div role="alert">{localError}</div>
-        </div>
-      ) : null}
-      <ul className="kern-model-list">
-        {models.map((model) => (
-          <li key={model.model_id} className="kern-model-row">
-            <div>
-              <strong>{model.display_name}</strong>
-              <p className="kern-settings-hint">
-                Model ID: <code>{model.model_id}</code>
-              </p>
-              <p className="kern-settings-hint">
-                <span className="kern-badge">{model.via_label}</span>
-                {model.supports_chat ? (
-                  <span className="kern-badge">Chat</span>
-                ) : null}
-                {model.supports_embedding ? (
-                  <span className="kern-badge">Embedding</span>
-                ) : null}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void removeModel(csrfToken, provider.provider, model.model_id, {
-                  baseUrl: apiBaseUrl,
-                })
-                  .then(async () => {
-                    setModels((current) =>
-                      current.filter((item) => item.model_id !== model.model_id),
-                    );
-                    await onChanged();
-                  })
-                  .catch((caught: unknown) => {
-                    const message = errorMessage(
-                      caught,
-                      "Could not remove model.",
-                    );
-                    setLocalError(message);
-                    onError(message);
-                  });
-              }}
-            >
-              Remove from allowed models
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <form className="kern-settings-stack" onSubmit={onAdd}>
-        <div className="kern-settings-field">
-          <label htmlFor="add-model-id">Add model ID</label>
-          <input
-            ref={initialRef}
-            id="add-model-id"
-            className="kern-settings-input"
-            value={modelId}
-            onChange={(event) => setModelId(event.target.value)}
-            placeholder={
-              provider.provider === "openrouter"
-                ? "openai/gpt-4o-mini"
-                : "llama3.2"
-            }
-          />
-        </div>
-        <label className="kern-settings-radio">
-          <input
-            type="checkbox"
-            checked={supportsChat}
-            onChange={(event) => setSupportsChat(event.target.checked)}
-          />
-          <span>Chat</span>
-        </label>
-        {provider.supports_embeddings ? (
+    <>
+      <DialogFrame
+        open
+        titleId={titleId}
+        descriptionId={descriptionId}
+        initialFocusRef={initialRef}
+        restoreFocusRef={restoreFocusRef}
+        onDismiss={requestClose}
+        panelClassName="kern-dialog-panel--settings"
+      >
+        <h2 id={titleId} className="kern-dialog-title">
+          Manage models — {provider.display_name}
+        </h2>
+        <p id={descriptionId} className="kern-dialog-body">
+          Active models for this provider connection. Discovery catalogs are not
+          available yet; add model IDs manually.
+        </p>
+        {localError ? (
+          <div className="kern-settings-callout kern-settings-callout--error">
+            <div role="alert">{localError}</div>
+          </div>
+        ) : null}
+        <form className="kern-settings-stack" onSubmit={onAdd}>
+          <div className="kern-settings-field">
+            <label htmlFor="add-model-id">Add model ID</label>
+            <input
+              ref={initialRef}
+              id="add-model-id"
+              className="kern-settings-input"
+              value={modelId}
+              onChange={(event) => setModelId(event.target.value)}
+              placeholder={
+                provider.provider === "openrouter"
+                  ? "openai/gpt-4o-mini"
+                  : "llama3.2"
+              }
+            />
+          </div>
           <label className="kern-settings-radio">
             <input
               type="checkbox"
-              checked={supportsEmbedding}
-              onChange={(event) => setSupportsEmbedding(event.target.checked)}
+              checked={supportsChat}
+              onChange={(event) => setSupportsChat(event.target.checked)}
             />
-            <span>Embedding</span>
+            <span>Chat</span>
           </label>
-        ) : null}
+          {provider.supports_embeddings ? (
+            <label className="kern-settings-radio">
+              <input
+                type="checkbox"
+                checked={supportsEmbedding}
+                onChange={(event) =>
+                  setSupportsEmbedding(event.target.checked)
+                }
+              />
+              <span>Embedding</span>
+            </label>
+          ) : null}
+          <div className="kern-dialog-actions">
+            <Button type="submit" variant="secondary" disabled={busy}>
+              Add
+            </Button>
+          </div>
+        </form>
+        <ul className="kern-model-list">
+          {models.map((model) => (
+            <li key={model.model_id} className="kern-model-row">
+              <div>
+                <strong>{model.display_name}</strong>
+                <p className="kern-settings-hint">
+                  Model ID: <code>{model.model_id}</code>
+                </p>
+                <p className="kern-settings-hint">
+                  {model.supports_chat ? (
+                    <span className="kern-badge">Chat</span>
+                  ) : null}
+                  {model.supports_embedding ? (
+                    <span className="kern-badge">Embedding</span>
+                  ) : null}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="kern-model-remove"
+                aria-label={`Remove ${model.display_name}`}
+                disabled={busy}
+                onClick={() => {
+                  setModels((current) =>
+                    current.filter((item) => item.model_id !== model.model_id),
+                  );
+                  setLocalError(null);
+                }}
+              >
+                <svg
+                  className="kern-model-remove-icon"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7.5 4.5h5M5 6.5h10M8.25 6.5v7.25M11.75 6.5v7.25M7 6.5l.5 8.25h5l.5-8.25"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </li>
+          ))}
+        </ul>
         <div className="kern-dialog-actions">
-          <Button type="button" variant="secondary" onClick={onDismiss}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={requestClose}
+          >
             Close
           </Button>
-          <Button type="submit" disabled={busy}>
-            {busy ? "Adding…" : "Add model"}
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              void onSaveAndClose();
+            }}
+          >
+            {busy ? "Saving…" : "Save and Close"}
           </Button>
         </div>
-      </form>
-    </DialogFrame>
-  );
-}
-
-function RotateKeyDialog({
-  open,
-  provider,
-  csrfToken,
-  apiBaseUrl,
-  rotateKey,
-  onDismiss,
-  onSaved,
-  onError,
-}: {
-  open: boolean;
-  provider: ProviderCard | null;
-  csrfToken: string;
-  apiBaseUrl: string;
-  rotateKey: typeof rotateSystemAiProviderKey;
-  onDismiss: () => void;
-  onSaved: () => Promise<void>;
-  onError: (message: string) => void;
-}) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const initialRef = useRef<HTMLInputElement>(null);
-  const [apiKey, setApiKey] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) {
-      setApiKey("");
-      setLocalError(null);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    return () => {
-      setApiKey("");
-    };
-  }, []);
-
-  return (
-    <DialogFrame
-      open={open}
-      titleId={titleId}
-      descriptionId={descriptionId}
-      initialFocusRef={initialRef}
-      onDismiss={onDismiss}
-      panelClassName="kern-dialog-panel--settings"
-    >
-      <h2 id={titleId} className="kern-dialog-title">
-        Rotate API key
-      </h2>
-      <p id={descriptionId} className="kern-dialog-body">
-        Replace the stored {provider?.display_name ?? "provider"} credential.
-        The previous key is never shown.
-      </p>
-      {localError ? (
-        <div className="kern-settings-callout kern-settings-callout--error">
-          <div role="alert">{localError}</div>
-        </div>
-      ) : null}
-      <form
-        className="kern-settings-stack"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!provider) {
-            return;
-          }
-          setBusy(true);
-          setLocalError(null);
-          void rotateKey(csrfToken, provider.provider, apiKey.trim(), {
-            baseUrl: apiBaseUrl,
-          })
-            .then(async () => {
-              setApiKey("");
-              await onSaved();
-            })
-            .catch((caught: unknown) => {
-              const message = errorMessage(caught, "Could not rotate key.");
-              setLocalError(message);
-              onError(message);
-            })
-            .finally(() => setBusy(false));
+      </DialogFrame>
+      <ConfirmDialog
+        open={discardOpen}
+        title="Discard unsaved changes?"
+        description="You will lose unsaved model changes if you close without saving."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        tone="danger"
+        onCancel={() => setDiscardOpen(false)}
+        onConfirm={() => {
+          setDiscardOpen(false);
+          onDismiss();
         }}
-      >
-        <div className="kern-settings-field">
-          <label htmlFor="rotate-api-key">New API key</label>
-          <input
-            ref={initialRef}
-            id="rotate-api-key"
-            className="kern-settings-input"
-            type="password"
-            autoComplete="off"
-            value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
-          />
-        </div>
-        <div className="kern-dialog-actions">
-          <Button type="button" variant="secondary" onClick={onDismiss}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={busy || !apiKey.trim()}>
-            {busy ? "Saving…" : "Rotate key"}
-          </Button>
-        </div>
-      </form>
-    </DialogFrame>
+      />
+    </>
   );
 }
+

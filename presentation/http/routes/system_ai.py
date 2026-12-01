@@ -330,6 +330,28 @@ def disable_provider(
         raise _map_error(error) from error
 
 
+@router.post(
+    "/providers/{provider}/enable",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def enable_provider(
+    provider: ProviderIdLiteral,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.system_ai_providers import EnableSystemAiProvider
+
+        return _card(EnableSystemAiProvider(repository=_repo()).execute(provider))
+    except Exception as error:
+        raise _map_error(error) from error
+
+
 @router.get(
     "/providers/{provider}/models",
     response_model=list[ProviderModelResponse],

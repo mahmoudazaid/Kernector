@@ -14,6 +14,7 @@ from infrastructure.providers.sql_system_ai_providers import SqlSystemAiProvider
 __all__ = [
     "AddProviderModel",
     "DisableSystemAiProvider",
+    "EnableSystemAiProvider",
     "GetSystemAiDefaults",
     "ListProviderModels",
     "ListSystemAiProviders",
@@ -107,6 +108,14 @@ class DisableSystemAiProvider:
 
     def execute(self, provider: str) -> ProviderCardView:
         return self._repository.disable_provider(provider)
+
+
+class EnableSystemAiProvider:
+    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+        self._repository = repository
+
+    def execute(self, provider: str) -> ProviderCardView:
+        return self._repository.enable_provider(provider)
 
 
 class ListProviderModels:

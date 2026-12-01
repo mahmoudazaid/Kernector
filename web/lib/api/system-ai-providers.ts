@@ -76,11 +76,14 @@ export async function listSystemAiProviders(
   } satisfies ApiRequestOptions);
 }
 
+/** Hard-coded connection defaults — not user-configurable in Settings UX. */
+export const DEFAULT_PROVIDER_REQUEST_TIMEOUT = 60;
+export const DEFAULT_OLLAMA_PROBE_TIMEOUT = 5;
+
 export async function putOpenRouterProvider(
   csrfToken: string,
   body: {
     base_url?: string | null;
-    request_timeout: number;
     api_key?: string | null;
   },
   options: SystemAiProvidersApiOptions,
@@ -88,7 +91,7 @@ export async function putOpenRouterProvider(
   const request = options.request ?? apiRequest;
   const payload: Record<string, unknown> = {
     base_url: body.base_url ?? null,
-    request_timeout: body.request_timeout,
+    request_timeout: DEFAULT_PROVIDER_REQUEST_TIMEOUT,
   };
   if (body.api_key) {
     payload.api_key = body.api_key;
@@ -108,8 +111,6 @@ export async function putOllamaProvider(
   csrfToken: string,
   body: {
     base_url?: string | null;
-    request_timeout: number;
-    probe_timeout?: number | null;
   },
   options: SystemAiProvidersApiOptions,
 ): Promise<ProviderCard> {
@@ -123,8 +124,8 @@ export async function putOllamaProvider(
     headers: csrfHeaders(csrfToken),
     body: {
       base_url: body.base_url ?? null,
-      request_timeout: body.request_timeout,
-      probe_timeout: body.probe_timeout ?? null,
+      request_timeout: DEFAULT_PROVIDER_REQUEST_TIMEOUT,
+      probe_timeout: DEFAULT_OLLAMA_PROBE_TIMEOUT,
     },
   } satisfies ApiRequestOptions);
 }
@@ -156,6 +157,22 @@ export async function disableSystemAiProvider(
   return request<ProviderCard>({
     baseUrl: options.baseUrl,
     path: `/api/v1/system/ai/providers/${provider}/disable`,
+    method: "POST",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+  } satisfies ApiRequestOptions);
+}
+
+export async function enableSystemAiProvider(
+  csrfToken: string,
+  provider: SystemAiProviderId,
+  options: SystemAiProvidersApiOptions,
+): Promise<ProviderCard> {
+  const request = options.request ?? apiRequest;
+  return request<ProviderCard>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/ai/providers/${provider}/enable`,
     method: "POST",
     signal: options.signal,
     timeoutMs: options.timeoutMs,

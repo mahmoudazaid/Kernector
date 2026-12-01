@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_OLLAMA_PROBE_TIMEOUT,
+  DEFAULT_PROVIDER_REQUEST_TIMEOUT,
   listSystemAiProviders,
   putOllamaProvider,
   putOpenRouterProvider,
@@ -33,11 +35,11 @@ describe("system AI providers API client", () => {
     );
   });
 
-  it("saves OpenRouter with CSRF and omits blank api key", async () => {
+  it("saves OpenRouter with CSRF, hard-coded timeout, and omits blank api key", async () => {
     const request = vi.fn().mockResolvedValue(CARD);
     await putOpenRouterProvider(
       "csrf-token",
-      { request_timeout: 60, api_key: null },
+      { api_key: null },
       { baseUrl: "", request },
     );
     expect(request).toHaveBeenCalledWith(
@@ -48,14 +50,17 @@ describe("system AI providers API client", () => {
           "X-CSRF-Token": "csrf-token",
           "Cache-Control": "no-store",
         }),
-        body: expect.not.objectContaining({
-          api_key: expect.anything(),
+        body: expect.objectContaining({
+          request_timeout: DEFAULT_PROVIDER_REQUEST_TIMEOUT,
         }),
       }),
     );
+    const body = request.mock.calls[0][0].body as Record<string, unknown>;
+    expect(body).not.toHaveProperty("api_key");
+    expect(body.request_timeout).toBe(60);
   });
 
-  it("saves Ollama without an api_key field", async () => {
+  it("saves Ollama without an api_key field and with hard-coded timeouts", async () => {
     const request = vi.fn().mockResolvedValue({
       ...CARD,
       provider: "ollama",
@@ -66,13 +71,15 @@ describe("system AI providers API client", () => {
       "csrf-token",
       {
         base_url: "http://localhost:11434",
-        request_timeout: 30,
-        probe_timeout: 5,
       },
       { baseUrl: "", request },
     );
     const body = request.mock.calls[0][0].body as Record<string, unknown>;
     expect(body).not.toHaveProperty("api_key");
+    expect(body.request_timeout).toBe(DEFAULT_PROVIDER_REQUEST_TIMEOUT);
+    expect(body.probe_timeout).toBe(DEFAULT_OLLAMA_PROBE_TIMEOUT);
+    expect(body.request_timeout).toBe(60);
+    expect(body.probe_timeout).toBe(5);
   });
 
   it("saves defaults with CSRF", async () => {

@@ -301,6 +301,50 @@ class SqlSystemAiProvidersRepository:
             assert refreshed is not None
             return self._card_from_row(connection, refreshed)
 
+    def enable_provider(self, provider: str) -> ProviderCardView:
+        known = _require_v1(provider)
+        with self._connect(write=True) as connection:
+            row = connection.execute(
+                "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
+                (known,),
+            ).fetchone()
+            if row is None:
+                raise ProfileValidationError("provider is not configured")
+            if row["status"] != "disabled":
+                return self._card_from_row(connection, row)
+            if known == "openrouter":
+                disabled = connection.execute(
+                    "SELECT id FROM deployment_ai_credentials "
+                    "WHERE provider = ? AND status = ? "
+                    "ORDER BY updated_at DESC, id DESC LIMIT 1",
+                    (known, CredentialStatus.DISABLED.value),
+                ).fetchone()
+                if disabled is None:
+                    raise ProfileCredentialError(
+                        "openrouter_api_key is required to enable OpenRouter; "
+                        "use Edit connection or Rotate key"
+                    )
+                connection.execute(
+                    "UPDATE deployment_ai_credentials SET status = ?, updated_at = ? "
+                    "WHERE id = ?",
+                    (
+                        CredentialStatus.ACTIVE.value,
+                        now_iso(),
+                        disabled["id"],
+                    ),
+                )
+            connection.execute(
+                "UPDATE deployment_ai_provider_connections SET status = 'configured', "
+                "updated_at = ? WHERE provider = ?",
+                (now_iso(), known),
+            )
+            refreshed = connection.execute(
+                "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
+                (known,),
+            ).fetchone()
+            assert refreshed is not None
+            return self._card_from_row(connection, refreshed)
+
     def add_model(
         self,
         provider: str,
