@@ -50,14 +50,14 @@ python -c "import base64,os; k=base64.b64decode(os.environ['WORKSPACE_CREDENTIAL
 * **Master-key migration / re-encryption is outside #461.** Captured ciphertext
   remains decryptable offline while the unchanged master key is known; durability
   depends on key secrecy, not ciphertext erasure alone.
-* Provider env keys (`OPENROUTER_API_KEY`, etc.) are still the transitional
-  bootstrap path until workspace SQL cutover (#466).
+* Provider env keys (`OPENROUTER_API_KEY`, etc.) remain an explicit temporary
+  bootstrap path for AI resolution when no deployment configuration exists
+  (see Env bootstrap below).
 
 ## Deployment AI promotion (#520)
 
 Self-hosted v1 stores **deployment-scoped** credentials and one general
-`SystemAiConfiguration`. Historical `workspace_ai_*` tables remain for recovery;
-runtime cutover off those tables is [#521](https://github.com/mahmoudazaid/Kernector/issues/521).
+`SystemAiConfiguration`. Historical `workspace_ai_*` tables remain for recovery.
 
 Promote offline after SQLite DDL (Compose `presentation.cli.migrate` runs this
 between SQLite and Chroma):
@@ -114,9 +114,40 @@ are preserved byte-for-byte and resolved active-by-provider at read time.
   `schema_version`. Credentials are never rewritten by this migration.
 * Migration logs must not include API keys or plaintext secrets.
 
+## Deployment AI inheritance (#521)
+
+Runtime resolution no longer reads `workspace_ai_profiles` for model-backed
+workflows. Every Workspace inherits the same general `SystemAiConfiguration`:
+
+* `chat` → default chat model (or an allowlisted user preference)
+* `rewrite` → same validated chat selection
+* `embedding` → system embedding model (OpenRouter credential required)
+* `judge` → unavailable in v1 (fails closed)
+
+Authorization and document catalogs stay Workspace-scoped; only AI configuration
+is shared. Changing the shared embedding model changes the #380 processing
+fingerprint for every Workspace. Use
+`composition.providers.reindex_inventory.list_workspaces_needing_embedding_reindex`
+to list Workspaces whose READY indexes are NULL or mismatched; per-Workspace
+retrieval still fails closed via `require_ready_processing_fingerprint` so old
+and new embeddings cannot mix.
+
+### Env bootstrap (temporary)
+
+Env fallback applies **only when all** of the following hold:
+
+1. No `system_ai_configuration` row exists.
+2. `WORKSPACE_AI_ENV_FALLBACK` is explicitly enabled.
+3. Deployment promotion readiness passes (no legacy AI rows, or promotion
+   completed).
+
+Incomplete promotion blocks both SQL resolution and env fallback. When a
+deployment configuration row exists, env is never consulted.
+
 ## Related
 
 * Template comments: [`.env.example`](../.env.example)
 * Issue: [#461](https://github.com/mahmoudazaid/Kernector/issues/461)
 * Issue: [#520](https://github.com/mahmoudazaid/Kernector/issues/520)
+* Issue: [#521](https://github.com/mahmoudazaid/Kernector/issues/521)
 * Issue: [#527](https://github.com/mahmoudazaid/Kernector/issues/527)
