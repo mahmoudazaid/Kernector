@@ -37,6 +37,15 @@ from application.providers.promote_deployment_ai import (
     PromoteDeploymentAiError,
     PromoteDeploymentAiResult,
 )
+from application.providers.list_workspaces_needing_embedding_reindex import (
+    ListWorkspacesNeedingEmbeddingReindex,
+)
+from application.providers.resolve_deployment_ai import ResolveDeploymentAiPurpose
+from application.providers.save_system_ai_settings import (
+    GetSystemAiSettings,
+    SaveSystemAiSettings,
+    SaveSystemAiSettingsRequest,
+)
 from application.providers.system_ai import (
     GetSystemAiConfiguration,
     UpsertSystemAiConfiguration,
@@ -56,8 +65,10 @@ __all__ = [
     "GetActiveDeploymentCredential",
     "GetActiveWorkspaceCredential",
     "GetSystemAiConfiguration",
+    "GetSystemAiSettings",
     "ListDeploymentCredentials",
     "ListWorkspaceCredentials",
+    "ListWorkspacesNeedingEmbeddingReindex",
     "MaterializeChatModel",
     "MaterializeEmbeddingModel",
     "PromoteDeploymentAi",
@@ -65,11 +76,14 @@ __all__ = [
     "PromoteDeploymentAiResult",
     "ReplaceDeploymentCredential",
     "ReplaceWorkspaceCredential",
+    "ResolveDeploymentAiPurpose",
     "ResolveWorkspaceAiProfile",
     "RevokeDeploymentCredential",
     "RevokeWorkspaceCredential",
     "RotateDeploymentCredential",
     "RotateWorkspaceCredential",
+    "SaveSystemAiSettings",
+    "SaveSystemAiSettingsRequest",
     "UpsertSystemAiConfiguration",
     "UpsertSystemAiConfigurationRequest",
     "key_hint_for_secret",

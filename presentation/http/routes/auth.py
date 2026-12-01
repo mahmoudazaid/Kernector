@@ -10,9 +10,12 @@ from pydantic import BaseModel, Field
 from application.auth.login import LoginFailedError
 from composition import Settings
 from composition.auth import (
+    build_authorization_policy,
     build_auth_store,
     build_login,
     derive_session_csrf,
+    effective_system_permissions,
+    load_role_assignments,
     require_csrf,
     resolve_session,
 )
@@ -43,10 +46,22 @@ class MeResponse(BaseModel):
     user_id: str
     username: str
     csrf_token: str
+    permissions: list[str] = Field(default_factory=list)
 
 
 def _settings() -> Settings:
     return get_settings()
+
+
+def _system_permissions_for(user_id: str) -> list[str]:
+    settings = _settings()
+    assignments = load_role_assignments(build_auth_store(settings), user_id)
+    return list(
+        effective_system_permissions(
+            authz_policy=build_authorization_policy(),
+            assignments=assignments,
+        )
+    )
 
 
 @router.post(
@@ -93,6 +108,7 @@ def login(
         user_id=result.principal.user_id,
         username=result.principal.username,
         csrf_token=csrf,
+        permissions=_system_permissions_for(result.principal.user_id),
     )
 
 
@@ -124,6 +140,7 @@ def me(request: Request, response: Response) -> MeResponse:
         user_id=resolved.principal.user_id,
         username=resolved.principal.username,
         csrf_token=resolved.csrf_token,
+        permissions=_system_permissions_for(resolved.principal.user_id),
     )
 
 

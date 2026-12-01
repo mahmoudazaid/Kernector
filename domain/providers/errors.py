@@ -39,5 +39,13 @@ class ProfileCredentialError(ProfileError):
     """Referenced credential is missing, inactive, or mismatched."""
 
 
+class ProfileConflictError(ProfileError):
+    """Mutation blocked because the resource is in use (typed 409)."""
+
+
+class JudgePurposeUnavailableError(ProfileError):
+    """Judge purpose is unavailable until v2 purpose overrides (#521)."""
+
+
 class PromoteDeploymentAiError(RuntimeError):
     """Promotion failed with a sanitized, actionable message (no secrets)."""

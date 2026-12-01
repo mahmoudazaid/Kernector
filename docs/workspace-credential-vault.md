@@ -50,14 +50,14 @@ python -c "import base64,os; k=base64.b64decode(os.environ['WORKSPACE_CREDENTIAL
 * **Master-key migration / re-encryption is outside #461.** Captured ciphertext
   remains decryptable offline while the unchanged master key is known; durability
   depends on key secrecy, not ciphertext erasure alone.
-* Provider env keys (`OPENROUTER_API_KEY`, etc.) are still the transitional
-  bootstrap path until workspace SQL cutover (#466).
+* Provider env keys (`OPENROUTER_API_KEY`, etc.) remain an explicit temporary
+  bootstrap path for AI resolution when no deployment configuration exists
+  (see Env bootstrap below).
 
 ## Deployment AI promotion (#520)
 
 Self-hosted v1 stores **deployment-scoped** credentials and one general
-`SystemAiConfiguration`. Historical `workspace_ai_*` tables remain for recovery;
-runtime cutover off those tables is [#521](https://github.com/mahmoudazaid/Kernector/issues/521).
+`SystemAiConfiguration`. Historical `workspace_ai_*` tables remain for recovery.
 
 Promote offline after SQLite DDL (Compose `presentation.cli.migrate` runs this
 between SQLite and Chroma):
@@ -92,8 +92,64 @@ dedicated setting exists. Legacy profiles have no allowlist: promoted
   as a recovery strategy).
 * Migration stdout/stderr never includes API keys or plaintext secrets.
 
+## Deployment AI provider registry (#527)
+
+Forward-only catalog migration `022_system_ai_registry_v527.sql` (after
+`021_provider_model_capability_status.sql`) rebuilds provider connections
+(`active|disabled|revoked`) and model allowlists (`enabled`, `updated_at`,
+`capability_status`), then seeds from `system_ai_configuration` (#520)
+with explicit ownership (never inventing provider from model-id prefixes).
+Connection rows carry **no** credential reference; `deployment_ai_credentials`
+are preserved byte-for-byte and resolved active-by-provider at read time.
+
+### Rollback / recovery
+
+* **Forward-only:** there is no down migration for #527.
+* **Rollback:** restore the **whole** pre-migration SQLite catalog backup
+  (same backup path used by `migrate_sqlite` under the catalog parent
+  `backups/` dir).
+* **Failed migration:** the `schema_version` transaction rolls back; prior
+  schema and data remain unchanged. Retry after fixing the failure.
+* **Successful migration:** re-running `apply_migrations` is a no-op via
+  `schema_version`. Credentials are never rewritten by this migration.
+* Migration logs must not include API keys or plaintext secrets.
+
+## Deployment AI inheritance (#521)
+
+Runtime resolution no longer reads `workspace_ai_profiles` for model-backed
+workflows. Every Workspace inherits the same general `SystemAiConfiguration`:
+
+* `chat` → default chat model (or an allowlisted user preference)
+* `rewrite` → same validated chat selection
+* `embedding` → system embedding model (OpenRouter credential required)
+* `judge` → unavailable in v1 (fails closed)
+
+Authorization and document catalogs stay Workspace-scoped; only AI configuration
+is shared. Changing the shared embedding model changes the #380 processing
+fingerprint for every Workspace. Use
+`composition.providers.reindex_inventory.list_workspaces_needing_embedding_reindex`
+to list Workspaces whose READY indexes are NULL or mismatched; per-Workspace
+retrieval still fails closed via `require_ready_processing_fingerprint` so old
+and new embeddings cannot mix.
+
+### Env bootstrap (temporary)
+
+Env fallback applies **only when all** of the following hold:
+
+1. The provider registry has no connections and no AI defaults
+   (`deployment_ai_provider_connections` / `system_ai_defaults`).
+2. `WORKSPACE_AI_ENV_FALLBACK` is explicitly enabled.
+3. Deployment promotion readiness passes (no legacy AI rows, or promotion
+   completed).
+
+Incomplete promotion blocks both SQL resolution and env fallback. When any
+registry connection or AI default exists, env is never consulted — including
+when only one purpose (chat or embedding) is configured.
+
 ## Related
 
 * Template comments: [`.env.example`](../.env.example)
 * Issue: [#461](https://github.com/mahmoudazaid/Kernector/issues/461)
 * Issue: [#520](https://github.com/mahmoudazaid/Kernector/issues/520)
+* Issue: [#521](https://github.com/mahmoudazaid/Kernector/issues/521)
+* Issue: [#527](https://github.com/mahmoudazaid/Kernector/issues/527)

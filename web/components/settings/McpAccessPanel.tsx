@@ -661,8 +661,7 @@ export function McpAccessPanel({
 
   if (loadView.kind === "loading") {
     return (
-      <div className="kern-settings" aria-busy="true">
-        <h1 id="mcp-access-heading">MCP access profiles</h1>
+      <div aria-busy="true">
         <div className="kern-content-state">
           <LoadingState label="Loading MCP access" />
         </div>

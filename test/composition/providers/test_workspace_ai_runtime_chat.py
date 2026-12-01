@@ -1,4 +1,8 @@
-"""Workspace AI runtime resolves and memoizes chat models per operation (#464)."""
+"""Workspace AI runtime memoizes chat models; historical ResolveWorkspaceAiProfile wiring.
+
+Primary runtime wiring now inherits deployment System AI (#521); these tests keep
+covering WorkspaceAiRuntime materialization with an injected purpose resolver.
+"""
 
 from __future__ import annotations
 

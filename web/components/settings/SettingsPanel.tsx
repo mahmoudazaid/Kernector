@@ -38,7 +38,6 @@ import {
   setAuthPreferences,
   subscribeAuthSession,
 } from "@/lib/auth/session-store";
-
 const PROVIDER_LABELS: Record<string, string> = {
   openrouter: "OpenRouter",
   ollama: "Ollama",
@@ -520,8 +519,7 @@ export function SettingsPanel({
 
   if (catalogView.kind === "loading" || !prefsReady) {
     return (
-      <div className="kern-settings" aria-busy="true">
-        <h1>Settings</h1>
+      <div aria-busy="true">
         <div className="kern-content-state">
           <LoadingState label="Loading settings" />
         </div>
@@ -532,7 +530,7 @@ export function SettingsPanel({
   if (catalogView.kind === "error" || !selection || !catalog) {
     return (
       <div className="kern-settings" role="alert">
-        <h1>Settings</h1>
+        <h1>Generation parameters</h1>
         <p className="kern-settings-lead">
           {catalogView.kind === "error"
             ? catalogView.message
@@ -564,10 +562,11 @@ export function SettingsPanel({
 
   return (
     <div className="kern-settings">
-      <h1>Settings</h1>
+      <h1>Generation parameters</h1>
       <p className="kern-settings-lead">
-        Configure the provider and model used for grounded chat. Selections stay
-        in this browser until Chat uses them.
+        Personal preferences for grounded chat in this browser session.
+        Deployment-wide providers and routing live under AI Providers and AI
+        Defaults.
       </p>
       {prefsError ? (
         <p
@@ -782,9 +781,10 @@ export function SettingsPanel({
       )}
 
       <details className="kern-settings-details" open>
-        <summary>Model Settings</summary>
+        <summary>Generation parameters</summary>
         <p className="kern-settings-hint">
-          Defaults are safe. Change only what you need.
+          Personal knobs for Temperature, Max Tokens, and Top P. These are not
+          system-wide defaults.
         </p>
         <div className="kern-settings-stack">
           {modelDefs.map((def) => {

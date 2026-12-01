@@ -15,7 +15,17 @@ from domain.providers.promotion import (
     PromoteDeploymentAiResult,
     PromotionSettingsDefaults,
 )
-from domain.providers.system_ai import SystemAiConfiguration
+from domain.providers.system_ai import SystemAiConfiguration, SystemAiSettingsView
+from domain.providers.model_capabilities import (
+    CatalogRefreshHealth,
+    ProviderModelDescriptor,
+)
+from domain.providers.system_ai_providers import (
+    ConnectionRefreshFingerprint,
+    ProviderCardView,
+    ProviderModelView,
+    SystemAiDefaults,
+)
 
 
 class CredentialStore(Protocol):
@@ -213,4 +223,180 @@ class DeploymentAiPromotionRepository(Protocol):
         defaults: PromotionSettingsDefaults,
     ) -> PromoteDeploymentAiResult:
         """Run atomic promotion; raise PromoteDeploymentAiError on failure."""
+        ...
+
+
+class SystemAiSettingsRepository(Protocol):
+    """Atomic System AI Settings read/write under one SQLite transaction (#465)."""
+
+    def get_view(self) -> SystemAiSettingsView:
+        """Return the singleton safe settings view (configured or not)."""
+        ...
+
+    def save(
+        self,
+        *,
+        primary_provider: str,
+        provider_base_url: str | None,
+        default_chat_model: str,
+        allowed_chat_models: Sequence[str],
+        embedding_model: str,
+        provider_timeout: float,
+        ollama_base_url: str | None,
+        ollama_default_model: str | None,
+        ollama_timeout: float | None,
+        ollama_probe_timeout: float | None,
+        openrouter_api_key: str | None,
+        actor_user_id: str,
+    ) -> SystemAiSettingsView:
+        """Create/rotate OpenRouter credential and upsert config atomically."""
+        ...
+
+
+class ProviderModelCatalog(Protocol):
+    """Provider-agnostic catalog port returning normalized model descriptors (#533).
+
+    Callers supply base URL and a transient plaintext credential. The port must
+    never persist credentials or include them in descriptors, results,
+    exceptions, logs, or ``repr`` output.
+    """
+
+    def fetch_snapshot(
+        self,
+        *,
+        provider_id: str,
+        base_url: str,
+        api_key: str | None,
+    ) -> Sequence[ProviderModelDescriptor]:
+        """Return a complete normalized snapshot or raise a typed failure."""
+        ...
+
+
+class SystemAiProvidersRepository(Protocol):
+    """Deployment provider connections, model allowlists, and AI defaults (#527)."""
+
+    def list_provider_cards(self) -> tuple[ProviderCardView, ...]:
+        """Return metadata-only provider cards (no secrets)."""
+        ...
+
+    def get_provider_card(self, provider: str) -> ProviderCardView | None:
+        """Return one provider card, if present."""
+        ...
+
+    def upsert_openrouter(
+        self,
+        *,
+        base_url: str | None,
+        request_timeout: float,
+        api_key: str | None,
+        actor_user_id: str,
+        display_name: str | None = None,
+    ) -> ProviderCardView:
+        """Create or update the OpenRouter connection as active."""
+        ...
+
+    def upsert_ollama(
+        self,
+        *,
+        base_url: str | None,
+        request_timeout: float,
+        probe_timeout: float | None,
+        display_name: str | None = None,
+    ) -> ProviderCardView:
+        """Create or update the Ollama connection as active."""
+        ...
+
+    def enable_provider(self, provider: str) -> ProviderCardView:
+        """Transition a disabled provider connection to active."""
+        ...
+
+    def disable_provider(self, provider: str) -> ProviderCardView:
+        """Persist connection status disabled (blocked when used by defaults)."""
+        ...
+
+    def revoke_provider(self, provider: str) -> ProviderCardView:
+        """Atomically persist connection status revoked (blocked when used by defaults)."""
+        ...
+
+    def rotate_provider_key(
+        self, provider: str, *, api_key: str, actor_user_id: str
+    ) -> ProviderCardView:
+        """Rotate the active-by-provider vault secret for OpenRouter."""
+        ...
+
+    def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
+        """Return allowlisted models for a provider (metadata only)."""
+        ...
+
+    def reveal_active_secret(self, provider: str) -> str | None:
+        """Return the active plaintext secret for rediscovery probes, or None."""
+        ...
+
+    def add_model(
+        self,
+        provider: str,
+        *,
+        model_id: str,
+        display_name: str | None,
+        discovery: dict[str, bool] | None = None,
+    ) -> ProviderModelView:
+        """Allowlist a model (insert, or enable an existing disabled row)."""
+        ...
+
+    def set_model_enabled(
+        self, provider: str, model_id: str, *, enabled: bool
+    ) -> ProviderModelView:
+        """Enable or disable a model (disable blocked when used by defaults)."""
+        ...
+
+    def remove_model(self, provider: str, model_id: str) -> None:
+        """Remove a model (blocked when used by defaults)."""
+        ...
+
+    def get_defaults(self) -> SystemAiDefaults:
+        """Return Chat/Embedding defaults as (provider, model) pairs."""
+        ...
+
+    def save_defaults(
+        self,
+        *,
+        chat_provider: str | None,
+        chat_model: str | None,
+        embedding_provider: str | None,
+        embedding_model: str | None,
+    ) -> SystemAiDefaults:
+        """Validate and persist defaults; reject without mutating prior row."""
+        ...
+
+    def get_connection_fingerprint(
+        self, provider_id: str
+    ) -> ConnectionRefreshFingerprint | None:
+        """Return connection identity used to reject stale catalog applies."""
+        ...
+
+    def apply_catalog_refresh(
+        self,
+        *,
+        provider_id: str,
+        snapshot: Sequence[ProviderModelDescriptor],
+        verified_at: str,
+        expected: ConnectionRefreshFingerprint,
+    ) -> SystemAiDefaults:
+        """Atomically upsert a complete snapshot; mark missing models unavailable."""
+        ...
+
+    def mark_catalog_refresh_health(
+        self,
+        provider_id: str,
+        *,
+        health: CatalogRefreshHealth,
+        attempted_at: str,
+    ) -> ProviderCardView:
+        """Update provider refresh health without mutating model evidence."""
+        ...
+
+    def list_eligible_default_models(
+        self, provider_id: str, *, purpose: str
+    ) -> tuple[ProviderModelView, ...]:
+        """Return models eligible for AI Defaults for *purpose*."""
         ...

@@ -44,6 +44,23 @@ def test_auto_never_fakes(env: pytest.MonkeyPatch) -> None:
         run_rag_judge("auto", (), settings=settings)
 
 
+def test_build_judge_chat_model_maps_judge_unavailable_to_configuration_error(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from composition.evaluate import build_judge_chat_model
+
+    catalog = tmp_path / "catalog.sqlite"
+    catalog.touch()
+    env.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog))
+    env.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_eval")
+    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
+    env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
+    env.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
+    settings = load_settings()
+    with pytest.raises(ConfigurationError, match="judge purpose is unavailable"):
+        build_judge_chat_model(settings)
+
+
 def test_load_baseline_rejects_non_utf8(tmp_path: Path) -> None:
     path = tmp_path / "rag-judge-baseline.json"
     path.write_bytes(b"\xff\xfe{not-utf8")
