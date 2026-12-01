@@ -33,6 +33,22 @@ def build_system_ai_providers_repository(
     )
 
 
+def build_system_ai_providers_repository_readonly(
+    settings: Settings,
+) -> SqlSystemAiProvidersRepository:
+    """Open the registry for reads; vault key is optional.
+
+    Runtime resolution needs defaults/cards/models even when the master key is
+    unset so a configured deployment cannot silently fall through to env.
+    Secret-mutating writes still require a vault via the write factory.
+    """
+    vault = settings.credential_vault
+    crypto = None
+    if vault.master_key is not None and vault.key_version is not None:
+        crypto = SecretCrypto(master_key=vault.master_key, key_version=vault.key_version)
+    return SqlSystemAiProvidersRepository(_catalog_path(settings), crypto=crypto)
+
+
 def try_overlay_defaults_from_providers(
     defaults: RuntimeSettingsDefaults,
     settings: Settings,

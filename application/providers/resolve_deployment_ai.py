@@ -62,15 +62,21 @@ class ResolveDeploymentAiPurpose:
             self._ensure_promotion_ready()
 
         defaults = self._providers.get_defaults()
+        configured = _deployment_ai_configured(self._providers, defaults)
         if known in {"chat", "rewrite"}:
             if defaults.chat_provider and defaults.chat_model:
                 return self._resolve_chat_from_registry(
                     defaults, known, preferred_chat_model=preferred_chat_model
                 )
+            # Partial registry config must fail closed — never mix SQL + env.
+            if configured:
+                raise ProfileNotFoundError("profile not found")
             return self._resolve_from_env(known)
         if known == "embedding":
             if defaults.embedding_provider and defaults.embedding_model:
                 return self._resolve_embedding_from_registry(defaults)
+            if configured:
+                raise ProfileNotFoundError("profile not found")
             return self._resolve_from_env(known)
         raise JudgePurposeUnavailableError(
             "judge purpose is unavailable until purpose overrides are enabled"
@@ -198,6 +204,20 @@ class ResolveDeploymentAiPurpose:
                 source=chat.source,
             )
         return map_env_fallback_profile(self._env_fallback, purpose)
+
+
+def _deployment_ai_configured(
+    providers: SystemAiProvidersRepository, defaults: SystemAiDefaults
+) -> bool:
+    """True when any registry connection or AI default is present."""
+    if (
+        defaults.chat_provider
+        or defaults.chat_model
+        or defaults.embedding_provider
+        or defaults.embedding_model
+    ):
+        return True
+    return bool(providers.list_provider_cards())
 
 
 def _require_nonblank(raw: object, *, field: str) -> str:

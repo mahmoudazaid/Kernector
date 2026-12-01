@@ -228,7 +228,7 @@ def build_workspace_ai_runtime(
         require_catalog_sql_path,
     )
     from composition.providers.system_ai_providers_wiring import (
-        build_system_ai_providers_repository,
+        build_system_ai_providers_repository_readonly,
     )
     from domain.providers.system_ai_providers import SystemAiDefaults
 
@@ -246,9 +246,11 @@ def build_workspace_ai_runtime(
         catalog_path = None
 
     if providers is None:
-        try:
-            providers = build_system_ai_providers_repository(settings)
-        except ConfigurationError:
+        if catalog_path is not None:
+            # Prefer read-only registry access so a configured deployment is
+            # never replaced by empty defaults when the vault key is missing.
+            providers = build_system_ai_providers_repository_readonly(settings)
+        else:
 
             class _AbsentProviders:
                 def get_defaults(self) -> SystemAiDefaults:
@@ -258,6 +260,9 @@ def build_workspace_ai_runtime(
                         embedding_provider=None,
                         embedding_model=None,
                     )
+
+                def list_provider_cards(self):
+                    return ()
 
                 def get_provider_card(self, provider: str):
                     return None

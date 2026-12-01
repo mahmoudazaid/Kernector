@@ -136,13 +136,15 @@ and new embeddings cannot mix.
 
 Env fallback applies **only when all** of the following hold:
 
-1. No `system_ai_configuration` row exists.
+1. The provider registry has no connections and no AI defaults
+   (`deployment_ai_provider_connections` / `system_ai_defaults`).
 2. `WORKSPACE_AI_ENV_FALLBACK` is explicitly enabled.
 3. Deployment promotion readiness passes (no legacy AI rows, or promotion
    completed).
 
-Incomplete promotion blocks both SQL resolution and env fallback. When a
-deployment configuration row exists, env is never consulted.
+Incomplete promotion blocks both SQL resolution and env fallback. When any
+registry connection or AI default exists, env is never consulted — including
+when only one purpose (chat or embedding) is configured.
 
 ## Related
 

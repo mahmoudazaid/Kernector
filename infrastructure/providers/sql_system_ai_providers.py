@@ -54,7 +54,9 @@ class SqlSystemAiProvidersRepository:
 
     def __init__(self, path: Path, *, crypto: SecretCrypto | None = None) -> None:
         self._path = path
-        self._crypto = require_crypto(crypto)
+        # Reads (defaults/cards/models) work without a vault key; writes that
+        # encrypt secrets still call require_crypto(self._crypto).
+        self._crypto = crypto
         ensure_migrations(path)
 
     # ---- reads ----
@@ -610,13 +612,14 @@ class SqlSystemAiProvidersRepository:
         plaintext_secret: str,
         actor_user_id: str,
     ) -> None:
+        crypto = require_crypto(self._crypto)
         active = self._get_active_credential(connection, provider)
         hint = key_hint_for_secret(plaintext_secret)
         now = now_iso()
         if active is None:
             credential_id = new_credential_id()
             envelope = encrypt_deployment_secret(
-                self._crypto,
+                crypto,
                 plaintext_secret,
                 credential_id=credential_id,
                 provider=provider,
@@ -641,7 +644,7 @@ class SqlSystemAiProvidersRepository:
             )
             return
         envelope = encrypt_deployment_secret(
-            self._crypto,
+            crypto,
             plaintext_secret,
             credential_id=active.credential_id,
             provider=provider,

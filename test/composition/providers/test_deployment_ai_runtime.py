@@ -107,6 +107,9 @@ class FakeProvidersRepository:
         )
     )
 
+    def list_provider_cards(self) -> tuple[ProviderCardView, ...]:
+        return tuple(self.cards.values())
+
     def get_provider_card(self, provider: str) -> ProviderCardView | None:
         return self.cards.get(provider)
 
@@ -164,9 +167,22 @@ def _active(credential_id: str = "cred_or") -> DeploymentCredential:
 
 def _providers(
     *,
+    chat_provider: str | None = "openrouter",
     chat_model: str | None = "model-a",
+    embedding_provider: str | None = "openrouter",
     embedding_model: str | None = "embed-a",
 ) -> FakeProvidersRepository:
+    if chat_provider is None and embedding_provider is None:
+        return FakeProvidersRepository(
+            cards={},
+            models={},
+            defaults=SystemAiDefaults(
+                chat_provider=None,
+                chat_model=None,
+                embedding_provider=None,
+                embedding_model=None,
+            ),
+        )
     card = ProviderCardView(
         provider="openrouter",
         display_name="OpenRouter",
@@ -218,9 +234,9 @@ def _providers(
         cards={"openrouter": card},
         models=models,
         defaults=SystemAiDefaults(
-            chat_provider="openrouter" if chat_model else None,
+            chat_provider=chat_provider,  # type: ignore[arg-type]
             chat_model=chat_model,
-            embedding_provider="openrouter" if embedding_model else None,
+            embedding_provider=embedding_provider,  # type: ignore[arg-type]
             embedding_model=embedding_model,
         ),
     )
@@ -398,7 +414,12 @@ def test_build_workspace_ai_runtime_uses_injected_deployment_stores(
 def test_env_bootstrap_through_runtime_when_defaults_absent() -> None:
     chat_factory = RecordingChatFactory()
     resolve = ResolveDeploymentAiPurpose(
-        providers=_providers(chat_model=None, embedding_model=None),
+        providers=_providers(
+            chat_provider=None,
+            chat_model=None,
+            embedding_provider=None,
+            embedding_model=None,
+        ),
         credential_store=FakeDeploymentCredentialStore(),
         env_fallback_enabled=True,
         env_fallback=EnvAiFallbackView(

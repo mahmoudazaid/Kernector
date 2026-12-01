@@ -349,12 +349,33 @@ def test_unsupported_provider_fails_closed() -> None:
         resolve.execute("chat")
 
 
-def test_blank_default_chat_model_falls_to_env_or_not_found() -> None:
+def test_blank_default_chat_model_fails_closed_when_registry_present() -> None:
     resolve = _resolver(
-        providers=_providers(chat_provider="openrouter", chat_model=None)
+        providers=_providers(chat_provider="openrouter", chat_model=None),
+        env_fallback_enabled=True,
+        env_fallback=_env(),
     )
     with pytest.raises(ProfileNotFoundError):
         resolve.execute("chat")
+
+
+def test_partial_defaults_do_not_mix_sql_and_env() -> None:
+    """Chat from registry + unset embedding must not fall through to env."""
+    resolve = _resolver(
+        providers=_providers(
+            chat_provider="openrouter",
+            chat_model="model-a",
+            embedding_provider=None,
+            embedding_model=None,
+        ),
+        env_fallback_enabled=True,
+        env_fallback=_env(),
+    )
+    chat = resolve.execute("chat")
+    assert chat.source == "sql"
+    assert chat.model_id == "model-a"
+    with pytest.raises(ProfileNotFoundError):
+        resolve.execute("embedding")
 
 
 def test_default_chat_model_must_be_in_allowlist() -> None:
