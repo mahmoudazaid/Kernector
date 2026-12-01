@@ -1069,9 +1069,6 @@ export function DocumentsPanel({
   if (catalog.kind === "loading") {
     return (
       <section className="kern-documents" aria-busy="true">
-        <header className="kern-hub-head">
-          <h1>Knowledge Hub</h1>
-        </header>
         <div className="kern-content-state">
           <LoadingState label="Loading documents" />
         </div>

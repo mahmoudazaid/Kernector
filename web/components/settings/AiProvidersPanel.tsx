@@ -3,26 +3,31 @@
 import {
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
-  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
+  type SubmitEvent,
 } from "react";
+import { LoadingState } from "@/components/states/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DialogFrame } from "@/components/ui/DialogFrame";
+import { Loader } from "@/components/ui/Loader";
 import { ApiError } from "@/lib/api/errors";
 import {
-  addProviderModel,
+  connectAiProvider,
   disableSystemAiProvider,
   enableSystemAiProvider,
+  listEligibleProviderModels,
   listProviderModels,
   listSystemAiProviders,
-  putOllamaProvider,
-  putOpenRouterProvider,
-  removeProviderModel,
+  rediscoverProviderModels,
+  refreshProviderModels,
+  setProviderModelEnabled,
+  updateAiConnection,
+  type CatalogRefreshHealth,
   type ProviderCard,
   type ProviderModel,
   type SystemAiProviderId,
@@ -33,22 +38,26 @@ import {
   subscribeAuthSession,
 } from "@/lib/auth/session-store";
 import { canManageSystemSettings } from "@/lib/auth/types";
+import { formatTimestamp } from "@/lib/format/timestamp";
 
 export type AiProvidersPanelProps = {
   apiBaseUrl: string;
   listProviders?: (
     options: SystemAiProvidersApiOptions,
   ) => Promise<ProviderCard[]>;
-  saveOpenRouter?: typeof putOpenRouterProvider;
-  saveOllama?: typeof putOllamaProvider;
+  connectProvider?: typeof connectAiProvider;
+  updateConnection?: typeof updateAiConnection;
+  rediscoverModels?: typeof rediscoverProviderModels;
+  refreshModels?: typeof refreshProviderModels;
+  listModels?: typeof listProviderModels;
+  listEligibleModels?: typeof listEligibleProviderModels;
+  setModelEnabled?: typeof setProviderModelEnabled;
   disableProvider?: typeof disableSystemAiProvider;
   enableProvider?: typeof enableSystemAiProvider;
-  listModels?: typeof listProviderModels;
-  addModel?: typeof addProviderModel;
-  removeModel?: typeof removeProviderModel;
 };
 
-type AddStep = "choose" | "openrouter" | "ollama";
+type ConnectionTab = "connection" | "models";
+type ModelListFilter = "all" | "chat" | "embedding" | "allowed";
 
 const STATUS_LABEL: Record<ProviderCard["status"], string> = {
   active: "Active",
@@ -56,6 +65,19 @@ const STATUS_LABEL: Record<ProviderCard["status"], string> = {
   revoked: "Revoked",
   connection_test_unavailable: "Unavailable",
 };
+
+const MODEL_FILTER_OPTIONS: ReadonlyArray<{
+  value: ModelListFilter;
+  label: string;
+}> = [
+  { value: "all", label: "All models" },
+  { value: "chat", label: "Chat" },
+  { value: "embedding", label: "Embedding" },
+  { value: "allowed", label: "Allowed" },
+];
+
+const AI_CONNECTION_PANEL_CLASS =
+  "kern-dialog-panel--settings kern-dialog-panel--ai-connection";
 
 function statusClassName(status: ProviderCard["status"]): string {
   if (status === "active") {
@@ -67,26 +89,59 @@ function statusClassName(status: ProviderCard["status"]): string {
   return "kern-source-status is-muted";
 }
 
+function catalogHealthClassName(
+  health: CatalogRefreshHealth | null | undefined,
+): string {
+  if (health === "stale" || health === "unavailable") {
+    return "kern-source-status is-setup";
+  }
+  return "kern-source-status";
+}
+
 function errorMessage(caught: unknown, fallback: string): string {
   if (caught instanceof ApiError) {
     if (caught.status === 503) {
       return "System AI settings are temporarily unavailable.";
+    }
+    const detail = (caught.detail || caught.title || "").toLowerCase();
+    if (
+      caught.status === 409 &&
+      detail.includes("defaults") &&
+      (detail.includes("disabling") || detail.includes("disable"))
+    ) {
+      return "Change the Chat or Embedding default before disabling this model.";
     }
     return caught.detail || caught.title || fallback;
   }
   return fallback;
 }
 
+function catalogRefreshNeedsAttention(card: ProviderCard): boolean {
+  return (
+    card.catalog_refresh_health === "unavailable" ||
+    card.catalog_refresh_health === "stale"
+  );
+}
+
+function formatRefreshTimestamp(value: string | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  return formatTimestamp(value);
+}
+
 export function AiProvidersPanel({
   apiBaseUrl,
   listProviders = listSystemAiProviders,
-  saveOpenRouter = putOpenRouterProvider,
-  saveOllama = putOllamaProvider,
+  connectProvider = connectAiProvider,
+  updateConnection = updateAiConnection,
+  rediscoverModels = rediscoverProviderModels,
+  refreshModels = refreshProviderModels,
+  listModels = listProviderModels,
+  listEligibleModels = listEligibleProviderModels,
+  setModelEnabled = setProviderModelEnabled,
   disableProvider = disableSystemAiProvider,
   enableProvider = enableSystemAiProvider,
-  listModels = listProviderModels,
-  addModel = addProviderModel,
-  removeModel = removeProviderModel,
 }: AiProvidersPanelProps) {
   const auth = useSyncExternalStore(
     subscribeAuthSession,
@@ -97,20 +152,31 @@ export function AiProvidersPanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [addStep, setAddStep] = useState<AddStep>("choose");
   const [editProvider, setEditProvider] = useState<ProviderCard | null>(null);
   const [disableTarget, setDisableTarget] = useState<ProviderCard | null>(null);
+  const [retryingProvider, setRetryingProvider] =
+    useState<SystemAiProviderId | null>(null);
   const addTriggerRef = useRef<HTMLButtonElement>(null);
   const editTriggerRef = useRef<HTMLButtonElement | null>(null);
-
-  function openAddProvider(): void {
-    setAddStep("choose");
-    setAddOpen(true);
-  }
 
   async function reload(signal?: AbortSignal): Promise<void> {
     const cards = await listProviders({ baseUrl: apiBaseUrl, signal });
     setProviders(cards);
+  }
+
+  async function afterConnection(card: ProviderCard): Promise<void> {
+    setError(null);
+    await reload();
+    if (
+      card.models_discovery_status === "unavailable" ||
+      catalogRefreshNeedsAttention(card)
+    ) {
+      setProviders((current) =>
+        current.map((item) =>
+          item.provider === card.provider ? { ...item, ...card } : item,
+        ),
+      );
+    }
   }
 
   useEffect(() => {
@@ -147,8 +213,17 @@ export function AiProvidersPanel({
     );
   }
 
+  if (loading) {
+    return (
+      <div aria-busy="true">
+        <div className="kern-content-state">
+          <LoadingState label="Loading AI providers" />
+        </div>
+      </div>
+    );
+  }
+
   const csrf = auth.csrfToken;
-  const configuredIds = new Set(providers.map((item) => item.provider));
 
   return (
     <div className="kern-settings kern-settings--wide">
@@ -162,19 +237,29 @@ export function AiProvidersPanel({
         </div>
       ) : null}
 
-      {loading ? (
-        <p role="status">Loading AI providers…</p>
-      ) : providers.length === 0 ? (
+      {providers.length === 0 ? (
         <div className="kern-settings-empty" role="status">
           <p>No AI providers configured</p>
-          <Button ref={addTriggerRef} onClick={openAddProvider}>
+          <Button
+            ref={addTriggerRef}
+            onClick={() => {
+              setError(null);
+              setAddOpen(true);
+            }}
+          >
             Add
           </Button>
         </div>
       ) : (
         <div className="kern-provider-list">
           <div className="kern-provider-toolbar">
-            <Button ref={addTriggerRef} onClick={openAddProvider}>
+            <Button
+              ref={addTriggerRef}
+              onClick={() => {
+                setError(null);
+                setAddOpen(true);
+              }}
+            >
               Add
             </Button>
           </div>
@@ -235,15 +320,63 @@ export function AiProvidersPanel({
                     </span>
                   )}
                 </header>
-                <dl className="kern-provider-meta">
-                  <dt>Active models</dt>
-                  <dd>{card.allowed_model_count}</dd>
+                <dl className="kern-provider-meta kern-provider-meta--split">
+                  <div>
+                    <dt>Available models</dt>
+                    <dd>{card.available_model_count}</dd>
+                  </div>
+                  <div>
+                    <dt>Active models</dt>
+                    <dd>{card.allowed_model_count}</dd>
+                  </div>
                 </dl>
+                {card.models_discovery_status === "unavailable" ||
+                catalogRefreshNeedsAttention(card) ? (
+                  <div className="kern-settings-callout" role="status">
+                    <p>
+                      {catalogRefreshNeedsAttention(card)
+                        ? "Model catalog refresh failed. Verified models keep last-known-good evidence."
+                        : "Models could not be loaded"}
+                    </p>
+                    <Button
+                      variant="secondary"
+                      disabled={retryingProvider === card.provider}
+                      onClick={() => {
+                        setRetryingProvider(card.provider);
+                        const retry =
+                          card.provider === "openrouter"
+                            ? refreshModels(csrf, card.provider, {
+                                baseUrl: apiBaseUrl,
+                              })
+                            : rediscoverModels(csrf, card.provider, {
+                                baseUrl: apiBaseUrl,
+                              });
+                        void retry
+                          .then(async () => {
+                            setError(null);
+                            await reload();
+                          })
+                          .catch((caught: unknown) => {
+                            setError(
+                              errorMessage(
+                                caught,
+                                "Could not reload models.",
+                              ),
+                            );
+                          })
+                          .finally(() => setRetryingProvider(null));
+                      }}
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                ) : null}
                 <div className="kern-provider-actions">
                   <Button
                     variant="secondary"
                     onClick={(event) => {
                       editTriggerRef.current = event.currentTarget;
+                      setError(null);
                       setEditProvider(card);
                     }}
                   >
@@ -256,46 +389,40 @@ export function AiProvidersPanel({
         </div>
       )}
 
-      <AddProviderDialog
+      <ConnectionDialog
         open={addOpen}
-        step={addStep}
-        setStep={setAddStep}
-        configuredIds={configuredIds}
+        mode="add"
         restoreFocusRef={addTriggerRef}
-        onDismiss={() => {
-          setAddOpen(false);
-          setAddStep("choose");
-        }}
-        onSaved={async () => {
-          setAddOpen(false);
-          setAddStep("choose");
-          setError(null);
-          await reload();
-        }}
-        onError={setError}
         csrfToken={csrf}
         apiBaseUrl={apiBaseUrl}
-        saveOpenRouter={saveOpenRouter}
-        saveOllama={saveOllama}
+        connectProvider={connectProvider}
+        updateConnection={updateConnection}
+        refreshModels={refreshModels}
+        listModels={listModels}
+        listEligibleModels={listEligibleModels}
+        listProviders={listProviders}
+        setModelEnabled={setModelEnabled}
+        onDismiss={() => setAddOpen(false)}
+        onConnected={afterConnection}
       />
 
       {editProvider ? (
-        <EditProviderDialog
+        <ConnectionDialog
+          open
+          mode="edit"
           provider={editProvider}
+          restoreFocusRef={editTriggerRef}
           csrfToken={csrf}
           apiBaseUrl={apiBaseUrl}
-          restoreFocusRef={editTriggerRef}
+          connectProvider={connectProvider}
+          updateConnection={updateConnection}
+          refreshModels={refreshModels}
           listModels={listModels}
-          addModel={addModel}
-          removeModel={removeModel}
-          saveOpenRouter={saveOpenRouter}
-          saveOllama={saveOllama}
+          listEligibleModels={listEligibleModels}
+          listProviders={listProviders}
+          setModelEnabled={setModelEnabled}
           onDismiss={() => setEditProvider(null)}
-          onChanged={async () => {
-            setError(null);
-            await reload();
-          }}
-          onError={setError}
+          onConnected={afterConnection}
         />
       ) : null}
 
@@ -330,119 +457,397 @@ export function AiProvidersPanel({
   );
 }
 
-function AddProviderDialog({
+function ConnectionDialog({
   open,
-  step,
-  setStep,
-  configuredIds,
+  mode,
+  provider,
   restoreFocusRef,
-  onDismiss,
-  onSaved,
-  onError,
   csrfToken,
   apiBaseUrl,
-  saveOpenRouter,
-  saveOllama,
+  connectProvider,
+  updateConnection,
+  refreshModels,
+  listModels,
+  listEligibleModels,
+  listProviders,
+  setModelEnabled,
+  onDismiss,
+  onConnected,
 }: {
   open: boolean;
-  step: AddStep;
-  setStep: (step: AddStep) => void;
-  configuredIds: Set<SystemAiProviderId>;
+  mode: "add" | "edit";
+  provider?: ProviderCard;
   restoreFocusRef: RefObject<HTMLElement | null>;
-  onDismiss: () => void;
-  onSaved: () => Promise<void>;
-  onError: (message: string) => void;
   csrfToken: string;
   apiBaseUrl: string;
-  saveOpenRouter: typeof putOpenRouterProvider;
-  saveOllama: typeof putOllamaProvider;
+  connectProvider: typeof connectAiProvider;
+  updateConnection: typeof updateAiConnection;
+  refreshModels: typeof refreshProviderModels;
+  listModels: typeof listProviderModels;
+  listEligibleModels: typeof listEligibleProviderModels;
+  listProviders: (
+    options: SystemAiProvidersApiOptions,
+  ) => Promise<ProviderCard[]>;
+  setModelEnabled: typeof setProviderModelEnabled;
+  onDismiss: () => void;
+  onConnected: (card: ProviderCard) => Promise<void>;
 }) {
   const titleId = useId();
   const descriptionId = useId();
-  const initialRef = useRef<HTMLButtonElement>(null);
-  const [openrouterKey, setOpenrouterKey] = useState("");
-  const [openrouterDisplayName, setOpenrouterDisplayName] =
-    useState("OpenRouter");
-  const [openrouterBaseUrl, setOpenrouterBaseUrl] = useState("");
-  const [ollamaDisplayName, setOllamaDisplayName] = useState("Ollama");
-  const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://localhost:11434");
-  const [busy, setBusy] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const updatingOpenRouter =
-    step === "openrouter" && configuredIds.has("openrouter");
-  const dialogTitle =
-    step === "choose"
-      ? "Add provider"
-      : step === "openrouter"
-        ? "Connect OpenRouter"
-        : "Connect Ollama";
+  const connectionTabId = useId();
+  const modelsTabId = useId();
+  const connectionPanelId = useId();
+  const modelsPanelId = useId();
+  const refreshIconId = useId();
+  const initialRef = useRef<HTMLInputElement>(null);
+  const modelsTabRef = useRef<HTMLButtonElement>(null);
+  const [tab, setTab] = useState<ConnectionTab>("connection");
+  const [displayName, setDisplayName] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [replacingApiKey, setReplacingApiKey] = useState(false);
+  const [pendingApiKeyConfirmed, setPendingApiKeyConfirmed] = useState(false);
+  const [connectedCard, setConnectedCard] = useState<ProviderCard | null>(
+    mode === "edit" ? (provider ?? null) : null,
+  );
+  const [connecting, setConnecting] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [models, setModels] = useState<ProviderModel[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
+  const [modelQuery, setModelQuery] = useState("");
+  const [modelFilter, setModelFilter] = useState<ModelListFilter>("all");
+  const [refreshingModels, setRefreshingModels] = useState(false);
+  const [refreshStatus, setRefreshStatus] = useState<string | null>(null);
+  const [togglingModelId, setTogglingModelId] = useState<string | null>(null);
+  const modelsRef = useRef<ProviderModel[]>([]);
+  modelsRef.current = models;
+  const modelsEnabled = mode === "edit" || connectedCard !== null;
+  const activeProviderId =
+    connectedCard?.provider ?? provider?.provider ?? null;
+  const cardForCredential = connectedCard ?? provider ?? null;
+  const hasStoredApiKey = Boolean(
+    cardForCredential &&
+      (cardForCredential.credential_key_hint ||
+        cardForCredential.credential_status === "active"),
+  );
+  const supportsCatalogRefresh = activeProviderId === "openrouter";
+  const lastSuccessfulRefresh = formatRefreshTimestamp(
+    connectedCard?.catalog_refresh_succeeded_at ??
+      provider?.catalog_refresh_succeeded_at,
+  );
+  const dialogBusy = connecting || modelsLoading || refreshingModels;
+  const dialogBusyLabel = connecting
+    ? "Connecting"
+    : refreshingModels
+      ? "Refreshing models"
+      : "Loading models";
 
   useEffect(() => {
     if (!open) {
-      setOpenrouterKey("");
-      setLocalError(null);
-      setBusy(false);
       return;
     }
-    setOpenrouterDisplayName("OpenRouter");
-    setOpenrouterBaseUrl("");
-    setOllamaDisplayName("Ollama");
-    setOllamaBaseUrl("http://localhost:11434");
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
   }, [open]);
 
   useEffect(() => {
+    if (!open) {
+      setApiKey("");
+      setReplacingApiKey(false);
+      setPendingApiKeyConfirmed(false);
+      setConnectionError(null);
+      setConnecting(false);
+      setModels([]);
+      setModelsError(null);
+      setModelsLoading(false);
+      setModelQuery("");
+      setModelFilter("all");
+      setRefreshingModels(false);
+      setRefreshStatus(null);
+      setTogglingModelId(null);
+      setTab("connection");
+      setConnectedCard(mode === "edit" ? (provider ?? null) : null);
+      return;
+    }
+    setDisplayName(provider?.display_name ?? "");
+    setBaseUrl(provider?.base_url ?? "");
+    setApiKey("");
+    setReplacingApiKey(false);
+    setPendingApiKeyConfirmed(false);
+    setConnectionError(null);
+    setRefreshStatus(null);
+    setTogglingModelId(null);
+    setModelFilter("all");
+    setTab("connection");
+    setConnectedCard(mode === "edit" ? (provider ?? null) : null);
+    setModels([]);
+    setModelsError(null);
+    setModelQuery("");
+  }, [open, provider, mode]);
+
+  useEffect(() => {
     return () => {
-      setOpenrouterKey("");
+      setApiKey("");
+      setReplacingApiKey(false);
+      setPendingApiKeyConfirmed(false);
     };
   }, []);
 
-  async function submitOpenRouter(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    setBusy(true);
-    setLocalError(null);
+  useEffect(() => {
+    if (!open || !modelsEnabled || !activeProviderId || tab !== "models") {
+      return;
+    }
+    const controller = new AbortController();
+    // After Connect prefetches models, keep the dialog on the list — do not
+    // flash a second loader when the Models tab opens with rows already ready.
+    const showLoader = modelsRef.current.length === 0;
+    if (showLoader) {
+      setModelsLoading(true);
+    }
+    setModelsError(null);
+    void listModels(activeProviderId, {
+      baseUrl: apiBaseUrl,
+      signal: controller.signal,
+    })
+      .then((loaded) => {
+        // Complete diagnostics: enabled and disabled catalog rows.
+        setModels(loaded);
+      })
+      .catch((caught: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setModelsError(errorMessage(caught, "Could not load models."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setModelsLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [
+    open,
+    modelsEnabled,
+    activeProviderId,
+    tab,
+    apiBaseUrl,
+    listModels,
+    connectedCard?.allowed_model_count,
+    connectedCard?.models_discovery_status,
+    connectedCard?.catalog_refresh_health,
+    connectedCard?.catalog_refresh_succeeded_at,
+  ]);
+
+  async function reloadModelsList(): Promise<void> {
+    if (!activeProviderId) {
+      return;
+    }
+    setModelsLoading(true);
+    setModelsError(null);
     try {
-      await saveOpenRouter(
-        csrfToken,
-        {
-          display_name: openrouterDisplayName.trim() || "OpenRouter",
-          base_url: openrouterBaseUrl.trim() || null,
-          api_key: openrouterKey.trim() || null,
-        },
-        { baseUrl: apiBaseUrl },
-      );
-      setOpenrouterKey("");
-      await onSaved();
+      const loaded = await listModels(activeProviderId, {
+        baseUrl: apiBaseUrl,
+      });
+      setModels(loaded);
     } catch (caught: unknown) {
-      const message = errorMessage(caught, "Could not save OpenRouter.");
-      setLocalError(message);
-      onError(message);
+      setModelsError(errorMessage(caught, "Could not load models."));
     } finally {
-      setBusy(false);
+      setModelsLoading(false);
     }
   }
 
-  async function submitOllama(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    setBusy(true);
-    setLocalError(null);
+  async function refreshEligibleDefaults(
+    providerId: SystemAiProviderId,
+  ): Promise<void> {
+    await Promise.all([
+      listEligibleModels(providerId, "chat", { baseUrl: apiBaseUrl }),
+      listEligibleModels(providerId, "embedding", { baseUrl: apiBaseUrl }),
+    ]);
+  }
+
+  async function onToggleModelEnabled(model: ProviderModel): Promise<void> {
+    if (!activeProviderId || togglingModelId) {
+      return;
+    }
+    const nextEnabled = !model.enabled;
+    setTogglingModelId(model.model_id);
+    setModelsError(null);
     try {
-      await saveOllama(
+      const updated = await setModelEnabled(
         csrfToken,
-        {
-          display_name: ollamaDisplayName.trim() || "Ollama",
-          base_url: ollamaBaseUrl.trim() || null,
-        },
+        activeProviderId,
+        model.model_id,
+        nextEnabled,
         { baseUrl: apiBaseUrl },
       );
-      await onSaved();
+      setModels((current) =>
+        current.map((item) =>
+          item.model_id === updated.model_id ? updated : item,
+        ),
+      );
+      const cards = await listProviders({ baseUrl: apiBaseUrl });
+      const nextCard = cards.find((card) => card.provider === activeProviderId);
+      if (nextCard) {
+        setConnectedCard(nextCard);
+        await onConnected(nextCard);
+      }
+      await refreshEligibleDefaults(activeProviderId);
     } catch (caught: unknown) {
-      const message = errorMessage(caught, "Could not save Ollama.");
-      setLocalError(message);
-      onError(message);
+      const message = errorMessage(
+        caught,
+        nextEnabled
+          ? "Could not allow this model."
+          : "Could not disable this model.",
+      );
+      // Keep the actionable error in the Models tab (not the parent page alert)
+      // so the administrator sees it next to the switch that failed.
+      setModelsError(message);
     } finally {
-      setBusy(false);
+      setTogglingModelId(null);
     }
   }
+
+  async function onRefreshModels(): Promise<void> {
+    if (!activeProviderId || activeProviderId !== "openrouter") {
+      return;
+    }
+    setRefreshingModels(true);
+    setRefreshStatus(null);
+    setModelsError(null);
+    try {
+      const card = await refreshModels(csrfToken, activeProviderId, {
+        baseUrl: apiBaseUrl,
+      });
+      setConnectedCard(card);
+      await onConnected(card);
+      await reloadModelsList();
+      if (catalogRefreshNeedsAttention(card)) {
+        setRefreshStatus(
+          "Catalog refresh did not complete. Last-known-good capabilities were kept.",
+        );
+      }
+    } catch (caught: unknown) {
+      setModelsError(
+        errorMessage(caught, "Could not refresh the model catalog."),
+      );
+    } finally {
+      setRefreshingModels(false);
+    }
+  }
+
+  async function onConnect(event: SubmitEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const normalizedUrl = baseUrl.trim();
+    if (!normalizedUrl) {
+      setConnectionError("Base URL is required.");
+      return;
+    }
+    setConnecting(true);
+    setConnectionError(null);
+    const key = apiKey.trim() || null;
+    try {
+      const card =
+        mode === "edit" && provider
+          ? await updateConnection(
+              csrfToken,
+              provider.provider,
+              { base_url: normalizedUrl, api_key: key },
+              { baseUrl: apiBaseUrl },
+            )
+          : connectedCard
+            ? await updateConnection(
+                csrfToken,
+                connectedCard.provider,
+                { base_url: normalizedUrl, api_key: key },
+                { baseUrl: apiBaseUrl },
+              )
+            : await connectProvider(
+                csrfToken,
+                { base_url: normalizedUrl, api_key: key },
+                { baseUrl: apiBaseUrl },
+              );
+      setApiKey("");
+      setReplacingApiKey(false);
+      setPendingApiKeyConfirmed(false);
+      setDisplayName(card.display_name);
+      setBaseUrl(card.base_url ?? normalizedUrl);
+      setConnectedCard(card);
+      await onConnected(card);
+      try {
+        const loaded = await listModels(card.provider, {
+          baseUrl: apiBaseUrl,
+        });
+        setModels(loaded);
+        setModelsError(null);
+      } catch (caught: unknown) {
+        setModels([]);
+        setModelsError(errorMessage(caught, "Could not load models."));
+      }
+      setTab("models");
+      window.requestAnimationFrame(() => {
+        modelsTabRef.current?.focus();
+      });
+    } catch (caught: unknown) {
+      // Keep connection failures in the dialog only — do not mirror onto the
+      // page-level providers alert (avoids the same message twice).
+      setConnectionError(
+        errorMessage(caught, "Could not connect AI service."),
+      );
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  function onTabKeyDown(event: ReactKeyboardEvent<HTMLDivElement>): void {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+      return;
+    }
+    event.preventDefault();
+    if (!modelsEnabled) {
+      setTab("connection");
+      return;
+    }
+    setTab((current) => {
+      const next = current === "connection" ? "models" : "connection";
+      window.requestAnimationFrame(() => {
+        if (next === "models") {
+          modelsTabRef.current?.focus();
+        } else {
+          initialRef.current?.focus();
+        }
+      });
+      return next;
+    });
+  }
+
+  function closeDialog(): void {
+    setApiKey("");
+    onDismiss();
+  }
+
+  const filteredModels = models.filter((model) => {
+    if (modelFilter === "chat" && !model.supports_chat) {
+      return false;
+    }
+    if (modelFilter === "embedding" && !model.supports_embedding) {
+      return false;
+    }
+    if (modelFilter === "allowed" && !model.enabled) {
+      return false;
+    }
+    const q = modelQuery.trim().toLowerCase();
+    if (!q) {
+      return true;
+    }
+    return (
+      model.display_name.toLowerCase().includes(q) ||
+      model.model_id.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <DialogFrame
@@ -451,715 +856,565 @@ function AddProviderDialog({
       descriptionId={descriptionId}
       initialFocusRef={initialRef}
       restoreFocusRef={restoreFocusRef}
-      onDismiss={onDismiss}
-      panelClassName="kern-dialog-panel--settings"
+      onDismiss={closeDialog}
+      dismissDisabled={dialogBusy}
+      panelClassName={AI_CONNECTION_PANEL_CLASS}
     >
-      <h2 id={titleId} className="kern-dialog-title">
-        {dialogTitle}
-      </h2>
-      <p id={descriptionId} className="kern-dialog-body">
-        {step === "choose"
-          ? "Choose an AI service to connect. Models are configured after the provider exists."
-          : "Connection details only. Defaults and models are configured separately."}
-      </p>
-      {localError ? (
-        <div className="kern-settings-callout kern-settings-callout--error">
-          <div role="alert">{localError}</div>
-        </div>
-      ) : null}
-
-      {step === "choose" ? (
-        <div className="kern-settings-stack">
-          <Button
-            ref={initialRef}
-            variant="secondary"
-            onClick={() => setStep("openrouter")}
-          >
-            OpenRouter
-            {configuredIds.has("openrouter") ? " (update connection)" : ""}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setStep("ollama")}
-          >
-            Ollama
-            {configuredIds.has("ollama") ? " (update connection)" : ""}
-          </Button>
-          <Button variant="secondary" disabled>
-            OpenAI — Coming later
-          </Button>
-          <Button variant="secondary" disabled>
-            Anthropic — Coming later
-          </Button>
-          <Button variant="secondary" disabled>
-            Gemini — Coming later
-          </Button>
-          <div className="kern-dialog-actions">
-            <Button variant="secondary" onClick={onDismiss}>
-              Cancel
-            </Button>
+      <div
+        className="kern-ai-connection"
+        aria-busy={dialogBusy || undefined}
+      >
+        {dialogBusy ? (
+          <div className="kern-ai-connection__busy-overlay">
+            <Loader label={dialogBusyLabel} size="sm" />
           </div>
-        </div>
-      ) : null}
-
-      {step === "openrouter" ? (
-        <form className="kern-settings-stack" onSubmit={submitOpenRouter}>
-          <div className="kern-settings-field">
-            <label htmlFor="add-or-display-name">Display name</label>
-            <input
-              id="add-or-display-name"
-              className="kern-settings-input"
-              value={openrouterDisplayName}
-              onChange={(event) => setOpenrouterDisplayName(event.target.value)}
-            />
-          </div>
-          <div className="kern-settings-field">
-            <label htmlFor="add-or-base-url">Base URL</label>
-            <input
-              id="add-or-base-url"
-              className="kern-settings-input"
-              type="url"
-              value={openrouterBaseUrl}
-              onChange={(event) => setOpenrouterBaseUrl(event.target.value)}
-            />
-          </div>
-          <div className="kern-settings-field">
-            <label htmlFor="add-or-api-key">API key</label>
-            <input
-              id="add-or-api-key"
-              className="kern-settings-input"
-              type="password"
-              autoComplete="off"
-              value={openrouterKey}
-              aria-describedby="add-or-api-key-hint"
-              onChange={(event) => setOpenrouterKey(event.target.value)}
-            />
-            <p id="add-or-api-key-hint" className="kern-settings-hint">
-              {updatingOpenRouter
-                ? "Leave blank to keep the current key. Enter a new key to replace it. Write-only; never shown again after save."
-                : "Write-only. The key is never shown again after save."}
+        ) : null}
+        <header className="kern-ai-connection__header">
+          <div>
+            <h2 id={titleId} className="kern-dialog-title">
+              {mode === "add" ? "Add AI connection" : "Edit connection"}
+            </h2>
+            <p id={descriptionId} className="kern-dialog-body">
+              Connection details and discovered models. Chat and Embedding
+              selection stay under AI Defaults.
             </p>
           </div>
-          <div className="kern-dialog-actions">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setStep("choose")}
-            >
-              Back
-            </Button>
-            <Button type="button" variant="secondary" onClick={onDismiss}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save"}
-            </Button>
-          </div>
-        </form>
-      ) : null}
+          <button
+            type="button"
+            className="kern-ai-connection__close"
+            aria-label="Close"
+            disabled={dialogBusy}
+            onClick={closeDialog}
+          >
+            ×
+          </button>
+        </header>
 
-      {step === "ollama" ? (
-        <form className="kern-settings-stack" onSubmit={submitOllama}>
-          <div className="kern-settings-field">
-            <label htmlFor="add-ollama-display-name">Display name</label>
-            <input
-              id="add-ollama-display-name"
-              className="kern-settings-input"
-              value={ollamaDisplayName}
-              onChange={(event) => setOllamaDisplayName(event.target.value)}
-            />
-          </div>
-          <div className="kern-settings-field">
-            <label htmlFor="add-ollama-base-url">Base URL</label>
-            <input
-              id="add-ollama-base-url"
-              className="kern-settings-input"
-              type="url"
-              value={ollamaBaseUrl}
-              onChange={(event) => setOllamaBaseUrl(event.target.value)}
-            />
-          </div>
-          <div className="kern-dialog-actions">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setStep("choose")}
+        <div
+          className="kern-ai-connection__tabs"
+          role="tablist"
+          aria-label="AI connection sections"
+          onKeyDown={onTabKeyDown}
+        >
+          <button
+            type="button"
+            className="kern-hub-tab"
+            role="tab"
+            id={connectionTabId}
+            aria-selected={tab === "connection"}
+            aria-controls={connectionPanelId}
+            tabIndex={tab === "connection" ? 0 : -1}
+            onClick={() => setTab("connection")}
+          >
+            Connection
+          </button>
+          <button
+            ref={modelsTabRef}
+            type="button"
+            className="kern-hub-tab"
+            role="tab"
+            id={modelsTabId}
+            aria-selected={tab === "models"}
+            aria-controls={modelsPanelId}
+            aria-disabled={!modelsEnabled}
+            disabled={!modelsEnabled}
+            title={
+              modelsEnabled ? undefined : "Connect first to load available models."
+            }
+            tabIndex={tab === "models" && modelsEnabled ? 0 : -1}
+            onClick={() => {
+              if (modelsEnabled) {
+                setTab("models");
+              }
+            }}
+          >
+            Models
+          </button>
+        </div>
+
+        <div className="kern-ai-connection__body">
+          <div
+            id={connectionPanelId}
+            role="tabpanel"
+            aria-labelledby={connectionTabId}
+            hidden={tab !== "connection"}
+            className="kern-ai-connection__panel kern-ai-connection__panel--connection"
+          >
+            <form
+              className="kern-settings-stack kern-ai-connection__form"
+              onSubmit={(event) => {
+                void onConnect(event);
+              }}
             >
-              Back
-            </Button>
-            <Button type="button" variant="secondary" onClick={onDismiss}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save"}
-            </Button>
+              {!modelsEnabled ? (
+                <p className="kern-settings-hint" role="note">
+                  Connect first to load available models.
+                </p>
+              ) : null}
+              <div className="kern-settings-field">
+                <label htmlFor="ai-connection-display-name">Display name</label>
+                <input
+                  id="ai-connection-display-name"
+                  className="kern-settings-input"
+                  value={displayName}
+                  readOnly={Boolean(connectedCard) || mode === "edit"}
+                  placeholder="Detected after connect"
+                  onChange={(event) => setDisplayName(event.target.value)}
+                />
+              </div>
+              <div className="kern-settings-field">
+                <label htmlFor="ai-connection-url">Base URL</label>
+                <input
+                  ref={initialRef}
+                  id="ai-connection-url"
+                  className="kern-settings-input"
+                  type="url"
+                  value={baseUrl}
+                  required
+                  onChange={(event) => setBaseUrl(event.target.value)}
+                />
+              </div>
+              <div className="kern-settings-field">
+                <span id="ai-connection-api-key-label">API key</span>
+                {hasStoredApiKey && !replacingApiKey ? (
+                  <>
+                    <div className="kern-credential-mask-field">
+                      <p
+                        className="kern-settings-input kern-credential-mask"
+                        aria-label="Current API key stored"
+                      >
+                        <span
+                          className="kern-credential-mask__hash"
+                          aria-hidden="true"
+                        >
+                          ****************
+                        </span>
+                      </p>
+                      <button
+                        type="button"
+                        className="kern-credential-mask__action"
+                        aria-label="Replace API key"
+                        disabled={connecting}
+                        onClick={() => {
+                          setReplacingApiKey(true);
+                          setPendingApiKeyConfirmed(false);
+                          setApiKey("");
+                          setConnectionError(null);
+                        }}
+                      >
+                        <svg
+                          className="kern-credential-mask__action-icon"
+                          viewBox="0 0 16 16"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M11.3 2.3a1.2 1.2 0 0 1 1.7 1.7L5.8 11.2 3 12l.8-2.8 7.5-6.9Z"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                    <p
+                      id="ai-connection-api-key-hint"
+                      className="kern-settings-hint"
+                    >
+                      {apiKey.trim()
+                        ? "New key ready. Applied when you click Connect."
+                        : "Stored write-only. Never shown in full."}
+                    </p>
+                  </>
+                ) : !hasStoredApiKey && pendingApiKeyConfirmed && apiKey.trim() ? (
+                  <>
+                    <div className="kern-credential-mask-field">
+                      <input
+                        id="ai-connection-api-key"
+                        className="kern-settings-input kern-credential-mask-input"
+                        type="password"
+                        autoComplete="off"
+                        value={apiKey}
+                        readOnly
+                        aria-labelledby="ai-connection-api-key-label"
+                        aria-describedby="ai-connection-api-key-hint"
+                      />
+                      <button
+                        type="button"
+                        className="kern-credential-mask__action"
+                        aria-label="Replace API key"
+                        disabled={connecting}
+                        onClick={() => {
+                          setPendingApiKeyConfirmed(false);
+                          setConnectionError(null);
+                        }}
+                      >
+                        <svg
+                          className="kern-credential-mask__action-icon"
+                          viewBox="0 0 16 16"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M11.3 2.3a1.2 1.2 0 0 1 1.7 1.7L5.8 11.2 3 12l.8-2.8 7.5-6.9Z"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                    <p
+                      id="ai-connection-api-key-hint"
+                      className="kern-settings-hint"
+                    >
+                      New key ready. Applied when you click Connect.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="kern-credential-mask-field">
+                      <input
+                        id="ai-connection-api-key"
+                        className="kern-settings-input kern-credential-mask-input"
+                        type="password"
+                        autoComplete="off"
+                        value={apiKey}
+                        aria-labelledby="ai-connection-api-key-label"
+                        aria-describedby="ai-connection-api-key-hint"
+                        onChange={(event) => {
+                          setApiKey(event.target.value);
+                          setPendingApiKeyConfirmed(false);
+                        }}
+                      />
+                      {hasStoredApiKey || apiKey.trim() ? (
+                        <div className="kern-credential-mask__actions">
+                          <button
+                            type="button"
+                            className="kern-credential-mask__action"
+                            aria-label="Confirm new API key"
+                            disabled={connecting || !apiKey.trim()}
+                            onClick={() => {
+                              if (hasStoredApiKey) {
+                                setReplacingApiKey(false);
+                              } else {
+                                setPendingApiKeyConfirmed(true);
+                              }
+                              setConnectionError(null);
+                            }}
+                          >
+                            <svg
+                              className="kern-credential-mask__action-icon"
+                              viewBox="0 0 16 16"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <path
+                                d="M3.5 8.2 6.4 11l6.1-6.6"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            className="kern-credential-mask__action"
+                            aria-label="Cancel API key replace"
+                            disabled={connecting}
+                            onClick={() => {
+                              setReplacingApiKey(false);
+                              setPendingApiKeyConfirmed(false);
+                              setApiKey("");
+                              setConnectionError(null);
+                            }}
+                          >
+                            <svg
+                              className="kern-credential-mask__action-icon"
+                              viewBox="0 0 16 16"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <path
+                                d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                    <p
+                      id="ai-connection-api-key-hint"
+                      className="kern-settings-hint"
+                    >
+                      {hasStoredApiKey
+                        ? "Paste the new key, then confirm with the save icon. Applied when you click Connect."
+                        : "Optional. Required when the detected service needs credentials."}
+                    </p>
+                  </>
+                )}
+              </div>
+              {connectionError ? (
+                <div className="kern-settings-callout kern-settings-callout--error">
+                  <div role="alert">{connectionError}</div>
+                </div>
+              ) : null}
+              <div className="kern-ai-connection__inline-actions">
+                <Button
+                  type="submit"
+                  disabled={connecting || refreshingModels}
+                >
+                  Connect
+                </Button>
+              </div>
+            </form>
           </div>
-        </form>
-      ) : null}
+
+          <div
+            id={modelsPanelId}
+            role="tabpanel"
+            aria-labelledby={modelsTabId}
+            hidden={tab !== "models"}
+            className="kern-ai-connection__panel"
+          >
+            {modelsEnabled ? (
+              <div className="kern-ai-connection__models">
+                <div className="kern-ai-connection__models-toolbar">
+                  <div className="kern-settings-field">
+                    <label htmlFor="ai-connection-model-search">
+                      Search models
+                    </label>
+                    <input
+                      id="ai-connection-model-search"
+                      className="kern-settings-input"
+                      type="search"
+                      value={modelQuery}
+                      onChange={(event) => setModelQuery(event.target.value)}
+                      placeholder="Search by name or model ID"
+                      autoComplete="off"
+                      aria-controls={
+                        filteredModels.length > 0
+                          ? "ai-connection-model-list"
+                          : undefined
+                      }
+                    />
+                  </div>
+                  <div className="kern-settings-field">
+                    <span id="ai-connection-model-filter-label">
+                      Filter models
+                    </span>
+                    <div
+                      className="kern-hub-tabs kern-ai-connection__model-filters"
+                      role="group"
+                      aria-labelledby="ai-connection-model-filter-label"
+                    >
+                      {MODEL_FILTER_OPTIONS.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          className="kern-hub-tab"
+                          aria-pressed={modelFilter === option.value}
+                          onClick={() => setModelFilter(option.value)}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {supportsCatalogRefresh ? (
+                    <div className="kern-ai-connection__models-refresh">
+                      <div className="kern-ai-connection__models-refresh-row">
+                        {connectedCard?.catalog_refresh_health ? (
+                          <span
+                            className={catalogHealthClassName(
+                              connectedCard.catalog_refresh_health,
+                            )}
+                            role="status"
+                          >
+                            Catalog: {connectedCard.catalog_refresh_health}
+                            {lastSuccessfulRefresh
+                              ? ` · Last updated ${lastSuccessfulRefresh}`
+                              : null}
+                          </span>
+                        ) : (
+                          <span aria-hidden="true" />
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="kern-ai-connection__refresh-btn"
+                          aria-label="Refresh models"
+                          title="Refresh models"
+                          aria-busy={refreshingModels || undefined}
+                          disabled={
+                            connecting ||
+                            refreshingModels ||
+                            modelsLoading ||
+                            togglingModelId !== null
+                          }
+                          onClick={() => {
+                            void onRefreshModels();
+                          }}
+                        >
+                          <svg
+                            className="kern-ai-connection__refresh-icon"
+                            viewBox="0 0 24 24"
+                            width="32"
+                            height="32"
+                            aria-hidden="true"
+                            focusable="false"
+                            shapeRendering="geometricPrecision"
+                          >
+                            <defs>
+                              <linearGradient
+                                id={`${refreshIconId}-fill`}
+                                x1="0%"
+                                y1="0%"
+                                x2="100%"
+                                y2="100%"
+                              >
+                                <stop
+                                  offset="0%"
+                                  stopColor="var(--kern-control-highlight)"
+                                />
+                                <stop
+                                  offset="42%"
+                                  stopColor="var(--kern-accent)"
+                                />
+                                <stop
+                                  offset="100%"
+                                  stopColor="var(--kern-accent)"
+                                />
+                              </linearGradient>
+                            </defs>
+                            <g
+                              className="kern-ai-connection__refresh-icon-depth"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="3.25"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M20.4 10.6A8 8 0 0 0 6.9 6.4L4.6 8.4" />
+                              <path d="M20.4 3.2v5.6h-5.6" />
+                              <path d="M3.6 13.4a8 8 0 0 0 13.5 4.2l2.3-2" />
+                              <path d="M3.6 20.8v-5.6h5.6" />
+                            </g>
+                            <g
+                              fill="none"
+                              stroke={`url(#${refreshIconId}-fill)`}
+                              strokeWidth="3.25"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M20.4 10.6A8 8 0 0 0 6.9 6.4L4.6 8.4" />
+                              <path d="M20.4 3.2v5.6h-5.6" />
+                              <path d="M3.6 13.4a8 8 0 0 0 13.5 4.2l2.3-2" />
+                              <path d="M3.6 20.8v-5.6h5.6" />
+                            </g>
+                          </svg>
+                        </Button>
+                      </div>
+                      {refreshStatus ? (
+                        <p className="kern-settings-hint" role="status">
+                          {refreshStatus}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+                {!dialogBusy && modelsError ? (
+                  <div className="kern-settings-callout kern-settings-callout--error">
+                    <div role="alert">{modelsError}</div>
+                  </div>
+                ) : null}
+                {!dialogBusy && !modelsError && filteredModels.length === 0 ? (
+                  <p className="kern-settings-hint" role="status">
+                    {models.length === 0
+                      ? "No models discovered yet."
+                      : "No models match this filter."}
+                  </p>
+                ) : null}
+                {!dialogBusy && filteredModels.length > 0 ? (
+                  <ul
+                    id="ai-connection-model-list"
+                    className="kern-ai-connection__model-list"
+                  >
+                    {filteredModels.map((model) => (
+                      <li
+                        key={model.model_id}
+                        className="kern-ai-connection__model-row"
+                      >
+                        <div className="kern-ai-connection__model-row-main">
+                          <strong>{model.display_name}</strong>
+                          <p className="kern-settings-hint">
+                            Model ID: <code>{model.model_id}</code>
+                          </p>
+                          <p className="kern-settings-hint">
+                            {model.capability_status === "verified" ? (
+                              <span className="kern-badge">Verified</span>
+                            ) : (
+                              <span className="kern-badge">Unverified</span>
+                            )}
+                            {model.supports_chat ? (
+                              <span className="kern-badge">Chat</span>
+                            ) : null}
+                            {model.supports_embedding ? (
+                              <span className="kern-badge">Embedding</span>
+                            ) : null}
+                            {model.availability === "unavailable" ? (
+                              <span className="kern-badge">Unavailable</span>
+                            ) : null}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className={[
+                            "kern-switch",
+                            model.enabled ? "is-on" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                          role="switch"
+                          aria-checked={model.enabled}
+                          aria-label={
+                            model.enabled
+                              ? `Disable ${model.display_name}`
+                              : `Allow ${model.display_name}`
+                          }
+                          disabled={
+                            togglingModelId === model.model_id ||
+                            connecting ||
+                            refreshingModels
+                          }
+                          onClick={() => {
+                            void onToggleModelEnabled(model);
+                          }}
+                        >
+                          <span
+                            className="kern-switch-track"
+                            aria-hidden="true"
+                          >
+                            <span className="kern-switch-thumb" />
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </DialogFrame>
   );
 }
-
-function humanizeModelId(modelId: string): string {
-  const leaf = modelId.includes("/")
-    ? modelId.slice(modelId.lastIndexOf("/") + 1)
-    : modelId;
-  return leaf.replace(/[-_]/g, " ").trim() || modelId;
-}
-
-function modelIdSignature(models: ProviderModel[]): string {
-  return models
-    .map((model) => model.model_id)
-    .toSorted((a, b) => a.localeCompare(b))
-    .join("\0");
-}
-
-function EditProviderDialog({
-  provider,
-  csrfToken,
-  apiBaseUrl,
-  restoreFocusRef,
-  listModels,
-  addModel,
-  removeModel,
-  saveOpenRouter,
-  saveOllama,
-  onDismiss,
-  onChanged,
-  onError,
-}: {
-  provider: ProviderCard;
-  csrfToken: string;
-  apiBaseUrl: string;
-  restoreFocusRef: RefObject<HTMLElement | null>;
-  listModels: typeof listProviderModels;
-  addModel: typeof addProviderModel;
-  removeModel: typeof removeProviderModel;
-  saveOpenRouter: typeof putOpenRouterProvider;
-  saveOllama: typeof putOllamaProvider;
-  onDismiss: () => void;
-  onChanged: () => Promise<void>;
-  onError: (message: string) => void;
-}) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const initialRef = useRef<HTMLInputElement>(null);
-  const [displayName, setDisplayName] = useState(provider.display_name);
-  const [baseUrl, setBaseUrl] = useState(provider.base_url ?? "");
-  const [apiKey, setApiKey] = useState("");
-  const [replacingApiKey, setReplacingApiKey] = useState(false);
-  const [baseline, setBaseline] = useState<ProviderModel[]>([]);
-  const [models, setModels] = useState<ProviderModel[]>([]);
-  const [modelId, setModelId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [discardOpen, setDiscardOpen] = useState(false);
-  const hasStoredApiKey =
-    provider.provider === "openrouter" &&
-    (Boolean(provider.credential_key_hint) ||
-      provider.credential_status === "active");
-
-  useEffect(() => {
-    setDisplayName(provider.display_name);
-    setBaseUrl(provider.base_url ?? "");
-    setApiKey("");
-    setReplacingApiKey(false);
-  }, [provider]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void listModels(provider.provider, {
-      baseUrl: apiBaseUrl,
-      signal: controller.signal,
-    })
-      .then((loaded) => {
-        setBaseline(loaded);
-        // Catalog discovery may include disabled rows; only enabled rows are allowlisted.
-        setModels(loaded.filter((model) => model.enabled));
-      })
-      .catch((caught: unknown) => {
-        if (!controller.signal.aborted) {
-          setLocalError(errorMessage(caught, "Could not load models."));
-        }
-      });
-    return () => controller.abort();
-  }, [apiBaseUrl, listModels, provider.provider]);
-
-  useEffect(() => {
-    return () => {
-      setApiKey("");
-      setReplacingApiKey(false);
-    };
-  }, []);
-
-  const apiKeyDirty =
-    provider.provider === "openrouter" && apiKey.trim().length > 0;
-
-  const connectionDirty =
-    displayName.trim() !== provider.display_name.trim() ||
-    (baseUrl.trim() || "") !== (provider.base_url ?? "").trim() ||
-    apiKeyDirty;
-
-  const allowedBaseline = useMemo(
-    () => baseline.filter((model) => model.enabled),
-    [baseline],
-  );
-
-  const modelsDirty =
-    modelId.trim().length > 0 ||
-    modelIdSignature(models) !== modelIdSignature(allowedBaseline);
-
-  const dirty = connectionDirty || modelsDirty;
-
-  function requestClose(): void {
-    if (busy) {
-      return;
-    }
-    if (dirty) {
-      setDiscardOpen(true);
-      return;
-    }
-    onDismiss();
-  }
-
-  function stageAllowlistedModel(normalized: string): ProviderModel {
-    const discovered = baseline.find(
-      (model) =>
-        model.model_id.toLowerCase() === normalized.toLowerCase() &&
-        !model.enabled,
-    );
-    if (discovered) {
-      return { ...discovered, enabled: true };
-    }
-    return {
-      provider: provider.provider,
-      model_id: normalized,
-      display_name: humanizeModelId(normalized),
-      supports_chat: false,
-      supports_embedding: false,
-      capability_status: "unverified",
-      enabled: true,
-      updated_at: new Date().toISOString(),
-      via_label: `via ${provider.display_name}`,
-    };
-  }
-
-  function stageModelFromForm(): boolean {
-    const normalized = modelId.trim();
-    if (!normalized) {
-      setLocalError("Model ID is required.");
-      return false;
-    }
-    if (
-      models.some(
-        (model) => model.model_id.toLowerCase() === normalized.toLowerCase(),
-      )
-    ) {
-      setLocalError("Model already allowed.");
-      return false;
-    }
-    const staged = stageAllowlistedModel(normalized);
-    setModels((current) =>
-      [...current, staged].toSorted((a, b) =>
-        a.model_id.localeCompare(b.model_id),
-      ),
-    );
-    setModelId("");
-    setLocalError(null);
-    return true;
-  }
-
-  function onAdd(event: FormEvent): void {
-    event.preventDefault();
-    stageModelFromForm();
-  }
-
-  async function onSaveAndClose(): Promise<void> {
-    let draft = models;
-    const pending = modelId.trim();
-    if (pending) {
-      if (
-        draft.some(
-          (model) => model.model_id.toLowerCase() === pending.toLowerCase(),
-        )
-      ) {
-        setLocalError("Model already allowed.");
-        return;
-      }
-      const stagedPending = stageAllowlistedModel(pending);
-      draft = [...draft, stagedPending].toSorted((a, b) =>
-        a.model_id.localeCompare(b.model_id),
-      );
-      setModels(draft);
-      setModelId("");
-    }
-
-    const baselineIds = new Set(
-      allowedBaseline.map((model) => model.model_id),
-    );
-    const draftIds = new Set(draft.map((model) => model.model_id));
-    const toRemove = allowedBaseline.filter(
-      (model) => !draftIds.has(model.model_id),
-    );
-    const toAdd = draft.filter((model) => !baselineIds.has(model.model_id));
-    const modelsChanged = toRemove.length > 0 || toAdd.length > 0;
-
-    if (!connectionDirty && !modelsChanged) {
-      onDismiss();
-      return;
-    }
-
-    setBusy(true);
-    setLocalError(null);
-    try {
-      if (connectionDirty) {
-        if (provider.provider === "openrouter") {
-          if (!hasStoredApiKey && !apiKey.trim()) {
-            setLocalError("API key is required.");
-            setBusy(false);
-            return;
-          }
-          await saveOpenRouter(
-            csrfToken,
-            {
-              display_name: displayName.trim() || "OpenRouter",
-              base_url: baseUrl.trim() || null,
-              api_key: apiKeyDirty ? apiKey.trim() : null,
-            },
-            { baseUrl: apiBaseUrl },
-          );
-          setApiKey("");
-          setReplacingApiKey(false);
-        } else {
-          await saveOllama(
-            csrfToken,
-            {
-              display_name: displayName.trim() || "Ollama",
-              base_url: baseUrl.trim() || null,
-            },
-            { baseUrl: apiBaseUrl },
-          );
-        }
-      }
-      for (const model of toRemove) {
-        await removeModel(csrfToken, provider.provider, model.model_id, {
-          baseUrl: apiBaseUrl,
-        });
-      }
-      for (const model of toAdd) {
-        await addModel(
-          csrfToken,
-          provider.provider,
-          { model_id: model.model_id },
-          { baseUrl: apiBaseUrl },
-        );
-      }
-      await onChanged();
-      onDismiss();
-    } catch (caught: unknown) {
-      const message = errorMessage(caught, "Could not save provider.");
-      setLocalError(message);
-      onError(message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <DialogFrame
-        open
-        titleId={titleId}
-        descriptionId={descriptionId}
-        initialFocusRef={initialRef}
-        restoreFocusRef={restoreFocusRef}
-        onDismiss={requestClose}
-        panelClassName="kern-dialog-panel--settings"
-      >
-        <h2 id={titleId} className="kern-dialog-title">
-          Edit {provider.display_name}
-        </h2>
-        <p id={descriptionId} className="kern-dialog-body">
-          Update connection details and active models for this provider.
-        </p>
-        {localError ? (
-          <div className="kern-settings-callout kern-settings-callout--error">
-            <div role="alert">{localError}</div>
-          </div>
-        ) : null}
-
-        <fieldset className="kern-settings-fieldset">
-          <legend>Connection</legend>
-          <div className="kern-settings-field">
-            <label htmlFor="edit-provider-display-name">Display name</label>
-            <input
-              ref={initialRef}
-              id="edit-provider-display-name"
-              className="kern-settings-input"
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-            />
-          </div>
-          <div className="kern-settings-field">
-            <label htmlFor="edit-provider-base-url">Base URL</label>
-            <input
-              id="edit-provider-base-url"
-              className="kern-settings-input"
-              type="url"
-              value={baseUrl}
-              onChange={(event) => setBaseUrl(event.target.value)}
-            />
-          </div>
-          {provider.provider === "openrouter" ? (
-            <div className="kern-settings-field">
-              <span id="edit-provider-api-key-label">API key</span>
-              {hasStoredApiKey && !replacingApiKey ? (
-                <>
-                  <div className="kern-credential-mask-field">
-                    <p
-                      className="kern-settings-input kern-credential-mask"
-                      aria-label="Current API key stored"
-                    >
-                      <span
-                        className="kern-credential-mask__hash"
-                        aria-hidden="true"
-                      >
-                        ****************
-                      </span>
-                    </p>
-                    <button
-                      type="button"
-                      className="kern-credential-mask__action"
-                      aria-label="Replace API key"
-                      disabled={busy}
-                      onClick={() => {
-                        setReplacingApiKey(true);
-                        setApiKey("");
-                        setLocalError(null);
-                      }}
-                    >
-                      <svg
-                        className="kern-credential-mask__action-icon"
-                        viewBox="0 0 16 16"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M11.3 2.3a1.2 1.2 0 0 1 1.7 1.7L5.8 11.2 3 12l.8-2.8 7.5-6.9Z"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                  <p
-                    id="edit-provider-api-key-hint"
-                    className="kern-settings-hint"
-                  >
-                    {apiKey.trim()
-                      ? "New key ready. Saved only when you click Save and Close."
-                      : "Stored write-only. Never shown in full."}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="kern-credential-mask-field">
-                    <input
-                      id="edit-provider-api-key"
-                      className="kern-settings-input kern-credential-mask-input"
-                      type="password"
-                      autoComplete="off"
-                      value={apiKey}
-                      aria-labelledby="edit-provider-api-key-label"
-                      aria-describedby="edit-provider-api-key-hint"
-                      onChange={(event) => setApiKey(event.target.value)}
-                    />
-                    {hasStoredApiKey ? (
-                      <div className="kern-credential-mask__actions">
-                        <button
-                          type="button"
-                          className="kern-credential-mask__action"
-                          aria-label="Confirm new API key"
-                          disabled={busy || !apiKey.trim()}
-                          onClick={() => {
-                            setReplacingApiKey(false);
-                            setLocalError(null);
-                          }}
-                        >
-                          <svg
-                            className="kern-credential-mask__action-icon"
-                            viewBox="0 0 16 16"
-                            aria-hidden="true"
-                            focusable="false"
-                          >
-                            <path
-                              d="M3.5 8.2 6.4 11l6.1-6.6"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          className="kern-credential-mask__action"
-                          aria-label="Cancel API key replace"
-                          disabled={busy}
-                          onClick={() => {
-                            setReplacingApiKey(false);
-                            setApiKey("");
-                            setLocalError(null);
-                          }}
-                        >
-                          <svg
-                            className="kern-credential-mask__action-icon"
-                            viewBox="0 0 16 16"
-                            aria-hidden="true"
-                            focusable="false"
-                          >
-                            <path
-                              d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                  <p
-                    id="edit-provider-api-key-hint"
-                    className="kern-settings-hint"
-                  >
-                    {hasStoredApiKey
-                      ? "Paste the new key, then confirm with the save icon. Saved only when you click Save and Close."
-                      : "Required to use this provider. Write-only; never shown again after save."}
-                  </p>
-                </>
-              )}
-            </div>
-          ) : null}
-        </fieldset>
-
-        <fieldset className="kern-settings-fieldset">
-          <legend>Models</legend>
-          <form className="kern-settings-stack" onSubmit={onAdd}>
-            <div className="kern-settings-field">
-              <label htmlFor="add-model-id">Add model ID</label>
-              <div className="kern-settings-input-row">
-                <input
-                  id="add-model-id"
-                  className="kern-settings-input"
-                  value={modelId}
-                  onChange={(event) => setModelId(event.target.value)}
-                  placeholder={
-                    provider.provider === "openrouter"
-                      ? "openai/gpt-4o-mini"
-                      : "llama3.2"
-                  }
-                />
-                <Button type="submit" variant="secondary" disabled={busy}>
-                  Add
-                </Button>
-              </div>
-            </div>
-            <p className="kern-settings-hint">
-              Press Enter or Add to add. Capabilities are verified by the
-              backend from provider metadata.
-            </p>
-          </form>
-          <ul className="kern-model-list">
-            {models.map((model) => (
-              <li key={model.model_id} className="kern-model-row">
-                <div>
-                  <strong>{model.display_name}</strong>
-                  <p className="kern-settings-hint">
-                    Model ID: <code>{model.model_id}</code>
-                  </p>
-                  <p className="kern-settings-hint">
-                    {model.capability_status === "unverified" ? (
-                      <span className="kern-badge">Unverified</span>
-                    ) : null}
-                    {model.supports_chat ? (
-                      <span className="kern-badge">Chat</span>
-                    ) : null}
-                    {model.supports_embedding ? (
-                      <span className="kern-badge">Embedding</span>
-                    ) : null}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="kern-model-remove"
-                  aria-label={`Remove ${model.display_name}`}
-                  disabled={busy}
-                  onClick={() => {
-                    setModels((current) =>
-                      current.filter((item) => item.model_id !== model.model_id),
-                    );
-                    setLocalError(null);
-                  }}
-                >
-                  <svg
-                    className="kern-model-remove-icon"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M7.5 4.5h5M5 6.5h10M8.25 6.5v7.25M11.75 6.5v7.25M7 6.5l.5 8.25h5l.5-8.25"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </fieldset>
-
-        <div className="kern-dialog-actions">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={requestClose}
-          >
-            Close
-          </Button>
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              void onSaveAndClose();
-            }}
-          >
-            {busy ? "Saving…" : "Save and Close"}
-          </Button>
-        </div>
-      </DialogFrame>
-      <ConfirmDialog
-        open={discardOpen}
-        title="Discard unsaved changes?"
-        description="You will lose unsaved connection or model changes if you close without saving."
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
-        tone="danger"
-        onCancel={() => setDiscardOpen(false)}
-        onConfirm={() => {
-          setDiscardOpen(false);
-          onDismiss();
-        }}
-      />
-    </>
-  );
-}
-
