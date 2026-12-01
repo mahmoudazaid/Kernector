@@ -1,22 +1,26 @@
-"""Request/operation-scoped workspace AI runtime (#464)."""
+"""Request/operation-scoped AI runtime inheriting deployment System AI (#521)."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Protocol
 
 from application.providers.materialize import (
     MaterializeChatModel,
     MaterializeEmbeddingModel,
 )
-from application.providers.profiles import (
-    EnvAiFallbackView,
-    ResolveWorkspaceAiProfile,
+from application.providers.profiles import EnvAiFallbackView
+from application.providers.resolve_deployment_ai import ResolveDeploymentAiPurpose
+from composition.providers.deployment_ai_readiness import (
+    require_deployment_ai_promotion_ready,
 )
 from domain.ports import ChatModel, EmbeddingModel
-from domain.providers.errors import ProfileCredentialError
-from domain.providers.ports import CredentialSecretReveal, CredentialStore, ProfileStore
+from domain.providers.errors import (
+    JudgePurposeUnavailableError,
+    ProfileCredentialError,
+)
 from domain.providers.profiles import ResolvedAiProfile, is_credentialless_provider
 from infrastructure.config import Settings
 
@@ -37,19 +41,36 @@ class EnvSecretSource(Protocol):
     def secret_for(self, provider: str, *, workspace_id: str) -> str: ...
 
 
+class AiPurposeResolve(Protocol):
+    def execute(self, purpose: str) -> ResolvedAiProfile: ...
+
+
+class CredentialReveal(Protocol):
+    def reveal_credential(
+        self, credential_id: str, *, expected_provider: str
+    ) -> str: ...
+
+
 @dataclass(frozen=True, slots=True)
 class EnvAiSecretSource:
-    """Composition-only env API-key source for ``source=\"env\"`` profiles."""
+    """Composition-only env API-key source for ``source=\"env\"`` profiles.
+
+    When *allowed_workspace_id* is ``None``, any workspace may use env secrets
+    (deployment-wide bootstrap for #521).
+    """
 
     workspace_id: str
-    allowed_workspace_id: str
+    allowed_workspace_id: str | None
     openrouter_api_key: str | None = None
     openai_api_key: str | None = None
     anthropic_api_key: str | None = None
     gemini_api_key: str | None = None
 
     def secret_for(self, provider: str, *, workspace_id: str) -> str:
-        if workspace_id != self.allowed_workspace_id:
+        if (
+            self.allowed_workspace_id is not None
+            and workspace_id != self.allowed_workspace_id
+        ):
             raise ProfileCredentialError("env secret fallback workspace mismatch")
         key = {
             "openrouter": self.openrouter_api_key,
@@ -62,13 +83,30 @@ class EnvAiSecretSource:
         return str(key)
 
 
+@dataclass(frozen=True, slots=True)
+class _PreferredChatResolve:
+    """Bind optional preferred chat model into the resolve Protocol."""
+
+    inner: ResolveDeploymentAiPurpose
+    preferred_chat_model: str | None
+
+    def execute(self, purpose: str) -> ResolvedAiProfile:
+        return self.inner.execute(
+            purpose, preferred_chat_model=self.preferred_chat_model
+        )
+
+
 @dataclass
 class WorkspaceAiRuntime:
-    """One trusted workspace operation: resolve + materialize with purpose memo."""
+    """One trusted workspace operation: resolve + materialize with purpose memo.
+
+    AI configuration is deployment-scoped (#521); *workspace_id* is retained for
+    data-tenancy callers and env secret attribution only.
+    """
 
     workspace_id: str
-    resolve: ResolveWorkspaceAiProfile
-    reveal: CredentialSecretReveal
+    resolve: AiPurposeResolve
+    reveal: CredentialReveal
     materialize_chat: MaterializeChatModel
     env_secrets: EnvSecretSource | None = None
     materialize_embedding: MaterializeEmbeddingModel | None = None
@@ -105,27 +143,35 @@ class WorkspaceAiRuntime:
         return self._embedding
 
     def purpose_chat_model(self, purpose: str) -> ChatModel:
-        """Materialize a chat-capable purpose (``chat`` or ``judge``) once per op."""
+        """Materialize a chat-capable purpose once per op.
+
+        ``rewrite`` shares the chat adapter. ``judge`` fails closed in v1 (#521).
+        """
         if purpose == "chat":
             return self.chat_model()
-        if purpose != "judge":
-            raise ProfileCredentialError("unsupported chat purpose")
-        if purpose not in self._purpose_chat:
-            profile = self.resolved(purpose)
-            # Adapters are chat-shaped; materializer requires purpose == "chat".
-            self._purpose_chat[purpose] = self.materialize_chat.execute(
-                ResolvedAiProfile(
-                    purpose="chat",
-                    provider=profile.provider,
-                    model_id=profile.model_id,
-                    base_url=profile.base_url,
-                    credential_id=profile.credential_id,
-                    parameters=profile.parameters,
-                    source=profile.source,
-                ),
-                secret=self._secret_for(profile),
+        if purpose == "rewrite":
+            if purpose not in self._purpose_chat:
+                profile = self.resolved("rewrite")
+                self._purpose_chat[purpose] = self.materialize_chat.execute(
+                    ResolvedAiProfile(
+                        purpose="chat",
+                        provider=profile.provider,
+                        model_id=profile.model_id,
+                        base_url=profile.base_url,
+                        credential_id=profile.credential_id,
+                        parameters=profile.parameters,
+                        source=profile.source,
+                    ),
+                    secret=self._secret_for(profile),
+                )
+            return self._purpose_chat[purpose]
+        if purpose == "judge":
+            # Fail closed before materialization (#521).
+            self.resolved("judge")
+            raise JudgePurposeUnavailableError(
+                "judge purpose is unavailable until purpose overrides are enabled"
             )
-        return self._purpose_chat[purpose]
+        raise ProfileCredentialError("unsupported chat purpose")
 
     def _secret_for(self, profile: ResolvedAiProfile) -> str | None:
         if is_credentialless_provider(profile.provider):
@@ -144,7 +190,7 @@ class WorkspaceAiRuntime:
 
 
 def build_env_ai_fallback_view(settings: Settings) -> EnvAiFallbackView:
-    """Map Settings non-secret fields into the #463 env fallback view."""
+    """Map Settings non-secret fields into the env fallback view."""
     judge = settings.rag_judge
     return EnvAiFallbackView(
         llm_provider=settings.provider,
@@ -169,51 +215,100 @@ def build_workspace_ai_runtime(
     settings: Settings,
     *,
     workspace_id: str,
-    profile_store: ProfileStore | None = None,
-    credential_store: CredentialStore | None = None,
-    reveal: CredentialSecretReveal | None = None,
+    preferred_chat_model: str | None = None,
+    providers=None,
+    deployment_credential_store=None,
+    reveal: CredentialReveal | None = None,
+    ensure_promotion_ready: Callable[[], None] | None = None,
 ) -> WorkspaceAiRuntime:
-    """Wire a request/operation-scoped runtime for *workspace_id*."""
+    """Wire a request/operation-scoped runtime inheriting deployment System AI."""
     from composition.providers.stores import (
-        build_credential_reveal,
-        build_credential_store,
-        build_profile_store,
+        build_deployment_credential_reveal,
+        build_deployment_credential_store,
+        require_catalog_sql_path,
     )
+    from composition.providers.system_ai_providers_wiring import (
+        build_system_ai_providers_repository_readonly,
+    )
+    from domain.providers.system_ai_providers import SystemAiDefaults
 
-    if profile_store is None:
-        profile_store = build_profile_store(settings, workspace_id)
-    if credential_store is None:
-        credential_store = build_credential_store(settings, workspace_id)
+    if deployment_credential_store is None:
+        deployment_credential_store = build_deployment_credential_store(settings)
     if reveal is None:
-        reveal = build_credential_reveal(settings, workspace_id)
+        reveal = build_deployment_credential_reveal(settings)
+
+    from application.errors import ConfigurationError
+
+    catalog_path: Path | None
+    try:
+        catalog_path = require_catalog_sql_path(settings)
+    except ConfigurationError:
+        catalog_path = None
+
+    if providers is None:
+        if catalog_path is not None:
+            # Prefer read-only registry access so a configured deployment is
+            # never replaced by empty defaults when the vault key is missing.
+            providers = build_system_ai_providers_repository_readonly(settings)
+        else:
+
+            class _AbsentProviders:
+                def get_defaults(self) -> SystemAiDefaults:
+                    return SystemAiDefaults(
+                        chat_provider=None,
+                        chat_model=None,
+                        embedding_provider=None,
+                        embedding_model=None,
+                    )
+
+                def list_provider_cards(self):
+                    return ()
+
+                def get_provider_card(self, provider: str):
+                    return None
+
+                def list_models(self, provider: str):
+                    return ()
+
+                def list_eligible_default_models(self, provider_id: str, *, purpose: str):
+                    return ()
+
+            providers = _AbsentProviders()
+
+    if ensure_promotion_ready is None and catalog_path is not None:
+        path = catalog_path
+
+        def _ensure_ready() -> None:
+            require_deployment_ai_promotion_ready(path)
+
+        ensure_promotion_ready = _ensure_ready
+
+    env_enabled = bool(settings.workspace_ai_env_fallback)
     env_secrets = None
-    if (
-        settings.workspace_ai_env_fallback
-        and settings.workspace_ai_env_fallback_workspace_id == workspace_id
-    ):
+    if env_enabled:
+        # Deployment-wide env bootstrap: any workspace may use env secrets.
         env_secrets = EnvAiSecretSource(
             workspace_id=workspace_id,
-            allowed_workspace_id=settings.workspace_ai_env_fallback_workspace_id,
+            allowed_workspace_id=None,
             openrouter_api_key=settings.openrouter.api_key,
             openai_api_key=settings.openai.api_key,
             anthropic_api_key=settings.anthropic.api_key,
             gemini_api_key=settings.gemini.api_key,
         )
-    resolve = ResolveWorkspaceAiProfile(
-        profile_store=profile_store,
-        credential_store=credential_store,
-        workspace_id=workspace_id,
-        env_fallback_enabled=settings.workspace_ai_env_fallback,
-        env_fallback_workspace_id=settings.workspace_ai_env_fallback_workspace_id,
-        env_fallback=(
-            build_env_ai_fallback_view(settings)
-            if settings.workspace_ai_env_fallback
-            else None
-        ),
+
+    resolve = ResolveDeploymentAiPurpose(
+        providers=providers,
+        credential_store=deployment_credential_store,
+        env_fallback_enabled=env_enabled,
+        env_fallback=(build_env_ai_fallback_view(settings) if env_enabled else None),
+        ensure_promotion_ready=ensure_promotion_ready,
+    )
+    bound: AiPurposeResolve = _PreferredChatResolve(
+        inner=resolve, preferred_chat_model=preferred_chat_model
     )
     return WorkspaceAiRuntime(
         workspace_id=workspace_id,
-        resolve=resolve,
+        resolve=bound,
         reveal=reveal,
         env_secrets=env_secrets,
         materialize_chat=MaterializeChatModel(build_chat_adapter),

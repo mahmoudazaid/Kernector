@@ -37,6 +37,10 @@ from application.providers.promote_deployment_ai import (
     PromoteDeploymentAiError,
     PromoteDeploymentAiResult,
 )
+from application.providers.list_workspaces_needing_embedding_reindex import (
+    ListWorkspacesNeedingEmbeddingReindex,
+)
+from application.providers.resolve_deployment_ai import ResolveDeploymentAiPurpose
 from application.providers.save_system_ai_settings import (
     GetSystemAiSettings,
     SaveSystemAiSettings,
@@ -64,6 +68,7 @@ __all__ = [
     "GetSystemAiSettings",
     "ListDeploymentCredentials",
     "ListWorkspaceCredentials",
+    "ListWorkspacesNeedingEmbeddingReindex",
     "MaterializeChatModel",
     "MaterializeEmbeddingModel",
     "PromoteDeploymentAi",
@@ -71,6 +76,7 @@ __all__ = [
     "PromoteDeploymentAiResult",
     "ReplaceDeploymentCredential",
     "ReplaceWorkspaceCredential",
+    "ResolveDeploymentAiPurpose",
     "ResolveWorkspaceAiProfile",
     "RevokeDeploymentCredential",
     "RevokeWorkspaceCredential",
