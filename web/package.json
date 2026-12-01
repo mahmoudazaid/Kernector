@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "lint:ci": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -44,6 +45,7 @@
     "openapi-typescript": "7.13.0",
     "prettier": "^3.9.6",
     "typescript": "^5",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^3.2.7"
   }
 }

@@ -92,9 +92,7 @@ def login(
             prior_session_id=request.cookies.get(auth.cookie_name),
         )
     except LoginFailedError as error:
-        raise HTTPException(
-            status_code=401, detail=GENERIC_LOGIN_FAILURE
-        ) from error
+        raise HTTPException(status_code=401, detail=GENERIC_LOGIN_FAILURE) from error
 
     csrf = derive_session_csrf(auth, result.session_id)
     secure = request_wants_secure_cookie(request)
@@ -124,9 +122,7 @@ def me(request: Request, response: Response) -> MeResponse:
     settings = _settings()
     auth = settings.auth
     store = build_auth_store(settings)
-    resolved = resolve_session(
-        store, auth, request.cookies.get(auth.cookie_name)
-    )
+    resolved = resolve_session(store, auth, request.cookies.get(auth.cookie_name))
     if resolved is None:
         secure = request_wants_secure_cookie(request)
         raise HTTPException(

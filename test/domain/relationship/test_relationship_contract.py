@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -118,7 +118,7 @@ def test_confirm_preserves_inferred_origin_and_records_actor() -> None:
         decision_actor=None,
         decision_at=None,
     )
-    decided_at = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
+    decided_at = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 
     confirmed = edge.confirm(actor="operator", at=decided_at)
 
@@ -136,7 +136,7 @@ def test_reject_preserves_inferred_origin_and_records_actor() -> None:
         confidence=0.4,
         last_verified_at=None,
     )
-    decided_at = datetime(2026, 11, 24, 13, 0, tzinfo=timezone.utc)
+    decided_at = datetime(2026, 11, 24, 13, 0, tzinfo=UTC)
 
     rejected = edge.reject(actor="operator", at=decided_at)
 
@@ -154,12 +154,12 @@ def test_confirm_may_reverse_rejected_decision() -> None:
         last_verified_at=None,
     ).reject(
         actor="operator",
-        at=datetime(2026, 11, 24, 13, 0, tzinfo=timezone.utc),
+        at=datetime(2026, 11, 24, 13, 0, tzinfo=UTC),
     )
 
     confirmed = edge.confirm(
         actor="lead",
-        at=datetime(2026, 11, 24, 14, 0, tzinfo=timezone.utc),
+        at=datetime(2026, 11, 24, 14, 0, tzinfo=UTC),
     )
 
     assert confirmed.verification == VERIFICATION_VERIFIED

@@ -2,29 +2,27 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
 from application.contracts import AskRequest
 from application.untrusted_text import agent_tool_system_prompt
-from composition.container import build_tool_augmented_ask
 from composition.chat.short_term_memory import (
     ShortTermMemoryRuntime,
     build_short_term_memory_runtime,
 )
+from composition.chat.tool_augmented_ask import ToolAugmentedAsk
 from composition.drive_export.prepare import PreparedDriveExportCall
 from composition.software_delivery.agent import build_agent_orchestrate
 from composition.software_delivery.chat import PackSoftwareDeliveryChat
-from composition.chat.tool_augmented_ask import ToolAugmentedAsk
 from domain.knowledge import (
     DocumentChunk,
     ScoredChunk,
     SourceMetadata,
     SourceReference,
 )
-from domain.models import AgentTurnResult
 from infrastructure.config import load_settings
 from packs.software_delivery.chat_intent import ChatToolSelection
 from packs.software_delivery.tools.export_test_cases_google_drive import TOOL_NAME
@@ -57,9 +55,7 @@ class _Factory:
 def _hit() -> ScoredChunk:
     return ScoredChunk(
         chunk=DocumentChunk(
-            metadata=SourceMetadata(
-                SourceReference("AUTH-101", "user_story"), extra={}
-            ),
+            metadata=SourceMetadata(SourceReference("AUTH-101", "user_story"), extra={}),
             index=0,
             content="MFA is required.",
         ),
@@ -90,21 +86,15 @@ def _ask_stack(
     )
     runner = PackSoftwareDeliveryChat(
         retrieve=lambda _target: (_hit(),),
-        invoke=lambda _name, _args: (
-            '{"file_id":"f1","file_name":"x.md"}'
-        ),
-        orchestrate=build_agent_orchestrate(
-            agent, prepare_export=_prepared, max_steps=4
-        ),
+        invoke=lambda _name, _args: '{"file_id":"f1","file_name":"x.md"}',
+        orchestrate=build_agent_orchestrate(agent, prepare_export=_prepared, max_steps=4),
     )
     return ToolAugmentedAsk(
         ask=lambda request, settings=None: (_ for _ in ()).throw(
             AssertionError("RAG must not run")
         ),
         runner=runner,
-        select=lambda _query: ChatToolSelection(
-            generate_tests=True, output_style="steps"
-        ),
+        select=lambda _query: ChatToolSelection(generate_tests=True, output_style="steps"),
         pack_id="software-delivery",
     )
 
@@ -145,18 +135,11 @@ def test_shared_runtime_reuses_state_across_independently_built_stacks(
     stack_a = _ask_stack(runtime, chat_a)
     stack_b = _ask_stack(runtime, chat_b)
 
-    stack_a.execute(
-        AskRequest(query="Score the risk for AUTH-101", conversation_id="conv-1")
-    )
-    stack_b.execute(
-        AskRequest(query="Score the risk for AUTH-101 again", conversation_id="conv-1")
-    )
+    stack_a.execute(AskRequest(query="Score the risk for AUTH-101", conversation_id="conv-1"))
+    stack_b.execute(AskRequest(query="Score the risk for AUTH-101 again", conversation_id="conv-1"))
 
     follow = chat_b.invoke_messages[0]
-    assert any(
-        isinstance(m, HumanMessage) and "AUTH-101" in str(m.content)
-        for m in follow
-    )
+    assert any(isinstance(m, HumanMessage) and "AUTH-101" in str(m.content) for m in follow)
     # First-turn human content from stack A must appear in stack B model input.
     assert any("Score the risk for AUTH-101" in str(getattr(m, "content", "")) for m in follow)
 
@@ -206,10 +189,6 @@ def test_fresh_runtime_does_not_see_prior_checkpoints(
     )
 
     follow = chat_b.invoke_messages[0]
-    humans = [
-        str(m.content)
-        for m in follow
-        if isinstance(m, HumanMessage)
-    ]
+    humans = [str(m.content) for m in follow if isinstance(m, HumanMessage)]
     assert len(humans) == 1
     assert "again" in humans[0]

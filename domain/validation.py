@@ -1,4 +1,3 @@
-
 def validate_input(text: str, max_length: int) -> str | None:
     if not text.strip():
         return "Please paste some text to analyse."

@@ -56,7 +56,7 @@ def test_non_isolating_tool_never_effective_even_when_allowlisted() -> None:
     from composition.mcp.search_knowledge import SearchKnowledgeTool
 
     class _StubRetrieve:
-        def execute(self, request):  # noqa: ANN001
+        def execute(self, request):
             raise AssertionError("must not run")
 
     registry = McpToolRegistry(
@@ -84,9 +84,7 @@ def test_project_list_returns_only_bound_project(tmp_path: Path) -> None:
     tool = ProjectListTool(ListProjects(store=store))
     registry = McpToolRegistry(
         contributions=(
-            McpToolContribution(
-                tool_id=PROJECT_LIST, pack_id=None, factory=lambda: tool
-            ),
+            McpToolContribution(tool_id=PROJECT_LIST, pack_id=None, factory=lambda: tool),
         ),
         enabled_packs=(),
     )
@@ -103,7 +101,7 @@ def test_project_id_argument_mismatch_is_rejected() -> None:
         description = "fake"
         args_schema = None
 
-        def run(self, arguments):  # noqa: ANN001
+        def run(self, arguments):
             raise AssertionError("must not run")
 
     registry = McpToolRegistry(
@@ -116,12 +114,8 @@ def test_project_id_argument_mismatch_is_rejected() -> None:
         ),
         enabled_packs=("software-delivery",),
     )
-    caller = McpCallerContext(
-        "ws-a", "mcp_1", "prj_a", frozenset({"software_delivery.fake"})
-    )
-    result = registry.invoke_authorized(
-        caller, "software_delivery.fake", {"project_id": "prj_b"}
-    )
+    caller = McpCallerContext("ws-a", "mcp_1", "prj_a", frozenset({"software_delivery.fake"}))
+    result = registry.invoke_authorized(caller, "software_delivery.fake", {"project_id": "prj_b"})
     assert result.is_error
     assert result.code == TOOL_UNAVAILABLE_CODE
 
@@ -132,7 +126,7 @@ def test_allowlist_update_rejects_isolation_unsafe_tools(tmp_path: Path) -> None
         tx.projects.add(Project("prj_a", "A", "a", 1))
     profiles = SqlMcpAccessProfileStore(catalog, "ws-a")
     created = CreateAccessProfile(store=profiles).execute(
-        CreateAccessProfileRequest(user_id='usr_test', project_id="prj_a", name="dev")
+        CreateAccessProfileRequest(user_id="usr_test", project_id="prj_a", name="dev")
     )
     with pytest.raises(IsolationUnsafeToolError):
         UpdateAccessProfileAllowlist(store=profiles).execute(
@@ -149,7 +143,7 @@ def test_side_effect_tool_still_requires_hitl_when_allowlisted() -> None:
         description = "side"
         args_schema = None
 
-        def run(self, arguments):  # noqa: ANN001
+        def run(self, arguments):
             return "done"
 
     registry = McpToolRegistry(
@@ -161,13 +155,9 @@ def test_side_effect_tool_still_requires_hitl_when_allowlisted() -> None:
             ),
         ),
         enabled_packs=("software-delivery",),
-        approval_policy=ToolApprovalPolicy(
-            require_approval=frozenset({"software_delivery.side"})
-        ),
+        approval_policy=ToolApprovalPolicy(require_approval=frozenset({"software_delivery.side"})),
     )
-    caller = McpCallerContext(
-        "ws-a", "mcp_1", "prj_a", frozenset({"software_delivery.side"})
-    )
+    caller = McpCallerContext("ws-a", "mcp_1", "prj_a", frozenset({"software_delivery.side"}))
     result = registry.invoke_authorized(caller, "software_delivery.side", {})
     assert result.is_error
     assert result.code == APPROVAL_REQUIRED_CODE

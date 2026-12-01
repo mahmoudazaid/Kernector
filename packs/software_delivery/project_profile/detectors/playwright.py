@@ -44,11 +44,7 @@ class PlaywrightDetector:
         self, component_label: str, files: tuple[EvidenceFile, ...]
     ) -> list[DetectorEmission]:
         emissions: list[DetectorEmission] = []
-        config_files = [
-            file
-            for file in files
-            if file.path.rsplit("/", 1)[-1] in _CONFIG_NAMES
-        ]
+        config_files = [file for file in files if file.path.rsplit("/", 1)[-1] in _CONFIG_NAMES]
         if not config_files:
             return emissions
 

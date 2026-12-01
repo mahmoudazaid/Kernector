@@ -51,9 +51,7 @@ class PytestFrameworkDetector:
                 emissions.extend(self._setup_cfg(component_label, file))
         return _dedupe_pytest_facts(emissions)
 
-    def _requirements(
-        self, component: str, file: EvidenceFile
-    ) -> list[DetectorEmission]:
+    def _requirements(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
         emissions: list[DetectorEmission] = []
         for line in file.content.splitlines():
             stripped = line.strip()
@@ -77,9 +75,7 @@ class PytestFrameworkDetector:
             break
         return emissions
 
-    def _pyproject(
-        self, component: str, file: EvidenceFile
-    ) -> list[DetectorEmission]:
+    def _pyproject(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
         try:
             data = tomllib.loads(file.content)
         except tomllib.TOMLDecodeError:
@@ -108,11 +104,7 @@ class PytestFrameworkDetector:
             ini = tool["pytest"].get("ini_options")
             if isinstance(ini, dict) and "testpaths" in ini:
                 paths = ini["testpaths"]
-                value = (
-                    paths[0]
-                    if isinstance(paths, list) and paths
-                    else str(paths)
-                )
+                value = paths[0] if isinstance(paths, list) and paths else str(paths)
                 emissions.append(
                     DetectorEmission(
                         convention=Convention(
@@ -124,9 +116,7 @@ class PytestFrameworkDetector:
                 )
         return emissions
 
-    def _pytest_ini(
-        self, component: str, file: EvidenceFile
-    ) -> list[DetectorEmission]:
+    def _pytest_ini(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
         emissions = [_pytest_fact(component, file)]
         parser = configparser.ConfigParser()
         try:
@@ -151,9 +141,7 @@ class PytestFrameworkDetector:
             )
         return emissions
 
-    def _setup_cfg(
-        self, component: str, file: EvidenceFile
-    ) -> list[DetectorEmission]:
+    def _setup_cfg(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
         lower = file.content.lower()
         if "[tool:pytest]" in lower or "[pytest]" in lower:
             return [_pytest_fact(component, file)]

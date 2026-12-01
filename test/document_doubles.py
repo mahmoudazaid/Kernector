@@ -78,9 +78,7 @@ class InMemorySourceIdentityStore:
 
     def for_connection(self, connector_id: str) -> Sequence[SourceIdentity]:
         return tuple(
-            identity
-            for identity in self._records.values()
-            if identity.connector_id == connector_id
+            identity for identity in self._records.values() if identity.connector_id == connector_id
         )
 
     def upsert(self, identity: SourceIdentity) -> None:
@@ -93,9 +91,7 @@ class InMemorySourceIdentityStore:
                     and existing.external_id == identity.external_id
                     and existing.reference != identity.reference
                 ):
-                    raise RuntimeError(
-                        "external_id is already bound to another source reference"
-                    )
+                    raise RuntimeError("external_id is already bound to another source reference")
         previous = self._records.get(identity.reference)
         if previous is not None:
             identity = SourceIdentity(
@@ -154,8 +150,7 @@ class RecordingExtractor:
 
     def __init__(
         self,
-        document_factory: Callable[[UploadPayload, SourceReference], SourceDocument]
-        | None = None,
+        document_factory: Callable[[UploadPayload, SourceReference], SourceDocument] | None = None,
         *,
         error: BaseException | None = None,
     ) -> None:

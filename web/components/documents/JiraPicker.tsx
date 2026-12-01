@@ -112,7 +112,8 @@ export function JiraPicker({
   const [chosenSite, setChosenSite] = useState<string | null>(
     site?.cloud_id ?? null,
   );
-  const [selectedKeys, setSelectedKeys] = useState<string[]>(initialProjectKeys);
+  const [selectedKeys, setSelectedKeys] =
+    useState<string[]>(initialProjectKeys);
 
   const siteId = site?.cloud_id ?? null;
   const canListProjects = dataCenter || siteId !== null;
@@ -177,7 +178,10 @@ export function JiraPicker({
         }
       } catch (error) {
         if (!ignore && !isAbortError(error)) {
-          setProjectsView({ kind: "error", message: actionErrorMessage(error) });
+          setProjectsView({
+            kind: "error",
+            message: actionErrorMessage(error),
+          });
         }
       }
     })();
@@ -286,7 +290,9 @@ export function JiraPicker({
             </div>
           ) : null}
           {sitesView.kind === "ready" && sitesView.sites.length === 0 ? (
-            <p role="status">No Jira Cloud sites are available for this account.</p>
+            <p role="status">
+              No Jira Cloud sites are available for this account.
+            </p>
           ) : null}
           {sitesView.kind === "ready"
             ? sitesView.sites.map((item) => {
@@ -340,7 +346,8 @@ export function JiraPicker({
               <p>{projectsView.message}</p>
             </div>
           ) : null}
-          {projectsView.kind === "ready" && projectsView.projects.length === 0 ? (
+          {projectsView.kind === "ready" &&
+          projectsView.projects.length === 0 ? (
             <p role="status">
               {dataCenter
                 ? "No projects are visible to the configured token."
@@ -366,14 +373,17 @@ export function JiraPicker({
                       />
                       <span className="kern-drive-item-copy">
                         <strong>{project.name}</strong>
-                        <span className="kern-drive-item-meta">{project.key}</span>
+                        <span className="kern-drive-item-meta">
+                          {project.key}
+                        </span>
                       </span>
                     </label>
                   </div>
                 );
               })
             : null}
-          {projectsView.kind === "ready" && projectsView.nextStartAt !== null ? (
+          {projectsView.kind === "ready" &&
+          projectsView.nextStartAt !== null ? (
             <Button
               variant="secondary"
               disabled={busy}
@@ -389,7 +399,9 @@ export function JiraPicker({
         {siteStep ? (
           <span />
         ) : (
-          <span aria-live="polite">{projectCountLabel(selectedKeys.length)}</span>
+          <span aria-live="polite">
+            {projectCountLabel(selectedKeys.length)}
+          </span>
         )}
         <div className="kern-dialog-actions">
           {!siteStep && !dataCenter ? (

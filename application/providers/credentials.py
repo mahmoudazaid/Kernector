@@ -45,9 +45,7 @@ class CreateWorkspaceCredential:
         self._store = store
         self._new_id = new_id
 
-    def execute(
-        self, request: CreateWorkspaceCredentialRequest
-    ) -> WorkspaceCredential:
+    def execute(self, request: CreateWorkspaceCredentialRequest) -> WorkspaceCredential:
         provider = _require_provider(request.provider)
         secret = _require_secret(request.plaintext_secret)
         created_by = request.created_by.strip() if isinstance(request.created_by, str) else ""
@@ -85,9 +83,7 @@ class RotateWorkspaceCredential:
     def execute(self, *, provider: str, plaintext_secret: str) -> WorkspaceCredential:
         known = _require_provider(provider)
         secret = _require_secret(plaintext_secret)
-        return self._store.rotate_active_secret(
-            known, secret, key_hint=key_hint_for_secret(secret)
-        )
+        return self._store.rotate_active_secret(known, secret, key_hint=key_hint_for_secret(secret))
 
 
 class DisableWorkspaceCredential:

@@ -31,12 +31,7 @@ def _chunk(
 
 
 def _seed(store: InMemoryVectorStore, *chunks: DocumentChunk) -> None:
-    store.upsert(
-        [
-            EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content))
-            for chunk in chunks
-        ]
-    )
+    store.upsert([EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content)) for chunk in chunks])
 
 
 def test_unfiltered_search_returns_insertion_order_up_to_limit() -> None:
@@ -53,13 +48,14 @@ def test_empty_and_none_filters_match_unfiltered_path() -> None:
     _seed(store, _chunk("a"), _chunk("b"))
 
     assert [hit.chunk.source_id for hit in store.search(PROBE, 10)] == ["a", "b"]
-    assert [
-        hit.chunk.source_id
-        for hit in store.search(PROBE, 10, metadata_filters=None)
-    ] == ["a", "b"]
-    assert [
-        hit.chunk.source_id for hit in store.search(PROBE, 10, metadata_filters={})
-    ] == ["a", "b"]
+    assert [hit.chunk.source_id for hit in store.search(PROBE, 10, metadata_filters=None)] == [
+        "a",
+        "b",
+    ]
+    assert [hit.chunk.source_id for hit in store.search(PROBE, 10, metadata_filters={})] == [
+        "a",
+        "b",
+    ]
 
 
 def test_single_extra_filter_keeps_exact_matches_only() -> None:
@@ -165,9 +161,7 @@ def test_list_source_chunks_isolates_same_source_id_under_different_types() -> N
     )
     _seed(store, kd, gd)
 
-    listed = store.list_source_chunks(
-        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
-    )
+    listed = store.list_source_chunks(SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT))
 
     assert len(listed.chunks) == 1
     assert listed.chunks[0].content == "knowledge body"
@@ -215,9 +209,7 @@ def test_list_source_chunks_returns_deterministic_index_order_with_provenance() 
     ]
     _seed(store, *chunks)
 
-    listed = store.list_source_chunks(
-        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
-    )
+    listed = store.list_source_chunks(SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT))
 
     assert [c.index for c in listed.chunks] == [0, 1, 2]
     assert [c.content for c in listed.chunks] == ["first", "second", "third"]
@@ -231,9 +223,7 @@ def test_list_source_chunks_missing_reference_returns_empty() -> None:
     store = InMemoryVectorStore()
     _seed(store, _chunk("other"))
 
-    listed = store.list_source_chunks(
-        SourceReference("missing", SourceType.KNOWLEDGE_DOCUMENT)
-    )
+    listed = store.list_source_chunks(SourceReference("missing", SourceType.KNOWLEDGE_DOCUMENT))
 
     assert listed == ChunkPage(chunks=(), has_more=False)
 

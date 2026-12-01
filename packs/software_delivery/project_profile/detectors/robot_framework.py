@@ -45,9 +45,7 @@ class RobotFrameworkDetector:
         )
         test_roots = sorted(
             {
-                "/".join(f.path.split("/")[:2])
-                if f.path.startswith("tests/")
-                else "tests"
+                "/".join(f.path.split("/")[:2]) if f.path.startswith("tests/") else "tests"
                 for f in robot_files
                 if f.path.startswith("tests/")
             }
@@ -62,18 +60,14 @@ class RobotFrameworkDetector:
                     )
                 )
             )
-        resources_layout = [
-            file for file in resource_files if file.path.startswith("resources/")
-        ]
+        resources_layout = [file for file in resource_files if file.path.startswith("resources/")]
         if resources_layout:
             emissions.append(
                 DetectorEmission(
                     convention=Convention(
                         name="resource_layout",
                         value="resources/",
-                        evidence_refs=(
-                            ref_for(component_label, resources_layout[0]),
-                        ),
+                        evidence_refs=(ref_for(component_label, resources_layout[0]),),
                     )
                 )
             )

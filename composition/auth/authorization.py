@@ -26,11 +26,7 @@ def load_role_assignments(
     system_roles: list[Role] = []
     if hasattr(store, "get_system_role"):
         role = store.get_system_role(user_id)  # type: ignore[union-attr]
-        if (
-            role is not None
-            and role.role == "system_admin"
-            and role.status == "active"
-        ):
+        if role is not None and role.role == "system_admin" and role.status == "active":
             user = store.get_user(user_id) if hasattr(store, "get_user") else None  # type: ignore[union-attr]
             if user is None or user.status == "active":
                 system_roles.append("system_admin")

@@ -13,8 +13,8 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from composition import Settings, load_runtime_settings
 from application.submit_response_feedback import FeedbackNotFoundError
+from composition import Settings, load_runtime_settings
 from domain.mcp_access.errors import McpAccessProfileError
 from presentation.http.errors import (
     Problem,
@@ -35,9 +35,9 @@ from presentation.http.routes import chat as chat_routes
 from presentation.http.routes import documents as documents_routes
 from presentation.http.routes import feedback as feedback_routes
 from presentation.http.routes import github as github_routes
-from presentation.http.routes import jira as jira_routes
 from presentation.http.routes import google_drive as google_drive_routes
 from presentation.http.routes import health as health_routes
+from presentation.http.routes import jira as jira_routes
 from presentation.http.routes import ollama_status as ollama_status_routes
 from presentation.http.routes import preferences as preferences_routes
 from presentation.http.routes import projects as projects_routes
@@ -102,9 +102,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
         ),
     )
     install_secret_redacting_filter(_LOG)
-    origins = list(
-        cors_origins_from_env() if cors_origins is None else cors_origins
-    )
+    origins = list(cors_origins_from_env() if cors_origins is None else cors_origins)
     _LOG.info(
         "HTTP CORS allowlist: %s",
         ", ".join(origins) if origins else "(empty — production default)",
@@ -115,17 +113,11 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     max_upload_bytes = load_runtime_settings().max_upload_bytes
 
     @app.middleware("http")
-    async def reject_oversized_document_uploads(
-        request: Request, call_next: Any
-    ) -> Response:
+    async def reject_oversized_document_uploads(request: Request, call_next: Any) -> Response:
         """Reject oversized document uploads before multipart buffering."""
         path = request.url.path
-        if (
-            request.method in _DOCUMENT_UPLOAD_METHODS
-            and (
-                path == _DOCUMENT_UPLOAD_PREFIX
-                or path.startswith(f"{_DOCUMENT_UPLOAD_PREFIX}/")
-            )
+        if request.method in _DOCUMENT_UPLOAD_METHODS and (
+            path == _DOCUMENT_UPLOAD_PREFIX or path.startswith(f"{_DOCUMENT_UPLOAD_PREFIX}/")
         ):
             raw = request.headers.get("content-length")
             if raw is not None:
@@ -136,9 +128,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
                 if length > max_upload_bytes + _MULTIPART_OVERHEAD_BYTES:
                     # Content-Length is the whole multipart body, not file bytes.
                     problem = problem_from_exception(
-                        UploadTooLargeError.for_request(
-                            limit_bytes=max_upload_bytes
-                        ),
+                        UploadTooLargeError.for_request(limit_bytes=max_upload_bytes),
                         instance=path,
                     )
                     return _problem_response(problem)
@@ -174,15 +164,11 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
             )
             for err in exc.errors()
         ]
-        problem = problem_from_validation_errors(
-            errors, instance=str(request.url.path)
-        )
+        problem = problem_from_validation_errors(errors, instance=str(request.url.path))
         return _problem_response(problem)
 
     @app.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(
-        request: Request, exc: StarletteHTTPException
-    ) -> JSONResponse:
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         if exc.status_code == 404:
             problem = Problem(
                 type="https://kernector.dev/problems/not_found",
@@ -204,11 +190,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
             )
             return _problem_response(problem, headers=exc.headers)
         if exc.status_code == 403:
-            detail = (
-                str(exc.detail)
-                if isinstance(exc.detail, str) and exc.detail
-                else "Forbidden."
-            )
+            detail = str(exc.detail) if isinstance(exc.detail, str) and exc.detail else "Forbidden."
             problem = Problem(
                 type="https://kernector.dev/problems/forbidden",
                 title="Forbidden",
@@ -281,9 +263,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
         return _problem_response(problem)
 
     @app.exception_handler(RuntimeError)
-    async def runtime_error_handler(
-        request: Request, exc: RuntimeError
-    ) -> JSONResponse:
+    async def runtime_error_handler(request: Request, exc: RuntimeError) -> JSONResponse:
         _LOG.warning(
             "Mapped RuntimeError on %s: %s",
             request.url.path,
@@ -294,9 +274,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
         return _problem_response(problem)
 
     @app.exception_handler(Exception)
-    async def unhandled_exception_handler(
-        request: Request, exc: Exception
-    ) -> JSONResponse:
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         _LOG.exception(
             "Unhandled exception on %s: %s",
             request.url.path,
@@ -355,9 +333,7 @@ def _json_pointer(loc: Sequence[object]) -> str:
         parts = parts[1:]
     if not parts:
         return "#"
-    escaped = [
-        str(part).replace("~", "~0").replace("/", "~1") for part in parts
-    ]
+    escaped = [str(part).replace("~", "~0").replace("/", "~1") for part in parts]
     return "#/" + "/".join(escaped)
 
 

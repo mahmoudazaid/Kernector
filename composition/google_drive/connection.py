@@ -25,9 +25,6 @@ from domain.google_drive.oauth import (
     DriveSyncSnapshot,
     WorkspaceDriveSelection,
 )
-from infrastructure.connectors.google_drive.oauth import (
-    GoogleDriveSelectedItem as CompatSelectedItem,
-)
 from domain.knowledge import (
     CatalogStatus,
     SourceType,
@@ -39,6 +36,9 @@ from domain.ports import (
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.config import Settings
 from infrastructure.connectors.google_drive.folder import is_drive_folder_id
+from infrastructure.connectors.google_drive.oauth import (
+    GoogleDriveSelectedItem as CompatSelectedItem,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -145,12 +145,10 @@ def _maybe_import_legacy_google_oauth(settings: Settings) -> None:
             WorkspaceDriveSelection(
                 connection_id=DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
                 folders=tuple(
-                    DriveSelectionItem(id=item.id, name=item.name)
-                    for item in legacy.folders
+                    DriveSelectionItem(id=item.id, name=item.name) for item in legacy.folders
                 ),
                 files=tuple(
-                    DriveSelectionItem(id=item.id, name=item.name)
-                    for item in legacy.files
+                    DriveSelectionItem(id=item.id, name=item.name) for item in legacy.files
                 ),
                 last_sync=last_sync,
             )
@@ -318,9 +316,7 @@ class HubDriveConnectionStore:
         try:
             drive_selection_store(self._settings).clear(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
         except ConfigurationError:
-            logger.info(
-                "Skipping workspace selection cleanup; workspace is not configured"
-            )
+            logger.info("Skipping workspace selection cleanup; workspace is not configured")
 
     def mutate(self, mutator) -> GoogleDriveConnectionView | None:
         current = self.load()
@@ -341,9 +337,7 @@ class HubDriveConnectionStore:
             account_email=next_value.account_email,
             reauthorization_required=next_value.reauthorization_required,
             granted_scopes=frozenset(next_value.granted_scopes),
-            account_email_unverified=bool(
-                getattr(next_value, "account_email_unverified", False)
-            ),
+            account_email_unverified=bool(getattr(next_value, "account_email_unverified", False)),
         )
         self._connections.save(credential)
 
@@ -381,9 +375,7 @@ class HubDriveConnectionStore:
                 )
             )
         except ConfigurationError:
-            logger.info(
-                "Skipping workspace selection persistence; workspace is not configured"
-            )
+            logger.info("Skipping workspace selection persistence; workspace is not configured")
         return self.load()
 
 
@@ -405,9 +397,7 @@ def _hub_redirect(settings: Settings, *, result: str) -> str:
     base = settings.google_oauth.frontend_redirect
     if base is None:
         origin = (
-            settings.http.cors_origins[0]
-            if settings.http.cors_origins
-            else "http://localhost:3000"
+            settings.http.cors_origins[0] if settings.http.cors_origins else "http://localhost:3000"
         )
         base = f"{origin.rstrip('/')}/documents"
     separator = "&" if "?" in base else "?"
@@ -458,9 +448,7 @@ def google_drive_status(
             unchanged_count=connection.last_sync_unchanged,
             failed_count=connection.last_sync_failed,
         )
-    reauthorization_required = (
-        False if connection is None else connection.reauthorization_required
-    )
+    reauthorization_required = False if connection is None else connection.reauthorization_required
     setup_required = (
         connection is not None
         and not reauthorization_required
@@ -634,8 +622,8 @@ def complete_google_drive_oauth(
         HttpGoogleOAuthGateway,
     )
 
-    oauth_gateway = gateway if gateway is not None else HttpGoogleOAuthGateway(
-        settings.google_oauth
+    oauth_gateway = (
+        gateway if gateway is not None else HttpGoogleOAuthGateway(settings.google_oauth)
     )
     tokens_store = (
         connection_store if connection_store is not None else drive_connection_store(settings)
@@ -647,14 +635,10 @@ def complete_google_drive_oauth(
         def _next(existing):
             probe_failed = email is None
             keep_scope = (
-                existing is not None
-                and not probe_failed
-                and existing.account_email == email
+                existing is not None and not probe_failed and existing.account_email == email
             )
             account_email = (
-                existing.account_email
-                if probe_failed and existing is not None
-                else email
+                existing.account_email if probe_failed and existing is not None else email
             )
             if _is_hub_connection_store(tokens_store):
                 return GoogleDriveConnectionView(
@@ -669,12 +653,8 @@ def complete_google_drive_oauth(
                     files=() if not keep_scope else existing.files,
                     last_synced_at=None if not keep_scope else existing.last_synced_at,
                     last_sync_new=None if not keep_scope else existing.last_sync_new,
-                    last_sync_updated=(
-                        None if not keep_scope else existing.last_sync_updated
-                    ),
-                    last_sync_unchanged=(
-                        None if not keep_scope else existing.last_sync_unchanged
-                    ),
+                    last_sync_updated=(None if not keep_scope else existing.last_sync_updated),
+                    last_sync_unchanged=(None if not keep_scope else existing.last_sync_unchanged),
                     last_sync_failed=None if not keep_scope else existing.last_sync_failed,
                 )
             return GoogleOAuthConnection(
@@ -684,9 +664,7 @@ def complete_google_drive_oauth(
                 last_synced_at=None if not keep_scope else existing.last_synced_at,
                 last_sync_new=None if not keep_scope else existing.last_sync_new,
                 last_sync_updated=None if not keep_scope else existing.last_sync_updated,
-                last_sync_unchanged=(
-                    None if not keep_scope else existing.last_sync_unchanged
-                ),
+                last_sync_unchanged=(None if not keep_scope else existing.last_sync_unchanged),
                 last_sync_failed=None if not keep_scope else existing.last_sync_failed,
                 reauthorization_required=False,
                 folders=() if not keep_scope else existing.folders,
@@ -735,13 +713,11 @@ def disconnect_google_drive_oauth(
         raise GoogleDriveNotConnectedError("Google Drive is not connected")
     from infrastructure.connectors.google_drive.oauth import HttpGoogleOAuthGateway
 
-    oauth_gateway = gateway if gateway is not None else HttpGoogleOAuthGateway(
-        settings.google_oauth
+    oauth_gateway = (
+        gateway if gateway is not None else HttpGoogleOAuthGateway(settings.google_oauth)
     )
     oauth_gateway.revoke(connection.refresh_token)
-    connection_id = getattr(
-        connection, "connection_id", DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
-    )
+    connection_id = getattr(connection, "connection_id", DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)
     _clear_connection(tokens_store, connection_id)
     purge_google_drive_docs(
         settings,
@@ -761,9 +737,7 @@ def require_drive_grant(settings: Settings, *, connection_store=None):
     if connection is None:
         raise GoogleDriveNotConnectedError("Google Drive is not connected")
     if connection.reauthorization_required:
-        raise GoogleDriveReauthorizationRequiredError(
-            "Google Drive authorization was revoked"
-        )
+        raise GoogleDriveReauthorizationRequiredError("Google Drive authorization was revoked")
     return tokens_store, connection
 
 
@@ -775,13 +749,9 @@ def require_drive_export_grant(settings: Settings, *, connection_store=None):
     """
     from infrastructure.connectors.google_drive.oauth import DRIVE_FILE_SCOPE
 
-    tokens_store, connection = require_drive_grant(
-        settings, connection_store=connection_store
-    )
+    tokens_store, connection = require_drive_grant(settings, connection_store=connection_store)
     if DRIVE_FILE_SCOPE not in connection.granted_scopes:
-        raise GoogleDriveReauthorizationRequiredError(
-            "Google Drive authorization was revoked"
-        )
+        raise GoogleDriveReauthorizationRequiredError("Google Drive authorization was revoked")
     return tokens_store, connection
 
 
@@ -789,9 +759,9 @@ def mark_drive_reauth(tokens_store, error: BaseException) -> NoReturn:
     """Persist ``reauthorization_required`` and raise the typed Hub error."""
     _mutate_connection(
         tokens_store,
-        lambda current: None
-        if current is None
-        else replace(current, reauthorization_required=True),
+        lambda current: (
+            None if current is None else replace(current, reauthorization_required=True)
+        ),
     )
     raise GoogleDriveReauthorizationRequiredError(
         "Google Drive authorization was revoked"
@@ -812,9 +782,7 @@ def purge_google_drive_docs(
     When ``source_ids`` is None, every Drive row is removed. Otherwise only
     rows whose ``source_id`` is in ``source_ids`` are removed.
     """
-    working = _container.resolve_catalog(
-        settings, catalog=catalog, catalog_factory=catalog_factory
-    )
+    working = _container.resolve_catalog(settings, catalog=catalog, catalog_factory=catalog_factory)
     targets = [
         row
         for row in working.all()
@@ -836,9 +804,7 @@ def purge_google_drive_docs(
         for row in targets:
             store.delete_source(row.reference)
             working.delete(row.reference)
-        remove_artifact_descriptors(
-            settings, tuple(row.reference for row in targets)
-        )
+        remove_artifact_descriptors(settings, tuple(row.reference for row in targets))
     except CatalogError as error:
         raise DocumentOperationError(str(error)) from error
     except VectorStoreError as error:

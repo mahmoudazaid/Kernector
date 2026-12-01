@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import ClassVar
+
 from packs.software_delivery.project_profile.intake import ingest_profile_evidence
 from packs.software_delivery.project_profile.models import (
-    Convention,
     EvidenceRef,
     LineRange,
     ProfileFact,
@@ -219,7 +221,7 @@ def test_insufficient_context_when_no_emissions_for_declared_facet() -> None:
         detector_id = "empty"
         version = "1"
         facets = frozenset({"languages"})
-        evidence_recommendations = {
+        evidence_recommendations: ClassVar[Mapping[str, tuple[str, ...]]] = {
             "languages": ("pyproject.toml", "package.json"),
         }
 
@@ -243,7 +245,7 @@ def test_insufficient_context_diagnostics_are_deduplicated_across_components() -
         detector_id = "empty"
         version = "1"
         facets = frozenset({"languages"})
-        evidence_recommendations = {
+        evidence_recommendations: ClassVar[Mapping[str, tuple[str, ...]]] = {
             "languages": ("pyproject.toml",),
         }
 
@@ -315,7 +317,9 @@ def test_fabricated_evidence_refs_are_dropped() -> None:
     )
     profile = aggregate_profile(evidence, TechnologyDetectorRegistry((detector,)))
     assert profile.components[0].facts == ()
-    assert any("fabricated" in d.lower() or "invalid evidence" in d.lower() for d in profile.diagnostics)
+    assert any(
+        "fabricated" in d.lower() or "invalid evidence" in d.lower() for d in profile.diagnostics
+    )
 
 
 def test_wrong_component_ref_dropped() -> None:

@@ -86,13 +86,9 @@ def create_project(
         workspace_id=caller.workspace_id,
     ):
         raise HTTPException(status_code=403, detail="Forbidden.")
-    project = use_cases.create.execute(
-        CreateProjectRequest(name=body.name, slug=body.slug)
-    )
+    project = use_cases.create.execute(CreateProjectRequest(name=body.name, slug=body.slug))
     store = build_auth_store(get_settings())
-    store.grant_project(
-        caller.principal.user_id, caller.workspace_id, project.project_id
-    )
+    store.grant_project(caller.principal.user_id, caller.workspace_id, project.project_id)
     return project_response(project)
 
 
@@ -286,7 +282,5 @@ def list_artifact_relationships(
         )
         if value is not None
     }
-    views = list_relationships.execute(
-        project_id, key, filters=filters or None
-    )
+    views = list_relationships.execute(project_id, key, filters=filters or None)
     return [relationship_response(view) for view in views]

@@ -1,7 +1,7 @@
 """Tests for generic ToolRegistry and InvokeTool."""
 
-from collections.abc import Mapping
 import logging
+from collections.abc import Mapping
 
 import pytest
 
@@ -11,6 +11,7 @@ from application.errors import ApplicationValidationError, ConfigurationError
 from application.invoke_tool import InvokeTool, ToolRegistry
 from domain.errors import ToolArgumentValidationError, ToolFailureError
 from test.log_record import flatten_log_record, operation_payload, operation_records
+
 
 class _FakeTool:
     def __init__(self, name: str = "fake.tool", result: str = "ok") -> None:
@@ -73,9 +74,11 @@ def test_unknown_tool_name_is_logged_with_the_rejected_name(
 ) -> None:
     sentinel = "TOOL-NAME-LOG-SENTINEL"
     use_case = InvokeTool(ToolRegistry([_FakeTool()]))
-    with caplog.at_level(logging.ERROR, logger="application.invoke_tool"):
-        with pytest.raises(ApplicationValidationError):
-            use_case.execute(InvokeToolRequest(sentinel, {}))
+    with (
+        caplog.at_level(logging.ERROR, logger="application.invoke_tool"),
+        pytest.raises(ApplicationValidationError),
+    ):
+        use_case.execute(InvokeToolRequest(sentinel, {}))
     records = operation_records(caplog.records, operation="invoke_tool")
     assert len(records) == 1
     payload = operation_payload(records[0])
@@ -181,9 +184,11 @@ def test_invoke_failure_logs_error_type_without_message(
             raise ToolFailureError(leak)
 
     use_case = InvokeTool(ToolRegistry([_Failing()]))
-    with caplog.at_level(logging.ERROR, logger="application.invoke_tool"):
-        with pytest.raises(ToolFailureError, match="sk-live-secret"):
-            use_case.execute(InvokeToolRequest("fake.tool", {"q": 1}))
+    with (
+        caplog.at_level(logging.ERROR, logger="application.invoke_tool"),
+        pytest.raises(ToolFailureError, match="sk-live-secret"),
+    ):
+        use_case.execute(InvokeToolRequest("fake.tool", {"q": 1}))
 
     records = operation_records(caplog.records, operation="invoke_tool")
     assert len(records) == 1

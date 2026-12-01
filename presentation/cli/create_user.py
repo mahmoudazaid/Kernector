@@ -45,10 +45,7 @@ def main(
 
     parser = argparse.ArgumentParser(
         prog="python -m presentation.cli.create_user",
-        description=(
-            "Create a local Kernector user "
-            "(password prompted, never via flag)."
-        ),
+        description=("Create a local Kernector user (password prompted, never via flag)."),
     )
     parser.add_argument("--username", required=True, help="Unique local username")
     try:

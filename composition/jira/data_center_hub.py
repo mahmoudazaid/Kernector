@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import TypeVar
+from datetime import UTC
 
 from application.contracts import ConnectorSyncResponse
 from application.errors import (
@@ -32,8 +32,6 @@ from composition.errors import (
     JiraIssueLimitExceededError,
 )
 from composition.jira.cloud import (
-    JiraProjectItem,
-    JiraProjectPage,
     JiraSelection,
     JiraSiteItem,
     JiraStatus,
@@ -57,7 +55,6 @@ from infrastructure.connectors.jira.data_center import configured_instance_id
 
 logger = logging.getLogger(__name__)
 
-_T = TypeVar("_T")
 
 _REQUEST_MESSAGE = "The Jira request failed."
 _SETUP_MESSAGE = "Set JIRA_DC_BASE_URL to a reachable Jira Data Center for Hub connect."
@@ -66,8 +63,7 @@ _REJECTED_MESSAGE = "Jira Data Center rejected the Hub credential. Reconnect fro
 _SYNC_MESSAGE = "The Jira connector sync failed."
 _ISSUE_LIMIT_MESSAGE = "The selected Jira projects exceed the configured issue limit."
 _REBIND_MESSAGE = (
-    "JIRA_DC_BASE_URL changed. Purge the Hub credential and reconnect "
-    "for this workspace."
+    "JIRA_DC_BASE_URL changed. Purge the Hub credential and reconnect for this workspace."
 )
 _REAUTH_MESSAGE = "Reconnect Jira Data Center from the Hub."
 
@@ -274,23 +270,25 @@ def _bearer_from_secrets(
 
 def _mark_rejected(store: WorkspaceBoundJiraDataCenterCredentialStore) -> None:
     store.mutate(
-        lambda current: None
-        if current is None
-        else replace(
-            current,
-            access_token=None,
-            refresh_token=None,
-            pat=None,
-            access_token_expires_at=None,
-            reauthorization_required=True,
+        lambda current: (
+            None
+            if current is None
+            else replace(
+                current,
+                access_token=None,
+                refresh_token=None,
+                pat=None,
+                access_token_expires_at=None,
+                reauthorization_required=True,
+            )
         )
     )
 
 
-def authenticated_hub_call(
+def authenticated_hub_call[T](
     store: WorkspaceBoundJiraDataCenterCredentialStore,
-    operation: Callable[[], _T],
-) -> _T:
+    operation: Callable[[], T],
+) -> T:
     """Run ``operation``; mark only the owning Hub row on auth failure."""
     try:
         result = operation()
@@ -300,9 +298,11 @@ def authenticated_hub_call(
         _mark_rejected(store)
         raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
     store.mutate(
-        lambda current: replace(current, reauthorization_required=False)
-        if current is not None and current.reauthorization_required
-        else None
+        lambda current: (
+            replace(current, reauthorization_required=False)
+            if current is not None and current.reauthorization_required
+            else None
+        )
     )
     return result
 
@@ -684,11 +684,7 @@ def hub_status(
     return JiraStatus(
         available=available,
         oauth_ready=True,
-        connected=(
-            view.has_secret
-            and not view.reauthorization_required
-            and not undecryptable
-        ),
+        connected=(view.has_secret and not view.reauthorization_required and not undecryptable),
         site=site,
         project_keys=view.project_keys,
         document_count=document_count,
@@ -747,9 +743,7 @@ def hub_put_selection(
             except ConnectorError as error:
                 if _is_auth_failure(error):
                     raise
-                raise InputRejectedError(
-                    "A selected Jira project is inaccessible."
-                ) from error
+                raise InputRejectedError("A selected Jira project is inaccessible.") from error
 
         try:
             live, keys = authenticated_hub_call(tokens, _validate)
@@ -825,7 +819,7 @@ def hub_sync(
     client_factory=None,
 ) -> ConnectorSyncResponse:
     """Sync using Hub credentials only (no env token fallback)."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from infrastructure.connectors.jira.connector import JiraKnowledgeConnector
     from infrastructure.connectors.jira.errors import (
@@ -863,9 +857,9 @@ def hub_sync(
     )
     if view.site is None or view.site.instance_id != site.instance_id:
         tokens.mutate(
-            lambda current: None
-            if current is None
-            else replace(current, site=site, project_keys=())
+            lambda current: (
+                None if current is None else replace(current, site=site, project_keys=())
+            )
         )
         _purge_jira_docs(
             settings,
@@ -880,15 +874,15 @@ def hub_sync(
             "The Jira Data Center instance changed. Select projects again."
         )
     saved = tokens.mutate(
-        lambda current: None
-        if current is None or current.connector_id
-        else replace(current, connector_id=new_jira_connector_id())
+        lambda current: (
+            None
+            if current is None or current.connector_id
+            else replace(current, connector_id=new_jira_connector_id())
+        )
     )
     connector_id = (saved or view).connector_id
     assert connector_id is not None
-    working = _container.resolve_catalog(
-        settings, catalog=catalog, catalog_factory=catalog_factory
-    )
+    working = _container.resolve_catalog(settings, catalog=catalog, catalog_factory=catalog_factory)
     get_store = _container.lazy_vector_store(
         settings, vector_store=vector_store, vector_store_factory=vector_store_factory
     )
@@ -905,10 +899,7 @@ def hub_sync(
     from composition.artifact.container import build_artifact_sync
 
     fully_listed_scopes = frozenset(
-        {
-            f"jira:{site.instance_id}:project:{project_key}"
-            for project_key in view.project_keys
-        }
+        {f"jira:{site.instance_id}:project:{project_key}" for project_key in view.project_keys}
     )
     sync_documents = SyncConnectorDocuments(
         connector=JiraKnowledgeConnector(client, config),
@@ -922,9 +913,7 @@ def hub_sync(
         reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
         vector_store_factory=get_store,
         artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
-        identity_store=_container.build_source_identity_store(
-            settings, workspace_id=workspace_id
-        ),
+        identity_store=_container.build_source_identity_store(settings, workspace_id=workspace_id),
         connector_id=connector_id,
         fully_listed_scopes=fully_listed_scopes,
     )
@@ -934,22 +923,22 @@ def hub_sync(
         raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error
     except (ConnectorError, CatalogError, VectorStoreError) as error:
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
-    synced_at = datetime.now(timezone.utc).isoformat()
+    synced_at = datetime.now(UTC).isoformat()
     tokens.mutate(
-        lambda current: None
-        if current is None
-        else replace(
-            current,
-            last_synced_at=synced_at,
-            last_sync_new=result.ingested_count,
-            last_sync_updated=(
-                result.updated_count
-                + result.metadata_updated_count
-                + result.restored_count
-            ),
-            last_sync_unchanged=result.skipped_count,
-            last_sync_removed=result.removed_count,
-            last_sync_failed=result.failed_count,
+        lambda current: (
+            None
+            if current is None
+            else replace(
+                current,
+                last_synced_at=synced_at,
+                last_sync_new=result.ingested_count,
+                last_sync_updated=(
+                    result.updated_count + result.metadata_updated_count + result.restored_count
+                ),
+                last_sync_unchanged=result.skipped_count,
+                last_sync_removed=result.removed_count,
+                last_sync_failed=result.failed_count,
+            )
         )
     )
     return result
@@ -1007,9 +996,7 @@ def hub_disconnect(
         view = view_raw
         underlying.clear(workspace_id)
         if view_raw is not None:
-            states = (
-                state_store if state_store is not None else hub_oauth_state_store(settings)
-            )
+            states = state_store if state_store is not None else hub_oauth_state_store(settings)
             states.clear_for_connection(
                 workspace_id=workspace_id,
                 configured_instance_id=view_raw.configured_instance_id,

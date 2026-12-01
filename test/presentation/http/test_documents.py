@@ -17,7 +17,6 @@ from composition.errors import (
     UnknownUploadedDocumentError,
 )
 from domain.auth.principal import Principal
-from domain.project.access import ProjectAccessCaller
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
@@ -28,10 +27,11 @@ from domain.knowledge import (
     SourceType,
     UploadPayload,
 )
+from domain.project.access import ProjectAccessCaller
+from presentation.failure_messages import OPERATIONAL_FAILURE_MESSAGE
 from presentation.http import deps as http_deps
 from presentation.http.app import create_app
 from presentation.http.deps import DocumentOperations, get_document_operations
-from presentation.failure_messages import OPERATIONAL_FAILURE_MESSAGE
 
 _SUFFIXES = frozenset({".markdown", ".md", ".pdf", ".txt"})
 _MAX_BYTES = 5_242_880
@@ -92,15 +92,11 @@ def _stub_ops(
             return create_impl(payload)
         return _document(source_id="new-id", file_name=payload.file_name)
 
-    def replace(
-        reference: SourceReference, payload: UploadPayload
-    ) -> CatalogDocument:
+    def replace(reference: SourceReference, payload: UploadPayload) -> CatalogDocument:
         ledger["replaced"].append((reference, payload))
         if replace_impl is not None:
             return replace_impl(reference, payload)
-        return _document(
-            source_id=reference.source_id, file_name=payload.file_name
-        )
+        return _document(source_id=reference.source_id, file_name=payload.file_name)
 
     def delete(reference: SourceReference) -> None:
         ledger["deleted"].append(reference)
@@ -160,7 +156,9 @@ def test_list_documents_returns_envelope_without_constraints(client_factory) -> 
     ops, _ledger = _stub_ops(
         documents=(
             _document(source_id="a", file_name="a.md"),
-            _document(source_id="b", file_name="b.pdf", status=CatalogStatus.FAILED, error="vendor boom"),
+            _document(
+                source_id="b", file_name="b.pdf", status=CatalogStatus.FAILED, error="vendor boom"
+            ),
         )
     )
     client = client_factory(ops)
@@ -562,9 +560,7 @@ def test_list_chunks_accepts_github_source_ids_with_slashes(client_factory) -> N
     )
 
     assert response.status_code == 200
-    assert ledger["listed_chunks"][0][0] == SourceReference(
-        source_id, SourceType.GITHUB
-    )
+    assert ledger["listed_chunks"][0][0] == SourceReference(source_id, SourceType.GITHUB)
 
 
 def test_filesystem_delete_dotdot_is_noop_without_touching_blob_root(
@@ -637,8 +633,7 @@ def test_partial_failure_returns_409_with_retry_sentence(
         raise PartialDocumentOperationError("half", operation="delete")
 
     ops, _ledger = _stub_ops(
-        documents=(_document(),),
-        create_impl=_create, replace_impl=_replace, delete_impl=_delete
+        documents=(_document(),), create_impl=_create, replace_impl=_replace, delete_impl=_delete
     )
     client = client_factory(ops)
     kwargs: dict[str, Any] = {}
@@ -682,12 +677,8 @@ def test_document_operations_reuse_the_workspace_catalog(
 ) -> None:
     catalog = object()
     seen: list[tuple[str, object]] = []
-    monkeypatch.setattr(
-        http_deps, "get_document_catalog_for", lambda _workspace_id: catalog
-    )
-    monkeypatch.setattr(
-        http_deps, "get_vector_store_for", lambda _workspace_id: object()
-    )
+    monkeypatch.setattr(http_deps, "get_document_catalog_for", lambda _workspace_id: catalog)
+    monkeypatch.setattr(http_deps, "get_vector_store_for", lambda _workspace_id: object())
 
     def record(name: str):
         def _fn(*_args, catalog=None, **_kwargs):
@@ -701,9 +692,7 @@ def test_document_operations_reuse_the_workspace_catalog(
         return _fn
 
     monkeypatch.setattr(http_deps, "list_uploaded_documents", record("list"))
-    monkeypatch.setattr(
-        http_deps, "list_uploaded_document_chunks", record("list_chunks")
-    )
+    monkeypatch.setattr(http_deps, "list_uploaded_document_chunks", record("list_chunks"))
     monkeypatch.setattr(http_deps, "create_uploaded_document", record("create"))
     monkeypatch.setattr(http_deps, "replace_uploaded_document", record("replace"))
     monkeypatch.setattr(http_deps, "delete_uploaded_document", record("delete"))
@@ -783,17 +772,13 @@ def test_list_chunks_known_empty_returns_200_empty_list(client_factory) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"chunks": [], "has_more": False}
-    assert ledger["listed_chunks"][0][0] == SourceReference(
-        "src-1", SourceType.KNOWLEDGE_DOCUMENT
-    )
+    assert ledger["listed_chunks"][0][0] == SourceReference("src-1", SourceType.KNOWLEDGE_DOCUMENT)
     assert ledger["listed_chunks"][0][1] == 50
     assert ledger["listed_chunks"][0][2] == 0
 
 
 def test_list_chunks_returns_ordered_allowlisted_payload(client_factory) -> None:
-    def _list_chunks(
-        reference: SourceReference, **_kwargs: object
-    ) -> ChunkPage:
+    def _list_chunks(reference: SourceReference, **_kwargs: object) -> ChunkPage:
         return ChunkPage(
             chunks=(
                 _chunk(source_id=reference.source_id, index=0, content="first"),
@@ -856,9 +841,7 @@ def test_list_chunks_isolates_equal_ids_under_different_source_types(
 ) -> None:
     seen: list[SourceReference] = []
 
-    def _list_chunks(
-        reference: SourceReference, **_kwargs: object
-    ) -> ChunkPage:
+    def _list_chunks(reference: SourceReference, **_kwargs: object) -> ChunkPage:
         seen.append(reference)
         return ChunkPage(
             chunks=(
@@ -942,9 +925,7 @@ def test_list_chunks_reports_has_more_from_limit_plus_one(client_factory) -> Non
         assert limit == 2
         assert offset == 0
         return ChunkPage(
-            chunks=tuple(
-                _chunk(source_id="src-1", index=i, content=f"c{i}") for i in range(2)
-            ),
+            chunks=tuple(_chunk(source_id="src-1", index=i, content=f"c{i}") for i in range(2)),
             has_more=True,
         )
 
@@ -985,9 +966,7 @@ def test_list_chunks_has_more_false_when_store_returns_exact_limit(
     ) -> ChunkPage:
         assert limit == 2
         return ChunkPage(
-            chunks=tuple(
-                _chunk(source_id="src-1", index=i, content=f"c{i}") for i in range(2)
-            ),
+            chunks=tuple(_chunk(source_id="src-1", index=i, content=f"c{i}") for i in range(2)),
             has_more=False,
         )
 
@@ -1013,9 +992,7 @@ def test_list_chunks_has_more_false_when_store_returns_exact_limit(
         ({"source_type": SourceType.KNOWLEDGE_DOCUMENT, "offset": -1},),
     ],
 )
-def test_list_chunks_rejects_out_of_range_paging(
-    client_factory, params: dict[str, object]
-) -> None:
+def test_list_chunks_rejects_out_of_range_paging(client_factory, params: dict[str, object]) -> None:
     ops, ledger = _stub_ops()
     client = client_factory(ops)
 

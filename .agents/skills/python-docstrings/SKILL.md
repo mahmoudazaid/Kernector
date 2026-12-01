@@ -87,6 +87,6 @@ class MyClass:
         >>> my_class.param2
         'test'
     """
-    def __init__(self, param1: int, param2: str) -> None:
-        ...
+
+    def __init__(self, param1: int, param2: str) -> None: ...
 ```

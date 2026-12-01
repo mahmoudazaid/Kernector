@@ -68,8 +68,7 @@ def canonicalize_jira_issue_locator(text: str, *, base: JiraBrowseBase | None) -
     key = _parse_locator(text, base=base)
     if key is None:
         raise InvalidJiraIssueLocatorError(
-            "Jira issue locator must be an issue key or a browse URL of the "
-            "configured instance"
+            "Jira issue locator must be an issue key or a browse URL of the configured instance"
         )
     return key
 
@@ -142,7 +141,7 @@ def _key_from_browse_url(url: str, base: JiraBrowseBase | None) -> str | None:
     prefix = f"{base.context}/browse/"
     if not parts.path.startswith(prefix):
         return None
-    key = parts.path[len(prefix):].upper()
+    key = parts.path[len(prefix) :].upper()
     return key if _KEY_PATTERN.fullmatch(key) else None
 
 

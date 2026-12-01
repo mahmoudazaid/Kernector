@@ -92,8 +92,19 @@ def apply_pull_edits(
         if content == original and path not in new_files:
             continue
         if path in inventory:
-            _verify(path, inventory[path], content, tags, adds_by_path.get(path, ()), backfill_by_path.get(path, {}))
-        bom = content[: len(content) - len(content.removeprefix(_BOM))] if content.startswith(_BOM) else ""
+            _verify(
+                path,
+                inventory[path],
+                content,
+                tags,
+                adds_by_path.get(path, ()),
+                backfill_by_path.get(path, {}),
+            )
+        bom = (
+            content[: len(content) - len(content.removeprefix(_BOM))]
+            if content.startswith(_BOM)
+            else ""
+        )
         body = content.removeprefix(_BOM)
         old_body = original.removeprefix(_BOM)
         old_lines = old_body.splitlines(keepends=True)
@@ -102,16 +113,16 @@ def apply_pull_edits(
             FileProposal(
                 path=path,
                 content=content,
-                diff=_diff(path, bom, old_lines, new_lines) if path in inventory else _diff(path, "", [], new_lines),
+                diff=_diff(path, bom, old_lines, new_lines)
+                if path in inventory
+                else _diff(path, "", [], new_lines),
                 changed=True,
             )
         )
     return tuple(proposals)
 
 
-def insert_scenario(
-    path: str, text: str, render: ScenarioRender, tags: TestFileTagConfig
-) -> str:
+def insert_scenario(path: str, text: str, render: ScenarioRender, tags: TestFileTagConfig) -> str:
     """Insert ``render.text`` into an existing file without touching other bodies."""
     bom = text[: len(text) - len(text.removeprefix(_BOM))] if text.startswith(_BOM) else ""
     body = text.removeprefix(_BOM)
@@ -121,9 +132,9 @@ def insert_scenario(
     if render.format == "robot":
         index = _robot_insert_index(path, lines)
         insertion = [block]
-        if index > 0 and lines and not lines[index - 1].endswith(("\n", "\r\n")):
-            insertion.insert(0, eol)
-        elif index > 0 and lines and lines[index - 1].endswith(("\n", "\r\n")):
+        if (index > 0 and lines and not lines[index - 1].endswith(("\n", "\r\n"))) or (
+            index > 0 and lines and lines[index - 1].endswith(("\n", "\r\n"))
+        ):
             insertion.insert(0, eol)
         if index < len(lines):
             insertion.append(eol)

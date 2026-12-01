@@ -18,13 +18,10 @@ class Message:
     def __post_init__(self) -> None:
         if not isinstance(self.role, str):
             raise DomainValidationError(
-                f"role must be one of {_VALID_ROLES_DISPLAY}, "
-                f"got {type(self.role).__name__}"
+                f"role must be one of {_VALID_ROLES_DISPLAY}, got {type(self.role).__name__}"
             )
         if self.role not in _VALID_ROLES:
-            raise DomainValidationError(
-                f"role must be one of {_VALID_ROLES_DISPLAY}"
-            )
+            raise DomainValidationError(f"role must be one of {_VALID_ROLES_DISPLAY}")
         if not isinstance(self.content, str):
             raise DomainValidationError(
                 f"content must be a non-empty string, got {type(self.content).__name__}"

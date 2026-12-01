@@ -131,7 +131,10 @@ export function SoftSelect({
 
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
-      if (rootRef.current?.contains(target) || listRef.current?.contains(target)) {
+      if (
+        rootRef.current?.contains(target) ||
+        listRef.current?.contains(target)
+      ) {
         return;
       }
       setOpen(false);
@@ -153,10 +156,7 @@ export function SoftSelect({
 
   function onBlur(event: FocusEvent<HTMLDivElement>) {
     const next = event.relatedTarget as Node | null;
-    if (
-      rootRef.current?.contains(next) ||
-      listRef.current?.contains(next)
-    ) {
+    if (rootRef.current?.contains(next) || listRef.current?.contains(next)) {
       return;
     }
     setOpen(false);

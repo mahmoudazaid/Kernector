@@ -12,24 +12,24 @@ from domain.github.oauth import (
 
 
 def _connection(**overrides: object) -> GitHubOAuthConnection:
-    values: dict[str, object] = dict(
-        access_token="gho-access-secret",
-        refresh_token="ghr-refresh-secret",
-        account_login="ada",
-        owner="octo",
-        repo="repo",
-        project_owner="octo",
-        project_number=7,
-        last_synced_at=None,
-        last_sync_new=None,
-        last_sync_updated=None,
-        last_sync_unchanged=None,
-        last_sync_removed=None,
-        last_sync_failed=None,
-        reauthorization_required=False,
-        connector_id="ghc_1",
-        repositories=({"owner": "octo", "repo": "repo"},),
-    )
+    values: dict[str, object] = {
+        "access_token": "gho-access-secret",
+        "refresh_token": "ghr-refresh-secret",
+        "account_login": "ada",
+        "owner": "octo",
+        "repo": "repo",
+        "project_owner": "octo",
+        "project_number": 7,
+        "last_synced_at": None,
+        "last_sync_new": None,
+        "last_sync_updated": None,
+        "last_sync_unchanged": None,
+        "last_sync_removed": None,
+        "last_sync_failed": None,
+        "reauthorization_required": False,
+        "connector_id": "ghc_1",
+        "repositories": ({"owner": "octo", "repo": "repo"},),
+    }
     values.update(overrides)
     return GitHubOAuthConnection(**values)  # type: ignore[arg-type]
 

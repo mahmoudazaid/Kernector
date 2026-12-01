@@ -43,9 +43,7 @@ def test_operations_dockerfile_and_workflow_via_structural_facts() -> None:
         SOFTWARE_DELIVERY_CONTEXT_RULES,
     )
     workflow = classify_contexts(
-        ArtifactStructuralFacts(
-            path=".github/workflows/ci.yml", filename="ci.yml"
-        ),
+        ArtifactStructuralFacts(path=".github/workflows/ci.yml", filename="ci.yml"),
         SOFTWARE_DELIVERY_CONTEXT_RULES,
     )
     assert {item.context for item in docker} == {"operations"}

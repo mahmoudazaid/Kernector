@@ -39,9 +39,7 @@ class RobotFrameworkGenerator:
         selection: FrameworkSelection,
         cases: Sequence[GeneratedTestCase],
     ) -> FrameworkArtifactResult:
-        keywords = {
-            item.signature.casefold(): item for item in selection.reusable_components
-        }
+        keywords = {item.signature.casefold(): item for item in selection.reusable_components}
         # Extractor only stores importable paths (``.resource`` and keyword-only
         # ``.robot`` files). Import every such path so reused keywords resolve.
         resource_paths = sorted(
@@ -180,16 +178,9 @@ def _test_folder(selection: FrameworkSelection) -> str:
 
 
 def _case_steps(case: GeneratedTestCase, cucumber_background: str = "") -> list[str]:
-    if case.test_type == "cucumber" and (
-        case.gherkin.strip() or cucumber_background.strip()
-    ):
-        steps = [
-            match.group(2).strip()
-            for match in _GHERKIN_STEP.finditer(cucumber_background)
-        ]
-        steps.extend(
-            match.group(2).strip() for match in _GHERKIN_STEP.finditer(case.gherkin)
-        )
+    if case.test_type == "cucumber" and (case.gherkin.strip() or cucumber_background.strip()):
+        steps = [match.group(2).strip() for match in _GHERKIN_STEP.finditer(cucumber_background)]
+        steps.extend(match.group(2).strip() for match in _GHERKIN_STEP.finditer(case.gherkin))
         return [step for step in steps if step]
     return [step.strip() for step in case.steps if step.strip()]
 
@@ -260,9 +251,12 @@ def _contradicts(documentation: str, step: str, case: GeneratedTestCase) -> bool
         return False
     # Narrow heuristic for the outdated-assertion fixture: docs say "cannot"
     # while the case expects success (or the reverse).
-    if "cannot" in docs and "cannot" not in expected and "cancel" in step.casefold():
-        if "cancel" in expected and "not" not in expected and "cannot" not in expected:
-            return True
-    if "must not" in docs and "must not" not in expected:
+    if (
+        "cannot" in docs
+        and "cannot" not in expected
+        and "cancel" in step.casefold()
+        and "cancel" in expected
+        and "not" not in expected
+    ):
         return True
-    return False
+    return bool("must not" in docs and "must not" not in expected)

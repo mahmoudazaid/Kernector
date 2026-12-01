@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
-import logging
 
 import pytest
 
-from application.ingest_knowledge import IngestFailure, IngestKnowledge
+from application.ingest_knowledge import IngestFailureError, IngestKnowledge
 from application.manage_documents import (
     ManageUploadedDocuments,
-    PartialCreateFailure,
+    PartialCreateFailureError,
     SourceIdCollisionError,
 )
 from domain.knowledge import (
@@ -24,15 +24,15 @@ from domain.knowledge import (
     UploadPayload,
 )
 from test.document_doubles import (
-    upload_profile,
     FixedClock,
     FixedIdFactory,
     InMemoryDocumentCatalog,
     InMemoryUploadBlobStore,
     RecordingExtractor,
+    upload_profile,
 )
 from test.doubles import (
-    EmbeddingUnavailable,
+    EmbeddingUnavailableError,
     FailingEmbeddingModel,
     InMemoryVectorStore,
     StubEmbeddingModel,
@@ -79,9 +79,7 @@ class _ExplodingIngest:
         raise self._error
 
 
-def _document_factory(
-    payload: UploadPayload, reference: SourceReference
-) -> SourceDocument:
+def _document_factory(payload: UploadPayload, reference: SourceReference) -> SourceDocument:
     return SourceDocument(
         SourceMetadata(
             reference,
@@ -143,12 +141,12 @@ def test_create_ingest_failure_stores_blob_alongside_failed_row() -> None:
         processing_profile_factory=upload_profile,
     )
 
-    with pytest.raises(IngestFailure) as raised:
+    with pytest.raises(IngestFailureError) as raised:
         use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
 
     # The typed failure reaches the caller intact: composition reads its cause
     # to build the store-specific guidance, which an unwrapped cause would lose.
-    assert isinstance(raised.value.__cause__, EmbeddingUnavailable)
+    assert isinstance(raised.value.__cause__, EmbeddingUnavailableError)
     assert raised.value.vector_mutation_started is False
     rows = catalog.all()
     assert len(rows) == 1
@@ -156,9 +154,7 @@ def test_create_ingest_failure_stores_blob_alongside_failed_row() -> None:
     assert rows[0].reference.source_id == "id-fail"
     assert rows[0].error
     assert store.records == {}
-    assert blob_store.get(rows[0].reference) == UploadPayload(
-        file_name="guide.md", content=b"x"
-    )
+    assert blob_store.get(rows[0].reference) == UploadPayload(file_name="guide.md", content=b"x")
 
 
 def test_create_ingest_failure_survives_blob_put_failure() -> None:
@@ -184,16 +180,14 @@ def test_create_ingest_failure_survives_blob_put_failure() -> None:
         processing_profile_factory=upload_profile,
     )
 
-    with pytest.raises(IngestFailure):
+    with pytest.raises(IngestFailureError):
         use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
 
     rows = catalog.all()
     assert len(rows) == 1
     assert rows[0].status is CatalogStatus.FAILED
     assert blob_store.get(rows[0].reference) is None
-    assert "document ingested but original bytes could not be stored" in (
-        rows[0].error or ""
-    )
+    assert "document ingested but original bytes could not be stored" in (rows[0].error or "")
 
 
 def test_create_records_degraded_when_mutation_may_have_started() -> None:
@@ -218,7 +212,7 @@ def test_create_records_degraded_when_mutation_may_have_started() -> None:
         processing_profile_factory=upload_profile,
     )
 
-    with pytest.raises(IngestFailure) as raised:
+    with pytest.raises(IngestFailureError) as raised:
         use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
 
     assert raised.value.vector_mutation_started is True
@@ -226,9 +220,7 @@ def test_create_records_degraded_when_mutation_may_have_started() -> None:
     assert len(rows) == 1
     assert rows[0].status is CatalogStatus.DEGRADED
     assert rows[0].error
-    assert blob_store.get(rows[0].reference) == UploadPayload(
-        file_name="guide.md", content=b"x"
-    )
+    assert blob_store.get(rows[0].reference) == UploadPayload(file_name="guide.md", content=b"x")
 
 
 def test_create_recovery_write_failure_keeps_both_failures() -> None:
@@ -252,12 +244,12 @@ def test_create_recovery_write_failure_keeps_both_failures() -> None:
         processing_profile_factory=upload_profile,
     )
 
-    with pytest.raises(PartialCreateFailure) as raised:
+    with pytest.raises(PartialCreateFailureError) as raised:
         use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
 
     ingest_error = raised.value.ingest_error
-    assert isinstance(ingest_error, IngestFailure)
-    assert isinstance(ingest_error.__cause__, EmbeddingUnavailable)
+    assert isinstance(ingest_error, IngestFailureError)
+    assert isinstance(ingest_error.__cause__, EmbeddingUnavailableError)
     assert isinstance(raised.value.__cause__, RuntimeError)
     assert str(raised.value.__cause__) == "catalog upsert failed"
     # The pending row is all that survived, so the caller must be told to look.
@@ -286,10 +278,10 @@ def test_create_recovery_write_failure_after_vector_mutation_keeps_both() -> Non
         processing_profile_factory=upload_profile,
     )
 
-    with pytest.raises(PartialCreateFailure) as raised:
+    with pytest.raises(PartialCreateFailureError) as raised:
         use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
 
-    assert isinstance(raised.value.ingest_error, IngestFailure)
+    assert isinstance(raised.value.ingest_error, IngestFailureError)
     assert raised.value.ingest_error.vector_mutation_started is True
     assert isinstance(raised.value.__cause__, RuntimeError)
 
@@ -301,14 +293,12 @@ PARTIAL_CREATE_MESSAGE = (
 
 # Stand-ins for the two things that must never surface: a credential carried in
 # a vendor error, and a server path carried in an adapter error.
-LEAKY_INGEST_ERROR = IngestFailure(
+LEAKY_INGEST_ERROR = IngestFailureError(
     "openrouter rejected key sk-live-abc123",
     vector_mutation_started=False,
     cause=RuntimeError("vendor said 401 for sk-live-abc123"),
 )
-LEAKY_CATALOG_ERROR = RuntimeError(
-    "could not write catalog at /srv/kernector/data/uploads.json"
-)
+LEAKY_CATALOG_ERROR = RuntimeError("could not write catalog at /srv/kernector/data/uploads.json")
 
 
 def _use_case_with_both_failures(
@@ -331,7 +321,7 @@ def test_partial_create_failure_keeps_both_originals_reachable() -> None:
     """The detail must survive for diagnosis — as attributes, not as text."""
     catalog = RecoveryRefusingCatalog(LEAKY_CATALOG_ERROR)
 
-    with pytest.raises(PartialCreateFailure) as raised:
+    with pytest.raises(PartialCreateFailureError) as raised:
         _use_case_with_both_failures(catalog).create(
             UploadPayload(file_name="guide.md", content=b"x")
         )
@@ -344,7 +334,7 @@ def test_partial_create_failure_message_leaks_neither_failure() -> None:
     """Whoever renders this exception must not have to sanitize it first."""
     catalog = RecoveryRefusingCatalog(LEAKY_CATALOG_ERROR)
 
-    with pytest.raises(PartialCreateFailure) as raised:
+    with pytest.raises(PartialCreateFailureError) as raised:
         _use_case_with_both_failures(catalog).create(
             UploadPayload(file_name="guide.md", content=b"x")
         )
@@ -365,7 +355,7 @@ def test_partial_create_failure_message_is_fixed_across_causes() -> None:
         blob_store=InMemoryUploadBlobStore(),
         extractor=RecordingExtractor(document_factory=_document_factory),
         ingest_factory=lambda: _ExplodingIngest(
-            IngestFailure("other", vector_mutation_started=True)
+            IngestFailureError("other", vector_mutation_started=True)
         ),
         vector_store_factory=InMemoryVectorStore,
         new_source_id=FixedIdFactory("id-other"),
@@ -374,7 +364,7 @@ def test_partial_create_failure_message_is_fixed_across_causes() -> None:
         processing_profile_factory=upload_profile,
     )
 
-    with pytest.raises(PartialCreateFailure) as raised:
+    with pytest.raises(PartialCreateFailureError) as raised:
         use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
 
     assert str(raised.value) == PARTIAL_CREATE_MESSAGE
@@ -417,9 +407,11 @@ def test_create_rejects_colliding_generated_source_id_without_echoing_it(
         processing_profile_factory=upload_profile,
     )
 
-    with caplog.at_level(logging.ERROR, logger="application.manage_documents"):
-        with pytest.raises(SourceIdCollisionError) as raised:
-            use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
+    with (
+        caplog.at_level(logging.ERROR, logger="application.manage_documents"),
+        pytest.raises(SourceIdCollisionError) as raised,
+    ):
+        use_case.create(UploadPayload(file_name="guide.md", content=b"x"))
     message = str(raised.value)
     assert colliding_id not in message
     assert message == "generated source_id already exists in the catalog"

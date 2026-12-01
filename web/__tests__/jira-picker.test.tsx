@@ -17,7 +17,9 @@ const BETA: JiraSiteResponse = {
   url: "https://beta.atlassian.net",
 };
 
-function renderPicker(overrides: Partial<Parameters<typeof JiraPicker>[0]> = {}) {
+function renderPicker(
+  overrides: Partial<Parameters<typeof JiraPicker>[0]> = {},
+) {
   const props = {
     open: true,
     apiBaseUrl: "http://api",
@@ -70,18 +72,28 @@ describe("JiraPicker", () => {
     const user = userEvent.setup();
     const listProjects = vi
       .fn()
-      .mockResolvedValueOnce({ items: [{ key: "ENG", name: "Eng" }], next_start_at: 1 })
-      .mockResolvedValueOnce({ items: [{ key: "OPS", name: "Ops" }], next_start_at: null });
+      .mockResolvedValueOnce({
+        items: [{ key: "ENG", name: "Eng" }],
+        next_start_at: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [{ key: "OPS", name: "Ops" }],
+        next_start_at: null,
+      });
     renderPicker({ listProjects });
 
     await user.click(await screen.findByRole("button", { name: "Load more" }));
 
-    expect(await screen.findByRole("checkbox", { name: /OPS/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("checkbox", { name: /OPS/ }),
+    ).toBeInTheDocument();
     expect(listProjects).toHaveBeenLastCalledWith(
       expect.objectContaining({ startAt: 1 }),
     );
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole("button", { name: "Load more" }),
+      ).not.toBeInTheDocument(),
     );
   });
 
@@ -89,7 +101,9 @@ describe("JiraPicker", () => {
     const user = userEvent.setup();
     renderPicker();
 
-    await user.click(await screen.findByRole("button", { name: "Change site" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Change site" }),
+    );
 
     expect(await screen.findByRole("radio", { name: /Acme/ })).toBeChecked();
   });
@@ -106,7 +120,9 @@ describe("JiraPicker", () => {
 
     expect(props.onConfirm).toHaveBeenCalledWith(["OPS"]);
     expect(props.listSites).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Change site" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Change site" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/Jira Cloud/)).not.toBeInTheDocument();
   });
 });

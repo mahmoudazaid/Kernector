@@ -33,9 +33,7 @@ def normalize_path_prefix(raw: str) -> str:
             segments, backslashes or control characters, or is too long.
     """
     if not isinstance(raw, str):
-        raise ProjectInputError(
-            f"path_prefix must be a string, got {type(raw).__name__}"
-        )
+        raise ProjectInputError(f"path_prefix must be a string, got {type(raw).__name__}")
     if raw == "":
         return ""
     prefix = raw[:-1] if raw.endswith("/") else raw

@@ -50,10 +50,7 @@ def endpoint_token(endpoint: ArtifactRef | UnresolvedKey) -> str:
         part = endpoint.part_key or ""
         return f"u:{endpoint.key}\n{part}"
     part = endpoint.part_key or ""
-    return (
-        f"r:{endpoint.reference.source_type}\n"
-        f"{endpoint.reference.source_id}\n{part}"
-    )
+    return f"r:{endpoint.reference.source_type}\n{endpoint.reference.source_id}\n{part}"
 
 
 def unresolved_token(key: str, *, part_key: str | None = None) -> str:
@@ -61,9 +58,7 @@ def unresolved_token(key: str, *, part_key: str | None = None) -> str:
     return f"u:{key}\n{part_key or ''}"
 
 
-def _endpoint_columns(
-    endpoint: ArtifactRef | UnresolvedKey, prefix: str
-) -> dict[str, str | None]:
+def _endpoint_columns(endpoint: ArtifactRef | UnresolvedKey, prefix: str) -> dict[str, str | None]:
     if isinstance(endpoint, UnresolvedKey):
         return {
             f"{prefix}_kind": _KIND_UNRESOLVED,
@@ -164,9 +159,7 @@ class SqlRelationshipStore:
             freshness=freshness,
             evidence=(evidence,),
             first_seen_at=seen_at,
-            last_verified_at=(
-                seen_at if verification == VERIFICATION_VERIFIED else None
-            ),
+            last_verified_at=(seen_at if verification == VERIFICATION_VERIFIED else None),
         )
 
         subject_tokens = self._candidate_tokens(subject, subject_aliases)
@@ -195,9 +188,7 @@ class SqlRelationshipStore:
                     confidence=confidence,
                     freshness=freshness,
                     seen_at=seen_at,
-                    last_verified_at=(
-                        seen_at if verification == VERIFICATION_VERIFIED else None
-                    ),
+                    last_verified_at=(seen_at if verification == VERIFICATION_VERIFIED else None),
                 )
             else:
                 survivor = _pick_merge_survivor(matches)
@@ -215,9 +206,7 @@ class SqlRelationshipStore:
                 for row in matches:
                     if row["relationship_id"] == keep_id:
                         continue
-                    self._merge_into(
-                        connection, keep_id=keep_id, drop_id=row["relationship_id"]
-                    )
+                    self._merge_into(connection, keep_id=keep_id, drop_id=row["relationship_id"])
                 self._rewrite_endpoints(
                     connection,
                     relationship_id=keep_id,
@@ -288,9 +277,7 @@ class SqlRelationshipStore:
             raise RelationshipInputError("relationship upsert failed to persist")
         return loaded
 
-    def mark_stale_for_evidence(
-        self, source_ref: SourceReference, revision: str
-    ) -> None:
+    def mark_stale_for_evidence(self, source_ref: SourceReference, revision: str) -> None:
         connection = _connection.connect(self._path)
         try:
             connection.execute("BEGIN IMMEDIATE")
@@ -353,10 +340,7 @@ class SqlRelationshipStore:
             for row in rows:
                 edge = self._relationship_from_row(connection, row)
                 if filters:
-                    if (
-                        filters.get("origin") is not None
-                        and edge.origin != filters["origin"]
-                    ):
+                    if filters.get("origin") is not None and edge.origin != filters["origin"]:
                         continue
                     if (
                         filters.get("verification") is not None
@@ -504,14 +488,10 @@ class SqlRelationshipStore:
                 (self._workspace_id, relationship_id),
             ).fetchone()
             if row is None:
-                raise RelationshipInputError(
-                    f"relationship not found: {relationship_id}"
-                )
+                raise RelationshipInputError(f"relationship not found: {relationship_id}")
             current = self._relationship_from_row(connection, row)
             if int(row["decision_version"]) != expected_version:
-                raise RelationshipInputError(
-                    "relationship decision conflict: concurrent update"
-                )
+                raise RelationshipInputError("relationship decision conflict: concurrent update")
             if verification == VERIFICATION_VERIFIED:
                 updated = current.confirm(actor=actor, at=at)
             elif verification == VERIFICATION_REJECTED:
@@ -540,9 +520,7 @@ class SqlRelationshipStore:
                 ),
             )
             if cursor.rowcount != 1:
-                raise RelationshipInputError(
-                    "relationship decision conflict: concurrent update"
-                )
+                raise RelationshipInputError("relationship decision conflict: concurrent update")
             connection.execute("COMMIT")
         except Exception:
             connection.execute("ROLLBACK")
@@ -581,9 +559,7 @@ class SqlRelationshipStore:
         connection = _connection.connect(self._path)
         try:
             connection.execute("BEGIN IMMEDIATE")
-            self._set_watermark(
-                connection, reference, links_fingerprint, kind=kind
-            )
+            self._set_watermark(connection, reference, links_fingerprint, kind=kind)
             connection.execute("COMMIT")
         except Exception:
             connection.execute("ROLLBACK")
@@ -687,13 +663,9 @@ class SqlRelationshipStore:
             matched_ids: set[str] = set()
             for edge in edges:
                 if edge.evidence.extractor_id not in owned_rule_ids:
-                    raise RelationshipInputError(
-                        "evidence extractor_id must be in owned_rule_ids"
-                    )
+                    raise RelationshipInputError("evidence extractor_id must be in owned_rule_ids")
                 if edge.evidence.source != source:
-                    raise RelationshipInputError(
-                        "evidence source must match the replace source"
-                    )
+                    raise RelationshipInputError("evidence source must match the replace source")
                 if edge.evidence.revision != revision:
                     raise RelationshipInputError(
                         "evidence revision must match the replace revision"
@@ -967,12 +939,8 @@ class SqlRelationshipStore:
         merged_subject = edge.subject
         merged_object = edge.object
         for row in matches:
-            merged_subject = _prefer_resolved(
-                _endpoint_from_row(row, "subject"), merged_subject
-            )
-            merged_object = _prefer_resolved(
-                _endpoint_from_row(row, "object"), merged_object
-            )
+            merged_subject = _prefer_resolved(_endpoint_from_row(row, "subject"), merged_subject)
+            merged_object = _prefer_resolved(_endpoint_from_row(row, "object"), merged_object)
         for row in matches:
             if row["relationship_id"] == relationship_id:
                 continue
@@ -1224,9 +1192,7 @@ class SqlRelationshipStore:
             # tie that only adds a decision must not demote provider_declared.
             drop_rank = _verification_priority(drop["verification"])
             keep_rank = _verification_priority(keep["verification"])
-            next_version = (
-                max(int(keep["decision_version"]), int(drop["decision_version"])) + 1
-            )
+            next_version = max(int(keep["decision_version"]), int(drop["decision_version"])) + 1
             if drop_rank > keep_rank:
                 connection.execute(
                     """

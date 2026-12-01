@@ -18,7 +18,7 @@ from composition.test_design.sources import TestDesignSourceRegistry
 from domain.errors import ConnectorAuthError, ConnectorError, ConnectorNotFoundError
 from domain.knowledge import SourceLocator
 from infrastructure.config import load_settings
-from infrastructure.connectors.jira.data_center import JiraDataCenterHttpDiagnostic
+from infrastructure.connectors.jira.data_center import JiraDataCenterHttpDiagnosticError
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
 from infrastructure.connectors.jira.errors import JiraRateLimitError
 from presentation.http.app import create_app
@@ -38,7 +38,7 @@ START_TOOL = "software_delivery.test_design_start"
 
 
 def _with_diagnostic(error: Exception) -> Exception:
-    error.__cause__ = JiraDataCenterHttpDiagnostic(
+    error.__cause__ = JiraDataCenterHttpDiagnosticError(
         f"HTTP 4xx from {BASE_URL}: {PAYLOAD} Bearer {TOKEN}"
     )
     return error
@@ -96,9 +96,7 @@ def registry(tmp_path: Path, client: _LeakyClient) -> TestDesignSourceRegistry:
     assert settings.jira_data_center is not None
     settings = replace(
         settings,
-        jira_data_center=replace(
-            settings.jira_data_center, acceptance_criteria_field=AC_FIELD
-        ),
+        jira_data_center=replace(settings.jira_data_center, acceptance_criteria_field=AC_FIELD),
     )
     return composition_container.build_test_design_sources(
         settings,
@@ -128,7 +126,7 @@ def _http(tmp_path: Path, registry: TestDesignSourceRegistry) -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
-def _create(http: TestClient, locator: str = "ENG-7"):  # noqa: ANN202
+def _create(http: TestClient, locator: str = "ENG-7"):
     return http.post(
         "/api/v1/test-design/drafts",
         json={
@@ -175,7 +173,7 @@ def _mcp_invoke(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     registry: TestDesignSourceRegistry,
-):  # noqa: ANN202
+):
     from application.retrieve_knowledge import RetrieveKnowledge
     from composition.mcp.wiring import build_mcp_tool_registry
     from test.composition.mcp.test_mcp_registry import _StubRetrieve
@@ -189,13 +187,9 @@ def _mcp_invoke(
     monkeypatch.setattr(
         composition_container, "build_test_design_sources", lambda _active: registry
     )
-    tools = build_mcp_tool_registry(
-        settings, retrieve=cast(RetrieveKnowledge, _StubRetrieve())
-    )
+    tools = build_mcp_tool_registry(settings, retrieve=cast(RetrieveKnowledge, _StubRetrieve()))
     caller = McpCallerContext("ws-a", "default", "prj_test", frozenset({START_TOOL}))
-    return tools.invoke_authorized(
-        caller, START_TOOL, {"provider": "jira", "locator": "ENG-7"}
-    )
+    return tools.invoke_authorized(caller, START_TOOL, {"provider": "jira", "locator": "ENG-7"})
 
 
 def test_mcp_success_payload_and_logs_carry_no_secrets(

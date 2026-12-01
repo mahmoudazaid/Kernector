@@ -17,7 +17,7 @@ from packs.software_delivery.tools.preview_test_file_scenarios import TOOL_NAME
 from presentation.mcp.app import build_mcp_server
 
 
-def _server(*allowed: str):  # noqa: ANN202
+def _server(*allowed: str):
     binding = TestFilePreviewMcpBinding(TestFileTagConfig("XRay", "Story", ("manual",)))
     registry = McpToolRegistry(
         contributions=tuple(

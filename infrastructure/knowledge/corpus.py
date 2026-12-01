@@ -68,14 +68,9 @@ def load_knowledge_corpus(path: Path) -> tuple[SourceDocument, ...]:
         raise CorpusValidationError(
             f"knowledge corpus root must be a JSON array, got {type(payload).__name__}"
         )
-    records = [
-        _require_record(entry, index) for index, entry in enumerate(payload)
-    ]
+    records = [_require_record(entry, index) for index, entry in enumerate(payload)]
     _require_unique_source_ids(records)
-    return tuple(
-        _document_from_record(record, index=index)
-        for index, record in enumerate(records)
-    )
+    return tuple(_document_from_record(record, index=index) for index, record in enumerate(records))
 
 
 def _read_corpus_text(path: Path) -> str:
@@ -85,9 +80,7 @@ def _read_corpus_text(path: Path) -> str:
     except FileNotFoundError as error:
         raise CorpusNotFoundError(f"knowledge corpus not found: {path}") from error
     except UnicodeDecodeError as error:
-        raise CorpusParseError(
-            f"knowledge corpus is not valid UTF-8: {path}"
-        ) from error
+        raise CorpusParseError(f"knowledge corpus is not valid UTF-8: {path}") from error
     except OSError as error:
         raise CorpusLoadError(f"knowledge corpus unreadable: {path}") from error
 
@@ -103,27 +96,20 @@ def _parse_corpus_json(text: str) -> object:
 def _require_record(value: object, index: int) -> Mapping[str, object]:
     """Reject non-object entries and missing/blank required fields."""
     if not isinstance(value, dict):
-        raise CorpusValidationError(
-            f"record {index} must be an object, got {type(value).__name__}"
-        )
+        raise CorpusValidationError(f"record {index} must be an object, got {type(value).__name__}")
     for field_name in _REQUIRED_FIELDS:
         _require_non_blank_string(value, field_name, index)
     return value
 
 
-def _require_non_blank_string(
-    record: Mapping[str, object], field_name: str, index: int
-) -> str:
+def _require_non_blank_string(record: Mapping[str, object], field_name: str, index: int) -> str:
     """Require a non-blank string field on one corpus record."""
     if field_name not in record:
-        raise CorpusValidationError(
-            f"record {index} missing required field {field_name!r}"
-        )
+        raise CorpusValidationError(f"record {index} missing required field {field_name!r}")
     value = record[field_name]
     if not isinstance(value, str) or not value.strip():
         raise CorpusValidationError(
-            f"record {index} field {field_name!r} must be a non-blank string, "
-            f"got {value!r}"
+            f"record {index} field {field_name!r} must be a non-blank string, got {value!r}"
         )
     return value
 
@@ -135,15 +121,12 @@ def _require_unique_source_ids(records: list[Mapping[str, object]]) -> None:
         source_id = str(record["source_id"])
         if source_id in seen:
             raise CorpusValidationError(
-                f"record {index} duplicates source_id {source_id!r} "
-                f"from record {seen[source_id]}"
+                f"record {index} duplicates source_id {source_id!r} from record {seen[source_id]}"
             )
         seen[source_id] = index
 
 
-def _document_from_record(
-    record: Mapping[str, object], *, index: int
-) -> SourceDocument:
+def _document_from_record(record: Mapping[str, object], *, index: int) -> SourceDocument:
     """Map one validated corpus object into a SourceDocument."""
     return SourceDocument(
         metadata=SourceMetadata(
@@ -158,27 +141,20 @@ def _document_from_record(
     )
 
 
-def _extra_from_record(
-    record: Mapping[str, object], *, index: int
-) -> dict[str, str]:
+def _extra_from_record(record: Mapping[str, object], *, index: int) -> dict[str, str]:
     """Build string-only extras: omit nulls, serialize arrays, reject objects."""
     extra: dict[str, str] = {}
     for key, value in record.items():
         if key in _IDENTITY_FIELDS or value is None:
             continue
         if isinstance(value, dict):
-            raise CorpusValidationError(
-                f"record {index} field {key!r} must not be a nested object"
-            )
+            raise CorpusValidationError(f"record {index} field {key!r} must not be a nested object")
         if isinstance(value, list):
-            extra[f"{key}_json"] = json.dumps(
-                value, separators=(",", ":"), ensure_ascii=False
-            )
+            extra[f"{key}_json"] = json.dumps(value, separators=(",", ":"), ensure_ascii=False)
             continue
         if isinstance(value, bool) or not isinstance(value, (str, int, float)):
             raise CorpusValidationError(
-                f"record {index} field {key!r} has unsupported type "
-                f"{type(value).__name__}"
+                f"record {index} field {key!r} has unsupported type {type(value).__name__}"
             )
         extra[key] = value if isinstance(value, str) else str(value)
     return extra

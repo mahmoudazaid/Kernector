@@ -132,9 +132,7 @@ def test_tool_ids_are_stable() -> None:
     assert TOOL_EXPORT == "software_delivery.test_design_export"
     assert TOOL_CONFIRM_PROFILE == "software_delivery.test_design_confirm_profile"
     assert TOOL_GENERATE_FRAMEWORK == "software_delivery.test_design_generate_fw"
-    assert (
-        TOOL_EXPORT_FEATURE_RETIRED == "software_delivery.test_design_export_feature"
-    )
+    assert TOOL_EXPORT_FEATURE_RETIRED == "software_delivery.test_design_export_feature"
     binding = _FakeBinding()
     assert [(tool_id, cls(binding).name) for tool_id, cls in TEST_DESIGN_MCP_TOOLS] == [
         (TOOL_START, TOOL_START),
@@ -250,14 +248,14 @@ def test_only_start_declares_failure_hints() -> None:
 
 
 def test_workflow_errors_propagate_unchanged() -> None:
-    class _Boom(RuntimeError):
+    class _BoomError(RuntimeError):
         pass
 
     binding = _FakeBinding()
-    error = _Boom("internal detail")
+    error = _BoomError("internal detail")
     binding.workflow_instance.error = error
 
-    with pytest.raises(_Boom) as caught:
+    with pytest.raises(_BoomError) as caught:
         TestDesignGetTool(binding).run({"draft_id": "draft-1"})
 
     assert caught.value is error

@@ -56,18 +56,18 @@ def _oauth_settings(tmp_path: Path) -> GoogleOAuthSettings:
 
 
 def _connection(**overrides: object) -> GoogleOAuthConnection:
-    values = dict(
-        refresh_token="1//refresh-secret",
-        access_token="ya29.access-secret",
-        account_email="ada@example.com",
-        last_synced_at=None,
-        last_sync_new=None,
-        last_sync_updated=None,
-        last_sync_unchanged=None,
-        last_sync_failed=None,
-        reauthorization_required=False,
-        granted_scopes=frozenset({DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE}),
-    )
+    values = {
+        "refresh_token": "1//refresh-secret",
+        "access_token": "ya29.access-secret",
+        "account_email": "ada@example.com",
+        "last_synced_at": None,
+        "last_sync_new": None,
+        "last_sync_updated": None,
+        "last_sync_unchanged": None,
+        "last_sync_failed": None,
+        "reauthorization_required": False,
+        "granted_scopes": frozenset({DRIVE_READ_SCOPE, DRIVE_FILE_SCOPE}),
+    }
     values.update(overrides)
     return GoogleOAuthConnection(**values)  # type: ignore[arg-type]
 
@@ -215,10 +215,10 @@ def test_blank_response_id_is_connector_error(tmp_path: Path) -> None:
 
 
 def test_provider_error_message_is_sanitized(tmp_path: Path) -> None:
-    class _Boom(Exception):
+    class _BoomError(Exception):
         pass
 
-    files = _FakeFiles(error=_Boom("raw provider body with token ya29.x"))
+    files = _FakeFiles(error=_BoomError("raw provider body with token ya29.x"))
     store = GoogleOAuthConnectionStore(tmp_path / "conn.json")
     store.save(_connection())
     uploader = GoogleDriveArtifactUploader(
@@ -231,7 +231,7 @@ def test_provider_error_message_is_sanitized(tmp_path: Path) -> None:
         uploader.upload(_artifact(), parent_id="folder-export-1")
     assert "ya29" not in str(raised.value)
     assert "folder-export-1" not in str(raised.value)
-    assert isinstance(raised.value.__cause__, _Boom)
+    assert isinstance(raised.value.__cause__, _BoomError)
 
 
 def test_auth_message_does_not_leak_parent_id(tmp_path: Path) -> None:

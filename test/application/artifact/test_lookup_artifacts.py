@@ -17,18 +17,16 @@ from test.document_doubles import InMemoryDocumentCatalog
 
 class _Index:
     def __init__(self, *descriptors: ArtifactDescriptor) -> None:
-        self._by_ref = {
-            (d.reference.source_type, d.reference.source_id): d for d in descriptors
-        }
+        self._by_ref = {(d.reference.source_type, d.reference.source_id): d for d in descriptors}
         self._by_key: dict[str, list[ArtifactDescriptor]] = {}
         for descriptor in descriptors:
             for key in descriptor.external_keys:
                 self._by_key.setdefault(key, []).append(descriptor)
 
     def upsert(self, descriptor: ArtifactDescriptor) -> None:
-        self._by_ref[
-            (descriptor.reference.source_type, descriptor.reference.source_id)
-        ] = descriptor
+        self._by_ref[(descriptor.reference.source_type, descriptor.reference.source_id)] = (
+            descriptor
+        )
 
     def remove(self, reference: SourceReference) -> None:
         self._by_ref.pop((reference.source_type, reference.source_id), None)
@@ -50,9 +48,7 @@ class _Index:
                     found.append(descriptor)
         return tuple(found)
 
-    def list_for_scope(
-        self, *, source_type: str | None = None
-    ) -> tuple[ArtifactDescriptor, ...]:
+    def list_for_scope(self, *, source_type: str | None = None) -> tuple[ArtifactDescriptor, ...]:
         return tuple(self._by_ref.values())
 
 
@@ -205,9 +201,7 @@ def test_part_key_and_operation_id_resolve_same_part() -> None:
     )
 
     by_id = lookup.execute(("cancelOrder",), project_id="prj_proj")
-    by_path = lookup.execute(
-        ("POST /orders/{orderId}/cancel",), project_id="prj_proj"
-    )
+    by_path = lookup.execute(("POST /orders/{orderId}/cancel",), project_id="prj_proj")
 
     assert by_id[0].part == part
     assert by_path[0].part == part

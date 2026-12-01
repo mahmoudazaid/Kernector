@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from collections.abc import Iterable
 
@@ -19,14 +20,10 @@ def assert_no_secret_leakage(
     assert exc.__cause__ is None or secret not in repr(exc.__cause__)
 
     if logger is not None:
-        try:
+        with contextlib.suppress(Exception):
             logger.exception("provider_failure", exc_info=exc)
-        except Exception:
-            pass
         # Best-effort: formatted exception text must not include the secret.
-        formatted = logging.Formatter().formatException(
-            (type(exc), exc, exc.__traceback__)
-        )
+        formatted = logging.Formatter().formatException((type(exc), exc, exc.__traceback__))
         assert secret not in formatted
 
 

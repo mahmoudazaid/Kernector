@@ -1,8 +1,8 @@
 """Versioned Ollama status probe route."""
 
-from application.errors import OllamaNotConfiguredError
 from fastapi import APIRouter
 
+from application.errors import OllamaNotConfiguredError
 from presentation.http.deps import ProbeOllamaStatusDep, SettingsDep
 from presentation.http.errors import problem_responses
 from presentation.http.schemas import OllamaStatusResponse

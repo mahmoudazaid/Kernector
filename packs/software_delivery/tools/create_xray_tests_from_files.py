@@ -275,7 +275,7 @@ class CreateXrayTestsFromFilesTool:
                 raise
             entry.status, entry.reason = "ERROR", "auth_failed"
             return entry.reason
-        except Exception:  # noqa: BLE001 - the create may have been written
+        except Exception:
             entry.status, entry.reason = "ERROR", "outcome_unknown"
             return entry.reason
         if len(result.created_keys) == 1:
@@ -344,4 +344,3 @@ def _payload(
         separators=(",", ":"),
         ensure_ascii=False,
     )
-

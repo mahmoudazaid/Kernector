@@ -15,6 +15,7 @@ from domain.providers.credentials import (
     new_credential_id,
 )
 from domain.providers.gating import require_provider_purpose
+from domain.providers.ports import CredentialSecretReveal, CredentialStore, ProfileStore
 from domain.providers.profiles import (
     ProfileStatus,
     ResolvedAiProfile,
@@ -30,7 +31,6 @@ from domain.providers.profiles import (
     validate_provider,
     validate_purpose,
 )
-from domain.providers.ports import CredentialSecretReveal, CredentialStore, ProfileStore
 
 __all__ = [
     "CredentialSecretReveal",

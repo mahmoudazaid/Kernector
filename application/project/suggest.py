@@ -17,9 +17,7 @@ SUGGESTION_ACTOR = "evidence"
 class SuggestAssociations:
     """Record ``suggested`` associations cited by authoritative evidence."""
 
-    def __init__(
-        self, *, store: ProjectUnitOfWork, evidence: AssociationEvidenceSource
-    ) -> None:
+    def __init__(self, *, store: ProjectUnitOfWork, evidence: AssociationEvidenceSource) -> None:
         self._store = store
         self._evidence = evidence
 
@@ -33,9 +31,7 @@ class SuggestAssociations:
                 for association in tx.associations.for_scope(item.source_scope):
                     if association.state is not AssociationState.CONFIRMED:
                         continue
-                    references = cited.setdefault(
-                        (association.project_id, item.target_scope), []
-                    )
+                    references = cited.setdefault((association.project_id, item.target_scope), [])
                     if item.reference not in references:
                         references.append(item.reference)
             for (project_id, scope), references in cited.items():

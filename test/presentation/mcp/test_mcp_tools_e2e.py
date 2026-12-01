@@ -56,9 +56,7 @@ async def test_search_knowledge_e2e_via_protocol_client() -> None:
     """Search is contributed but isolation-blocked on MCP until #257 (#324)."""
     registry = _registry_core_only()
     caller = McpCallerContext("ws", "default", "prj_test", frozenset({SEARCH_TOOL}))
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
     async with Client(server, raise_exceptions=True) as client:
         listed = await client.list_tools()
         assert [tool.name for tool in listed.tools] == []
@@ -85,9 +83,7 @@ async def test_identical_tool_unavailable_matrix() -> None:
             }
         ),
     )
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
     async with Client(server, raise_exceptions=True) as client:
         listed = await client.list_tools()
         assert [t.name for t in listed.tools] == []
@@ -136,9 +132,7 @@ def _wired_registry(
     monkeypatch.setattr(
         container,
         "build_test_design_facade",
-        lambda _settings: build_fake_facade(
-            tmp_path, workspace_id="ws-a", **facade_kwargs
-        ),
+        lambda _settings: build_fake_facade(tmp_path, workspace_id="ws-a", **facade_kwargs),
     )
     monkeypatch.setattr(
         container,
@@ -162,9 +156,7 @@ async def test_test_design_workflow_e2e_via_protocol_client(
 
     registry = _wired_registry(tmp_path, monkeypatch)
     caller = McpCallerContext("ws-a", "default", "prj_test", _TEST_DESIGN_TOOLS)
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
     async with Client(server, raise_exceptions=True) as client:
         listed = await client.list_tools()
         assert {tool.name for tool in listed.tools} == {
@@ -185,9 +177,7 @@ async def test_test_design_workflow_e2e_via_protocol_client(
         assert all(c["untrusted_model_output"] for c in started["candidates"])
         draft_id = started["draft_id"]
 
-        fetched = await _call(
-            client, "software_delivery_test_design_get", {"draft_id": draft_id}
-        )
+        fetched = await _call(client, "software_delivery_test_design_get", {"draft_id": draft_id})
         assert fetched["version"] == 1
         assert fetched["candidates"] == started["candidates"]
 
@@ -236,9 +226,7 @@ async def test_test_design_workflow_e2e_via_protocol_client(
             "untrusted_model_output": True,
         }
 
-        final = await _call(
-            client, "software_delivery.test_design_get", {"draft_id": draft_id}
-        )
+        final = await _call(client, "software_delivery.test_design_get", {"draft_id": draft_id})
         assert final["version"] == 4
         assert final["generated_cases"] == generated["generated_cases"]
 
@@ -295,9 +283,7 @@ async def test_test_design_from_client_content_e2e_via_protocol_client(
 ) -> None:
     registry = _wired_registry(tmp_path, monkeypatch)
     caller = McpCallerContext("ws-a", "default", "prj_test", _TEST_DESIGN_TOOLS)
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
     async with Client(server, raise_exceptions=True) as client:
         listed = {tool.name: tool for tool in (await client.list_tools()).tools}
         tool = listed["software_delivery_test_design_start_from_text"]
@@ -313,9 +299,7 @@ async def test_test_design_from_client_content_e2e_via_protocol_client(
         _assert_client_supplied_without_evidence(started)
         draft_id = started["draft_id"]
 
-        fetched = await _call(
-            client, "software_delivery_test_design_get", {"draft_id": draft_id}
-        )
+        fetched = await _call(client, "software_delivery_test_design_get", {"draft_id": draft_id})
         assert fetched["candidates"] == started["candidates"]
         _assert_client_supplied_without_evidence(fetched)
 
@@ -350,9 +334,7 @@ async def test_test_design_from_client_content_e2e_via_protocol_client(
         }
         _assert_client_supplied_without_evidence(generated)
 
-        final = await _call(
-            client, "software_delivery_test_design_get", {"draft_id": draft_id}
-        )
+        final = await _call(client, "software_delivery_test_design_get", {"draft_id": draft_id})
         assert final["version"] == generated["version"]
         assert final["generated_cases"] == generated["generated_cases"]
         _assert_client_supplied_without_evidence(final)
@@ -385,21 +367,15 @@ async def test_invalid_client_content_is_a_validation_error(
     calls: list[object] = []
     original = mcp_test_design.McpTestDesignOperations.start_from_content
 
-    def _spy(self, **kwargs):  # noqa: ANN001, ANN003, ANN202
+    def _spy(self, **kwargs):
         calls.append(kwargs)
         return original(self, **kwargs)
 
-    monkeypatch.setattr(
-        mcp_test_design.McpTestDesignOperations, "start_from_content", _spy
-    )
+    monkeypatch.setattr(mcp_test_design.McpTestDesignOperations, "start_from_content", _spy)
     caller = McpCallerContext("ws-a", "default", "prj_test", _TEST_DESIGN_TOOLS)
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
     async with Client(server, raise_exceptions=True) as client:
-        result = await client.call_tool(
-            "software_delivery_test_design_start_from_text", arguments
-        )
+        result = await client.call_tool("software_delivery_test_design_start_from_text", arguments)
 
     assert result.is_error is True
     assert json.loads(result.content[0].text)["code"] == "validation_error"
@@ -408,11 +384,7 @@ async def test_invalid_client_content_is_a_validation_error(
 
 def _content_with_combined_chars(total: int) -> dict:
     criteria = "y" * 5_000
-    used = (
-        len(_CLIENT_CONTENT["title"])
-        + len(_CLIENT_CONTENT["source_url"])
-        + len(criteria)
-    )
+    used = len(_CLIENT_CONTENT["title"]) + len(_CLIENT_CONTENT["source_url"]) + len(criteria)
     return {
         **_CLIENT_CONTENT,
         "ticket_identifier": "K" * 160,
@@ -427,9 +399,7 @@ async def test_client_content_at_the_published_limit_is_accepted(
 ) -> None:
     registry = _wired_registry(tmp_path, monkeypatch)
     caller = McpCallerContext("ws-a", "default", "prj_test", _TEST_DESIGN_TOOLS)
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
     async with Client(server, raise_exceptions=True) as client:
         started = await _call(
             client,
@@ -446,9 +416,7 @@ async def test_client_content_over_the_combined_limit_says_what_to_shorten(
 ) -> None:
     registry = _wired_registry(tmp_path, monkeypatch)
     caller = McpCallerContext("ws-a", "default", "prj_test", _TEST_DESIGN_TOOLS)
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
     async with Client(server, raise_exceptions=True) as client:
         result = await client.call_tool(
             "software_delivery_test_design_start_from_text",
@@ -477,9 +445,7 @@ async def test_start_from_content_requires_its_own_allowlist_entry(
         "prj_test",
         _TEST_DESIGN_TOOLS - {"software_delivery.test_design_start_from_text"},
     )
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(live_only)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(live_only))
     async with Client(server, raise_exceptions=True) as client:
         listed = await client.list_tools()
         denied = await client.call_tool(
@@ -587,9 +553,7 @@ async def test_scenarios_1_and_3_live_start_reads_kernector_jira(
     server = _jira_server(tmp_path, monkeypatch, jira)
 
     async with Client(server, raise_exceptions=True) as client:
-        started = await _call(
-            client, "software_delivery_test_design_start", _jira(locator)
-        )
+        started = await _call(client, "software_delivery_test_design_start", _jira(locator))
 
     assert jira.calls == ["ENG-7"]
     assert started["ticket_identifier"] == "ENG-7"
@@ -651,7 +615,7 @@ async def test_scenario_2_no_hint_when_start_from_text_is_not_allowlisted(
     }
 
 
-async def _start_tool(server):  # noqa: ANN001, ANN202
+async def _start_tool(server):
     async with Client(server, raise_exceptions=True) as client:
         listed = {tool.name: tool for tool in (await client.list_tools()).tools}
     return listed["software_delivery_test_design_start"]
@@ -707,9 +671,7 @@ async def test_scenario_2_foreign_instance_url_fails_loudly_with_hint(
     jira = _KernectorJiraClient()
     server = _jira_server(tmp_path, monkeypatch, jira)
 
-    payload = await _start_error(
-        server, _jira("https://other-jira.example.com/browse/ENG-7")
-    )
+    payload = await _start_error(server, _jira("https://other-jira.example.com/browse/ENG-7"))
 
     assert payload == _UNSUPPORTED_SOURCE_WITH_HINT
     assert jira.calls == []
@@ -744,17 +706,13 @@ async def test_locator_for_another_registered_provider_says_retry_with_it(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(
-    "locator", ["PROJ-721", "https://jira.example.com/browse/PROJ-721"]
-)
+@pytest.mark.parametrize("locator", ["PROJ-721", "https://jira.example.com/browse/PROJ-721"])
 async def test_scenario_2_tracker_kernector_has_no_source_for_hints(
     tmp_path, monkeypatch: pytest.MonkeyPatch, locator: str
 ) -> None:
     registry = _wired_registry(tmp_path, monkeypatch)
     caller = McpCallerContext("ws-a", "default", "prj_test", _TEST_DESIGN_TOOLS)
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
 
     payload = await _start_error(server, {"issue_locator": locator})
 
@@ -808,9 +766,7 @@ async def test_scenario_4_wrong_client_tracker_content_is_accepted_unverified(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(
-    ("provider", "locator"), [("github", "acme/app#7"), ("jira", "ENG-7")]
-)
+@pytest.mark.parametrize(("provider", "locator"), [("github", "acme/app#7"), ("jira", "ENG-7")])
 async def test_start_to_generate_works_for_every_registered_provider(
     tmp_path, monkeypatch: pytest.MonkeyPatch, provider: str, locator: str
 ) -> None:
@@ -870,9 +826,7 @@ async def test_unregistered_provider_is_a_validation_error_without_workflow_call
     )
     registry = _wired_registry(tmp_path, monkeypatch)
     caller = McpCallerContext("ws-a", "default", "prj_test", _TEST_DESIGN_TOOLS)
-    server = build_mcp_server(
-        registry=registry, resolver=FixedCallerContextResolver(caller)
-    )
+    server = build_mcp_server(registry=registry, resolver=FixedCallerContextResolver(caller))
 
     payload = await _start_error(server, {"provider": provider, "locator": "ENG-7"})
 
@@ -898,9 +852,7 @@ async def test_source_not_connected_is_identical_across_providers(
         oauth_preflight=_github_not_connected,
     )
 
-    github = await _start_error_text(
-        server, {"provider": "github", "locator": "acme/app#7"}
-    )
+    github = await _start_error_text(server, {"provider": "github", "locator": "acme/app#7"})
     jira = await _start_error_text(server, _jira("ENG-7"))
 
     assert json.loads(github)["code"] == "source_not_connected"
@@ -923,9 +875,7 @@ async def test_not_found_is_identical_across_providers(
         reader=reader,
     )
 
-    github = await _start_error_text(
-        server, {"provider": "github", "locator": "acme/app#7"}
-    )
+    github = await _start_error_text(server, {"provider": "github", "locator": "acme/app#7"})
     jira = await _start_error_text(server, _jira("ENG-7"))
 
     assert json.loads(github)["code"] == "not_found"
@@ -942,9 +892,7 @@ class _UnauthorizedResolver:
 async def _deny_payload(server) -> tuple[list[str], str]:
     async with Client(server, raise_exceptions=True) as client:
         listed = await client.list_tools()
-        result = await client.call_tool(
-            "software_delivery.test_design_get", {"draft_id": "d"}
-        )
+        result = await client.call_tool("software_delivery.test_design_get", {"draft_id": "d"})
         assert result.is_error is True
         return [tool.name for tool in listed.tools], result.content[0].text
 
@@ -993,9 +941,7 @@ async def test_test_design_denials_are_byte_identical(tmp_path, monkeypatch) -> 
         build_mcp_server(registry=disabled, resolver=FixedCallerContextResolver(allowed))
     )
     _, unlisted_text = await _deny_payload(
-        build_mcp_server(
-            registry=enabled, resolver=FixedCallerContextResolver(not_allowed)
-        )
+        build_mcp_server(registry=enabled, resolver=FixedCallerContextResolver(not_allowed))
     )
     _, unauthorized_text = await _deny_payload(
         build_mcp_server(registry=enabled, resolver=_UnauthorizedResolver())

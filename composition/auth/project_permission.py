@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from domain.auth.authorization import AuthScope, AuthorizationPolicy, RoleAssignments
+from domain.auth.authorization import AuthorizationPolicy, AuthScope, RoleAssignments
 from domain.project.access import ProjectAccessCaller, ProjectAccessPolicy
 
 

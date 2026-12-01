@@ -14,9 +14,7 @@ from domain.knowledge import SourceDocument
 _DEFAULT_MAX_BYTES = 1_048_576
 _MAX_SUMMARY_LENGTH = 512
 _SUPPORTED_OPENAPI = frozenset({"3.0.0", "3.0.1", "3.0.2", "3.0.3", "3.1.0"})
-_HTTP_METHODS = frozenset(
-    {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
-)
+_HTTP_METHODS = frozenset({"get", "put", "post", "delete", "options", "head", "patch", "trace"})
 
 
 def _safe_summary(raw: object) -> str | None:
@@ -60,9 +58,7 @@ def _unsupported() -> OpenApiExtraction:
 def _version_supported(payload: Mapping[str, object]) -> bool:
     openapi = payload.get("openapi")
     if isinstance(openapi, str):
-        return openapi in _SUPPORTED_OPENAPI or openapi.startswith("3.0.") or openapi.startswith(
-            "3.1."
-        )
+        return openapi in _SUPPORTED_OPENAPI or openapi.startswith(("3.0.", "3.1."))
     swagger = payload.get("swagger")
     return swagger == "2.0"
 
@@ -115,7 +111,7 @@ def extract_openapi_parts(
             responses = operation.get("responses")
             codes: list[str] = []
             if isinstance(responses, Mapping):
-                codes = [str(code) for code in responses.keys()]
+                codes = [str(code) for code in responses]
             parts.append(
                 ArtifactPart(
                     kind=ArtifactKind.API_OPERATION,

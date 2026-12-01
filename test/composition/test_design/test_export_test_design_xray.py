@@ -291,9 +291,7 @@ def test_http_export_and_status(tmp_path: Path) -> None:
 def test_http_required_fields_failure_is_a_502_naming_the_fields(
     tmp_path: Path,
 ) -> None:
-    facade = _facade(
-        tmp_path, _FakeImporter(error=XrayRequiredFieldsError(("Component/s",)))
-    )
+    facade = _facade(tmp_path, _FakeImporter(error=XrayRequiredFieldsError(("Component/s",))))
     version = _seed(facade)
 
     response = _client(facade).post(

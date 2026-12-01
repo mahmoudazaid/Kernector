@@ -1,11 +1,13 @@
 """OpenRouter chat adapter."""
 
 import time
-from collections.abc import Mapping, Sequence
-from typing import Protocol
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Protocol
 
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.runnables import Runnable
 from langchain_openai import ChatOpenAI
+from pydantic import SecretStr
 
 from domain.errors import ProviderError
 from domain.models import AskResult, Message, Usage
@@ -25,10 +27,14 @@ class ChatConfigError(RuntimeError):
     """
 
 
+# LangChain chat models are Runnables; plain callables are coerced by ``prompt | model``.
+_ChatModel = Runnable[Any, Any] | Callable[[Any], Any]
+
+
 class _ChatModelFactory(Protocol):
     def __call__(
         self, config: OpenRouterSettings, settings: Mapping[str, object]
-    ) -> object: ...
+    ) -> _ChatModel: ...
 
 
 class OpenRouterChat:
@@ -54,10 +60,12 @@ class OpenRouterChat:
         try:
             chat_model = self._model_factory(self._config, settings)
             chain = _ask_prompt() | chat_model
-            ai_message = chain.invoke({
-                "system": system,
-                "history": _to_provider_messages(messages),
-            })
+            ai_message = chain.invoke(
+                {
+                    "system": system,
+                    "history": _to_provider_messages(messages),
+                }
+            )
         except Exception as exc:
             raise classify_provider_failure(
                 exc, fallback_message=_CONNECTION_FAILURE_MESSAGE
@@ -66,9 +74,7 @@ class OpenRouterChat:
         try:
             content = getattr(ai_message, "content", None)
             if not isinstance(content, str) or not content.strip():
-                raise TypeError(
-                    f"chat content must be a non-empty str, got {content!r}"
-                )
+                raise TypeError(f"chat content must be a non-empty str, got {content!r}")
             usage = _to_usage(getattr(ai_message, "usage_metadata", None))
             return AskResult(
                 content=content,
@@ -81,39 +87,37 @@ class OpenRouterChat:
             raise ProviderError(_PARSE_FAILURE_MESSAGE) from None
 
 
-def _default_chat_model(
-    config: OpenRouterSettings, settings: Mapping[str, object]
-) -> ChatOpenAI:
+def _default_chat_model(config: OpenRouterSettings, settings: Mapping[str, object]) -> ChatOpenAI:
+    # `_require_chat_config` already rejected a missing model or key.
+    assert config.model is not None
+    assert config.api_key is not None
+    options: dict[str, Any] = dict(settings)
     return ChatOpenAI(
         model=config.model,
-        api_key=config.api_key,
+        api_key=SecretStr(config.api_key),
         base_url=config.base_url,
         timeout=config.timeout,
-        **settings,
+        **options,
     )
 
 
 def _require_chat_config(config: OpenRouterSettings) -> None:
     """Fail fast when chat credentials or model are absent."""
     if not config.api_key:
-        raise ChatConfigError(
-            "Missing OPENROUTER_API_KEY. Add it to .env before chatting."
-        )
+        raise ChatConfigError("Missing OPENROUTER_API_KEY. Add it to .env before chatting.")
     if not config.base_url:
-        raise ChatConfigError(
-            "Missing OPENROUTER_BASE_URL. Add it to .env before chatting."
-        )
+        raise ChatConfigError("Missing OPENROUTER_BASE_URL. Add it to .env before chatting.")
     if not config.model:
-        raise ChatConfigError(
-            "Missing OPENROUTER_MODEL. Add it to .env before chatting."
-        )
+        raise ChatConfigError("Missing OPENROUTER_MODEL. Add it to .env before chatting.")
 
 
 def _ask_prompt() -> ChatPromptTemplate:
-    return ChatPromptTemplate.from_messages([
-        ("system", "{system}"),
-        MessagesPlaceholder("history"),
-    ])
+    return ChatPromptTemplate.from_messages(
+        [
+            ("system", "{system}"),
+            MessagesPlaceholder("history"),
+        ]
+    )
 
 
 def _to_provider_messages(messages: Sequence[Message]) -> list[dict]:

@@ -69,9 +69,7 @@ a {
 
 .kern-menu:hover {
   border-color: color-mix(in srgb, var(--kern-line) 85%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -144,9 +142,7 @@ a {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius-pill);
   color: var(--kern-ink);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   cursor: pointer;
   transition:
@@ -234,9 +230,7 @@ a {
 .kern-nav-item:hover {
   color: var(--kern-ink);
   border-color: color-mix(in srgb, var(--kern-line) 80%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -244,9 +238,7 @@ a {
   color: var(--kern-ink);
   font-weight: 500;
   border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -460,9 +452,7 @@ a {
   margin: 0 auto;
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: 14px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   color: var(--kern-accent);
   box-shadow: var(--kern-control-emboss);
 }
@@ -576,9 +566,7 @@ a {
 .kern-btn-secondary {
   color: var(--kern-ink);
   border-color: color-mix(in srgb, var(--kern-line) 90%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -1268,9 +1256,7 @@ a {
   padding: var(--kern-space-4) var(--kern-space-3) var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 20px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   display: grid;
   gap: var(--kern-space-3);
@@ -1307,9 +1293,7 @@ a {
 .kern-settings-radio:hover {
   color: var(--kern-ink);
   border-color: color-mix(in srgb, var(--kern-line) 80%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -1317,9 +1301,7 @@ a {
   color: var(--kern-ink);
   font-weight: 500;
   border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -1328,11 +1310,10 @@ a {
   width: 16px;
   height: 16px;
   margin: 0;
-  border: 1.5px solid color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
+  border: 1.5px solid
+    color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
   border-radius: 50%;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   flex-shrink: 0;
   cursor: pointer;
@@ -1346,8 +1327,7 @@ a {
       var(--kern-accent) 0 38%,
       transparent 42%
     ),
-    var(--kern-control-sheen),
-    var(--kern-surface);
+    var(--kern-control-sheen), var(--kern-surface);
 }
 
 .kern-settings-radio input[type="checkbox"] {
@@ -1520,9 +1500,7 @@ a {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius-pill);
   color: var(--kern-ink);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   font: inherit;
   transition:
@@ -1620,9 +1598,7 @@ a {
   padding: var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 18px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss), var(--kern-shadow-2);
 }
 
@@ -1691,18 +1667,14 @@ a {
 
 .kern-date-cell:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--kern-line) 75%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
 .kern-date-cell.is-selected {
   font-weight: 500;
   border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -1734,9 +1706,7 @@ a {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius-pill);
   color: var(--kern-ink);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   font: inherit;
   font-weight: 500;
@@ -1766,9 +1736,7 @@ a {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius-pill);
   color: var(--kern-ink);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   font: inherit;
   text-align: left;
@@ -1826,9 +1794,7 @@ a {
   list-style: none;
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 18px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss), var(--kern-shadow-2);
   display: grid;
   gap: var(--kern-space-1);
@@ -1871,18 +1837,14 @@ a {
 
 .kern-select-option:hover {
   border-color: color-mix(in srgb, var(--kern-line) 75%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
 .kern-select-option.is-selected {
   font-weight: 500;
   border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -1922,7 +1884,11 @@ a {
 
 .kern-settings-input[type="date"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
-  background-color: color-mix(in srgb, var(--kern-accent-soft) 80%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--kern-accent-soft) 80%,
+    transparent
+  );
 }
 
 .kern-settings-input[type="date"]:focus-visible {
@@ -1956,9 +1922,7 @@ a {
   height: 8px;
   border-radius: var(--kern-radius-pill);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
   box-shadow: inset 0 1px 2px var(--kern-control-shade);
 }
 
@@ -1966,9 +1930,7 @@ a {
   height: 8px;
   border-radius: var(--kern-radius-pill);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
   box-shadow: inset 0 1px 2px var(--kern-control-shade);
 }
 
@@ -2039,9 +2001,7 @@ a {
   padding: var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: 20px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -2065,7 +2025,11 @@ a {
 }
 
 .kern-settings-callout--ok {
-  border-color: color-mix(in srgb, var(--kern-success, #2f6f4e) 45%, var(--kern-line));
+  border-color: color-mix(
+    in srgb,
+    var(--kern-success, #2f6f4e) 45%,
+    var(--kern-line)
+  );
 }
 
 .kern-settings-callout--ok h2 {
@@ -2093,9 +2057,7 @@ a {
   overflow-x: auto;
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 16px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   color: var(--kern-ink);
   font-family: var(--kern-font-mono);
@@ -2126,9 +2088,7 @@ a {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius-pill);
   color: var(--kern-muted);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   cursor: pointer;
   transition:
@@ -2222,9 +2182,7 @@ a {
     var(--kern-space-4);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 16px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   transition:
     transform var(--kern-duration-emphasis) var(--kern-ease-out),
@@ -2281,9 +2239,7 @@ a {
   gap: 0;
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: 20px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -2296,9 +2252,7 @@ a {
   padding: var(--kern-space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 19px 19px 0 0;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
 }
 
 .kern-mcp-perm-tab {
@@ -2309,9 +2263,7 @@ a {
   padding: 0 var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-accent) 22%, transparent);
   border-radius: var(--kern-radius-pill);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss);
   color: var(--kern-ink);
   font-weight: 500;
@@ -2330,7 +2282,8 @@ a {
   padding: 0 0.4rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--kern-surface) 90%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kern-line) 70%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--kern-line) 70%, transparent);
   color: var(--kern-muted);
   font-size: var(--kern-text-sm);
   font-weight: 500;
@@ -2355,9 +2308,7 @@ a {
   padding: var(--kern-space-2);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 18px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss), var(--kern-shadow-2);
 }
 
@@ -2411,9 +2362,7 @@ a {
   padding: 0 var(--kern-space-2) 0 var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: var(--kern-radius-pill);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -2435,9 +2384,7 @@ a {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius-pill);
   color: var(--kern-danger);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   cursor: pointer;
   transition:
@@ -2526,9 +2473,7 @@ a {
 .kern-hub-tab:hover {
   color: var(--kern-ink);
   border-color: color-mix(in srgb, var(--kern-line) 80%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -2537,9 +2482,7 @@ a {
   color: var(--kern-ink);
   font-weight: 500;
   border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -2607,9 +2550,7 @@ a {
 .kern-available-card {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: 20px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -2660,9 +2601,7 @@ a {
   display: grid;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
   box-shadow: var(--kern-control-emboss);
   color: var(--kern-accent);
 }
@@ -2684,12 +2623,11 @@ a {
   gap: 6px;
   min-height: 28px;
   padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--kern-success) 35%, var(--kern-line));
+  border: 1px solid
+    color-mix(in srgb, var(--kern-success) 35%, var(--kern-line));
   border-radius: var(--kern-radius-pill);
   color: var(--kern-success);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   font-size: var(--kern-text-sm);
   font-weight: 500;
@@ -2883,9 +2821,7 @@ a.kern-btn {
   padding: 6px;
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   min-height: 0;
   overflow: auto;
@@ -2914,9 +2850,7 @@ a.kern-btn {
 .kern-drive-rail-item:hover,
 .kern-drive-rail-item:focus-visible {
   border-color: color-mix(in srgb, var(--kern-line) 80%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -2927,9 +2861,7 @@ a.kern-btn {
 
 .kern-drive-rail-item.is-active {
   border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss);
   font-weight: 500;
 }
@@ -3092,10 +3024,9 @@ a.kern-btn {
   width: 16px;
   height: 16px;
   margin: 0;
-  border: 1.5px solid color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  border: 1.5px solid
+    color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   flex-shrink: 0;
   cursor: pointer;
@@ -3117,8 +3048,7 @@ a.kern-btn {
       var(--kern-accent) 0 38%,
       transparent 42%
     ),
-    var(--kern-control-sheen),
-    var(--kern-surface);
+    var(--kern-control-sheen), var(--kern-surface);
 }
 
 .kern-drive-item-select input[type="checkbox"]:checked {
@@ -3285,9 +3215,7 @@ a.kern-btn {
   border: 1px solid color-mix(in srgb, var(--kern-warn) 35%, var(--kern-line));
   border-radius: var(--kern-radius-pill);
   color: var(--kern-warn);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   font-size: var(--kern-text-sm);
   font-weight: 500;
@@ -3338,9 +3266,7 @@ a.kern-btn {
   place-items: center;
   border-radius: var(--kern-radius-sm);
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
   box-shadow: var(--kern-control-emboss);
   color: var(--kern-accent);
 }
@@ -3358,9 +3284,7 @@ a.kern-btn {
   min-height: 24px;
   padding: 0 8px;
   border-radius: var(--kern-radius-pill);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   font-weight: 500;
   font-size: var(--kern-text-sm);
@@ -3504,9 +3428,7 @@ a.kern-btn {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: 50%;
   color: var(--kern-muted);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   cursor: pointer;
   transition:
@@ -3576,9 +3498,7 @@ a.kern-btn {
   border-radius: 20px;
   transform-origin: center;
   pointer-events: auto;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss), var(--kern-shadow-2);
 }
 
@@ -3712,12 +3632,10 @@ a.kern-btn {
   max-width: 100%;
   height: 100%;
   border-left: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: -16px 0 42px color-mix(in srgb, var(--kern-ink) 18%, transparent);
-  animation: kern-sheet-slide-in var(--kern-duration-emphasis) var(--kern-ease-out)
-    both;
+  animation: kern-sheet-slide-in var(--kern-duration-emphasis)
+    var(--kern-ease-out) both;
 }
 
 .kern-chunks-sheet {
@@ -4031,9 +3949,7 @@ a.kern-btn {
   padding: var(--kern-space-4) var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 20px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -4115,12 +4031,14 @@ a.kern-btn {
   min-height: min(52vh, 28rem);
 }
 
-.kern-chat-landing .kern-chat :is(
-  .kern-chat-header,
-  .kern-chat-body,
-  .kern-chat-inline-error,
-  .kern-chat-composer
-) {
+.kern-chat-landing
+  .kern-chat
+  :is(
+    .kern-chat-header,
+    .kern-chat-body,
+    .kern-chat-inline-error,
+    .kern-chat-composer
+  ) {
   max-width: var(--kern-chat-col);
 }
 
@@ -4166,7 +4084,6 @@ a.kern-btn {
     animation: none;
   }
 }
-
 
 .kern-previous-chats {
   --kern-chat-col: 48rem;
@@ -4226,9 +4143,7 @@ a.kern-btn {
   min-height: 64px;
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 24px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   cursor: pointer;
   transition:
@@ -4239,9 +4154,7 @@ a.kern-btn {
 
 .kern-previous-chats-card:hover,
 .kern-previous-chats-card:focus-within {
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
   box-shadow: var(--kern-control-emboss-press);
 }
 
@@ -4349,9 +4262,7 @@ a.kern-btn {
   padding: 0 var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: var(--kern-radius-pill);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   color: var(--kern-ink);
 }
@@ -4432,9 +4343,7 @@ a.kern-btn {
   padding: var(--kern-space-1);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 14px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   display: grid;
   gap: 2px;
@@ -4504,7 +4413,13 @@ a.kern-btn {
   --kern-chat-col: 48rem;
 }
 
-.kern-chat :is(.kern-chat-header, .kern-chat-body, .kern-chat-inline-error, .kern-chat-composer) {
+.kern-chat
+  :is(
+    .kern-chat-header,
+    .kern-chat-body,
+    .kern-chat-inline-error,
+    .kern-chat-composer
+  ) {
   width: 100%;
   max-width: var(--kern-chat-col);
   margin-inline: auto;
@@ -4581,9 +4496,7 @@ a.kern-btn {
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 16px;
   overflow: visible;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -4622,7 +4535,11 @@ a.kern-btn {
 }
 
 .kern-chat-msg--error {
-  border-color: color-mix(in srgb, var(--kern-danger, #b42318) 40%, var(--kern-line));
+  border-color: color-mix(
+    in srgb,
+    var(--kern-danger, #b42318) 40%,
+    var(--kern-line)
+  );
 }
 
 .kern-chat-msg p {
@@ -4692,7 +4609,10 @@ a.kern-btn {
 .kern-chat-feedback-status {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--kern-muted, color-mix(in srgb, var(--kern-ink) 65%, transparent));
+  color: var(
+    --kern-muted,
+    color-mix(in srgb, var(--kern-ink) 65%, transparent)
+  );
 }
 
 .kern-chat-feedback-error {
@@ -4713,7 +4633,11 @@ a.kern-btn {
   padding: 0.875rem;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--kern-accent) 28%, var(--kern-line));
-  background: color-mix(in srgb, var(--kern-surface) 92%, var(--kern-accent) 8%);
+  background: color-mix(
+    in srgb,
+    var(--kern-surface) 92%,
+    var(--kern-accent) 8%
+  );
 }
 
 .kern-approval-card--pending {
@@ -4847,8 +4771,13 @@ a.kern-btn {
   width: min(100%, 26.25rem);
   padding: 0.75rem 0.875rem;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--kern-warn, #b45309) 40%, var(--kern-line));
-  background: color-mix(in srgb, var(--kern-warn, #b45309) 10%, var(--kern-surface));
+  border: 1px solid
+    color-mix(in srgb, var(--kern-warn, #b45309) 40%, var(--kern-line));
+  background: color-mix(
+    in srgb,
+    var(--kern-warn, #b45309) 10%,
+    var(--kern-surface)
+  );
   color: var(--kern-warn, #b45309);
 }
 
@@ -5352,9 +5281,7 @@ button.kern-test-design-progress__target:focus-visible {
   padding: var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 16px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   color: var(--kern-ink);
   transition:
@@ -5368,9 +5295,7 @@ button.kern-test-design-progress__target:focus-visible {
 
 .kern-test-design-candidate:has(.kern-test-design-check input:checked) {
   border-color: color-mix(in srgb, var(--kern-accent) 34%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
 }
 
 .kern-test-design-candidate__select {
@@ -5389,11 +5314,10 @@ button.kern-test-design-progress__target:focus-visible {
   width: 100%;
   height: 100%;
   margin: 0;
-  border: 1.5px solid color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
+  border: 1.5px solid
+    color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
   border-radius: 5px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   cursor: pointer;
 }
@@ -5424,9 +5348,7 @@ button.kern-test-design-progress__target:focus-visible {
   .kern-test-design-check
   input {
   border-color: var(--kern-accent);
-  background:
-    var(--kern-control-sheen-fill),
-    var(--kern-accent);
+  background: var(--kern-control-sheen-fill), var(--kern-accent);
   box-shadow: var(--kern-control-emboss-press);
 }
 
@@ -5489,9 +5411,7 @@ button.kern-test-design-progress__target:focus-visible {
   padding: 3px;
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius-pill);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface-2);
+  background: var(--kern-control-sheen), var(--kern-surface-2);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -5526,9 +5446,7 @@ button.kern-test-design-progress__target:focus-visible {
 .kern-test-design-type-palette__option.is-active {
   color: var(--kern-ink);
   border-color: color-mix(in srgb, var(--kern-accent) 35%, transparent);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
+  background: var(--kern-control-sheen), var(--kern-accent-soft);
   box-shadow: var(--kern-control-emboss-press);
 }
 
@@ -5561,9 +5479,7 @@ button.kern-test-design-progress__target:focus-visible {
   padding: var(--kern-space-3);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 16px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -5635,7 +5551,8 @@ button.kern-test-design-progress__target:focus-visible {
   gap: 1rem;
   margin-bottom: 0.25rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--kern-border) 70%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--kern-border) 70%, transparent);
 }
 
 .kern-test-design-case {
@@ -5644,9 +5561,7 @@ button.kern-test-design-progress__target:focus-visible {
   padding: var(--kern-space-4);
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 16px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
@@ -5700,9 +5615,7 @@ button.kern-test-design-progress__target:focus-visible {
   border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
   border-radius: var(--kern-radius);
   color: var(--kern-ink);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
   font: inherit;
   font-weight: 400;
@@ -5792,8 +5705,12 @@ button.kern-test-design-progress__target:focus-visible {
   }
 
   .kern-test-design-case__steps > li:hover .kern-test-design-case__step-handle,
-  .kern-test-design-case__steps > li:focus-within .kern-test-design-case__step-handle,
-  .kern-test-design-case__steps > li.is-dragging .kern-test-design-case__step-handle {
+  .kern-test-design-case__steps
+    > li:focus-within
+    .kern-test-design-case__step-handle,
+  .kern-test-design-case__steps
+    > li.is-dragging
+    .kern-test-design-case__step-handle {
     opacity: 1;
   }
 }
@@ -5801,13 +5718,13 @@ button.kern-test-design-progress__target:focus-visible {
 .kern-test-design-case__steps > li.is-dragging {
   position: relative;
   z-index: 1;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 
-.kern-test-design-case__steps > li.is-dragging .kern-test-design-case__step-handle {
+.kern-test-design-case__steps
+  > li.is-dragging
+  .kern-test-design-case__step-handle {
   cursor: grabbing;
 }
 
@@ -5893,9 +5810,7 @@ button.kern-test-design-progress__target:focus-visible {
   /* Fixed radius — pill (999px) becomes a circle when the bar grows multi-line. */
   border-radius: 24px;
   overflow: visible;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
+  background: var(--kern-control-sheen), var(--kern-surface);
   box-shadow: var(--kern-control-emboss);
 }
 

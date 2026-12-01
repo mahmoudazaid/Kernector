@@ -47,11 +47,7 @@ def test_render_markdown_title_and_section_heading() -> None:
         title="Export",
         sections=(MarkdownSection(heading="Selected cases"),),
     )
-    assert render_markdown(document) == (
-        "# Export\n"
-        "\n"
-        "## Selected cases\n"
-    )
+    assert render_markdown(document) == ("# Export\n\n## Selected cases\n")
 
 
 def test_render_markdown_section_paragraphs() -> None:
@@ -65,13 +61,7 @@ def test_render_markdown_section_paragraphs() -> None:
         ),
     )
     assert render_markdown(document) == (
-        "# Export\n"
-        "\n"
-        "## Notes\n"
-        "\n"
-        "First note\\.\n"
-        "\n"
-        "Second note\\.\n"
+        "# Export\n\n## Notes\n\nFirst note\\.\n\nSecond note\\.\n"
     )
 
 
@@ -86,12 +76,7 @@ def test_render_markdown_section_bullets() -> None:
         ),
     )
     assert render_markdown(document) == (
-        "# Export\n"
-        "\n"
-        "## Cases\n"
-        "\n"
-        "- Login happy path\n"
-        "- Logout clears session\n"
+        "# Export\n\n## Cases\n\n- Login happy path\n- Logout clears session\n"
     )
 
 
@@ -103,17 +88,7 @@ def test_render_markdown_preserves_section_order() -> None:
             MarkdownSection(heading="Beta", paragraphs=("b para",)),
         ),
     )
-    assert render_markdown(document) == (
-        "# Export\n"
-        "\n"
-        "## Alpha\n"
-        "\n"
-        "- a1\n"
-        "\n"
-        "## Beta\n"
-        "\n"
-        "b para\n"
-    )
+    assert render_markdown(document) == ("# Export\n\n## Alpha\n\n- a1\n\n## Beta\n\nb para\n")
 
 
 def test_render_markdown_preserves_unicode() -> None:
@@ -127,15 +102,7 @@ def test_render_markdown_preserves_unicode() -> None:
             ),
         ),
     )
-    assert render_markdown(document) == (
-        "# Résumé\n"
-        "\n"
-        "## 日本語\n"
-        "\n"
-        "café — naïve\n"
-        "\n"
-        "- emoji ✅\n"
-    )
+    assert render_markdown(document) == ("# Résumé\n\n## 日本語\n\ncafé — naïve\n\n- emoji ✅\n")
 
 
 def test_render_markdown_no_trailing_spaces_and_one_final_newline() -> None:
@@ -153,15 +120,7 @@ def test_render_markdown_no_trailing_spaces_and_one_final_newline() -> None:
     assert rendered.endswith("\n")
     assert not rendered.endswith("\n\n")
     assert all(not line.endswith(" ") for line in rendered.splitlines())
-    assert rendered == (
-        "# Trimmed\n"
-        "\n"
-        "## Heading\n"
-        "\n"
-        "para\n"
-        "\n"
-        "- item\n"
-    )
+    assert rendered == ("# Trimmed\n\n## Heading\n\npara\n\n- item\n")
 
 
 def test_render_markdown_escapes_structural_specials() -> None:
@@ -248,15 +207,7 @@ def test_render_markdown_normalizes_embedded_line_breaks() -> None:
     assert "Para line\n" in rendered
     assert "- Bullet item\n" in rendered
     assert rendered.count("\n#") == 1
-    assert rendered == (
-        "# One Two\n"
-        "\n"
-        "## Head Break\n"
-        "\n"
-        "Para line\n"
-        "\n"
-        "- Bullet item\n"
-    )
+    assert rendered == ("# One Two\n\n## Head Break\n\nPara line\n\n- Bullet item\n")
 
 
 def test_render_markdown_skips_blank_paragraphs() -> None:
@@ -269,15 +220,7 @@ def test_render_markdown_skips_blank_paragraphs() -> None:
             ),
         ),
     )
-    assert render_markdown(document) == (
-        "# Export\n"
-        "\n"
-        "## Notes\n"
-        "\n"
-        "Keep me\n"
-        "\n"
-        "Also keep\n"
-    )
+    assert render_markdown(document) == ("# Export\n\n## Notes\n\nKeep me\n\nAlso keep\n")
 
 
 def test_ordered_items_levels_and_code_block_render() -> None:

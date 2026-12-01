@@ -85,9 +85,7 @@ def test_document_path_validity(path: str, valid: bool) -> None:
         ("web", "Web/app.tsx", False),
     ],
 )
-def test_prefix_matches_on_directory_boundaries(
-    prefix: str, path: str, matches: bool
-) -> None:
+def test_prefix_matches_on_directory_boundaries(prefix: str, path: str, matches: bool) -> None:
     assert prefix_matches(prefix, path) is matches
 
 

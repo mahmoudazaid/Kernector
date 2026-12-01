@@ -4,9 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from domain.errors import DomainValidationError
-from domain.knowledge import SourceReference
-
 from domain.artifact.errors import ArtifactInputError
 from domain.artifact.kinds import ArtifactKind
 from domain.artifact.models import (
@@ -15,6 +12,8 @@ from domain.artifact.models import (
     ArtifactRef,
     ContextAssignment,
 )
+from domain.errors import DomainValidationError
+from domain.knowledge import SourceReference
 
 
 def _reference() -> SourceReference:
@@ -72,9 +71,7 @@ def test_descriptor_rejects_invalid_kind_token(kind: str) -> None:
         _descriptor(kind=kind)
 
 
-@pytest.mark.parametrize(
-    "context", ["", "Backend", "api-contract", "1ctx", "x" * 65]
-)
+@pytest.mark.parametrize("context", ["", "Backend", "api-contract", "1ctx", "x" * 65])
 def test_context_assignment_rejects_invalid_context_token(context: str) -> None:
     with pytest.raises(ArtifactInputError):
         ContextAssignment(context, "role_default")

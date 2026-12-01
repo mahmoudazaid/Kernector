@@ -11,6 +11,7 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
+from domain.errors import QueryRewriterError, VectorStoreError
 from domain.knowledge import (
     ChunkPage,
     DocumentChunk,
@@ -20,7 +21,6 @@ from domain.knowledge import (
     SourceReference,
     Vector,
 )
-from domain.errors import QueryRewriterError, VectorStoreError
 
 _DIMENSION = 4
 
@@ -112,7 +112,7 @@ class WrongLengthEmbeddingModel:
         return vector_for(text)
 
 
-class EmbeddingUnavailable(RuntimeError):
+class EmbeddingUnavailableError(RuntimeError):
     """Stands in for a provider outage raised by `FailingEmbeddingModel`."""
 
 
@@ -124,10 +124,10 @@ class FailingEmbeddingModel:
     """
 
     def embed_documents(self, texts: Sequence[str]) -> Sequence[Vector]:
-        raise EmbeddingUnavailable("embedding provider is unavailable")
+        raise EmbeddingUnavailableError("embedding provider is unavailable")
 
     def embed_query(self, text: str) -> Vector:
-        raise EmbeddingUnavailable("embedding provider is unavailable")
+        raise EmbeddingUnavailableError("embedding provider is unavailable")
 
 
 def record_key(chunk: DocumentChunk) -> tuple[str, str, int]:
@@ -141,9 +141,7 @@ def record_key(chunk: DocumentChunk) -> tuple[str, str, int]:
     return (str(reference.source_type), reference.source_id, chunk.index)
 
 
-def _matches_extra_filters(
-    chunk: DocumentChunk, metadata_filters: Mapping[str, str]
-) -> bool:
+def _matches_extra_filters(chunk: DocumentChunk, metadata_filters: Mapping[str, str]) -> bool:
     """Exact-match AND over `SourceMetadata.extra`; missing key ⇒ non-match."""
     extra = chunk.metadata.extra
     return all(extra.get(key) == value for key, value in metadata_filters.items())
@@ -200,14 +198,9 @@ class InMemoryVectorStore:
             for item in self.records.values()
             if not filters or _matches_extra_filters(item.chunk, filters)
         )
-        return tuple(
-            ScoredChunk(chunk=item.chunk, score=1.0)
-            for item in list(matched)[:limit]
-        )
+        return tuple(ScoredChunk(chunk=item.chunk, score=1.0) for item in list(matched)[:limit])
 
-    def update_source_metadata(
-        self, reference: SourceReference, metadata: SourceMetadata
-    ) -> int:
+    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
         return _replace_source_metadata(self.records, reference, metadata)
 
     def delete_source(self, reference: SourceReference) -> None:
@@ -227,11 +220,7 @@ class InMemoryVectorStore:
         if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
             raise VectorStoreError(f"offset must be a non-negative int, got {offset!r}")
         scope = (str(reference.source_type), reference.source_id)
-        matched = [
-            item.chunk
-            for key, item in self.records.items()
-            if key[:2] == scope
-        ]
+        matched = [item.chunk for key, item in self.records.items() if key[:2] == scope]
         ordered = sorted(matched, key=lambda chunk: chunk.index)
         if limit is None:
             page = ordered[offset:]
@@ -275,17 +264,13 @@ class InMemoryLexicalIndex:
         for item in self.records.values():
             if filters and not _matches_extra_filters(item.chunk, filters):
                 continue
-            content_tokens = {
-                token.lower() for token in item.chunk.content.split() if token
-            }
+            content_tokens = {token.lower() for token in item.chunk.content.split() if token}
             score = float(len(query_tokens & content_tokens))
             scored.append(ScoredChunk(chunk=item.chunk, score=score))
         scored.sort(key=lambda hit: hit.score, reverse=True)
         return tuple(scored[:limit])
 
-    def update_source_metadata(
-        self, reference: SourceReference, metadata: SourceMetadata
-    ) -> int:
+    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
         return _replace_source_metadata(self.records, reference, metadata)
 
     def delete_source(self, reference: SourceReference) -> None:

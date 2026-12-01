@@ -64,9 +64,7 @@ def get_preferences(
     settings = get_settings()
     auth = settings.auth
     store = build_auth_store(settings)
-    resolved = resolve_session(
-        store, auth, request.cookies.get(auth.cookie_name)
-    )
+    resolved = resolve_session(store, auth, request.cookies.get(auth.cookie_name))
     if resolved is None:
         raise _unauthorized()
     catalog = runtime.execute()
@@ -98,9 +96,7 @@ def put_preferences(
     settings = get_settings()
     auth = settings.auth
     store = build_auth_store(settings)
-    resolved = resolve_session(
-        store, auth, request.cookies.get(auth.cookie_name)
-    )
+    resolved = resolve_session(store, auth, request.cookies.get(auth.cookie_name))
     if resolved is None:
         raise _unauthorized()
     if not require_csrf(x_csrf_token, resolved.csrf_token):
@@ -126,9 +122,7 @@ def put_preferences(
         provider=body.provider,
         model=body.model,
     )
-    view = project_preferences(
-        catalog, provider=body.provider, model=body.model
-    )
+    view = project_preferences(catalog, provider=body.provider, model=body.model)
     with_no_store(response)
     return PreferencesResponse(
         provider=view.provider,
@@ -151,24 +145,18 @@ def put_workspace_selection(
     settings = get_settings()
     auth = settings.auth
     store = build_auth_store(settings)
-    resolved = resolve_session(
-        store, auth, request.cookies.get(auth.cookie_name)
-    )
+    resolved = resolve_session(store, auth, request.cookies.get(auth.cookie_name))
     if resolved is None:
         raise _unauthorized()
     if not require_csrf(x_csrf_token, resolved.csrf_token):
         raise HTTPException(status_code=403, detail="CSRF validation failed")
     try:
-        caller = resolve_trusted_project_access_caller(
-            resolved.principal, body.workspace_id, store
-        )
+        caller = resolve_trusted_project_access_caller(resolved.principal, body.workspace_id, store)
     except NoActiveMembershipError as error:
         raise HTTPException(
             status_code=403,
             detail="Workspace membership is required.",
         ) from error
-    store.set_session_selected_workspace(
-        resolved.session_id, caller.workspace_id
-    )
+    store.set_session_selected_workspace(resolved.session_id, caller.workspace_id)
     with_no_store(response)
     return WorkspaceSelectionResponse(workspace_id=caller.workspace_id)

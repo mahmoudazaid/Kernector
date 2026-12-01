@@ -9,6 +9,7 @@ issue search, ``read:me`` for the connected account label, and
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import secrets
 import time
@@ -99,9 +100,7 @@ def eligible_jira_sites(resources: Sequence[AccessibleResource]) -> tuple[JiraSi
         sites[resource.id] = JiraSite(
             cloud_id=resource.id, site_url=site_url, name=resource.name or site_url
         )
-    return tuple(
-        sorted(sites.values(), key=lambda site: (site.name.casefold(), site.cloud_id))
-    )
+    return tuple(sorted(sites.values(), key=lambda site: (site.name.casefold(), site.cloud_id)))
 
 
 def _canonical_site_url(raw: str) -> str | None:
@@ -118,9 +117,7 @@ class JiraOAuthGateway(Protocol):
 
     def refresh(self, refresh_token: str) -> JiraOAuthGrant: ...
 
-    def fetch_accessible_resources(
-        self, access_token: str
-    ) -> tuple[AccessibleResource, ...]: ...
+    def fetch_accessible_resources(self, access_token: str) -> tuple[AccessibleResource, ...]: ...
 
     def fetch_account_name(self, access_token: str) -> str | None: ...
 
@@ -165,13 +162,9 @@ class HttpJiraOAuthGateway:
         )
         return _grant_from_payload(payload)
 
-    def fetch_accessible_resources(
-        self, access_token: str
-    ) -> tuple[AccessibleResource, ...]:
+    def fetch_accessible_resources(self, access_token: str) -> tuple[AccessibleResource, ...]:
         try:
-            response = self._client.get(
-                _RESOURCES_ENDPOINT, headers=_bearer_headers(access_token)
-            )
+            response = self._client.get(_RESOURCES_ENDPOINT, headers=_bearer_headers(access_token))
         except self._httpx.HTTPError:
             _LOG.info("Atlassian accessible-resources transport error")
             raise JiraOAuthTransportError("Atlassian site lookup failed") from None
@@ -341,10 +334,7 @@ class JiraOAuthStateStore:
             expiry = payload.get("exp")
             if not isinstance(expiry, (int, float)) or expiry < time.time():
                 return False
-            return (
-                payload.get("user_id") == user_id
-                and payload.get("workspace_id") == workspace_id
-            )
+            return payload.get("user_id") == user_id and payload.get("workspace_id") == workspace_id
 
     def _read(self) -> dict[str, dict]:
         raw = read_json(self._path)
@@ -392,10 +382,8 @@ class JiraOAuthConnectionStore:
             if next_value is None:
                 return current
             if isinstance(next_value, ConnectionStoreDelete):
-                try:
+                with contextlib.suppress(FileNotFoundError):
                     self._path.unlink()
-                except FileNotFoundError:
-                    pass
                 return None
             atomic_write_json(self._path, _connection_payload(next_value))
             return next_value

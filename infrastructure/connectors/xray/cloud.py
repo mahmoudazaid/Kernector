@@ -16,12 +16,12 @@ from typing import TYPE_CHECKING
 
 from domain.errors import ConnectorAuthError, ConnectorError, ConnectorUnavailableError
 from domain.test_management.xray import (
+    JIRA_PATCH_FIELDS,
     IssueLookupResult,
     JiraIssueSummary,
     StoryNamingContext,
     XrayCreateWarning,
     XrayImportResult,
-    JIRA_PATCH_FIELDS,
     XrayTestCreateSchema,
     XrayTestDetails,
     XrayTestDetailsResult,
@@ -33,6 +33,13 @@ from domain.test_management.xray import (
     XrayUpdateUncertainError,
 )
 from infrastructure.connectors.xray.batch import create_each
+from infrastructure.connectors.xray.cloud_update import (
+    DETAILS_SELECTION,
+    Mutation,
+    mutations,
+    parse_test,
+)
+from infrastructure.connectors.xray.details import confirms_definition
 from infrastructure.connectors.xray.errors import (
     MSG_AUTH,
     MSG_REQUEST_FAILED,
@@ -42,13 +49,6 @@ from infrastructure.connectors.xray.errors import (
     diagnostic,
     map_http_error,
 )
-from infrastructure.connectors.xray.cloud_update import (
-    DETAILS_SELECTION,
-    Mutation,
-    mutations,
-    parse_test,
-)
-from infrastructure.connectors.xray.details import confirms_definition
 from infrastructure.connectors.xray.jql import jql_string
 from infrastructure.connectors.xray.schema import SchemaKey, XraySchemaCache
 
@@ -83,7 +83,9 @@ def _search_query(name: str, selection: str) -> str:
     )
 
 
-_SEARCH_QUERIES = {name: _search_query(name, _SEARCH_SELECTION) for name in (_GET_TESTS, _GET_COVERABLE)}
+_SEARCH_QUERIES = {
+    name: _search_query(name, _SEARCH_SELECTION) for name in (_GET_TESTS, _GET_COVERABLE)
+}
 _ISSUE_KEY = re.compile(r"[A-Z][A-Z0-9_]*-[1-9][0-9]*")
 _OUTLINE_TYPES = frozenset({"scenario_outline", "scenario outline"})
 _PAGE_LIMIT = 100
@@ -355,8 +357,10 @@ class XrayCloudImporter:
             page = data.get(name) if isinstance(data, Mapping) else None
             total = page.get("total") if isinstance(page, Mapping) else None
             results = page.get("results") if isinstance(page, Mapping) else None
-            if not isinstance(results, list) or not isinstance(total, int) or isinstance(
-                total, bool
+            if (
+                not isinstance(results, list)
+                or not isinstance(total, int)
+                or isinstance(total, bool)
             ):
                 raise ConnectorError(MSG_REQUEST_FAILED)
             if not results:
@@ -385,7 +389,9 @@ class XrayCloudImporter:
         type_id = types.manual_id if spec.kind == "manual" else types.cucumber_id
         if type_id is None or (spec.link_issue_key and not self._link_type):
             raise XrayRejectedError()
-        payload = self._graphql_payload(_CREATE_TEST_MUTATION, self._create_variables(spec, type_id))
+        payload = self._graphql_payload(
+            _CREATE_TEST_MUTATION, self._create_variables(spec, type_id)
+        )
         if payload.get("errors"):
             raise XrayRejectedError()
         data = payload.get("data")
@@ -451,9 +457,7 @@ class XrayCloudImporter:
             raise ConnectorError(MSG_REQUEST_FAILED)
         return data
 
-    def _graphql_payload(
-        self, query: str, variables: Mapping[str, object]
-    ) -> Mapping[str, object]:
+    def _graphql_payload(self, query: str, variables: Mapping[str, object]) -> Mapping[str, object]:
         body = {"query": query, "variables": dict(variables)}
         reused_token = self._token is not None
         try:

@@ -24,9 +24,7 @@ def load_prompt(name: str, **values: object) -> str:
         KeyError: The template uses a placeholder with no supplied value.
         ValueError: A supplied value has no placeholder in the template.
     """
-    template = Template(
-        files(__package__).joinpath(f"{name}.md").read_text(encoding="utf-8")
-    )
+    template = Template(files(__package__).joinpath(f"{name}.md").read_text(encoding="utf-8"))
     used = set(template.get_identifiers())
     for key in sorted(values):
         if key not in used:

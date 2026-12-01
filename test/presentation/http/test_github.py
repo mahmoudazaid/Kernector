@@ -15,15 +15,13 @@ from composition.errors import GitHubConnectorError
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import Settings
-from presentation.http.app import create_app
 from presentation.http import deps as http_deps
+from presentation.http.app import create_app
 from presentation.http.deps import (
     get_github_disconnect,
     get_github_oauth_callback,
     get_github_oauth_start,
-    get_github_project_list,
     get_github_repo_list,
-    get_github_selection_read,
     get_github_selection_write,
     get_github_status,
     get_github_sync,
@@ -31,22 +29,22 @@ from presentation.http.deps import (
 
 
 def _status(**overrides: object) -> GitHubStatus:
-    values = dict(
-        configured=False,
-        available=True,
-        connected=False,
-        oauth_ready=False,
-        account_login=None,
-        document_count=0,
-        owner=None,
-        repo=None,
-        project_owner=None,
-        project_number=None,
-        last_sync=None,
-        reauthorization_required=False,
-        connection_state="disconnected",
-        sync_scope=None,
-    )
+    values = {
+        "configured": False,
+        "available": True,
+        "connected": False,
+        "oauth_ready": False,
+        "account_login": None,
+        "document_count": 0,
+        "owner": None,
+        "repo": None,
+        "project_owner": None,
+        "project_number": None,
+        "last_sync": None,
+        "reauthorization_required": False,
+        "connection_state": "disconnected",
+        "sync_scope": None,
+    }
     values.update(overrides)
     return GitHubStatus(**values)  # type: ignore[arg-type]
 
@@ -134,23 +132,19 @@ def test_sync_projects_updated_and_removed_counts() -> None:
 
 def test_oauth_start_redirects() -> None:
     app = create_app()
-    app.dependency_overrides[get_github_oauth_start] = (
-        lambda: (lambda: "https://github.com/login/oauth/authorize?state=abc")
+    app.dependency_overrides[get_github_oauth_start] = lambda: (
+        lambda: "https://github.com/login/oauth/authorize?state=abc"
     )
     client = TestClient(app, follow_redirects=False)
     response = client.get("/api/v1/connectors/github/oauth/start")
     assert response.status_code == 302
-    assert response.headers["location"].startswith(
-        "https://github.com/login/oauth/authorize"
-    )
+    assert response.headers["location"].startswith("https://github.com/login/oauth/authorize")
 
 
 def test_oauth_callback_redirects_to_hub() -> None:
     app = create_app()
-    app.dependency_overrides[get_github_oauth_callback] = (
-        lambda: (
-            lambda state, code, error: "http://localhost:3000/documents?github=connected"
-        )
+    app.dependency_overrides[get_github_oauth_callback] = lambda: (
+        lambda state, code, error: "http://localhost:3000/documents?github=connected"
     )
     client = TestClient(app, follow_redirects=False)
     response = client.get(
@@ -195,8 +189,7 @@ def test_repos_maps_github_connector_error_to_502() -> None:
 
 
 def test_put_selection_accepts_repositories_payload() -> None:
-    from composition.github.models import GitHubRepoTarget, GitHubSelection
-    from presentation.http.deps import get_github_selection_write
+    from composition.github.models import GitHubSelection
 
     captured: dict[str, object] = {}
 
@@ -234,7 +227,6 @@ def test_put_selection_accepts_repositories_payload() -> None:
 
 def test_put_selection_bound_overflow_returns_problem_details() -> None:
     from application.errors import InputRejectedError
-    from presentation.http.deps import get_github_selection_write
 
     def _save(**_kwargs):
         raise InputRejectedError("At most 16 repositories can be selected.")
@@ -244,11 +236,7 @@ def test_put_selection_bound_overflow_returns_problem_details() -> None:
     client = TestClient(app)
     response = client.put(
         "/api/v1/connectors/github/selection",
-        json={
-            "repositories": [
-                {"owner": "acme", "repo": f"r{i}"} for i in range(17)
-            ]
-        },
+        json={"repositories": [{"owner": "acme", "repo": f"r{i}"} for i in range(17)]},
     )
     assert response.status_code in {400, 422}
     body = response.json()
@@ -264,9 +252,7 @@ def test_github_deps_use_caller_workspace_id(monkeypatch) -> None:
     )
     settings = cast(
         Settings,
-        SimpleNamespace(
-            document_catalog=SimpleNamespace(workspace_id="ws_trusted")
-        ),
+        SimpleNamespace(document_catalog=SimpleNamespace(workspace_id="ws_trusted")),
     )
     seen: list[str] = []
 
@@ -300,27 +286,13 @@ def test_github_deps_use_caller_workspace_id(monkeypatch) -> None:
 
     monkeypatch.setattr(http_deps, "github_status", _capture_workspace("status"))
     monkeypatch.setattr(http_deps, "sync_github_oauth", _capture_workspace("sync"))
-    monkeypatch.setattr(
-        http_deps, "disconnect_github_oauth", _capture_workspace("disconnect")
-    )
-    monkeypatch.setattr(
-        http_deps, "list_github_repositories", _capture_workspace("repos")
-    )
-    monkeypatch.setattr(
-        http_deps, "list_github_projects", _capture_workspace("projects")
-    )
-    monkeypatch.setattr(
-        http_deps, "get_github_selection", _capture_workspace("selection")
-    )
-    monkeypatch.setattr(
-        http_deps, "put_github_selection", _capture_workspace("selection_write")
-    )
-    monkeypatch.setattr(
-        http_deps, "get_document_catalog_for", lambda _ws: object()
-    )
-    monkeypatch.setattr(
-        http_deps, "get_vector_store_for", lambda _ws: object()
-    )
+    monkeypatch.setattr(http_deps, "disconnect_github_oauth", _capture_workspace("disconnect"))
+    monkeypatch.setattr(http_deps, "list_github_repositories", _capture_workspace("repos"))
+    monkeypatch.setattr(http_deps, "list_github_projects", _capture_workspace("projects"))
+    monkeypatch.setattr(http_deps, "get_github_selection", _capture_workspace("selection"))
+    monkeypatch.setattr(http_deps, "put_github_selection", _capture_workspace("selection_write"))
+    monkeypatch.setattr(http_deps, "get_document_catalog_for", lambda _ws: object())
+    monkeypatch.setattr(http_deps, "get_vector_store_for", lambda _ws: object())
 
     assert http_deps.get_github_status(settings, caller).connected is True
     http_deps.get_github_sync(settings, caller)()

@@ -23,7 +23,7 @@ class _RecordingChat:
             settings={},
         )
 
-    def complete(self, system, messages, settings):  # noqa: ANN001
+    def complete(self, system, messages, settings):
         self.calls.append((system, tuple(messages), settings))
         return self.result
 
@@ -59,7 +59,11 @@ def test_ask_general_run_meta_is_labelled_general_answer() -> None:
 
 
 def test_general_answer_system_refuses_project_facts() -> None:
-    assert "not grounded" in GENERAL_ANSWER_SYSTEM.lower() or "not from project" in GENERAL_ANSWER_SYSTEM.lower() or "project" in GENERAL_ANSWER_SYSTEM.lower()
+    assert (
+        "not grounded" in GENERAL_ANSWER_SYSTEM.lower()
+        or "not from project" in GENERAL_ANSWER_SYSTEM.lower()
+        or "project" in GENERAL_ANSWER_SYSTEM.lower()
+    )
     assert "must not" in GENERAL_ANSWER_SYSTEM.lower() or "do not" in GENERAL_ANSWER_SYSTEM.lower()
     lowered = GENERAL_ANSWER_SYSTEM.lower()
     assert "repository" in lowered or "project" in lowered or "source" in lowered
@@ -75,9 +79,7 @@ def test_ask_general_applies_response_style_to_system_prompt() -> None:
         )
     )
     system, _messages, _settings = chat.calls[0]
-    assert system == compose_agent_system(
-        GENERAL_ANSWER_SYSTEM, ResponseStyle.CONCISE
-    )
+    assert system == compose_agent_system(GENERAL_ANSWER_SYSTEM, ResponseStyle.CONCISE)
     assert "Response style" in system
     assert response.run is not None
     assert response.run.response_style == ResponseStyle.CONCISE.value

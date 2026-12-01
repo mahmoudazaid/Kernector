@@ -78,9 +78,7 @@ class JiraIssueDocuments:
         self._client = client
         self._config = config
         self._issues: dict[str, tuple[str, Mapping[str, object]]] | None = None
-        self._issues_by_external_id: dict[
-            str, tuple[str, Mapping[str, object]]
-        ] | None = None
+        self._issues_by_external_id: dict[str, tuple[str, Mapping[str, object]]] | None = None
 
     def list_documents(self) -> Sequence[ConnectorDocument]:
         documents: list[ConnectorDocument] = []
@@ -110,9 +108,7 @@ class JiraIssueDocuments:
                     elif page.total != first_total:
                         raise JiraPaginationError()
                 page_issues = page.issues
-                if not isinstance(page_issues, Sequence) or isinstance(
-                    page_issues, (str, bytes)
-                ):
+                if not isinstance(page_issues, Sequence) or isinstance(page_issues, (str, bytes)):
                     raise JiraPaginationError()
                 if not page.is_last and 0 < len(page_issues) < effective_page_size:
                     effective_page_size = len(page_issues)
@@ -182,9 +178,7 @@ class JiraIssueDocuments:
                     "jira_site_url": site.site_url,
                     "jira_updated_at": _required_text(fields, "updated"),
                     PROVIDER_LINKS_EXTRA_KEY: encoded_links,
-                    LINKS_FINGERPRINT_EXTRA_KEY: fingerprint_provider_links(
-                        encoded_links
-                    ),
+                    LINKS_FINGERPRINT_EXTRA_KEY: fingerprint_provider_links(encoded_links),
                 },
             ),
             self._markdown(project_key, key, fields),
@@ -195,9 +189,7 @@ class JiraIssueDocuments:
             return (*_ISSUE_FIELDS, "comment")
         return _ISSUE_FIELDS
 
-    def _document(
-        self, project_key: str, issue: Mapping[str, object]
-    ) -> ConnectorDocument:
+    def _document(self, project_key: str, issue: Mapping[str, object]) -> ConnectorDocument:
         key = _required_text(issue, "key")
         issue_id = _required_text(issue, "id")
         fields = _fields_of(issue)
@@ -205,14 +197,10 @@ class JiraIssueDocuments:
         source_id = f"{project_source_id_prefix(site.instance_id, project_key)}{key}"
         external_id = f"jira:{site.instance_id}:issue:{issue_id}"
         scope = f"jira:{site.instance_id}:project:{project_key}"
-        cloud_extra = (
-            {"cloud_id": site.cloud_id} if self._config.deployment == "cloud" else {}
-        )
+        cloud_extra = {"cloud_id": site.cloud_id} if self._config.deployment == "cloud" else {}
         updated = _required_text(fields, "updated")
         links_payload = build_provider_links_payload(issue_key=key, fields=fields)
-        links_fingerprint = fingerprint_provider_links(
-            encode_provider_links(links_payload)
-        )
+        links_fingerprint = fingerprint_provider_links(encode_provider_links(links_payload))
         return ConnectorDocument(
             reference=SourceReference(source_id, SourceType.JIRA),
             file_name=f"{key}.md",
@@ -232,9 +220,7 @@ class JiraIssueDocuments:
             locator=key,
         )
 
-    def _markdown(
-        self, project_key: str, key: str, fields: Mapping[str, object]
-    ) -> str:
+    def _markdown(self, project_key: str, key: str, fields: Mapping[str, object]) -> str:
         title = f"{key}: {_required_text(fields, 'summary')}"
         lines = [
             f"# {title}",

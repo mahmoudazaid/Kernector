@@ -173,10 +173,7 @@ function defaultsFromCatalog(
   };
 }
 
-function persistLocal(
-  selection: SelectionState,
-  userId: string | null,
-): void {
+function persistLocal(selection: SelectionState, userId: string | null): void {
   if (userId === null) {
     saveRuntimeSettings({
       provider: selection.provider,
@@ -313,9 +310,7 @@ export function SettingsPanel({
       const authPrefs = auth.preferences;
       const storedLocal = loadRuntimeSettings();
       const knobs =
-        (authUserKey !== null
-          ? loadGenerationSettings(authUserKey)
-          : null) ??
+        (authUserKey !== null ? loadGenerationSettings(authUserKey) : null) ??
         storedLocal?.settings ??
         {};
       const seedSource =
@@ -401,10 +396,7 @@ export function SettingsPanel({
               persistLocal(next, getAuthSession().user?.user_id ?? null);
             }
             // Provider switch to ollama waited for probe; save resolved model.
-            if (
-              pendingOllamaPutRef.current ||
-              next.model !== current.model
-            ) {
+            if (pendingOllamaPutRef.current || next.model !== current.model) {
               pendingOllamaPutRef.current = false;
               if (next.model.trim()) {
                 queuePreferencesPut(next.provider, next.model);
@@ -508,12 +500,7 @@ export function SettingsPanel({
         provider = latestPutRef.current.provider;
         model = latestPutRef.current.model;
       }
-      if (
-        provider &&
-        model &&
-        session.user !== null &&
-        session.csrfToken
-      ) {
+      if (provider && model && session.user !== null && session.csrfToken) {
         const csrf = session.csrfToken;
         const generation = session.generation;
         latestPutRef.current = null;
@@ -582,7 +569,10 @@ export function SettingsPanel({
         Defaults.
       </p>
       {prefsError ? (
-        <p className="kern-settings-callout kern-settings-callout--error" role="alert">
+        <p
+          className="kern-settings-callout kern-settings-callout--error"
+          role="alert"
+        >
           {prefsError}
         </p>
       ) : null}

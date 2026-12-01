@@ -6,7 +6,9 @@ export type UpsertResponseFeedbackRequest =
 export type ResponseFeedbackResponse =
   components["schemas"]["ResponseFeedbackResponse"];
 export type FeedbackRating = UpsertResponseFeedbackRequest["rating"];
-export type FeedbackReason = NonNullable<UpsertResponseFeedbackRequest["reason"]>;
+export type FeedbackReason = NonNullable<
+  UpsertResponseFeedbackRequest["reason"]
+>;
 
 export type UpsertResponseFeedbackOptions = {
   baseUrl: string;
@@ -35,7 +37,10 @@ export type GetResponseFeedbackOptions = {
   request?: typeof apiRequest;
 };
 
-function feedbackPath(requestId: string, query?: Record<string, string>): string {
+function feedbackPath(
+  requestId: string,
+  query?: Record<string, string>,
+): string {
   const encoded = encodeURIComponent(requestId);
   const base = `/api/v1/responses/${encoded}/feedback`;
   if (!query || Object.keys(query).length === 0) {

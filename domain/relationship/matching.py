@@ -51,9 +51,7 @@ class ProjectKeyCatalogue:
         if not isinstance(self.prefixes, tuple) or not all(
             isinstance(item, str) and item.strip() for item in self.prefixes
         ):
-            raise RelationshipInputError(
-                "prefixes must be a tuple of non-empty strings"
-            )
+            raise RelationshipInputError("prefixes must be a tuple of non-empty strings")
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,9 +64,7 @@ class ApiOperationCatalogueEntry:
 
     def __post_init__(self) -> None:
         if self.operation_id is None and self.method_path is None:
-            raise RelationshipInputError(
-                "api operation entry needs operation_id or method_path"
-            )
+            raise RelationshipInputError("api operation entry needs operation_id or method_path")
         if self.operation_id is not None:
             _require_text(self.operation_id, "operation_id")
         if self.method_path is not None:
@@ -101,16 +97,12 @@ class MatchRequest:
         _require_text(self.revision, "revision")
         if not isinstance(self.subject, ArtifactDescriptor):
             raise RelationshipInputError(
-                "subject must be an ArtifactDescriptor, "
-                f"got {type(self.subject).__name__}"
+                f"subject must be an ArtifactDescriptor, got {type(self.subject).__name__}"
             )
         if not isinstance(self.key_catalogue, ProjectKeyCatalogue):
-            raise RelationshipInputError(
-                "key_catalogue must be a ProjectKeyCatalogue"
-            )
+            raise RelationshipInputError("key_catalogue must be a ProjectKeyCatalogue")
         if not isinstance(self.api_operations, tuple) or not all(
-            isinstance(item, ApiOperationCatalogueEntry)
-            for item in self.api_operations
+            isinstance(item, ApiOperationCatalogueEntry) for item in self.api_operations
         ):
             raise RelationshipInputError(
                 "api_operations must be a tuple of ApiOperationCatalogueEntry"
@@ -162,9 +154,7 @@ class MatchDiagnostic:
         if self.locator is not None:
             _require_locator(self.locator)
         if self.limit is not None and (
-            not isinstance(self.limit, int)
-            or isinstance(self.limit, bool)
-            or self.limit < 0
+            not isinstance(self.limit, int) or isinstance(self.limit, bool) or self.limit < 0
         ):
             raise RelationshipInputError("limit must be a non-negative int")
         if self.observed_count is not None and (
@@ -190,9 +180,7 @@ class MatchOutcome:
         if not isinstance(self.diagnostics, tuple) or not all(
             isinstance(item, MatchDiagnostic) for item in self.diagnostics
         ):
-            raise RelationshipInputError(
-                "diagnostics must be a tuple of MatchDiagnostic"
-            )
+            raise RelationshipInputError("diagnostics must be a tuple of MatchDiagnostic")
 
 
 class DeterministicMatcher(Protocol):
@@ -201,6 +189,8 @@ class DeterministicMatcher(Protocol):
     @property
     def rule_id(self) -> str:
         """Canonical rule id stored on evidence as ``extractor_id``."""
+        ...
 
     def match(self, request: MatchRequest) -> MatchOutcome:
         """Return mentions and diagnostics for ``request`` without I/O."""
+        ...

@@ -80,9 +80,7 @@ def test_lists_supported_repo_blobs_with_commit_provenance() -> None:
     assert docs[0].reference.source_type == SourceType.GITHUB
     assert docs[0].revision == "blob-1"
     assert docs[0].content_hash == "blob-1"
-    assert docs[0].extra["url"] == (
-        "https://github.com/octo/hello/blob/commit-sha/docs/readme.md"
-    )
+    assert docs[0].extra["url"] == ("https://github.com/octo/hello/blob/commit-sha/docs/readme.md")
     assert client.resolved == [("octo", "hello", "main")]
     assert client.tree_calls == [("octo", "hello", "commit-sha")]
 
@@ -143,9 +141,7 @@ def test_lists_nothing_when_repository_has_no_commits() -> None:
 
     class EmptyRepoClient(FakeGitHubClient):
         def resolve_commit_sha(self, owner: str, repo: str, ref: str) -> str:
-            raise GitHubEmptyRepositoryError(
-                "This GitHub repository has no commits yet."
-            )
+            raise GitHubEmptyRepositoryError("This GitHub repository has no commits yet.")
 
     adapter = GitHubRepoDocuments(
         EmptyRepoClient(tree=[]),
@@ -316,9 +312,7 @@ def test_traversal_path_segments_rejected() -> None:
 
 
 def test_explicit_empty_extensions_with_globs_only() -> None:
-    client = FakeGitHubClient(
-        tree=[_blob("Dockerfile"), _blob("readme.md"), _blob("app.py")]
-    )
+    client = FakeGitHubClient(tree=[_blob("Dockerfile"), _blob("readme.md"), _blob("app.py")])
     adapter = GitHubRepoDocuments(
         client,
         GitHubRepoConfig(
@@ -333,9 +327,7 @@ def test_explicit_empty_extensions_with_globs_only() -> None:
 
 
 def test_explicit_both_empty_rules_match_nothing() -> None:
-    client = FakeGitHubClient(
-        tree=[_blob("Dockerfile"), _blob("readme.md")]
-    )
+    client = FakeGitHubClient(tree=[_blob("Dockerfile"), _blob("readme.md")])
     adapter = GitHubRepoDocuments(
         client,
         GitHubRepoConfig(

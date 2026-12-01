@@ -50,9 +50,7 @@ def build_mcp_access_store(settings: Settings) -> SqlMcpAccessProfileStore:
     return SqlMcpAccessProfileStore(path, _require_workspace_id(settings))
 
 
-def _mcp_profile_create_gate(
-    user_id: str, workspace_id: str, project_id: str
-) -> None:
+def _mcp_profile_create_gate(user_id: str, workspace_id: str, project_id: str) -> None:
     """Require user existence, active membership, and project can_read (#447)."""
     from composition.auth import (
         build_auth_store,
@@ -67,9 +65,7 @@ def _mcp_profile_create_gate(
         raise ValueError(f"unknown user_id {user_id!r}")
     principal = Principal(user_id=user.user_id, username=user.username)
     try:
-        caller = resolve_trusted_project_access_caller(
-            principal, workspace_id, auth
-        )
+        caller = resolve_trusted_project_access_caller(principal, workspace_id, auth)
     except Exception as error:
         raise ValueError(
             "active workspace membership is required for MCP profile principal"
@@ -94,8 +90,6 @@ def build_mcp_access_use_cases(settings: Settings) -> McpAccessUseCases:
     )
 
 
-def authenticate_mcp_profile_token(
-    path: Path, plaintext_token: str
-) -> McpAccessProfile | None:
+def authenticate_mcp_profile_token(path: Path, plaintext_token: str) -> McpAccessProfile | None:
     """Resolve a profile bearer for the MCP presentation adapter."""
     return authenticate_access_token(path, plaintext_token)

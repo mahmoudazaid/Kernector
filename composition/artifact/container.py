@@ -8,12 +8,17 @@ from pathlib import Path
 from application.artifact.lookup import LookupArtifacts
 from application.artifact.sync import SyncArtifactDescriptors
 from application.errors import ConfigurationError
+from composition.project.container import (
+    build_resolve_components_for_source,
+    build_resolve_projects_for_source,
+)
 from domain.artifact.models import ArtifactDescriptor
 from domain.artifact.ports import ArtifactDescriptorExtractor
 from domain.knowledge import SourceDocument, SourceReference
 from domain.project.models import ComponentResolutionStatus
 from infrastructure.artifact.sql_index import SqlArtifactIndex
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
+from infrastructure.config import Settings
 from infrastructure.connectors.document_artifact_extractor import (
     DocumentArtifactDescriptorExtractor,
 )
@@ -22,11 +27,6 @@ from infrastructure.connectors.github.artifact_extractor import (
 )
 from infrastructure.connectors.jira.artifact_extractor import (
     JiraArtifactDescriptorExtractor,
-)
-from infrastructure.config import Settings
-from composition.project.container import (
-    build_resolve_components_for_source,
-    build_resolve_projects_for_source,
 )
 
 
@@ -57,9 +57,9 @@ class CompositeArtifactDescriptorExtractor:
 def build_artifact_index(
     settings: Settings, *, workspace_id: str | None = None
 ) -> SqlArtifactIndex:
-    from composition.container import _require_workspace_id
-    from infrastructure.catalog.workspace import parse_workspace_id, WORKSPACE_ID_CONTRACT
     from application.errors import ConfigurationError
+    from composition.container import _require_workspace_id
+    from infrastructure.catalog.workspace import WORKSPACE_ID_CONTRACT, parse_workspace_id
 
     if workspace_id is not None:
         try:
@@ -67,9 +67,7 @@ def build_artifact_index(
         except ValueError as error:
             raise ConfigurationError(f"workspace_id {error}") from error
         if bound is None:
-            raise ConfigurationError(
-                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
-            )
+            raise ConfigurationError(f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}")
     else:
         bound = _require_workspace_id(settings)
     return SqlArtifactIndex(
@@ -93,11 +91,7 @@ def build_lookup_artifacts(
 ) -> LookupArtifacts:
     from composition.container import _require_workspace_id
 
-    bound = (
-        workspace_id
-        if workspace_id is not None
-        else _require_workspace_id(settings)
-    )
+    bound = workspace_id if workspace_id is not None else _require_workspace_id(settings)
     catalog = SqlDocumentCatalog(_require_catalog_sql_path(settings), bound)
     resolve = build_resolve_projects_for_source(settings, workspace_id=workspace_id)
     return LookupArtifacts(
@@ -128,9 +122,7 @@ def remove_artifact_descriptors(
 def build_artifact_sync(
     settings: Settings, *, workspace_id: str | None = None
 ) -> SyncArtifactDescriptors:
-    resolve_components = build_resolve_components_for_source(
-        settings, workspace_id=workspace_id
-    )
+    resolve_components = build_resolve_components_for_source(settings, workspace_id=workspace_id)
 
     def component_ids_for(reference: SourceReference) -> tuple[str, ...]:
         ids: list[str] = []
@@ -162,7 +154,5 @@ def build_artifact_sync(
         rules=rules,
         facts_for=facts_for,
         component_ids_for=component_ids_for,
-        relationships=build_relationship_recorders(
-            settings, workspace_id=workspace_id
-        ),
+        relationships=build_relationship_recorders(settings, workspace_id=workspace_id),
     )

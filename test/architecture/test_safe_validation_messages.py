@@ -17,9 +17,7 @@ from test.architecture.raise_scan import repr_conversions_in_raises
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCANNED_DIRS = ("domain", "application", "packs", "presentation")
 SCANNED_MODULES = [
-    module
-    for directory in SCANNED_DIRS
-    for module in sorted((REPO_ROOT / directory).rglob("*.py"))
+    module for directory in SCANNED_DIRS for module in sorted((REPO_ROOT / directory).rglob("*.py"))
 ]
 _NON_FIRST_PARTY = frozenset(
     {
@@ -59,10 +57,9 @@ def test_scanned_modules_are_discovered() -> None:
 
 def test_every_scanned_directory_contributes_modules() -> None:
     for directory in SCANNED_DIRS:
-        assert any(
-            module.is_relative_to(REPO_ROOT / directory)
-            for module in SCANNED_MODULES
-        ), f"{directory}/ contributed no modules to the scan"
+        assert any(module.is_relative_to(REPO_ROOT / directory) for module in SCANNED_MODULES), (
+            f"{directory}/ contributed no modules to the scan"
+        )
 
 
 def test_helper_flags_repr_in_validation_raise(tmp_path: Path) -> None:
@@ -88,8 +85,7 @@ def test_helper_flags_repr_behind_a_renamed_subclass(tmp_path: Path) -> None:
 def test_helper_flags_repr_behind_an_indirect_error_type(tmp_path: Path) -> None:
     module = tmp_path / "indirect.py"
     module.write_text(
-        "def check(value, error_type):\n"
-        "    raise error_type(f'x, got {value!r}')\n",
+        "def check(value, error_type):\n    raise error_type(f'x, got {value!r}')\n",
         encoding="utf-8",
     )
     assert repr_conversions_in_raises(module) == [2]
@@ -190,8 +186,7 @@ def test_helper_flags_join_of_local_uppercase_name(tmp_path: Path) -> None:
 def test_helper_flags_variable_separator_join(tmp_path: Path) -> None:
     module = tmp_path / "sep_join.py"
     module.write_text(
-        "raise ValueError(f'x: {sep.join(x)}')\n"
-        "raise ValueError(f'x: {self._sep.join(x)}')\n",
+        "raise ValueError(f'x: {sep.join(x)}')\nraise ValueError(f'x: {self._sep.join(x)}')\n",
         encoding="utf-8",
     )
     assert repr_conversions_in_raises(module) == [1, 2]
@@ -212,8 +207,7 @@ def test_helper_flags_dict_views_dict_ctor_and_slice(tmp_path: Path) -> None:
 def test_helper_allows_os_path_join(tmp_path: Path) -> None:
     module = tmp_path / "path_join.py"
     module.write_text(
-        "import os\n"
-        "raise ValueError(f'path: {os.path.join(base, name)}')\n",
+        "import os\nraise ValueError(f'path: {os.path.join(base, name)}')\n",
         encoding="utf-8",
     )
     assert repr_conversions_in_raises(module) == []
@@ -236,8 +230,7 @@ def test_noqa_suppressions_are_inventoried() -> None:
         if "noqa: raise-scan" in line
     }
     assert found == _NOQA_ALLOWLIST, (
-        "a raise-scan suppression was added or moved; justify it in "
-        "_NOQA_ALLOWLIST or remove it"
+        "a raise-scan suppression was added or moved; justify it in _NOQA_ALLOWLIST or remove it"
     )
 
 

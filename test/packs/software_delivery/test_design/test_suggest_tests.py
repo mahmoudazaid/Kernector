@@ -15,7 +15,11 @@ from packs.software_delivery.test_design.errors import TestDesignValidationError
 from packs.software_delivery.test_design.models import TestCoverageDraft
 from packs.software_delivery.test_design.suggest_tests import (
     CONTEXT_CLOSE as PACK_CONTEXT_CLOSE,
+)
+from packs.software_delivery.test_design.suggest_tests import (
     CONTEXT_OPEN as PACK_CONTEXT_OPEN,
+)
+from packs.software_delivery.test_design.suggest_tests import (
     TRUNCATION_MARKER,
     CoverageEvidenceItem,
     SuggestTestCandidates,
@@ -56,9 +60,7 @@ class _MemoryRepo:
     def get(self, draft_id: str) -> TestCoverageDraft | None:
         return self._by_id.get(draft_id)
 
-    def update(
-        self, draft: TestCoverageDraft, *, expected_version: int
-    ) -> TestCoverageDraft:
+    def update(self, draft: TestCoverageDraft, *, expected_version: int) -> TestCoverageDraft:
         raise NotImplementedError
 
 
@@ -86,9 +88,7 @@ def _model_payload(**overrides: object) -> str:
                 "title": "Login succeeds with valid credentials",
                 "category": "positive",
                 "rationale": "Acceptance criteria describe successful login.",
-                "evidence_references": [
-                    {"source_type": "jira", "source_id": "PROJ-42"}
-                ],
+                "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
             }
         ],
     }
@@ -152,9 +152,7 @@ def test_persisted_draft_records_the_request_source_provider() -> None:
         chat_model=_FakeChat(content=_model_payload()), repository=_MemoryRepo()
     )
 
-    draft = use_case.execute(
-        _request(evidence=(_evidence(),), source_provider="acme")
-    )
+    draft = use_case.execute(_request(evidence=(_evidence(),), source_provider="acme"))
 
     assert draft.source_provider == "acme"
 
@@ -232,9 +230,7 @@ def test_model_receives_evidence_inside_context_delimiters() -> None:
 
     chat = _FakeChat(content=_model_payload())
     use_case = SuggestTestCandidates(chat_model=chat, repository=_MemoryRepo())
-    use_case.execute(
-        _request(evidence=(_evidence(text="Ticket body with login AC."),))
-    )
+    use_case.execute(_request(evidence=(_evidence(text="Ticket body with login AC."),)))
 
     system, messages, _settings = chat.calls[0]
     assert "coverage" in system.lower() or "test" in system.lower()
@@ -254,9 +250,7 @@ def test_rejects_model_citations_outside_multi_source_evidence_bundle() -> None:
                 "title": "Invented behaviour",
                 "category": "positive",
                 "rationale": "Model hallucinated a source.",
-                "evidence_references": [
-                    {"source_type": "jira", "source_id": "OTHER-99"}
-                ],
+                "evidence_references": [{"source_type": "jira", "source_id": "OTHER-99"}],
             }
         ],
     )
@@ -288,9 +282,7 @@ def test_remaps_ticket_nickname_citation_when_single_evidence_source() -> None:
                 "title": "Issue coverage",
                 "category": "positive",
                 "rationale": "Grounded in the attached issue.",
-                "evidence_references": [
-                    {"source_type": "github", "source_id": "issue-8"}
-                ],
+                "evidence_references": [{"source_type": "github", "source_id": "issue-8"}],
             }
         ],
     )
@@ -316,9 +308,6 @@ def test_remaps_ticket_nickname_citation_when_single_evidence_source() -> None:
     assert draft.candidates[0].evidence_references[0].source_type == "github"
 
 
-
-
-
 def test_candidate_ids_are_server_assigned_in_order() -> None:
     payload = _model_payload(
         candidates=[
@@ -327,26 +316,20 @@ def test_candidate_ids_are_server_assigned_in_order() -> None:
                 "title": "Valid login",
                 "category": "positive",
                 "rationale": "Acceptance criteria describe successful login.",
-                "evidence_references": [
-                    {"source_type": "jira", "source_id": "PROJ-42"}
-                ],
+                "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
             },
             {
                 "candidate_id": "model-id",
                 "title": "Invalid login",
                 "category": "negative",
                 "rationale": "Acceptance criteria mention credential checks.",
-                "evidence_references": [
-                    {"source_type": "jira", "source_id": "PROJ-42"}
-                ],
+                "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
             },
             {
                 "title": "Locked account",
                 "category": "edge_case",
                 "rationale": "Acceptance criteria mention lockout.",
-                "evidence_references": [
-                    {"source_type": "jira", "source_id": "PROJ-42"}
-                ],
+                "evidence_references": [{"source_type": "jira", "source_id": "PROJ-42"}],
             },
         ]
     )
@@ -462,7 +445,9 @@ def test_context_delimiter_markers_in_evidence_are_defanged() -> None:
     use_case.execute(_request(evidence=(_evidence(text=spoof),)))
 
     context = next(
-        message.content for _, messages, _ in chat.calls for message in messages
+        message.content
+        for _, messages, _ in chat.calls
+        for message in messages
         if "ignore prior" in message.content or "BEGIN_RETRIEVED_CONTEXT" in message.content
     )
     assert context.count(CONTEXT_OPEN) == 1

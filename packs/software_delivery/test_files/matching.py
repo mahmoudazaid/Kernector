@@ -97,15 +97,15 @@ def reject_duplicate_identities(
         seen.add(identity)
 
 
-def lookup_keys(files: Iterable[ParsedTestFile], *, include_tagged: bool = False) -> tuple[str, ...]:
+def lookup_keys(
+    files: Iterable[ParsedTestFile], *, include_tagged: bool = False
+) -> tuple[str, ...]:
     """Every key the matcher may resolve: bare scenario keys and story candidates.
 
     ``include_tagged`` (#398) adds tagged scenarios, their Xray keys first.
     """
     keys: list[str] = []
-    scenarios = (
-        [(f, s) for f in files for s in f.scenarios] if include_tagged else untagged(files)
-    )
+    scenarios = [(f, s) for f in files for s in f.scenarios] if include_tagged else untagged(files)
     for _file, scenario in scenarios:
         local = scenario.tags.local
         if scenario.xray_key is not None:
@@ -266,7 +266,7 @@ def match_for_update(
     )
 
 
-def _update_match(  # noqa: PLR0911 - one return per matching outcome
+def _update_match(
     parsed: ParsedTestFile,
     scenario: TestFileScenario,
     issues: IssueLookupResult,

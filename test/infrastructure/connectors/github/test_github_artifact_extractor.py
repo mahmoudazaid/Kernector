@@ -76,9 +76,7 @@ def test_repo_file_defaults_to_code_file() -> None:
 def test_testing_role_marks_automated_test() -> None:
     extractor = GitHubArtifactDescriptorExtractor()
 
-    descriptor = extractor.describe(
-        _file_document("orders/cancel.py", roles="testing")
-    )
+    descriptor = extractor.describe(_file_document("orders/cancel.py", roles="testing"))
 
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.AUTOMATED_TEST
@@ -87,9 +85,7 @@ def test_testing_role_marks_automated_test() -> None:
 def test_test_glob_marks_automated_test() -> None:
     extractor = GitHubArtifactDescriptorExtractor()
 
-    descriptor = extractor.describe(
-        _file_document("tests/orders/cancel_order.robot")
-    )
+    descriptor = extractor.describe(_file_document("tests/orders/cancel_order.robot"))
 
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.AUTOMATED_TEST
@@ -98,9 +94,7 @@ def test_test_glob_marks_automated_test() -> None:
 def test_test_support_globs() -> None:
     extractor = GitHubArtifactDescriptorExtractor()
 
-    descriptor = extractor.describe(
-        _file_document("resources/orders.resource")
-    )
+    descriptor = extractor.describe(_file_document("resources/orders.resource"))
 
     assert descriptor is not None
     assert descriptor.kind == ArtifactKind.TEST_SUPPORT

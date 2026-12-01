@@ -390,9 +390,7 @@ export function GoogleDrivePicker({
     const currentId = crumbs[crumbs.length - 1]?.id ?? "root";
     const parts =
       destination.id === currentId
-        ? crumbs.map((crumb) =>
-            crumb.id === "root" ? "Home" : crumb.name,
-          )
+        ? crumbs.map((crumb) => (crumb.id === "root" ? "Home" : crumb.name))
         : [
             ...crumbs.map((crumb) =>
               crumb.id === "root" ? "Home" : crumb.name,
@@ -415,9 +413,7 @@ export function GoogleDrivePicker({
     : busy ||
       selectionLoading ||
       createBusy ||
-      (singleSelect
-        ? countKind(selected, "folder") !== 1
-        : selectionUnchanged);
+      (singleSelect ? countKind(selected, "folder") !== 1 : selectionUnchanged);
 
   function toggle(item: GoogleDriveBrowseItemResponse) {
     if (foldersOnly && item.kind !== "folder") {
@@ -513,8 +509,7 @@ export function GoogleDrivePicker({
         : null;
   const nextPageToken =
     view.kind === "ready"
-      ? (view.nextFolderToken ??
-        (foldersOnly ? null : view.nextFileToken))
+      ? (view.nextFolderToken ?? (foldersOnly ? null : view.nextFileToken))
       : null;
 
   return (
@@ -605,9 +600,15 @@ export function GoogleDrivePicker({
                 aria-label="Current Drive folder"
               >
                 {crumbs.map((crumb, index) => (
-                  <span key={`${crumb.id}-${index}`} className="kern-picker-crumb-segment">
+                  <span
+                    key={`${crumb.id}-${index}`}
+                    className="kern-picker-crumb-segment"
+                  >
                     {index > 0 ? (
-                      <span className="kern-picker-crumb-sep" aria-hidden="true">
+                      <span
+                        className="kern-picker-crumb-sep"
+                        aria-hidden="true"
+                      >
                         /
                       </span>
                     ) : null}

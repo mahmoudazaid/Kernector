@@ -59,8 +59,7 @@ def encode_record_watermark(
     """Encode fingerprint, revision, projects, and mapping for skip checks."""
     projects = ",".join(sorted(project_ids))
     return (
-        f"{_WATERMARK_VERSION}\n{links_fingerprint}\n{revision}\n"
-        f"{projects}\n{mapping_fingerprint}"
+        f"{_WATERMARK_VERSION}\n{links_fingerprint}\n{revision}\n{projects}\n{mapping_fingerprint}"
     )
 
 
@@ -147,12 +146,7 @@ class RecordExplicitRelationships:
             return True
         if stored_projects != tuple(sorted(project_ids)):
             return True
-        if (
-            links_fingerprint is not None
-            and links_fingerprint != stored_fingerprint
-        ):
-            return True
-        return False
+        return bool(links_fingerprint is not None and links_fingerprint != stored_fingerprint)
 
     def missing_watermark(self, reference: SourceReference) -> bool:
         """Return whether no successful relationship record exists yet."""
@@ -160,9 +154,7 @@ class RecordExplicitRelationships:
 
     def clear_watermark(self, reference: SourceReference) -> None:
         """Drop the provider-declared watermark so a returning artifact re-records."""
-        self._store.clear_record_watermark(
-            reference, kind=WATERMARK_KIND_PROVIDER_DECLARED
-        )
+        self._store.clear_record_watermark(reference, kind=WATERMARK_KIND_PROVIDER_DECLARED)
 
     def supports(self, reference: SourceReference) -> bool:
         """Return whether an extractor is registered for ``reference``."""
@@ -259,14 +251,8 @@ class RecordExplicitRelationships:
         for edge in self._store.list_unresolved_for_key(key, part_key=part_key):
             if not edge.evidence:
                 continue
-            evidence_prefix = _source_instance_prefix(
-                edge.evidence[0].source.source_id
-            )
-            if (
-                arriving_prefix
-                and evidence_prefix
-                and arriving_prefix != evidence_prefix
-            ):
+            evidence_prefix = _source_instance_prefix(edge.evidence[0].source.source_id)
+            if arriving_prefix and evidence_prefix and arriving_prefix != evidence_prefix:
                 continue
             return True
         return False
@@ -283,9 +269,7 @@ class RecordExplicitRelationships:
         if descriptor is None:
             return
         arriving_prefix = _source_instance_prefix(source.reference.source_id)
-        keys: list[tuple[str, str | None]] = [
-            (key, None) for key in descriptor.external_keys
-        ]
+        keys: list[tuple[str, str | None]] = [(key, None) for key in descriptor.external_keys]
         for part in descriptor.parts:
             keys.append((part.part_key, part.part_key))
             if part.operation_id is not None:
@@ -301,11 +285,7 @@ class RecordExplicitRelationships:
                     continue
                 evidence = edge.evidence[0]
                 evidence_prefix = _source_instance_prefix(evidence.source.source_id)
-                if (
-                    arriving_prefix
-                    and evidence_prefix
-                    and arriving_prefix != evidence_prefix
-                ):
+                if arriving_prefix and evidence_prefix and arriving_prefix != evidence_prefix:
                     continue
                 subject = self._upgrade_endpoint(edge.subject, key, source)
                 obj = self._upgrade_endpoint(edge.object, key, source)
@@ -346,9 +326,7 @@ class RecordExplicitRelationships:
             return UnresolvedKey(key, part_key=part_key), (key,)
         if instance_prefix:
             preferred = [
-                item
-                for item in matches
-                if item.reference.source_id.startswith(instance_prefix)
+                item for item in matches if item.reference.source_id.startswith(instance_prefix)
             ]
             if not preferred:
                 return UnresolvedKey(key, part_key=part_key), (key,)

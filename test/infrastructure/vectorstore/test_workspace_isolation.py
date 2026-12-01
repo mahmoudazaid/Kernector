@@ -36,9 +36,7 @@ def _embed(
     vector: tuple[float, ...] = ALIGNED,
 ) -> EmbeddedChunk:
     chunk = DocumentChunk(
-        metadata=SourceMetadata(
-            SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)
-        ),
+        metadata=SourceMetadata(SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)),
         index=0,
         content=content,
     )
@@ -57,16 +55,11 @@ def test_same_source_id_isolated_across_workspaces(tmp_path: Path) -> None:
     assert {h.chunk.content for h in hits_a} == {"alpha unique-a-token"}
     assert {h.chunk.content for h in hits_b} == {"beta unique-b-token"}
 
-    assert store_a.lexical.search("unique-a-token", 5)[0].chunk.content == (
-        "alpha unique-a-token"
-    )
+    assert store_a.lexical.search("unique-a-token", 5)[0].chunk.content == ("alpha unique-a-token")
     assert all(
-        "unique-b-token" not in h.chunk.content
-        for h in store_a.lexical.search("unique-b-token", 5)
+        "unique-b-token" not in h.chunk.content for h in store_a.lexical.search("unique-b-token", 5)
     )
-    assert store_b.lexical.search("unique-b-token", 5)[0].chunk.content == (
-        "beta unique-b-token"
-    )
+    assert store_b.lexical.search("unique-b-token", 5)[0].chunk.content == ("beta unique-b-token")
 
 
 def test_delete_in_one_workspace_does_not_affect_other(tmp_path: Path) -> None:
@@ -114,6 +107,5 @@ def test_cold_restart_hydrates_only_that_workspace(tmp_path: Path) -> None:
     assert restarted_b.search(ALIGNED, 5)[0].chunk.content == "persist-b"
     assert restarted_a.lexical.search("persist-a", 5)[0].chunk.content == "persist-a"
     assert all(
-        "persist-b" not in h.chunk.content
-        for h in restarted_a.lexical.search("persist-b", 5)
+        "persist-b" not in h.chunk.content for h in restarted_a.lexical.search("persist-b", 5)
     )

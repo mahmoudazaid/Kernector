@@ -13,12 +13,12 @@ from dataclasses import dataclass, field
 
 from application.decide_tool_approval import DecideToolApproval
 from application.run_tool_agent import ClearAgentThread
+from domain.ports import AgentThreadMemory, Tool, ToolCallingAgent
 from domain.tool_approval import (
     ApprovalHints,
     ToolApprovalDecisionLedger,
     ToolApprovalPolicy,
 )
-from domain.ports import AgentThreadMemory, Tool, ToolCallingAgent
 from infrastructure.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -57,12 +57,8 @@ class ShortTermMemoryRuntime:
     _checkpointer: object | None
     _clear: ClearAgentThread
     _pending_args: dict = field(default_factory=dict)
-    _approval_ledger: ToolApprovalDecisionLedger = field(
-        default_factory=ToolApprovalDecisionLedger
-    )
-    _approval_policy: ToolApprovalPolicy = field(
-        default_factory=lambda: ToolApprovalPolicy()
-    )
+    _approval_ledger: ToolApprovalDecisionLedger = field(default_factory=ToolApprovalDecisionLedger)
+    _approval_policy: ToolApprovalPolicy = field(default_factory=lambda: ToolApprovalPolicy())
     _approval_hints: dict[str, ApprovalHints] = field(default_factory=dict)
     _tools_by_conversation: dict[str, dict[str, Tool]] = field(default_factory=dict)
     _approval_results: dict[str, str] = field(default_factory=dict)
@@ -149,9 +145,10 @@ def build_short_term_memory_runtime(settings: Settings) -> ShortTermMemoryRuntim
     if not settings.domain_tools.agent_loop:
         return disabled
 
+    from langgraph.checkpoint.memory import InMemorySaver
+
     from infrastructure.agents.langgraph_tool_agent import LangGraphThreadMemory
     from infrastructure.catalog.workspace import require_workspace_id
-    from langgraph.checkpoint.memory import InMemorySaver
 
     try:
         workspace_id = require_workspace_id(settings.document_catalog.workspace_id)
@@ -170,7 +167,5 @@ def build_short_term_memory_runtime(settings: Settings) -> ShortTermMemoryRuntim
         _checkpointer=checkpointer,
         _clear=ClearAgentThread(_NoOpThreadMemory()),
     )
-    runtime._clear = ClearAgentThread(
-        _HitlAwareThreadMemory(inner=inner, runtime=runtime)
-    )
+    runtime._clear = ClearAgentThread(_HitlAwareThreadMemory(inner=inner, runtime=runtime))
     return runtime

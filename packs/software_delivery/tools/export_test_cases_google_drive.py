@@ -29,9 +29,7 @@ from packs.software_delivery.limits import (
 )
 
 TOOL_NAME = "software_delivery.export_test_cases_google_drive"
-TOOL_DESCRIPTION = (
-    "Export selected Software Delivery test cases to Google Drive as Markdown."
-)
+TOOL_DESCRIPTION = "Export selected Software Delivery test cases to Google Drive as Markdown."
 
 _ALLOWED_ROOT_KEYS = frozenset(
     {
@@ -57,6 +55,7 @@ _UNSAFE_FILE_CHARS = frozenset('<>:"|?*')
 _CONTROL_OR_SEP = re.compile(r"[\x00-\x1f\x7f/\\]")
 _SLUG_KEEP = re.compile(r"[^\w\-]+", re.UNICODE)
 _FOLDER_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+
 
 @dataclass(frozen=True, slots=True)
 class ExportCase:
@@ -119,7 +118,7 @@ class ExportTestCasesGoogleDriveTool:
             markdown = self._render(content)
         except ToolFailureError:
             raise
-        except Exception as exc:  # noqa: BLE001 - map unexpected renderer failures
+        except Exception as exc:
             raise ToolFailureError(_MSG_RENDER_FAILED) from exc
         if not isinstance(markdown, str):
             raise ToolFailureError(_MSG_RENDER_FAILED)
@@ -141,7 +140,7 @@ class ExportTestCasesGoogleDriveTool:
             raise ToolFailureError(_MSG_UPLOAD_UNAVAILABLE) from exc
         except ConnectorError as exc:
             raise ToolFailureError(_MSG_UPLOAD_FAILED) from exc
-        except Exception as exc:  # noqa: BLE001 - map unexpected uploader failures
+        except Exception as exc:
             raise ToolFailureError(_MSG_UPLOAD_FAILED) from exc
         return json.dumps(
             {"file_id": receipt.artifact_id, "file_name": receipt.file_name},
@@ -160,8 +159,7 @@ def _parse_request(
     unknown = set(arguments) - _ALLOWED_ROOT_KEYS
     if unknown:
         raise GoogleDriveExportValidationError(
-            f"unknown argument keys: {len(unknown)} not in "
-            f"{_ALLOWED_ROOT_KEYS_DISPLAY}"
+            f"unknown argument keys: {len(unknown)} not in {_ALLOWED_ROOT_KEYS_DISPLAY}"
         )
     if "document_title" not in arguments:
         raise GoogleDriveExportValidationError("document_title is required")
@@ -221,18 +219,14 @@ def _parse_case(raw: object, index: int) -> ExportCase:
     _validate_mapping_keys(raw, field_name=field)
     unknown = set(raw) - _ALLOWED_CASE_KEYS
     if unknown:
-        raise GoogleDriveExportValidationError(
-            f"{field} has {len(unknown)} unknown keys"
-        )
+        raise GoogleDriveExportValidationError(f"{field} has {len(unknown)} unknown keys")
     title = _require_bounded_str(raw.get("title"), f"{field}.title", MAX_EXPORT_TITLE_CHARS)
     test_type = raw.get("test_type")
     if test_type not in _CASE_TEST_TYPES:
         raise GoogleDriveExportValidationError(f"{field}.test_type is invalid")
     preconditions = _parse_case_items(raw.get("preconditions", ()), f"{field}.preconditions")
     steps = _parse_case_items(raw.get("steps", ()), f"{field}.steps")
-    expected = _parse_case_items(
-        raw.get("expected_result", ()), f"{field}.expected_result"
-    )
+    expected = _parse_case_items(raw.get("expected_result", ()), f"{field}.expected_result")
     gherkin = _optional_bounded_str(
         raw.get("gherkin", ""), f"{field}.gherkin", MAX_EXPORT_GHERKIN_CHARS
     )
@@ -241,9 +235,7 @@ def _parse_case(raw: object, index: int) -> ExportCase:
             f"{field} manual cases need steps and expected_result"
         )
     if test_type == "cucumber" and not gherkin.strip():
-        raise GoogleDriveExportValidationError(
-            f"{field} cucumber cases need gherkin"
-        )
+        raise GoogleDriveExportValidationError(f"{field} cucumber cases need gherkin")
     return ExportCase(
         title=title,
         test_type=str(test_type),
@@ -382,7 +374,6 @@ def _validate_file_name(value: object) -> str:
         raise GoogleDriveExportValidationError("file_name must end with .md")
     if len(name) > MAX_EXPORT_FILE_NAME_CHARS:
         raise GoogleDriveExportValidationError(
-            f"file_name must be at most {MAX_EXPORT_FILE_NAME_CHARS} characters, "
-            f"got {len(name)}"
+            f"file_name must be at most {MAX_EXPORT_FILE_NAME_CHARS} characters, got {len(name)}"
         )
     return name

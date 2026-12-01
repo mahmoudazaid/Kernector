@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from domain.auth.csrf import derive_csrf_token, csrf_tokens_match
+from domain.auth.csrf import csrf_tokens_match, derive_csrf_token
 
 
 def test_derive_csrf_token_is_stable_for_same_session_and_key() -> None:

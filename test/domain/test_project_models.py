@@ -94,9 +94,7 @@ def test_generated_ids_are_valid_and_unique() -> None:
         ("gh\x00", "repo", "acme/x"),
     ],
 )
-def test_scope_rejects_invalid_tokens(
-    connector_id: str, scope_kind: str, scope_value: str
-) -> None:
+def test_scope_rejects_invalid_tokens(connector_id: str, scope_kind: str, scope_value: str) -> None:
     with pytest.raises(ProjectInputError):
         SourceScope(connector_id, scope_kind, scope_value)
 
@@ -115,9 +113,7 @@ def test_association_allows_zero_roles() -> None:
     assert _association(roles=()).roles == ()
 
 
-@pytest.mark.parametrize(
-    "roles", [("backend", "backend"), ("Backend",), ("",), "backend"]
-)
+@pytest.mark.parametrize("roles", [("backend", "backend"), ("Backend",), ("",), "backend"])
 def test_association_rejects_invalid_roles(roles: object) -> None:
     with pytest.raises(ProjectInputError):
         _association(roles=roles)
@@ -185,9 +181,7 @@ def test_context_coverage_status_matches_scopes() -> None:
     with pytest.raises(ProjectInputError):
         ContextAssociationCoverage("backend", ContextAssociationStatus.ASSOCIATED, ())
     with pytest.raises(ProjectInputError):
-        ContextAssociationCoverage(
-            "backend", ContextAssociationStatus.NOT_ASSOCIATED, (ORDERS,)
-        )
+        ContextAssociationCoverage("backend", ContextAssociationStatus.NOT_ASSOCIATED, (ORDERS,))
 
 
 @pytest.mark.parametrize(

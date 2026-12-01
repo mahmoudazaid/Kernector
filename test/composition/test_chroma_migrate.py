@@ -9,15 +9,15 @@ from pathlib import Path
 
 import pytest
 
+from composition.container import load_settings
 from composition.sqlite_migrate.chroma_workspace import (
-    ChromaMigrateError,
     LAYOUT_MARKER,
     STAGING_DIRNAME,
+    ChromaMigrateError,
     is_legacy_unscoped_root,
     migrate_chroma_workspace,
     verify_historical_ownership,
 )
-from composition.container import load_settings
 from domain.knowledge import (
     DocumentChunk,
     EmbeddedChunk,
@@ -33,9 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _seed_legacy(root: Path, collection: str = "kernector_knowledge") -> int:
-    store = ChromaVectorStore(
-        ChromaSettings(persist_path=root, collection=collection)
-    )
+    store = ChromaVectorStore(ChromaSettings(persist_path=root, collection=collection))
     store.upsert(
         [
             EmbeddedChunk(
@@ -59,17 +57,13 @@ def migrate_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(root))
     monkeypatch.setenv("CHROMA_COLLECTION", "kernector_knowledge")
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "local")
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
     return root
 
 
 def test_verify_ownership_requires_matching_env(migrate_env: Path) -> None:
     settings = load_settings()
-    assert verify_historical_ownership(settings=settings, claimed_owner="local") == (
-        "local"
-    )
+    assert verify_historical_ownership(settings=settings, claimed_owner="local") == ("local")
     with pytest.raises(ChromaMigrateError, match="ownership cannot be verified"):
         verify_historical_ownership(settings=settings, claimed_owner="other")
 
@@ -217,21 +211,27 @@ def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path)
     target = workspace_chroma_persist_path(root, "local")
     assert target.exists() and any(target.iterdir())
     assert is_legacy_unscoped_root(root)
-    assert len(
-        ChromaVectorStore(
-            ChromaSettings(
-                persist_path=target,
-                collection="kernector_knowledge",
-            )
-        ).list_embedded_chunks()
-    ) == 0
+    assert (
+        len(
+            ChromaVectorStore(
+                ChromaSettings(
+                    persist_path=target,
+                    collection="kernector_knowledge",
+                )
+            ).list_embedded_chunks()
+        )
+        == 0
+    )
 
     with pytest.raises(ChromaMigrateError, match="workspace store already exists"):
         migrate_chroma_workspace(settings, claimed_owner="local")
     assert not (root / LAYOUT_MARKER).exists()
     assert is_legacy_unscoped_root(root)
-    assert len(
-        ChromaVectorStore(
-            ChromaSettings(persist_path=root, collection="kernector_knowledge")
-        ).list_embedded_chunks()
-    ) == seeded
+    assert (
+        len(
+            ChromaVectorStore(
+                ChromaSettings(persist_path=root, collection="kernector_knowledge")
+            ).list_embedded_chunks()
+        )
+        == seeded
+    )

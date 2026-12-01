@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from composition.test_design.errors import TestDesignValidationError
 from composition.test_design.facade import (
     CreateTestDesignDraftFromContentRequest,
     CreateTestDesignDraftRequest,
@@ -16,7 +17,6 @@ from composition.test_design.facade import (
     SourceLocatorView,
     TestDesignFacade,
 )
-from composition.test_design.errors import TestDesignValidationError
 from composition.test_design.sources import TestDesignSourceRegistry
 from packs.software_delivery.test_design.client_evidence import (
     render_client_evidence,
@@ -36,9 +36,7 @@ from test.composition.test_design.test_design_fakes import (
 
 def _facade(tmp_path: Path) -> tuple[TestDesignFacade, FakeTestDesignSource]:
     github = FakeTestDesignSource("github")
-    facade = build_fake_facade(
-        tmp_path, sources=TestDesignSourceRegistry((github,))
-    )
+    facade = build_fake_facade(tmp_path, sources=TestDesignSourceRegistry((github,)))
     return facade, github
 
 
@@ -94,14 +92,13 @@ _EXPECTED_FINGERPRINT = hashlib.sha256(
 ).hexdigest()
 
 
-def _select_and_confirm(facade: TestDesignFacade, draft, selected: set[str]):  # noqa: ANN001, ANN202
+def _select_and_confirm(facade: TestDesignFacade, draft, selected: set[str]):
     patched = facade.patch_draft(
         draft.draft_id,
         PatchTestDesignDraftRequest(
             expected_version=draft.version,
             candidates=tuple(
-                replace(item, selected=item.candidate_id in selected)
-                for item in draft.candidates
+                replace(item, selected=item.candidate_id in selected) for item in draft.candidates
             ),
         ),
     )
@@ -140,7 +137,7 @@ class _RecordingChat(FakeTestDesignChat):
         super().__init__()
         self.contexts: list[str] = []
 
-    def complete(self, system, messages, _settings):  # noqa: ANN001, ANN201
+    def complete(self, system, messages, _settings):
         self.contexts.append(messages[0].content)
         return super().complete(system, messages, _settings)
 
@@ -148,9 +145,7 @@ class _RecordingChat(FakeTestDesignChat):
 def test_generate_uses_stored_evidence_and_keeps_origin(tmp_path: Path) -> None:
     github = FakeTestDesignSource("github")
     chat = _RecordingChat()
-    facade = build_fake_facade(
-        tmp_path, sources=TestDesignSourceRegistry((github,)), chat=chat
-    )
+    facade = build_fake_facade(tmp_path, sources=TestDesignSourceRegistry((github,)), chat=chat)
     confirmed = _select_and_confirm(
         facade, facade.create_draft_from_content(_request()), {"cand-1", "cand-2"}
     )

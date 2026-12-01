@@ -67,9 +67,7 @@ def test_missing_blob_ready_row_is_not_degraded() -> None:
 
 def test_failed_document_uses_fixed_summary_not_adapter_text() -> None:
     raw = "extractor failed at /var/tmp/upload.pdf"
-    projected = catalog_document_response(
-        _doc(status=CatalogStatus.FAILED, error=raw)
-    )
+    projected = catalog_document_response(_doc(status=CatalogStatus.FAILED, error=raw))
     payload = projected.model_dump()
 
     assert projected.has_error is True

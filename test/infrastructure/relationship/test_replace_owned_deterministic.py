@@ -51,16 +51,11 @@ def store(tmp_path: Path) -> SqlRelationshipStore:
 def test_migration_preserves_provider_watermarks_as_kind(
     tmp_path: Path,
 ) -> None:
-    shipped = (
-        Path(__file__).resolve().parents[3]
-        / "infrastructure"
-        / "catalog"
-        / "migrations"
-    )
+    shipped = Path(__file__).resolve().parents[3] / "infrastructure" / "catalog" / "migrations"
     staged = tmp_path / "migrations"
     staged.mkdir()
     for path in sorted(shipped.glob("*.sql")):
-        # Stage only pre-watermark migrations (001–011).
+        # Stage only pre-watermark migrations (001-011).
         if int(path.name.split("_", 1)[0]) >= 12:
             continue
         (staged / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
@@ -123,9 +118,7 @@ def test_replace_writes_automates_and_sets_deterministic_watermark(
                 subject=_ref(source_id),
                 relation_type="automates",
                 object=_ref("inst/PROJ:PROJ-140", "jira"),
-                evidence=_det_evidence(
-                    source_id, revision="rev1", locator="line=6;key=PROJ-140"
-                ),
+                evidence=_det_evidence(source_id, revision="rev1", locator="line=6;key=PROJ-140"),
             ),
         ),
         watermark="wm-1",
@@ -136,12 +129,8 @@ def test_replace_writes_automates_and_sets_deterministic_watermark(
     assert len(listed) == 2
     assert all(edge.origin == ORIGIN_DETERMINISTIC for edge in listed)
     assert all(edge.verification == VERIFICATION_VERIFIED for edge in listed)
-    assert all(
-        edge.evidence[0].extractor_id == "key_mention.tag" for edge in listed
-    )
-    assert (
-        store.get_record_watermark(source, kind=WATERMARK_KIND_DETERMINISTIC) == "wm-1"
-    )
+    assert all(edge.evidence[0].extractor_id == "key_mention.tag" for edge in listed)
+    assert store.get_record_watermark(source, kind=WATERMARK_KIND_DETERMINISTIC) == "wm-1"
 
 
 def test_replace_preserves_provider_evidence_and_origin(
@@ -273,7 +262,4 @@ def test_mark_owned_deterministic_stale_keeps_evidence(
     listed = store.list_for_artifact("prj_orders", _ref(source_id))
     assert listed[0].freshness == "stale"
     assert len(listed[0].evidence) == 1
-    assert (
-        store.get_record_watermark(source, kind=WATERMARK_KIND_DETERMINISTIC)
-        == "wm-bound"
-    )
+    assert store.get_record_watermark(source, kind=WATERMARK_KIND_DETERMINISTIC) == "wm-bound"

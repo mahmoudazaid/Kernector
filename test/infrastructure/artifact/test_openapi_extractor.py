@@ -6,7 +6,6 @@ from domain.artifact.kinds import ArtifactKind
 from domain.knowledge import SourceDocument, SourceMetadata, SourceReference, SourceType
 from infrastructure.artifact.openapi import extract_openapi_parts
 
-
 VALID_SPEC = """
 openapi: 3.0.3
 info:
@@ -94,7 +93,7 @@ paths:
 
 def test_operation_id_and_method_path_are_same_operation() -> None:
     result = extract_openapi_parts(_document(VALID_SPEC))
-    by_id = {key: result.parts[0] for key in result.external_keys}
+    by_id = dict.fromkeys(result.external_keys, result.parts[0])
     assert by_id["cancelOrder"] is by_id["POST /orders/{orderId}/cancel"]
 
 

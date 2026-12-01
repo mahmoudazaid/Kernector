@@ -71,10 +71,7 @@ class _ScriptedVectorStore:
             hit
             for hit in self._hits
             if not filters
-            or all(
-                hit.chunk.metadata.extra.get(key) == value
-                for key, value in filters.items()
-            )
+            or all(hit.chunk.metadata.extra.get(key) == value for key, value in filters.items())
         ]
         return tuple(matched[:limit])
 
@@ -362,7 +359,9 @@ def test_hybrid_without_lexical_overlap_keeps_only_vector_candidates() -> None:
     noise = _chunk("noise", "blue-green deploy rollout capacity notes")
     vector = _ScriptedVectorStore([ScoredChunk(chunk=vector_hit, score=0.88)])
     lexical = Bm25LexicalIndex()
-    lexical.upsert([_embed(noise), _embed(_chunk("filler-a", "alpha")), _embed(_chunk("filler-b", "beta"))])
+    lexical.upsert(
+        [_embed(noise), _embed(_chunk("filler-a", "alpha")), _embed(_chunk("filler-b", "beta"))]
+    )
 
     response = RetrieveKnowledge(
         StubEmbeddingModel(),
@@ -371,9 +370,7 @@ def test_hybrid_without_lexical_overlap_keeps_only_vector_candidates() -> None:
         hybrid_enabled=True,
         lexical_index=lexical,
         hybrid_alpha=0.5,
-    ).execute(
-        RetrieveRequest(query="zzzz-not-in-corpus-qqqq", retrieval_limit=5)
-    )
+    ).execute(RetrieveRequest(query="zzzz-not-in-corpus-qqqq", retrieval_limit=5))
 
     assert [hit.chunk.source_id for hit in response.hits] == ["vec"]
     assert response.hits[0].score == pytest.approx(0.5)
@@ -491,9 +488,7 @@ def test_hybrid_alpha_zero_passes_filters_to_vector_only() -> None:
         hybrid_enabled=True,
         lexical_index=_RaisingLexicalIndex(),
         hybrid_alpha=0.0,
-    ).execute(
-        RetrieveRequest(query="restart", retrieval_limit=1, metadata_filters=filters)
-    )
+    ).execute(RetrieveRequest(query="restart", retrieval_limit=1, metadata_filters=filters))
 
     assert vector.searches[0][2] == filters
 
@@ -511,9 +506,7 @@ def test_hybrid_alpha_one_passes_filters_to_lexical_only() -> None:
         hybrid_enabled=True,
         lexical_index=lexical,
         hybrid_alpha=1.0,
-    ).execute(
-        RetrieveRequest(query="restart", retrieval_limit=1, metadata_filters=filters)
-    )
+    ).execute(RetrieveRequest(query="restart", retrieval_limit=1, metadata_filters=filters))
 
     assert lexical.searches[0][2] == filters
 

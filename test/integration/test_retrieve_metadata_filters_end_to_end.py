@@ -95,9 +95,7 @@ def test_ingested_extra_metadata_is_filterable_on_retrieve(
 
     assert [hit.chunk.source_id for hit in filtered.hits] == ["runbook-1"]
     hit = filtered.hits[0]
-    assert hit.chunk.reference == SourceReference(
-        "runbook-1", SourceType.KNOWLEDGE_DOCUMENT
-    )
+    assert hit.chunk.reference == SourceReference("runbook-1", SourceType.KNOWLEDGE_DOCUMENT)
     assert dict(hit.chunk.metadata.extra) == {
         "doc_type": "runbook",
         "severity": "high",
@@ -113,9 +111,7 @@ def test_ingested_extra_metadata_is_filterable_on_retrieve(
     )
     assert missing.hits == ()
 
-    unfiltered = retrieve.execute(
-        RetrieveRequest(query="restart", retrieval_limit=10)
-    )
+    unfiltered = retrieve.execute(RetrieveRequest(query="restart", retrieval_limit=10))
     assert {hit.chunk.source_id for hit in unfiltered.hits} == {
         "runbook-1",
         "policy-1",

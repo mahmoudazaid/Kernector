@@ -27,9 +27,7 @@ from packs.software_delivery.test_files.parser import (
 _FILE_KEYS = frozenset({"path", "content"})
 
 
-def read_files(
-    files: object, error: type[ToolArgumentValidationError]
-) -> list[tuple[str, str]]:
+def read_files(files: object, error: type[ToolArgumentValidationError]) -> list[tuple[str, str]]:
     """Return ``(path, content)`` pairs; paths are stripped.
 
     Raises:
@@ -66,9 +64,7 @@ def reject_duplicate_paths(files: Sequence[tuple[str, str]]) -> None:
         seen.add(path)
 
 
-def _file_item(
-    item: object, error: type[ToolArgumentValidationError]
-) -> tuple[str, str]:
+def _file_item(item: object, error: type[ToolArgumentValidationError]) -> tuple[str, str]:
     if not isinstance(item, Mapping) or set(item) != _FILE_KEYS:
         raise error("each file must have only path and content")
     path, content = item["path"], item["content"]

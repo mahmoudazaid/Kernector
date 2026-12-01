@@ -23,9 +23,7 @@ def _tracked_files() -> list[str]:
     return [
         name
         for name in completed.stdout.decode("utf-8").split("\0")
-        if name
-        and name not in _HISTORICAL_FILES
-        and not name.startswith(_HISTORICAL_PREFIXES)
+        if name and name not in _HISTORICAL_FILES and not name.startswith(_HISTORICAL_PREFIXES)
     ]
 
 
@@ -37,9 +35,7 @@ def test_tracked_files_never_reference_the_retired_risk_tool() -> None:
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        offenders.extend(
-            f"{name}: {match.group(0)}" for match in _FORBIDDEN.finditer(text)
-        )
+        offenders.extend(f"{name}: {match.group(0)}" for match in _FORBIDDEN.finditer(text))
 
     assert files, "no tracked files were found"
     assert offenders == []

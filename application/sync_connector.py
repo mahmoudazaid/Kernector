@@ -16,7 +16,7 @@ from application.contracts import (
     IngestRequest,
 )
 from application.errors import ApplicationValidationError
-from application.ingest_knowledge import IngestFailure, IngestKnowledge
+from application.ingest_knowledge import IngestFailureError, IngestKnowledge
 from application.observability import log_operation
 from application.relationship.transport import strip_transport_extra
 from application.sync.identity import IdentityResolution, resolve_identities
@@ -156,8 +156,10 @@ class SyncConnectorDocuments:
             raise ApplicationValidationError(
                 "reconcile_source_types must be non-empty when reconcile_missing is True"
             )
-        if reconcile_missing and identity_store is None and not (
-            reconcile_source_id_prefixes or reconcile_connector_ids
+        if (
+            reconcile_missing
+            and identity_store is None
+            and not (reconcile_source_id_prefixes or reconcile_connector_ids)
         ):
             raise ApplicationValidationError(
                 "reconcile_connector_ids or reconcile_source_id_prefixes must be "
@@ -195,8 +197,7 @@ class SyncConnectorDocuments:
         existing = {row.reference: row for row in self._catalog.all()}
         if self._identity_store is None:
             outcomes = [
-                self._sync_one(document, existing.get(document.reference))
-                for document in documents
+                self._sync_one(document, existing.get(document.reference)) for document in documents
             ]
             removals = self._reconcile(documents, existing, outcomes)
             return ConnectorSyncResponse(outcomes=(*outcomes, *removals))
@@ -218,20 +219,13 @@ class SyncConnectorDocuments:
             reference
             for reference, row in existing.items()
             if row.connector_id == self._connector_id
-            or (
-                row.connector_id is None
-                and reference.source_type in listed_types
-            )
+            or (row.connector_id is None and reference.source_type in listed_types)
         )
         resolutions = resolve_identities(documents, bound, catalogued)
         bound_by_ref = {identity.reference: identity for identity in bound}
         outcomes: list[ConnectorSyncOutcome] = []
         for document, resolution in zip(documents, resolutions, strict=True):
-            outcomes.append(
-                self._sync_resolved(
-                    document, resolution, existing, bound_by_ref
-                )
-            )
+            outcomes.append(self._sync_resolved(document, resolution, existing, bound_by_ref))
         return outcomes
 
     def _sync_resolved(
@@ -285,8 +279,7 @@ class SyncConnectorDocuments:
             was_removed
             and identity.state == "active"
             and identity.removed_at is None
-            and status
-            is not ConnectorSyncStatus.FAILED
+            and status is not ConnectorSyncStatus.FAILED
         ):
             status = ConnectorSyncStatus.RESTORED
         return dataclasses.replace(
@@ -369,19 +362,17 @@ class SyncConnectorDocuments:
         previous: CatalogDocument | None,
     ) -> ConnectorSyncOutcome:
         ready = (
-            previous
-            if previous is not None and previous.status is CatalogStatus.READY
-            else None
+            previous if previous is not None and previous.status is CatalogStatus.READY else None
         )
         current_profile = (
-            ready is not None
-            and ready.processing_fingerprint == self._processing_fingerprint
+            ready is not None and ready.processing_fingerprint == self._processing_fingerprint
         )
-        if ready is not None and (
-            current_profile or ready.processing_fingerprint is None
+        if (
+            ready is not None
+            and (current_profile or ready.processing_fingerprint is None)
+            and ready.revision == document.revision
         ):
-            if ready.revision == document.revision:
-                return self._skip(document, ready)
+            return self._skip(document, ready)
         fallback = _Fallback.FETCH_AND_COMPARE
         if ready is not None and current_profile:
             shortcut = self._try_provider_hash(document, ready)
@@ -399,16 +390,12 @@ class SyncConnectorDocuments:
             and ready.content_fingerprint == content_fingerprint
             and ready.content_format == fetched.metadata.content_format
         ):
-            applied = self._apply_metadata(
-                document, ready, fetched.metadata, content_fingerprint
-            )
+            applied = self._apply_metadata(document, ready, fetched.metadata, content_fingerprint)
             if isinstance(applied, ConnectorSyncOutcome):
                 return applied
         return self._ingest_source(document, previous, fetched)
 
-    def _skip(
-        self, document: ConnectorDocument, previous: CatalogDocument
-    ) -> ConnectorSyncOutcome:
+    def _skip(self, document: ConnectorDocument, previous: CatalogDocument) -> ConnectorSyncOutcome:
         stamped = _connector_id_of(document)
         adopted = previous.processing_fingerprint is None
         if adopted or (stamped and previous.connector_id != stamped):
@@ -517,27 +504,21 @@ class SyncConnectorDocuments:
         ):
             return _Fallback.FETCH_AND_COMPARE
         try:
-            page = self._vector_store_factory().list_source_chunks(
-                previous.reference, limit=1
-            )
+            page = self._vector_store_factory().list_source_chunks(previous.reference, limit=1)
         except VectorStoreError as error:
             return _failed_outcome(document, error)
         if not page.chunks:
             _log_vector_recovery(document, "vector_chunks_missing")
             return _Fallback.REINGEST
         try:
-            metadata = self._connector.describe_document(
-                document, page.chunks[0].metadata
-            )
+            metadata = self._connector.describe_document(document, page.chunks[0].metadata)
         except (ConnectorAuthError, ConnectorUnavailableError):
             raise
         except ConnectorError:
             return _Fallback.FETCH_AND_COMPARE
         if metadata.content_format != previous.content_format:
             return _Fallback.FETCH_AND_COMPARE
-        return self._apply_metadata(
-            document, previous, metadata, previous.content_fingerprint
-        )
+        return self._apply_metadata(document, previous, metadata, previous.content_fingerprint)
 
     def _apply_metadata(
         self,
@@ -652,7 +633,7 @@ class SyncConnectorDocuments:
         self._catalog.upsert(pending)
         try:
             response = ingest.execute(IngestRequest(documents=(ingest_source,)))
-        except IngestFailure as error:
+        except IngestFailureError as error:
             self._recover_ingest_failure(previous, pending, error)
             return _failed_outcome(document, error)
         except ApplicationValidationError as error:
@@ -697,15 +678,11 @@ class SyncConnectorDocuments:
     ) -> tuple[ConnectorSyncOutcome, ...]:
         if not self._reconcile_missing:
             return ()
-        has_failures = any(
-            outcome.status is ConnectorSyncStatus.FAILED for outcome in outcomes
-        )
+        has_failures = any(outcome.status is ConnectorSyncStatus.FAILED for outcome in outcomes)
         if has_failures and not documents:
             return ()
         if self._identity_store is not None:
-            return self._reconcile_by_identity(
-                documents, existing, outcomes, has_failures
-            )
+            return self._reconcile_by_identity(documents, existing, outcomes, has_failures)
         listed = {document.reference for document in documents}
         listed_scopes = {
             scope
@@ -722,16 +699,10 @@ class SyncConnectorDocuments:
                 and reference not in listed
                 and (
                     not prefixes
-                    or any(
-                        reference.source_id.startswith(prefix)
-                        for prefix in prefixes
-                    )
+                    or any(reference.source_id.startswith(prefix) for prefix in prefixes)
                 )
                 and _row_in_connector_scope(row, connector_ids)
-                and (
-                    not has_failures
-                    or _source_id_scope(reference.source_id) not in listed_scopes
-                )
+                and (not has_failures or _source_id_scope(reference.source_id) not in listed_scopes)
             ),
             key=lambda row: row.reference.source_id,
         )
@@ -766,14 +737,10 @@ class SyncConnectorDocuments:
         assert self._fully_listed_scopes is not None
         assert self._vector_store_factory is not None
         bound = list(self._identity_store.for_connection(self._connector_id))
-        by_source_id = {
-            identity.reference.source_id: identity for identity in bound
-        }
+        by_source_id = {identity.reference.source_id: identity for identity in bound}
         seen_ids = {outcome.source_id for outcome in outcomes}
         listed_external_ids = {
-            document.external_id
-            for document in documents
-            if document.external_id is not None
+            document.external_id for document in documents if document.external_id is not None
         }
         failed_scopes: set[str] = set()
         if has_failures:
@@ -803,10 +770,7 @@ class SyncConnectorDocuments:
             if not scope_selected and identity.reference.source_id in seen_ids:
                 # Listed under a different scope this run; remint handles it.
                 continue
-            if (
-                identity.external_id is not None
-                and identity.external_id in listed_external_ids
-            ):
+            if identity.external_id is not None and identity.external_id in listed_external_ids:
                 # Listed this run under any scope (including remint between two
                 # selected projects). Keep the old binding until a successful
                 # remint retires it — a failed remint must not look like a delete.
@@ -858,10 +822,7 @@ class SyncConnectorDocuments:
                     and _row_in_connector_scope(row, connector_ids)
                     and (
                         not prefixes
-                        or any(
-                            reference.source_id.startswith(prefix)
-                            for prefix in prefixes
-                        )
+                        or any(reference.source_id.startswith(prefix) for prefix in prefixes)
                     )
                 ),
                 key=lambda row: row.reference.source_id,
@@ -884,7 +845,7 @@ class SyncConnectorDocuments:
         self,
         previous: CatalogDocument | None,
         pending: CatalogDocument,
-        error: IngestFailure,
+        error: IngestFailureError,
     ) -> None:
         if not error.vector_mutation_started:
             self._recover_pre_mutation(previous, pending, error)
@@ -925,20 +886,14 @@ def _connector_id_of(document: ConnectorDocument) -> str | None:
 
 
 def _metadata_without_transport_keys(metadata: SourceMetadata) -> SourceMetadata:
-    return dataclasses.replace(
-        metadata, extra=strip_transport_extra(metadata.extra)
-    )
+    return dataclasses.replace(metadata, extra=strip_transport_extra(metadata.extra))
 
 
 def _without_transport_keys(source: SourceDocument) -> SourceDocument:
-    return dataclasses.replace(
-        source, metadata=_metadata_without_transport_keys(source.metadata)
-    )
+    return dataclasses.replace(source, metadata=_metadata_without_transport_keys(source.metadata))
 
 
-def _row_in_connector_scope(
-    row: CatalogDocument, connector_ids: frozenset[str]
-) -> bool:
+def _row_in_connector_scope(row: CatalogDocument, connector_ids: frozenset[str]) -> bool:
     """Return whether ``row`` is eligible for connector-scoped reconcile.
 
     Rows with a matching ``connector_id`` are always in scope. Rows with
@@ -1010,18 +965,12 @@ def _pending_row(
         connector_id=_connector_id_of(document),
         content_fingerprint=previous.content_fingerprint if previous else None,
         metadata_fingerprint=previous.metadata_fingerprint if previous else None,
-        processing_fingerprint=(
-            previous.processing_fingerprint if previous else None
-        ),
-        provider_content_hash=(
-            previous.provider_content_hash if previous else None
-        ),
+        processing_fingerprint=(previous.processing_fingerprint if previous else None),
+        provider_content_hash=(previous.provider_content_hash if previous else None),
     )
 
 
-def _failed_outcome(
-    document: ConnectorDocument, error: BaseException
-) -> ConnectorSyncOutcome:
+def _failed_outcome(document: ConnectorDocument, error: BaseException) -> ConnectorSyncOutcome:
     _log_document_failure(document, error)
     return ConnectorSyncOutcome(
         source_id=document.source_id,
@@ -1042,9 +991,7 @@ def _log_vector_recovery(document: ConnectorDocument, outcome: str) -> None:
     )
 
 
-def _log_document_failure(
-    document: ConnectorDocument, error: BaseException
-) -> None:
+def _log_document_failure(document: ConnectorDocument, error: BaseException) -> None:
     log_operation(
         logger,
         operation="connector_sync",

@@ -72,16 +72,13 @@ def require_shared_acknowledgement(
     others = {
         association.project_id
         for association in tx.associations.for_scope(scope)
-        if association.state is AssociationState.CONFIRMED
-        and association.project_id != project_id
+        if association.state is AssociationState.CONFIRMED and association.project_id != project_id
     }
     if others and not others <= acknowledged:
         raise SharedScopeConfirmationRequiredError(tuple(others))
 
 
-def require_accepted_scope(
-    scope: SourceScope, connectors: ConnectorScopeKinds | None
-) -> None:
+def require_accepted_scope(scope: SourceScope, connectors: ConnectorScopeKinds | None) -> None:
     """Reject a scope whose connector is unknown or does not accept its kind.
 
     ``None`` skips the check.
@@ -95,9 +92,7 @@ def require_accepted_scope(
         raise ProjectInputError("scope_kind is not accepted by this connector")
 
 
-def require_known_roles(
-    roles: tuple[str, ...], vocabulary: ContextVocabulary | None
-) -> None:
+def require_known_roles(roles: tuple[str, ...], vocabulary: ContextVocabulary | None) -> None:
     """Validate the roles of an association entering ``confirmed``.
 
     With a non-empty vocabulary at least one registered role is required;
@@ -200,9 +195,7 @@ class ConfirmAssociation:
             require_project(tx, request.project_id)
             current = tx.associations.get(request.project_id, request.scope)
             if current is None:
-                raise AssociationNotFoundError(
-                    "no association for this project and scope"
-                )
+                raise AssociationNotFoundError("no association for this project and scope")
             if current.version != request.expected_version:
                 raise ProjectRecordVersionConflictError(
                     f"expected version {request.expected_version}, "
@@ -222,9 +215,7 @@ class ConfirmAssociation:
                 roles=current.roles if request.roles is None else request.roles,
             )
             require_known_roles(updated.roles, self._vocabulary)
-            stored = tx.associations.update(
-                updated, expected_version=request.expected_version
-            )
+            stored = tx.associations.update(updated, expected_version=request.expected_version)
             ensure_default_component(
                 tx,
                 request.project_id,

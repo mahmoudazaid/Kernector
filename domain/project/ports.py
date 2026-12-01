@@ -49,9 +49,7 @@ class SourceAssociationRepository(Protocol):
 
     def get(self, project_id: str, scope: SourceScope) -> SourceAssociation | None: ...
 
-    def update(
-        self, association: SourceAssociation, *, expected_version: int
-    ) -> SourceAssociation:
+    def update(self, association: SourceAssociation, *, expected_version: int) -> SourceAssociation:
         """Store ``association`` at ``expected_version + 1`` and return it.
 
         Raises:
@@ -60,9 +58,7 @@ class SourceAssociationRepository(Protocol):
         """
         ...
 
-    def delete(
-        self, project_id: str, scope: SourceScope, *, expected_version: int
-    ) -> None:
+    def delete(self, project_id: str, scope: SourceScope, *, expected_version: int) -> None:
         """Delete one association with compare-and-swap.
 
         Raises:
@@ -87,9 +83,7 @@ class ProjectComponentRepository(Protocol):
 
     def get(self, project_id: str, component_id: str) -> ProjectComponent | None: ...
 
-    def update(
-        self, component: ProjectComponent, *, expected_version: int
-    ) -> ProjectComponent:
+    def update(self, component: ProjectComponent, *, expected_version: int) -> ProjectComponent:
         """Replace name and members at ``expected_version + 1``.
 
         Raises:
@@ -99,9 +93,7 @@ class ProjectComponentRepository(Protocol):
         """
         ...
 
-    def delete(
-        self, project_id: str, component_id: str, *, expected_version: int
-    ) -> None:
+    def delete(self, project_id: str, component_id: str, *, expected_version: int) -> None:
         """Delete a component and its members with compare-and-swap."""
         ...
 

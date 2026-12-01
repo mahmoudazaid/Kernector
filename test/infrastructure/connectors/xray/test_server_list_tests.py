@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from domain.errors import ConnectorError, ConnectorUnavailableError
+from domain.errors import ConnectorUnavailableError
 from domain.test_management.xray import JiraIssueSummary, StoryNamingContext
 from infrastructure.connectors.xray.schema import XraySchemaCache
 from infrastructure.connectors.xray.server import XrayServerImporter
@@ -38,9 +38,16 @@ class _SearchJira:
         self.issues = list(issues or [])
         self.story = story
         self.epic = epic
-        self.fields_meta = fields_meta if fields_meta is not None else [
-            {"id": "customfield_10014", "schema": {"custom": "com.pyxis.greenhopper.jira:gh-epic-link"}}
-        ]
+        self.fields_meta = (
+            fields_meta
+            if fields_meta is not None
+            else [
+                {
+                    "id": "customfield_10014",
+                    "schema": {"custom": "com.pyxis.greenhopper.jira:gh-epic-link"},
+                }
+            ]
+        )
         self.page = page
         self.repeat_page = repeat_page
         self.search_starts: list[int] = []
@@ -105,13 +112,14 @@ def test_list_tests_escapes_quotes_in_component() -> None:
     _importer(jira).list_tests("QA", component='Portal" OR project = "OTHER\\')
 
     assert jira.jqls == [
-        'project = "QA" AND issuetype = Test AND '
-        'component = "Portal\\" OR project = \\"OTHER\\\\"'
+        'project = "QA" AND issuetype = Test AND component = "Portal\\" OR project = \\"OTHER\\\\"'
     ]
 
 
 def test_list_tests_rejects_duplicate_keys_across_pages() -> None:
-    jira = _SearchJira(issues=[_issue(f"QA-{n}", "T") for n in range(1, 4)], page=2, repeat_page=True)
+    jira = _SearchJira(
+        issues=[_issue(f"QA-{n}", "T") for n in range(1, 4)], page=2, repeat_page=True
+    )
 
     with pytest.raises(ConnectorUnavailableError):
         _importer(jira).list_tests("QA")

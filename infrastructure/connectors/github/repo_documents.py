@@ -244,9 +244,7 @@ def _path_allowed(path: str, config: GitHubRepoConfig) -> bool:
     if any(part.lower() in _SKIP_SEGMENTS for part in parts):
         return False
     extension_ok = suffix in config.text_extensions if suffix else False
-    glob_ok = any(
-        fnmatch(basename, pattern) for pattern in config.filename_globs
-    )
+    glob_ok = any(fnmatch(basename, pattern) for pattern in config.filename_globs)
     return extension_ok or glob_ok
 
 

@@ -10,12 +10,12 @@ from domain.artifact.kinds import ArtifactKind
 from domain.artifact.models import ArtifactDescriptor
 from domain.artifact.ports import ArtifactIndex
 from domain.knowledge import SourceReference
+from domain.relationship.api_paths import normalize_method_path
 from domain.relationship.matching import (
     ApiOperationCatalogueEntry,
     MatchLimits,
     ProjectKeyCatalogue,
 )
-from domain.relationship.api_paths import normalize_method_path
 
 ProjectIdsForSource = Callable[[SourceReference], tuple[str, ...]]
 
@@ -49,8 +49,7 @@ def catalogue_fingerprint(
         ),
     ):
         lines.append(
-            f"op:{entry.operation_id or ''}|{entry.method_path or ''}|"
-            f"{entry.raw_part_key or ''}"
+            f"op:{entry.operation_id or ''}|{entry.method_path or ''}|{entry.raw_part_key or ''}"
         )
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
@@ -140,9 +139,7 @@ class ProjectCatalogueBuilder:
                 self._by_project.pop(project_id, None)
             self._build_cache.pop(project_id, None)
 
-    def descriptors_for_project(
-        self, project_id: str
-    ) -> tuple[ArtifactDescriptor, ...]:
+    def descriptors_for_project(self, project_id: str) -> tuple[ArtifactDescriptor, ...]:
         self._ensure_scope()
         assert self._by_project is not None
         return self._by_project.get(project_id, ())
@@ -165,10 +162,14 @@ class ProjectCatalogueBuilder:
             for key in descriptor.external_keys:
                 if _KEY_PREFIX.fullmatch(key) is not None:
                     keys.append(key)
-            if descriptor.kind in {
-                ArtifactKind.API_SPEC,
-                ArtifactKind.API_OPERATION,
-            } or descriptor.parts:
+            if (
+                descriptor.kind
+                in {
+                    ArtifactKind.API_SPEC,
+                    ArtifactKind.API_OPERATION,
+                }
+                or descriptor.parts
+            ):
                 for part in descriptor.parts:
                     if part.kind != ArtifactKind.API_OPERATION:
                         continue
@@ -220,10 +221,7 @@ class ProjectCatalogueBuilder:
             descriptor_projects[key] = set(project_ids)
             for project_id in project_ids:
                 by_project.setdefault(project_id, []).append(descriptor)
-        self._by_project = {
-            project_id: tuple(items) for project_id, items in by_project.items()
-        }
+        self._by_project = {project_id: tuple(items) for project_id, items in by_project.items()}
         self._descriptor_projects = {
-            key: frozenset(projects)
-            for key, projects in descriptor_projects.items()
+            key: frozenset(projects) for key, projects in descriptor_projects.items()
         }

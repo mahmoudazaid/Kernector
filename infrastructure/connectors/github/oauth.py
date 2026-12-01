@@ -10,6 +10,7 @@ used outside OAuth should grant contents/issues read access and project reads.
 from __future__ import annotations
 
 import base64
+import contextlib
 import fcntl
 import json
 import logging
@@ -126,10 +127,7 @@ class GitHubOAuthStateStore:
             expiry = payload.get("exp")
             if not isinstance(expiry, (int, float)) or expiry < time.time():
                 return False
-            return (
-                payload.get("user_id") == user_id
-                and payload.get("workspace_id") == workspace_id
-            )
+            return payload.get("user_id") == user_id and payload.get("workspace_id") == workspace_id
 
     def _read(self) -> dict[str, dict]:
         if not self._path.is_file():
@@ -182,10 +180,8 @@ class GitHubOAuthConnectionStore:
             if next_value is None:
                 return current
             if isinstance(next_value, ConnectionStoreDelete):
-                try:
+                with contextlib.suppress(FileNotFoundError):
                     self._path.unlink()
-                except FileNotFoundError:
-                    pass
                 return None
             _atomic_write_json(self._path, _connection_payload(next_value))
             return next_value
@@ -320,9 +316,9 @@ class HttpGitHubOAuthGateway:
         settings = self._settings
         if settings.client_id is None or settings.client_secret is None:
             return
-        auth = base64.b64encode(
-            f"{settings.client_id}:{settings.client_secret}".encode("utf-8")
-        ).decode("ascii")
+        auth = base64.b64encode(f"{settings.client_id}:{settings.client_secret}".encode()).decode(
+            "ascii"
+        )
         body = json.dumps({"access_token": token}).encode("utf-8")
         request = Request(
             _REVOKE_ENDPOINT.format(client_id=settings.client_id),
@@ -467,10 +463,8 @@ def _atomic_write_json(path: Path, payload: object) -> None:
             handle.close()
         elif fd >= 0:
             os.close(fd)
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 

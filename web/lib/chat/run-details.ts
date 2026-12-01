@@ -81,9 +81,7 @@ export function runDetailLines(run: RunMeta | null | undefined): string[] {
     lines.push(`Cost: ${run.cost}`);
   } else if (hasTokens || run.provider) {
     lines.push(
-      run.provider === "ollama"
-        ? "Cost: local (no API cost)"
-        : "Cost: N/A",
+      run.provider === "ollama" ? "Cost: local (no API cost)" : "Cost: N/A",
     );
   }
   if (run.pack) {

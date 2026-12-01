@@ -49,9 +49,7 @@ def test_generic_record_becomes_source_document(tmp_path: Path) -> None:
     document = documents[0]
     assert document.source_id == "architecture-001"
     assert document.metadata.title == "Service boundaries"
-    assert document.content == (
-        "The application layer depends only on domain ports."
-    )
+    assert document.content == ("The application layer depends only on domain ports.")
     assert document.reference.source_type == SourceType.KNOWLEDGE_DOCUMENT
     assert document.metadata.extra["doc_type"] == "architecture_decision"
 
@@ -90,9 +88,7 @@ def test_unreadable_file_raises_load_error_naming_path(
     ],
     ids=["truncated_json", "invalid_utf8"],
 )
-def test_malformed_payload_raises_parse_error(
-    tmp_path: Path, raw: str | bytes
-) -> None:
+def test_malformed_payload_raises_parse_error(tmp_path: Path, raw: str | bytes) -> None:
     path = tmp_path / "corpus.json"
     if isinstance(raw, bytes):
         path.write_bytes(raw)
@@ -114,9 +110,7 @@ def test_malformed_payload_raises_parse_error(
     ],
     ids=["object", "string", "number", "boolean", "null"],
 )
-def test_non_array_root_raises_validation_error(
-    tmp_path: Path, payload: object
-) -> None:
+def test_non_array_root_raises_validation_error(tmp_path: Path, payload: object) -> None:
     path = tmp_path / "corpus.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
 
@@ -213,9 +207,7 @@ def test_required_field_blank_raises_with_index_and_name(
 
 
 @pytest.mark.parametrize("field_name", _REQUIRED_FIELDS)
-def test_missing_required_field_raises_with_index_and_name(
-    tmp_path: Path, field_name: str
-) -> None:
+def test_missing_required_field_raises_with_index_and_name(tmp_path: Path, field_name: str) -> None:
     invalid = _valid_record()
     del invalid[field_name]
     corpus = _write_corpus(
@@ -356,9 +348,7 @@ def test_committed_neutral_default_corpus_loads() -> None:
     assert {document.reference.source_type for document in documents} == {
         SourceType.KNOWLEDGE_DOCUMENT
     }
-    assert "openapi-payments-001" not in {
-        document.source_id for document in documents
-    }
+    assert "openapi-payments-001" not in {document.source_id for document in documents}
 
 
 def test_committed_story_intelligence_pack_loads() -> None:

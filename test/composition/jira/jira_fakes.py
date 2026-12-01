@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from composition.jira.cloud import WorkspaceBoundJiraGrantStore
 from domain.errors import ConnectorAuthError, ConnectorNotFoundError
 from infrastructure.config import (
     JiraDataCenterSettings,
@@ -19,7 +20,6 @@ from infrastructure.connectors.jira.client import (
     JiraProjectPage,
 )
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
-from composition.jira.cloud import WorkspaceBoundJiraGrantStore
 from infrastructure.connectors.jira.oauth import (
     AccessibleResource,
     JiraOAuthConnection,
@@ -296,9 +296,7 @@ class FakeDataCenterClient:
             self._search_calls[key] = index + 1
             return self.pages[key][index]
         issues = tuple(self.projects.get(key, ()))
-        return JiraIssuePage(
-            issues=issues, next_page_token=None, is_last=True, total=len(issues)
-        )
+        return JiraIssuePage(issues=issues, next_page_token=None, is_last=True, total=len(issues))
 
     def list_projects(self, *, start_at: int, max_results: int) -> JiraProjectPage:
         self._check()
