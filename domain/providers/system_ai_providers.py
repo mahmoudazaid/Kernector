@@ -1,4 +1,4 @@
-"""Provider-first System AI domain models (#465 UX)."""
+"""Provider-first System AI domain models (#527 registry)."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 SystemAiV1ProviderId = Literal["openrouter", "ollama"]
-ProviderConnectionStatus = Literal["configured", "disabled"]
+ProviderConnectionStatus = Literal["active", "disabled", "revoked"]
 ProviderCardStatus = Literal[
-    "configured",
+    "active",
     "disabled",
     "revoked",
     "connection_test_unavailable",
@@ -45,7 +45,9 @@ class ProviderModel:
     display_name: str | None
     supports_chat: bool
     supports_embedding: bool
+    enabled: bool
     created_at: str
+    updated_at: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +72,8 @@ class ProviderModelView:
     via_label: str
     supports_chat: bool
     supports_embedding: bool
+    enabled: bool
+    updated_at: str
 
 
 @dataclass(frozen=True, slots=True)

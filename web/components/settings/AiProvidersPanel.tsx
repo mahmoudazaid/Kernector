@@ -50,14 +50,14 @@ export type AiProvidersPanelProps = {
 type AddStep = "choose" | "openrouter" | "ollama";
 
 const STATUS_LABEL: Record<ProviderCard["status"], string> = {
-  configured: "Active",
+  active: "Active",
   disabled: "Disabled",
   revoked: "Revoked",
   connection_test_unavailable: "Unavailable",
 };
 
 function statusClassName(status: ProviderCard["status"]): string {
-  if (status === "configured") {
+  if (status === "active") {
     return "kern-source-status";
   }
   if (status === "connection_test_unavailable") {

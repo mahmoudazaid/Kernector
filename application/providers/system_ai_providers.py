@@ -1,15 +1,15 @@
-"""Application use cases for provider-first System AI Settings (#465 UX)."""
+"""Application use cases for System AI provider registry (#527)."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from domain.providers.ports import SystemAiProvidersRepository
 from domain.providers.system_ai_providers import (
     ProviderCardView,
     ProviderModelView,
     SystemAiDefaults,
 )
-from infrastructure.providers.sql_system_ai_providers import SqlSystemAiProvidersRepository
 
 __all__ = [
     "AddProviderModel",
@@ -19,8 +19,10 @@ __all__ = [
     "ListProviderModels",
     "ListSystemAiProviders",
     "RemoveProviderModel",
+    "RevokeSystemAiProvider",
     "RotateSystemAiProviderKey",
     "SaveSystemAiDefaults",
+    "SetProviderModelEnabled",
     "UpsertOllamaProvider",
     "UpsertOpenRouterProvider",
 ]
@@ -58,7 +60,7 @@ class SaveSystemAiDefaultsRequest:
 
 
 class ListSystemAiProviders:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self) -> tuple[ProviderCardView, ...]:
@@ -66,7 +68,7 @@ class ListSystemAiProviders:
 
 
 class UpsertOpenRouterProvider:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self, request: UpsertOpenRouterProviderRequest) -> ProviderCardView:
@@ -79,7 +81,7 @@ class UpsertOpenRouterProvider:
 
 
 class UpsertOllamaProvider:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self, request: UpsertOllamaProviderRequest) -> ProviderCardView:
@@ -91,7 +93,7 @@ class UpsertOllamaProvider:
 
 
 class RotateSystemAiProviderKey:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(
@@ -103,7 +105,7 @@ class RotateSystemAiProviderKey:
 
 
 class DisableSystemAiProvider:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self, provider: str) -> ProviderCardView:
@@ -111,15 +113,23 @@ class DisableSystemAiProvider:
 
 
 class EnableSystemAiProvider:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self, provider: str) -> ProviderCardView:
         return self._repository.enable_provider(provider)
 
 
+class RevokeSystemAiProvider:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
+        self._repository = repository
+
+    def execute(self, provider: str) -> ProviderCardView:
+        return self._repository.revoke_provider(provider)
+
+
 class ListProviderModels:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self, provider: str) -> tuple[ProviderModelView, ...]:
@@ -127,7 +137,7 @@ class ListProviderModels:
 
 
 class AddProviderModel:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(
@@ -142,8 +152,20 @@ class AddProviderModel:
         )
 
 
+class SetProviderModelEnabled:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
+        self._repository = repository
+
+    def execute(
+        self, provider: str, model_id: str, *, enabled: bool
+    ) -> ProviderModelView:
+        return self._repository.set_model_enabled(
+            provider, model_id, enabled=enabled
+        )
+
+
 class RemoveProviderModel:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self, provider: str, model_id: str) -> None:
@@ -151,7 +173,7 @@ class RemoveProviderModel:
 
 
 class GetSystemAiDefaults:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self) -> SystemAiDefaults:
@@ -159,7 +181,7 @@ class GetSystemAiDefaults:
 
 
 class SaveSystemAiDefaults:
-    def __init__(self, *, repository: SqlSystemAiProvidersRepository) -> None:
+    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
         self._repository = repository
 
     def execute(self, request: SaveSystemAiDefaultsRequest) -> SystemAiDefaults:

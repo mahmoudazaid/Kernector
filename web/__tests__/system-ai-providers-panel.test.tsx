@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 const OPENROUTER: ProviderCard = {
   provider: "openrouter",
   display_name: "OpenRouter",
-  status: "configured",
+  status: "active",
   base_url: "https://openrouter.ai/api/v1",
   request_timeout: 60,
   probe_timeout: null,
@@ -32,7 +32,7 @@ const OPENROUTER: ProviderCard = {
 const OLLAMA: ProviderCard = {
   provider: "ollama",
   display_name: "Ollama",
-  status: "configured",
+  status: "active",
   base_url: "http://localhost:11434",
   request_timeout: 30,
   probe_timeout: 5,
@@ -49,6 +49,8 @@ const CHAT_MODEL: ProviderModel = {
   via_label: "via OpenRouter",
   supports_chat: true,
   supports_embedding: false,
+  enabled: true,
+  updated_at: "2020-01-01T00:00:00+00:00",
 };
 
 const EMBED_MODEL: ProviderModel = {
@@ -58,6 +60,8 @@ const EMBED_MODEL: ProviderModel = {
   via_label: "via OpenRouter",
   supports_chat: false,
   supports_embedding: true,
+  enabled: true,
+  updated_at: "2020-01-01T00:00:00+00:00",
 };
 
 const DEFAULTS: SystemAiDefaults = {

@@ -119,7 +119,9 @@ export function AiDefaultsPanel({
       signal: controller.signal,
     })
       .then((models) => {
-        setChatModels(models.filter((model) => model.supports_chat));
+        setChatModels(
+          models.filter((model) => model.supports_chat && model.enabled),
+        );
       })
       .catch((caught: unknown) => {
         if (!controller.signal.aborted) {
@@ -141,7 +143,9 @@ export function AiDefaultsPanel({
     })
       .then((models) => {
         setEmbeddingModels(
-          models.filter((model) => model.supports_embedding),
+          models.filter(
+            (model) => model.supports_embedding && model.enabled,
+          ),
         );
       })
       .catch((caught: unknown) => {
@@ -164,7 +168,7 @@ export function AiDefaultsPanel({
   }
 
   const activeProviders = providers.filter(
-    (card) => card.status === "configured",
+    (card) => card.status === "active",
   );
   const embeddingProviders = activeProviders.filter(
     (card) => card.supports_embeddings,

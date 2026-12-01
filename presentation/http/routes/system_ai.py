@@ -41,7 +41,7 @@ router = APIRouter(prefix="/api/v1/system/ai", tags=["system-ai"])
 
 ProviderIdLiteral = Literal["openrouter", "ollama"]
 CardStatusLiteral = Literal[
-    "configured", "disabled", "revoked", "connection_test_unavailable"
+    "active", "disabled", "revoked", "connection_test_unavailable"
 ]
 CredentialStatusLiteral = Literal["missing", "active", "disabled", "revoked"]
 
@@ -66,6 +66,8 @@ class ProviderModelResponse(BaseModel):
     via_label: str
     supports_chat: bool
     supports_embedding: bool
+    enabled: bool
+    updated_at: str
 
 
 class SystemAiDefaultsResponse(BaseModel):
@@ -190,6 +192,8 @@ def _model(view: ProviderModelView) -> ProviderModelResponse:
         via_label=view.via_label,
         supports_chat=view.supports_chat,
         supports_embedding=view.supports_embedding,
+        enabled=view.enabled,
+        updated_at=view.updated_at,
     )
 
 

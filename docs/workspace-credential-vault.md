@@ -92,8 +92,30 @@ dedicated setting exists. Legacy profiles have no allowlist: promoted
   as a recovery strategy).
 * Migration stdout/stderr never includes API keys or plaintext secrets.
 
+## Deployment AI provider registry (#527)
+
+Forward-only catalog migration `021_system_ai_registry_v527.sql` rebuilds
+provider connections (`active|disabled|revoked`) and model allowlists
+(`enabled`, `updated_at`), then seeds from `system_ai_configuration` (#520)
+with explicit ownership (never inventing provider from model-id prefixes).
+Connection rows carry **no** credential reference; `deployment_ai_credentials`
+are preserved byte-for-byte and resolved active-by-provider at read time.
+
+### Rollback / recovery
+
+* **Forward-only:** there is no down migration for #527.
+* **Rollback:** restore the **whole** pre-migration SQLite catalog backup
+  (same backup path used by `migrate_sqlite` under the catalog parent
+  `backups/` dir).
+* **Failed migration:** the `schema_version` transaction rolls back; prior
+  schema and data remain unchanged. Retry after fixing the failure.
+* **Successful migration:** re-running `apply_migrations` is a no-op via
+  `schema_version`. Credentials are never rewritten by this migration.
+* Migration logs must not include API keys or plaintext secrets.
+
 ## Related
 
 * Template comments: [`.env.example`](../.env.example)
 * Issue: [#461](https://github.com/mahmoudazaid/Kernector/issues/461)
 * Issue: [#520](https://github.com/mahmoudazaid/Kernector/issues/520)
+* Issue: [#527](https://github.com/mahmoudazaid/Kernector/issues/527)

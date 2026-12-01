@@ -11,7 +11,7 @@ import {
 const CARD = {
   provider: "openrouter" as const,
   display_name: "OpenRouter",
-  status: "configured" as const,
+  status: "active" as const,
   base_url: "https://openrouter.ai/api/v1",
   request_timeout: 60,
   probe_timeout: null,
