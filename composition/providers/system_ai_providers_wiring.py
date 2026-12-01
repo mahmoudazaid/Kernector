@@ -58,26 +58,37 @@ def try_overlay_defaults_from_providers(
         openrouter = next((c for c in cards if c.provider == "openrouter"), None)
         ollama = next((c for c in cards if c.provider == "ollama"), None)
         if openrouter is not None and openrouter.status == "active":
-            models = repo.list_models("openrouter")
             chat_ids = tuple(
-                m.model_id for m in models if m.supports_chat and m.enabled
+                m.model_id
+                for m in repo.list_eligible_default_models(
+                    "openrouter", purpose="chat"
+                )
             )
             if chat_ids:
                 openrouter_models = chat_ids
         if ollama is not None and ollama.status == "active":
             if ollama.base_url:
                 ollama_base = ollama.base_url
-            models = repo.list_models("ollama")
-            chat_ids = tuple(
-                m.model_id for m in models if m.supports_chat and m.enabled
-            )
-            if chat_ids and ai_defaults.chat_provider == "ollama":
-                ollama_model = ai_defaults.chat_model or chat_ids[0]
 
-        if ai_defaults.chat_provider in {"openrouter", "ollama"}:
-            provider = ai_defaults.chat_provider
-        if ai_defaults.chat_provider == "openrouter" and ai_defaults.chat_model:
-            openrouter_default = ai_defaults.chat_model
+        # Unfit stored defaults must not drive runtime processing (#533).
+        if not ai_defaults.configuration_requires_attention:
+            if ollama is not None and ollama.status == "active":
+                chat_ids = tuple(
+                    m.model_id
+                    for m in repo.list_eligible_default_models(
+                        "ollama", purpose="chat"
+                    )
+                )
+                if chat_ids and ai_defaults.chat_provider == "ollama":
+                    ollama_model = ai_defaults.chat_model or chat_ids[0]
+
+            if ai_defaults.chat_provider in {"openrouter", "ollama"}:
+                provider = ai_defaults.chat_provider
+            if (
+                ai_defaults.chat_provider == "openrouter"
+                and ai_defaults.chat_model
+            ):
+                openrouter_default = ai_defaults.chat_model
 
         return RuntimeSettingsDefaults(
             provider=provider,

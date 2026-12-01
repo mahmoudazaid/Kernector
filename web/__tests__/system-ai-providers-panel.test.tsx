@@ -66,18 +66,6 @@ const EMBED_MODEL: ProviderModel = {
   updated_at: "2020-01-01T00:00:00+00:00",
 };
 
-const UNVERIFIED_MODEL: ProviderModel = {
-  provider: "openrouter",
-  model_id: "vendor/unknown-manual-model",
-  display_name: "unknown manual model",
-  via_label: "via OpenRouter",
-  supports_chat: false,
-  supports_embedding: false,
-  capability_status: "unverified",
-  enabled: true,
-  updated_at: "2020-01-01T00:00:00+00:00",
-};
-
 const DEFAULTS: SystemAiDefaults = {
   chat_provider: null,
   chat_model: null,
@@ -328,6 +316,69 @@ describe("AI Providers UX", () => {
     );
   });
 
+  it("hides disabled catalog rows and allowlists them via Add without treating as already allowed", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const discoveredChat: ProviderModel = {
+      ...CHAT_MODEL,
+      enabled: false,
+    };
+    const discoveredEmbed: ProviderModel = {
+      ...EMBED_MODEL,
+      enabled: false,
+    };
+    const listModels = vi
+      .fn()
+      .mockResolvedValue([discoveredChat, discoveredEmbed]);
+    const addModel = vi.fn().mockImplementation(
+      async (_csrf: string, _provider: string, body: { model_id: string }) => {
+        if (body.model_id === discoveredEmbed.model_id) {
+          return { ...discoveredEmbed, enabled: true };
+        }
+        return { ...discoveredChat, enabled: true };
+      },
+    );
+    render(
+      <AiProvidersPanel
+        apiBaseUrl=""
+        listProviders={async () => [OPENROUTER]}
+        listModels={listModels}
+        addModel={addModel}
+      />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit OpenRouter" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("GPT-4o mini")).not.toBeInTheDocument();
+    expect(screen.queryByText(/text embedding 3 small/i)).not.toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText("Add model ID"),
+      discoveredEmbed.model_id,
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(
+      screen.queryByText("Model already allowed."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/text embedding 3 small/i)).toBeInTheDocument();
+    expect(document.querySelector(".kern-model-list .kern-badge")).toHaveTextContent(
+      "Embedding",
+    );
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save and Close" }),
+    );
+    await waitFor(() => expect(addModel).toHaveBeenCalled());
+    expect(addModel).toHaveBeenCalledWith(
+      expect.any(String),
+      "openrouter",
+      expect.objectContaining({ model_id: discoveredEmbed.model_id }),
+      expect.anything(),
+    );
+  });
+
   it("Edit Close dismisses immediately when there are no changes", async () => {
     const user = userEvent.setup();
     asAdmin();
@@ -543,20 +594,27 @@ describe("AI Defaults UX", () => {
     clearAuthSession();
   });
 
-  it("offers one chat and one embedding selector grouped by provider with verified models only", async () => {
+  it("offers one chat and one embedding selector from eligible models only", async () => {
     asAdmin();
     const disabled: ProviderCard = { ...OLLAMA, status: "disabled" };
-    const listModels = vi.fn().mockImplementation(async (provider: string) => {
-      if (provider === "openrouter") {
-        return [CHAT_MODEL, EMBED_MODEL, UNVERIFIED_MODEL];
-      }
-      return [];
-    });
+    const listEligibleModels = vi
+      .fn()
+      .mockImplementation(
+        async (provider: string, purpose: "chat" | "embedding") => {
+          if (provider !== "openrouter") {
+            return [];
+          }
+          if (purpose === "chat") {
+            return [CHAT_MODEL];
+          }
+          return [EMBED_MODEL];
+        },
+      );
     render(
       <AiDefaultsPanel
         apiBaseUrl=""
         listProviders={async () => [OPENROUTER, disabled]}
-        listModels={listModels}
+        listEligibleModels={listEligibleModels}
         loadDefaults={async () => DEFAULTS}
         saveDefaults={vi.fn()}
       />,
@@ -570,7 +628,17 @@ describe("AI Defaults UX", () => {
       screen.queryByLabelText("Embedding provider"),
     ).not.toBeInTheDocument();
 
-    await waitFor(() => expect(listModels).toHaveBeenCalled());
+    await waitFor(() => expect(listEligibleModels).toHaveBeenCalled());
+    expect(listEligibleModels).toHaveBeenCalledWith(
+      "openrouter",
+      "chat",
+      expect.objectContaining({ baseUrl: "" }),
+    );
+    expect(listEligibleModels).toHaveBeenCalledWith(
+      "openrouter",
+      "embedding",
+      expect.objectContaining({ baseUrl: "" }),
+    );
     await waitFor(() => {
       expect(
         within(chatDefault).getByRole("option", {

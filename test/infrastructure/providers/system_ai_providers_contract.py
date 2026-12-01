@@ -1,12 +1,39 @@
-"""Reusable SystemAiProvidersRepository adapter contract (#527)."""
+"""Reusable SystemAiProvidersRepository adapter contract (#527/#533)."""
 
 from __future__ import annotations
 
 import pytest
 
 from domain.providers.errors import ProfileConflictError, ProfileValidationError
+from domain.providers.model_capabilities import ModelCapability, ProviderModelDescriptor
 from domain.providers.ports import SystemAiProvidersRepository
 from domain.providers.system_ai_providers import SystemAiDefaults
+
+
+def _verify_models(
+    repo: SystemAiProvidersRepository,
+    provider_id: str,
+    specs: list[tuple[str, frozenset[ModelCapability]]],
+) -> None:
+    fingerprint = repo.get_connection_fingerprint(provider_id)
+    assert fingerprint is not None
+    snapshot = tuple(
+        ProviderModelDescriptor(
+            provider_id=provider_id,
+            model_id=model_id,
+            display_name=model_id,
+            capabilities=capabilities,
+            capability_status="verified",
+            source=f"{provider_id}:test",
+        )
+        for model_id, capabilities in specs
+    )
+    repo.apply_catalog_refresh(
+        provider_id=provider_id,
+        snapshot=snapshot,
+        verified_at="2026-01-01T00:00:00+00:00",
+        expected=fingerprint,
+    )
 
 
 def assert_system_ai_providers_contract(
@@ -42,14 +69,36 @@ def assert_system_ai_providers_contract(
     assert model.model_id == "openai/gpt-4o-mini"
     assert model.enabled is True
     assert model.updated_at
-    assert model.capability_status in {"verified", "unverified"}
+    assert model.capability_status == "unverified"
+    assert model.supports_chat is False
+    assert model.supports_embedding is False
 
     embed = repo.add_model(
         "openrouter",
         model_id="openai/text-embedding-3-small",
         display_name=None,
     )
-    assert embed.supports_embedding is True
+    assert embed.capability_status == "unverified"
+    assert embed.supports_embedding is False
+
+    _verify_models(
+        repo,
+        "openrouter",
+        [
+            ("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
+    )
+    verified_embed = next(
+        m
+        for m in repo.list_models("openrouter")
+        if m.model_id == "openai/text-embedding-3-small"
+    )
+    assert verified_embed.supports_embedding is True
+    assert verified_embed.capability_status == "verified"
 
     defaults = repo.save_defaults(
         chat_provider="openrouter",
@@ -57,12 +106,11 @@ def assert_system_ai_providers_contract(
         embedding_provider="openrouter",
         embedding_model="openai/text-embedding-3-small",
     )
-    assert defaults == SystemAiDefaults(
-        chat_provider="openrouter",
-        chat_model="openai/gpt-4o-mini",
-        embedding_provider="openrouter",
-        embedding_model="openai/text-embedding-3-small",
-    )
+    assert defaults.chat_provider == "openrouter"
+    assert defaults.chat_model == "openai/gpt-4o-mini"
+    assert defaults.embedding_provider == "openrouter"
+    assert defaults.embedding_model == "openai/text-embedding-3-small"
+    assert defaults.configuration_requires_attention is False
 
     with pytest.raises(ProfileConflictError, match="AI defaults"):
         repo.disable_provider("openrouter")
@@ -87,6 +135,11 @@ def assert_system_ai_providers_contract(
         "ollama",
         model_id="llama3",
         display_name=None,
+    )
+    _verify_models(
+        repo,
+        "ollama",
+        [("llama3", frozenset({ModelCapability.CHAT}))],
     )
     repo.save_defaults(
         chat_provider=None,
@@ -127,6 +180,11 @@ def assert_system_ai_providers_contract(
         base_url="http://localhost:11434",
         request_timeout=30,
         probe_timeout=5,
+    )
+    _verify_models(
+        repo,
+        "ollama",
+        [("llama3", frozenset({ModelCapability.CHAT}))],
     )
     disabled_model = repo.set_model_enabled("ollama", "llama3", enabled=False)
     assert disabled_model.enabled is False
