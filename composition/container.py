@@ -461,10 +461,10 @@ def build_processing_profile(
     """Return the chunking and embedding profile fingerprinted on READY rows.
 
     When *ai_runtime* (or *workspace_id*) is provided, ``embedding_model`` comes
-    from the resolved embedding profile and always includes provider id + model
-    id in the processing fingerprint (#380/#521/#465). Env bootstrap applies
-    only through ``ResolveWorkspaceAiProfile`` when gated; profile/credential
-    failures fail closed.
+    from the deployment-resolved embedding purpose (#521) and includes provider
+    id + model id in the processing fingerprint (#380/#527). Env bootstrap
+    applies only through deployment resolution when config is absent and
+    explicitly gated; profile/credential failures fail closed.
     """
     from application.providers.embedding_identity import (
         processing_embedding_model_field,

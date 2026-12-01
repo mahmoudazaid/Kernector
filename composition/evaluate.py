@@ -417,6 +417,7 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
     """
     from domain.providers.errors import (
         CredentialVaultError,
+        JudgePurposeUnavailableError,
         ProfileCredentialError,
         ProfileNotFoundError,
     )
@@ -431,6 +432,7 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
         ProfileNotFoundError,
         ProfileCredentialError,
         CredentialVaultError,
+        JudgePurposeUnavailableError,
         ConfigurationError,
     ) as error:
         raise ConfigurationError(str(error)) from error
@@ -718,6 +720,7 @@ def run_rag_judge(
     complete_kwargs, seed_applied = judge_complete_kwargs(settings)
     from domain.providers.errors import (
         CredentialVaultError,
+        JudgePurposeUnavailableError,
         ProfileCredentialError,
         ProfileNotFoundError,
     )
@@ -740,6 +743,7 @@ def run_rag_judge(
         ProfileNotFoundError,
         ProfileCredentialError,
         CredentialVaultError,
+        JudgePurposeUnavailableError,
         ConfigurationError,
     ) as error:
         if judge is None and not judge_config_ready(settings):
