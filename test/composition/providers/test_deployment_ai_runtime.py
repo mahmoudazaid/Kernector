@@ -22,6 +22,7 @@ from domain.providers.errors import (
     JudgePurposeUnavailableError,
     ProfileCredentialError,
 )
+from domain.providers.defaults_eligibility import is_eligible_for_default
 from domain.providers.system_ai_providers import (
     ProviderCardView,
     ProviderModelView,
@@ -116,6 +117,31 @@ class FakeProvidersRepository:
     def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
         return tuple(m for (p, _), m in self.models.items() if p == provider)
 
+    def list_eligible_default_models(
+        self, provider_id: str, *, purpose: str
+    ) -> tuple[ProviderModelView, ...]:
+        card = self.cards.get(provider_id)
+        if card is None:
+            return ()
+        connection_status = (
+            card.status
+            if card.status in {"active", "disabled", "revoked"}
+            else "active"
+        )
+        return tuple(
+            model
+            for model in self.list_models(provider_id)
+            if is_eligible_for_default(
+                connection_status=connection_status,
+                model_enabled=model.enabled,
+                model_availability=model.availability,
+                capability_status=model.capability_status,
+                supports_chat=model.supports_chat,
+                supports_embedding=model.supports_embedding,
+                purpose=purpose,  # type: ignore[arg-type]
+            )
+        )
+
     def get_defaults(self) -> SystemAiDefaults:
         return self.defaults
 
@@ -203,9 +229,10 @@ def _providers(
             via_label="via OpenRouter",
             supports_chat=True,
             supports_embedding=False,
-            capability_status="unverified",
+            capability_status="verified",
             enabled=True,
             updated_at="t",
+            availability="available",
         ),
         ("openrouter", "model-b"): ProviderModelView(
             provider="openrouter",
@@ -214,9 +241,10 @@ def _providers(
             via_label="via OpenRouter",
             supports_chat=True,
             supports_embedding=False,
-            capability_status="unverified",
+            capability_status="verified",
             enabled=True,
             updated_at="t",
+            availability="available",
         ),
         ("openrouter", "embed-a"): ProviderModelView(
             provider="openrouter",
@@ -225,9 +253,10 @@ def _providers(
             via_label="via OpenRouter",
             supports_chat=False,
             supports_embedding=True,
-            capability_status="unverified",
+            capability_status="verified",
             enabled=True,
             updated_at="t",
+            availability="available",
         ),
     }
     return FakeProvidersRepository(

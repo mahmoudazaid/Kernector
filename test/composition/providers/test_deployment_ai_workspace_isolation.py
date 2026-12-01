@@ -7,10 +7,12 @@ from pathlib import Path
 
 from application.providers.resolve_deployment_ai import ResolveDeploymentAiPurpose
 from domain.knowledge import CatalogDocument, CatalogStatus, SourceReference, SourceType
+from domain.providers.model_capabilities import ModelCapability
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 from infrastructure.providers.secret_crypto import SecretCrypto
 from infrastructure.providers.sql_deployment_store import SqlDeploymentCredentialStore
 from infrastructure.providers.sql_system_ai_providers import SqlSystemAiProvidersRepository
+from test.infrastructure.providers.system_ai_providers_contract import _verify_models
 
 
 def _crypto() -> SecretCrypto:
@@ -36,6 +38,17 @@ def test_shared_ai_resolution_with_isolated_catalogs(tmp_path: Path) -> None:
         "openrouter",
         model_id="openai/text-embedding-3-small",
         display_name=None,
+    )
+    _verify_models(
+        providers,
+        "openrouter",
+        [
+            ("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
     )
     providers.save_defaults(
         chat_provider="openrouter",

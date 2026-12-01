@@ -17,6 +17,7 @@ from domain.providers.errors import (
     ProfileValidationError,
     PromoteDeploymentAiError,
 )
+from domain.providers.defaults_eligibility import is_eligible_for_default
 from domain.providers.system_ai_providers import (
     ProviderCardView,
     ProviderModelView,
@@ -77,6 +78,31 @@ class FakeProvidersRepository:
 
     def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
         return tuple(m for (p, _), m in self.models.items() if p == provider)
+
+    def list_eligible_default_models(
+        self, provider_id: str, *, purpose: str
+    ) -> tuple[ProviderModelView, ...]:
+        card = self.cards.get(provider_id)
+        if card is None:
+            return ()
+        connection_status = (
+            card.status
+            if card.status in {"active", "disabled", "revoked"}
+            else "active"
+        )
+        return tuple(
+            model
+            for model in self.list_models(provider_id)
+            if is_eligible_for_default(
+                connection_status=connection_status,
+                model_enabled=model.enabled,
+                model_availability=model.availability,
+                capability_status=model.capability_status,
+                supports_chat=model.supports_chat,
+                supports_embedding=model.supports_embedding,
+                purpose=purpose,  # type: ignore[arg-type]
+            )
+        )
 
     def get_defaults(self) -> SystemAiDefaults:
         return self.defaults
@@ -152,6 +178,8 @@ def _model(
     supports_chat: bool = True,
     supports_embedding: bool = False,
     enabled: bool = True,
+    capability_status: str = "verified",
+    availability: str = "available",
 ) -> ProviderModelView:
     return ProviderModelView(
         provider=provider,  # type: ignore[arg-type]
@@ -160,9 +188,10 @@ def _model(
         via_label=f"via {provider}",
         supports_chat=supports_chat,
         supports_embedding=supports_embedding,
-        capability_status="unverified",
+        capability_status=capability_status,  # type: ignore[arg-type]
         enabled=enabled,
         updated_at="t",
+        availability=availability,  # type: ignore[arg-type]
     )
 
 
@@ -484,3 +513,112 @@ def test_resolved_profile_has_no_secret_material() -> None:
     assert "api_key" not in text.lower()
     assert not hasattr(chat, "secret")
     assert chat.credential_id == "cred_or"
+
+
+def test_configuration_requires_attention_fails_closed() -> None:
+    providers = _providers()
+    providers.defaults = SystemAiDefaults(
+        chat_provider="openrouter",
+        chat_model="model-a",
+        embedding_provider="openrouter",
+        embedding_model="embed-a",
+        configuration_requires_attention=True,
+    )
+    resolve = _resolver(
+        providers=providers,
+        env_fallback_enabled=True,
+        env_fallback=_env(),
+    )
+    with pytest.raises(ProfileActivationError, match="requires attention"):
+        resolve.execute("chat")
+    with pytest.raises(ProfileActivationError, match="requires attention"):
+        resolve.execute("embedding")
+
+
+def test_unavailable_models_are_excluded_from_resolution_allowlist() -> None:
+    providers = _providers(
+        chat_models=("model-a", "model-b"),
+        embedding_models=("embed-a",),
+    )
+    providers.models[("openrouter", "model-a")] = _model(
+        "openrouter",
+        "model-a",
+        supports_chat=True,
+        availability="unavailable",
+    )
+    providers.models[("openrouter", "embed-a")] = _model(
+        "openrouter",
+        "embed-a",
+        supports_chat=False,
+        supports_embedding=True,
+        availability="unavailable",
+    )
+    resolve = _resolver(providers=providers)
+    with pytest.raises(ProfileValidationError, match="default_chat_model"):
+        resolve.execute("chat")
+    with pytest.raises(ProfileValidationError, match="embedding_model"):
+        resolve.execute("embedding")
+
+
+def test_refresh_marks_unavailable_fails_closed_with_sql_registry(
+    tmp_path,
+) -> None:
+    from pathlib import Path
+
+    from domain.providers.model_capabilities import ModelCapability
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from infrastructure.providers.sql_deployment_store import (
+        SqlDeploymentCredentialStore,
+    )
+    from infrastructure.providers.sql_system_ai_providers import (
+        SqlSystemAiProvidersRepository,
+    )
+    from test.infrastructure.providers.system_ai_providers_contract import (
+        _verify_models,
+    )
+
+    catalog = Path(tmp_path) / "catalog.sqlite"
+    crypto = SecretCrypto(master_key=b"\x44" * 32, key_version=1)
+    providers = SqlSystemAiProvidersRepository(catalog, crypto=crypto)
+    creds = SqlDeploymentCredentialStore(catalog, crypto=crypto)
+    providers.upsert_openrouter(
+        base_url="https://openrouter.ai/api/v1",
+        request_timeout=30.0,
+        api_key="sk-test-refresh-unavailable",
+        actor_user_id="usr_admin",
+    )
+    providers.add_model("openrouter", model_id="openai/chat-a", display_name=None)
+    providers.add_model("openrouter", model_id="openai/embed-a", display_name=None)
+    _verify_models(
+        providers,
+        "openrouter",
+        [
+            ("openai/chat-a", frozenset({ModelCapability.CHAT})),
+            ("openai/embed-a", frozenset({ModelCapability.EMBEDDING})),
+        ],
+    )
+    providers.save_defaults(
+        chat_provider="openrouter",
+        chat_model="openai/chat-a",
+        embedding_provider="openrouter",
+        embedding_model="openai/embed-a",
+    )
+    assert providers.get_defaults().configuration_requires_attention is False
+
+    # Catalog refresh drops both defaults from the snapshot.
+    _verify_models(
+        providers,
+        "openrouter",
+        [("openai/chat-b", frozenset({ModelCapability.CHAT}))],
+    )
+    assert providers.get_defaults().configuration_requires_attention is True
+
+    resolve = ResolveDeploymentAiPurpose(
+        providers=providers,
+        credential_store=creds,
+        ensure_promotion_ready=lambda: None,
+    )
+    with pytest.raises(ProfileActivationError, match="requires attention"):
+        resolve.execute("chat")
+    with pytest.raises(ProfileActivationError, match="requires attention"):
+        resolve.execute("embedding")

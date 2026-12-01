@@ -62,6 +62,10 @@ class ResolveDeploymentAiPurpose:
             self._ensure_promotion_ready()
 
         defaults = self._providers.get_defaults()
+        if defaults.configuration_requires_attention:
+            raise ProfileActivationError(
+                "System AI configuration requires attention"
+            )
         configured = _deployment_ai_configured(self._providers, defaults)
         if known in {"chat", "rewrite"}:
             if defaults.chat_provider and defaults.chat_model:
@@ -106,9 +110,8 @@ class ResolveDeploymentAiPurpose:
         if card is None or card.status != "active":
             raise ProfileActivationError("Provider does not support this purpose.")
 
-        models = self._providers.list_models(provider)
         allowed = _require_allowlist(
-            tuple(m.model_id for m in models if m.supports_chat and m.enabled)
+            _eligible_model_ids(self._providers, provider, purpose="chat")
         )
         default_chat = _require_nonblank(defaults.chat_model, field="default_chat_model")
         if default_chat not in allowed:
@@ -160,10 +163,9 @@ class ResolveDeploymentAiPurpose:
         if card is None or card.status != "active":
             raise ProfileActivationError("Provider does not support this purpose.")
 
-        models = self._providers.list_models(provider)
-        allowed = {
-            m.model_id for m in models if m.supports_embedding and m.enabled
-        }
+        allowed = set(
+            _eligible_model_ids(self._providers, provider, purpose="embedding")
+        )
         model_id = _require_nonblank(
             defaults.embedding_model, field="embedding_model"
         )
@@ -204,6 +206,19 @@ class ResolveDeploymentAiPurpose:
                 source=chat.source,
             )
         return map_env_fallback_profile(self._env_fallback, purpose)
+
+
+def _eligible_model_ids(
+    providers: SystemAiProvidersRepository,
+    provider: str,
+    *,
+    purpose: str,
+) -> tuple[str, ...]:
+    """Return model ids that pass the shared #533 defaults eligibility predicate."""
+    return tuple(
+        m.model_id
+        for m in providers.list_eligible_default_models(provider, purpose=purpose)
+    )
 
 
 def _deployment_ai_configured(

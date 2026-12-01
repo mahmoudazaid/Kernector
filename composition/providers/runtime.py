@@ -270,6 +270,9 @@ def build_workspace_ai_runtime(
                 def list_models(self, provider: str):
                     return ()
 
+                def list_eligible_default_models(self, provider_id: str, *, purpose: str):
+                    return ()
+
             providers = _AbsentProviders()
 
     if ensure_promotion_ready is None and catalog_path is not None:
