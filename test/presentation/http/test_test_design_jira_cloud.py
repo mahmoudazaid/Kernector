@@ -12,16 +12,16 @@ from typing import cast
 import pytest
 from fastapi.testclient import TestClient
 
-from application.errors import SourceReauthorizationRequiredError
 from composition import container as composition_container
 from composition.mcp.access import McpCallerContext
 from composition.test_design.sources import TestDesignSourceRegistry
+from application.errors import SourceReauthorizationRequiredError
 from domain.errors import ConnectorAuthError, ConnectorError, ConnectorNotFoundError
 from domain.knowledge import SourceLocator
 from infrastructure.config import DomainToolSettings, load_settings
 from infrastructure.connectors.jira.oauth import JiraOAuthError
 from presentation.http.app import create_app
-from presentation.http.deps import get_test_design_facade
+from presentation.http.deps import get_settings, get_test_design_facade
 from test.composition.jira.jira_fakes import (
     ACME,
     FakeGateway,
@@ -144,7 +144,9 @@ def test_http_create_from_jira_cloud_issue(tmp_path: Path) -> None:
 
 
 def test_http_create_disconnected_is_source_not_connected(tmp_path: Path) -> None:
-    response = _create(_http(tmp_path, _registry(tmp_path, _LeakyClient(), connected=False)))
+    response = _create(
+        _http(tmp_path, _registry(tmp_path, _LeakyClient(), connected=False))
+    )
 
     assert response.status_code == 409
     assert response.json()["code"] == "source_not_connected"
@@ -152,19 +154,22 @@ def test_http_create_disconnected_is_source_not_connected(tmp_path: Path) -> Non
 
 
 def test_http_create_reauth_is_source_reauthorization_required(tmp_path: Path) -> None:
-    response = _create(_http(tmp_path, _registry(tmp_path, _LeakyClient(), reauth=True)))
+    response = _create(
+        _http(tmp_path, _registry(tmp_path, _LeakyClient(), reauth=True))
+    )
 
     assert response.status_code == 409
     assert response.json()["code"] == "source_reauthorization_required"
-    assert response.json()["detail"] == ("The source authorization was rejected. Connect again.")
+    assert response.json()["detail"] == (
+        "The source authorization was rejected. Connect again."
+    )
 
 
 def test_returned_source_document_carries_no_secrets(tmp_path: Path) -> None:
     document = (
-        _registry(tmp_path, _LeakyClient())
-        .resolve("jira")
-        .reader()
-        .fetch(SourceLocator("jira", "FD-2"))
+        _registry(tmp_path, _LeakyClient()).resolve("jira").reader().fetch(
+            SourceLocator("jira", "FD-2")
+        )
     )
 
     _assert_clean(repr(document))
@@ -183,7 +188,9 @@ def test_refresh_and_payload_failures_drop_the_diagnostic_chain(tmp_path: Path) 
 
     _assert_chain_clean(caught.value)
 
-    gateway = FakeGateway(refresh_results=[JiraOAuthError(f"down {ACCESS} {CLOUD_ID} {SITE}")])
+    gateway = FakeGateway(
+        refresh_results=[JiraOAuthError(f"down {ACCESS} {CLOUD_ID} {SITE}")]
+    )
     refreshing = _registry(tmp_path, _LeakyClient(), gateway=gateway).resolve("jira")
     with pytest.raises(ConnectorError) as refresh_caught:
         refreshing.reader().fetch(SourceLocator("jira", "FD-2"))
@@ -212,9 +219,7 @@ def test_http_problem_and_logs_carry_no_secrets(
     _assert_clean(caplog.text)
 
 
-def _mcp_invoke(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, registry: TestDesignSourceRegistry
-):
+def _mcp_invoke(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, registry: TestDesignSourceRegistry):
     from application.retrieve_knowledge import RetrieveKnowledge
     from composition.mcp.wiring import build_mcp_tool_registry
     from test.composition.mcp.test_mcp_registry import _StubRetrieve
@@ -228,9 +233,13 @@ def _mcp_invoke(
     monkeypatch.setattr(
         composition_container, "build_test_design_sources", lambda _active: registry
     )
-    tools = build_mcp_tool_registry(settings, retrieve=cast(RetrieveKnowledge, _StubRetrieve()))
+    tools = build_mcp_tool_registry(
+        settings, retrieve=cast(RetrieveKnowledge, _StubRetrieve())
+    )
     caller = McpCallerContext("ws-a", "default", "prj_test", frozenset({START_TOOL}))
-    return tools.invoke_authorized(caller, START_TOOL, {"provider": "jira", "locator": "FD-2"})
+    return tools.invoke_authorized(
+        caller, START_TOOL, {"provider": "jira", "locator": "FD-2"}
+    )
 
 
 def test_mcp_success_and_error_payloads_carry_no_secrets(

@@ -17,11 +17,7 @@ describe("askChat", () => {
       body: {
         query: "What is the policy?",
         history: [{ role: "user", content: "earlier" }],
-        runtime: {
-          provider: "openrouter",
-          model: "m",
-          settings: { temperature: 0.3 },
-        },
+        runtime: { provider: "openrouter", model: "m", settings: { temperature: 0.3 } },
       },
       request,
     });
@@ -33,11 +29,7 @@ describe("askChat", () => {
       body: {
         query: "What is the policy?",
         history: [{ role: "user", content: "earlier" }],
-        runtime: {
-          provider: "openrouter",
-          model: "m",
-          settings: { temperature: 0.3 },
-        },
+        runtime: { provider: "openrouter", model: "m", settings: { temperature: 0.3 } },
       },
       signal: undefined,
       timeoutMs: CHAT_ASK_TIMEOUT_MS,

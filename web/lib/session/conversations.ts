@@ -34,7 +34,10 @@ export type ConversationRunStatus = "idle" | "pending" | "failed";
 
 /** UI preference; ``default`` is omitted from ``runtime.response_style``. */
 export type ConversationResponseStyle =
-  "default" | "formal" | "friendly" | "concise";
+  | "default"
+  | "formal"
+  | "friendly"
+  | "concise";
 
 export type Conversation = {
   id: string;

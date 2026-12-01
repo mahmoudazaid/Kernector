@@ -126,7 +126,9 @@ def test_validate_base_url_only_when_custom_supported() -> None:
     assert validate_base_url("openrouter", "https://openrouter.ai/api/v1") == (
         "https://openrouter.ai/api/v1"
     )
-    assert validate_base_url("ollama", "http://127.0.0.1:11434") == ("http://127.0.0.1:11434")
+    assert validate_base_url("ollama", "http://127.0.0.1:11434") == (
+        "http://127.0.0.1:11434"
+    )
     assert validate_base_url("openai", None) is None
     with pytest.raises(ProfileValidationError, match="base_url"):
         validate_base_url("openai", "https://example.com")
@@ -146,7 +148,9 @@ def test_validate_parameters_allowlist_types_and_canonical_json() -> None:
         {"temperature": 0.2, "max_tokens": 100, "top_p": 0.9},
     )
     assert params == {"max_tokens": 100, "temperature": 0.2, "top_p": 0.9}
-    assert canonical_parameters_json(params) == ('{"max_tokens":100,"temperature":0.2,"top_p":0.9}')
+    assert canonical_parameters_json(params) == (
+        '{"max_tokens":100,"temperature":0.2,"top_p":0.9}'
+    )
     with pytest.raises(ProfileValidationError, match="unknown"):
         validate_parameters("openrouter", {"api_key": "sk-secret"})
     with pytest.raises(ProfileValidationError):

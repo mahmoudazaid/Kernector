@@ -21,6 +21,7 @@ from infrastructure.llm.query_rewrite import (
 )
 
 
+
 def _settings(**overrides: object) -> OpenRouterSettings:
     values: dict[str, object] = {
         "api_key": "sk-test",
@@ -93,7 +94,9 @@ def test_invocation_failure_raises_provider_error() -> None:
 def test_invocation_auth_failure_raises_provider_auth_error() -> None:
     upstream = AuthenticationError(
         "bad key sk-secret",
-        response=httpx.Response(401, request=httpx.Request("POST", "https://openrouter.ai/api/v1")),
+        response=httpx.Response(
+            401, request=httpx.Request("POST", "https://openrouter.ai/api/v1")
+        ),
         body={"error": {"message": "sk-secret"}},
     )
     fake = _FakeModel(error=upstream)
@@ -110,7 +113,9 @@ def test_invocation_auth_failure_raises_provider_auth_error() -> None:
 def test_invocation_rate_limit_raises_provider_rate_limit_error() -> None:
     upstream = RateLimitError(
         "slow sk-secret",
-        response=httpx.Response(429, request=httpx.Request("POST", "https://openrouter.ai/api/v1")),
+        response=httpx.Response(
+            429, request=httpx.Request("POST", "https://openrouter.ai/api/v1")
+        ),
         body={"error": {"message": "sk-secret"}},
     )
     fake = _FakeModel(error=upstream)
@@ -156,6 +161,8 @@ def test_non_string_content_raises_query_rewriter_error(content: object) -> None
         ("rewrite_model", "", "OPENROUTER_REWRITE_MODEL|OPENROUTER_MODEL"),
     ],
 )
-def test_missing_config_raises_at_construction(field: str, value: object, match: str) -> None:
+def test_missing_config_raises_at_construction(
+    field: str, value: object, match: str
+) -> None:
     with pytest.raises(QueryRewriteConfigError, match=match):
         OpenRouterQueryRewriter(_settings(**{field: value}))

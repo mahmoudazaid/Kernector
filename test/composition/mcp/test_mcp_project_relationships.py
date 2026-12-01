@@ -29,7 +29,7 @@ from infrastructure.relationship.sql_store import SqlRelationshipStore
 
 
 class _EmptyList:
-    def execute(self, project_id: str, key: str, *, filters=None):
+    def execute(self, project_id: str, key: str, *, filters=None):  # noqa: ANN001
         del project_id, key, filters
         return ()
 
@@ -70,11 +70,11 @@ def test_tool_is_denied_unless_allowlisted() -> None:
 def test_tool_rejects_mismatched_project_id() -> None:
     tool = ProjectRelationshipsTool(_EmptyList())  # type: ignore[arg-type]
 
-    with (
-        bind_caller(McpCallerContext("ws", "default", "prj_a", frozenset({TOOL_NAME}))),
-        pytest.raises(ToolArgumentValidationError),
+    with bind_caller(
+        McpCallerContext("ws", "default", "prj_a", frozenset({TOOL_NAME}))
     ):
-        tool.run({"key": "PROJ-123", "project_id": "prj_b"})
+        with pytest.raises(ToolArgumentValidationError):
+            tool.run({"key": "PROJ-123", "project_id": "prj_b"})
 
 
 def test_tool_returns_relationship_fields_and_hides_lost_association(
@@ -135,7 +135,9 @@ def test_tool_returns_relationship_fields_and_hides_lost_association(
         )
     )
 
-    with bind_caller(McpCallerContext("ws", "default", "prj_a", frozenset({TOOL_NAME}))):
+    with bind_caller(
+        McpCallerContext("ws", "default", "prj_a", frozenset({TOOL_NAME}))
+    ):
         raw = tool.run({"key": "PROJ-123"})
 
     payload = json.loads(raw)
@@ -163,4 +165,6 @@ def test_wiring_contributes_core_project_relationships() -> None:
 
     registry = build_mcp_tool_registry(load_settings(), retrieve=_Retrieve())  # type: ignore[arg-type]
     caller = McpCallerContext("ws", "default", "prj_test", frozenset({TOOL_NAME}))
-    assert mcp_tool_name(TOOL_NAME) in {item.name for item in registry.list_effective(caller)}
+    assert mcp_tool_name(TOOL_NAME) in {
+        item.name for item in registry.list_effective(caller)
+    }

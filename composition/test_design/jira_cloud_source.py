@@ -107,7 +107,9 @@ class JiraCloudTestDesignSource:
         connection = self._connection_store.load()
         projects = () if connection is None else connection.project_keys
         try:
-            return extract_jira_issue_locator(text, base=self._browse_base(), project_keys=projects)
+            return extract_jira_issue_locator(
+                text, base=self._browse_base(), project_keys=projects
+            )
         except AmbiguousJiraIssueLocatorError as error:
             raise AmbiguousSourceLocatorError(str(error)) from error
 

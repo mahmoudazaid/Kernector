@@ -109,13 +109,9 @@ describe("chat async routing (#246)", () => {
       />,
     );
 
-    expect(
-      await screen.findByPlaceholderText("What's on your mind!"),
-    ).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText("What's on your mind!")).toBeInTheDocument();
     expect(screen.queryByText("Secret answer")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Hidden on landing/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Hidden on landing/i })).toBeInTheDocument();
   });
 
   it("navigating to /chat during A's pending request shows only A's thinking status", async () => {

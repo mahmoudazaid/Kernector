@@ -76,14 +76,20 @@ class RetrieveKnowledge:
         descriptor_for: DescriptorForSource | None = None,
         pre_retrieve: Callable[[], None] | None = None,
     ) -> None:
-        if not isinstance(hybrid_alpha, (int, float)) or isinstance(hybrid_alpha, bool):
+        if not isinstance(hybrid_alpha, (int, float)) or isinstance(
+            hybrid_alpha, bool
+        ):
             raise ApplicationValidationError(
-                f"hybrid_alpha must be a number in [0, 1], got {type(hybrid_alpha).__name__}"
+                f"hybrid_alpha must be a number in [0, 1], "
+                f"got {type(hybrid_alpha).__name__}"
             )
         if hybrid_alpha < 0 or hybrid_alpha > 1:
-            raise ApplicationValidationError(f"hybrid_alpha must be in [0, 1], got {hybrid_alpha}")
+            raise ApplicationValidationError(
+                f"hybrid_alpha must be in [0, 1], got {hybrid_alpha}"
+            )
         if vector_score_floor is not None and (
-            not isinstance(vector_score_floor, (int, float)) or isinstance(vector_score_floor, bool)
+            not isinstance(vector_score_floor, (int, float))
+            or isinstance(vector_score_floor, bool)
         ):
             raise ApplicationValidationError(
                 "vector_score_floor must be a number or None, "
@@ -94,11 +100,13 @@ class RetrieveKnowledge:
         needs_lexical = hybrid_enabled and alpha > 0.0
         if needs_vector and embedding_model is None:
             raise ApplicationValidationError(
-                "embedding_model is required when hybrid is disabled or hybrid_alpha is less than 1"
+                "embedding_model is required when hybrid is disabled "
+                "or hybrid_alpha is less than 1"
             )
         if needs_vector and vector_store is None:
             raise ApplicationValidationError(
-                "vector_store is required when hybrid is disabled or hybrid_alpha is less than 1"
+                "vector_store is required when hybrid is disabled "
+                "or hybrid_alpha is less than 1"
             )
         if needs_lexical and lexical_index is None:
             raise ApplicationValidationError(
@@ -111,7 +119,9 @@ class RetrieveKnowledge:
         self._hybrid_enabled = hybrid_enabled
         self._lexical_index = lexical_index
         self._hybrid_alpha = alpha
-        self._vector_score_floor = None if vector_score_floor is None else float(vector_score_floor)
+        self._vector_score_floor = (
+            None if vector_score_floor is None else float(vector_score_floor)
+        )
         self._artifact_lookup = artifact_lookup
         self._project_ids_for = project_ids_for
         self._descriptor_for = descriptor_for
@@ -130,7 +140,9 @@ class RetrieveKnowledge:
         if not request.query:
             return RetrieveResponse(hits=exact[: request.retrieval_limit])
         hybrid = self._semantic_hits(request)
-        return RetrieveResponse(hits=self._merge(exact, hybrid, request.retrieval_limit))
+        return RetrieveResponse(
+            hits=self._merge(exact, hybrid, request.retrieval_limit)
+        )
 
     def _exact_hits(self, request: RetrieveRequest) -> tuple[ScoredChunk, ...]:
         if self._artifact_lookup is None:
@@ -157,11 +169,17 @@ class RetrieveKnowledge:
                     keys.append(stripped)
         return tuple(keys)
 
-    def _chunks_for_match(self, descriptor: ArtifactDescriptor) -> tuple[ScoredChunk, ...]:
+    def _chunks_for_match(
+        self, descriptor: ArtifactDescriptor
+    ) -> tuple[ScoredChunk, ...]:
         if self._vector_store is not None:
-            page = self._vector_store.list_source_chunks(descriptor.reference, limit=1)
+            page = self._vector_store.list_source_chunks(
+                descriptor.reference, limit=1
+            )
             if page.chunks:
-                return (ScoredChunk(chunk=page.chunks[0], score=_EXACT_HIT_SCORE),)
+                return (
+                    ScoredChunk(chunk=page.chunks[0], score=_EXACT_HIT_SCORE),
+                )
         # BM25-only / no store: title stub pins the source. Merge replaces it
         # when hybrid returns the real chunk at the same identity.
         title = descriptor.title or descriptor.reference.source_id
@@ -194,9 +212,13 @@ class RetrieveKnowledge:
         if not self._hybrid_enabled:
             hits = self._vector_search(widened)
         elif self._hybrid_alpha == 0.0:
-            hits = _normalized_hits(self._eligible_vector_hits(self._vector_search(widened)))
+            hits = _normalized_hits(
+                self._eligible_vector_hits(self._vector_search(widened))
+            )
         elif self._hybrid_alpha == 1.0:
-            hits = _normalized_hits(self._lexical_search(widened, limit=widened.retrieval_limit))
+            hits = _normalized_hits(
+                self._lexical_search(widened, limit=widened.retrieval_limit)
+            )
         else:
             hits = self._fuse_search(widened)
         return self._filter_hits(hits, request)
@@ -257,7 +279,9 @@ class RetrieveKnowledge:
             key = _chunk_key(hit)
             stub_index = stub_at.pop(key, None)
             if stub_index is not None:
-                merged[stub_index] = ScoredChunk(chunk=hit.chunk, score=merged[stub_index].score)
+                merged[stub_index] = ScoredChunk(
+                    chunk=hit.chunk, score=merged[stub_index].score
+                )
                 continue
             if key in seen_chunks:
                 continue
@@ -267,7 +291,9 @@ class RetrieveKnowledge:
                 break
         return tuple(merged)
 
-    def _eligible_vector_hits(self, hits: Sequence[ScoredChunk]) -> tuple[ScoredChunk, ...]:
+    def _eligible_vector_hits(
+        self, hits: Sequence[ScoredChunk]
+    ) -> tuple[ScoredChunk, ...]:
         floor = self._vector_score_floor
         if floor is None:
             return tuple(hits)
@@ -333,5 +359,6 @@ class RetrieveKnowledge:
         )
         limit = request.retrieval_limit
         return tuple(
-            ScoredChunk(chunk=chunks[key].chunk, score=score) for key, score in ranked[:limit]
+            ScoredChunk(chunk=chunks[key].chunk, score=score)
+            for key, score in ranked[:limit]
         )

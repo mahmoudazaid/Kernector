@@ -15,7 +15,6 @@ from domain.artifact.models import (
     ArtifactRef,
     ContextAssignment,
 )
-from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
 from domain.auth.principal import Principal
 from domain.knowledge import SourceReference, SourceType
 from domain.project.access import ProjectAccessCaller
@@ -27,6 +26,7 @@ from domain.relationship.models import (
 from infrastructure.artifact.sql_index import SqlArtifactIndex
 from infrastructure.relationship.sql_store import SqlRelationshipStore
 from presentation.http.app import create_app
+from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
 from presentation.http.deps import (
     get_authorization_policy,
     get_list_artifact_relationships,
@@ -52,7 +52,9 @@ def _descriptor(
     key: str,
     *,
     parts: tuple[ArtifactPart, ...] = (),
-    contexts: tuple[ContextAssignment, ...] = (ContextAssignment("business", "role_default"),),
+    contexts: tuple[ContextAssignment, ...] = (
+        ContextAssignment("business", "role_default"),
+    ),
 ) -> ArtifactDescriptor:
     return ArtifactDescriptor(
         reference=SourceReference(source_id, SourceType.JIRA),
@@ -83,7 +85,9 @@ def _client(
         workspace_id="test-workspace",
     )
     app.dependency_overrides[get_project_access_policy] = lambda: _AllowProjectPolicy()
-    app.dependency_overrides[get_authorization_policy] = lambda: CatalogAuthorizationPolicy()
+    app.dependency_overrides[get_authorization_policy] = (
+        lambda: CatalogAuthorizationPolicy()
+    )
     app.dependency_overrides[get_role_assignments] = lambda: RoleAssignments(
         workspace_roles={"test-workspace": "member"}
     )
@@ -132,7 +136,9 @@ def test_lists_relationship_fields_and_slash_key(tmp_path: Path) -> None:
     )
 
     encoded = quote("GET /orders", safe="")
-    response = client.get(f"/api/v1/projects/{_PROJECT}/artifacts/{encoded}/relationships")
+    response = client.get(
+        f"/api/v1/projects/{_PROJECT}/artifacts/{encoded}/relationships"
+    )
 
     assert response.status_code == 200, response.text
     body = response.json()
@@ -153,12 +159,16 @@ def test_unknown_key_and_project_return_problem_json(tmp_path: Path) -> None:
     client, _store, index = _client(tmp_path / "catalog.sqlite")
     index.upsert(_descriptor("inst/PROJ:PROJ-123", "PROJ-123"))
 
-    missing_key = client.get(f"/api/v1/projects/{_PROJECT}/artifacts/MISSING-1/relationships")
+    missing_key = client.get(
+        f"/api/v1/projects/{_PROJECT}/artifacts/MISSING-1/relationships"
+    )
     assert missing_key.status_code == 404, missing_key.text
     assert missing_key.headers["content-type"].startswith(_PROBLEM)
     assert missing_key.json()["code"] == "artifact_not_found"
 
-    missing_project = client.get("/api/v1/projects/prj_missing/artifacts/PROJ-123/relationships")
+    missing_project = client.get(
+        "/api/v1/projects/prj_missing/artifacts/PROJ-123/relationships"
+    )
     assert missing_project.status_code == 404, missing_project.text
     assert missing_project.headers["content-type"].startswith(_PROBLEM)
     assert missing_project.json()["code"] == "not_found"

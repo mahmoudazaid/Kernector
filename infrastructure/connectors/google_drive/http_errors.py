@@ -7,10 +7,8 @@ from collections.abc import Mapping
 
 from google.auth.exceptions import (
     RefreshError,
-    TransportError,
-)
-from google.auth.exceptions import (
     TimeoutError as GoogleAuthTimeoutError,
+    TransportError,
 )
 from googleapiclient.errors import HttpError
 from httplib2 import HttpLib2Error

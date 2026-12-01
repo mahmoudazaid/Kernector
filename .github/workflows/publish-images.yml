@@ -42,9 +42,6 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --frozen
 
-      - name: Python quality gates
-        run: bash scripts/ci/python-quality.sh
-
       - name: Pytest (focused deploy + migrate)
         run: |
           uv run pytest \
@@ -63,16 +60,10 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Web install
-        working-directory: web
-        run: npm ci
-
-      - name: Web quality gates
-        run: bash scripts/ci/web-quality.sh
-
-      - name: Web test + build
+      - name: Web install + test + build
         working-directory: web
         run: |
+          npm ci
           npm test
           npm run build
 

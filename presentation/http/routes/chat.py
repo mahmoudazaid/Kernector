@@ -63,7 +63,9 @@ def chat_ask(
         style = ResponseStyle(runtime.response_style)
     request = AskRequest(
         query=body.query,
-        history=tuple(Message(role=item.role, content=item.content) for item in body.history),
+        history=tuple(
+            Message(role=item.role, content=item.content) for item in body.history
+        ),
         conversation_id=body.conversation_id,
         response_style=style,
     )
@@ -74,7 +76,11 @@ def chat_ask(
     pending = None if tool_view is None else getattr(tool_view, "pending_approval", None)
     consume_action = getattr(ask, "consume_workflow_action", None)
     action_view = consume_action() if callable(consume_action) else None
-    action = None if action_view is None else chat_workflow_action_response(action_view)
+    action = (
+        None
+        if action_view is None
+        else chat_workflow_action_response(action_view)
+    )
     return ChatAskResponse(
         answer=response.answer,
         citations=[citation_response(c) for c in response.citations],
@@ -117,7 +123,10 @@ def decide_tool_approval(
     elif result.pending_approval is not None:
         answer = result.turn.content
     elif tool_view is not None and tool_view.drive_file_id:
-        answer = "Export finished. The Markdown file is in your Google Drive destination."
+        answer = (
+            "Export finished. The Markdown file is in your Google Drive "
+            "destination."
+        )
     elif tool_view is not None and tool_view.calls[0].tool_name == _XRAY_TOOL:
         answer = tool_view.summary
     else:

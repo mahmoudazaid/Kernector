@@ -81,7 +81,9 @@ def test_drive_document_resolves_through_folder_and_exact_file_scopes() -> None:
     resolve = ResolveProjectsForSource(
         store=store,
         catalog=catalog,
-        resolvers={"google_drive": GoogleDriveSourceScopeResolver(identity_store=identities)},
+        resolvers={
+            "google_drive": GoogleDriveSourceScopeResolver(identity_store=identities)
+        },
     )
 
     assert resolve.execute(SourceReference("file-1", SourceType.GOOGLE_DRIVE)) == (
@@ -163,7 +165,9 @@ def test_sync_stamps_connector_id_so_drive_documents_resolve_to_projects() -> No
     resolve = ResolveProjectsForSource(
         store=store,
         catalog=catalog,
-        resolvers={"google_drive": GoogleDriveSourceScopeResolver(identity_store=identities)},
+        resolvers={
+            "google_drive": GoogleDriveSourceScopeResolver(identity_store=identities)
+        },
     )
     assert resolve.execute(SourceReference("file-1", SourceType.GOOGLE_DRIVE)) == (
         "prj_file",

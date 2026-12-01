@@ -11,8 +11,8 @@ from application.turn_routing import (
     CONFIDENCE_GENERAL,
     CONFIDENCE_INCOMPLETE,
     CONFIDENCE_READY,
-    RoutingDecision,
     RoutingKind,
+    RoutingDecision,
     TurnRouter,
     WorkflowReadiness,
     WorkflowSignalResult,
@@ -123,7 +123,9 @@ def test_clear_general_cues_route_to_general_answer() -> None:
 
 
 def test_mixed_general_and_project_cues_clarify() -> None:
-    decision = classify_turn("Brainstorm ideas based on what our repository docs say about auth")
+    decision = classify_turn(
+        "Brainstorm ideas based on what our repository docs say about auth"
+    )
     assert decision.kind == RoutingKind.CLARIFICATION
     assert decision.reason == "mixed_cues"
     assert decision.ambiguous is True
@@ -156,7 +158,9 @@ def test_structured_prior_context_plus_new_fields_can_become_tool_workflow() -> 
     decision = classify_turn(
         "Design tests for acme/api#42",
         clarification_context=prior,
-        signals=(_ready("test_design"),),
+        signals=(
+            _ready("test_design"),
+        ),
     )
     assert decision.kind == RoutingKind.TOOL_WORKFLOW
     assert decision.workflow_hint == "test_design"

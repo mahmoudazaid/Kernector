@@ -30,7 +30,7 @@ _DIAGNOSTIC_BODY_LIMIT = 500
 _REDACTED = "***"
 
 
-class JiraDataCenterHttpDiagnosticError(RuntimeError):
+class JiraDataCenterHttpDiagnostic(RuntimeError):
     """Token-free record of the raw upstream failure, kept on ``__cause__``.
 
     It replaces the httpx exception so the request (and its Authorization
@@ -183,13 +183,13 @@ class HttpJiraDataCenterClient:
         # Raised outside the handler so the httpx error is not kept as __context__.
         raise mapped from diagnostic
 
-    def _diagnostic(self, error: BaseException) -> JiraDataCenterHttpDiagnosticError:
+    def _diagnostic(self, error: BaseException) -> JiraDataCenterHttpDiagnostic:
         response = getattr(error, "response", None)
         if isinstance(error, self._httpx.HTTPStatusError) and response is not None:
             detail = f"HTTP {response.status_code}: {response.text[:_DIAGNOSTIC_BODY_LIMIT]}"
         else:
             detail = f"{type(error).__name__}: {error}"
-        return JiraDataCenterHttpDiagnosticError(detail.replace(self._token, _REDACTED))
+        return JiraDataCenterHttpDiagnostic(detail.replace(self._token, _REDACTED))
 
 
 def _is_int(value: object) -> TypeGuard[int]:

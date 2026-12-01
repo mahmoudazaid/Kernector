@@ -39,11 +39,15 @@ class _FakeMembershipStore:
         self._rows[key] = updated
         return updated
 
-    def get_membership(self, principal_id: str, workspace_id: str) -> WorkspaceMembership | None:
+    def get_membership(
+        self, principal_id: str, workspace_id: str
+    ) -> WorkspaceMembership | None:
         return self._rows.get((principal_id, workspace_id))
 
     def list_memberships(self, principal_id: str) -> tuple[WorkspaceMembership, ...]:
-        return tuple(row for (pid, _), row in sorted(self._rows.items()) if pid == principal_id)
+        return tuple(
+            row for (pid, _), row in sorted(self._rows.items()) if pid == principal_id
+        )
 
     def disable_membership(self, principal_id: str, workspace_id: str) -> bool:
         key = (principal_id, workspace_id)

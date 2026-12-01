@@ -92,7 +92,9 @@ class ProjectRelationshipsTool:
         try:
             args = ProjectRelationshipsArgs.model_validate(dict(arguments))
         except Exception as exc:
-            raise ToolArgumentValidationError("Invalid project_relationships arguments") from exc
+            raise ToolArgumentValidationError(
+                "Invalid project_relationships arguments"
+            ) from exc
         from composition.mcp.access import current_caller
 
         caller = current_caller()
@@ -101,7 +103,9 @@ class ProjectRelationshipsTool:
                 "project_relationships requires a project-scoped caller"
             )
         if args.project_id is not None and args.project_id != caller.project_id:
-            raise ToolArgumentValidationError("project_id does not match the caller project")
+            raise ToolArgumentValidationError(
+                "project_id does not match the caller project"
+            )
         try:
             views = self._list_relationships.execute(caller.project_id, args.key)
         except (ProjectNotFoundError, ArtifactNotVisibleError) as exc:

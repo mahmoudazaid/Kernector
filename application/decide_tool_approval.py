@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from domain.errors import ToolApprovalConflictError, ToolApprovalNotFoundError
+from domain.tool_approval import Decision, ToolApprovalDecisionLedger
 from domain.models import AgentTurnResult
-from domain.tool_approval import Decision, PendingToolApproval, ToolApprovalDecisionLedger
+from domain.tool_approval import PendingToolApproval
 
 
 class _ApprovalResumer(Protocol):
@@ -59,7 +60,9 @@ class DecideToolApproval:
         prior = self._ledger.recorded(approval_id)
         if prior is not None:
             if prior != request.decision:
-                raise ToolApprovalConflictError("This approval was already decided differently.")
+                raise ToolApprovalConflictError(
+                    "This approval was already decided differently."
+                )
             # Same decision replay: resume path must not invoke the Tool again.
             turn = self._resumer.resume_approval(
                 conversation_id=conversation_id,

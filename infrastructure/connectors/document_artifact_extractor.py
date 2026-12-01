@@ -6,7 +6,9 @@ from domain.artifact.kinds import ArtifactKind
 from domain.artifact.models import ArtifactDescriptor
 from domain.knowledge import SourceDocument, SourceType
 
-_DOCUMENT_SOURCE_TYPES = frozenset({SourceType.GOOGLE_DRIVE, SourceType.KNOWLEDGE_DOCUMENT})
+_DOCUMENT_SOURCE_TYPES = frozenset(
+    {SourceType.GOOGLE_DRIVE, SourceType.KNOWLEDGE_DOCUMENT}
+)
 
 
 class DocumentArtifactDescriptorExtractor:
@@ -17,7 +19,9 @@ class DocumentArtifactDescriptorExtractor:
             return None
         extra = document.metadata.extra
         revision = (
-            extra.get("drive_revision") or extra.get("content_fingerprint") or extra.get("revision")
+            extra.get("drive_revision")
+            or extra.get("content_fingerprint")
+            or extra.get("revision")
         )
         if not isinstance(revision, str) or not revision.strip():
             return None

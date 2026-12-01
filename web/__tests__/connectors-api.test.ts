@@ -50,8 +50,7 @@ describe("google drive connector wrappers", () => {
 
   it("keeps file and folder selection caps aligned", async () => {
     const spec = await import("../openapi/openapi.json");
-    const request =
-      spec.components.schemas.GoogleDriveSelectionRequest.properties;
+    const request = spec.components.schemas.GoogleDriveSelectionRequest.properties;
     expect(request.folders.maxItems).toBe(100);
     expect(request.files.maxItems).toBe(100);
     expect(GOOGLE_DRIVE_SELECTION_ITEM_MAX).toBe(request.folders.maxItems);

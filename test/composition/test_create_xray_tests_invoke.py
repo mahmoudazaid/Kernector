@@ -145,7 +145,7 @@ def test_build_invoke_tool_registers_xray_when_configured(env) -> None:
 
     invoke = build_invoke_tool(load_settings())
 
-    assert TOOL_NAME in invoke._registry
+    assert TOOL_NAME in invoke._registry  # noqa: SLF001 — registry seam for wiring
 
 
 def test_build_invoke_tool_omits_xray_when_not_configured(env) -> None:
@@ -153,7 +153,7 @@ def test_build_invoke_tool_omits_xray_when_not_configured(env) -> None:
 
     invoke = build_invoke_tool(load_settings())
 
-    assert TOOL_NAME not in invoke._registry
+    assert TOOL_NAME not in invoke._registry  # noqa: SLF001
 
 
 def test_build_invoke_tool_omits_xray_when_pack_disabled(env) -> None:
@@ -164,7 +164,7 @@ def test_build_invoke_tool_omits_xray_when_pack_disabled(env) -> None:
 
     invoke = build_invoke_tool(load_settings())
 
-    assert TOOL_NAME not in invoke._registry
+    assert TOOL_NAME not in invoke._registry  # noqa: SLF001
 
 
 def test_build_invoke_tool_omits_xray_without_a_workspace(env) -> None:
@@ -175,7 +175,7 @@ def test_build_invoke_tool_omits_xray_without_a_workspace(env) -> None:
 
     invoke = build_invoke_tool(load_settings())
 
-    assert TOOL_NAME not in invoke._registry
+    assert TOOL_NAME not in invoke._registry  # noqa: SLF001
 
 
 def _agent_chat(env: pytest.MonkeyPatch) -> list[dict[str, object]]:
@@ -199,7 +199,7 @@ def _agent_chat(env: pytest.MonkeyPatch) -> list[dict[str, object]]:
 
 
 def _xray_decision(ask: object):
-    router = ask._ask._router
+    router = ask._ask._router  # noqa: SLF001 — routing seam for wiring
     return router.classify("create xray tests", conversation_id="conv-1")
 
 

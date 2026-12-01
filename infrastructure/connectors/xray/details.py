@@ -17,7 +17,7 @@ from domain.test_management.xray import (
 )
 
 
-class UnreadableError(ValueError):
+class Unreadable(ValueError):
     """The answer for one test does not have the expected shape."""
 
 
@@ -26,7 +26,7 @@ def parse_links(value: object) -> tuple[IssueLinkRef, ...]:
     if value is None:
         return ()
     if not isinstance(value, list):
-        raise UnreadableError("links")
+        raise Unreadable("links")
     links: list[IssueLinkRef] = []
     for link in value:
         link_map = mapping(link)
@@ -34,7 +34,7 @@ def parse_links(value: object) -> tuple[IssueLinkRef, ...]:
         outward = mapping(link_map.get("outwardIssue")).get("key")
         inward = mapping(link_map.get("inwardIssue")).get("key")
         if not is_text(name) or is_text(outward) == is_text(inward):
-            raise UnreadableError("links")
+            raise Unreadable("links")
         if is_text(outward):
             links.append(IssueLinkRef(str(name), "outward", str(outward)))
         else:
@@ -47,10 +47,10 @@ def parse_names(value: object) -> tuple[str, ...]:
     if value is None:
         return ()
     if not isinstance(value, list):
-        raise UnreadableError("components")
+        raise Unreadable("components")
     names = tuple(mapping(item).get("name") for item in value)
     if not all(is_text(name) for name in names):
-        raise UnreadableError("components")
+        raise Unreadable("components")
     return tuple(str(name) for name in names)
 
 
@@ -58,7 +58,7 @@ def parse_project_key(value: object) -> str:
     """Key of the Jira ``project`` field."""
     key = mapping(value).get("key")
     if not isinstance(key, str) or not key:
-        raise UnreadableError("project")
+        raise Unreadable("project")
     return key
 
 
@@ -94,7 +94,7 @@ def optional_text(value: object) -> str:
     if value is None:
         return ""
     if not isinstance(value, str):
-        raise UnreadableError("text")
+        raise Unreadable("text")
     return value
 
 

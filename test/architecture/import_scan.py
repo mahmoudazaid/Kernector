@@ -43,7 +43,9 @@ def _package_parts_for(path: Path) -> tuple[str, ...]:
     return tuple(reversed(parts))
 
 
-def _resolve_import_from_module(path: Path, node: ast.ImportFrom) -> str | None:
+def _resolve_import_from_module(
+    path: Path, node: ast.ImportFrom
+) -> str | None:
     """Return the absolute dotted module for an ``ImportFrom`` node.
 
     Returns ``None`` when a relative import cannot be resolved — either
@@ -62,7 +64,9 @@ def _resolve_import_from_module(path: Path, node: ast.ImportFrom) -> str | None:
     return ".".join((*base, *node.module.split("."))) if node.module else ".".join(base)
 
 
-def find_forbidden_module_prefixes(path: Path, forbidden_prefixes: set[str]) -> set[str]:
+def find_forbidden_module_prefixes(
+    path: Path, forbidden_prefixes: set[str]
+) -> set[str]:
     """Return imports that match a forbidden dotted prefix.
 
     Unlike :func:`find_forbidden_imports`, this matches full module paths (for
@@ -110,4 +114,6 @@ def find_non_allowed_imports(
     :func:`imported_roots` and therefore never reported.
     """
     blocked = forbidden or set()
-    return {root for root in imported_roots(path) if root in blocked or root not in allowed}
+    return {
+        root for root in imported_roots(path) if root in blocked or root not in allowed
+    }

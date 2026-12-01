@@ -17,6 +17,7 @@ from composition.providers.runtime import (
     EnvAiSecretSource,
     WorkspaceAiRuntime,
 )
+from domain.providers.credentials import CredentialStatus, WorkspaceCredential
 from domain.providers.errors import (
     ProfileActivationError,
     ProfileCredentialError,
@@ -24,6 +25,8 @@ from domain.providers.errors import (
 )
 from domain.providers.profiles import (
     ProfileStatus,
+    ResolvedAiProfile,
+    WorkspaceAiProfile,
 )
 from test.application.providers.test_profiles import (
     FakeCredentialStore,
@@ -64,7 +67,9 @@ class FakeReveal:
     secrets: dict[str, str] = field(default_factory=dict)
     calls: list[tuple[str, str]] = field(default_factory=list)
 
-    def reveal_credential(self, credential_id: str, *, expected_provider: str) -> str:
+    def reveal_credential(
+        self, credential_id: str, *, expected_provider: str
+    ) -> str:
         self.calls.append((credential_id, expected_provider))
         if credential_id not in self.secrets:
             raise ProfileCredentialError("credential not found")
@@ -145,7 +150,9 @@ def test_sql_chat_profile_reveals_exact_credential_and_builds_once() -> None:
     credentials = FakeCredentialStore()
     _put_sql_chat(profiles, credentials)
     reveal = FakeReveal(secrets={"cred_1": "vault-secret"})
-    runtime, factory, reveal = _runtime(profiles=profiles, credentials=credentials, reveal=reveal)
+    runtime, factory, reveal = _runtime(
+        profiles=profiles, credentials=credentials, reveal=reveal
+    )
     first = runtime.chat_model()
     second = runtime.chat_model()
     assert first is second

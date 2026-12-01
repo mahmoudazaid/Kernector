@@ -40,7 +40,9 @@ class KeyMentionDocMatcher:
                     ),
                 )
             )
-        key_re = _known_key_pattern(request.key_catalogue.keys, request.key_catalogue.prefixes)
+        key_re = _known_key_pattern(
+            request.key_catalogue.keys, request.key_catalogue.prefixes
+        )
         if key_re is None:
             return MatchOutcome()
 

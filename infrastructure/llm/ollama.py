@@ -2,7 +2,7 @@
 
 import time
 from collections.abc import Mapping, Sequence
-from typing import Any, Protocol
+from typing import Protocol
 
 import requests
 
@@ -31,14 +31,8 @@ class OllamaModelMissingError(OllamaConfigError):
     """``OLLAMA_MODEL`` is absent."""
 
 
-class _HttpResponse(Protocol):
-    def raise_for_status(self) -> None: ...
-
-    def json(self) -> Any: ...
-
-
 class _HttpPost(Protocol):
-    def __call__(self, url: str, **kwargs: Any) -> _HttpResponse: ...
+    def __call__(self, url: str, **kwargs: object) -> object: ...
 
 
 _CONNECTION_FAILURE_MESSAGE = "The Ollama chat provider could not be reached."
@@ -106,7 +100,7 @@ class OllamaChat:
         )
 
 
-def _to_usage(usage: Mapping[str, Any] | None) -> Usage | None:
+def _to_usage(usage: Mapping[str, object] | None) -> Usage | None:
     if not usage:
         return None
     return Usage(

@@ -8,8 +8,8 @@ from dataclasses import replace
 
 from rank_bm25 import BM25Okapi
 
-from domain.errors import VectorStoreError
 from domain.knowledge import EmbeddedChunk, ScoredChunk, SourceMetadata, SourceReference
+from domain.errors import VectorStoreError
 
 # Unicode letters/numbers with optional hyphenated continuations (ERR-4021).
 # ``\w`` is Unicode-aware; exclude underscore so tokens stay lexical words.
@@ -28,7 +28,9 @@ def _record_key(chunk_ref: SourceReference, index: int) -> tuple[str, str, int]:
     return (str(chunk_ref.source_type), chunk_ref.source_id, index)
 
 
-def _matches_extra(embedded: EmbeddedChunk, metadata_filters: Mapping[str, str]) -> bool:
+def _matches_extra(
+    embedded: EmbeddedChunk, metadata_filters: Mapping[str, str]
+) -> bool:
     extra = embedded.chunk.metadata.extra
     return all(extra.get(key) == value for key, value in metadata_filters.items())
 
@@ -47,7 +49,9 @@ class Bm25LexicalIndex:
             return
         for item in embedded:
             if not isinstance(item, EmbeddedChunk):
-                raise VectorStoreError(f"lexical upsert requires EmbeddedChunk, got {item!r}")
+                raise VectorStoreError(
+                    f"lexical upsert requires EmbeddedChunk, got {item!r}"
+                )
             key = _record_key(item.chunk.reference, item.chunk.index)
             if key not in self._records:
                 self._order.append(key)
@@ -65,15 +69,21 @@ class Bm25LexicalIndex:
         self._order = survivors
         self._rebuild()
 
-    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
+    def update_source_metadata(
+        self, reference: SourceReference, metadata: SourceMetadata
+    ) -> int:
         """Replace one source's metadata on its records; text is untouched."""
         if not isinstance(metadata, SourceMetadata) or metadata.reference != reference:
-            raise VectorStoreError("metadata.reference must equal the updated source reference")
+            raise VectorStoreError(
+                "metadata.reference must equal the updated source reference"
+            )
         scope = (str(reference.source_type), reference.source_id)
         keys = [key for key in self._order if key[:2] == scope]
         for key in keys:
             item = self._records[key]
-            self._records[key] = replace(item, chunk=replace(item.chunk, metadata=metadata))
+            self._records[key] = replace(
+                item, chunk=replace(item.chunk, metadata=metadata)
+            )
         return len(keys)
 
     def search(
@@ -93,14 +103,18 @@ class Bm25LexicalIndex:
             return ()
         filters = metadata_filters or {}
         if not isinstance(filters, Mapping):
-            raise VectorStoreError(f"metadata_filters must be a mapping, got {type(filters)!r}")
+            raise VectorStoreError(
+                f"metadata_filters must be a mapping, got {type(filters)!r}"
+            )
         query_tokens = tokenize(query)
         if not query_tokens:
             return ()
         query_set = set(query_tokens)
         scores = self._bm25.get_scores(query_tokens)
         ranked: list[ScoredChunk] = []
-        for key, score, doc_tokens in zip(self._order, scores, self._doc_tokens, strict=True):
+        for key, score, doc_tokens in zip(
+            self._order, scores, self._doc_tokens, strict=True
+        ):
             if not query_set.intersection(doc_tokens):
                 continue
             item = self._records[key]
@@ -115,11 +129,15 @@ class Bm25LexicalIndex:
             self._bm25 = None
             self._doc_tokens = []
             return
-        tokenized = [tokenize(self._records[key].chunk.content) for key in self._order]
+        tokenized = [
+            tokenize(self._records[key].chunk.content) for key in self._order
+        ]
         self._doc_tokens = tokenized
         if not any(tokenized):
             # All punctuation / empty-token docs: BM25Okapi([]) divides by zero.
             self._bm25 = None
             return
-        corpus = [tokens if tokens else [_EMPTY_DOC_PLACEHOLDER] for tokens in tokenized]
+        corpus = [
+            tokens if tokens else [_EMPTY_DOC_PLACEHOLDER] for tokens in tokenized
+        ]
         self._bm25 = BM25Okapi(corpus)

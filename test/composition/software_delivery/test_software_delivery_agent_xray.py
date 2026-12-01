@@ -113,9 +113,9 @@ def test_xray_pending_approval_is_projected_without_invoking() -> None:
 def test_xray_target_without_prepared_call_runs_no_agent() -> None:
     agent, invoke = _Agent(), _Invoke()
 
-    outcome = _runner(agent, invoke, prepare_xray=lambda _cid: XrayDraftUnavailable()).run(
-        XRAY_TARGET, conversation_id="conv-1", need_evidence=False
-    )
+    outcome = _runner(
+        agent, invoke, prepare_xray=lambda _cid: XrayDraftUnavailable()
+    ).run(XRAY_TARGET, conversation_id="conv-1", need_evidence=False)
 
     assert agent.runs == 0
     assert "generated test cases" in outcome.answer

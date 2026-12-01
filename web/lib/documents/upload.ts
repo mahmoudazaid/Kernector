@@ -4,7 +4,8 @@ export type UploadConstraints = {
 };
 
 export type UploadValidationResult =
-  { ok: true } | { ok: false; message: string };
+  | { ok: true }
+  | { ok: false; message: string };
 
 /**
  * Client-side pre-flight for document uploads (UX only; server re-validates).

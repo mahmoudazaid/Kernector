@@ -13,7 +13,9 @@ from application.response_style_policy import ResponseStyle
 from domain.knowledge import ScoredChunk, SourceDocument, SourceReference
 from domain.models import AskResult, Message, Usage
 
-_RESPONSE_STYLE_CHOICES = ", ".join(sorted(style.value for style in ResponseStyle))
+_RESPONSE_STYLE_CHOICES = ", ".join(
+    sorted(style.value for style in ResponseStyle)
+)
 
 
 def _require_text(value: object, field_name: str) -> str:
@@ -75,10 +77,13 @@ def _require_chunk_index(value: object) -> None:
         return
     if not isinstance(value, int) or isinstance(value, bool):
         raise ApplicationValidationError(
-            f"chunk_index must be a non-negative integer, got {type(value).__name__}"
+            f"chunk_index must be a non-negative integer, "
+            f"got {type(value).__name__}"
         )
     if value < 0:
-        raise ApplicationValidationError(f"chunk_index must be a non-negative integer, got {value}")
+        raise ApplicationValidationError(
+            f"chunk_index must be a non-negative integer, got {value}"
+        )
 
 
 def _require_retrieval_limit(value: object) -> None:
@@ -94,10 +99,13 @@ def _require_retrieval_limit(value: object) -> None:
         return
     if not isinstance(value, int) or isinstance(value, bool):
         raise ApplicationValidationError(
-            f"retrieval_limit must be a positive integer, got {type(value).__name__}"
+            f"retrieval_limit must be a positive integer, "
+            f"got {type(value).__name__}"
         )
     if value <= 0:
-        raise ApplicationValidationError(f"retrieval_limit must be a positive integer, got {value}")
+        raise ApplicationValidationError(
+            f"retrieval_limit must be a positive integer, got {value}"
+        )
 
 
 def _require_positive_retrieval_limit(value: object) -> int:
@@ -113,9 +121,10 @@ def _require_positive_retrieval_limit(value: object) -> int:
         ApplicationValidationError: If not a positive ``int``.
     """
     _require_retrieval_limit(value)
-    if not isinstance(value, int) or isinstance(value, bool):
+    if value is None:
         raise ApplicationValidationError(
-            f"retrieval_limit must be a positive integer, got {type(value).__name__}"
+            f"retrieval_limit must be a positive integer, "
+            f"got {type(value).__name__}"
         )
     return value
 
@@ -138,12 +147,14 @@ def _require_metadata_filters(
         return None
     if not isinstance(value, Mapping):
         raise ApplicationValidationError(
-            f"metadata_filters must be a mapping, got {type(value).__name__}"
+            f"metadata_filters must be a mapping, "
+            f"got {type(value).__name__}"
         )
     for key, filter_value in value.items():
         if not isinstance(key, str):
             raise ApplicationValidationError(
-                f"metadata_filters keys must be non-blank strings, got {type(key).__name__}"
+                f"metadata_filters keys must be non-blank strings, "
+                f"got {type(key).__name__}"
             )
         if not key.strip():
             raise ApplicationValidationError(
@@ -151,7 +162,8 @@ def _require_metadata_filters(
             )
         if not isinstance(filter_value, str):
             raise ApplicationValidationError(
-                f"metadata_filters values must be strings, got {type(filter_value).__name__}"
+                f"metadata_filters values must be strings, "
+                f"got {type(filter_value).__name__}"
             )
     return dict(value)
 
@@ -167,10 +179,13 @@ def _require_chunk_count(value: object) -> None:
     """
     if not isinstance(value, int) or isinstance(value, bool):
         raise ApplicationValidationError(
-            f"chunk_count must be a non-negative integer, got {type(value).__name__}"
+            f"chunk_count must be a non-negative integer, "
+            f"got {type(value).__name__}"
         )
     if value < 0:
-        raise ApplicationValidationError(f"chunk_count must be a non-negative integer, got {value}")
+        raise ApplicationValidationError(
+            f"chunk_count must be a non-negative integer, got {value}"
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,7 +205,8 @@ class Citation:
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
             raise ApplicationValidationError(
-                f"reference must be a SourceReference, got {type(self.reference).__name__}"
+                f"reference must be a SourceReference, "
+                f"got {type(self.reference).__name__}"
             )
         if self.quote is not None:
             _require_text(self.quote, "quote")
@@ -236,7 +252,9 @@ class AskRequest:
         if self.prompt_key is not None:
             _require_text(self.prompt_key, "prompt_key")
         _require_text(self.query, "query")
-        grounding_references = _require_sequence(self.grounding_references, "grounding_references")
+        grounding_references = _require_sequence(
+            self.grounding_references, "grounding_references"
+        )
         for index, item in enumerate(grounding_references):
             if not isinstance(item, SourceReference):
                 raise ApplicationValidationError(
@@ -248,7 +266,8 @@ class AskRequest:
         for index, item in enumerate(history):
             if not isinstance(item, Message):
                 raise ApplicationValidationError(
-                    f"history[{index}] must be a Message, got {type(item).__name__}"
+                    f"history[{index}] must be a Message, "
+                    f"got {type(item).__name__}"
                 )
         object.__setattr__(self, "history", tuple(history))
         _require_retrieval_limit(self.retrieval_limit)
@@ -260,9 +279,12 @@ class AskRequest:
                 "conversation_id",
                 require_conversation_id(self.conversation_id),
             )
-        if self.response_style is not None and not isinstance(self.response_style, ResponseStyle):
+        if self.response_style is not None and not isinstance(
+            self.response_style, ResponseStyle
+        ):
             raise ApplicationValidationError(
-                f"response_style must be a ResponseStyle, got {type(self.response_style).__name__}"
+                "response_style must be a ResponseStyle, "
+                f"got {type(self.response_style).__name__}"
             )
 
 
@@ -330,14 +352,17 @@ class RunMeta:
         if self.model is not None:
             _require_text(self.model, "model")
         if self.latency_ms is not None:
-            if not isinstance(self.latency_ms, int) or isinstance(self.latency_ms, bool):
+            if not isinstance(self.latency_ms, int) or isinstance(
+                self.latency_ms, bool
+            ):
                 raise ApplicationValidationError(
                     f"latency_ms must be a non-negative integer, "
                     f"got {type(self.latency_ms).__name__}"
                 )
             if self.latency_ms < 0:
                 raise ApplicationValidationError(
-                    f"latency_ms must be a non-negative integer, got {self.latency_ms}"
+                    f"latency_ms must be a non-negative integer, "
+                    f"got {self.latency_ms}"
                 )
         if self.usage is not None and not isinstance(self.usage, Usage):
             raise ApplicationValidationError(
@@ -345,7 +370,8 @@ class RunMeta:
             )
         if not isinstance(self.settings, Mapping):
             raise ApplicationValidationError(
-                f"settings must be a mapping, got {type(self.settings).__name__}"
+                f"settings must be a mapping, "
+                f"got {type(self.settings).__name__}"
             )
         object.__setattr__(self, "settings", dict(self.settings))
         for name in (
@@ -369,7 +395,9 @@ class RunMeta:
                 "general_answer",
             }
             if self.intent not in allowed_intents:
-                raise ApplicationValidationError("intent is not an allowlisted routing kind")
+                raise ApplicationValidationError(
+                    "intent is not an allowlisted routing kind"
+                )
         if self.routing_confidence is not None:
             if not isinstance(self.routing_confidence, float) or isinstance(
                 self.routing_confidence, bool
@@ -379,7 +407,9 @@ class RunMeta:
                     f"got {type(self.routing_confidence).__name__}"
                 )
             if not 0.0 <= self.routing_confidence <= 1.0:
-                raise ApplicationValidationError("routing_confidence must be between 0 and 1")
+                raise ApplicationValidationError(
+                    "routing_confidence must be between 0 and 1"
+                )
         if self.ambiguous is not None and not isinstance(self.ambiguous, bool):
             raise ApplicationValidationError(
                 f"ambiguous must be a bool, got {type(self.ambiguous).__name__}"
@@ -387,43 +417,57 @@ class RunMeta:
         if self.provider is not None:
             _require_text(self.provider, "provider")
             if self.provider not in ("openrouter", "ollama"):
-                raise ApplicationValidationError("provider must be one of ['ollama', 'openrouter']")
+                raise ApplicationValidationError(
+                    "provider must be one of ['ollama', 'openrouter']"
+                )
         if self.response_style is not None:
             _require_text(self.response_style, "response_style")
             try:
                 ResponseStyle(self.response_style)
             except ValueError as error:
                 raise ApplicationValidationError(
-                    f"response_style must be one of {_RESPONSE_STYLE_CHOICES}"
+                    "response_style must be one of "
+                    f"{_RESPONSE_STYLE_CHOICES}"
                 ) from error
         if self.hit_count is not None:
-            if not isinstance(self.hit_count, int) or isinstance(self.hit_count, bool):
+            if not isinstance(self.hit_count, int) or isinstance(
+                self.hit_count, bool
+            ):
                 raise ApplicationValidationError(
-                    f"hit_count must be a non-negative integer, got {type(self.hit_count).__name__}"
+                    f"hit_count must be a non-negative integer, "
+                    f"got {type(self.hit_count).__name__}"
                 )
             if self.hit_count < 0:
                 raise ApplicationValidationError(
-                    f"hit_count must be a non-negative integer, got {self.hit_count}"
+                    f"hit_count must be a non-negative integer, "
+                    f"got {self.hit_count}"
                 )
-        if self.query_rewritten is not None and not isinstance(self.query_rewritten, bool):
+        if self.query_rewritten is not None and not isinstance(
+            self.query_rewritten, bool
+        ):
             raise ApplicationValidationError(
-                f"query_rewritten must be a bool, got {type(self.query_rewritten).__name__}"
+                f"query_rewritten must be a bool, "
+                f"got {type(self.query_rewritten).__name__}"
             )
         if self.citation_count is not None:
-            if not isinstance(self.citation_count, int) or isinstance(self.citation_count, bool):
+            if not isinstance(self.citation_count, int) or isinstance(
+                self.citation_count, bool
+            ):
                 raise ApplicationValidationError(
                     "citation_count must be a non-negative integer, "
                     f"got {type(self.citation_count).__name__}"
                 )
             if self.citation_count < 0:
                 raise ApplicationValidationError(
-                    f"citation_count must be a non-negative integer, got {self.citation_count}"
+                    "citation_count must be a non-negative integer, "
+                    f"got {self.citation_count}"
                 )
         tools = _require_sequence(self.tools, "tools")
         for index, item in enumerate(tools):
             if not isinstance(item, str):
                 raise ApplicationValidationError(
-                    f"tools[{index}] must be a non-empty string, got {type(item).__name__}"
+                    f"tools[{index}] must be a non-empty string, "
+                    f"got {type(item).__name__}"
                 )
             if not item.strip():
                 raise ApplicationValidationError(
@@ -473,7 +517,8 @@ class AskResponse:
         for index, item in enumerate(citations):
             if not isinstance(item, Citation):
                 raise ApplicationValidationError(
-                    f"citations[{index}] must be a Citation, got {type(item).__name__}"
+                    f"citations[{index}] must be a Citation, "
+                    f"got {type(item).__name__}"
                 )
         object.__setattr__(self, "citations", tuple(citations))
         tool_outputs = _require_sequence(self.tool_outputs, "tool_outputs")
@@ -488,7 +533,8 @@ class AskResponse:
         for index, item in enumerate(generation_hits):
             if not isinstance(item, ScoredChunk):
                 raise ApplicationValidationError(
-                    f"generation_hits[{index}] must be a ScoredChunk, got {type(item).__name__}"
+                    f"generation_hits[{index}] must be a ScoredChunk, "
+                    f"got {type(item).__name__}"
                 )
         object.__setattr__(self, "generation_hits", tuple(generation_hits))
 
@@ -508,10 +554,13 @@ class IngestRequest:
         for index, item in enumerate(documents):
             if not isinstance(item, SourceDocument):
                 raise ApplicationValidationError(
-                    f"documents[{index}] must be a SourceDocument, got {type(item).__name__}"
+                    f"documents[{index}] must be a SourceDocument, "
+                    f"got {type(item).__name__}"
                 )
         if not documents:
-            raise ApplicationValidationError("documents must contain at least one item")
+            raise ApplicationValidationError(
+                "documents must contain at least one item"
+            )
         object.__setattr__(self, "documents", tuple(documents))
 
 
@@ -553,12 +602,14 @@ class InvokeToolRequest:
         _require_text(self.tool_name, "tool_name")
         if not isinstance(self.arguments, Mapping):
             raise ApplicationValidationError(
-                f"arguments must be a mapping, got {type(self.arguments).__name__}"
+                f"arguments must be a mapping, "
+                f"got {type(self.arguments).__name__}"
             )
         for key in self.arguments:
             if not isinstance(key, str):
                 raise ApplicationValidationError(
-                    f"arguments keys must be non-blank strings, got {type(key).__name__}"
+                    f"arguments keys must be non-blank strings, "
+                    f"got {type(key).__name__}"
                 )
             if not key.strip():
                 raise ApplicationValidationError(
@@ -629,13 +680,19 @@ class RetrieveRequest:
         if not isinstance(self.contexts, tuple) or not all(
             isinstance(item, str) and item.strip() for item in self.contexts
         ):
-            raise ApplicationValidationError("contexts must be a tuple of non-empty strings")
+            raise ApplicationValidationError(
+                "contexts must be a tuple of non-empty strings"
+            )
         if not isinstance(self.identifiers, tuple) or not all(
             isinstance(item, str) and item.strip() for item in self.identifiers
         ):
-            raise ApplicationValidationError("identifiers must be a tuple of non-empty strings")
+            raise ApplicationValidationError(
+                "identifiers must be a tuple of non-empty strings"
+            )
         if not self.query and not self.identifiers:
-            raise ApplicationValidationError("query or identifiers must be provided")
+            raise ApplicationValidationError(
+                "query or identifiers must be provided"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -653,7 +710,8 @@ class RetrieveResponse:
         for index, item in enumerate(hits):
             if not isinstance(item, ScoredChunk):
                 raise ApplicationValidationError(
-                    f"hits[{index}] must be a ScoredChunk, got {type(item).__name__}"
+                    f"hits[{index}] must be a ScoredChunk, "
+                    f"got {type(item).__name__}"
                 )
         object.__setattr__(self, "hits", tuple(hits))
 
@@ -679,7 +737,8 @@ class RewriteRetrieveResponse:
         for index, item in enumerate(hits):
             if not isinstance(item, ScoredChunk):
                 raise ApplicationValidationError(
-                    f"hits[{index}] must be a ScoredChunk, got {type(item).__name__}"
+                    f"hits[{index}] must be a ScoredChunk, "
+                    f"got {type(item).__name__}"
                 )
         object.__setattr__(self, "hits", tuple(hits))
 
@@ -730,7 +789,8 @@ class ConnectorSyncOutcome:
         _require_text(self.source_id, "source_id")
         if not isinstance(self.status, ConnectorSyncStatus):
             raise ApplicationValidationError(
-                f"status must be a ConnectorSyncStatus, got {type(self.status).__name__}"
+                f"status must be a ConnectorSyncStatus, "
+                f"got {type(self.status).__name__}"
             )
         _require_chunk_count(self.chunk_count)
         if self.error_type is not None:
@@ -758,43 +818,70 @@ class ConnectorSyncResponse:
         for index, item in enumerate(outcomes):
             if not isinstance(item, ConnectorSyncOutcome):
                 raise ApplicationValidationError(
-                    f"outcomes[{index}] must be a ConnectorSyncOutcome, got {type(item).__name__}"
+                    f"outcomes[{index}] must be a ConnectorSyncOutcome, "
+                    f"got {type(item).__name__}"
                 )
         object.__setattr__(self, "outcomes", tuple(outcomes))
 
     @property
     def ingested_count(self) -> int:
         """Number of documents first-time ingested (or recovered) in this run."""
-        return sum(1 for outcome in self.outcomes if outcome.status is ConnectorSyncStatus.INGESTED)
+        return sum(
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.INGESTED
+        )
 
     @property
     def updated_count(self) -> int:
         """Number of documents re-ingested over a previously READY row."""
-        return sum(1 for outcome in self.outcomes if outcome.status is ConnectorSyncStatus.UPDATED)
+        return sum(
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.UPDATED
+        )
 
     @property
     def metadata_updated_count(self) -> int:
         """Number of documents whose metadata changed without re-embedding."""
         return sum(
-            1 for outcome in self.outcomes if outcome.status is ConnectorSyncStatus.METADATA_UPDATED
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.METADATA_UPDATED
         )
 
     @property
     def skipped_count(self) -> int:
         """Number of documents skipped because the revision was unchanged."""
-        return sum(1 for outcome in self.outcomes if outcome.status is ConnectorSyncStatus.SKIPPED)
+        return sum(
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.SKIPPED
+        )
 
     @property
     def failed_count(self) -> int:
         """Number of documents that failed without aborting the run."""
-        return sum(1 for outcome in self.outcomes if outcome.status is ConnectorSyncStatus.FAILED)
+        return sum(
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.FAILED
+        )
 
     @property
     def removed_count(self) -> int:
         """Number of catalog rows hard-deleted by reconcile in this run."""
-        return sum(1 for outcome in self.outcomes if outcome.status is ConnectorSyncStatus.REMOVED)
+        return sum(
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.REMOVED
+        )
 
     @property
     def restored_count(self) -> int:
         """Number of previously removed identities restored in this run."""
-        return sum(1 for outcome in self.outcomes if outcome.status is ConnectorSyncStatus.RESTORED)
+        return sum(
+            1
+            for outcome in self.outcomes
+            if outcome.status is ConnectorSyncStatus.RESTORED
+        )

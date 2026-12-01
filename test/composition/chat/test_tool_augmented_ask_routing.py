@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from application.contracts import AskRequest, AskResponse
 from application.turn_routing import WorkflowReadiness, WorkflowSignalResult
-from composition.chat.tool_augmented_ask import ToolAugmentedAsk
+from composition.chat.tool_augmented_ask import ToolAugmentedAsk, ToolRunOutcome
 from composition.chat.workflow_signals import TEST_DESIGN_CLARIFY_ANSWER
 from domain.models import Message
 
@@ -27,7 +27,7 @@ class _RecordingAsk:
 
 
 class _ExplodingRunner:
-    def run(self, *_args, **_kwargs):
+    def run(self, *_args, **_kwargs):  # noqa: ANN002, ANN003
         raise AssertionError("runner must not be called")
 
 
@@ -160,12 +160,16 @@ def test_store_persists_clarify_and_clears_on_ready_follow_up() -> None:
         build_test_design_handoff=lambda _request: _Handoff(),
         clarification_context_store=store,
     )
-    clarify = wrapper.execute(AskRequest(query="design test cases", conversation_id="c1"))
+    clarify = wrapper.execute(
+        AskRequest(query="design test cases", conversation_id="c1")
+    )
     assert clarify.run is not None
     assert clarify.run.path == "clarification"
     assert store.get("c1") is not None
 
-    ready = wrapper.execute(AskRequest(query="acme/api#42", conversation_id="c1"))
+    ready = wrapper.execute(
+        AskRequest(query="acme/api#42", conversation_id="c1")
+    )
     assert ready.run is not None
     assert ready.run.intent == "tool_workflow"
     assert store.get("c1") is None

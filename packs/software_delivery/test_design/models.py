@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, TypeVar
 
 from domain.knowledge import SourceReference
 from packs.software_delivery.test_design.errors import TestDesignValidationError
@@ -77,7 +77,9 @@ def coerce_coverage_category(raw: object) -> str | None:
     return _CATEGORY_ALIASES.get(value)
 
 
-DRAFT_STATUSES: frozenset[str] = frozenset({"coverage_review", "ready", "case_editing"})
+DRAFT_STATUSES: frozenset[str] = frozenset(
+    {"coverage_review", "ready", "case_editing"}
+)
 DRAFT_STATUSES_DISPLAY = str(sorted(DRAFT_STATUSES))
 
 CANDIDATE_ORIGINS: frozenset[str] = frozenset({"suggested", "manual"})
@@ -86,39 +88,48 @@ CANDIDATE_ORIGINS_DISPLAY = str(sorted(CANDIDATE_ORIGINS))
 TEST_CASE_TYPES: frozenset[str] = frozenset({"manual", "cucumber"})
 TEST_CASE_TYPES_DISPLAY = str(sorted(TEST_CASE_TYPES))
 
-AUTOMATION_FITS: frozenset[str] = frozenset({"applicable", "not_applicable", "unclear"})
+AUTOMATION_FITS: frozenset[str] = frozenset(
+    {"applicable", "not_applicable", "unclear"}
+)
 AUTOMATION_FITS_DISPLAY = str(sorted(AUTOMATION_FITS))
 
-CASE_AVAILABILITIES: frozenset[str] = frozenset({"available", "insufficient_evidence"})
+CASE_AVAILABILITIES: frozenset[str] = frozenset(
+    {"available", "insufficient_evidence"}
+)
 CASE_AVAILABILITIES_DISPLAY = str(sorted(CASE_AVAILABILITIES))
 
 EVIDENCE_ORIGINS: frozenset[str] = frozenset({"live", "client_supplied"})
 EVIDENCE_ORIGINS_DISPLAY = str(sorted(EVIDENCE_ORIGINS))
 
 _BARE_TICKET_ID = re.compile(r"^\d+$")
+_E = TypeVar("_E", bound=Exception)
 
 
-def _require_text[E: Exception](
+def _require_text(
     value: object,
     field_name: str,
-    error_type: type[E] = TestDesignValidationError,
+    error_type: type[_E] = TestDesignValidationError,
 ) -> str:
     if not isinstance(value, str):
-        raise error_type(f"{field_name} must be a non-empty string, got {type(value).__name__}")
+        raise error_type(
+            f"{field_name} must be a non-empty string, got {type(value).__name__}"
+        )
     if not value.strip():
         raise error_type(f"{field_name} must be non-empty")
     return value
 
 
-def _require_bounded_text[E: Exception](
+def _require_bounded_text(
     value: object,
     field_name: str,
     max_chars: int,
-    error_type: type[E] = TestDesignValidationError,
+    error_type: type[_E] = TestDesignValidationError,
 ) -> str:
     text = _require_text(value, field_name, error_type)
     if len(text) > max_chars:
-        raise error_type(f"{field_name} must be at most {max_chars} characters, got {len(text)}")
+        raise error_type(
+            f"{field_name} must be at most {max_chars} characters, got {len(text)}"
+        )
     return text
 
 
@@ -140,10 +151,10 @@ def _require_optional_bounded_text(
     return value
 
 
-def _require_sequence[E: Exception](
+def _require_sequence(
     value: object,
     field_name: str,
-    error_type: type[E] = TestDesignValidationError,
+    error_type: type[_E] = TestDesignValidationError,
 ) -> Sequence[object]:
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
         raise error_type(f"{field_name} must be a sequence, got {type(value).__name__}")
@@ -152,7 +163,9 @@ def _require_sequence[E: Exception](
 
 def _require_bool(value: object, field_name: str) -> bool:
     if not isinstance(value, bool):
-        raise TestDesignValidationError(f"{field_name} must be a bool, got {type(value).__name__}")
+        raise TestDesignValidationError(
+            f"{field_name} must be a bool, got {type(value).__name__}"
+        )
     return value
 
 
@@ -162,14 +175,17 @@ def _require_positive_int(value: object, field_name: str) -> int:
             f"{field_name} must be a positive integer, got {type(value).__name__}"
         )
     if value <= 0:
-        raise TestDesignValidationError(f"{field_name} must be a positive integer, got {value}")
+        raise TestDesignValidationError(
+            f"{field_name} must be a positive integer, got {value}"
+        )
     return value
 
 
 def _require_category(value: object, field_name: str = "category") -> str:
     if not isinstance(value, str):
         raise TestDesignValidationError(
-            f"{field_name} must be one of {COVERAGE_CATEGORIES_DISPLAY}, got {type(value).__name__}"
+            f"{field_name} must be one of {COVERAGE_CATEGORIES_DISPLAY}, "
+            f"got {type(value).__name__}"
         )
     if value not in COVERAGE_CATEGORIES:
         raise TestDesignValidationError(
@@ -220,29 +236,37 @@ def _normalize_references(
         raise TestDesignValidationError(f"{field_name} must be non-empty")
     if len(refs) > MAX_EVIDENCE_REFS:
         raise TestDesignValidationError(
-            f"{field_name} must have at most {MAX_EVIDENCE_REFS} items, got {len(refs)}"
+            f"{field_name} must have at most {MAX_EVIDENCE_REFS} items, "
+            f"got {len(refs)}"
         )
     normalized: list[SourceReference] = []
     for ref in refs:
         if not isinstance(ref, SourceReference):
             raise TestDesignValidationError(
-                f"{field_name} items must be SourceReference, got {type(ref).__name__}"
+                f"{field_name} items must be SourceReference, "
+                f"got {type(ref).__name__}"
             )
         normalized.append(ref)
     return _sorted_unique_references(normalized)
 
 
 def _require_ticket_identifier(value: object) -> str:
-    text = _require_bounded_text(value, "ticket_identifier", MAX_TICKET_IDENTIFIER_CHARS)
+    text = _require_bounded_text(
+        value, "ticket_identifier", MAX_TICKET_IDENTIFIER_CHARS
+    )
     if _BARE_TICKET_ID.fullmatch(text.strip()):
-        raise TestDesignValidationError("ticket_identifier must not be a bare number")
+        raise TestDesignValidationError(
+            "ticket_identifier must not be a bare number"
+        )
     return text
 
 
 def _normalize_test_type(value: object) -> str | None:
     if value is None:
         return None
-    return _require_allowlist(value, "test_type", TEST_CASE_TYPES, TEST_CASE_TYPES_DISPLAY)
+    return _require_allowlist(
+        value, "test_type", TEST_CASE_TYPES, TEST_CASE_TYPES_DISPLAY
+    )
 
 
 def _normalize_steps(value: object) -> tuple[str, ...]:
@@ -254,10 +278,13 @@ def _normalize_steps(value: object) -> tuple[str, ...]:
     normalized: list[str] = []
     for index, step in enumerate(steps):
         if not isinstance(step, str) or not step.strip():
-            raise TestDesignValidationError(f"steps[{index}] must be a non-empty string")
+            raise TestDesignValidationError(
+                f"steps[{index}] must be a non-empty string"
+            )
         if len(step) > MAX_STEP_CHARS:
             raise TestDesignValidationError(
-                f"steps[{index}] must be at most {MAX_STEP_CHARS} characters, got {len(step)}"
+                f"steps[{index}] must be at most {MAX_STEP_CHARS} characters, "
+                f"got {len(step)}"
             )
         normalized.append(step)
     return tuple(normalized)
@@ -273,7 +300,9 @@ def _require_max_lines(value: str, field_name: str, max_lines: int) -> None:
 
 def coverage_candidate_fingerprint(candidate: TestCandidate) -> tuple[object, ...]:
     """Coverage identity fingerprint — excludes ``test_type`` (#300 demotion)."""
-    refs = tuple((ref.source_id, ref.source_type) for ref in candidate.evidence_references)
+    refs = tuple(
+        (ref.source_id, ref.source_type) for ref in candidate.evidence_references
+    )
     return (
         candidate.candidate_id,
         candidate.title,
@@ -313,7 +342,9 @@ def coverage_candidates_equal(
     if len(left) != len(right):
         return False
     for left_item, right_item in zip(left, right, strict=True):
-        if coverage_candidate_fingerprint(left_item) != coverage_candidate_fingerprint(right_item):
+        if coverage_candidate_fingerprint(left_item) != coverage_candidate_fingerprint(
+            right_item
+        ):
             return False
     return True
 
@@ -374,7 +405,9 @@ def keep_generated_cases_for_unchanged_candidates(
         after = updated_by_id.get(case.candidate_id)
         if before is None or after is None or not after.selected:
             continue
-        if coverage_candidate_fingerprint(before) != coverage_candidate_fingerprint(after):
+        if coverage_candidate_fingerprint(before) != coverage_candidate_fingerprint(
+            after
+        ):
             continue
         if before.test_type != after.test_type:
             continue
@@ -397,7 +430,9 @@ def drop_generated_cases_for_type_changes(
     }
     kept: list[GeneratedTestCase] = []
     for case in cases:
-        if previous_types.get(case.candidate_id) != updated_types.get(case.candidate_id):
+        if previous_types.get(case.candidate_id) != updated_types.get(
+            case.candidate_id
+        ):
             continue
         kept.append(case)
     return tuple(kept)
@@ -430,7 +465,9 @@ class TestCandidate:
                 f"got {type(self.origin).__name__}"
             )
         if self.origin not in CANDIDATE_ORIGINS:
-            raise TestDesignValidationError(f"origin must be one of {CANDIDATE_ORIGINS_DISPLAY}")
+            raise TestDesignValidationError(
+                f"origin must be one of {CANDIDATE_ORIGINS_DISPLAY}"
+            )
         object.__setattr__(
             self,
             "evidence_references",
@@ -524,7 +561,9 @@ class GeneratedTestCase:
 
         if self.test_type == "manual":
             if gherkin.strip():
-                raise TestDesignValidationError("gherkin must be empty for available manual cases")
+                raise TestDesignValidationError(
+                    "gherkin must be empty for available manual cases"
+                )
             object.__setattr__(
                 self,
                 "preconditions",
@@ -541,7 +580,9 @@ class GeneratedTestCase:
                     "expected_result must be non-empty for available manual cases"
                 )
             _require_max_lines(preconditions, "preconditions", MAX_PRECONDITIONS_LINES)
-            _require_max_lines(expected_result, "expected_result", MAX_EXPECTED_RESULT_LINES)
+            _require_max_lines(
+                expected_result, "expected_result", MAX_EXPECTED_RESULT_LINES
+            )
             object.__setattr__(self, "steps", steps)
             object.__setattr__(self, "expected_result", expected_result)
             object.__setattr__(self, "gherkin", "")
@@ -552,7 +593,9 @@ class GeneratedTestCase:
                 "preconditions must be empty for available cucumber cases"
             )
         if steps:
-            raise TestDesignValidationError("steps must be empty for available cucumber cases")
+            raise TestDesignValidationError(
+                "steps must be empty for available cucumber cases"
+            )
         if expected_result.strip():
             raise TestDesignValidationError(
                 "expected_result must be empty for available cucumber cases"
@@ -623,26 +666,33 @@ class TestCoverageDraft:
         )
         if not isinstance(self.status, str):
             raise TestDesignValidationError(
-                f"status must be one of {DRAFT_STATUSES_DISPLAY}, got {type(self.status).__name__}"
+                f"status must be one of {DRAFT_STATUSES_DISPLAY}, "
+                f"got {type(self.status).__name__}"
             )
         if self.status not in DRAFT_STATUSES:
-            raise TestDesignValidationError(f"status must be one of {DRAFT_STATUSES_DISPLAY}")
+            raise TestDesignValidationError(
+                f"status must be one of {DRAFT_STATUSES_DISPLAY}"
+            )
         _require_positive_int(self.version, "version")
 
         candidates = _require_sequence(self.candidates, "candidates")
         if len(candidates) > MAX_CANDIDATES:
             raise TestDesignValidationError(
-                f"candidates must have at most {MAX_CANDIDATES} items, got {len(candidates)}"
+                f"candidates must have at most {MAX_CANDIDATES} items, "
+                f"got {len(candidates)}"
             )
         seen_candidate_ids: set[str] = set()
         normalized_candidates: list[TestCandidate] = []
         for item in candidates:
             if not isinstance(item, TestCandidate):
                 raise TestDesignValidationError(
-                    f"candidates items must be TestCandidate, got {type(item).__name__}"
+                    "candidates items must be TestCandidate, "
+                    f"got {type(item).__name__}"
                 )
             if item.candidate_id in seen_candidate_ids:
-                raise TestDesignValidationError("candidates items must have unique candidate_id")
+                raise TestDesignValidationError(
+                    "candidates items must have unique candidate_id"
+                )
             seen_candidate_ids.add(item.candidate_id)
             normalized_candidates.append(item)
         object.__setattr__(self, "candidates", tuple(normalized_candidates))
@@ -660,7 +710,9 @@ class TestCoverageDraft:
             )
 
         selected_ids = {
-            candidate.candidate_id for candidate in normalized_candidates if candidate.selected
+            candidate.candidate_id
+            for candidate in normalized_candidates
+            if candidate.selected
         }
         generated = _require_sequence(self.generated_cases, "generated_cases")
         seen_case_ids: set[str] = set()
@@ -668,7 +720,8 @@ class TestCoverageDraft:
         for item in generated:
             if not isinstance(item, GeneratedTestCase):
                 raise TestDesignValidationError(
-                    f"generated_cases items must be GeneratedTestCase, got {type(item).__name__}"
+                    "generated_cases items must be GeneratedTestCase, "
+                    f"got {type(item).__name__}"
                 )
             if item.candidate_id in seen_case_ids:
                 raise TestDesignValidationError(
@@ -713,7 +766,9 @@ class TestCoverageDraft:
                 MAX_EVIDENCE_TEXT_CHARS,
             )
         elif self.client_evidence_text != "":
-            raise TestDesignValidationError("client_evidence_text must be empty for live drafts")
+            raise TestDesignValidationError(
+                "client_evidence_text must be empty for live drafts"
+            )
 
         selection = self.framework_selection
         if selection is not None and not isinstance(selection, FrameworkSelection):
@@ -725,4 +780,8 @@ class TestCoverageDraft:
     @property
     def selected_candidate_ids(self) -> tuple[str, ...]:
         """Stable ids of candidates currently selected for coverage confirm."""
-        return tuple(candidate.candidate_id for candidate in self.candidates if candidate.selected)
+        return tuple(
+            candidate.candidate_id
+            for candidate in self.candidates
+            if candidate.selected
+        )

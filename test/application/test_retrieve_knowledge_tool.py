@@ -1,6 +1,6 @@
 """RetrieveKnowledgeTool: typed query in, context out, citations via side channel."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import pytest
 

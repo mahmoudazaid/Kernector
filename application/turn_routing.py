@@ -10,10 +10,10 @@ probabilities.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+import re
 from typing import Literal
 
 from application.errors import ApplicationValidationError
@@ -110,19 +110,30 @@ class WorkflowSignalResult:
             )
         if not isinstance(self.readiness, WorkflowReadiness):
             raise ApplicationValidationError(
-                f"readiness must be a WorkflowReadiness, got {type(self.readiness).__name__}"
+                "readiness must be a WorkflowReadiness, "
+                f"got {type(self.readiness).__name__}"
             )
         if self.reason not in REASON_CODES:
-            raise ApplicationValidationError(f"reason must be one of {REASON_CODES_DISPLAY}")
+            raise ApplicationValidationError(
+                f"reason must be one of {REASON_CODES_DISPLAY}"
+            )
         if not isinstance(self.missing_fields, tuple):
-            object.__setattr__(self, "missing_fields", tuple(self.missing_fields))
+            object.__setattr__(
+                self, "missing_fields", tuple(self.missing_fields)
+            )
         for field_name in self.missing_fields:
             if not isinstance(field_name, str) or not field_name.strip():
-                raise ApplicationValidationError("missing_fields entries must be non-empty strings")
+                raise ApplicationValidationError(
+                    "missing_fields entries must be non-empty strings"
+                )
         if self.clarification_context is not None:
             if not isinstance(self.clarification_context, Mapping):
-                raise ApplicationValidationError("clarification_context must be a mapping")
-            object.__setattr__(self, "clarification_context", dict(self.clarification_context))
+                raise ApplicationValidationError(
+                    "clarification_context must be a mapping"
+                )
+            object.__setattr__(
+                self, "clarification_context", dict(self.clarification_context)
+            )
 
 
 WorkflowSignal = Callable[[TurnRoutingRequest], WorkflowSignalResult | None]
@@ -157,24 +168,33 @@ class RoutingDecision:
             self.routing_confidence, bool
         ):
             raise ApplicationValidationError(
-                f"routing_confidence must be a float, got {type(self.routing_confidence).__name__}"
+                "routing_confidence must be a float, "
+                f"got {type(self.routing_confidence).__name__}"
             )
         if not 0.0 <= self.routing_confidence <= 1.0:
-            raise ApplicationValidationError("routing_confidence must be between 0 and 1")
+            raise ApplicationValidationError(
+                "routing_confidence must be between 0 and 1"
+            )
         if not isinstance(self.ambiguous, bool):
             raise ApplicationValidationError(
                 f"ambiguous must be a bool, got {type(self.ambiguous).__name__}"
             )
         if self.reason not in REASON_CODES:
-            raise ApplicationValidationError(f"reason must be one of {REASON_CODES_DISPLAY}")
+            raise ApplicationValidationError(
+                f"reason must be one of {REASON_CODES_DISPLAY}"
+            )
         if self.workflow_hint is not None and self.workflow_hint not in WORKFLOW_HINTS:
             raise ApplicationValidationError(
                 f"workflow_hint must be one of {WORKFLOW_HINTS_DISPLAY}"
             )
         if self.clarification_context is not None:
             if not isinstance(self.clarification_context, Mapping):
-                raise ApplicationValidationError("clarification_context must be a mapping")
-            object.__setattr__(self, "clarification_context", dict(self.clarification_context))
+                raise ApplicationValidationError(
+                    "clarification_context must be a mapping"
+                )
+            object.__setattr__(
+                self, "clarification_context", dict(self.clarification_context)
+            )
 
 
 _PROJECT_CUES = re.compile(
@@ -234,7 +254,9 @@ def _aggregate_signals(
             reason="conflicting_workflows",
         )
 
-    incompletes = [s for s in active if s.readiness is WorkflowReadiness.INCOMPLETE]
+    incompletes = [
+        s for s in active if s.readiness is WorkflowReadiness.INCOMPLETE
+    ]
     readies = [s for s in active if s.readiness is WorkflowReadiness.READY]
 
     if incompletes and readies:
@@ -345,7 +367,9 @@ def classify_turn(
         request = query
     else:
         if not isinstance(query, str):
-            raise ApplicationValidationError(f"query must be a string, got {type(query).__name__}")
+            raise ApplicationValidationError(
+                f"query must be a string, got {type(query).__name__}"
+            )
         request = TurnRoutingRequest(
             query=query,
             history=history,
@@ -395,12 +419,12 @@ __all__ = [
     "CONFIDENCE_READY",
     "REASON_CODES",
     "REASON_CODES_DISPLAY",
-    "WORKFLOW_HINTS",
-    "WORKFLOW_HINTS_DISPLAY",
     "RoutingDecision",
     "RoutingKind",
     "TurnRouter",
     "TurnRoutingRequest",
+    "WORKFLOW_HINTS",
+    "WORKFLOW_HINTS_DISPLAY",
     "WorkflowReadiness",
     "WorkflowSignal",
     "WorkflowSignalResult",

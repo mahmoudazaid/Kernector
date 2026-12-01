@@ -8,70 +8,8 @@ from typing import Annotated, Protocol
 from fastapi import Depends, HTTPException, Request
 
 from application.contracts import ConnectorSyncResponse
-from application.run_tool_agent import ClearAgentThread
 from application.runtime_settings import GetRuntimeSettings, ProbeOllamaStatus
-from composition import (
-    SUPPORTED_UPLOAD_SUFFIXES,
-    ClarificationContextStore,
-    GitHubProjectPage,
-    GitHubRepoPage,
-    GitHubSelection,
-    GitHubStatus,
-    GoogleDriveBrowseItem,
-    GoogleDriveBrowsePage,
-    GoogleDriveSelectedItem,
-    GoogleDriveSelection,
-    GoogleDriveStatus,
-    GroundedAsk,
-    JiraProjectPage,
-    JiraSelection,
-    JiraSiteItem,
-    JiraStatus,
-    Settings,
-    ShortTermMemoryRuntime,
-    browse_google_drive_items,
-    build_document_catalog,
-    build_probe_ollama_status,
-    build_prompt_repository,
-    build_runtime_settings,
-    build_short_term_memory_runtime,
-    build_tool_augmented_ask,
-    build_vector_store,
-    complete_github_oauth,
-    complete_google_drive_oauth,
-    complete_jira_oauth,
-    create_google_drive_folder,
-    create_uploaded_document,
-    delete_uploaded_document,
-    disconnect_github_oauth,
-    disconnect_google_drive_oauth,
-    disconnect_jira_oauth,
-    get_github_selection,
-    get_google_drive_selection,
-    get_jira_selection,
-    get_uploaded_document_content,
-    github_status,
-    google_drive_status,
-    jira_status,
-    list_github_projects,
-    list_github_repositories,
-    list_jira_projects,
-    list_jira_sites,
-    list_uploaded_document_chunks,
-    list_uploaded_documents,
-    load_runtime_settings,
-    put_github_selection,
-    put_google_drive_selection,
-    put_jira_selection,
-    put_jira_site,
-    replace_uploaded_document,
-    start_github_oauth,
-    start_google_drive_oauth,
-    start_jira_oauth,
-    sync_github_oauth,
-    sync_google_drive_oauth,
-    sync_jira_oauth,
-)
+from application.run_tool_agent import ClearAgentThread
 from composition.auth import (
     NoActiveMembershipError,
     ResolvedSession,
@@ -81,6 +19,68 @@ from composition.auth import (
     process_bound_workspace_id_from_settings,
     resolve_caller_for_principal,
     resolve_session,
+)
+from composition import (
+    SUPPORTED_UPLOAD_SUFFIXES,
+    ClarificationContextStore,
+    GoogleDriveBrowseItem,
+    GoogleDriveBrowsePage,
+    GoogleDriveSelection,
+    GoogleDriveSelectedItem,
+    GoogleDriveStatus,
+    GitHubProjectPage,
+    GitHubRepoPage,
+    GitHubSelection,
+    GitHubStatus,
+    GroundedAsk,
+    JiraProjectPage,
+    JiraSelection,
+    JiraSiteItem,
+    JiraStatus,
+    Settings,
+    ShortTermMemoryRuntime,
+    browse_google_drive_items,
+    create_google_drive_folder,
+    build_document_catalog,
+    build_prompt_repository,
+    build_probe_ollama_status,
+    build_runtime_settings,
+    build_short_term_memory_runtime,
+    build_tool_augmented_ask,
+    build_vector_store,
+    create_uploaded_document,
+    delete_uploaded_document,
+    complete_github_oauth,
+    complete_google_drive_oauth,
+    disconnect_github_oauth,
+    disconnect_google_drive_oauth,
+    get_github_selection,
+    get_google_drive_selection,
+    get_uploaded_document_content,
+    github_status,
+    google_drive_status,
+    list_github_projects,
+    list_github_repositories,
+    list_uploaded_document_chunks,
+    list_uploaded_documents,
+    load_runtime_settings,
+    put_github_selection,
+    put_google_drive_selection,
+    replace_uploaded_document,
+    start_github_oauth,
+    start_google_drive_oauth,
+    sync_github_oauth,
+    sync_google_drive_oauth,
+    complete_jira_oauth,
+    disconnect_jira_oauth,
+    get_jira_selection,
+    jira_status,
+    list_jira_projects,
+    list_jira_sites,
+    put_jira_selection,
+    put_jira_site,
+    start_jira_oauth,
+    sync_jira_oauth,
 )
 from composition.test_design.facade import SourceLocatorView, TestDesignFacade
 from domain.knowledge import (
@@ -115,9 +115,13 @@ def get_trusted_caller(
             without a usable trusted workspace selection/membership.
     """
     store = build_auth_store(settings)
-    resolved = resolve_session(store, settings.auth, request.cookies.get(settings.auth.cookie_name))
+    resolved = resolve_session(
+        store, settings.auth, request.cookies.get(settings.auth.cookie_name)
+    )
     if resolved is None:
-        raise HTTPException(status_code=401, detail="Authentication is required.")
+        raise HTTPException(
+            status_code=401, detail="Authentication is required."
+        )
     try:
         bootstrap = bootstrap_workspace_id_from_settings(settings)
         # Keep preferred-env fallback until the web client has a workspace
@@ -210,7 +214,9 @@ def get_document_catalog_for(workspace_id: str) -> DocumentCatalog:
     """Process-cached catalog bound to exact *workspace_id* (#448)."""
     catalog = _document_catalogs.get(workspace_id)
     if catalog is None:
-        catalog = build_document_catalog(get_settings(), workspace_id=workspace_id)
+        catalog = build_document_catalog(
+            get_settings(), workspace_id=workspace_id
+        )
         _document_catalogs[workspace_id] = catalog
     return catalog
 
@@ -329,7 +335,9 @@ def get_ask_factory(
     caller: TrustedCallerDep,
     vector_store: Annotated[VectorStore, Depends(get_vector_store)],
     prompt_repository: Annotated[PromptRepository, Depends(get_prompt_repository)],
-    short_term_memory: Annotated[ShortTermMemoryRuntime, Depends(get_short_term_memory_runtime)],
+    short_term_memory: Annotated[
+        ShortTermMemoryRuntime, Depends(get_short_term_memory_runtime)
+    ],
     clarification_context_store: Annotated[
         ClarificationContextStore, Depends(get_clarification_context_store)
     ],
@@ -346,7 +354,9 @@ def get_ask_factory(
         ignore_client_model_overrides(runtime)
         # Fresh runtime per ask so profile/credential changes apply within a
         # long-lived worker without relying on process restart (#464).
-        ai_runtime = build_workspace_ai_runtime(settings, workspace_id=caller.workspace_id)
+        ai_runtime = build_workspace_ai_runtime(
+            settings, workspace_id=caller.workspace_id
+        )
         chat_model = ai_runtime.chat_model()
         resolved = ai_runtime.resolved("chat")
         return build_tool_augmented_ask(
@@ -369,7 +379,9 @@ def get_ask_factory(
 
 def get_clear_agent_thread(
     _caller: TrustedCallerDep,
-    short_term_memory: Annotated[ShortTermMemoryRuntime, Depends(get_short_term_memory_runtime)],
+    short_term_memory: Annotated[
+        ShortTermMemoryRuntime, Depends(get_short_term_memory_runtime)
+    ],
 ) -> ClearAgentThread:
     """Clear use case bound to the process short-term memory runtime."""
     return short_term_memory.clear_use_case()
@@ -422,7 +434,9 @@ def get_document_operations(
             workspace_id=workspace_id,
         )
 
-    def replace(reference: SourceReference, payload: UploadPayload) -> CatalogDocument:
+    def replace(
+        reference: SourceReference, payload: UploadPayload
+    ) -> CatalogDocument:
         return replace_uploaded_document(
             settings,
             reference,
@@ -485,7 +499,9 @@ def get_google_drive_status(
 ) -> GoogleDriveStatus:
     """Report Drive configuration presence and extra availability."""
     require_process_bound_workspace(caller, settings)
-    return google_drive_status(settings, catalog_factory=get_env_document_catalog)
+    return google_drive_status(
+        settings, catalog_factory=get_env_document_catalog
+    )
 
 
 def get_github_status(
@@ -582,7 +598,9 @@ def get_google_drive_oauth_callback(
     """Return a callable that completes the OAuth callback."""
     require_process_bound_workspace(caller, settings)
 
-    def complete(state: str | None, code: str | None, error: str | None) -> str:
+    def complete(
+        state: str | None, code: str | None, error: str | None
+    ) -> str:
         return complete_google_drive_oauth(
             settings,
             state=state,
@@ -601,7 +619,9 @@ def get_github_oauth_callback(
 ) -> Callable[[str | None, str | None, str | None], str]:
     """Return a callable that completes the GitHub OAuth callback."""
 
-    def complete(state: str | None, code: str | None, error: str | None) -> str:
+    def complete(
+        state: str | None, code: str | None, error: str | None
+    ) -> str:
         return complete_github_oauth(
             settings,
             state=state,
@@ -716,7 +736,9 @@ def get_google_drive_selection_write(
         folders: tuple[GoogleDriveSelectedItem, ...],
         files: tuple[GoogleDriveSelectedItem, ...],
     ) -> GoogleDriveSelection:
-        return put_google_drive_selection(settings, folders=folders, files=files)
+        return put_google_drive_selection(
+            settings, folders=folders, files=files
+        )
 
     return save
 
@@ -765,7 +787,9 @@ def get_github_selection_read(
     """Return a callable that loads the saved GitHub selection."""
 
     def load() -> GitHubSelection:
-        return get_github_selection(settings, workspace_id=caller.workspace_id)
+        return get_github_selection(
+            settings, workspace_id=caller.workspace_id
+        )
 
     return load
 
@@ -793,8 +817,12 @@ def get_github_selection_write(
                     owner=item.owner,
                     repo=item.repo,
                     ref=getattr(item, "ref", None),
-                    include_prefixes=tuple(getattr(item, "include_prefixes", ()) or ()),
-                    exclude_prefixes=tuple(getattr(item, "exclude_prefixes", ()) or ()),
+                    include_prefixes=tuple(
+                        getattr(item, "include_prefixes", ()) or ()
+                    ),
+                    exclude_prefixes=tuple(
+                        getattr(item, "exclude_prefixes", ()) or ()
+                    ),
                     extensions=(
                         None
                         if getattr(item, "extensions", None) is None
@@ -954,7 +982,9 @@ def get_jira_project_list(
     require_process_bound_jira_when_data_center(caller, settings)
 
     def list_projects(*, start_at: int = 0) -> JiraProjectPage:
-        return list_jira_projects(settings, workspace_id=caller.workspace_id, start_at=start_at)
+        return list_jira_projects(
+            settings, workspace_id=caller.workspace_id, start_at=start_at
+        )
 
     return list_projects
 
@@ -1000,13 +1030,25 @@ ClearAgentThreadDep = Annotated[ClearAgentThread, Depends(get_clear_agent_thread
 ShortTermMemoryRuntimeDep = Annotated[
     ShortTermMemoryRuntime, Depends(get_short_term_memory_runtime)
 ]
-DocumentOperationsDep = Annotated[DocumentOperations, Depends(get_document_operations)]
-GoogleDriveStatusDep = Annotated[GoogleDriveStatus, Depends(get_google_drive_status)]
+DocumentOperationsDep = Annotated[
+    DocumentOperations, Depends(get_document_operations)
+]
+GoogleDriveStatusDep = Annotated[
+    GoogleDriveStatus, Depends(get_google_drive_status)
+]
 GitHubStatusDep = Annotated[GitHubStatus, Depends(get_github_status)]
-GoogleDriveSyncDep = Annotated[Callable[[], ConnectorSyncResponse], Depends(get_google_drive_sync)]
-GitHubSyncDep = Annotated[Callable[[], ConnectorSyncResponse], Depends(get_github_sync)]
-GoogleDriveOAuthStartDep = Annotated[Callable[[], str], Depends(get_google_drive_oauth_start)]
-GitHubOAuthStartDep = Annotated[Callable[[], str], Depends(get_github_oauth_start)]
+GoogleDriveSyncDep = Annotated[
+    Callable[[], ConnectorSyncResponse], Depends(get_google_drive_sync)
+]
+GitHubSyncDep = Annotated[
+    Callable[[], ConnectorSyncResponse], Depends(get_github_sync)
+]
+GoogleDriveOAuthStartDep = Annotated[
+    Callable[[], str], Depends(get_google_drive_oauth_start)
+]
+GitHubOAuthStartDep = Annotated[
+    Callable[[], str], Depends(get_github_oauth_start)
+]
 GoogleDriveOAuthCallbackDep = Annotated[
     Callable[[str | None, str | None, str | None], str],
     Depends(get_google_drive_oauth_callback),
@@ -1015,8 +1057,12 @@ GitHubOAuthCallbackDep = Annotated[
     Callable[[str | None, str | None, str | None], str],
     Depends(get_github_oauth_callback),
 ]
-GoogleDriveDisconnectDep = Annotated[Callable[[], None], Depends(get_google_drive_disconnect)]
-GitHubDisconnectDep = Annotated[Callable[[], None], Depends(get_github_disconnect)]
+GoogleDriveDisconnectDep = Annotated[
+    Callable[[], None], Depends(get_google_drive_disconnect)
+]
+GitHubDisconnectDep = Annotated[
+    Callable[[], None], Depends(get_github_disconnect)
+]
 GoogleDriveBrowseDep = Annotated[
     Callable[..., GoogleDriveBrowsePage], Depends(get_google_drive_browse)
 ]
@@ -1029,8 +1075,12 @@ GoogleDriveSelectionReadDep = Annotated[
 GoogleDriveSelectionWriteDep = Annotated[
     Callable[..., GoogleDriveSelection], Depends(get_google_drive_selection_write)
 ]
-GitHubRepoListDep = Annotated[Callable[..., GitHubRepoPage], Depends(get_github_repo_list)]
-GitHubProjectListDep = Annotated[Callable[..., GitHubProjectPage], Depends(get_github_project_list)]
+GitHubRepoListDep = Annotated[
+    Callable[..., GitHubRepoPage], Depends(get_github_repo_list)
+]
+GitHubProjectListDep = Annotated[
+    Callable[..., GitHubProjectPage], Depends(get_github_project_list)
+]
 GitHubSelectionReadDep = Annotated[
     Callable[[], GitHubSelection], Depends(get_github_selection_read)
 ]
@@ -1045,11 +1095,19 @@ JiraOAuthCallbackDep = Annotated[
     Depends(get_jira_oauth_callback),
 ]
 JiraDisconnectDep = Annotated[Callable[[], None], Depends(get_jira_disconnect)]
-JiraSiteListDep = Annotated[Callable[[], tuple[JiraSiteItem, ...]], Depends(get_jira_site_list)]
+JiraSiteListDep = Annotated[
+    Callable[[], tuple[JiraSiteItem, ...]], Depends(get_jira_site_list)
+]
 JiraSiteWriteDep = Annotated[Callable[..., JiraSelection], Depends(get_jira_site_write)]
-JiraProjectListDep = Annotated[Callable[..., JiraProjectPage], Depends(get_jira_project_list)]
-JiraSelectionReadDep = Annotated[Callable[[], JiraSelection], Depends(get_jira_selection_read)]
-JiraSelectionWriteDep = Annotated[Callable[..., JiraSelection], Depends(get_jira_selection_write)]
+JiraProjectListDep = Annotated[
+    Callable[..., JiraProjectPage], Depends(get_jira_project_list)
+]
+JiraSelectionReadDep = Annotated[
+    Callable[[], JiraSelection], Depends(get_jira_selection_read)
+]
+JiraSelectionWriteDep = Annotated[
+    Callable[..., JiraSelection], Depends(get_jira_selection_write)
+]
 
 
 def get_test_design_facade(
@@ -1105,9 +1163,15 @@ def get_get_response_feedback(_caller: TrustedCallerDep):
     return _get_response_feedback_cached()
 
 
-SubmitResponseFeedbackDep = Annotated[object, Depends(get_submit_response_feedback)]
-ClearResponseFeedbackDep = Annotated[object, Depends(get_clear_response_feedback)]
-GetResponseFeedbackDep = Annotated[object, Depends(get_get_response_feedback)]
+SubmitResponseFeedbackDep = Annotated[
+    object, Depends(get_submit_response_feedback)
+]
+ClearResponseFeedbackDep = Annotated[
+    object, Depends(get_clear_response_feedback)
+]
+GetResponseFeedbackDep = Annotated[
+    object, Depends(get_get_response_feedback)
+]
 
 
 _project_use_cases: dict[str, object] = {}
@@ -1123,7 +1187,9 @@ def _project_use_cases_cached(workspace_id: str | None = None):
     if cached is None:
         from composition.project.container import build_project_use_cases
 
-        cached = build_project_use_cases(get_settings(), workspace_id=workspace_id)
+        cached = build_project_use_cases(
+            get_settings(), workspace_id=workspace_id
+        )
         _project_use_cases[workspace_id] = cached
     return cached
 
@@ -1145,7 +1211,9 @@ def _project_access_policy_cached(workspace_id: str | None = None):
     if cached is None:
         from composition.auth import build_project_access_policy
 
-        cached = build_project_access_policy(get_settings(), workspace_id=workspace_id)
+        cached = build_project_access_policy(
+            get_settings(), workspace_id=workspace_id
+        )
         _project_access_policies[workspace_id] = cached
     return cached
 
@@ -1172,7 +1240,9 @@ def get_role_assignments(caller: TrustedCallerDep):
     """Server-built role assignments for the trusted caller (#456)."""
     from composition.auth.authorization import load_role_assignments
 
-    return load_role_assignments(build_auth_store(get_settings()), caller.principal.user_id)
+    return load_role_assignments(
+        build_auth_store(get_settings()), caller.principal.user_id
+    )
 
 
 AuthorizationPolicyDep = Annotated[object, Depends(get_authorization_policy)]
@@ -1191,7 +1261,9 @@ def _list_artifact_relationships_cached(workspace_id: str | None = None):
 
     cached = _list_artifact_relationships.get(workspace_id)
     if cached is None:
-        cached = build_list_artifact_relationships(get_settings(), workspace_id=workspace_id)
+        cached = build_list_artifact_relationships(
+            get_settings(), workspace_id=workspace_id
+        )
         _list_artifact_relationships[workspace_id] = cached
     return cached
 
@@ -1206,7 +1278,9 @@ def get_list_artifact_relationships(caller: TrustedCallerDep):
     return _list_artifact_relationships_cached(caller.workspace_id)
 
 
-ListArtifactRelationshipsDep = Annotated[object, Depends(get_list_artifact_relationships)]
+ListArtifactRelationshipsDep = Annotated[
+    object, Depends(get_list_artifact_relationships)
+]
 
 
 @lru_cache(maxsize=1)

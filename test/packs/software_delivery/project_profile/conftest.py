@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from packs.software_delivery.project_profile.intake import ProfileEvidence, ingest_profile_evidence
 from test.fixtures.project_intelligence.loader import FIXTURE_ROOT, fixture_path
+
+from packs.software_delivery.project_profile.intake import ProfileEvidence, ingest_profile_evidence
 
 
 def load_component_files(relative_root: str) -> list[dict[str, str]]:
@@ -16,7 +17,9 @@ def load_component_files(relative_root: str) -> list[dict[str, str]]:
         if not path.is_file():
             continue
         # Keep IDE/type scaffolding out of profile evidence payloads.
-        if path.name in {"tsconfig.json", "jsconfig.json"} or path.name.endswith(".d.ts"):
+        if path.name in {"tsconfig.json", "jsconfig.json"} or path.name.endswith(
+            ".d.ts"
+        ):
             continue
         rel = path.relative_to(root).as_posix()
         try:
@@ -50,7 +53,9 @@ def a0_evidence() -> ProfileEvidence:
 
 def variant_evidence(name: str) -> ProfileEvidence:
     """Load a profile_variants/<name> tree as one implicit component."""
-    return ingest_profile_evidence([{"files": load_component_files(f"profile_variants/{name}")}])
+    return ingest_profile_evidence(
+        [{"files": load_component_files(f"profile_variants/{name}")}]
+    )
 
 
 assert FIXTURE_ROOT.is_dir()

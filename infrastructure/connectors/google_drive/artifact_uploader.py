@@ -88,7 +88,7 @@ class GoogleDriveArtifactUploader:
             raw = request.execute()  # type: ignore[attr-defined]
         except ConnectorError:
             raise
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - map provider failures
             mapped = map_google_error(error)
             raise mapped from error
 

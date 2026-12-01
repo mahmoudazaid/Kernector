@@ -101,12 +101,10 @@
       rgb(255 255 255 / 0.08) 100%
     )
   );
-  --kern-control-emboss:
-    inset 0 1px 1px var(--kern-control-highlight),
+  --kern-control-emboss: inset 0 1px 1px var(--kern-control-highlight),
     inset 0 -1px 1px var(--kern-control-shade),
     0 3px 10px -3px var(--kern-control-shade);
-  --kern-control-emboss-press:
-    inset 0 1px 1px var(--kern-control-highlight),
+  --kern-control-emboss-press: inset 0 1px 1px var(--kern-control-highlight),
     inset 0 -1px 1px var(--kern-control-shade),
     0 1px 4px -1px var(--kern-control-shade);
 }

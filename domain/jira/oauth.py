@@ -13,12 +13,16 @@ _REDACTED = "***"
 
 def _require_text(value: object, field_name: str, *, max_length: int = _MAX_TEXT) -> str:
     if not isinstance(value, str):
-        raise DomainValidationError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise DomainValidationError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     text = value.strip()
     if not text:
         raise DomainValidationError(f"{field_name} must be non-empty")
     if len(text) > max_length:
-        raise DomainValidationError(f"{field_name} must be at most {max_length} characters")
+        raise DomainValidationError(
+            f"{field_name} must be at most {max_length} characters"
+        )
     if any(ord(char) < 32 or ord(char) == 127 for char in text):
         raise DomainValidationError(f"{field_name} must not contain control characters")
     return text

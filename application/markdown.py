@@ -88,7 +88,9 @@ class MarkdownSection:
             _require_text(item, f"ordered_items[{index}]")
         _require_string(self.code_block, "code_block")
         language = _require_string(self.code_language, "code_language")
-        if len(language) > _MAX_CODE_LANGUAGE_CHARS or not set(language) <= (_CODE_LANGUAGE_CHARS):
+        if len(language) > _MAX_CODE_LANGUAGE_CHARS or not set(language) <= (
+            _CODE_LANGUAGE_CHARS
+        ):
             raise ApplicationValidationError("code_language is invalid")
         if (
             not isinstance(self.level, int)
@@ -96,7 +98,8 @@ class MarkdownSection:
             or not _MIN_SECTION_LEVEL <= self.level <= _MAX_SECTION_LEVEL
         ):
             raise ApplicationValidationError(
-                f"level must be an int from {_MIN_SECTION_LEVEL} to {_MAX_SECTION_LEVEL}"
+                f"level must be an int from {_MIN_SECTION_LEVEL} to "
+                f"{_MAX_SECTION_LEVEL}"
             )
 
 
@@ -114,7 +117,8 @@ class MarkdownDocument:
         for index, section in enumerate(self.sections):
             if not isinstance(section, MarkdownSection):
                 raise ApplicationValidationError(
-                    f"sections[{index}] must be a MarkdownSection, got {type(section).__name__}"
+                    f"sections[{index}] must be a MarkdownSection, "
+                    f"got {type(section).__name__}"
                 )
 
 
@@ -165,7 +169,9 @@ def render_markdown(document: MarkdownDocument) -> str:
                 continue
             blocks.append(_escape_markdown(normalized))
         if section.bullet_items:
-            bullets = "\n".join(f"- {_field_text(item)}" for item in section.bullet_items)
+            bullets = "\n".join(
+                f"- {_field_text(item)}" for item in section.bullet_items
+            )
             blocks.append(bullets)
         if section.ordered_items:
             ordered = "\n".join(
@@ -181,7 +187,10 @@ def render_markdown(document: MarkdownDocument) -> str:
 
 def _code_block(value: str, language: str) -> str:
     """Fence verbatim text; the fence outgrows any backtick run inside."""
-    lines = [line.rstrip() for line in value.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    lines = [
+        line.rstrip()
+        for line in value.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    ]
     while lines and not lines[0]:
         lines.pop(0)
     while lines and not lines[-1]:

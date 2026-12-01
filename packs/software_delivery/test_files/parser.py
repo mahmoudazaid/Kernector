@@ -50,7 +50,9 @@ def parse_test_file_layout(
     """
     if not is_supported_test_file(path):
         raise TestFileValidationError(path, None, TestFileErrorReason.UNSUPPORTED_EXTENSION)
-    parse = parse_gherkin_layout if path.lower().endswith(GHERKIN_EXTENSION) else parse_robot_layout
+    parse = (
+        parse_gherkin_layout if path.lower().endswith(GHERKIN_EXTENSION) else parse_robot_layout
+    )
     return parse(path, text.removeprefix(_BOM), tags, max_scenarios)
 
 

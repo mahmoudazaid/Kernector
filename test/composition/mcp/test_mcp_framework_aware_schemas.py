@@ -48,7 +48,9 @@ def test_confirm_profile_forbids_extra_profile_field() -> None:
                 "expected_version": 2,
                 "framework_id": "robot_framework",
                 "profile_fingerprint": "fp",
-                "evidence": [{"files": [{"path": "a.robot", "content": "*** Test Cases ***\n"}]}],
+                "evidence": [
+                    {"files": [{"path": "a.robot", "content": "*** Test Cases ***\n"}]}
+                ],
                 "profile": {"profile_fingerprint": "fp"},
             }
         )

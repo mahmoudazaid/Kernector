@@ -62,7 +62,9 @@ def test_registry_embedding_matches_literal_and_builder(
 def test_registry_parameters_match_model_settings() -> None:
     for provider in known_providers():
         advertised = capabilities_for(provider).parameters
-        listed = frozenset(setting.key for setting in SETTINGS if provider in setting.providers)
+        listed = frozenset(
+            setting.key for setting in SETTINGS if provider in setting.providers
+        )
         assert advertised == listed
 
 

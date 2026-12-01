@@ -34,12 +34,16 @@ class MembershipGrantProjectAccessPolicy:
         """Return whether *caller* may read *project_id*."""
         if caller.workspace_id != self.bound_workspace_id:
             return False
-        membership = self.memberships.get_membership(caller.principal.user_id, caller.workspace_id)
+        membership = self.memberships.get_membership(
+            caller.principal.user_id, caller.workspace_id
+        )
         if membership is None or membership.status != "active":
             return False
         if self.projects.get(project_id) is None:
             return False
-        for grant in self.grants.list_project_grants(caller.principal.user_id, caller.workspace_id):
+        for grant in self.grants.list_project_grants(
+            caller.principal.user_id, caller.workspace_id
+        ):
             if grant.project_id == project_id and grant.status == "active":
                 return True
         return False
@@ -48,7 +52,9 @@ class MembershipGrantProjectAccessPolicy:
         """Return project ids in the intersection of grants and bound projects."""
         if caller.workspace_id != self.bound_workspace_id:
             return ()
-        membership = self.memberships.get_membership(caller.principal.user_id, caller.workspace_id)
+        membership = self.memberships.get_membership(
+            caller.principal.user_id, caller.workspace_id
+        )
         if membership is None or membership.status != "active":
             return ()
         existing = {project.project_id for project in self.projects.list()}

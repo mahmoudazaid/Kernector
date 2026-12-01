@@ -24,13 +24,17 @@ _MAX_TEXT_LENGTH = 512
 
 COMPONENT_REASON_ASSOCIATION_DEFAULT = "association_default"
 COMPONENT_REASON_OPERATOR = "operator"
-COMPONENT_REASONS = frozenset({COMPONENT_REASON_ASSOCIATION_DEFAULT, COMPONENT_REASON_OPERATOR})
+COMPONENT_REASONS = frozenset(
+    {COMPONENT_REASON_ASSOCIATION_DEFAULT, COMPONENT_REASON_OPERATOR}
+)
 
 
 def require_identifier(value: object, field_name: str) -> str:
     """Return ``value`` when it has the ADR 0006 identifier shape."""
     if not isinstance(value, str):
-        raise ProjectInputError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise ProjectInputError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     if len(value) > _MAX_IDENTIFIER_LENGTH or not _IDENTIFIER.fullmatch(value):
         raise ProjectInputError(
             f"{field_name} must fullmatch [A-Za-z0-9_-]+ and be at most "
@@ -42,7 +46,9 @@ def require_identifier(value: object, field_name: str) -> str:
 def require_token(value: object, field_name: str) -> str:
     """Return ``value`` when it is a lowercase opaque token."""
     if not isinstance(value, str):
-        raise ProjectInputError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise ProjectInputError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     if len(value) > _MAX_TOKEN_LENGTH or not _TOKEN.fullmatch(value):
         raise ProjectInputError(
             f"{field_name} must fullmatch [a-z][a-z0-9_]* and be at most "
@@ -53,11 +59,15 @@ def require_token(value: object, field_name: str) -> str:
 
 def _require_text(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise ProjectInputError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise ProjectInputError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     if not value.strip():
         raise ProjectInputError(f"{field_name} must be non-empty")
     if len(value) > _MAX_TEXT_LENGTH:
-        raise ProjectInputError(f"{field_name} must be at most {_MAX_TEXT_LENGTH} characters")
+        raise ProjectInputError(
+            f"{field_name} must be at most {_MAX_TEXT_LENGTH} characters"
+        )
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise ProjectInputError(f"{field_name} must not contain control characters")
     return value
@@ -165,7 +175,9 @@ class SourceAssociation:
     def __post_init__(self) -> None:
         require_identifier(self.project_id, "project_id")
         if not isinstance(self.scope, SourceScope):
-            raise ProjectInputError(f"scope must be a SourceScope, got {type(self.scope).__name__}")
+            raise ProjectInputError(
+                f"scope must be a SourceScope, got {type(self.scope).__name__}"
+            )
         require_roles(self.roles)
         if not isinstance(self.state, AssociationState):
             raise ProjectInputError(
@@ -188,7 +200,9 @@ class ComponentMember:
 
     def __post_init__(self) -> None:
         if not isinstance(self.scope, SourceScope):
-            raise ProjectInputError(f"scope must be a SourceScope, got {type(self.scope).__name__}")
+            raise ProjectInputError(
+                f"scope must be a SourceScope, got {type(self.scope).__name__}"
+            )
         if normalize_path_prefix(self.path_prefix) != self.path_prefix:
             raise ProjectInputError("path_prefix must be canonical")
 
@@ -246,7 +260,9 @@ class ContextAssociationCoverage:
             raise ProjectInputError("status must be a ContextAssociationStatus")
         associated = self.status is ContextAssociationStatus.ASSOCIATED
         if associated != bool(self.scopes):
-            raise ProjectInputError("associated coverage needs scopes; not_associated has none")
+            raise ProjectInputError(
+                "associated coverage needs scopes; not_associated has none"
+            )
 
 
 class ComponentResolutionStatus(StrEnum):

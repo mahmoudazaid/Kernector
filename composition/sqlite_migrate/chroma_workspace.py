@@ -71,10 +71,13 @@ def verify_historical_ownership(
     try:
         env_owner = require_workspace_id(str(env_raw))
     except ValueError as error:
-        raise ChromaMigrateError(f"DOCUMENT_CATALOG_WORKSPACE_ID invalid: {error}") from error
+        raise ChromaMigrateError(
+            f"DOCUMENT_CATALOG_WORKSPACE_ID invalid: {error}"
+        ) from error
     if claimed != env_owner:
         raise ChromaMigrateError(
-            "ownership cannot be verified: --owner must equal DOCUMENT_CATALOG_WORKSPACE_ID"
+            "ownership cannot be verified: --owner must equal "
+            "DOCUMENT_CATALOG_WORKSPACE_ID"
         )
     return claimed
 
@@ -85,7 +88,9 @@ def _verify_staged_store(staged: Path, collection: str) -> int:
     Uses ``count()`` rather than ``list_embedded_chunks()`` so Compose oneshot
     and already-published re-runs do not load embeddings into memory.
     """
-    store = ChromaVectorStore(ChromaSettings(persist_path=staged, collection=collection))
+    store = ChromaVectorStore(
+        ChromaSettings(persist_path=staged, collection=collection)
+    )
     return store.count()
 
 
@@ -143,7 +148,9 @@ def _read_layout_marker(marker: Path) -> dict[str, str]:
     return values
 
 
-def _write_layout_marker(marker: Path, *, owner: str, legacy_fingerprint: str | None) -> None:
+def _write_layout_marker(
+    marker: Path, *, owner: str, legacy_fingerprint: str | None
+) -> None:
     lines = [f"owner={owner}"]
     if legacy_fingerprint is not None:
         lines.append(f"legacy_fingerprint={legacy_fingerprint}")
@@ -184,7 +191,9 @@ def migrate_chroma_workspace(
     claimed_owner: str,
 ) -> ChromaMigrateResult:
     """Stage → verify → publish legacy root into the owning workspace directory."""
-    owner = verify_historical_ownership(settings=settings, claimed_owner=claimed_owner)
+    owner = verify_historical_ownership(
+        settings=settings, claimed_owner=claimed_owner
+    )
     root = settings.chroma.persist_path.resolve()
     collection = settings.chroma.collection
     target = workspace_chroma_persist_path(root, owner)
@@ -196,7 +205,9 @@ def migrate_chroma_workspace(
                 "workspace layout marker exists but the published workspace store "
                 "is missing or empty"
             )
-        _assert_legacy_fingerprint_unchanged(marker=marker, root=root, collection=collection)
+        _assert_legacy_fingerprint_unchanged(
+            marker=marker, root=root, collection=collection
+        )
         count = _verify_staged_store(target, collection)
         return ChromaMigrateResult(
             owner_workspace_id=owner,
@@ -268,14 +279,18 @@ def migrate_chroma_workspace(
         chunk_count = _verify_staged_store(staged, collection)
     except Exception as error:
         shutil.rmtree(staging_root, ignore_errors=True)
-        raise ChromaMigrateError(f"staged Chroma failed verification: {error}") from error
+        raise ChromaMigrateError(
+            f"staged Chroma failed verification: {error}"
+        ) from error
 
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         shutil.rmtree(target)
     staged.rename(target)
     shutil.rmtree(staging_root, ignore_errors=True)
-    _write_layout_marker(marker, owner=owner, legacy_fingerprint=fingerprint)
+    _write_layout_marker(
+        marker, owner=owner, legacy_fingerprint=fingerprint
+    )
     return ChromaMigrateResult(
         owner_workspace_id=owner,
         published_path=target,
@@ -342,22 +357,23 @@ def is_ownership_migrate_error(message: str) -> bool:
     text = message.casefold()
     return (
         "ownership cannot be verified" in text
-        or "document_catalog_workspace_id is required to verify historical ownership" in text
+        or "document_catalog_workspace_id is required to verify historical ownership"
+        in text
         or "document_catalog_workspace_id invalid" in text
         or "invalid --owner:" in text
     )
 
 
 __all__ = (
-    "LAYOUT_MARKER",
-    "STAGING_DIRNAME",
     "ChromaMigrateError",
     "ChromaMigrateResult",
+    "LAYOUT_MARKER",
+    "STAGING_DIRNAME",
     "is_legacy_unscoped_root",
     "is_ownership_migrate_error",
-    "legacy_root_changed_hint",
     "migrate_chroma_workspace",
     "verify_historical_ownership",
+    "legacy_root_changed_hint",
     "workspace_scoped_rebuild_hint",
     "workspace_store_conflict_hint",
     "workspace_store_nonempty_conflict_hint",

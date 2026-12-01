@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
+import json
 from typing import Protocol
 
 from application.contracts import (
@@ -145,7 +145,9 @@ class EvaluateKnowledge:
         return self._run_invoke(case)
 
     def _run_retrieve(self, case: EvalCase) -> EvalCaseResult:
-        response = self._retrieve.execute(RetrieveRequest(query=case.query, retrieval_limit=case.k))
+        response = self._retrieve.execute(
+            RetrieveRequest(query=case.query, retrieval_limit=case.k)
+        )
         metrics, checks = _retrieval_scores(response.hits, case)
         if case.case_class == "cross_source":
             checks["source_recall_at_k"] = metrics["source_recall_at_k"] == 1.0
@@ -155,23 +157,32 @@ class EvaluateKnowledge:
 
     def _run_ask(self, case: EvalCase) -> EvalCaseResult:
         if self._observed_rag is None:
-            raise ApplicationValidationError("observed RAG runner is required for ask cases")
+            raise ApplicationValidationError(
+                "observed RAG runner is required for ask cases"
+            )
         observation: RagObservation = self._observed_rag.execute(case)
         hits = observation.retrieved_contexts
         metrics: dict[str, int | float | bool] = {}
-        checks: dict[str, bool] = {"shared_retrieve_hits": observation.shared_retrieve_hits}
+        checks: dict[str, bool] = {
+            "shared_retrieve_hits": observation.shared_retrieve_hits
+        }
         if case.expected_source_ids:
             retrieval_metrics, _ = _retrieval_scores(hits, case)
             metrics.update(retrieval_metrics)
         if case.expected_answer_mode == "insufficient":
-            checks["answer_insufficient"] = observation.answer == INSUFFICIENT_KNOWLEDGE_ANSWER
+            checks["answer_insufficient"] = (
+                observation.answer == INSUFFICIENT_KNOWLEDGE_ANSWER
+            )
             checks["empty_citations"] = tuple(observation.citations) == ()
             checks["outcome_insufficient"] = (
-                observation.run is not None and observation.run.outcome == "insufficient"
+                observation.run is not None
+                and observation.run.outcome == "insufficient"
             )
             return _result_from_checks(case, metrics, checks)
 
-        checks["answer_grounded"] = observation.answer != INSUFFICIENT_KNOWLEDGE_ANSWER
+        checks["answer_grounded"] = (
+            observation.answer != INSUFFICIENT_KNOWLEDGE_ANSWER
+        )
         checks.update(
             _citation_checks(
                 observation.citations,
@@ -271,7 +282,9 @@ def _hit_identities(hits: Sequence[ScoredChunk]) -> set[tuple[object, ...]]:
     return identities
 
 
-def _label_matches_citation(label: EvalCitationLabel, citation: Citation) -> bool:
+def _label_matches_citation(
+    label: EvalCitationLabel, citation: Citation
+) -> bool:
     if citation.reference.source_id != label.source_id:
         return False
     if citation.reference.source_type != label.source_type:
@@ -289,10 +302,12 @@ def _citation_checks(
     hit_ids = _hit_identities(hits)
     hit_precision = all(_citation_identity(item) in hit_ids for item in citations)
     gold_recall = all(
-        any(_label_matches_citation(label, citation) for citation in citations) for label in gold
+        any(_label_matches_citation(label, citation) for citation in citations)
+        for label in gold
     )
     gold_precision = all(
-        any(_label_matches_citation(label, citation) for label in gold) for citation in citations
+        any(_label_matches_citation(label, citation) for label in gold)
+        for citation in citations
     )
     return {
         "citation_hit_precision": hit_precision,
@@ -306,12 +321,16 @@ def _sources_in_hits(source_ids: Sequence[str], hits: Sequence[ScoredChunk]) -> 
     return all(item in found for item in source_ids)
 
 
-def _sources_in_citations(source_ids: Sequence[str], citations: Sequence[Citation]) -> bool:
+def _sources_in_citations(
+    source_ids: Sequence[str], citations: Sequence[Citation]
+) -> bool:
     found = {item.reference.source_id for item in citations}
     return all(item in found for item in source_ids)
 
 
-def _labels_in_hits(labels: Sequence[EvalCitationLabel], hits: Sequence[ScoredChunk]) -> bool:
+def _labels_in_hits(
+    labels: Sequence[EvalCitationLabel], hits: Sequence[ScoredChunk]
+) -> bool:
     found = {(hit.chunk.reference.source_id, hit.chunk.reference.source_type) for hit in hits}
     return all((label.source_id, label.source_type) in found for label in labels)
 
@@ -320,7 +339,8 @@ def _labels_in_citations(
     labels: Sequence[EvalCitationLabel], citations: Sequence[Citation]
 ) -> bool:
     return all(
-        any(_label_matches_citation(label, citation) for citation in citations) for label in labels
+        any(_label_matches_citation(label, citation) for citation in citations)
+        for label in labels
     )
 
 
@@ -339,7 +359,8 @@ def _is_json_subset(expected: object, actual: object) -> bool:
         if not isinstance(actual, Mapping):
             return False
         return all(
-            key in actual and _is_json_subset(value, actual[key]) for key, value in expected.items()
+            key in actual and _is_json_subset(value, actual[key])
+            for key, value in expected.items()
         )
     if isinstance(expected, list):
         if not isinstance(actual, Sequence) or isinstance(actual, (str, bytes)):
@@ -347,7 +368,8 @@ def _is_json_subset(expected: object, actual: object) -> bool:
         if len(expected) != len(actual):
             return False
         return all(
-            _is_json_subset(left, right) for left, right in zip(expected, actual, strict=True)
+            _is_json_subset(left, right)
+            for left, right in zip(expected, actual, strict=True)
         )
     return expected == actual
 

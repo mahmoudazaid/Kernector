@@ -98,10 +98,14 @@ def test_container_mapping_fingerprint_change_triggers_needs_retry(
         ),
         "# PROJ-140",
     )
-    first = build_record_explicit_relationships(_settings_with_link_type("Custom Test"))
+    first = build_record_explicit_relationships(
+        _settings_with_link_type("Custom Test")
+    )
     first.execute(source, revision="r1")
     assert first.needs_retry(source.reference, revision="r1") is False
 
-    second = build_record_explicit_relationships(_settings_with_link_type("Other Custom"))
+    second = build_record_explicit_relationships(
+        _settings_with_link_type("Other Custom")
+    )
     assert first._mapping_fingerprint != second._mapping_fingerprint
     assert second.needs_retry(source.reference, revision="r1") is True

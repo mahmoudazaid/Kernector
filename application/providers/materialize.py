@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Protocol
 
 from domain.ports import ChatModel, EmbeddingModel
@@ -54,7 +54,9 @@ class MaterializeChatModel:
     def __init__(self, factory: ChatAdapterFactory) -> None:
         self._factory = factory
 
-    def execute(self, profile: ResolvedAiProfile, *, secret: str | None) -> ChatModel:
+    def execute(
+        self, profile: ResolvedAiProfile, *, secret: str | None
+    ) -> ChatModel:
         if profile.purpose != "chat":
             raise ProfileActivationError("purpose is not chat")
         _require_secret_policy(profile, secret)
@@ -73,7 +75,9 @@ class MaterializeEmbeddingModel:
     def __init__(self, factory: EmbeddingAdapterFactory) -> None:
         self._factory = factory
 
-    def execute(self, profile: ResolvedAiProfile, *, secret: str | None) -> EmbeddingModel:
+    def execute(
+        self, profile: ResolvedAiProfile, *, secret: str | None
+    ) -> EmbeddingModel:
         if profile.purpose != "embedding":
             raise ProfileActivationError("purpose is not embedding")
         _require_secret_policy(profile, secret)
@@ -86,7 +90,9 @@ class MaterializeEmbeddingModel:
         )
 
 
-def _require_secret_policy(profile: ResolvedAiProfile, secret: str | None) -> None:
+def _require_secret_policy(
+    profile: ResolvedAiProfile, secret: str | None
+) -> None:
     if is_credentialless_provider(profile.provider):
         if secret is not None and str(secret).strip():
             raise ProfileCredentialError("credential is not allowed for provider")

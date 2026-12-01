@@ -20,7 +20,9 @@ def _hit(
 ) -> ScoredChunk:
     return ScoredChunk(
         chunk=DocumentChunk(
-            metadata=SourceMetadata(SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)),
+            metadata=SourceMetadata(
+                SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)
+            ),
             index=index,
             content=content,
         ),

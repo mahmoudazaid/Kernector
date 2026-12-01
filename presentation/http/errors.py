@@ -35,8 +35,8 @@ from application.errors import (
     ToolApprovalNotFoundError,
     UploadTooLargeError,
 )
-from application.manage_documents import PartialCreateFailureError
-from application.providers.reindex_guard import ReindexRequiredError
+from application.manage_documents import PartialCreateFailure
+from application.providers.reindex_guard import ReindexRequired
 from application.submit_response_feedback import FeedbackNotFoundError
 from composition.errors import (
     ConnectorSyncError,
@@ -90,6 +90,15 @@ from domain.mcp_access.errors import (
     IsolationUnsafeToolError,
     ProjectNotInWorkspaceError,
 )
+from domain.providers.errors import (
+    CredentialInactiveError,
+    CredentialNotFoundError,
+    CredentialVaultError,
+    ProfileActivationError,
+    ProfileCredentialError,
+    ProfileError,
+    ProfileNotFoundError,
+)
 from domain.project.errors import (
     AssociationExistsError,
     AssociationNotFoundError,
@@ -99,15 +108,6 @@ from domain.project.errors import (
     ProjectRecordVersionConflictError,
     ProjectSlugTakenError,
     SharedScopeConfirmationRequiredError,
-)
-from domain.providers.errors import (
-    CredentialInactiveError,
-    CredentialNotFoundError,
-    CredentialVaultError,
-    ProfileActivationError,
-    ProfileCredentialError,
-    ProfileError,
-    ProfileNotFoundError,
 )
 from domain.relationship.errors import ArtifactNotVisibleError
 from presentation.failure_messages import (
@@ -129,7 +129,9 @@ _MISSING_PROVIDER_CREDENTIALS_DETAIL = (
 _WORKSPACE_AI_PROFILE_NOT_FOUND_DETAIL = (
     "No active AI model profile is configured for this workspace."
 )
-_WORKSPACE_AI_PROFILE_INVALID_DETAIL = "The workspace AI model profile cannot be used."
+_WORKSPACE_AI_PROFILE_INVALID_DETAIL = (
+    "The workspace AI model profile cannot be used."
+)
 _INSUFFICIENT_EVIDENCE_DETAIL = "Not enough relevant knowledge was found."
 _FEEDBACK_NOT_FOUND_DETAIL = "No feedback found for this response."
 _TEST_DESIGN_UNAVAILABLE_DETAIL = "Test Design is not available."
@@ -220,18 +222,22 @@ _CONNECTOR_REQUEST_FAILED_DETAIL = "The connector request failed."
 _INTERNAL_FAILURE_DETAIL = "An unexpected error occurred."
 _VALIDATION_TITLE = "Request validation failed"
 _PROBLEM_BASE = "https://kernector.dev/problems"
-_DOCUMENT_PARTIAL_FALLBACK = "The document operation did not finish; retry or delete the document."
+_DOCUMENT_PARTIAL_FALLBACK = (
+    "The document operation did not finish; retry or delete the document."
+)
 
 DOCUMENT_NOT_FOUND_DETAIL = "The requested document was not found."
 DOCUMENT_CONTENT_UNAVAILABLE_DETAIL = "no stored content for this document"
-DOCUMENT_PREVIEW_UNSUPPORTED_DETAIL = "Preview is not available for this document format."
+DOCUMENT_PREVIEW_UNSUPPORTED_DETAIL = (
+    "Preview is not available for this document format."
+)
 DOCUMENT_UNREADABLE_DETAIL = (
     "The uploaded file has no extractable text. "
     "Try a different file or export it as plain text or Markdown."
 )
 MISSING_UPLOAD_FILE_DETAIL = "Choose a document to upload before submitting."
 DOCUMENT_PARTIAL_DETAILS = {
-    "create": PartialCreateFailureError.MESSAGE,
+    "create": PartialCreateFailure.MESSAGE,
     "replace": "Replacement did not complete; retry Replace or Delete.",
     "delete": "Retry Delete to finish removing the catalog row.",
 }
@@ -299,14 +305,20 @@ def problem_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
         description = _PROBLEM_STATUS_DESCRIPTIONS.get(code, "Error")
         responses[code] = {
             "description": description,
-            "content": {_PROBLEM_MEDIA_TYPE: {"schema": {"$ref": "#/components/schemas/Problem"}}},
+            "content": {
+                _PROBLEM_MEDIA_TYPE: {
+                    "schema": {"$ref": "#/components/schemas/Problem"}
+                }
+            },
         }
     return responses
 
 
 def register_problem_schemas(components_schemas: dict) -> None:
     """Merge ``Problem`` / ``ProblemError`` into an OpenAPI components map."""
-    raw = Problem.model_json_schema(ref_template="#/components/schemas/{model}")
+    raw = Problem.model_json_schema(
+        ref_template="#/components/schemas/{model}"
+    )
     for name, subschema in raw.pop("$defs", {}).items():
         components_schemas.setdefault(name, subschema)
     components_schemas.setdefault("Problem", raw)
@@ -417,7 +429,9 @@ def problem_from_exception(
             code="document_partial_failure",
             title="Document partial failure",
             status=409,
-            detail=DOCUMENT_PARTIAL_DETAILS.get(exc.operation, _DOCUMENT_PARTIAL_FALLBACK),
+            detail=DOCUMENT_PARTIAL_DETAILS.get(
+                exc.operation, _DOCUMENT_PARTIAL_FALLBACK
+            ),
             instance=instance,
             request_id=request_id,
         )
@@ -686,7 +700,9 @@ def problem_from_exception(
             code="jira_data_center_mode",
             title="Jira Data Center mode",
             status=409,
-            detail=("Jira runs in Data Center mode; OAuth and site selection are unavailable."),
+            detail=(
+                "Jira runs in Data Center mode; OAuth and site selection are unavailable."
+            ),
             instance=instance,
             request_id=request_id,
         )
@@ -696,7 +712,8 @@ def problem_from_exception(
             title="Jira setup required",
             status=409,
             detail=(
-                "Set JIRA_DC_BASE_URL and JIRA_DC_TOKEN to a reachable Jira Data Center REST API."
+                "Set JIRA_DC_BASE_URL and JIRA_DC_TOKEN to a reachable "
+                "Jira Data Center REST API."
             ),
             instance=instance,
             request_id=request_id,
@@ -891,7 +908,7 @@ def problem_from_exception(
             instance=instance,
             request_id=request_id,
         )
-    if isinstance(exc, ReindexRequiredError):
+    if isinstance(exc, ReindexRequired):
         return _problem(
             code="reindex_required",
             title="Reindex required",

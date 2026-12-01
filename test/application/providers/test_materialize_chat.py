@@ -62,7 +62,9 @@ def _sql_chat(**overrides: object) -> ResolvedAiProfile:
 
 def test_materialize_chat_builds_from_resolved_profile_and_secret() -> None:
     factory = RecordingChatFactory()
-    model = MaterializeChatModel(factory).execute(_sql_chat(), secret="vault-secret-value")
+    model = MaterializeChatModel(factory).execute(
+        _sql_chat(), secret="vault-secret-value"
+    )
     assert isinstance(model, FakeChatModel)
     assert model.secret == "vault-secret-value"
     assert factory.calls == [
@@ -86,7 +88,9 @@ def test_materialize_chat_rejects_non_chat_purpose() -> None:
 
 def test_materialize_chat_requires_secret_when_credential_id_present() -> None:
     with pytest.raises(ProfileCredentialError):
-        MaterializeChatModel(RecordingChatFactory()).execute(_sql_chat(), secret=None)
+        MaterializeChatModel(RecordingChatFactory()).execute(
+            _sql_chat(), secret=None
+        )
 
 
 def test_materialize_chat_rejects_secret_for_credentialless_provider() -> None:
@@ -120,6 +124,8 @@ def test_materialize_chat_allows_credentialless_without_secret() -> None:
 def test_materialize_chat_error_messages_exclude_secret() -> None:
     secret = "super-secret-api-key-xyz"
     with pytest.raises(ProfileCredentialError) as raised:
-        MaterializeChatModel(RecordingChatFactory()).execute(_sql_chat(), secret=None)
+        MaterializeChatModel(RecordingChatFactory()).execute(
+            _sql_chat(), secret=None
+        )
     assert secret not in str(raised.value)
     assert secret not in repr(raised.value)

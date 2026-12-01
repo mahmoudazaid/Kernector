@@ -273,7 +273,9 @@ export function PreviousChats({
                         id={`rename-${conversation.id}`}
                         value={renameValue}
                         autoFocus
-                        onChange={(event) => setRenameValue(event.target.value)}
+                        onChange={(event) =>
+                          setRenameValue(event.target.value)
+                        }
                         onBlur={commitRename}
                       />
                     </form>

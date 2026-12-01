@@ -64,7 +64,9 @@ class TestDesignSourceRegistry:
                 raise ValueError(f"duplicate Test Design source: {key}")
             by_provider[key] = source
         self._by_provider = by_provider
-        self._known = frozenset(item.value for item in SourceType) | frozenset(by_provider)
+        self._known = frozenset(item.value for item in SourceType) | frozenset(
+            by_provider
+        )
 
     @property
     def providers(self) -> tuple[str, ...]:
@@ -106,7 +108,9 @@ class TestDesignSourceRegistry:
                 continue
             found.append(SourceLocator(provider=source.provider, locator=canonical))
         if not found:
-            raise UnsupportedSourceLocatorError("locator is not a supported source locator")
+            raise UnsupportedSourceLocatorError(
+                "locator is not a supported source locator"
+            )
         if len(found) > 1:
             raise TestDesignValidationError("locator is ambiguous across sources")
         return found[0]

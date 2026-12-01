@@ -474,11 +474,7 @@ describe("conversation store", () => {
       draft: "",
     });
     vi.spyOn(Date, "now").mockReturnValue(999);
-    updateConversation(
-      created.id,
-      { draft: "typing" },
-      { touchUpdatedAt: false },
-    );
+    updateConversation(created.id, { draft: "typing" }, { touchUpdatedAt: false });
     expect(getConversation(created.id)?.updatedAt).toBe(1_700_000_000_000);
     expect(getConversation(created.id)?.draft).toBe("typing");
   });

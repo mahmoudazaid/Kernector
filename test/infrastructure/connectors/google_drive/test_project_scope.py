@@ -30,7 +30,9 @@ def _identity(scope: str) -> SourceIdentity:
 def test_drive_scope_resolver_exposes_file_and_folder_scope_kinds() -> None:
     resolver = GoogleDriveSourceScopeResolver()
 
-    assert resolver.scope_kinds == frozenset({DRIVE_FOLDER_SCOPE_KIND, DRIVE_FILE_SCOPE_KIND})
+    assert resolver.scope_kinds == frozenset(
+        {DRIVE_FOLDER_SCOPE_KIND, DRIVE_FILE_SCOPE_KIND}
+    )
     assert resolver.component_forming_scope_kinds == frozenset()
 
 

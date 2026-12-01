@@ -86,7 +86,8 @@ def test_cli_prints_rebuild_hint_only_for_ownership_failures() -> None:
     def boom(_settings, *, claimed_owner: str):
         del claimed_owner
         raise ChromaMigrateError(
-            "ownership cannot be verified: --owner must equal DOCUMENT_CATALOG_WORKSPACE_ID"
+            "ownership cannot be verified: --owner must equal "
+            "DOCUMENT_CATALOG_WORKSPACE_ID"
         )
 
     stderr = io.StringIO()

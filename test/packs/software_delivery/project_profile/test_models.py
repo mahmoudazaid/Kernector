@@ -9,8 +9,8 @@ import pytest
 from packs.software_delivery.project_profile.errors import ProjectProfileValidationError
 from packs.software_delivery.project_profile.fingerprint import profile_fingerprint
 from packs.software_delivery.project_profile.models import (
-    FACET_STATUSES,
     FACETS,
+    FACET_STATUSES,
     PROFILE_CONFIDENCES,
     ComponentProfile,
     Convention,
@@ -97,7 +97,7 @@ def test_profile_fact_keeps_syntax_framework_and_type_separate() -> None:
     )
     assert fact.framework_id is None
     assert "cucumber" not in fact.value.lower()
-    assert {
+    assert FACETS >= {
         "specification_syntaxes",
         "test_frameworks",
         "languages",
@@ -106,15 +106,14 @@ def test_profile_fact_keeps_syntax_framework_and_type_separate() -> None:
         "conventions",
         "reusable_components",
         "build_and_dependencies",
-    } <= FACETS
+    }
 
 
 def test_closed_vocabularies() -> None:
-    assert (
-        frozenset({"detected", "ambiguous", "insufficient_context", "unrecognized"})
-        == FACET_STATUSES
+    assert FACET_STATUSES == frozenset(
+        {"detected", "ambiguous", "insufficient_context", "unrecognized"}
     )
-    assert frozenset({"high", "medium", "low"}) == PROFILE_CONFIDENCES
+    assert PROFILE_CONFIDENCES == frozenset({"high", "medium", "low"})
 
 
 def test_reusable_component_requires_full_contract() -> None:

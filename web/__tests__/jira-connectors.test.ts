@@ -26,10 +26,7 @@ describe("Jira connectors API client", () => {
     await listJiraProjects({ baseUrl: "http://api", request, startAt: 50 });
     await getJiraSelection({ baseUrl: "http://api", request });
 
-    const calls = request.mock.calls.map(([options]) => [
-      options.method,
-      options.path,
-    ]);
+    const calls = request.mock.calls.map(([options]) => [options.method, options.path]);
     expect(calls).toEqual([
       ["GET", "/api/v1/connectors/jira"],
       ["GET", "/api/v1/connectors/jira/sites"],
@@ -41,11 +38,7 @@ describe("Jira connectors API client", () => {
   it("PUTs the site and project selection", async () => {
     const request = vi.fn().mockResolvedValue({});
     await putJiraSite({ baseUrl: "http://api", request, cloudId: "cloud-1" });
-    await putJiraSelection({
-      baseUrl: "http://api",
-      request,
-      projectKeys: ["ENG"],
-    });
+    await putJiraSelection({ baseUrl: "http://api", request, projectKeys: ["ENG"] });
 
     expect(request).toHaveBeenNthCalledWith(
       1,
@@ -80,10 +73,7 @@ describe("Jira connectors API client", () => {
     );
     expect(request).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({
-        path: "/api/v1/connectors/jira",
-        method: "DELETE",
-      }),
+      expect.objectContaining({ path: "/api/v1/connectors/jira", method: "DELETE" }),
     );
   });
 });

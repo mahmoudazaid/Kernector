@@ -12,10 +12,9 @@ from application.contracts import (
     IngestRequest,
     IngestResponse,
 )
-from composition import container as composition_container
 from composition import put_github_selection, sync_github_oauth
+from composition import container as composition_container
 from composition.github import sync as github_sync
-from composition.github.connection import WorkspaceBoundGitHubConnectionStore
 from composition.github.models import GitHubRepoTarget
 from domain.errors import ConnectorError
 from domain.knowledge import (
@@ -28,10 +27,11 @@ from domain.knowledge import (
     SourceType,
 )
 from infrastructure.config import GitHubOAuthSettings, GitHubSettings, load_settings
+from composition.github.connection import WorkspaceBoundGitHubConnectionStore
+from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from infrastructure.connectors.github.oauth import (
     GitHubOAuthConnection,
 )
-from infrastructure.connectors.github.sql_oauth import SqlGitHubOAuthConnectionStore
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
 
@@ -63,23 +63,23 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def _grant(tokens: WorkspaceBoundGitHubConnectionStore, **overrides) -> None:
-    base = {
-        "access_token": "gho-access-secret",
-        "refresh_token": None,
-        "account_login": "ada",
-        "owner": None,
-        "repo": None,
-        "project_owner": None,
-        "project_number": None,
-        "last_synced_at": None,
-        "last_sync_new": None,
-        "last_sync_updated": None,
-        "last_sync_unchanged": None,
-        "last_sync_removed": None,
-        "last_sync_failed": None,
-        "reauthorization_required": False,
-        "connector_id": "connector-a",
-    }
+    base = dict(
+        access_token="gho-access-secret",
+        refresh_token=None,
+        account_login="ada",
+        owner=None,
+        repo=None,
+        project_owner=None,
+        project_number=None,
+        last_synced_at=None,
+        last_sync_new=None,
+        last_sync_updated=None,
+        last_sync_unchanged=None,
+        last_sync_removed=None,
+        last_sync_failed=None,
+        reauthorization_required=False,
+        connector_id="connector-a",
+    )
     base.update(overrides)
     tokens.mutate(lambda _c: GitHubOAuthConnection(**base))
 
@@ -155,10 +155,7 @@ def _doc(source_id: str, *, connector_id: str = "connector-a") -> ConnectorDocum
 def test_two_identities_sync_with_correct_owner_repo(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = WorkspaceBoundGitHubConnectionStore(
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
-        "ws_a",
-    )
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
@@ -181,7 +178,9 @@ def test_two_identities_sync_with_correct_owner_repo(
     def build(_settings, *, token: str):
         owner = _settings.github.owner
         repo = _settings.github.repo
-        return _RepoConnector((_doc(f"{owner}/{repo}:README.md"),))
+        return _RepoConnector(
+            (_doc(f"{owner}/{repo}:README.md"),)
+        )
 
     monkeypatch.setattr(github_sync, "build_github_oauth_connector", build)
 
@@ -209,10 +208,7 @@ def test_two_identities_sync_with_correct_owner_repo(
 
 
 def test_remove_one_identity_purges_only_its_docs(settings) -> None:
-    tokens = WorkspaceBoundGitHubConnectionStore(
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
-        "ws_a",
-    )
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
@@ -247,10 +243,7 @@ def test_remove_one_identity_purges_only_its_docs(settings) -> None:
 def test_config_change_reconciles_paths_for_one_identity(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = WorkspaceBoundGitHubConnectionStore(
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
-        "ws_a",
-    )
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
@@ -320,10 +313,7 @@ def test_config_change_reconciles_paths_for_one_identity(
 def test_partial_failure_keeps_successful_peer_docs(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = WorkspaceBoundGitHubConnectionStore(
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
-        "ws_a",
-    )
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
@@ -387,10 +377,7 @@ def test_partial_failure_keeps_successful_peer_docs(
 def test_hub_selection_inherits_workspace_github_ref(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tokens = WorkspaceBoundGitHubConnectionStore(
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
-        "ws_a",
-    )
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
@@ -428,13 +415,12 @@ def test_hub_selection_inherits_workspace_github_ref(
     assert seen_refs == ["develop"]
 
 
-def test_all_repo_failures_reraise(settings, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_all_repo_failures_reraise(
+    settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from composition.errors import ConnectorSyncError
 
-    tokens = WorkspaceBoundGitHubConnectionStore(
-        SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix(".sqlite")),
-        "ws_a",
-    )
+    tokens = WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     _grant(tokens)
     put_github_selection(
         settings,
@@ -457,7 +443,7 @@ def test_all_repo_failures_reraise(settings, monkeypatch: pytest.MonkeyPatch) ->
     with pytest.raises(ConnectorSyncError):
         sync_github_oauth(
             settings,
-            workspace_id="ws_a",
+        workspace_id="ws_a",
             catalog=InMemoryDocumentCatalog(),
             vector_store=InMemoryVectorStore(),
             connection_store=tokens,

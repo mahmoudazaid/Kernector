@@ -173,9 +173,7 @@ def test_pipe_separated_rows_are_rejected() -> None:
 
 
 def test_a_single_canonical_row_with_tabs_is_unchanged() -> None:
-    text = _robot(
-        "*** Test Cases ***", "Scenario: Login", "\t[Tags]\tsmoke\tXRay ABC-9", "\tGiven x"
-    )
+    text = _robot("*** Test Cases ***", "Scenario: Login", "\t[Tags]\tsmoke\tXRay ABC-9", "\tGiven x")
 
     result = rewrite_file(PATH, text, {"Login": "ABC-9"}, TAGS)
 

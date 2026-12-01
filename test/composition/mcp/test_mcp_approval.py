@@ -280,7 +280,9 @@ def test_mutating_tool_without_approval_still_requires_project_write() -> None:
 def test_core_read_only_tool_runs_without_project_write() -> None:
     tool = _FakeTool("core.project_list")
     registry = McpToolRegistry(
-        contributions=(McpToolContribution("core.project_list", None, lambda: tool),),
+        contributions=(
+            McpToolContribution("core.project_list", None, lambda: tool),
+        ),
         enabled_packs=(),
         approval_policy=ToolApprovalPolicy(require_approval=frozenset()),
     )

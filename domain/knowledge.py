@@ -15,6 +15,7 @@ SourceIdentityState = Literal["active", "removed"]
 _SOURCE_IDENTITY_STATES = frozenset({"active", "removed"})
 
 
+
 class SourceType(StrEnum):
     """Documented well-known source kinds.
 
@@ -55,7 +56,6 @@ class CatalogStatus(StrEnum):
     FAILED = "failed"
     DEGRADED = "degraded"
 
-
 def _require_text(value: object, field_name: str) -> None:
     """Reject anything that is not a non-blank string.
 
@@ -75,23 +75,27 @@ def _require_index(value: object, field_name: str) -> None:
     """Reject anything that is not a non-negative integer."""
     if not isinstance(value, int) or isinstance(value, bool):
         raise DomainValidationError(
-            f"{field_name} must be a non-negative integer, got {type(value).__name__}"
+            f"{field_name} must be a non-negative integer, "
+            f"got {type(value).__name__}"
         )
     if value < 0:
-        raise DomainValidationError(f"{field_name} must be a non-negative integer, got {value}")
-
+        raise DomainValidationError(
+            f"{field_name} must be a non-negative integer, got {value}"
+        )
 
 def _require_vector(value: object, field_name: str) -> None:
     """Reject anything that is not a non-empty sequence of numbers."""
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
         raise DomainValidationError(
-            f"{field_name} must be a sequence of floats, got {type(value).__name__}"
+            f"{field_name} must be a sequence of floats, "
+            f"got {type(value).__name__}"
         )
     if len(value) == 0:
         raise DomainValidationError(f"{field_name} must be non-empty")
-    if any(not isinstance(item, (int, float)) or isinstance(item, bool) for item in value):
+    if any(
+        not isinstance(item, (int, float)) or isinstance(item, bool) for item in value
+    ):
         raise DomainValidationError(f"{field_name} must contain only numeric values")
-
 
 @dataclass(frozen=True, slots=True)
 class SourceLocator:
@@ -120,7 +124,9 @@ class SourceReference:
 def _require_aware_datetime(value: datetime, name: str) -> None:
     """Reject non-datetime or naive datetime values for provenance fields."""
     if not isinstance(value, datetime):
-        raise DomainValidationError(f"{name} must be a datetime, got {type(value).__name__}")
+        raise DomainValidationError(
+            f"{name} must be a datetime, got {type(value).__name__}"
+        )
     if value.tzinfo is None:
         raise DomainValidationError(f"{name} must be timezone-aware")
 
@@ -140,7 +146,8 @@ class SourceMetadata:
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
             raise DomainValidationError(
-                f"reference must be a SourceReference, got {type(self.reference).__name__}"
+                f"reference must be a SourceReference, "
+                f"got {type(self.reference).__name__}"
             )
         if self.created_at is not None:
             _require_aware_datetime(self.created_at, "created_at")
@@ -154,7 +161,9 @@ class SourceMetadata:
 
 
 def _sha256_of_canonical_json(payload: object) -> str:
-    encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    encoded = json.dumps(
+        payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    )
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
@@ -228,7 +237,8 @@ class SourceDocument:
     def __post_init__(self) -> None:
         if not isinstance(self.metadata, SourceMetadata):
             raise DomainValidationError(
-                f"metadata must be a SourceMetadata, got {type(self.metadata).__name__}"
+                f"metadata must be a SourceMetadata, "
+                f"got {type(self.metadata).__name__}"
             )
         _require_text(self.content, "content")
 
@@ -242,7 +252,6 @@ class SourceDocument:
         """The originating source identifier, preserved for traceability."""
         return self.metadata.source_id
 
-
 @dataclass(frozen=True, slots=True)
 class DocumentChunk:
     """A retrievable slice of a source document."""
@@ -254,7 +263,8 @@ class DocumentChunk:
     def __post_init__(self) -> None:
         if not isinstance(self.metadata, SourceMetadata):
             raise DomainValidationError(
-                f"metadata must be a SourceMetadata, got {type(self.metadata).__name__}"
+                f"metadata must be a SourceMetadata, "
+                f"got {type(self.metadata).__name__}"
             )
         _require_index(self.index, "index")
         _require_text(self.content, "content")
@@ -284,12 +294,14 @@ class ChunkPage:
     def __post_init__(self) -> None:
         if not isinstance(self.chunks, tuple):
             raise DomainValidationError(
-                f"chunks must be a tuple of DocumentChunk, got {type(self.chunks).__name__}"
+                f"chunks must be a tuple of DocumentChunk, "
+                f"got {type(self.chunks).__name__}"
             )
         for index, chunk in enumerate(self.chunks):
             if not isinstance(chunk, DocumentChunk):
                 raise DomainValidationError(
-                    f"chunks[{index}] must be a DocumentChunk, got {type(chunk).__name__}"
+                    f"chunks[{index}] must be a DocumentChunk, "
+                    f"got {type(chunk).__name__}"
                 )
         if type(self.has_more) is not bool:
             raise DomainValidationError(
@@ -310,10 +322,10 @@ class EmbeddedChunk:
     def __post_init__(self) -> None:
         if not isinstance(self.chunk, DocumentChunk):
             raise DomainValidationError(
-                f"chunk must be a DocumentChunk, got {type(self.chunk).__name__}"
+                f"chunk must be a DocumentChunk, "
+                f"got {type(self.chunk).__name__}"
             )
         _require_vector(self.vector, "vector")
-
 
 @dataclass(frozen=True, slots=True)
 class ScoredChunk:
@@ -325,14 +337,18 @@ class ScoredChunk:
     def __post_init__(self) -> None:
         if not isinstance(self.chunk, DocumentChunk):
             raise DomainValidationError(
-                f"chunk must be a DocumentChunk, got {type(self.chunk).__name__}"
+                f"chunk must be a DocumentChunk, "
+                f"got {type(self.chunk).__name__}"
             )
         if not isinstance(self.score, (int, float)) or isinstance(self.score, bool):
             raise DomainValidationError(
-                f"score must be a finite number, got {type(self.score).__name__}"
+                f"score must be a finite number, "
+                f"got {type(self.score).__name__}"
             )
         if not isfinite(self.score):
-            raise DomainValidationError(f"score must be a finite number, got {self.score}")
+            raise DomainValidationError(
+                f"score must be a finite number, got {self.score}"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -366,7 +382,9 @@ class ConnectorDocument:
 
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
-            raise DomainValidationError("reference must be a SourceReference")
+            raise DomainValidationError(
+                "reference must be a SourceReference"
+            )
         _require_text(self.file_name, "file_name")
         _require_text(self.revision, "revision")
         if self.content_hash is not None:
@@ -404,7 +422,8 @@ class SourceIdentity:
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
             raise DomainValidationError(
-                f"reference must be a SourceReference, got {type(self.reference).__name__}"
+                f"reference must be a SourceReference, "
+                f"got {type(self.reference).__name__}"
             )
         _require_text(self.connector_id, "connector_id")
         _require_text(self.scope, "scope")
@@ -416,12 +435,18 @@ class SourceIdentity:
         _require_aware_datetime(self.first_seen_at, "first_seen_at")
         _require_aware_datetime(self.last_seen_at, "last_seen_at")
         if self.last_seen_at < self.first_seen_at:
-            raise DomainValidationError("last_seen_at must be at or after first_seen_at")
+            raise DomainValidationError(
+                "last_seen_at must be at or after first_seen_at"
+            )
         if self.state == "active":
             if self.removed_at is not None:
-                raise DomainValidationError("removed_at must be None when state is active")
+                raise DomainValidationError(
+                    "removed_at must be None when state is active"
+                )
         elif self.removed_at is None:
-            raise DomainValidationError("removed_at is required when state is removed")
+            raise DomainValidationError(
+                "removed_at is required when state is removed"
+            )
         else:
             _require_aware_datetime(self.removed_at, "removed_at")
 
@@ -436,7 +461,9 @@ class UploadPayload:
     def __post_init__(self) -> None:
         _require_text(self.file_name, "file_name")
         if not isinstance(self.content, (bytes, bytearray)):
-            raise DomainValidationError(f"content must be bytes, got {type(self.content).__name__}")
+            raise DomainValidationError(
+                f"content must be bytes, got {type(self.content).__name__}"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -466,19 +493,22 @@ class CatalogDocument:
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
             raise DomainValidationError(
-                f"reference must be a SourceReference, got {type(self.reference).__name__}"
+                f"reference must be a SourceReference, "
+                f"got {type(self.reference).__name__}"
             )
         _require_text(self.file_name, "file_name")
         if not isinstance(self.status, CatalogStatus):
             raise DomainValidationError(
-                f"status must be a CatalogStatus, got {type(self.status).__name__}"
+                f"status must be a CatalogStatus, "
+                f"got {type(self.status).__name__}"
             )
         _require_aware_datetime(self.created_at, "created_at")
         _require_aware_datetime(self.updated_at, "updated_at")
         _require_index(self.chunk_count, "chunk_count")
         if self.revision is not None and not isinstance(self.revision, str):
             raise DomainValidationError(
-                f"revision must be a string or None, got {type(self.revision).__name__}"
+                f"revision must be a string or None, "
+                f"got {type(self.revision).__name__}"
             )
         if self.connector_id is not None:
             _require_text(self.connector_id, "connector_id")

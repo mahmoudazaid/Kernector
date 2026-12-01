@@ -73,7 +73,7 @@ class XrayTargetTool:
             raise
         except ConnectorUnavailableError as exc:
             raise ToolFailureError(MSG_XRAY_UNAVAILABLE) from exc
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - missing project, permissions or bad metadata
             raise ToolFailureError(
                 f"Could not reach the Xray project for {self._destination_label}"
             ) from exc

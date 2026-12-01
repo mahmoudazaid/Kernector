@@ -11,7 +11,9 @@ from packs.software_delivery.project_profile.models import ProfileFact
 from packs.software_delivery.project_profile.registry import DetectorEmission
 
 # Path segments that indicate test-shaped evidence without naming a framework.
-_TEST_DIR_SEGMENTS = frozenset({"tests", "test", "__tests__", "e2e", "spec", "cypress"})
+_TEST_DIR_SEGMENTS = frozenset(
+    {"tests", "test", "__tests__", "e2e", "spec", "cypress"}
+)
 _TEST_NAME_MARKERS = (".test.", ".spec.", ".cy.")
 # Extensions / basenames other MVP detectors already claim for test_frameworks.
 _KNOWN_TEST_SUFFIXES = (".robot", ".resource")
@@ -73,7 +75,7 @@ def _looks_like_test_evidence(path: str) -> bool:
     name = parts[-1].lower()
     if any(marker in name for marker in _TEST_NAME_MARKERS):
         return True
-    return name.endswith(("test.java", "tests.java"))
+    return name.endswith("test.java") or name.endswith("tests.java")
 
 
 def _known_test_claim(path: str, lower_name: str) -> bool:

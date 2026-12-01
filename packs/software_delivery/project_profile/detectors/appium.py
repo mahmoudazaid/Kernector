@@ -47,14 +47,15 @@ class AppiumDetector:
                 emissions.extend(self._package_json(component_label, file))
             elif name == "pom.xml":
                 emissions.extend(self._pom(component_label, file))
-            elif name in {"build.gradle", "build.gradle.kts"} and (
-                ("io.appium" in file.content or "appium" in file.content.lower())
-                and re.search(r"io\.appium|appium-java-client", file.content, re.I)
-            ):
-                emissions.append(_appium_fact(component_label, file))
+            elif name in {"build.gradle", "build.gradle.kts"}:
+                if "io.appium" in file.content or "appium" in file.content.lower():
+                    if re.search(r"io\.appium|appium-java-client", file.content, re.I):
+                        emissions.append(_appium_fact(component_label, file))
         return _dedupe(emissions)
 
-    def _requirements(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _requirements(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         for line in file.content.splitlines():
             stripped = line.strip()
             lower = stripped.lower()
@@ -75,7 +76,9 @@ class AppiumDetector:
             return emissions
         return []
 
-    def _package_json(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _package_json(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         try:
             data = json.loads(file.content)
         except json.JSONDecodeError:
@@ -98,12 +101,16 @@ class AppiumDetector:
             return []
         return [_appium_fact(component, file)]
 
-    def _pom(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _pom(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         try:
             root = ET.fromstring(file.content)
         except ET.ParseError:
             return [
-                DetectorEmission(diagnostic=f"malformed pom.xml could not be parsed: {file.path}")
+                DetectorEmission(
+                    diagnostic=f"malformed pom.xml could not be parsed: {file.path}"
+                )
             ]
         for dep in chain(
             root.findall(".//m:dependency", _NS),
@@ -111,7 +118,9 @@ class AppiumDetector:
         ):
             group = _text(dep, "groupId")
             artifact = _text(dep, "artifactId")
-            if group == "io.appium" or (artifact and "appium" in artifact.lower()):
+            if group == "io.appium" or (
+                artifact and "appium" in artifact.lower()
+            ):
                 return [_appium_fact(component, file)]
         return []
 

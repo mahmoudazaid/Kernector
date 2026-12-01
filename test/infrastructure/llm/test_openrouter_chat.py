@@ -64,7 +64,9 @@ class _RecordingFactory:
         self.settings: Mapping[str, object] | None = None
         self._chat = chat
 
-    def __call__(self, config: OpenRouterSettings, settings: Mapping[str, object]) -> _FakeChat:
+    def __call__(
+        self, config: OpenRouterSettings, settings: Mapping[str, object]
+    ) -> _FakeChat:
         self.settings = settings
         return self._chat
 
@@ -80,7 +82,9 @@ class _RecordingFactory:
         ("model", "", "OPENROUTER_MODEL"),
     ],
 )
-def test_missing_config_raises_at_construction(field: str, value: object, match: str) -> None:
+def test_missing_config_raises_at_construction(
+    field: str, value: object, match: str
+) -> None:
     with pytest.raises(ChatConfigError, match=match):
         OpenRouterChat(_settings(**{field: value}))
 

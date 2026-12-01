@@ -274,7 +274,8 @@ export type GitHubSelectionResponse = {
   repositories?: GitHubRepoTargetPayload[];
 };
 
-export const GITHUB_OAUTH_START_PATH = "/api/v1/connectors/github/oauth/start";
+export const GITHUB_OAUTH_START_PATH =
+  "/api/v1/connectors/github/oauth/start";
 
 export function githubOAuthStartUrl(baseUrl: string): string {
   return `${baseUrl.replace(/\/$/, "")}${GITHUB_OAUTH_START_PATH}`;
@@ -435,8 +436,7 @@ export async function disconnectGitHub(
 
 export type JiraStatusResponse = components["schemas"]["JiraStatusResponse"];
 export type JiraSiteResponse = components["schemas"]["JiraSiteResponse"];
-export type JiraSiteListResponse =
-  components["schemas"]["JiraSiteListResponse"];
+export type JiraSiteListResponse = components["schemas"]["JiraSiteListResponse"];
 export type JiraProjectItemResponse =
   components["schemas"]["JiraProjectItemResponse"];
 export type JiraProjectPageResponse =

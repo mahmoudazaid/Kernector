@@ -43,16 +43,17 @@ class CucumberDetector:
                 emissions.extend(self._package_json(component_label, file))
             elif name == "pom.xml":
                 emissions.extend(self._pom(component_label, file))
-            elif name in {"build.gradle", "build.gradle.kts"} and re.search(
-                r"io\.cucumber|cucumber-java|cucumber-junit", file.content
-            ):
-                emissions.append(_cucumber_fact(component_label, file))
+            elif name in {"build.gradle", "build.gradle.kts"}:
+                if re.search(r"io\.cucumber|cucumber-java|cucumber-junit", file.content):
+                    emissions.append(_cucumber_fact(component_label, file))
             elif name == "requirements.txt":
                 emissions.extend(self._requirements(component_label, file))
             elif name in {"cucumber.js", "cucumber.json", "cucumber.yaml", "cucumber.yml"}:
                 emissions.append(_cucumber_fact(component_label, file))
-            # `.feature` files are owned by the specification detector; glue paths are
-            # collected below.
+            elif name.endswith(".feature"):
+                # Glue path convention only — Gherkin syntax owned by specification detector.
+                if "/steps/" in f"/{file.path}" or "step_definitions" in file.path:
+                    continue
         glue = [
             f
             for f in files
@@ -72,7 +73,9 @@ class CucumberDetector:
             )
         return _dedupe(emissions)
 
-    def _package_json(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _package_json(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         try:
             data = json.loads(file.content)
         except json.JSONDecodeError:
@@ -92,12 +95,16 @@ class CucumberDetector:
             return [_cucumber_fact(component, file)]
         return []
 
-    def _pom(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _pom(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         try:
             root = ET.fromstring(file.content)
         except ET.ParseError:
             return [
-                DetectorEmission(diagnostic=f"malformed pom.xml could not be parsed: {file.path}")
+                DetectorEmission(
+                    diagnostic=f"malformed pom.xml could not be parsed: {file.path}"
+                )
             ]
         for dep in chain(
             root.findall(".//m:dependency", _NS),
@@ -109,11 +116,15 @@ class CucumberDetector:
                 return [_cucumber_fact(component, file)]
         return []
 
-    def _requirements(self, component: str, file: EvidenceFile) -> list[DetectorEmission]:
+    def _requirements(
+        self, component: str, file: EvidenceFile
+    ) -> list[DetectorEmission]:
         # Python cucumber packages are uncommon; do not treat pytest-bdd as cucumber.
         for line in file.content.splitlines():
             stripped = line.strip().lower()
-            if stripped.startswith("cucumber") and not stripped.startswith("cucumber-expressions"):
+            if stripped.startswith("cucumber") and not stripped.startswith(
+                "cucumber-expressions"
+            ):
                 return [_cucumber_fact(component, file)]
         return []
 

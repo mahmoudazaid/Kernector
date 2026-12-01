@@ -9,7 +9,7 @@ from application.contracts import IngestRequest
 from application.errors import ApplicationValidationError
 from application.ingest_knowledge import (
     DuplicateSourceReferenceError,
-    IngestFailureError,
+    IngestFailure,
     IngestKnowledge,
 )
 from domain.knowledge import (
@@ -19,7 +19,7 @@ from domain.knowledge import (
     SourceType,
 )
 from test.doubles import (
-    EmbeddingUnavailableError,
+    EmbeddingUnavailable,
     FailingEmbeddingModel,
     InMemoryVectorStore,
     StubEmbeddingModel,
@@ -27,7 +27,6 @@ from test.doubles import (
     vector_for,
 )
 from test.log_record import flatten_log_record, operation_payload, operation_records
-
 CHUNK_SIZE = 10
 CHUNK_OVERLAP = 2
 # 26 characters. Size 10 with overlap 2 gives step 8, so the windows are
@@ -110,18 +109,16 @@ def test_duplicate_source_references_in_one_request_are_rejected(
     store = InMemoryVectorStore()
     sentinel = "DUP-SOURCE-LEAK-SENTINEL"
 
-    with (
-        caplog.at_level(logging.ERROR, logger="application.ingest_knowledge"),
-        pytest.raises(DuplicateSourceReferenceError) as raised,
-    ):
-        _use_case(store).execute(
-            IngestRequest(
-                documents=[
-                    _document(sentinel),
-                    _document(sentinel, content="other body"),
-                ]
+    with caplog.at_level(logging.ERROR, logger="application.ingest_knowledge"):
+        with pytest.raises(DuplicateSourceReferenceError) as raised:
+            _use_case(store).execute(
+                IngestRequest(
+                    documents=[
+                        _document(sentinel),
+                        _document(sentinel, content="other body"),
+                    ]
+                )
             )
-        )
 
     message = str(raised.value)
     assert sentinel not in message
@@ -167,12 +164,16 @@ def test_deletion_is_scoped_to_the_complete_source_reference() -> None:
     assert len(store.records) == 6
 
     _use_case(store, chunk_size=30, chunk_overlap=0).execute(
-        IngestRequest(documents=[_document("shared", source_type="knowledge_document")])
+        IngestRequest(
+            documents=[_document("shared", source_type="knowledge_document")]
+        )
     )
 
     # knowledge_document collapsed to one chunk; connector_feed's three survive.
     assert len(store.records) == 4
-    assert sorted((key[0], key[1], key[2]) for key in store.records) == [
+    assert sorted(
+        (key[0], key[1], key[2]) for key in store.records
+    ) == [
         ("connector_feed", "shared", 0),
         ("connector_feed", "shared", 1),
         ("connector_feed", "shared", 2),
@@ -208,7 +209,9 @@ def test_re_ingesting_unchanged_content_converges_on_the_same_count() -> None:
 
 def test_re_ingesting_one_source_leaves_other_sources_untouched() -> None:
     store = InMemoryVectorStore()
-    _use_case(store).execute(IngestRequest(documents=[_document("doc-1"), _document("doc-2")]))
+    _use_case(store).execute(
+        IngestRequest(documents=[_document("doc-1"), _document("doc-2")])
+    )
     assert len(store.records) == 6
 
     _use_case(store, chunk_size=30, chunk_overlap=0).execute(
@@ -219,7 +222,8 @@ def test_re_ingesting_one_source_leaves_other_sources_untouched() -> None:
     # and must survive untouched: 1 + 3.
     assert len(store.records) == 4
     assert sorted(
-        (record.chunk.reference.source_id, record.chunk.index) for record in store.records.values()
+        (record.chunk.reference.source_id, record.chunk.index)
+        for record in store.records.values()
     ) == [("doc-1", 0), ("doc-2", 0), ("doc-2", 1), ("doc-2", 2)]
 
 
@@ -235,11 +239,11 @@ def test_an_embedding_failure_preserves_previously_stored_data() -> None:
         chunk_size=30,
         chunk_overlap=0,
     )
-    with pytest.raises(IngestFailureError) as raised:
+    with pytest.raises(IngestFailure) as raised:
         failing.execute(IngestRequest(documents=[_document()]))
 
     assert raised.value.vector_mutation_started is False
-    assert isinstance(raised.value.__cause__, EmbeddingUnavailableError)
+    assert isinstance(raised.value.__cause__, EmbeddingUnavailable)
     assert store.records == before
 
 
@@ -280,18 +284,20 @@ def test_ingest_failure_logs_error_type_without_message(
         chunk_size=30,
         chunk_overlap=0,
     )
-    with (
-        caplog.at_level(logging.ERROR, logger="application.ingest_knowledge"),
-        pytest.raises(IngestFailureError) as raised,
-    ):
-        failing.execute(IngestRequest(documents=[_document(content="abcdefghijklmnopqrstuvwxyz")]))
+    with caplog.at_level(logging.ERROR, logger="application.ingest_knowledge"):
+        with pytest.raises(IngestFailure) as raised:
+            failing.execute(
+                IngestRequest(
+                    documents=[_document(content="abcdefghijklmnopqrstuvwxyz")]
+                )
+            )
 
     leak = str(raised.value)
     records = operation_records(caplog.records, operation="ingest")
     assert len(records) == 1
     payload = operation_payload(records[0])
     assert payload["outcome"] == "error"
-    assert payload["error_type"] == "IngestFailureError"
+    assert payload["error_type"] == "IngestFailure"
     assert records[0].exc_info is None
     flat = flatten_log_record(records[0])
     assert leak not in flat

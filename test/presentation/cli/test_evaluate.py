@@ -29,7 +29,8 @@ from presentation.cli import evaluate as evaluate_cli
 
 def _empty_coverage() -> dict[str, EvalCoverageEntry]:
     return {
-        name: EvalCoverageEntry("skipped", "no_case_configured") for name in REQUIRED_CASE_CLASSES
+        name: EvalCoverageEntry("skipped", "no_case_configured")
+        for name in REQUIRED_CASE_CLASSES
     }
 
 
@@ -69,7 +70,9 @@ def _report(*, fail_count: int = 0, skip_count: int = 0) -> EvalReport:
                 skip_reason="tool_unavailable",
             ),
         )
-        coverage = _exercised_coverage(tool=EvalCoverageEntry("skipped", "tool_unavailable"))
+        coverage = _exercised_coverage(
+            tool=EvalCoverageEntry("skipped", "tool_unavailable")
+        )
     else:
         coverage = _exercised_coverage()
     return EvalReport(
@@ -223,7 +226,9 @@ def test_cli_missing_dataset_returns_two(
     monkeypatch.setattr(
         evaluate_cli,
         "build_evaluate_knowledge",
-        lambda: (_ for _ in ()).throw(KnowledgeLoadError("eval corpus not found: missing.json")),
+        lambda: (_ for _ in ()).throw(
+            KnowledgeLoadError("eval corpus not found: missing.json")
+        ),
     )
     monkeypatch.setattr(evaluate_cli, "load_eval_cases", lambda: ())
 
@@ -250,7 +255,9 @@ def test_cli_malformed_json_returns_two(
     monkeypatch.setattr(
         evaluate_cli,
         "load_eval_cases",
-        lambda: (_ for _ in ()).throw(ApplicationValidationError("eval cases are not valid JSON")),
+        lambda: (_ for _ in ()).throw(
+            ApplicationValidationError("eval cases are not valid JSON")
+        ),
     )
 
     code = evaluate_cli.main(["--output", str(tmp_path)])
@@ -484,9 +491,7 @@ def test_cli_fake_writes_additive_judge_reports_and_exits_two(
 ) -> None:
     _patch_success(monkeypatch, _report())
     monkeypatch.setattr(
-        evaluate_cli,
-        "run_rag_judge",
-        lambda mode, cases: _judge_report(eligible=False, passed=False),
+        evaluate_cli, "run_rag_judge", lambda mode, cases: _judge_report(eligible=False, passed=False)
     )
 
     code = evaluate_cli.main(["--output", str(tmp_path), "--judge-mode", "fake"])
@@ -505,14 +510,14 @@ def test_cli_auto_skip_exits_two_without_judge_files(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from composition.evaluate import JudgeSkippedError
+    from composition.evaluate import JudgeSkipped
 
     _patch_success(monkeypatch, _report())
     monkeypatch.setattr(
         evaluate_cli,
         "run_rag_judge",
         lambda mode, cases: (_ for _ in ()).throw(
-            JudgeSkippedError("auto Judge skipped: refusing to substitute fake scores")
+            JudgeSkipped("auto Judge skipped: refusing to substitute fake scores")
         ),
     )
 

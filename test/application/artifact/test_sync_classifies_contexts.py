@@ -50,7 +50,9 @@ class _Index:
     def find_by_key(self, keys: tuple[str, ...]) -> tuple[ArtifactDescriptor, ...]:
         return ()
 
-    def list_for_scope(self, *, source_type: str | None = None) -> tuple[ArtifactDescriptor, ...]:
+    def list_for_scope(
+        self, *, source_type: str | None = None
+    ) -> tuple[ArtifactDescriptor, ...]:
         return ()
 
 
@@ -85,7 +87,9 @@ def test_jira_story_gets_business_context() -> None:
     assert stored.component_ids == ("cmp_auth",)
 
 
-def test_build_artifact_sync_skips_pack_rules_when_pack_disabled(tmp_path, monkeypatch) -> None:
+def test_build_artifact_sync_skips_pack_rules_when_pack_disabled(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_test")
     settings = replace(
@@ -100,7 +104,9 @@ def test_build_artifact_sync_skips_pack_rules_when_pack_disabled(tmp_path, monke
     assert sync._facts_for is None
 
 
-def test_build_artifact_sync_wires_pack_rules_when_enabled(tmp_path, monkeypatch) -> None:
+def test_build_artifact_sync_wires_pack_rules_when_enabled(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_test")
     settings = replace(

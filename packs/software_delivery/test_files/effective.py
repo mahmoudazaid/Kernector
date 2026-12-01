@@ -31,7 +31,9 @@ def effective_tags(
     """A local ``Story`` key overrides the file story; it is never a conflict."""
     plain = tuple(dict.fromkeys((*inherited_plain, *local.plain)))
     manual = {tag.casefold() for tag in config.manual_tags}
-    kind: ScenarioKind = "manual" if any(tag.casefold() in manual for tag in plain) else "cucumber"
+    kind: ScenarioKind = (
+        "manual" if any(tag.casefold() in manual for tag in plain) else "cucumber"
+    )
     return EffectiveTags(
         tags=ScenarioTags(
             inherited=replace(file_roles, plain=inherited_plain),

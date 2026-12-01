@@ -26,7 +26,9 @@ def test_cli_prints_ok_and_returns_zero(tmp_path: Path) -> None:
     assert code == 0
 
 
-def test_cli_returns_two_on_migrate_failure(tmp_path: Path, capsys) -> None:
+def test_cli_returns_two_on_migrate_failure(
+    tmp_path: Path, capsys
+) -> None:
     backup = tmp_path / "catalog-20260101T000000Z.sqlite"
     backup.write_bytes(b"x")
 

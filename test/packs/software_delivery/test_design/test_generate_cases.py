@@ -31,7 +31,9 @@ from packs.software_delivery.test_design.suggest_tests import CoverageEvidenceIt
 
 
 class _FakeChat:
-    def __init__(self, content: str = "", *, followups: Sequence[str | Exception] = ()) -> None:
+    def __init__(
+        self, content: str = "", *, followups: Sequence[str | Exception] = ()
+    ) -> None:
         self.content = content
         self._followups = list(followups)
         self.calls: list[tuple[str, Sequence[Message], Mapping[str, object]]] = []
@@ -60,7 +62,9 @@ class _MemoryRepo:
     def get(self, draft_id: str) -> TestCoverageDraft | None:
         return self._by_id.get(draft_id)
 
-    def update(self, draft: TestCoverageDraft, *, expected_version: int) -> TestCoverageDraft:
+    def update(
+        self, draft: TestCoverageDraft, *, expected_version: int
+    ) -> TestCoverageDraft:
         current = self._by_id[draft.draft_id]
         if current.version != expected_version:
             raise RuntimeError("version conflict")
@@ -220,7 +224,9 @@ def test_generate_mixed_manual_and_cucumber() -> None:
         )
     )
     chat = _FakeChat(
-        content=_model_payload([_manual_case_payload("cand-1"), _cucumber_case_payload("cand-2")])
+        content=_model_payload(
+            [_manual_case_payload("cand-1"), _cucumber_case_payload("cand-2")]
+        )
     )
     repo = _MemoryRepo(draft)
     use_case = GenerateTestCases(chat_model=chat, repository=repo)
@@ -241,7 +247,9 @@ def test_generate_mixed_manual_and_cucumber() -> None:
 def test_generate_insufficient_evidence_gap_has_no_invented_steps() -> None:
     draft = _draft()
     chat = _FakeChat(
-        content=_model_payload([_manual_case_payload(availability="insufficient_evidence")])
+        content=_model_payload(
+            [_manual_case_payload(availability="insufficient_evidence")]
+        )
     )
     repo = _MemoryRepo(draft)
     use_case = GenerateTestCases(chat_model=chat, repository=repo)
@@ -267,7 +275,7 @@ def test_generate_rejects_coverage_review_without_model_or_write() -> None:
     repo = _MemoryRepo(draft)
     use_case = GenerateTestCases(chat_model=chat, repository=repo)
 
-    with pytest.raises(TestDesignValidationError, match=r"ready|case_editing"):
+    with pytest.raises(TestDesignValidationError, match="ready|case_editing"):
         use_case.execute(
             GenerateTestCasesRequest(
                 draft_id="draft-1",
@@ -328,7 +336,9 @@ def test_generate_skipping_every_edited_case_keeps_the_draft_source_provider() -
         gherkin="",
         user_edited=True,
     )
-    draft = _draft(status="case_editing", generated_cases=(edited,), source_provider="acme")
+    draft = _draft(
+        status="case_editing", generated_cases=(edited,), source_provider="acme"
+    )
     chat = _FakeChat()
     use_case = GenerateTestCases(chat_model=chat, repository=_MemoryRepo(draft))
 
@@ -432,7 +442,9 @@ def test_generate_missing_only_keeps_existing_cases_and_cucumber_shared() -> Non
 
 def test_generate_rejects_invented_evidence_references() -> None:
     payload = _manual_case_payload()
-    payload["evidence_references"] = [{"source_type": "github", "source_id": "invented"}]
+    payload["evidence_references"] = [
+        {"source_type": "github", "source_id": "invented"}
+    ]
     draft = _draft()
     chat = _FakeChat(content=_model_payload([payload]))
     repo = _MemoryRepo(draft)
@@ -629,7 +641,9 @@ def _outline_draft() -> TestCoverageDraft:
     return _draft(
         candidates=(
             _candidate(candidate_id="cand-1", test_type="manual"),
-            _candidate(candidate_id="cand-2", title="Banner states", test_type="cucumber"),
+            _candidate(
+                candidate_id="cand-2", title="Banner states", test_type="cucumber"
+            ),
         )
     )
 
@@ -639,18 +653,16 @@ def _with_gherkin(gherkin: str) -> dict[str, object]:
 
 
 def _generate(chat: _FakeChat) -> TestCoverageDraft:
-    return (
-        GenerateTestCases(chat_model=chat, repository=_MemoryRepo(_outline_draft()))
-        .execute(
-            GenerateTestCasesRequest(
-                draft_id="draft-1",
-                expected_version=2,
-                evidence=(_evidence(),),
-                evidence_fingerprint="fp-1",
-            )
+    return GenerateTestCases(
+        chat_model=chat, repository=_MemoryRepo(_outline_draft())
+    ).execute(
+        GenerateTestCasesRequest(
+            draft_id="draft-1",
+            expected_version=2,
+            evidence=(_evidence(),),
+            evidence_fingerprint="fp-1",
         )
-        .draft
-    )
+    ).draft
 
 
 def test_examples_table_unused_by_steps_is_regenerated_once_with_feedback() -> None:
@@ -696,7 +708,9 @@ def test_examples_table_still_unused_after_retry_is_dropped() -> None:
 @pytest.mark.parametrize(
     "retry_content",
     [
-        _model_payload([_manual_case_payload("cand-1"), _with_gherkin(_UNUSED_EXAMPLES)]),
+        _model_payload(
+            [_manual_case_payload("cand-1"), _with_gherkin(_UNUSED_EXAMPLES)]
+        ),
         '{"cases": [',
         ProviderTimeoutError("timeout"),
         ProviderRateLimitError("429"),
@@ -706,7 +720,9 @@ def test_failed_examples_retry_keeps_the_first_pass(
     retry_content: str | Exception,
 ) -> None:
     chat = _FakeChat(
-        content=_model_payload([_manual_case_payload("cand-1"), _with_gherkin(_UNUSED_EXAMPLES)]),
+        content=_model_payload(
+            [_manual_case_payload("cand-1"), _with_gherkin(_UNUSED_EXAMPLES)]
+        ),
         followups=[retry_content],
     )
 
@@ -722,7 +738,9 @@ def test_failed_examples_retry_keeps_the_first_pass(
     )
 
 
-@pytest.mark.parametrize("gherkin", [_OUTLINE, 'Given no sites\nThen the banner says "No sites"'])
+@pytest.mark.parametrize(
+    "gherkin", [_OUTLINE, "Given no sites\nThen the banner says \"No sites\""]
+)
 def test_consistent_cucumber_case_is_kept_without_retry(gherkin: str) -> None:
     chat = _FakeChat(
         content=_model_payload([_manual_case_payload("cand-1"), _with_gherkin(gherkin)])
@@ -799,7 +817,9 @@ def test_partially_used_examples_table_is_regenerated_with_the_problem(
         ),
     ],
 )
-def test_scenario_steps_repeating_the_background_are_removed(gherkin: str, expected: str) -> None:
+def test_scenario_steps_repeating_the_background_are_removed(
+    gherkin: str, expected: str
+) -> None:
     chat = _FakeChat(
         content=_model_payload(
             [_manual_case_payload("cand-1"), _with_gherkin(gherkin)],
@@ -831,11 +851,16 @@ def test_scenario_steps_repeating_the_background_are_removed(gherkin: str, expec
             "| A | Up |\n"
             "When the dashboard recalculates network health\n"
             'Then the banner displays "Good"',
-            "Given the following sites exist:\n| site | links |\n| A | Up |\n| B | Down |",
+            "Given the following sites exist:\n"
+            "| site | links |\n"
+            "| A | Up |\n"
+            "| B | Down |",
         ),
     ],
 )
-def test_background_strip_never_stops_inside_a_step_argument(gherkin: str, background: str) -> None:
+def test_background_strip_never_stops_inside_a_step_argument(
+    gherkin: str, background: str
+) -> None:
     chat = _FakeChat(
         content=_model_payload(
             [_manual_case_payload("cand-1"), _with_gherkin(gherkin)],

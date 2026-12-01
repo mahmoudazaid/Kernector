@@ -322,6 +322,8 @@ def test_catalog_document_accepts_fingerprint(field_name: str) -> None:
 
 @pytest.mark.parametrize("field_name", FINGERPRINT_FIELDS)
 @pytest.mark.parametrize("value", ["", "  ", 42])
-def test_catalog_document_rejects_invalid_fingerprint(field_name: str, value: object) -> None:
+def test_catalog_document_rejects_invalid_fingerprint(
+    field_name: str, value: object
+) -> None:
     with pytest.raises(DomainValidationError, match=field_name):
         _catalog_document(**{field_name: value})

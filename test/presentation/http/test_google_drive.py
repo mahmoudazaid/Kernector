@@ -13,32 +13,33 @@ from application.contracts import (
     ConnectorSyncStatus,
 )
 from application.errors import GoogleDriveNotConnectedError
-from composition import (
-    ConnectorSyncError,
-    GoogleDriveLastSync,
-    GoogleDriveSelectedItem,
-    GoogleDriveSelection,
-    GoogleDriveStatus,
-)
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import Settings
+from presentation.http.schemas import GOOGLE_DRIVE_SELECTION_LIST_MAX
+from composition import (
+    ConnectorSyncError,
+    GoogleDriveBrowsePage,
+    GoogleDriveLastSync,
+    GoogleDriveSelection,
+    GoogleDriveSelectedItem,
+    GoogleDriveStatus,
+)
 from presentation.http import deps as http_deps
 from presentation.http.app import create_app
 from presentation.http.deps import (
-    get_google_drive_browse,
-    get_google_drive_create_folder,
+    get_trusted_caller,
     get_google_drive_disconnect,
     get_google_drive_oauth_callback,
     get_google_drive_oauth_start,
     get_google_drive_selection_read,
     get_google_drive_selection_write,
+    get_google_drive_browse,
+    get_google_drive_create_folder,
     get_google_drive_status,
     get_google_drive_sync,
     get_settings,
-    get_trusted_caller,
 )
-from presentation.http.schemas import GOOGLE_DRIVE_SELECTION_LIST_MAX
 
 _SECRET_KEYS = (
     "refresh_token",
@@ -89,7 +90,9 @@ def _status_json(**overrides: object) -> dict[str, object]:
 def _bound_settings(workspace_id: str = "test-workspace") -> Settings:
     return cast(
         Settings,
-        SimpleNamespace(document_catalog=SimpleNamespace(workspace_id=workspace_id)),
+        SimpleNamespace(
+            document_catalog=SimpleNamespace(workspace_id=workspace_id)
+        ),
     )
 
 
@@ -382,7 +385,9 @@ def test_google_drive_sync_conflicts_when_disconnected_without_calling_sync(
 
 def test_google_drive_sync_maps_connector_sync_error_to_502() -> None:
     app = create_app()
-    app.dependency_overrides[get_google_drive_status] = lambda: _status(connected=True)
+    app.dependency_overrides[get_google_drive_status] = lambda: _status(
+        connected=True
+    )
 
     def failing_sync() -> ConnectorSyncResponse:
         raise ConnectorSyncError("vendor body /secret/sa.json")
@@ -492,7 +497,9 @@ def test_oauth_start_unconfigured_redirects_to_hub_not_json() -> None:
     )
 
     assert response.status_code == 302
-    assert response.headers["location"] == ("http://localhost:3000/documents?drive=unconfigured")
+    assert response.headers["location"] == (
+        "http://localhost:3000/documents?drive=unconfigured"
+    )
     assert "application/json" not in response.headers.get("content-type", "")
     assert "problem+json" not in response.headers.get("content-type", "")
 
@@ -505,7 +512,8 @@ def test_oauth_callback_success_redirects_to_hub() -> None:
     client = TestClient(app)
 
     response = client.get(
-        "/api/v1/connectors/google-drive/oauth/callback?state=csrf&code=4/secret-auth-code",
+        "/api/v1/connectors/google-drive/oauth/callback"
+        "?state=csrf&code=4/secret-auth-code",
         follow_redirects=False,
     )
 
@@ -607,7 +615,9 @@ def test_items_return_presentation_rows_without_tokens() -> None:
     )
     client = TestClient(app)
 
-    response = client.get("/api/v1/connectors/google-drive/items?parent_id=root&kind=folders")
+    response = client.get(
+        "/api/v1/connectors/google-drive/items?parent_id=root&kind=folders"
+    )
 
     assert response.status_code == 200
     body = response.json()
@@ -703,12 +713,10 @@ def test_put_selection_replaces_by_id() -> None:
     saved: list[dict[str, tuple[GoogleDriveSelectedItem, ...]]] = []
     app = create_app()
     app.dependency_overrides[get_google_drive_selection_write] = lambda: (
-        lambda **kwargs: (
-            saved.append(kwargs)
-            or GoogleDriveSelection(
-                folders=kwargs["folders"],
-                files=kwargs["files"],
-            )
+        lambda **kwargs: saved.append(kwargs)
+        or GoogleDriveSelection(
+            folders=kwargs["folders"],
+            files=kwargs["files"],
         )
     )
     client = TestClient(app)
@@ -730,12 +738,10 @@ def test_put_selection_rejects_root_id() -> None:
     saved: list[object] = []
     app = create_app()
     app.dependency_overrides[get_google_drive_selection_write] = lambda: (
-        lambda **kwargs: (
-            saved.append(kwargs)
-            or GoogleDriveSelection(
-                folders=kwargs["folders"],
-                files=kwargs["files"],
-            )
+        lambda **kwargs: saved.append(kwargs)
+        or GoogleDriveSelection(
+            folders=kwargs["folders"],
+            files=kwargs["files"],
         )
     )
     client = TestClient(app)
@@ -753,12 +759,10 @@ def test_put_selection_rejects_long_item_name() -> None:
     saved: list[object] = []
     app = create_app()
     app.dependency_overrides[get_google_drive_selection_write] = lambda: (
-        lambda **kwargs: (
-            saved.append(kwargs)
-            or GoogleDriveSelection(
-                folders=kwargs["folders"],
-                files=kwargs["files"],
-            )
+        lambda **kwargs: saved.append(kwargs)
+        or GoogleDriveSelection(
+            folders=kwargs["folders"],
+            files=kwargs["files"],
         )
     )
     client = TestClient(app)
@@ -790,7 +794,9 @@ def test_get_selection_loads_more_than_put_bound() -> None:
 
 
 def test_get_selection_accepts_long_drive_names() -> None:
-    folders = (GoogleDriveSelectedItem(id="folder-1", name="n" * 3000),)
+    folders = (
+        GoogleDriveSelectedItem(id="folder-1", name="n" * 3000),
+    )
     app = create_app()
     app.dependency_overrides[get_google_drive_selection_read] = lambda: (
         lambda: GoogleDriveSelection(folders=folders, files=())

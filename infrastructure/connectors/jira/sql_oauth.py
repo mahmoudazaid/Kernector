@@ -189,7 +189,9 @@ class SqlJiraOAuthGrantStore:
             ).fetchone()
         return None if row is None else _connection_from_row(row)
 
-    def save(self, workspace_id: str, connection: JiraOAuthConnection) -> JiraOAuthConnection:
+    def save(
+        self, workspace_id: str, connection: JiraOAuthConnection
+    ) -> JiraOAuthConnection:
         workspace = require_workspace_id(workspace_id)
         with _connect(self._path) as db:
             db.execute("BEGIN IMMEDIATE")

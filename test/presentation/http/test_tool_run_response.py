@@ -66,7 +66,9 @@ def test_openapi_contract_has_no_retired_tool_schemas() -> None:
     schemas = document["components"]["schemas"]  # type: ignore[index]
 
     assert not [name for name in schemas if name.startswith(_RETIRED_SCHEMA_PREFIXES)]
-    assert set(schemas["ToolRunResponse"]["properties"]).isdisjoint(_RETIRED_FIELDS)
+    assert set(schemas["ToolRunResponse"]["properties"]).isdisjoint(
+        _RETIRED_FIELDS
+    )
 
 
 def test_tool_run_projection_fields_are_locked() -> None:

@@ -18,7 +18,9 @@ class _FakeMembershipStore:
     def __init__(self) -> None:
         self._rows: dict[tuple[str, str], WorkspaceMembership] = {}
 
-    def grant_membership(self, principal_id: str, workspace_id: str) -> WorkspaceMembership:
+    def grant_membership(
+        self, principal_id: str, workspace_id: str
+    ) -> WorkspaceMembership:
         membership = WorkspaceMembership(
             principal_id=principal_id,
             workspace_id=workspace_id,
@@ -28,11 +30,15 @@ class _FakeMembershipStore:
         self._rows[(principal_id, workspace_id)] = membership
         return membership
 
-    def get_membership(self, principal_id: str, workspace_id: str) -> WorkspaceMembership | None:
+    def get_membership(
+        self, principal_id: str, workspace_id: str
+    ) -> WorkspaceMembership | None:
         return self._rows.get((principal_id, workspace_id))
 
     def list_memberships(self, principal_id: str) -> tuple[WorkspaceMembership, ...]:
-        return tuple(row for (pid, _), row in sorted(self._rows.items()) if pid == principal_id)
+        return tuple(
+            row for (pid, _), row in sorted(self._rows.items()) if pid == principal_id
+        )
 
     def disable_membership(self, principal_id: str, workspace_id: str) -> bool:
         key = (principal_id, workspace_id)
@@ -58,7 +64,9 @@ class _FakeProjectGrantStore:
         self._memberships = memberships
         self._rows: dict[tuple[str, str, str], ProjectGrant] = {}
 
-    def grant_project(self, principal_id: str, workspace_id: str, project_id: str) -> ProjectGrant:
+    def grant_project(
+        self, principal_id: str, workspace_id: str, project_id: str
+    ) -> ProjectGrant:
         membership = self._memberships.get_membership(principal_id, workspace_id)
         if membership is None or membership.status != "active":
             raise MembershipRequiredError("active membership required")
@@ -71,14 +79,18 @@ class _FakeProjectGrantStore:
         self._rows[(principal_id, workspace_id, project_id)] = grant
         return grant
 
-    def list_project_grants(self, principal_id: str, workspace_id: str) -> tuple[ProjectGrant, ...]:
+    def list_project_grants(
+        self, principal_id: str, workspace_id: str
+    ) -> tuple[ProjectGrant, ...]:
         return tuple(
             row
             for key, row in sorted(self._rows.items())
             if key[0] == principal_id and key[1] == workspace_id
         )
 
-    def revoke_project_grant(self, principal_id: str, workspace_id: str, project_id: str) -> bool:
+    def revoke_project_grant(
+        self, principal_id: str, workspace_id: str, project_id: str
+    ) -> bool:
         key = (principal_id, workspace_id, project_id)
         row = self._rows.get(key)
         if row is None:

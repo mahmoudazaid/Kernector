@@ -7,8 +7,8 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
-from composition.test_design.errors import TestDesignValidationError
 from composition.test_design.facade import TestDesignFacade
+from composition.test_design.errors import TestDesignValidationError
 from composition.test_design.github_source import GitHubTestDesignSource
 from composition.test_design.sources import (
     AmbiguousSourceLocatorError,
@@ -35,21 +35,27 @@ SUGGESTED_CANDIDATES = {
             "title": "Valid login",
             "category": "positive",
             "rationale": "Acceptance criteria require login.",
-            "evidence_references": [{"source_type": "github", "source_id": ISSUE_SOURCE_ID}],
+            "evidence_references": [
+                {"source_type": "github", "source_id": ISSUE_SOURCE_ID}
+            ],
         },
         {
             "candidate_id": "cand-2",
             "title": "Locked account",
             "category": "negative",
             "rationale": "Acceptance criteria mention lockout.",
-            "evidence_references": [{"source_type": "github", "source_id": ISSUE_SOURCE_ID}],
+            "evidence_references": [
+                {"source_type": "github", "source_id": ISSUE_SOURCE_ID}
+            ],
         },
         {
             "candidate_id": "cand-3",
             "title": "Long password",
             "category": "edge_case",
             "rationale": "Acceptance criteria bound password length.",
-            "evidence_references": [{"source_type": "github", "source_id": ISSUE_SOURCE_ID}],
+            "evidence_references": [
+                {"source_type": "github", "source_id": ISSUE_SOURCE_ID}
+            ],
         },
     ]
 }
@@ -75,7 +81,9 @@ _GENERATED_CASES = {
         "preconditions": "",
         "steps": [],
         "expected_result": "",
-        "gherkin": ("Given a locked account\nWhen the user logs in\nThen an error is shown"),
+        "gherkin": (
+            "Given a locked account\nWhen the user logs in\nThen an error is shown"
+        ),
     },
 }
 
@@ -84,14 +92,15 @@ def settings_with_pack(*, pack_on: bool = True, workspace_id: str = "ws-a") -> S
     base = load_settings()
     return replace(
         base,
-        domain_tools=DomainToolSettings(enabled_packs=("software-delivery",) if pack_on else ()),
+        domain_tools=DomainToolSettings(
+            enabled_packs=("software-delivery",) if pack_on else ()
+        ),
         document_catalog=replace(base.document_catalog, workspace_id=workspace_id),
     )
 
 
 def issue_document(
-    *,
-    body: str = "Acceptance criteria: login, lockout, password length.",
+    *, body: str = "Acceptance criteria: login, lockout, password length.",
     source_id: str = ISSUE_SOURCE_ID,
 ) -> SourceDocument:
     return SourceDocument(
@@ -174,7 +183,9 @@ class FakeTestDesignChat:
     def __init__(self) -> None:
         self.calls = 0
 
-    def complete(self, system: str, messages: Sequence[Message], _settings: object) -> AskResult:
+    def complete(
+        self, system: str, messages: Sequence[Message], _settings: object
+    ) -> AskResult:
         self.calls += 1
         if "test case author" in system:
             request = messages[-1].content
@@ -232,7 +243,8 @@ def build_fake_facade(
         settings=settings_with_pack(pack_on=pack_on, workspace_id=workspace_id),
         store_path=tmp_path / "workspace.sqlite",
         workspace_id=workspace_id,
-        sources=sources or github_sources(reader=reader, oauth_preflight=oauth_preflight),
+        sources=sources
+        or github_sources(reader=reader, oauth_preflight=oauth_preflight),
     )
     facade._build_chat_model = lambda: active_chat  # type: ignore[method-assign]
     return facade

@@ -353,9 +353,7 @@ export function JiraPanel({
           <div className="kern-available-copy">
             <h3>{title}</h3>
             <p className="kern-source-kind">
-              {dataCenter
-                ? DC_SETUP_HINT
-                : "Sign in with your Atlassian account"}
+              {dataCenter ? DC_SETUP_HINT : "Sign in with your Atlassian account"}
             </p>
           </div>
           {view.kind === "loading" ? (
@@ -563,9 +561,7 @@ export function JiraPanel({
       <ConfirmDialog
         open={disconnectOpen}
         title={
-          dataCenter
-            ? "Remove Jira Data Center connection?"
-            : "Disconnect Jira?"
+          dataCenter ? "Remove Jira Data Center connection?" : "Disconnect Jira?"
         }
         description={
           dataCenter

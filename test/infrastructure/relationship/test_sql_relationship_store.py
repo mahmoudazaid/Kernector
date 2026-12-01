@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -225,7 +225,9 @@ def test_confirm_reject_round_trip_preserves_inferred_origin(
             verification=VERIFICATION_VERIFIED,
             confidence=0.4,
             freshness="current",
-            evidence=_evidence("inst/PROJ:PROJ-999", locator="field=model;span=2"),
+            evidence=_evidence(
+                "inst/PROJ:PROJ-999", locator="field=model;span=2"
+            ),
             seen_at="2026-10-01T12:00:00Z",
         )
 
@@ -233,7 +235,7 @@ def test_confirm_reject_round_trip_preserves_inferred_origin(
         edge.relationship_id,
         verification=VERIFICATION_VERIFIED,
         actor="operator",
-        at=datetime(2026, 11, 24, 12, 0, tzinfo=UTC),
+        at=datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc),
         expected_version=edge.decision_version,
     )
     loaded = store.get(edge.relationship_id)
@@ -249,7 +251,7 @@ def test_confirm_reject_round_trip_preserves_inferred_origin(
         edge.relationship_id,
         verification=VERIFICATION_REJECTED,
         actor="lead",
-        at=datetime(2026, 11, 24, 13, 0, tzinfo=UTC),
+        at=datetime(2026, 11, 24, 13, 0, tzinfo=timezone.utc),
         expected_version=loaded.decision_version,
     )
     assert rejected.origin == ORIGIN_INFERRED
@@ -261,7 +263,7 @@ def test_confirm_reject_round_trip_preserves_inferred_origin(
             edge.relationship_id,
             verification=VERIFICATION_VERIFIED,
             actor="stale",
-            at=datetime(2026, 11, 24, 14, 0, tzinfo=UTC),
+            at=datetime(2026, 11, 24, 14, 0, tzinfo=timezone.utc),
             expected_version=loaded.decision_version,
         )
 
@@ -347,7 +349,9 @@ def test_merge_retains_newest_evidence_by_recorded_at(
     loaded = store.get(unresolved.relationship_id)
     assert loaded is not None
     primary_revisions = [
-        item.revision for item in loaded.evidence if item.source.source_id == "inst/PROJ:PROJ-140"
+        item.revision
+        for item in loaded.evidence
+        if item.source.source_id == "inst/PROJ:PROJ-140"
     ]
     assert primary_revisions == ["10"]
 
@@ -404,7 +408,7 @@ def test_merge_copies_origin_with_stronger_verification(
 def test_merge_tie_keeps_provider_declared_when_inferred_has_decision(
     store: SqlRelationshipStore,
 ) -> None:
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     pending = store.upsert_from_evidence(
         project_id="prj_orders",
@@ -442,7 +446,7 @@ def test_merge_tie_keeps_provider_declared_when_inferred_has_decision(
         inferred.relationship_id,
         verification=VERIFICATION_VERIFIED,
         actor="lead",
-        at=datetime(2026, 11, 24, 12, 0, tzinfo=UTC),
+        at=datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc),
         expected_version=inferred.decision_version,
     )
 
@@ -473,7 +477,9 @@ def test_mark_stale_for_evidence_ignores_matching_revision(
         evidence=_evidence(revision="r-current"),
         seen_at="2026-10-01T12:00:00Z",
     )
-    store.mark_stale_for_evidence(SourceReference("inst/PROJ:PROJ-140", "jira"), "r-current")
+    store.mark_stale_for_evidence(
+        SourceReference("inst/PROJ:PROJ-140", "jira"), "r-current"
+    )
     loaded = store.get(edge.relationship_id)
     assert loaded is not None
     assert loaded.freshness == "current"
@@ -496,7 +502,9 @@ def test_mark_stale_for_evidence_ignores_matching_revision(
     assert len(loaded.evidence) == 1
     assert loaded.evidence[0].revision == "r-next"
 
-    store.mark_stale_for_evidence(SourceReference("inst/PROJ:PROJ-140", "jira"), "r-other")
+    store.mark_stale_for_evidence(
+        SourceReference("inst/PROJ:PROJ-140", "jira"), "r-other"
+    )
     loaded = store.get(edge.relationship_id)
     assert loaded is not None
     assert loaded.freshness == "stale"

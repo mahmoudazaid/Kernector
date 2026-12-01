@@ -39,7 +39,7 @@ FRIENDLY_STYLE_INSTRUCTION = (
     "- Use warm, conversational plain language and address the user directly "
     "(you/your).\n"
     "- Contractions are fine. Begin with a short natural explanatory phrase "
-    '(for example: "Here\'s what I found:" or "In short:").\n'
+    "(for example: \"Here's what I found:\" or \"In short:\").\n"
     "- No emojis and no exaggerated enthusiasm.\n"
     "- Preserve every fact and citation from the evidence; do not invent "
     "details.\n"

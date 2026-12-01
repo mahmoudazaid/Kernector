@@ -234,7 +234,9 @@ def _header(state: _State, number: int, keyword: str, name: str, indent: str) ->
     state.scenarios.append(state.block)
 
 
-def _start_background(state: _State, number: int, name: str, tags: list[tuple[int, str]]) -> None:
+def _start_background(
+    state: _State, number: int, name: str, tags: list[tuple[int, str]]
+) -> None:
     if tags:
         raise state.fail(tags[0][0], Reason.DANGLING_TAGS)
     if state.scenarios:
@@ -383,7 +385,9 @@ def _steps(block: _Block) -> tuple[TestStep, ...]:
             line=step.line,
             keyword=step.keyword,
             text=step.text,
-            data_table=(DataTable(step.table[0].line, tuple(step.table)) if step.table else None),
+            data_table=(
+                DataTable(step.table[0].line, tuple(step.table)) if step.table else None
+            ),
             doc_string=step.doc,
         )
         for step in block.steps

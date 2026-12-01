@@ -82,9 +82,15 @@ def _selection_response(selection) -> GitHubSelectionResponse:
                 ref=target.ref,
                 include_prefixes=list(target.include_prefixes),
                 exclude_prefixes=list(target.exclude_prefixes),
-                extensions=(None if target.extensions is None else list(target.extensions)),
+                extensions=(
+                    None
+                    if target.extensions is None
+                    else list(target.extensions)
+                ),
                 filename_globs=(
-                    None if target.filename_globs is None else list(target.filename_globs)
+                    None
+                    if target.filename_globs is None
+                    else list(target.filename_globs)
                 ),
             )
             for target in selection.repositories

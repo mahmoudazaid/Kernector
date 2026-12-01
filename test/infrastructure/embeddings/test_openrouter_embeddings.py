@@ -60,7 +60,9 @@ class _FakeClient:
         ("embedding_model", "", "OPENROUTER_EMBEDDING_MODEL"),
     ],
 )
-def test_missing_config_raises_at_construction(field: str, value: object, match: str) -> None:
+def test_missing_config_raises_at_construction(
+    field: str, value: object, match: str
+) -> None:
     with pytest.raises(EmbeddingConfigError, match=match):
         OpenRouterEmbeddings(_settings(**{field: value}))
 
@@ -93,7 +95,9 @@ def test_embed_query_returns_vector_from_client() -> None:
 
 def test_embed_query_raises_provider_error_without_vendor_text() -> None:
     upstream = RuntimeError("401 api-key-leaked-in-body")
-    embeddings = OpenRouterEmbeddings(_settings(), client=_FakeClient(error=upstream))
+    embeddings = OpenRouterEmbeddings(
+        _settings(), client=_FakeClient(error=upstream)
+    )
 
     with pytest.raises(
         ProviderError, match="OpenRouter embedding provider could not be reached"
@@ -106,7 +110,9 @@ def test_embed_query_raises_provider_error_without_vendor_text() -> None:
 
 def test_embed_documents_raises_provider_error_without_vendor_text() -> None:
     upstream = RuntimeError("rate limit detail")
-    embeddings = OpenRouterEmbeddings(_settings(), client=_FakeClient(error=upstream))
+    embeddings = OpenRouterEmbeddings(
+        _settings(), client=_FakeClient(error=upstream)
+    )
 
     with pytest.raises(ProviderError) as raised:
         embeddings.embed_documents(["a"])

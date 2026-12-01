@@ -176,7 +176,9 @@ def issue_payload_to_source_document(
     title = f"{expected_key}: {summary.strip()}"
     return SourceDocument(
         SourceMetadata(
-            reference=SourceReference(f"{ISSUE_SOURCE_ID_PREFIX}{issue_id}", SourceType.JIRA),
+            reference=SourceReference(
+                f"{ISSUE_SOURCE_ID_PREFIX}{issue_id}", SourceType.JIRA
+            ),
             title=title,
             provider="jira",
             content_format="markdown",

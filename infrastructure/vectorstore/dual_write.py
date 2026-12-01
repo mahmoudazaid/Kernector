@@ -32,13 +32,17 @@ class DualWriteVectorStore:
         *,
         metadata_filters: Mapping[str, str] | None = None,
     ) -> Sequence[ScoredChunk]:
-        return self._vector.search(vector, limit, metadata_filters=metadata_filters)
+        return self._vector.search(
+            vector, limit, metadata_filters=metadata_filters
+        )
 
     def delete_source(self, reference: SourceReference) -> None:
         self._vector.delete_source(reference)
         self.lexical.delete_source(reference)
 
-    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
+    def update_source_metadata(
+        self, reference: SourceReference, metadata: SourceMetadata
+    ) -> int:
         """Update the vector store first, then the lexical mirror.
 
         A lexical failure is raised as ``VectorStoreError`` so callers fail
@@ -62,4 +66,6 @@ class DualWriteVectorStore:
         limit: int | None = None,
         offset: int = 0,
     ) -> ChunkPage:
-        return self._vector.list_source_chunks(reference, limit=limit, offset=offset)
+        return self._vector.list_source_chunks(
+            reference, limit=limit, offset=offset
+        )

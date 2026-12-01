@@ -80,14 +80,18 @@ def normalize_and_validate_targets(
         raw_targets = tuple(repositories)
     elif owner is not None or repo is not None:
         if (owner is None) != (repo is None):
-            raise InputRejectedError("Repository owner and name must be set together.")
+            raise InputRejectedError(
+                "Repository owner and name must be set together."
+            )
         assert owner is not None and repo is not None
         raw_targets = (GitHubRepoTarget(owner=owner, repo=repo),)
     else:
         raw_targets = ()
 
     if len(raw_targets) > max_repositories:
-        raise InputRejectedError(f"At most {max_repositories} repositories can be selected.")
+        raise InputRejectedError(
+            f"At most {max_repositories} repositories can be selected."
+        )
 
     normalized: list[GitHubRepoTarget] = []
     seen: set[str] = set()
@@ -95,7 +99,9 @@ def normalize_and_validate_targets(
         clean = _normalize_target(target)
         key = clean.identity.key()
         if key in seen:
-            raise InputRejectedError("Duplicate repository identities are not allowed.")
+            raise InputRejectedError(
+                "Duplicate repository identities are not allowed."
+            )
         seen.add(key)
         normalized.append(clean)
     return tuple(normalized)
@@ -123,12 +129,18 @@ def _normalize_target(target: GitHubRepoTarget) -> GitHubRepoTarget:
 
 def _require_owner_repo_component(value: str, label: str) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise InputRejectedError(f"Repository {label} must be a non-empty string.")
+        raise InputRejectedError(
+            f"Repository {label} must be a non-empty string."
+        )
     cleaned = value.strip()
     if any(ch in cleaned for ch in _UNSAFE_OWNER_REPO_CHARS) or ".." in cleaned:
-        raise InputRejectedError(f"Repository {label} contains unsafe path characters.")
+        raise InputRejectedError(
+            f"Repository {label} contains unsafe path characters."
+        )
     if cleaned.startswith(".") or "\x00" in cleaned:
-        raise InputRejectedError(f"Repository {label} contains unsafe path characters.")
+        raise InputRejectedError(
+            f"Repository {label} contains unsafe path characters."
+        )
     return cleaned
 
 
@@ -140,11 +152,13 @@ def _normalize_prefixes(prefixes: Sequence[str]) -> tuple[str, ...]:
         cleaned = raw.strip().replace("\\", "/")
         if not cleaned:
             raise InputRejectedError("Path prefixes must not be empty.")
-        if cleaned.startswith(("/", "~")):
+        if cleaned.startswith("/") or cleaned.startswith("~"):
             raise InputRejectedError("Path prefixes must be relative.")
         parts = [part for part in cleaned.split("/") if part != ""]
         if not parts or any(part == ".." for part in parts):
-            raise InputRejectedError("Path prefixes must not contain traversal segments.")
+            raise InputRejectedError(
+                "Path prefixes must not contain traversal segments."
+            )
         if any("\x00" in part for part in parts):
             raise InputRejectedError("Path prefixes contain unsafe characters.")
         normalized = "/".join(parts) + "/"
@@ -195,7 +209,9 @@ def _tuple_of_str(value: object) -> tuple[str, ...]:
     return tuple(item for item in value if isinstance(item, str))
 
 
-def _optional_str_tuple(value: object, *, present: bool) -> tuple[str, ...] | None:
+def _optional_str_tuple(
+    value: object, *, present: bool
+) -> tuple[str, ...] | None:
     if not present or value is None:
         return None
     if not isinstance(value, list):

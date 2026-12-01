@@ -7,13 +7,13 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from domain.knowledge import SourceReference
+from packs.software_delivery.test_design.errors import TestDesignValidationError
 from packs.software_delivery.project_profile.models import (
     Convention,
     EvidenceRef,
     LineRange,
     ReusableComponent,
 )
-from packs.software_delivery.test_design.errors import TestDesignValidationError
 from packs.software_delivery.test_design.framework_contracts import FrameworkSelection
 from packs.software_delivery.test_design.models import (
     COVERAGE_CATEGORIES_DISPLAY,
@@ -36,7 +36,9 @@ def _normalize_stored_category(raw: str) -> str:
     coerced = coerce_coverage_category(raw)
     if coerced is not None:
         return coerced
-    raise TestDesignValidationError(f"category must be one of {COVERAGE_CATEGORIES_DISPLAY}")
+    raise TestDesignValidationError(
+        f"category must be one of {COVERAGE_CATEGORIES_DISPLAY}"
+    )
 
 
 def _normalize_stored_status(raw: str) -> str:
@@ -44,7 +46,9 @@ def _normalize_stored_status(raw: str) -> str:
     if raw == "scenario_editing":
         return "ready"
     if raw not in DRAFT_STATUSES:
-        raise TestDesignValidationError(f"status must be one of {DRAFT_STATUSES_DISPLAY}")
+        raise TestDesignValidationError(
+            f"status must be one of {DRAFT_STATUSES_DISPLAY}"
+        )
     return raw
 
 
@@ -85,7 +89,7 @@ def decode_draft_payload(
 ) -> TestCoverageDraft:
     """Decode an opaque payload into a typed draft.
 
-    Accepts schema versions 1-7. Versions before 5 have no ``source_provider``
+    Accepts schema versions 1–7. Versions before 5 have no ``source_provider``
     and derive it from ``source_reference.source_type``. Versions before 6
     have no ``evidence_origin`` and decode as ``live``. Versions 6 and 7
     retain ``evidence_origin`` / ``client_evidence_text``. Version 7 adds
@@ -98,13 +102,17 @@ def decode_draft_payload(
         TestDesignValidationError: Payload JSON or draft shape is invalid.
     """
     if not isinstance(payload, str):
-        raise TestDesignValidationError(f"payload must be a string, got {type(payload).__name__}")
+        raise TestDesignValidationError(
+            f"payload must be a string, got {type(payload).__name__}"
+        )
     try:
         raw = json.loads(payload)
     except json.JSONDecodeError as error:
         raise TestDesignValidationError("payload must be valid JSON") from error
     if not isinstance(raw, dict):
-        raise TestDesignValidationError(f"payload must be a JSON object, got {type(raw).__name__}")
+        raise TestDesignValidationError(
+            f"payload must be a JSON object, got {type(raw).__name__}"
+        )
     schema_version = raw.get("schema_version")
     if schema_version not in SUPPORTED_DRAFT_SCHEMA_VERSIONS:
         raise TestDesignValidationError(
@@ -122,7 +130,9 @@ def decode_draft_payload(
                 raw, schema_version=schema_version, source_reference=source_reference
             ),
             status=_normalize_stored_status(_require_str(raw, "status")),  # type: ignore[arg-type]
-            candidates=tuple(_decode_candidate(item) for item in _require_list(raw, "candidates")),
+            candidates=tuple(
+                _decode_candidate(item) for item in _require_list(raw, "candidates")
+            ),
             version=version,
             generated_cases=tuple(
                 _decode_case(item, schema_version=schema_version)
@@ -175,7 +185,9 @@ def _encode_framework_selection(selection: FrameworkSelection) -> dict[str, Any]
         "profile_fingerprint": selection.profile_fingerprint,
         "evidence_origin": selection.evidence_origin,
         "conventions": [_encode_convention(item) for item in selection.conventions],
-        "reusable_components": [_encode_reusable(item) for item in selection.reusable_components],
+        "reusable_components": [
+            _encode_reusable(item) for item in selection.reusable_components
+        ],
         "confirmed_at_version": selection.confirmed_at_version,
     }
 
@@ -191,7 +203,9 @@ def _decode_framework_selection(raw: object) -> FrameworkSelection | None:
         evidence_origin=_require_str(data, "evidence_origin"),  # type: ignore[arg-type]
         conventions=tuple(
             _decode_convention(item)
-            for item in _require_sequence_list(data.get("conventions", []), "conventions")
+            for item in _require_sequence_list(
+                data.get("conventions", []), "conventions"
+            )
         ),
         reusable_components=tuple(
             _decode_reusable(item)
@@ -218,7 +232,9 @@ def _decode_convention(raw: object) -> Convention:
         value=_require_str(data, "value"),
         evidence_refs=tuple(
             _decode_evidence_ref(item)
-            for item in _require_sequence_list(data.get("evidence_refs", []), "evidence_refs")
+            for item in _require_sequence_list(
+                data.get("evidence_refs", []), "evidence_refs"
+            )
         ),
     )
 
@@ -339,7 +355,9 @@ def _encode_case(case: GeneratedTestCase) -> dict[str, Any]:
 
 def _decode_case(raw: object, *, schema_version: object) -> GeneratedTestCase:
     data = _require_mapping(raw, "generated_cases item")
-    steps, expected_result = _decode_steps_and_expected(data, schema_version=schema_version)
+    steps, expected_result = _decode_steps_and_expected(
+        data, schema_version=schema_version
+    )
     return GeneratedTestCase(
         candidate_id=_require_str(data, "candidate_id"),
         test_type=_require_str(data, "test_type"),  # type: ignore[arg-type]
@@ -376,9 +394,13 @@ def _decode_steps_and_expected(
             action = item.get("action")
             expected = item.get("expected")
             if not isinstance(action, str):
-                raise TestDesignValidationError(f"steps[{index}].action must be a string")
+                raise TestDesignValidationError(
+                    f"steps[{index}].action must be a string"
+                )
             if not isinstance(expected, str):
-                raise TestDesignValidationError(f"steps[{index}].expected must be a string")
+                raise TestDesignValidationError(
+                    f"steps[{index}].expected must be a string"
+                )
             if action.strip():
                 actions.append(action)
             if expected.strip():
@@ -401,7 +423,8 @@ def _decode_references(raw: object) -> tuple[SourceReference, ...]:
         return ()
     if not isinstance(raw, list):
         raise TestDesignValidationError(
-            f"evidence_references must be a list, got {type(raw).__name__}"
+            "evidence_references must be a list, "
+            f"got {type(raw).__name__}"
         )
     return tuple(_decode_reference(item) for item in raw)
 
@@ -416,7 +439,9 @@ def _decode_reference(raw: object) -> SourceReference:
 
 def _require_mapping(raw: object, field_name: str) -> Mapping[str, Any]:
     if not isinstance(raw, dict):
-        raise TestDesignValidationError(f"{field_name} must be an object, got {type(raw).__name__}")
+        raise TestDesignValidationError(
+            f"{field_name} must be an object, got {type(raw).__name__}"
+        )
     return raw
 
 
@@ -425,9 +450,13 @@ def _require_list(raw: Mapping[str, Any], field_name: str) -> Sequence[Any]:
     return _require_sequence_list(value, field_name)
 
 
-def _require_sequence_list(value: object, field_name: str = "generated_cases") -> Sequence[Any]:
+def _require_sequence_list(
+    value: object, field_name: str = "generated_cases"
+) -> Sequence[Any]:
     if not isinstance(value, list):
-        raise TestDesignValidationError(f"{field_name} must be a list, got {type(value).__name__}")
+        raise TestDesignValidationError(
+            f"{field_name} must be a list, got {type(value).__name__}"
+        )
     return value
 
 

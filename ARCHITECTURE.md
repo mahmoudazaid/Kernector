@@ -884,7 +884,9 @@ set from a module-level `*_DISPLAY` constant instead:
 _ALLOWED_KEYS = frozenset({"target", "evidence"})
 _ALLOWED_KEYS_DISPLAY = str(sorted(_ALLOWED_KEYS))  # hoist: source is a constant
 
-raise Error(f"unknown argument keys: {len(unknown)} not in {_ALLOWED_KEYS_DISPLAY}")
+raise Error(
+    f"unknown argument keys: {len(unknown)} not in {_ALLOWED_KEYS_DISPLAY}"
+)
 ```
 
 The hoist is safe because the source is a frozen module constant, not caller

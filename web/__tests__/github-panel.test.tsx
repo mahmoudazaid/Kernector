@@ -56,9 +56,7 @@ describe("GitHubPanel", () => {
         getStatus={async () => disconnected}
       />,
     );
-    expect(
-      await screen.findByRole("link", { name: "Connect" }),
-    ).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Connect" })).toHaveAttribute(
       "href",
       "http://api/api/v1/connectors/github/oauth/start",
     );
@@ -194,16 +192,18 @@ describe("GitHubPanel", () => {
     const dialog = await screen.findByRole("dialog", {
       name: /choose github sources/i,
     });
+    await user.click(await within(dialog).findByRole("checkbox", { name: /acme\/docs/i }));
     await user.click(
-      await within(dialog).findByRole("checkbox", { name: /acme\/docs/i }),
+      within(dialog).getByRole("button", { name: /^save$/i }),
     );
-    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
 
     expect(
       screen.queryByRole("dialog", { name: /choose github sources/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/syncing github/i).closest(".kern-source-busy-overlay"),
+      screen
+        .getByText(/syncing github/i)
+        .closest(".kern-source-busy-overlay"),
     ).toBeInTheDocument();
 
     resolveSave({
@@ -267,7 +267,9 @@ describe("GitHubPanel", () => {
           has_next: false,
         })}
         listProjects={async () => ({
-          items: [{ owner_login: "acme", number: 16, title: "Board" }],
+          items: [
+            { owner_login: "acme", number: 16, title: "Board" },
+          ],
           next_cursor: null,
         })}
         saveSelection={saveSelection}
@@ -363,9 +365,7 @@ describe("GitHubPanel", () => {
     const confirm = await screen.findByRole("dialog", {
       name: /remove synced github documents/i,
     });
-    await user.click(
-      within(confirm).getByRole("button", { name: /^cancel$/i }),
-    );
+    await user.click(within(confirm).getByRole("button", { name: /^cancel$/i }));
 
     expect(saveSelection).not.toHaveBeenCalled();
     expect(

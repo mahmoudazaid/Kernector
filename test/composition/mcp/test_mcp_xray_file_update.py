@@ -44,7 +44,9 @@ from packs.software_delivery.tools.update_xray_tests_from_files import (
 from test.composition.mcp.test_mcp_xray_exposure import _Gate
 
 TAGS = TestFileTagConfig("XRay", "Story", ("manual",))
-FEATURE = "@Story:ABC-1\nFeature: F\n  @XRay:QA-7\n  Scenario: Login\n    Given x\n    Then y\n"
+FEATURE = (
+    "@Story:ABC-1\nFeature: F\n  @XRay:QA-7\n  Scenario: Login\n    Given x\n    Then y\n"
+)
 ARGS = {"files": [{"path": "f/a.feature", "content": FEATURE}]}
 LABEL = "Jira project QA (Xray Cloud)"
 
@@ -179,7 +181,9 @@ def test_unauthorized_caller_never_reaches_xray() -> None:
     ids=["missing", "declined"],
 )
 @pytest.mark.parametrize("dry_run", [True, False])
-def test_missing_or_declined_approval_never_reaches_xray(approve, code: str, dry_run: bool) -> None:
+def test_missing_or_declined_approval_never_reaches_xray(
+    approve, code: str, dry_run: bool  # noqa: ANN001
+) -> None:
     xray = _Xray()
 
     result = _registry(xray).invoke_authorized(
@@ -202,11 +206,7 @@ def test_approved_dry_run_returns_the_plan_without_updating() -> None:
     payload = json.loads(result.text)
     assert payload == result.structured
     [entry] = payload["results"]
-    assert (entry["status"], entry["key"], entry["changes"]) == (
-        "WOULD_UPDATE",
-        "QA-7",
-        ["summary"],
-    )
+    assert (entry["status"], entry["key"], entry["changes"]) == ("WOULD_UPDATE", "QA-7", ["summary"])
     assert payload["counts"] == {"UPDATED": 0, "WOULD_UPDATE": 1, "SKIPPED": 0, "ERROR": 0}
     assert "update" not in xray.calls
     [request] = gate.requests

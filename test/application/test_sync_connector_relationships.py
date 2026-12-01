@@ -46,7 +46,7 @@ class _FixedExtractor:
     def __init__(self, links: tuple[ProviderLink, ...] = ()) -> None:
         self.links = links
 
-    def extract(self, document, raw):
+    def extract(self, document, raw):  # noqa: ANN001
         del document, raw
         return self.links
 
@@ -180,7 +180,9 @@ def _sync(
         recorder = RecordExplicitRelationships(
             store,
             index,
-            project_ids_for=lambda ref: project_map.get(ref.source_id, ("prj_orders",)),
+            project_ids_for=lambda ref: project_map.get(
+                ref.source_id, ("prj_orders",)
+            ),
             extractors={"jira": extractor or _FixedExtractor()},
             raw_from_document=lambda _source: {
                 "v": 1,
@@ -306,7 +308,7 @@ def test_arrival_failure_retries_on_next_sync(tmp_path: Path) -> None:
     )
 
     class _FailOnceRecorder(RecordExplicitRelationships):
-        def __init__(self, *args, **kwargs) -> None:
+        def __init__(self, *args, **kwargs) -> None:  # noqa: ANN002
             super().__init__(*args, **kwargs)
             self.calls = 0
 
@@ -334,7 +336,9 @@ def test_arrival_failure_retries_on_next_sync(tmp_path: Path) -> None:
 
     second = use_case.execute()
     assert second.outcomes[0].status is ConnectorSyncStatus.SKIPPED
-    resolved = store.list_for_artifact("prj_orders", ArtifactRef(_jira_ref("inst/PROJ:PROJ-9")))
+    resolved = store.list_for_artifact(
+        "prj_orders", ArtifactRef(_jira_ref("inst/PROJ:PROJ-9"))
+    )
     assert len(resolved) == 1
     assert isinstance(resolved[0].object, ArtifactRef)
 
@@ -347,7 +351,9 @@ def test_arrival_runs_for_target_without_project(tmp_path: Path) -> None:
     source = _source(target)
     connector = _Connector((target,), {target.source_id: source})
     projects = {target.source_id: ()}
-    use_case, store, index, _hook = _sync(path, connector, catalog, projects=projects)
+    use_case, store, index, _hook = _sync(
+        path, connector, catalog, projects=projects
+    )
     index.upsert(_descriptor(target.source_id, "PROJ-9"))
     store.upsert_from_evidence(
         project_id="prj_orders",
@@ -371,7 +377,9 @@ def test_arrival_runs_for_target_without_project(tmp_path: Path) -> None:
 
     assert response.outcomes[0].status is ConnectorSyncStatus.SKIPPED
     assert store.get_record_watermark(target.reference) is None
-    resolved = store.list_for_artifact("prj_orders", ArtifactRef(_jira_ref("inst/PROJ:PROJ-9")))
+    resolved = store.list_for_artifact(
+        "prj_orders", ArtifactRef(_jira_ref("inst/PROJ:PROJ-9"))
+    )
     assert len(resolved) == 1
     assert isinstance(resolved[0].object, ArtifactRef)
 

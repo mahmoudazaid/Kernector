@@ -25,6 +25,7 @@ class NodePackageDetector:
         }
     )
     evidence_recommendations: ClassVar[Mapping[str, tuple[str, ...]]] = {
+
         "languages": ("package.json", "tsconfig.json"),
         "application_frameworks": ("package.json",),
         "build_and_dependencies": ("package.json", "package-lock.json", "pnpm-lock.yaml"),

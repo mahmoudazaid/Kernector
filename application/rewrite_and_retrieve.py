@@ -1,7 +1,7 @@
 """Rewrite a knowledge query, then retrieve ranked chunks."""
 
-import logging
 from collections.abc import Sequence
+import logging
 
 from application.contracts import RetrieveRequest, RewriteRetrieveResponse
 from application.errors import ApplicationValidationError, InputRejectedError
@@ -15,7 +15,7 @@ from domain.ports import QueryRewriter
 logger = logging.getLogger(__name__)
 
 
-class QueryRewriteFailureError(ProviderError):
+class QueryRewriteFailure(ProviderError):
     """Query rewrite failed before retrieval could run.
 
     Raised when the ``QueryRewriter`` port raises ``QueryRewriterError``,
@@ -75,7 +75,7 @@ class RewriteAndRetrieveKnowledge:
         Raises:
             InputRejectedError: Original query exceeds ``max_input_length``,
                 or fails platform input-safety reject rules.
-            QueryRewriteFailureError: The rewriter raised ``QueryRewriterError``,
+            QueryRewriteFailure: The rewriter raised ``QueryRewriterError``,
                 returned blank content, or produced a rewritten query that
                 exceeds ``max_input_length``. Retrieve is not invoked.
             ProviderError: Propagated from rewrite invocation (actionable
@@ -106,14 +106,16 @@ class RewriteAndRetrieveKnowledge:
         try:
             rewritten = self._query_rewriter.rewrite(request.query)
         except QueryRewriterError as error:
-            raise QueryRewriteFailureError(str(error), cause=error) from error
+            raise QueryRewriteFailure(str(error), cause=error) from error
 
         if not isinstance(rewritten, str) or not rewritten.strip():
-            raise QueryRewriteFailureError("Query rewrite returned a blank retrieval query")
+            raise QueryRewriteFailure("Query rewrite returned a blank retrieval query")
 
         rewritten = rewritten.strip()
         if len(rewritten) > self._max_input_length:
-            raise QueryRewriteFailureError("Rewritten query exceeded the maximum input length")
+            raise QueryRewriteFailure(
+                "Rewritten query exceeded the maximum input length"
+            )
         retrieve_response = self._retrieve.execute(
             RetrieveRequest(
                 query=rewritten,

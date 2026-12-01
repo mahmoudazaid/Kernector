@@ -7,9 +7,8 @@ from server-side resolution — never from client claims.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal, Protocol
+from typing import Literal, Mapping, Protocol
 
 from domain.auth.permissions import (
     PERMISSION_CATALOG,
@@ -40,7 +39,9 @@ class AuthScope:
 
     @staticmethod
     def project(workspace_id: str, project_id: str) -> AuthScope:
-        return AuthScope(kind="project", workspace_id=workspace_id, project_id=project_id)
+        return AuthScope(
+            kind="project", workspace_id=workspace_id, project_id=project_id
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,10 +97,16 @@ class CatalogAuthorizationPolicy:
         if permission.startswith("workspace."):
             return scope.kind == "workspace" and bool(scope.workspace_id)
         if permission.startswith("project."):
-            return scope.kind == "project" and bool(scope.workspace_id) and bool(scope.project_id)
+            return (
+                scope.kind == "project"
+                and bool(scope.workspace_id)
+                and bool(scope.project_id)
+            )
         return False
 
-    def _permissions_for(self, assignments: RoleAssignments, scope: AuthScope) -> set[str]:
+    def _permissions_for(
+        self, assignments: RoleAssignments, scope: AuthScope
+    ) -> set[str]:
         granted: set[str] = set()
         for role in assignments.system_roles:
             if role == "system_admin":

@@ -75,7 +75,9 @@ class ProjectListTool:
         overviews = self._list_projects.execute()
         if caller is not None:
             overviews = tuple(
-                item for item in overviews if item.project.project_id == caller.project_id
+                item
+                for item in overviews
+                if item.project.project_id == caller.project_id
             )
         result = ProjectListResult(
             projects=[

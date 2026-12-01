@@ -58,7 +58,8 @@ class _FakeTool:
 def _server(*tools: _FakeTool):
     registry = McpToolRegistry(
         contributions=tuple(
-            McpToolContribution(tool.name, "fake-pack", lambda tool=tool: tool) for tool in tools
+            McpToolContribution(tool.name, "fake-pack", lambda tool=tool: tool)
+            for tool in tools
         ),
         enabled_packs=("fake-pack",),
         approval_policy=ToolApprovalPolicy(require_approval=frozenset({SIDE_EFFECT})),
@@ -72,7 +73,7 @@ class _Elicitation:
         self.result = result
         self.messages: list[str] = []
 
-    async def __call__(self, context, params):
+    async def __call__(self, context, params):  # noqa: ANN001
         del context
         self.messages.append(params.message)
         return self.result
@@ -165,9 +166,7 @@ async def test_unsolicited_approval_for_other_arguments_is_ignored() -> None:
     server = _server(tool)
     accepted = types.ElicitResult(action="accept", content={"approve": True})
 
-    async with Client(
-        server, raise_exceptions=True, elicitation_callback=_Elicitation(accepted)
-    ) as client:
+    async with Client(server, raise_exceptions=True, elicitation_callback=_Elicitation(accepted)) as client:
         first = await client.session.send_request(
             types.CallToolRequest(
                 params=types.CallToolRequestParams(

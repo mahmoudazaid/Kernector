@@ -23,7 +23,8 @@ from domain.knowledge import (
     SourceReference,
     SourceType,
 )
-from infrastructure.connectors.github.client import HttpGitHubClient, _map_httpx_error
+from infrastructure.connectors.github.client import HttpGitHubClient
+from infrastructure.connectors.github.client import _map_httpx_error
 from infrastructure.connectors.github.connector import GitHubKnowledgeConnector
 
 SECRET = "ghp_SECRET_SHOULD_NOT_LEAK"
@@ -416,7 +417,11 @@ def test_resolve_project_v2_id_accepts_org_owned_partial_error() -> None:
         if "organization" in query:
             return httpx.Response(
                 200,
-                json={"data": {"organization": {"projectV2": {"id": "PVT_kwHOOrgOwned"}}}},
+                json={
+                    "data": {
+                        "organization": {"projectV2": {"id": "PVT_kwHOOrgOwned"}}
+                    }
+                },
             )
         return httpx.Response(
             200,

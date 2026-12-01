@@ -21,12 +21,16 @@ CredentialType = Literal["oauth", "pat"]
 
 def _require_text(value: object, field_name: str, *, max_length: int = _MAX_TEXT) -> str:
     if not isinstance(value, str):
-        raise DomainValidationError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise DomainValidationError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     text = value.strip()
     if not text:
         raise DomainValidationError(f"{field_name} must be non-empty")
     if len(text) > max_length:
-        raise DomainValidationError(f"{field_name} must be at most {max_length} characters")
+        raise DomainValidationError(
+            f"{field_name} must be at most {max_length} characters"
+        )
     if any(ord(char) < 32 or ord(char) == 127 for char in text):
         raise DomainValidationError(f"{field_name} must not contain control characters")
     return text
@@ -144,9 +148,13 @@ class JiraDataCenterCredential:
 
         if self.credential_type == "pat":
             if self.access_token is not None:
-                raise DomainValidationError("access_token must be None for pat credentials")
+                raise DomainValidationError(
+                    "access_token must be None for pat credentials"
+                )
             if self.refresh_token is not None:
-                raise DomainValidationError("refresh_token must be None for pat credentials")
+                raise DomainValidationError(
+                    "refresh_token must be None for pat credentials"
+                )
             if self.pat is None and not self.reauthorization_required:
                 raise DomainValidationError("pat is required for pat credentials")
             if self.pat is not None:

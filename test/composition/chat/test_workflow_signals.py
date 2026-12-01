@@ -15,8 +15,8 @@ from composition.chat.workflow_signals import (
     DRIVE_PARTIAL_CLARIFY_ANSWER,
     DRIVE_UNAVAILABLE_CLARIFY_ANSWER,
     TEST_DESIGN_CLARIFY_ANSWER,
-    build_drive_export_workflow_signal,
     build_test_design_clarification,
+    build_drive_export_workflow_signal,
     build_test_design_workflow_signal,
     clarification_answer_for,
 )
@@ -36,7 +36,9 @@ def test_test_design_command_without_issue_is_incomplete() -> None:
 
 def test_test_design_command_with_issue_is_ready() -> None:
     signal = build_test_design_workflow_signal(enabled=True)
-    result = signal(TurnRoutingRequest(query="Design tests for acme/api#42"))
+    result = signal(
+        TurnRoutingRequest(query="Design tests for acme/api#42")
+    )
     assert result is not None
     assert result.readiness is WorkflowReadiness.READY
 
@@ -48,7 +50,9 @@ def _jira_extract(text: str) -> SourceLocator | None:
 
 
 def test_test_design_command_with_registered_source_locator_is_ready() -> None:
-    signal = build_test_design_workflow_signal(enabled=True, extract_locator=_jira_extract)
+    signal = build_test_design_workflow_signal(
+        enabled=True, extract_locator=_jira_extract
+    )
 
     result = signal(TurnRoutingRequest(query="start test design eng-7"))
 
@@ -57,7 +61,9 @@ def test_test_design_command_with_registered_source_locator_is_ready() -> None:
 
 
 def test_test_design_prior_context_plus_registered_source_locator_is_ready() -> None:
-    signal = build_test_design_workflow_signal(enabled=True, extract_locator=_jira_extract)
+    signal = build_test_design_workflow_signal(
+        enabled=True, extract_locator=_jira_extract
+    )
     prior = {"workflow_hint": "test_design", "missing_fields": ("issue_locator",)}
 
     result = signal(TurnRoutingRequest(query="ENG-7", clarification_context=prior))
@@ -97,7 +103,9 @@ def test_test_design_prior_context_plus_locator_is_ready() -> None:
         "acme/api/42",
         "https://github.com/acme/api/issues/42",
     ):
-        result = signal(TurnRoutingRequest(query=query, clarification_context=prior))
+        result = signal(
+            TurnRoutingRequest(query=query, clarification_context=prior)
+        )
         assert result is not None, query
         assert result.readiness is WorkflowReadiness.READY, query
 
@@ -109,7 +117,9 @@ def test_test_design_prior_context_plus_bare_number_stays_incomplete() -> None:
         "missing_fields": ("issue_locator",),
     }
     for query in ("218", "yes", "ok", "mahmoudazaid/Kernector"):
-        result = signal(TurnRoutingRequest(query=query, clarification_context=prior))
+        result = signal(
+            TurnRoutingRequest(query=query, clarification_context=prior)
+        )
         assert result is not None, query
         assert result.readiness is WorkflowReadiness.INCOMPLETE, query
         assert result.reason == "missing_fields", query
@@ -166,15 +176,18 @@ def test_prefixed_test_design_command_with_locator_is_ready() -> None:
 
 def test_test_design_topical_question_is_not_a_workflow_signal() -> None:
     signal = build_test_design_workflow_signal(enabled=True)
-    assert signal(TurnRoutingRequest(query="How does test design work in this repo?")) is None
+    assert signal(
+        TurnRoutingRequest(query="How does test design work in this repo?")
+    ) is None
 
 
 def test_test_design_project_question_without_leading_qword_is_not_a_signal() -> None:
     signal = build_test_design_workflow_signal(enabled=True)
-    assert (
-        signal(TurnRoutingRequest(query="Summarize our test design guidelines from the docs"))
-        is None
-    )
+    assert signal(
+        TurnRoutingRequest(
+            query="Summarize our test design guidelines from the docs"
+        )
+    ) is None
 
 
 def test_test_design_command_with_issue_noun_still_clarifies() -> None:
@@ -194,7 +207,9 @@ def test_test_design_command_with_issue_noun_still_clarifies() -> None:
 
 
 def test_partial_drive_export_is_incomplete() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: True)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: True
+    )
     for query in ("export", "export the selected tests", "send this to Drive"):
         result = signal(TurnRoutingRequest(query=query))
         assert result is not None, query
@@ -203,7 +218,9 @@ def test_partial_drive_export_is_incomplete() -> None:
 
 
 def test_prose_mention_of_export_is_not_a_drive_signal() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: False)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: False
+    )
     for query in (
         "What do our docs say about the export pipeline?",
         "According to the README, how is data export configured?",
@@ -224,7 +241,9 @@ def test_drive_docs_prose_stays_on_rag_when_export_disabled() -> None:
     signal = build_drive_export_workflow_signal(
         export_enabled=False, draft_ready=lambda _cid: False
     )
-    query = "According to our docs, how does the export to Google Drive connector work?"
+    query = (
+        "According to our docs, how does the export to Google Drive connector work?"
+    )
     assert signal(TurnRoutingRequest(query=query)) is None
     decision = classify_turn(query, signals=(signal,), conversation_id="c1")
     assert decision.kind == RoutingKind.GROUNDED_ANSWER
@@ -232,7 +251,9 @@ def test_drive_docs_prose_stays_on_rag_when_export_disabled() -> None:
 
 
 def test_clear_drive_export_without_payload_is_incomplete() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: False)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: False
+    )
     result = signal(
         TurnRoutingRequest(
             query="export to google drive",
@@ -248,7 +269,9 @@ def test_clear_drive_export_without_payload_is_incomplete() -> None:
 
 
 def test_clear_drive_export_with_payload_is_ready() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: True)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: True
+    )
     result = signal(
         TurnRoutingRequest(
             query="export to google drive",
@@ -260,7 +283,9 @@ def test_clear_drive_export_with_payload_is_ready() -> None:
 
 
 def test_drive_prior_confirm_plus_yes_is_ready_when_draft_ready() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: True)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: True
+    )
     prior = {
         "workflow_hint": "drive_export",
         "missing_fields": ("export_confirmation",),
@@ -278,7 +303,9 @@ def test_drive_prior_confirm_plus_yes_is_ready_when_draft_ready() -> None:
 
 
 def test_drive_prior_confirm_thanks_is_not_ready() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: True)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: True
+    )
     prior = {
         "workflow_hint": "drive_export",
         "missing_fields": ("export_confirmation",),
@@ -297,7 +324,9 @@ def test_drive_prior_confirm_thanks_is_not_ready() -> None:
 
 
 def test_drive_prior_confirm_plus_yes_missing_titles_stays_incomplete() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: False)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: False
+    )
     prior = {
         "workflow_hint": "drive_export",
         "missing_fields": ("export_confirmation",),
@@ -316,12 +345,16 @@ def test_drive_prior_confirm_plus_yes_missing_titles_stays_incomplete() -> None:
 
 
 def test_drive_yes_without_prior_is_not_a_signal() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: True)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: True
+    )
     assert signal(TurnRoutingRequest(query="yes", conversation_id="c1")) is None
 
 
 def test_drive_prior_confirm_pivot_is_not_a_signal() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: True)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=True, draft_ready=lambda _cid: True
+    )
     prior = {
         "workflow_hint": "drive_export",
         "missing_fields": ("export_confirmation",),
@@ -339,7 +372,9 @@ def test_drive_prior_confirm_pivot_is_not_a_signal() -> None:
 
 
 def test_drive_export_when_disabled_is_tool_unavailable_not_rag() -> None:
-    signal = build_drive_export_workflow_signal(export_enabled=False, draft_ready=lambda _cid: True)
+    signal = build_drive_export_workflow_signal(
+        export_enabled=False, draft_ready=lambda _cid: True
+    )
     result = signal(TurnRoutingRequest(query="export to google drive"))
     assert result is not None
     assert result.reason == "tool_unavailable"
@@ -359,7 +394,9 @@ def test_conflicting_test_design_and_drive_signals_clarify() -> None:
         "design tests for acme/api#1 and export to google drive",
         signals=(
             build_test_design_workflow_signal(enabled=True),
-            build_drive_export_workflow_signal(export_enabled=True, draft_ready=lambda _cid: True),
+            build_drive_export_workflow_signal(
+                export_enabled=True, draft_ready=lambda _cid: True
+            ),
         ),
         conversation_id="conv-1",
     )

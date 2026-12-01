@@ -105,7 +105,11 @@ class CreateAccessProfile:
             self._create_gate(user_id, workspace_id, request.project_id)
         plaintext = self._new_token()
         now = self._clock()
-        description = request.description.strip() if isinstance(request.description, str) else ""
+        description = (
+            request.description.strip()
+            if isinstance(request.description, str)
+            else ""
+        )
         expires_at = _normalize_expires_at(request.expires_at, now=now)
         profile = McpAccessProfile(
             profile_id=self._new_id(),
@@ -257,7 +261,9 @@ class UpdateAccessProfileAllowlist:
         else:
             self._isolation_safe = isolation_safe
 
-    def execute(self, profile_id: str, *, allowlist: frozenset[str]) -> McpAccessProfile:
+    def execute(
+        self, profile_id: str, *, allowlist: frozenset[str]
+    ) -> McpAccessProfile:
         unsafe = tuple(sorted(tool for tool in allowlist if not self._isolation_safe(tool)))
         if unsafe:
             raise IsolationUnsafeToolError(unsafe)

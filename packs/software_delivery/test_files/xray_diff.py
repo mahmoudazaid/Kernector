@@ -50,10 +50,8 @@ def diff_test(
     values: dict[str, object] = {}
     if spec.title != details.summary:
         values["summary"] = spec.title
-    target = (
-        ManualDefinition(spec.steps)
-        if spec.kind == "manual"
-        else (CucumberDefinition(spec.gherkin, spec.outline))
+    target = ManualDefinition(spec.steps) if spec.kind == "manual" else (
+        CucumberDefinition(spec.gherkin, spec.outline)
     )
     if spec.kind != details.kind:
         values["kind_change"] = (details.kind, spec.kind)

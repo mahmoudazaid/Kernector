@@ -26,8 +26,8 @@ from composition import (
     JiraStatus,
 )
 from composition.errors import JiraConnectorError
-from presentation.http import deps
 from presentation.http.app import create_app
+from presentation.http import deps
 
 BASE = "/api/v1/connectors/jira"
 ACME = JiraSiteItem(
@@ -86,7 +86,7 @@ def test_status_is_presentation_safe() -> None:
 
 def test_oauth_start_and_callback_redirect() -> None:
     client = _client(
-        get_jira_oauth_start=lambda: lambda: "https://auth.atlassian.com/authorize?state=s",
+        get_jira_oauth_start=lambda: (lambda: "https://auth.atlassian.com/authorize?state=s"),
         get_jira_oauth_callback=lambda: (
             lambda state, code, error: f"http://localhost:3000/documents?jira={code}"
         ),
@@ -109,7 +109,7 @@ def test_sites_list_and_select() -> None:
         return JiraSelection(site=ACME, project_keys=(), connector_id="c1")
 
     client = _client(
-        get_jira_site_list=lambda: lambda: (ACME,),
+        get_jira_site_list=lambda: (lambda: (ACME,)),
         get_jira_site_write=lambda: _save,
     )
 
@@ -190,7 +190,7 @@ def test_sync_projects_counts() -> None:
 
 def test_disconnect_returns_204() -> None:
     calls: list[bool] = []
-    client = _client(get_jira_disconnect=lambda: lambda: calls.append(True))
+    client = _client(get_jira_disconnect=lambda: (lambda: calls.append(True)))
 
     response = client.delete(BASE)
 
@@ -201,12 +201,7 @@ def test_disconnect_returns_204() -> None:
 def test_typed_errors_map_to_problem_codes() -> None:
     cases = [
         ("get_jira_sync", JiraNotConnectedError("x"), 409, "jira_not_connected"),
-        (
-            "get_jira_sync",
-            JiraReauthorizationRequiredError("x"),
-            409,
-            "jira_reauthorization_required",
-        ),
+        ("get_jira_sync", JiraReauthorizationRequiredError("x"), 409, "jira_reauthorization_required"),
         ("get_jira_sync", JiraSiteSelectionRequiredError("x"), 409, "jira_site_selection_required"),
         ("get_jira_sync", JiraIssueLimitExceededError("x"), 502, "jira_issue_limit_exceeded"),
         ("get_jira_sync", JiraConnectorError("secret body"), 502, "jira_request_failed"),
@@ -223,9 +218,7 @@ def test_typed_errors_map_to_problem_codes() -> None:
 
 def test_rejected_selection_is_422() -> None:
     client = _client(
-        get_jira_selection_write=lambda: _raise(
-            InputRejectedError("A selected Jira project is inaccessible.")
-        )
+        get_jira_selection_write=lambda: _raise(InputRejectedError("A selected Jira project is inaccessible."))
     )
 
     response = client.put(f"{BASE}/selection", json={"project_keys": ["NOPE"]})
@@ -246,7 +239,9 @@ def test_data_center_status_mirrors_instance_id_into_cloud_id() -> None:
         available=True,
         oauth_ready=False,
         connected=True,
-        site=JiraSiteItem(instance_id="SRV-1", name="Example Jira", url="https://jira.example.com"),
+        site=JiraSiteItem(
+            instance_id="SRV-1", name="Example Jira", url="https://jira.example.com"
+        ),
         project_keys=("ENG",),
         connection_state="ready",
         mode="data_center",

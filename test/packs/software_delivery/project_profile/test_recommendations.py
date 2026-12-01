@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import ClassVar
-
 from packs.software_delivery.project_profile.detectors import default_detector_registry
 from packs.software_delivery.project_profile.registry import (
     TechnologyDetectorRegistry,
@@ -32,7 +29,7 @@ def test_recommendations_follow_whichever_detectors_are_registered() -> None:
         detector_id = "only_python"
         version = "1"
         facets = frozenset({"languages"})
-        evidence_recommendations: ClassVar[Mapping[str, tuple[str, ...]]] = {
+        evidence_recommendations = {
             "languages": ("Cargo.toml",),
         }
 

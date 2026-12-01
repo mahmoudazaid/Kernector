@@ -16,8 +16,8 @@ from domain.knowledge import (
     SourceReference,
     SourceType,
 )
-from infrastructure.catalog import _connection as connection_module
 from infrastructure.catalog.errors import CatalogError
+from infrastructure.catalog import _connection as connection_module
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 
 WAL_SAFE_VERSION = (3, 51, 3)
@@ -116,7 +116,9 @@ def test_upsert_persists_caller_supplied_created_and_updated_at(tmp_path: Path) 
     catalog = SqlDocumentCatalog(tmp_path / "catalog.sqlite", "ws-a")
     created = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
     first_updated = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
-    catalog.upsert(_document(created_at=created, updated_at=first_updated, chunk_count=1))
+    catalog.upsert(
+        _document(created_at=created, updated_at=first_updated, chunk_count=1)
+    )
     later = datetime(2026, 9, 1, 15, 30, tzinfo=UTC)
     catalog.upsert(
         _document(
@@ -297,6 +299,7 @@ def test_connector_id_round_trip_and_workspace_isolation(tmp_path: Path) -> None
     left.delete(shared_ref)
     assert left.get(shared_ref) is None
     assert right.get(shared_ref) == right_doc
+
 
 
 def test_fingerprints_round_trip_and_can_be_cleared(tmp_path: Path) -> None:

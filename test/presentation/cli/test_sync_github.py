@@ -71,7 +71,9 @@ def test_partial_failure_returns_one(
         monkeypatch,
         response=_response(
             ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1),
-            ConnectorSyncOutcome("bad", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorError"),
+            ConnectorSyncOutcome(
+                "bad", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorError"
+            ),
         ),
     )
     code = sync_cli.main()

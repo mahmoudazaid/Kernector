@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-JIRA_EXTRACTOR = REPO_ROOT / "infrastructure" / "connectors" / "jira" / "artifact_extractor.py"
+JIRA_EXTRACTOR = (
+    REPO_ROOT / "infrastructure" / "connectors" / "jira" / "artifact_extractor.py"
+)
 APPLICATION_ARTIFACT = REPO_ROOT / "application" / "artifact"
 DOMAIN_ARTIFACT = REPO_ROOT / "domain" / "artifact"
 

@@ -30,23 +30,23 @@ from langgraph.graph.message import add_messages
 from langgraph.types import Command, interrupt
 from pydantic import BaseModel, ConfigDict
 
+from domain.errors import ToolApprovalNotFoundError
+from domain.tool_approval import (
+    ApprovalHints,
+    Decision,
+    ToolApprovalPolicy,
+    project_pending_approval,
+)
 from domain.errors import (
     ConfigurationBoundaryError,
     ProviderError,
-    ToolApprovalNotFoundError,
     ToolArgumentValidationError,
     ToolFailureError,
 )
 from domain.models import AgentTurnResult
 from domain.ports import Tool
 from domain.thread_memory import scoped_thread_key
-from domain.tool_approval import (
-    ApprovalHints,
-    Decision,
-    PendingToolApproval,
-    ToolApprovalPolicy,
-    project_pending_approval,
-)
+from domain.tool_approval import PendingToolApproval
 
 _CONNECTION_FAILURE_MESSAGE = "The tool-calling agent provider could not be reached."
 _STEP_LIMIT_CONTENT = "Stopped after reaching the step limit."
@@ -148,7 +148,9 @@ class LangGraphToolAgent:
             approval_results if approval_results is not None else {}
         )
         self._approvals_by_conversation: MutableMapping[str, set[str]] = (
-            approvals_by_conversation if approvals_by_conversation is not None else {}
+            approvals_by_conversation
+            if approvals_by_conversation is not None
+            else {}
         )
 
     def run(
@@ -183,7 +185,9 @@ class LangGraphToolAgent:
             else:
                 self._tools_by_conversation[conversation_key] = tools_by_name
 
-        compiled, use_memory = self._compile(tools, max_steps=max_steps, conversation_id=memory_key)
+        compiled, use_memory = self._compile(
+            tools, max_steps=max_steps, conversation_id=memory_key
+        )
         prompt = (
             system_prompt
             if isinstance(system_prompt, str) and system_prompt.strip()
@@ -263,7 +267,9 @@ class LangGraphToolAgent:
 
         tools_by_name = self._tools_by_conversation.get(conversation_key) or {}
         tools = list(tools_by_name.values())
-        compiled, _ = self._compile(tools, max_steps=32, conversation_id=conversation_key)
+        compiled, _ = self._compile(
+            tools, max_steps=32, conversation_id=conversation_key
+        )
         try:
             final_state = compiled.invoke(
                 Command(resume={"decision": decision, "approval_id": approval_id}),
@@ -357,7 +363,8 @@ class LangGraphToolAgent:
                     outputs.append(
                         ToolMessage(
                             content=(
-                                f"Unknown tool name. Available tools: {available or '(none)'}."
+                                "Unknown tool name. "
+                                f"Available tools: {available or '(none)'}."
                             ),
                             name=bind_name,
                             tool_call_id=call_id,
@@ -370,14 +377,16 @@ class LangGraphToolAgent:
                     # Prefer closed-over BoundTool args (LLM args are often empty).
                     bound_args = getattr(tool, "_arguments", None)
                     projection_args: Mapping[str, object] = (
-                        bound_args if isinstance(bound_args, Mapping) and bound_args else args
+                        bound_args
+                        if isinstance(bound_args, Mapping) and bound_args
+                        else args
                     )
                     if approval_id not in pending_args:
                         pending_args[approval_id] = dict(projection_args)
                     if conversation_key is not None:
-                        approvals_by_conversation.setdefault(conversation_key, set()).add(
-                            approval_id
-                        )
+                        approvals_by_conversation.setdefault(
+                            conversation_key, set()
+                        ).add(approval_id)
                     pending = project_pending_approval(
                         approval_id=approval_id,
                         tool_name=tool.name,
@@ -465,7 +474,11 @@ class LangGraphToolAgent:
             and conversation_id is not None
             and str(conversation_id).strip() != ""
         )
-        compiled = graph.compile(checkpointer=self._checkpointer) if use_memory else graph.compile()
+        compiled = (
+            graph.compile(checkpointer=self._checkpointer)
+            if use_memory
+            else graph.compile()
+        )
         return compiled, use_memory
 
     def take_approval_result(self, approval_id: str) -> str | None:
@@ -486,11 +499,15 @@ class LangGraphToolAgent:
         truncated = bool(final_state.get("truncated"))
         steps = int(final_state.get("steps", 0) or 0)
         if truncated:
-            return AgentTurnResult(content=_STEP_LIMIT_CONTENT, steps=steps, truncated=True)
+            return AgentTurnResult(
+                content=_STEP_LIMIT_CONTENT, steps=steps, truncated=True
+            )
         messages = final_state.get("messages") or ()
         content = _final_text(messages)
         if content is None:
-            return AgentTurnResult(content=_EMPTY_FINAL_MESSAGE, steps=steps, truncated=False)
+            return AgentTurnResult(
+                content=_EMPTY_FINAL_MESSAGE, steps=steps, truncated=False
+            )
         return AgentTurnResult(content=content, steps=steps, truncated=False)
 
 
@@ -526,7 +543,11 @@ def _pending_from_interrupts(interrupts: object) -> PendingToolApproval | None:
                     if isinstance(value.get("destination_label"), str)
                     else None
                 ),
-                file_name=(value["file_name"] if isinstance(value.get("file_name"), str) else None),
+                file_name=(
+                    value["file_name"]
+                    if isinstance(value.get("file_name"), str)
+                    else None
+                ),
                 selected_title_count=(
                     value["selected_title_count"]
                     if isinstance(value.get("selected_title_count"), int)
@@ -628,7 +649,10 @@ def _final_text(messages: Sequence[object]) -> str | None:
             return content.strip()
         if isinstance(content, list):
             parts = [
-                part.get("text", "") if isinstance(part, Mapping) else str(part) for part in content
+                part.get("text", "")
+                if isinstance(part, Mapping)
+                else str(part)
+                for part in content
             ]
             joined = "".join(parts).strip()
             if joined:
@@ -669,7 +693,9 @@ def _with_normalised_tool_calls(message: object) -> object:
             changed = True
         elif not isinstance(call_dict["args"], Mapping):
             call_dict["args"] = {}
-            call_dict["error"] = call_dict.get("error") or _INVALID_TOOL_ARGS_MESSAGE
+            call_dict["error"] = (
+                call_dict.get("error") or _INVALID_TOOL_ARGS_MESSAGE
+            )
             changed = True
         new_id = _tool_call_id(call_dict, index)
         if call_dict.get("id") != new_id:
@@ -682,7 +708,11 @@ def _with_normalised_tool_calls(message: object) -> object:
         index = base_index + offset
         if isinstance(call, Mapping):
             raw_name = call.get("name")
-            name = raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else "unknown"
+            name = (
+                raw_name.strip()
+                if isinstance(raw_name, str) and raw_name.strip()
+                else "unknown"
+            )
             call_id = _tool_call_id(call, index)
         else:
             name = "unknown"
@@ -699,4 +729,6 @@ def _with_normalised_tool_calls(message: object) -> object:
 
     if not changed:
         return message
-    return message.model_copy(update={"tool_calls": normalised, "invalid_tool_calls": []})
+    return message.model_copy(
+        update={"tool_calls": normalised, "invalid_tool_calls": []}
+    )

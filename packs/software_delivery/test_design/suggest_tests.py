@@ -59,13 +59,15 @@ class CoverageEvidenceItem:
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
             raise TestDesignValidationError(
-                f"reference must be a SourceReference, got {type(self.reference).__name__}"
+                "reference must be a SourceReference, "
+                f"got {type(self.reference).__name__}"
             )
         if not isinstance(self.text, str) or not self.text.strip():
             raise TestDesignValidationError("text must be non-empty")
         if len(self.text) > MAX_EVIDENCE_TEXT_CHARS:
             raise TestDesignValidationError(
-                f"text must be at most {MAX_EVIDENCE_TEXT_CHARS} characters, got {len(self.text)}"
+                f"text must be at most {MAX_EVIDENCE_TEXT_CHARS} characters, "
+                f"got {len(self.text)}"
             )
 
 
@@ -120,14 +122,19 @@ class SuggestTestCandidates:
             )
         client_evidence_text = _client_evidence_text(request.evidence_origin, evidence)
 
-        allowed_refs = {(item.reference.source_type, item.reference.source_id) for item in evidence}
+        allowed_refs = {
+            (item.reference.source_type, item.reference.source_id)
+            for item in evidence
+        }
         result = self._chat_model.complete(
             TEST_CANDIDATE_SUGGESTION_SYSTEM,
             (
                 _context_message(evidence),
                 Message(
                     role="user",
-                    content=_suggestion_user_message(ticket_identifier, allowed_refs),
+                    content=_suggestion_user_message(
+                        ticket_identifier, allowed_refs
+                    ),
                 ),
             ),
             PLAN_COVERAGE_MODEL_SETTINGS,
@@ -182,11 +189,15 @@ def budget_evidence_text(text: str) -> str:
     return f"{text[:budget].rstrip()}{TRUNCATION_MARKER}"
 
 
-def _client_evidence_text(origin: str, evidence: Sequence[CoverageEvidenceItem]) -> str:
+def _client_evidence_text(
+    origin: str, evidence: Sequence[CoverageEvidenceItem]
+) -> str:
     if origin != "client_supplied":
         return ""
     if len(evidence) != 1:
-        raise TestDesignValidationError("client_supplied drafts need exactly one evidence item")
+        raise TestDesignValidationError(
+            "client_supplied drafts need exactly one evidence item"
+        )
     return evidence[0].text
 
 
@@ -195,7 +206,8 @@ def _require_id(value: object, field_name: str) -> str:
         raise TestDesignValidationError(f"{field_name} must be non-empty")
     if len(value) > MAX_ID_CHARS:
         raise TestDesignValidationError(
-            f"{field_name} must be at most {MAX_ID_CHARS} characters, got {len(value)}"
+            f"{field_name} must be at most {MAX_ID_CHARS} characters, "
+            f"got {len(value)}"
         )
     return value
 
@@ -205,7 +217,9 @@ def _require_ticket_identifier(value: object) -> str:
         raise TestDesignValidationError("ticket_identifier must be non-empty")
     text = value.strip()
     if text.isdigit():
-        raise TestDesignValidationError("ticket_identifier must not be a bare number")
+        raise TestDesignValidationError(
+            "ticket_identifier must not be a bare number"
+        )
     if len(text) > MAX_TICKET_IDENTIFIER_CHARS:
         raise TestDesignValidationError(
             "ticket_identifier must be at most "
@@ -218,12 +232,15 @@ def _normalize_evidence(
     value: object,
 ) -> tuple[CoverageEvidenceItem, ...]:
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
-        raise TestDesignValidationError(f"evidence must be a sequence, got {type(value).__name__}")
+        raise TestDesignValidationError(
+            f"evidence must be a sequence, got {type(value).__name__}"
+        )
     items: list[CoverageEvidenceItem] = []
     for item in value:
         if not isinstance(item, CoverageEvidenceItem):
             raise TestDesignValidationError(
-                f"evidence items must be CoverageEvidenceItem, got {type(item).__name__}"
+                "evidence items must be CoverageEvidenceItem, "
+                f"got {type(item).__name__}"
             )
         items.append(item)
     return tuple(items)
@@ -317,7 +334,9 @@ def _parse_candidates(
         candidate_id = f"cand-{position}"
         category = coerce_coverage_category(item.get("category"))
         if category is None:
-            raise ToolFailureError("Test candidate suggestion result failed candidate validation")
+            raise ToolFailureError(
+                "Test candidate suggestion result failed candidate validation"
+            )
         try:
             candidates.append(
                 TestCandidate(
@@ -350,7 +369,9 @@ def _parse_references(
     if len(raw) == 0:
         raise ToolFailureError("evidence_references must be non-empty")
     if not allowed_refs:
-        raise ToolFailureError("evidence_references must cite sources from the evidence bundle")
+        raise ToolFailureError(
+            "evidence_references must cite sources from the evidence bundle"
+        )
     refs: list[SourceReference] = []
     seen: set[tuple[str, str]] = set()
     for item in raw:
@@ -360,9 +381,13 @@ def _parse_references(
             source_id = item["source_id"]
             source_type = item["source_type"]
         except KeyError as error:
-            raise ToolFailureError("evidence_references items missing source fields") from error
+            raise ToolFailureError(
+                "evidence_references items missing source fields"
+            ) from error
         if not isinstance(source_id, str) or not isinstance(source_type, str):
-            raise ToolFailureError("evidence_references items must use string source fields")
+            raise ToolFailureError(
+                "evidence_references items must use string source fields"
+            )
         resolved = _resolve_allowed_reference(
             source_type,
             source_id,
@@ -381,7 +406,9 @@ def _parse_references(
     if len(allowed_refs) == 1:
         source_type, source_id = next(iter(allowed_refs))
         return (SourceReference(source_id, source_type),)
-    raise ToolFailureError("evidence_references must cite sources from the evidence bundle")
+    raise ToolFailureError(
+        "evidence_references must cite sources from the evidence bundle"
+    )
 
 
 def _resolve_allowed_reference(
@@ -399,7 +426,8 @@ def _resolve_allowed_reference(
     type_matches = [
         (allowed_type, allowed_id)
         for allowed_type, allowed_id in allowed_refs
-        if allowed_type.casefold() == source_type.casefold() and allowed_id == source_id
+        if allowed_type.casefold() == source_type.casefold()
+        and allowed_id == source_id
     ]
     if len(type_matches) == 1:
         allowed_type, allowed_id = type_matches[0]
@@ -420,7 +448,9 @@ def _resolve_allowed_reference(
             allowed_type, allowed_id = next(iter(allowed_refs))
             return SourceReference(allowed_id, allowed_type)
         type_scoped = [
-            pair for pair in allowed_refs if pair[0].casefold() == source_type.casefold()
+            pair
+            for pair in allowed_refs
+            if pair[0].casefold() == source_type.casefold()
         ]
         if len(type_scoped) == 1:
             allowed_type, allowed_id = type_scoped[0]

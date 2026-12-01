@@ -54,18 +54,14 @@ def test_list_sites_requires_connection(settings) -> None:
     _, tokens = stores(settings)
 
     with pytest.raises(JiraNotConnectedError):
-        list_jira_sites(
-            settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway()
-        )
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway())
 
 
 def test_list_sites_while_reauth_required(settings) -> None:
     tokens = _setup(settings, access_token=None, refresh_token=None, reauthorization_required=True)
 
     with pytest.raises(JiraReauthorizationRequiredError):
-        list_jira_sites(
-            settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway()
-        )
+        list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=FakeGateway())
 
 
 def test_expired_access_token_is_refreshed_and_rotated_before_use(settings) -> None:
@@ -194,10 +190,14 @@ def test_lost_refresh_race_uses_the_winner_tokens(settings) -> None:
     def _concurrent_rotation(token: str) -> None:
         if token == f"{SECRET}-access-0":
             tokens.save(
-                connection(access_token=f"{SECRET}-access-9", refresh_token=f"{SECRET}-refresh-9")
+                connection(
+                    access_token=f"{SECRET}-access-9", refresh_token=f"{SECRET}-refresh-9"
+                )
             )
 
-    gateway = FakeGateway(rejected_tokens={f"{SECRET}-access-0"}, on_fetch=_concurrent_rotation)
+    gateway = FakeGateway(
+        rejected_tokens={f"{SECRET}-access-0"}, on_fetch=_concurrent_rotation
+    )
 
     list_jira_sites(settings, workspace_id="ws_a", connection_store=tokens, gateway=gateway)
 

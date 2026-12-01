@@ -67,7 +67,9 @@ class SqlAuthStore:
         try:
             apply_migrations(path, migrations_dir=_MIGRATIONS)
         except CatalogError as error:
-            raise AuthStoreError(f"could not apply auth migrations at {path}") from error
+            raise AuthStoreError(
+                f"could not apply auth migrations at {path}"
+            ) from error
 
     def create_user(self, username: str, password: str) -> StoredUser:
         """Insert a new user with a hashed password."""
@@ -75,11 +77,15 @@ class SqlAuthStore:
         if not username:
             raise AuthStoreError("username is required")
         if len(username) > _USERNAME_MAX_LEN:
-            raise AuthStoreError(f"username must be at most {_USERNAME_MAX_LEN} characters")
+            raise AuthStoreError(
+                f"username must be at most {_USERNAME_MAX_LEN} characters"
+            )
         if not password:
             raise AuthStoreError("password is required")
         if len(password) > _PASSWORD_MAX_LEN:
-            raise AuthStoreError(f"password must be at most {_PASSWORD_MAX_LEN} characters")
+            raise AuthStoreError(
+                f"password must be at most {_PASSWORD_MAX_LEN} characters"
+            )
         user_id = new_user_id()
         now = _now()
         password_hash = hash_password(password)
@@ -92,9 +98,13 @@ class SqlAuthStore:
                     (user_id, username, password_hash, now, now),
                 )
             except sqlite3.IntegrityError as error:
-                raise DuplicateUsernameError(f"username {username!r} already exists") from error
+                raise DuplicateUsernameError(
+                    f"username {username!r} already exists"
+                ) from error
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not create user at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not create user at {self._path}"
+                ) from error
         return StoredUser(
             user_id=user_id,
             username=username,
@@ -115,7 +125,9 @@ class SqlAuthStore:
                     (username.strip(),),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not read user at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not read user at {self._path}"
+                ) from error
         if row is None:
             return None
         return _user_from_row(row)
@@ -131,7 +143,9 @@ class SqlAuthStore:
                     (user_id,),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not read user at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not read user at {self._path}"
+                ) from error
         if row is None:
             return None
         return _user_from_row(row)
@@ -163,7 +177,9 @@ class SqlAuthStore:
         session_id = generate_session_id()
         session_hash = hash_session_id(session_id)
         created_at = clock.isoformat()
-        expires_at = datetime.fromtimestamp(clock.timestamp() + ttl_seconds, tz=UTC).isoformat()
+        expires_at = datetime.fromtimestamp(
+            clock.timestamp() + ttl_seconds, tz=UTC
+        ).isoformat()
         with self._connect(write=True) as connection:
             try:
                 connection.execute(
@@ -174,7 +190,9 @@ class SqlAuthStore:
                     (session_hash, user_id, expires_at, created_at),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not create session at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not create session at {self._path}"
+                ) from error
         return session_id, StoredSession(
             session_id_hash=session_hash,
             user_id=user_id,
@@ -201,7 +219,9 @@ class SqlAuthStore:
                     (digest,),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not read session at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not read session at {self._path}"
+                ) from error
         if row is None:
             return None
         session = _session_from_row(row)
@@ -212,7 +232,9 @@ class SqlAuthStore:
             return None
         return session
 
-    def set_session_selected_workspace(self, session_id: str, workspace_id: str | None) -> bool:
+    def set_session_selected_workspace(
+        self, session_id: str, workspace_id: str | None
+    ) -> bool:
         """Persist membership-validated workspace selection on the session."""
         digest = hash_session_id(session_id)
         with self._connect(write=True) as connection:
@@ -240,7 +262,9 @@ class SqlAuthStore:
                     (revoked_at, digest),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not revoke session at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not revoke session at {self._path}"
+                ) from error
         return cursor.rowcount > 0
 
     def get_preferences(self, user_id: str) -> StoredPreferences | None:
@@ -253,7 +277,9 @@ class SqlAuthStore:
                     (user_id,),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not read preferences at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not read preferences at {self._path}"
+                ) from error
         if row is None:
             return None
         return StoredPreferences(
@@ -287,7 +313,9 @@ class SqlAuthStore:
                     (user_id, provider, model, updated_at),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not write preferences at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not write preferences at {self._path}"
+                ) from error
         return StoredPreferences(
             user_id=user_id,
             provider=provider,
@@ -305,7 +333,9 @@ class SqlAuthStore:
                     (username.strip(),),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not read login attempts at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not read login attempts at {self._path}"
+                ) from error
         if row is None:
             return None
         return LoginAttemptState(
@@ -372,7 +402,9 @@ class SqlAuthStore:
                     (username, failure_count, locked_until, updated_at),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not write login attempts at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not write login attempts at {self._path}"
+                ) from error
         return LoginAttemptState(
             username=username,
             failure_count=failure_count,
@@ -419,9 +451,13 @@ class SqlAuthStore:
                     (username.strip(),),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not clear login attempts at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not clear login attempts at {self._path}"
+                ) from error
 
-    def is_locked(self, username: str, *, now: datetime | None = None) -> bool:
+    def is_locked(
+        self, username: str, *, now: datetime | None = None
+    ) -> bool:
         """Return whether *username* is currently locked out."""
         state = self.get_login_attempts(username)
         if state is None or state.locked_until is None:
@@ -450,10 +486,14 @@ class SqlAuthStore:
                     (principal_id, workspace_id, role, now, now),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not grant membership at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not grant membership at {self._path}"
+                ) from error
         membership = self.get_membership(principal_id, workspace_id)
         if membership is None:
-            raise AuthStoreError(f"could not read membership after grant at {self._path}")
+            raise AuthStoreError(
+                f"could not read membership after grant at {self._path}"
+            )
         return membership
 
     def set_membership_role(
@@ -472,15 +512,21 @@ class SqlAuthStore:
                     (role, now, principal_id, workspace_id),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not set membership role at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not set membership role at {self._path}"
+                ) from error
             if cursor.rowcount == 0:
                 raise AuthStoreError("membership not found")
         membership = self.get_membership(principal_id, workspace_id)
         if membership is None:
-            raise AuthStoreError(f"could not read membership after role update at {self._path}")
+            raise AuthStoreError(
+                f"could not read membership after role update at {self._path}"
+            )
         return membership
 
-    def get_membership(self, principal_id: str, workspace_id: str) -> WorkspaceMembership | None:
+    def get_membership(
+        self, principal_id: str, workspace_id: str
+    ) -> WorkspaceMembership | None:
         """Return the membership row, or ``None`` when absent."""
         workspace_id = require_workspace_id(workspace_id)
         with self._connect() as connection:
@@ -492,7 +538,9 @@ class SqlAuthStore:
                     (principal_id, workspace_id),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not read membership at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not read membership at {self._path}"
+                ) from error
         if row is None:
             return None
         return _membership_from_row(row)
@@ -509,7 +557,9 @@ class SqlAuthStore:
                     (principal_id,),
                 ).fetchall()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not list memberships at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not list memberships at {self._path}"
+                ) from error
         return tuple(_membership_from_row(row) for row in rows)
 
     def disable_membership(self, principal_id: str, workspace_id: str) -> bool:
@@ -570,10 +620,14 @@ class SqlAuthStore:
                         (principal_id, workspace_id, project_id, now, now),
                     )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not grant workspace access at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not grant workspace access at {self._path}"
+                ) from error
         membership = self.get_membership(principal_id, workspace_id)
         if membership is None:
-            raise AuthStoreError(f"could not read membership after grant at {self._path}")
+            raise AuthStoreError(
+                f"could not read membership after grant at {self._path}"
+            )
         grants = tuple(
             grant
             for grant in self.list_project_grants(principal_id, workspace_id)
@@ -581,7 +635,9 @@ class SqlAuthStore:
         )
         return membership, grants
 
-    def grant_project(self, principal_id: str, workspace_id: str, project_id: str) -> ProjectGrant:
+    def grant_project(
+        self, principal_id: str, workspace_id: str, project_id: str
+    ) -> ProjectGrant:
         """Ensure an active project grant under an active membership."""
         workspace_id = require_workspace_id(workspace_id)
         project_id = project_id.strip()
@@ -603,16 +659,24 @@ class SqlAuthStore:
                     (principal_id, workspace_id, project_id, now, now),
                 )
             except sqlite3.IntegrityError as error:
-                raise MembershipRequiredError("active membership required") from error
+                raise MembershipRequiredError(
+                    "active membership required"
+                ) from error
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not grant project at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not grant project at {self._path}"
+                ) from error
         grants = self.list_project_grants(principal_id, workspace_id)
         for grant in grants:
             if grant.project_id == project_id:
                 return grant
-        raise AuthStoreError(f"could not read project grant after write at {self._path}")
+        raise AuthStoreError(
+            f"could not read project grant after write at {self._path}"
+        )
 
-    def list_project_grants(self, principal_id: str, workspace_id: str) -> tuple[ProjectGrant, ...]:
+    def list_project_grants(
+        self, principal_id: str, workspace_id: str
+    ) -> tuple[ProjectGrant, ...]:
         """Return project grants for one principal in one workspace."""
         workspace_id = require_workspace_id(workspace_id)
         with self._connect() as connection:
@@ -625,10 +689,14 @@ class SqlAuthStore:
                     (principal_id, workspace_id),
                 ).fetchall()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not list project grants at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not list project grants at {self._path}"
+                ) from error
         return tuple(_project_grant_from_row(row) for row in rows)
 
-    def revoke_project_grant(self, principal_id: str, workspace_id: str, project_id: str) -> bool:
+    def revoke_project_grant(
+        self, principal_id: str, workspace_id: str, project_id: str
+    ) -> bool:
         """Mark the grant revoked. Return whether a row was updated."""
         workspace_id = require_workspace_id(workspace_id)
         now = _now()
@@ -641,10 +709,14 @@ class SqlAuthStore:
                     (now, principal_id, workspace_id, project_id),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not revoke project grant at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not revoke project grant at {self._path}"
+                ) from error
             return cursor.rowcount > 0
 
-    def _set_membership_status(self, principal_id: str, workspace_id: str, status: str) -> bool:
+    def _set_membership_status(
+        self, principal_id: str, workspace_id: str, status: str
+    ) -> bool:
         workspace_id = require_workspace_id(workspace_id)
         now = _now()
         with self._connect(write=True) as connection:
@@ -656,7 +728,9 @@ class SqlAuthStore:
                     (status, now, principal_id, workspace_id),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not update membership at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not update membership at {self._path}"
+                ) from error
             return cursor.rowcount > 0
 
     def grant_system_admin(self, user_id: str) -> SystemRole:
@@ -679,9 +753,12 @@ class SqlAuthStore:
                     (user_id, SYSTEM_ADMIN_ROLE, now),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not grant system admin at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not grant system admin at {self._path}"
+                ) from error
             row = connection.execute(
-                "SELECT user_id, role, status, granted_at FROM auth_system_roles WHERE user_id = ?",
+                "SELECT user_id, role, status, granted_at "
+                "FROM auth_system_roles WHERE user_id = ?",
                 (user_id,),
             ).fetchone()
         assert row is not None
@@ -697,7 +774,9 @@ class SqlAuthStore:
                     (user_id,),
                 ).fetchone()
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not read system role at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not read system role at {self._path}"
+                ) from error
         if row is None:
             return None
         return _system_role_from_row(row)
@@ -726,7 +805,9 @@ class SqlAuthStore:
                     (user_id,),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not revoke system admin at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not revoke system admin at {self._path}"
+                ) from error
             return cursor.rowcount > 0
 
     def disable_system_admin(self, user_id: str) -> bool:
@@ -739,11 +820,14 @@ class SqlAuthStore:
                 _reject_if_last_enabled_admin(connection, user_id)
             try:
                 cursor = connection.execute(
-                    "UPDATE auth_system_roles SET status = 'disabled' WHERE user_id = ?",
+                    "UPDATE auth_system_roles SET status = 'disabled' "
+                    "WHERE user_id = ?",
                     (user_id,),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not disable system admin at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not disable system admin at {self._path}"
+                ) from error
             return cursor.rowcount > 0
 
     def disable_user(self, user_id: str) -> bool:
@@ -760,11 +844,14 @@ class SqlAuthStore:
                 _reject_if_last_enabled_admin(connection, user_id)
             try:
                 cursor = connection.execute(
-                    "UPDATE auth_users SET status = 'disabled', updated_at = ? WHERE user_id = ?",
+                    "UPDATE auth_users SET status = 'disabled', updated_at = ? "
+                    "WHERE user_id = ?",
                     (now, user_id),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not disable user at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not disable user at {self._path}"
+                ) from error
             return cursor.rowcount > 0
 
     def delete_user(self, user_id: str) -> bool:
@@ -774,7 +861,11 @@ class SqlAuthStore:
             if user is None:
                 return False
             role = _fetch_system_role(connection, user_id)
-            if role is not None and role.status == "active" and user.status == "active":
+            if (
+                role is not None
+                and role.status == "active"
+                and user.status == "active"
+            ):
                 _reject_if_last_enabled_admin(connection, user_id)
             try:
                 connection.execute(
@@ -802,7 +893,9 @@ class SqlAuthStore:
                     (user_id,),
                 )
             except sqlite3.Error as error:
-                raise AuthStoreError(f"could not delete user at {self._path}") from error
+                raise AuthStoreError(
+                    f"could not delete user at {self._path}"
+                ) from error
             return cursor.rowcount > 0
 
     @contextmanager
@@ -811,7 +904,9 @@ class SqlAuthStore:
             connection = _connection.connect(self._path)
             connection.execute("PRAGMA foreign_keys = ON")
         except sqlite3.Error as error:
-            raise AuthStoreError(f"could not open auth store at {self._path}") from error
+            raise AuthStoreError(
+                f"could not open auth store at {self._path}"
+            ) from error
         try:
             if write:
                 try:
@@ -853,7 +948,9 @@ def _count_enabled_system_admins(connection: sqlite3.Connection) -> int:
     return int(row["n"] if row is not None else 0)
 
 
-def _reject_if_last_enabled_admin(connection: sqlite3.Connection, user_id: str) -> None:
+def _reject_if_last_enabled_admin(
+    connection: sqlite3.Connection, user_id: str
+) -> None:
     """Raise when *user_id* is the sole enabled system admin (same txn)."""
     enabled = _count_enabled_system_admins(connection)
     if enabled <= 1:
@@ -865,10 +962,14 @@ def _reject_if_last_enabled_admin(connection: sqlite3.Connection, user_id: str) 
             and user is not None
             and user.status == "active"
         ):
-            raise LastSystemAdminError("cannot remove or disable the final enabled System Admin")
+            raise LastSystemAdminError(
+                "cannot remove or disable the final enabled System Admin"
+            )
 
 
-def _fetch_user(connection: sqlite3.Connection, user_id: str) -> StoredUser | None:
+def _fetch_user(
+    connection: sqlite3.Connection, user_id: str
+) -> StoredUser | None:
     try:
         row = connection.execute(
             "SELECT user_id, username, password_hash, created_at, updated_at, "
@@ -883,10 +984,13 @@ def _fetch_user(connection: sqlite3.Connection, user_id: str) -> StoredUser | No
     return _user_from_row(row)
 
 
-def _fetch_system_role(connection: sqlite3.Connection, user_id: str) -> SystemRole | None:
+def _fetch_system_role(
+    connection: sqlite3.Connection, user_id: str
+) -> SystemRole | None:
     try:
         row = connection.execute(
-            "SELECT user_id, role, status, granted_at FROM auth_system_roles WHERE user_id = ?",
+            "SELECT user_id, role, status, granted_at "
+            "FROM auth_system_roles WHERE user_id = ?",
             (user_id,),
         ).fetchone()
     except sqlite3.Error as error:
@@ -924,14 +1028,17 @@ _WORKSPACE_ROLES = frozenset({"workspace_admin", "member", "viewer"})
 def _normalize_workspace_role(role: str) -> str:
     if role not in _WORKSPACE_ROLES:
         raise AuthStoreError(
-            f"invalid workspace role {role!r}; expected workspace_admin, member, or viewer"
+            f"invalid workspace role {role!r}; "
+            "expected workspace_admin, member, or viewer"
         )
     return role
 
 
 def _session_from_row(row: sqlite3.Row) -> StoredSession:
     keys = set(row.keys())
-    selected = row["selected_workspace_id"] if "selected_workspace_id" in keys else None
+    selected = (
+        row["selected_workspace_id"] if "selected_workspace_id" in keys else None
+    )
     return StoredSession(
         session_id_hash=row["session_id_hash"],
         user_id=row["user_id"],

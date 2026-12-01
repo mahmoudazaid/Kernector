@@ -68,7 +68,9 @@ def _patch_success(
 ) -> _RecordingIngest:
     use_case = _RecordingIngest(response)
     monkeypatch.setattr(ingest_cli, "load_runtime_settings", lambda: settings)
-    monkeypatch.setattr(ingest_cli, "load_knowledge_documents", lambda _settings: tuple(documents))
+    monkeypatch.setattr(
+        ingest_cli, "load_knowledge_documents", lambda _settings: tuple(documents)
+    )
     monkeypatch.setattr(ingest_cli, "build_ingest_knowledge", lambda _settings: use_case)
     return use_case
 
@@ -142,11 +144,15 @@ def test_embedding_configuration_failure_returns_exit_two(
     settings = object()
 
     monkeypatch.setattr(ingest_cli, "load_runtime_settings", lambda: settings)
-    monkeypatch.setattr(ingest_cli, "load_knowledge_documents", lambda _settings: documents)
+    monkeypatch.setattr(
+        ingest_cli, "load_knowledge_documents", lambda _settings: documents
+    )
     monkeypatch.setattr(
         ingest_cli,
         "build_ingest_knowledge",
-        lambda _settings: (_ for _ in ()).throw(ConfigurationError("Missing OPENROUTER_API_KEY")),
+        lambda _settings: (_ for _ in ()).throw(
+            ConfigurationError("Missing OPENROUTER_API_KEY")
+        ),
     )
 
     code = ingest_cli.main()
@@ -192,9 +198,13 @@ def test_application_validation_failure_returns_exit_one(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     documents = (_document("dup-001", "openapi"),)
-    use_case = _FailingIngest(ApplicationValidationError("duplicate source reference"))
+    use_case = _FailingIngest(
+        ApplicationValidationError("duplicate source reference")
+    )
     monkeypatch.setattr(ingest_cli, "load_runtime_settings", lambda: object())
-    monkeypatch.setattr(ingest_cli, "load_knowledge_documents", lambda _settings: documents)
+    monkeypatch.setattr(
+        ingest_cli, "load_knowledge_documents", lambda _settings: documents
+    )
     monkeypatch.setattr(ingest_cli, "build_ingest_knowledge", lambda _settings: use_case)
 
     code = ingest_cli.main()
@@ -224,7 +234,9 @@ def test_module_main_guard_exits_zero_on_successful_ingest(
     )
 
     # Patch composition exports so a fresh ``run_module`` import stays offline.
-    monkeypatch.setattr("composition.load_runtime_settings", lambda: object())
+    monkeypatch.setattr(
+        "composition.load_runtime_settings", lambda: object()
+    )
     monkeypatch.setattr(
         "composition.load_knowledge_documents",
         lambda _settings: documents,

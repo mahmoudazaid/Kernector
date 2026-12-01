@@ -35,16 +35,15 @@ export type GitHubPanelProps = {
   getStatus?: (
     options: GetGitHubStatusOptions,
   ) => Promise<GitHubStatusResponse>;
-  listRepos?: (options: ListGitHubReposOptions) => Promise<{
-    items: {
-      owner: string;
-      name: string;
-      full_name: string;
-      private: boolean;
-    }[];
+  listRepos?: (
+    options: ListGitHubReposOptions,
+  ) => Promise<{
+    items: { owner: string; name: string; full_name: string; private: boolean }[];
     has_next: boolean;
   }>;
-  listProjects?: (options: ListGitHubProjectsOptions) => Promise<{
+  listProjects?: (
+    options: ListGitHubProjectsOptions,
+  ) => Promise<{
     items: { owner_login: string; number: number; title: string }[];
     next_cursor: string | null;
   }>;
@@ -81,7 +80,8 @@ const ABORT_COPY =
   "The sync request was cancelled or timed out. The run may still be in progress on the server.";
 
 const CALLBACK_ERRORS: Record<string, string> = {
-  denied: "GitHub authorization was cancelled. You can try connecting again.",
+  denied:
+    "GitHub authorization was cancelled. You can try connecting again.",
   error: "GitHub authorization failed. Start Connect again.",
   invalid_state:
     "This GitHub authorization link is no longer valid. Start Connect again.",
@@ -105,7 +105,9 @@ function normalizeSelectionDraft(next: {
 }): SelectionDraft {
   const repositories =
     next.repositories ??
-    (next.owner && next.repo ? [{ owner: next.owner, repo: next.repo }] : []);
+    (next.owner && next.repo
+      ? [{ owner: next.owner, repo: next.repo }]
+      : []);
   const primary = repositories[0] ?? null;
   return {
     owner: primary?.owner ?? null,
@@ -520,7 +522,9 @@ export function GitHubPanel({
     view.kind === "error"
       ? view.message
       : (actionError ??
-        (reauth ? "GitHub authorization was revoked. Connect again." : null));
+        (reauth
+          ? "GitHub authorization was revoked. Connect again."
+          : null));
 
   function onConnectClick(event: MouseEvent<HTMLAnchorElement>) {
     if (status !== null && !status.oauth_ready) {
@@ -570,7 +574,9 @@ export function GitHubPanel({
   const syncDisabled = busy || reauth;
   const cardBusy = busy && !pickerOpen;
   const repoLabel =
-    status?.owner && status?.repo ? `${status.owner}/${status.repo}` : null;
+    status?.owner && status?.repo
+      ? `${status.owner}/${status.repo}`
+      : null;
   const projectLabel =
     status?.project_owner && status.project_number != null
       ? `#${status.project_number}`
@@ -634,7 +640,9 @@ export function GitHubPanel({
       <div className="kern-sync-section" role="status">
         <div className="kern-sync-heading">
           <h3>Repository</h3>
-          <span className="kern-sync-time">{repoLabel ?? "Not selected"}</span>
+          <span className="kern-sync-time">
+            {repoLabel ?? "Not selected"}
+          </span>
         </div>
         <div className="kern-sync-heading">
           <h3>Project</h3>

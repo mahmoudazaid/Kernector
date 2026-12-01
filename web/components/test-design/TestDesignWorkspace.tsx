@@ -30,7 +30,11 @@ import { useRuntimeCatalog } from "@/lib/settings/use-runtime-catalog";
 
 const PACK_ID = "software-delivery";
 
-const CATEGORY_ORDER = ["positive", "negative", "edge_case"] as const;
+const CATEGORY_ORDER = [
+  "positive",
+  "negative",
+  "edge_case",
+] as const;
 
 type Props = {
   apiBaseUrl: string;
@@ -159,10 +163,7 @@ const WORKSPACE_STEPS: { id: WorkspaceStep; label: string }[] = [
 ];
 
 function workspaceStep(draft: TestCoverageDraftResponse): WorkspaceStep {
-  if (
-    draft.status === "case_editing" &&
-    (draft.generated_cases?.length ?? 0) > 0
-  ) {
+  if (draft.status === "case_editing" && (draft.generated_cases?.length ?? 0) > 0) {
     return "cases";
   }
   return "coverage";
@@ -173,10 +174,7 @@ function missingCaseIds(draft: TestCoverageDraftResponse): string[] {
     (draft.generated_cases ?? []).map((item) => item.candidate_id),
   );
   return draft.candidates
-    .filter(
-      (candidate) =>
-        candidate.selected && !withCases.has(candidate.candidate_id),
-    )
+    .filter((candidate) => candidate.selected && !withCases.has(candidate.candidate_id))
     .map((candidate) => candidate.candidate_id);
 }
 
@@ -189,17 +187,12 @@ function buildCasesPatch(
   const availableManual = cases.filter(
     (item) => item.availability === "available" && item.test_type === "manual",
   );
-  if (
-    availableManual.some(
-      (item) => persistStepLines(item.steps ?? []).length === 0,
-    )
-  ) {
+  if (availableManual.some((item) => persistStepLines(item.steps ?? []).length === 0)) {
     return { error: "Each manual case needs at least one step." };
   }
   if (
     availableManual.some(
-      (item) =>
-        persistExpectedResult(item.expected_result ?? "").trim().length === 0,
+      (item) => persistExpectedResult(item.expected_result ?? "").trim().length === 0,
     )
   ) {
     return { error: "Each manual case needs at least one expected result." };
@@ -225,9 +218,7 @@ function buildCasesPatch(
               ...item,
               preconditions: persistPreconditions(item.preconditions),
               steps: persistStepLines(item.steps ?? []),
-              expected_result: persistExpectedResult(
-                item.expected_result ?? "",
-              ),
+              expected_result: persistExpectedResult(item.expected_result ?? ""),
             }
           : {
               ...item,
@@ -683,7 +674,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
       if (!current) {
         return current;
       }
-      const generatedCases = (current.generated_cases ?? []).filter(
+      const generated_cases = (current.generated_cases ?? []).filter(
         (item) => item.candidate_id !== candidateId,
       );
       return {
@@ -693,7 +684,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
             ? { ...candidate, test_type: testType }
             : candidate,
         ),
-        generated_cases: generatedCases,
+        generated_cases,
       };
     });
   }
@@ -744,7 +735,9 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
             gherkin: "",
           },
     );
-    setSaveNote("Write the steps. Changes save automatically.");
+    setSaveNote(
+      "Write the steps. Changes save automatically.",
+    );
   }
 
   async function removeFromSelection(candidateId: string) {
@@ -787,10 +780,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
 
   function updateCucumberShared(
     patch: Partial<
-      Pick<
-        TestCoverageDraftResponse,
-        "cucumber_feature" | "cucumber_background"
-      >
+      Pick<TestCoverageDraftResponse, "cucumber_feature" | "cucumber_background">
     >,
   ) {
     editRevision.current += 1;
@@ -970,11 +960,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
     if (!draft || selectedCount === 0 || casesDirty || busy) {
       return;
     }
-    if (
-      !dirty &&
-      draft.status === "case_editing" &&
-      missingCaseIds(draft).length === 0
-    ) {
+    if (!dirty && draft.status === "case_editing" && missingCaseIds(draft).length === 0) {
       setError(null);
       setViewStep("cases");
       return;
@@ -1083,7 +1069,9 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
         body: { folder_id: folderId, destination_label: folderName },
       });
       setExportOpen(false);
-      setSaveNote(`Exported ${receipt.file_name} to ${folderName}.`);
+      setSaveNote(
+        `Exported ${receipt.file_name} to ${folderName}.`,
+      );
     } catch (caught) {
       if (
         caught instanceof ApiError &&
@@ -1154,15 +1142,10 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
       );
     } catch (caught) {
       setXrayOpen(false);
-      if (
-        caught instanceof ApiError &&
-        caught.code === "test_design_unavailable"
-      ) {
+      if (caught instanceof ApiError && caught.code === "test_design_unavailable") {
         setError("Xray export is unavailable.");
       } else if (caught instanceof ApiError && caught.status === 409) {
-        setError(
-          "This draft changed elsewhere. Reload it before creating Xray tests.",
-        );
+        setError("This draft changed elsewhere. Reload it before creating Xray tests.");
       } else if (
         caught instanceof ApiError &&
         (caught.status === 422 || caught.status === 502)
@@ -1186,8 +1169,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
   const actionsLocked = busy || autosaving;
   const canNext = selectedCount > 0 && !actionsLocked && !casesDirty;
   const canRegenerate =
-    (draft.status === "ready" || draft.status === "case_editing") &&
-    !actionsLocked;
+    (draft.status === "ready" || draft.status === "case_editing") && !actionsLocked;
   const canExport = selectedCount > 0 && !actionsLocked;
   const selectedIds = new Set(
     draft.candidates.filter((c) => c.selected).map((c) => c.candidate_id),
@@ -1222,10 +1204,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
   const showNext = step === "coverage";
 
   const candidateTitleById = new Map(
-    draft.candidates.map((candidate) => [
-      candidate.candidate_id,
-      candidate.title,
-    ]),
+    draft.candidates.map((candidate) => [candidate.candidate_id, candidate.title]),
   );
 
   const stepHint =
@@ -1279,11 +1258,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
               {selectedCount}/{draft.candidates.length} selected
             </span>
             <span className="kern-status" role="status" aria-live="polite">
-              {autosaving
-                ? "Saving…"
-                : dirty || casesDirty
-                  ? "Unsaved changes"
-                  : "Saved"}
+              {autosaving ? "Saving…" : dirty || casesDirty ? "Unsaved changes" : "Saved"}
             </span>
           </div>
         </div>
@@ -1293,9 +1268,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
         >
           <ol className="kern-test-design-progress__track">
             {WORKSPACE_STEPS.map((item, index) => {
-              const currentIndex = WORKSPACE_STEPS.findIndex(
-                (s) => s.id === step,
-              );
+              const currentIndex = WORKSPACE_STEPS.findIndex((s) => s.id === step);
               const state =
                 item.id === step
                   ? "current"
@@ -1408,172 +1381,171 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
       ) : null}
 
       {showCoveragePanel ? (
-        <fieldset className="kern-settings-fieldset kern-test-design-panel">
-          <legend className="visually-hidden">Test selection</legend>
-          <p className="kern-settings-hint">{stepHint}</p>
-          <div className="kern-test-design-groups">
-            {groupCandidatesByCategory(draft.candidates).map((group) => {
-              const selectedInGroup = group.candidates.filter(
-                (candidate) => candidate.selected,
-              ).length;
-              const canAdd = draft.candidates.length < MAX_CANDIDATES;
-              return (
-                <details
-                  key={group.category}
-                  className="kern-settings-details kern-test-design-group"
-                  open
-                >
-                  <summary>
-                    <span className="kern-test-design-group__title">
-                      {formatCategory(group.category)}
-                    </span>
-                    <span className="kern-status">
-                      {selectedInGroup}/{group.candidates.length} selected
-                    </span>
-                  </summary>
-                  <ul className="kern-test-design-candidates">
-                    {group.candidates.map((candidate) => (
-                      <li key={candidate.candidate_id}>
-                        <div className="kern-test-design-candidate">
-                          <div className="kern-test-design-candidate__select">
-                            <label
-                              className="kern-test-design-check"
-                              htmlFor={`candidate-selected-${candidate.candidate_id}`}
+      <fieldset className="kern-settings-fieldset kern-test-design-panel">
+        <legend className="visually-hidden">Test selection</legend>
+        <p className="kern-settings-hint">{stepHint}</p>
+        <div className="kern-test-design-groups">
+          {groupCandidatesByCategory(draft.candidates).map((group) => {
+            const selectedInGroup = group.candidates.filter(
+              (candidate) => candidate.selected,
+            ).length;
+            const canAdd = draft.candidates.length < MAX_CANDIDATES;
+            return (
+              <details
+                key={group.category}
+                className="kern-settings-details kern-test-design-group"
+                open
+              >
+                <summary>
+                  <span className="kern-test-design-group__title">
+                    {formatCategory(group.category)}
+                  </span>
+                  <span className="kern-status">
+                    {selectedInGroup}/{group.candidates.length} selected
+                  </span>
+                </summary>
+                <ul className="kern-test-design-candidates">
+                  {group.candidates.map((candidate) => (
+                    <li key={candidate.candidate_id}>
+                      <div className="kern-test-design-candidate">
+                        <div className="kern-test-design-candidate__select">
+                          <label
+                            className="kern-test-design-check"
+                            htmlFor={`candidate-selected-${candidate.candidate_id}`}
+                          >
+                            <input
+                              id={`candidate-selected-${candidate.candidate_id}`}
+                              type="checkbox"
+                              checked={candidate.selected}
+                              disabled={busy}
+                              aria-label={`Keep ${candidate.title || "candidate"}`}
+                              onChange={() =>
+                                toggleCandidate(candidate.candidate_id)
+                              }
+                            />
+                            <svg
+                              className="kern-test-design-check__mark"
+                              viewBox="0 0 16 16"
+                              aria-hidden="true"
+                              focusable="false"
                             >
+                              <path
+                                d="M3.5 8.2 6.4 11l6.1-6.6"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </label>
+                        </div>
+                        <div className="kern-test-design-candidate__body">
+                          <div className="kern-test-design-candidate__headline">
+                            <div className="kern-test-design-candidate__title-control">
                               <input
-                                id={`candidate-selected-${candidate.candidate_id}`}
-                                type="checkbox"
-                                checked={candidate.selected}
+                                id={`candidate-title-${candidate.candidate_id}`}
+                                className="kern-settings-input kern-test-design-candidate__title-input"
+                                type="text"
+                                value={candidate.title}
+                                maxLength={MAX_TITLE_CHARS}
+                                placeholder="Enter or edit test title"
+                                aria-label="Test title"
                                 disabled={busy}
-                                aria-label={`Keep ${candidate.title || "candidate"}`}
-                                onChange={() =>
-                                  toggleCandidate(candidate.candidate_id)
+                                onChange={(event) =>
+                                  updateCandidateTitle(
+                                    candidate.candidate_id,
+                                    event.target.value,
+                                  )
                                 }
                               />
                               <svg
-                                className="kern-test-design-check__mark"
+                                className="kern-test-design-candidate__edit-icon"
                                 viewBox="0 0 16 16"
                                 aria-hidden="true"
                                 focusable="false"
                               >
                                 <path
-                                  d="M3.5 8.2 6.4 11l6.1-6.6"
+                                  d="M11.3 2.3a1.2 1.2 0 0 1 1.7 1.7L5.8 11.2 3 12l.8-2.8 7.5-6.9Z"
                                   fill="none"
                                   stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
+                                  strokeWidth="1.4"
                                   strokeLinejoin="round"
                                 />
                               </svg>
-                            </label>
-                          </div>
-                          <div className="kern-test-design-candidate__body">
-                            <div className="kern-test-design-candidate__headline">
-                              <div className="kern-test-design-candidate__title-control">
-                                <input
-                                  id={`candidate-title-${candidate.candidate_id}`}
-                                  className="kern-settings-input kern-test-design-candidate__title-input"
-                                  type="text"
-                                  value={candidate.title}
-                                  maxLength={MAX_TITLE_CHARS}
-                                  placeholder="Enter or edit test title"
-                                  aria-label="Test title"
-                                  disabled={busy}
-                                  onChange={(event) =>
-                                    updateCandidateTitle(
-                                      candidate.candidate_id,
-                                      event.target.value,
-                                    )
-                                  }
-                                />
-                                <svg
-                                  className="kern-test-design-candidate__edit-icon"
-                                  viewBox="0 0 16 16"
-                                  aria-hidden="true"
-                                  focusable="false"
-                                >
-                                  <path
-                                    d="M11.3 2.3a1.2 1.2 0 0 1 1.7 1.7L5.8 11.2 3 12l.8-2.8 7.5-6.9Z"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="1.4"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              </div>
-                              {showTypeControls ? (
-                                <div
-                                  className="kern-test-design-type-palette"
-                                  role="group"
-                                  aria-label={`Test type for ${candidate.title || "candidate"}`}
-                                >
-                                  {(
-                                    [
-                                      { value: "manual", label: "Manual" },
-                                      { value: "cucumber", label: "Cucumber" },
-                                    ] as const
-                                  ).map((option) => {
-                                    const pressed =
-                                      candidate.test_type === option.value;
-                                    return (
-                                      <button
-                                        key={option.value}
-                                        type="button"
-                                        className={
-                                          pressed
-                                            ? "kern-test-design-type-palette__option is-active"
-                                            : "kern-test-design-type-palette__option"
-                                        }
-                                        aria-pressed={pressed}
-                                        disabled={busy}
-                                        onClick={() =>
-                                          updateCandidateTestType(
-                                            candidate.candidate_id,
-                                            option.value,
-                                          )
-                                        }
-                                      >
-                                        {option.label}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              ) : null}
                             </div>
+                            {showTypeControls ? (
+                              <div
+                                className="kern-test-design-type-palette"
+                                role="group"
+                                aria-label={`Test type for ${candidate.title || "candidate"}`}
+                              >
+                                {(
+                                  [
+                                    { value: "manual", label: "Manual" },
+                                    { value: "cucumber", label: "Cucumber" },
+                                  ] as const
+                                ).map((option) => {
+                                  const pressed = candidate.test_type === option.value;
+                                  return (
+                                    <button
+                                      key={option.value}
+                                      type="button"
+                                      className={
+                                        pressed
+                                          ? "kern-test-design-type-palette__option is-active"
+                                          : "kern-test-design-type-palette__option"
+                                      }
+                                      aria-pressed={pressed}
+                                      disabled={busy}
+                                      onClick={() =>
+                                        updateCandidateTestType(
+                                          candidate.candidate_id,
+                                          option.value,
+                                        )
+                                      }
+                                    >
+                                      {option.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
                           </div>
-                          {candidate.origin === "manual" ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="kern-test-design-candidate__remove"
-                              disabled={busy}
-                              aria-label={`Remove candidate ${candidate.title || candidate.category}`}
-                              onClick={() =>
-                                removeCandidate(candidate.candidate_id)
-                              }
-                            >
-                              Remove
-                            </Button>
-                          ) : null}
                         </div>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="kern-test-design-group__add">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={busy || !canAdd}
-                      onClick={() => addCandidate(group.category)}
-                    >
-                      Add {formatCategory(group.category)} test
-                    </Button>
-                  </div>
-                </details>
-              );
-            })}
-          </div>
-        </fieldset>
+                        {candidate.origin === "manual" ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="kern-test-design-candidate__remove"
+                            disabled={busy}
+                            aria-label={`Remove candidate ${candidate.title || candidate.category}`}
+                            onClick={() =>
+                              removeCandidate(candidate.candidate_id)
+                            }
+                          >
+                            Remove
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="kern-test-design-group__add">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={busy || !canAdd}
+                    onClick={() => addCandidate(group.category)}
+                  >
+                    Add {formatCategory(group.category)} test
+                  </Button>
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </fieldset>
       ) : null}
 
       {showCasesPanel ? (
@@ -1584,365 +1556,366 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
             <p className="kern-settings-hint">No cases generated yet.</p>
           </fieldset>
         ) : (
-          <div
-            className="kern-test-design-case-packages kern-test-design-panel"
-            role="group"
-            aria-label="Test steps"
-          >
-            {hasCucumberCases ? (
-              <section
-                className="kern-settings-fieldset kern-test-design-package"
-                aria-label="Cucumber package"
-              >
+            <div
+              className="kern-test-design-case-packages kern-test-design-panel"
+              role="group"
+              aria-label="Test steps"
+            >
+              {hasCucumberCases ? (
                 <section
-                  className="kern-test-design-cucumber-shared"
-                  aria-label="Shared Cucumber Feature"
+                  className="kern-settings-fieldset kern-test-design-package"
+                  aria-label="Cucumber package"
                 >
-                  <div className="kern-test-design-keyword-line">
-                    <h2 className="kern-test-design-package__title kern-test-design-keyword">
-                      Feature:
-                    </h2>
-                    <input
-                      className="kern-settings-input"
-                      type="text"
-                      value={draft.cucumber_feature ?? ""}
-                      disabled={busy}
-                      placeholder="Feature title"
-                      aria-label="Cucumber feature title"
-                      onChange={(event) =>
-                        updateCucumberShared({
-                          cucumber_feature: event.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <div className="kern-test-design-case__field">
-                    <span className="kern-test-design-keyword">
-                      Background:
-                    </span>
-                    {showBackground ? (
-                      <>
-                        <textarea
-                          className="kern-test-design-case__textarea kern-test-design-case__textarea--mono"
-                          value={draft.cucumber_background ?? ""}
-                          disabled={busy}
-                          rows={4}
-                          aria-label="Cucumber background steps"
-                          onChange={(event) => {
-                            setBackgroundOpen(true);
-                            updateCucumberShared({
-                              cucumber_background: event.target.value,
-                            });
-                          }}
-                        />
+                  <section
+                    className="kern-test-design-cucumber-shared"
+                    aria-label="Shared Cucumber Feature"
+                  >
+                    <div className="kern-test-design-keyword-line">
+                      <h2 className="kern-test-design-package__title kern-test-design-keyword">
+                        Feature:
+                      </h2>
+                      <input
+                        className="kern-settings-input"
+                        type="text"
+                        value={draft.cucumber_feature ?? ""}
+                        disabled={busy}
+                        placeholder="Feature title"
+                        aria-label="Cucumber feature title"
+                        onChange={(event) =>
+                          updateCucumberShared({
+                            cucumber_feature: event.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="kern-test-design-case__field">
+                      <span className="kern-test-design-keyword">Background:</span>
+                      {showBackground ? (
+                        <>
+                          <textarea
+                            className="kern-test-design-case__textarea kern-test-design-case__textarea--mono"
+                            value={draft.cucumber_background ?? ""}
+                            disabled={busy}
+                            rows={4}
+                            aria-label="Cucumber background steps"
+                            onChange={(event) => {
+                              setBackgroundOpen(true);
+                              updateCucumberShared({
+                                cucumber_background: event.target.value,
+                              });
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => {
+                              setBackgroundOpen(false);
+                              updateCucumberShared({ cucumber_background: "" });
+                            }}
+                          >
+                            Remove background
+                          </Button>
+                        </>
+                      ) : (
                         <Button
                           type="button"
                           variant="secondary"
                           disabled={busy}
-                          onClick={() => {
-                            setBackgroundOpen(false);
-                            updateCucumberShared({ cucumber_background: "" });
-                          }}
+                          onClick={() => setBackgroundOpen(true)}
                         >
-                          Remove background
+                          Add background
                         </Button>
-                      </>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={() => setBackgroundOpen(true)}
-                      >
-                        Add background
-                      </Button>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  </section>
+                  <ul className="kern-test-design-scenarios">
+                    {cucumberCases.map((item) => {
+                      const title =
+                        candidateTitleById.get(item.candidate_id)?.trim() ||
+                        item.candidate_id;
+                      return (
+                        <li key={item.candidate_id}>
+                          <article className="kern-test-design-case">
+                            <header className="kern-test-design-case__head">
+                              <div className="kern-test-design-keyword-line kern-test-design-case__name">
+                                <h3 className="kern-test-design-keyword">
+                                  Scenario:
+                                </h3>
+                                <input
+                                  className="kern-settings-input"
+                                  type="text"
+                                  value={
+                                    candidateTitleById.get(item.candidate_id) ??
+                                    ""
+                                  }
+                                  disabled={busy}
+                                  maxLength={MAX_TITLE_CHARS}
+                                  placeholder="Scenario name"
+                                  aria-label="Scenario name"
+                                  onChange={(event) =>
+                                    updateCandidateTitle(
+                                      item.candidate_id,
+                                      event.target.value,
+                                    )
+                                  }
+                                />
+                              </div>
+                            </header>
+                            <label className="kern-test-design-case__field">
+                              <textarea
+                                className="kern-test-design-case__textarea kern-test-design-case__textarea--mono"
+                                value={item.gherkin}
+                                disabled={busy}
+                                rows={6}
+                                placeholder={"Given …\nWhen …\nThen …"}
+                                aria-label={`Scenario steps for ${title}`}
+                                onChange={(event) =>
+                                  updateGeneratedCase(item.candidate_id, {
+                                    gherkin: event.target.value,
+                                  })
+                                }
+                              />
+                            </label>
+                          </article>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </section>
-                <ul className="kern-test-design-scenarios">
-                  {cucumberCases.map((item) => {
-                    const title =
-                      candidateTitleById.get(item.candidate_id)?.trim() ||
-                      item.candidate_id;
-                    return (
-                      <li key={item.candidate_id}>
-                        <article className="kern-test-design-case">
-                          <header className="kern-test-design-case__head">
-                            <div className="kern-test-design-keyword-line kern-test-design-case__name">
-                              <h3 className="kern-test-design-keyword">
-                                Scenario:
-                              </h3>
-                              <input
-                                className="kern-settings-input"
-                                type="text"
-                                value={
-                                  candidateTitleById.get(item.candidate_id) ??
-                                  ""
-                                }
+              ) : null}
+
+              {hasManualCases ? (
+                <section
+                  className="kern-settings-fieldset kern-test-design-package"
+                  aria-label="Manual package"
+                >
+                  <h2 className="kern-test-design-package__title">Manual</h2>
+                  <p className="kern-settings-hint">
+                    Each test lists Preconditions, Steps, and Expected Result.
+                    Export adapters map this shape outbound.
+                  </p>
+                  <ul className="kern-test-design-scenarios">
+                    {manualCases.map((item) => {
+                      const preconditions = splitPreconditionLines(
+                        item.preconditions,
+                      );
+                      const steps = normalizeStepLines(item.steps);
+                      const expectedResults = normalizeExpectedLines(
+                        item.expected_result ?? "",
+                      );
+                      return (
+                        <li key={item.candidate_id}>
+                          <article className="kern-test-design-case">
+                            <header className="kern-test-design-case__head">
+                              <div className="kern-test-design-keyword-line kern-test-design-case__name">
+                                <h3 className="kern-test-design-keyword">
+                                  Title:
+                                </h3>
+                                <input
+                                  className="kern-settings-input"
+                                  type="text"
+                                  value={
+                                    candidateTitleById.get(item.candidate_id) ??
+                                    ""
+                                  }
+                                  disabled={busy}
+                                  maxLength={MAX_TITLE_CHARS}
+                                  placeholder="Test title"
+                                  aria-label="Test title"
+                                  onChange={(event) =>
+                                    updateCandidateTitle(
+                                      item.candidate_id,
+                                      event.target.value,
+                                    )
+                                  }
+                                />
+                              </div>
+                            </header>
+                            <div className="kern-test-design-case__field">
+                              <span
+                                id={`case-preconditions-${item.candidate_id}`}
+                              >
+                                Preconditions
+                              </span>
+                              <NumberedListEditor
+                                itemLabel="Precondition"
+                                labelledBy={`case-preconditions-${item.candidate_id}`}
+                                items={preconditions}
+                                minItems={0}
                                 disabled={busy}
-                                maxLength={MAX_TITLE_CHARS}
-                                placeholder="Scenario name"
-                                aria-label="Scenario name"
-                                onChange={(event) =>
-                                  updateCandidateTitle(
-                                    item.candidate_id,
-                                    event.target.value,
-                                  )
+                                onChange={(next) =>
+                                  updateGeneratedCase(item.candidate_id, {
+                                    preconditions: joinPreconditionLines(next),
+                                  })
                                 }
                               />
-                            </div>
-                          </header>
-                          <label className="kern-test-design-case__field">
-                            <textarea
-                              className="kern-test-design-case__textarea kern-test-design-case__textarea--mono"
-                              value={item.gherkin}
-                              disabled={busy}
-                              rows={6}
-                              placeholder={"Given …\nWhen …\nThen …"}
-                              aria-label={`Scenario steps for ${title}`}
-                              onChange={(event) =>
-                                updateGeneratedCase(item.candidate_id, {
-                                  gherkin: event.target.value,
-                                })
-                              }
-                            />
-                          </label>
-                        </article>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ) : null}
-
-            {hasManualCases ? (
-              <section
-                className="kern-settings-fieldset kern-test-design-package"
-                aria-label="Manual package"
-              >
-                <h2 className="kern-test-design-package__title">Manual</h2>
-                <p className="kern-settings-hint">
-                  Each test lists Preconditions, Steps, and Expected Result.
-                  Export adapters map this shape outbound.
-                </p>
-                <ul className="kern-test-design-scenarios">
-                  {manualCases.map((item) => {
-                    const preconditions = splitPreconditionLines(
-                      item.preconditions,
-                    );
-                    const steps = normalizeStepLines(item.steps);
-                    const expectedResults = normalizeExpectedLines(
-                      item.expected_result ?? "",
-                    );
-                    return (
-                      <li key={item.candidate_id}>
-                        <article className="kern-test-design-case">
-                          <header className="kern-test-design-case__head">
-                            <div className="kern-test-design-keyword-line kern-test-design-case__name">
-                              <h3 className="kern-test-design-keyword">
-                                Title:
-                              </h3>
-                              <input
-                                className="kern-settings-input"
-                                type="text"
-                                value={
-                                  candidateTitleById.get(item.candidate_id) ??
-                                  ""
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={
+                                  busy || preconditions.length >= MAX_CASE_LINES
                                 }
+                                onClick={() =>
+                                  updateGeneratedCase(item.candidate_id, {
+                                    preconditions: joinPreconditionLines([
+                                      ...preconditions,
+                                      "",
+                                    ]),
+                                  })
+                                }
+                              >
+                                Add precondition
+                              </Button>
+                            </div>
+                            <div className="kern-test-design-case__field">
+                              <span id={`case-steps-${item.candidate_id}`}>
+                                Steps
+                              </span>
+                              <NumberedListEditor
+                                itemLabel="Step"
+                                labelledBy={`case-steps-${item.candidate_id}`}
+                                items={steps}
+                                minItems={1}
                                 disabled={busy}
-                                maxLength={MAX_TITLE_CHARS}
-                                placeholder="Test title"
-                                aria-label="Test title"
-                                onChange={(event) =>
-                                  updateCandidateTitle(
-                                    item.candidate_id,
-                                    event.target.value,
-                                  )
+                                onChange={(next) =>
+                                  updateGeneratedCase(item.candidate_id, {
+                                    steps: next,
+                                  })
                                 }
                               />
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={busy || steps.length >= MAX_CASE_LINES}
+                                onClick={() =>
+                                  updateGeneratedCase(item.candidate_id, {
+                                    steps: [...steps, ""],
+                                  })
+                                }
+                              >
+                                Add step
+                              </Button>
                             </div>
-                          </header>
-                          <div className="kern-test-design-case__field">
-                            <span
-                              id={`case-preconditions-${item.candidate_id}`}
-                            >
-                              Preconditions
-                            </span>
-                            <NumberedListEditor
-                              itemLabel="Precondition"
-                              labelledBy={`case-preconditions-${item.candidate_id}`}
-                              items={preconditions}
-                              minItems={0}
-                              disabled={busy}
-                              onChange={(next) =>
-                                updateGeneratedCase(item.candidate_id, {
-                                  preconditions: joinPreconditionLines(next),
-                                })
-                              }
-                            />
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              disabled={
-                                busy || preconditions.length >= MAX_CASE_LINES
-                              }
-                              onClick={() =>
-                                updateGeneratedCase(item.candidate_id, {
-                                  preconditions: joinPreconditionLines([
-                                    ...preconditions,
-                                    "",
-                                  ]),
-                                })
-                              }
-                            >
-                              Add precondition
-                            </Button>
-                          </div>
-                          <div className="kern-test-design-case__field">
-                            <span id={`case-steps-${item.candidate_id}`}>
-                              Steps
-                            </span>
-                            <NumberedListEditor
-                              itemLabel="Step"
-                              labelledBy={`case-steps-${item.candidate_id}`}
-                              items={steps}
-                              minItems={1}
-                              disabled={busy}
-                              onChange={(next) =>
-                                updateGeneratedCase(item.candidate_id, {
-                                  steps: next,
-                                })
-                              }
-                            />
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              disabled={busy || steps.length >= MAX_CASE_LINES}
-                              onClick={() =>
-                                updateGeneratedCase(item.candidate_id, {
-                                  steps: [...steps, ""],
-                                })
-                              }
-                            >
-                              Add step
-                            </Button>
-                          </div>
-                          <div className="kern-test-design-case__field">
-                            <span id={`case-expected-${item.candidate_id}`}>
-                              Expected Result
-                            </span>
-                            <NumberedListEditor
-                              itemLabel="Expected result"
-                              labelledBy={`case-expected-${item.candidate_id}`}
-                              items={expectedResults}
-                              minItems={1}
-                              disabled={busy}
-                              onChange={(next) =>
-                                updateGeneratedCase(item.candidate_id, {
-                                  expected_result: joinExpectedLines(next),
-                                })
-                              }
-                            />
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              disabled={
-                                busy || expectedResults.length >= MAX_CASE_LINES
-                              }
-                              onClick={() =>
-                                updateGeneratedCase(item.candidate_id, {
-                                  expected_result: joinExpectedLines([
-                                    ...expectedResults,
-                                    "",
-                                  ]),
-                                })
-                              }
-                            >
-                              Add expected result
-                            </Button>
-                          </div>
-                        </article>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ) : null}
+                            <div className="kern-test-design-case__field">
+                              <span
+                                id={`case-expected-${item.candidate_id}`}
+                              >
+                                Expected Result
+                              </span>
+                              <NumberedListEditor
+                                itemLabel="Expected result"
+                                labelledBy={`case-expected-${item.candidate_id}`}
+                                items={expectedResults}
+                                minItems={1}
+                                disabled={busy}
+                                onChange={(next) =>
+                                  updateGeneratedCase(item.candidate_id, {
+                                    expected_result: joinExpectedLines(next),
+                                  })
+                                }
+                              />
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={
+                                  busy ||
+                                  expectedResults.length >= MAX_CASE_LINES
+                                }
+                                onClick={() =>
+                                  updateGeneratedCase(item.candidate_id, {
+                                    expected_result: joinExpectedLines([
+                                      ...expectedResults,
+                                      "",
+                                    ]),
+                                  })
+                                }
+                              >
+                                Add expected result
+                              </Button>
+                            </div>
+                          </article>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : null}
 
-            {hasClarificationCases ? (
-              <section
-                className="kern-settings-fieldset kern-test-design-package"
-                aria-label="Needs more detail from the ticket"
-              >
-                <h2 className="kern-test-design-package__title">
-                  Needs more detail from the ticket
-                </h2>
-                <p className="kern-settings-hint">
-                  The ticket doesn&apos;t describe enough to write these steps
-                  without guessing. Write them yourself, remove the test, or
-                  update the ticket and regenerate.
-                </p>
-                <ul className="kern-test-design-scenarios">
-                  {clarificationCases.map((item) => {
-                    const title =
-                      candidateTitleById.get(item.candidate_id)?.trim() ||
-                      item.candidate_id;
-                    return (
-                      <li key={item.candidate_id}>
-                        <article className="kern-test-design-case">
-                          <header className="kern-test-design-case__head">
-                            <h3 className="kern-test-design-case__title">
-                              {title}
-                            </h3>
-                          </header>
-                          {item.automation_rationale ? (
-                            <p className="kern-settings-hint kern-test-design-case__rationale">
-                              <strong>What&apos;s missing: </strong>
-                              {item.automation_rationale}
+              {hasClarificationCases ? (
+                <section
+                  className="kern-settings-fieldset kern-test-design-package"
+                  aria-label="Needs more detail from the ticket"
+                >
+                  <h2 className="kern-test-design-package__title">
+                    Needs more detail from the ticket
+                  </h2>
+                  <p className="kern-settings-hint">
+                    The ticket doesn&apos;t describe enough to write these steps
+                    without guessing. Write them yourself, remove the test, or
+                    update the ticket and regenerate.
+                  </p>
+                  <ul className="kern-test-design-scenarios">
+                    {clarificationCases.map((item) => {
+                      const title =
+                        candidateTitleById.get(item.candidate_id)?.trim() ||
+                        item.candidate_id;
+                      return (
+                        <li key={item.candidate_id}>
+                          <article className="kern-test-design-case">
+                            <header className="kern-test-design-case__head">
+                              <h3 className="kern-test-design-case__title">
+                                {title}
+                              </h3>
+                            </header>
+                            {item.automation_rationale ? (
+                              <p className="kern-settings-hint kern-test-design-case__rationale">
+                                <strong>What&apos;s missing: </strong>
+                                {item.automation_rationale}
+                              </p>
+                            ) : null}
+                            <p role="status" className="kern-settings-hint">
+                              No steps were generated, to avoid guessing.
                             </p>
-                          ) : null}
-                          <p role="status" className="kern-settings-hint">
-                            No steps were generated, to avoid guessing.
-                          </p>
-                          <div className="kern-test-design-case__actions">
-                            <Button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                writeCaseManually(item.candidate_id)
-                              }
-                            >
-                              Write steps manually
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              disabled={actionsLocked || selectedCount <= 1}
-                              onClick={() =>
-                                void removeFromSelection(item.candidate_id)
-                              }
-                            >
-                              Remove from selection
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              disabled={!canRegenerate}
-                              onClick={() =>
-                                void regenerateCase(item.candidate_id)
-                              }
-                            >
-                              Regenerate
-                            </Button>
-                          </div>
-                        </article>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ) : null}
-          </div>
+                            <div className="kern-test-design-case__actions">
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  writeCaseManually(item.candidate_id)
+                                }
+                              >
+                                Write steps manually
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={actionsLocked || selectedCount <= 1}
+                                onClick={() =>
+                                  void removeFromSelection(item.candidate_id)
+                                }
+                              >
+                                Remove from selection
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={!canRegenerate}
+                                onClick={() =>
+                                  void regenerateCase(item.candidate_id)
+                                }
+                              >
+                                Regenerate
+                              </Button>
+                            </div>
+                          </article>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : null}
+            </div>
         )
       ) : null}
 
@@ -2015,9 +1988,7 @@ export function TestDesignWorkspace({ apiBaseUrl, draftId }: Props) {
         open={xrayOpen}
         title="Create Xray tests"
         description={xrayConfirmText(xrayStatus, xrayCount)}
-        confirmLabel={
-          xrayStatus?.created_keys.length ? "Create again" : "Create"
-        }
+        confirmLabel={xrayStatus?.created_keys.length ? "Create again" : "Create"}
         busy={busy}
         onConfirm={() => void createInXray()}
         onCancel={() => {

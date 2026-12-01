@@ -9,8 +9,8 @@ from pydantic import ValidationError
 
 from application.contracts import RetrieveRequest, RetrieveResponse
 from composition.mcp.search_knowledge import (
-    MAX_IDENTIFIER_CHARS,
     MAX_IDENTIFIERS,
+    MAX_IDENTIFIER_CHARS,
     SearchKnowledgeArgs,
     SearchKnowledgeTool,
     project_search_result,
@@ -45,7 +45,9 @@ class _CaptureRetrieve:
 
 
 def test_query_only_compatibility() -> None:
-    args = SearchKnowledgeArgs.model_validate({"query": "restart service", "retrieval_limit": 3})
+    args = SearchKnowledgeArgs.model_validate(
+        {"query": "restart service", "retrieval_limit": 3}
+    )
     assert args.query == "restart service"
     assert args.identifiers == []
     assert args.project_id is None
@@ -75,7 +77,9 @@ def test_mixed_query_and_identifiers() -> None:
 
 def test_identifiers_are_bounded() -> None:
     with pytest.raises(ValidationError):
-        SearchKnowledgeArgs.model_validate({"identifiers": ["x" * (MAX_IDENTIFIER_CHARS + 1)]})
+        SearchKnowledgeArgs.model_validate(
+            {"identifiers": ["x" * (MAX_IDENTIFIER_CHARS + 1)]}
+        )
     with pytest.raises(ValidationError):
         SearchKnowledgeArgs.model_validate(
             {"identifiers": [f"k{i}" for i in range(MAX_IDENTIFIERS + 1)]}
@@ -84,7 +88,9 @@ def test_identifiers_are_bounded() -> None:
 
 def test_extra_fields_forbidden() -> None:
     with pytest.raises(ValidationError):
-        SearchKnowledgeArgs.model_validate({"query": "q", "unexpected": True})
+        SearchKnowledgeArgs.model_validate(
+            {"query": "q", "unexpected": True}
+        )
 
 
 def test_tool_forwards_identifiers_and_project() -> None:

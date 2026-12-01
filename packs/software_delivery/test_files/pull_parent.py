@@ -111,7 +111,10 @@ def validate_scope_story(
 
 def _is_story(issue: JiraIssueSummary, story_issue_types: frozenset[str]) -> bool:
     allowed = {item.casefold() for item in story_issue_types}
-    return issue.issue_type_name.casefold() in allowed or issue.issue_type_id.casefold() in allowed
+    return (
+        issue.issue_type_name.casefold() in allowed
+        or issue.issue_type_id.casefold() in allowed
+    )
 
 
 def known_xray_keys(parsed_files: Sequence[ParsedTestFile]) -> frozenset[str]:

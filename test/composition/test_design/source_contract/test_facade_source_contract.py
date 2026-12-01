@@ -55,7 +55,9 @@ def _create(
     )
 
 
-def _select_first(facade: TestDesignFacade, draft: TestCoverageDraftView) -> TestCoverageDraftView:
+def _select_first(
+    facade: TestDesignFacade, draft: TestCoverageDraftView
+) -> TestCoverageDraftView:
     return facade.patch_draft(
         draft.draft_id,
         PatchTestDesignDraftRequest(
@@ -75,7 +77,9 @@ def _select_first(facade: TestDesignFacade, draft: TestCoverageDraftView) -> Tes
     )
 
 
-def _confirmed(facade: TestDesignFacade, harness: SourceContractHarness) -> TestCoverageDraftView:
+def _confirmed(
+    facade: TestDesignFacade, harness: SourceContractHarness
+) -> TestCoverageDraftView:
     draft = _select_first(facade, _create(facade, harness, harness.canonical_locator))
     return facade.confirm_draft(draft.draft_id, expected_version=draft.version)
 

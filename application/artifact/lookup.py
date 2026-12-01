@@ -25,7 +25,9 @@ class ArtifactLookupMatch:
     project_ids: tuple[str, ...]
 
 
-def _matching_part(descriptor: ArtifactDescriptor, key: str) -> ArtifactPart | None:
+def _matching_part(
+    descriptor: ArtifactDescriptor, key: str
+) -> ArtifactPart | None:
     for part in descriptor.parts:
         if part.part_key == key or part.operation_id == key:
             return part
@@ -67,10 +69,14 @@ class LookupArtifacts:
         contexts: Sequence[str] = (),
     ) -> tuple[ArtifactLookupMatch, ...]:
         """Return matches for ``keys``, optionally scoped by project and contexts."""
-        normalized = tuple(key.strip() for key in keys if isinstance(key, str) and key.strip())
+        normalized = tuple(
+            key.strip() for key in keys if isinstance(key, str) and key.strip()
+        )
         if not normalized:
             raise ApplicationValidationError("keys must be a non-empty sequence")
-        if project_id is not None and (not isinstance(project_id, str) or not project_id.strip()):
+        if project_id is not None and (
+            not isinstance(project_id, str) or not project_id.strip()
+        ):
             raise ApplicationValidationError("project_id must be a non-empty string")
         context_filter = frozenset(contexts)
         matches: list[ArtifactLookupMatch] = []
@@ -90,7 +96,8 @@ class LookupArtifacts:
             if project_id is not None and project_id not in project_ids:
                 continue
             if context_filter and not any(
-                assignment.context in context_filter for assignment in descriptor.contexts
+                assignment.context in context_filter
+                for assignment in descriptor.contexts
             ):
                 continue
             document = self._catalog.get(descriptor.reference)

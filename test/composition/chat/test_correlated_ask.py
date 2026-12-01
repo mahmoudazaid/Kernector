@@ -101,7 +101,9 @@ def test_correlated_ask_stamps_request_id_when_inner_run_is_missing() -> None:
 
 
 def test_correlated_ask_stamps_effective_provider_on_run() -> None:
-    inner = _AskCapturingRequestId(AskResponse(answer="ok", run=RunMeta(outcome="success")))
+    inner = _AskCapturingRequestId(
+        AskResponse(answer="ok", run=RunMeta(outcome="success"))
+    )
     ask = CorrelatedAsk(inner, provider="ollama")
 
     response = ask.execute(AskRequest(query="hi", prompt_key=None))
@@ -230,7 +232,9 @@ def test_rag_delegation_logs_delegated_not_success(
         pack_id="software-delivery",
     )
     with caplog.at_level(logging.INFO, logger="composition.chat.tool_augmented_ask"):
-        response = routed.execute(AskRequest(query="What is the session timeout?", prompt_key=None))
+        response = routed.execute(
+            AskRequest(query="What is the session timeout?", prompt_key=None)
+        )
 
     assert response.answer == INSUFFICIENT_KNOWLEDGE_ANSWER
     records = operation_records(caplog.records, operation="ask_turn")
@@ -276,10 +280,14 @@ def test_tools_insufficient_logs_insufficient_with_pack(
         pack_id="software-delivery",
     )
     with caplog.at_level(logging.INFO, logger="composition.chat.tool_augmented_ask"):
-        response = routed.execute(AskRequest(query="Assess the risk for AUTH-101", prompt_key=None))
+        response = routed.execute(
+            AskRequest(query="Assess the risk for AUTH-101", prompt_key=None)
+        )
 
     assert response.answer == INSUFFICIENT_KNOWLEDGE_ANSWER
-    payload = operation_payload(operation_records(caplog.records, operation="ask_turn")[0])
+    payload = operation_payload(
+        operation_records(caplog.records, operation="ask_turn")[0]
+    )
     assert payload["outcome"] == "insufficient"
     assert payload["path"] == "tools"
     assert payload["pack"] == "software-delivery"

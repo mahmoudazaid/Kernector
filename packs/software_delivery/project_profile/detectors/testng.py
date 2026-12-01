@@ -38,7 +38,8 @@ class TestNGDetector:
         suite_files = [
             f
             for f in files
-            if f.path.rsplit("/", 1)[-1].startswith("testng") and f.path.endswith(".xml")
+            if f.path.rsplit("/", 1)[-1].startswith("testng")
+            and f.path.endswith(".xml")
         ]
         for file in files:
             name = file.path.rsplit("/", 1)[-1]
@@ -82,7 +83,9 @@ class TestNGDetector:
             root = ET.fromstring(file.content)
         except ET.ParseError:
             return [
-                DetectorEmission(diagnostic=f"malformed pom.xml could not be parsed: {file.path}")
+                DetectorEmission(
+                    diagnostic=f"malformed pom.xml could not be parsed: {file.path}"
+                )
             ]
         for dep in chain(
             root.findall(".//m:dependency", _NS),
@@ -108,7 +111,9 @@ class TestNGDetector:
                 )
             ]
             version = _text(dep, "version")
-            if version and not version.startswith("${") and re.match(r"^\d+(\.\d+)*", version):
+            if version and not version.startswith("${") and re.match(
+                r"^\d+(\.\d+)*", version
+            ):
                 emissions.append(
                     DetectorEmission(
                         convention=Convention(
@@ -129,7 +134,9 @@ class TestNGDetector:
     ) -> list[DetectorEmission]:
         for line in file.content.splitlines():
             if "testng" in line.lower():
-                ownership = suite_files[0].path if suite_files else None
+                ownership = (
+                    suite_files[0].path if suite_files else None
+                )
                 return [
                     DetectorEmission(
                         fact=ProfileFact(

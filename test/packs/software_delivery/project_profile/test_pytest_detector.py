@@ -16,7 +16,9 @@ def test_pytest_from_requirements_exact_version() -> None:
         [
             {
                 "component": "tests",
-                "files": [{"path": "requirements.txt", "content": "pytest==8.3.0\n"}],
+                "files": [
+                    {"path": "requirements.txt", "content": "pytest==8.3.0\n"}
+                ],
             }
         ]
     )
@@ -24,7 +26,8 @@ def test_pytest_from_requirements_exact_version() -> None:
     component = profile.components[0]
     assert any(f.framework_id == "pytest" for f in component.facts)
     assert any(
-        c.name == "framework_version" and c.value == "pytest==8.3.0" for c in component.conventions
+        c.name == "framework_version" and c.value == "pytest==8.3.0"
+        for c in component.conventions
     )
     assert component.facet_status["test_frameworks"] == "detected"
 
@@ -57,7 +60,9 @@ def test_pytest_wildcard_and_compound_pins_omit_version() -> None:
         profile = aggregate_profile(evidence, default_detector_registry())
         component = profile.components[0]
         assert any(f.framework_id == "pytest" for f in component.facts)
-        assert not any(c.name == "framework_version" for c in component.conventions), pin
+        assert not any(
+            c.name == "framework_version" for c in component.conventions
+        ), pin
 
 
 def test_pytest_ini_and_tool_pytest_config() -> None:
@@ -96,7 +101,11 @@ def test_pytest_and_pytest_bdd_coexist_as_detected() -> None:
     )
     profile = aggregate_profile(evidence, default_detector_registry())
     component = profile.components[0]
-    ids = {f.framework_id for f in component.facts if f.facet == "test_frameworks"}
+    ids = {
+        f.framework_id
+        for f in component.facts
+        if f.facet == "test_frameworks"
+    }
     assert ids == {"pytest", "pytest_bdd"}
     assert component.facet_status["test_frameworks"] == "detected"
 
@@ -110,7 +119,10 @@ def test_conftest_fixtures_require_decorator() -> None:
                     {
                         "path": "conftest.py",
                         "content": (
-                            "import pytest\n@pytest.fixture\ndef client():\n    return object()\n"
+                            "import pytest\n"
+                            "@pytest.fixture\n"
+                            "def client():\n"
+                            "    return object()\n"
                         ),
                     },
                     {

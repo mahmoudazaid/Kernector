@@ -7,13 +7,15 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from application.ask_knowledge import AskKnowledge
-from application.ask_service import AskService
 from application.chunking import CHUNKER_VERSION
+from application.ask_service import AskService
 from application.errors import (
     ConfigurationError,
     MissingProviderCredentialsError,
     OllamaNotConfiguredError,
 )
+from domain.errors import UnknownProviderError
+from domain.providers import require_provider_purpose
 from application.ingest_knowledge import IngestKnowledge
 from application.invoke_tool import InvokeTool
 from application.retrieve_knowledge import RetrieveKnowledge
@@ -24,19 +26,14 @@ from application.runtime_settings import (
     RuntimeConstraints,
     RuntimeSettingsDefaults,
 )
-from composition.chat.clarification_context import ClarificationContextStore
-from composition.chat.correlated_ask import CorrelatedAsk
-from composition.chat.recording_chat import RecordingChatModel
-from composition.chat.tool_augmented_ask import (
-    GroundedAsk,
-    ToolAugmentedAsk,
-    ToolRunner,
-)
 from composition.errors import (
     DocumentOperationError,
     KnowledgeLoadError,
 )
+from composition.chat.clarification_context import ClarificationContextStore
+from composition.chat.correlated_ask import CorrelatedAsk
 from composition.logging_config import configure_logging
+from composition.chat.recording_chat import RecordingChatModel
 from composition.software_delivery.agent import (
     PrepareXrayExport,
     build_agent_orchestrate,
@@ -46,11 +43,15 @@ from composition.software_delivery.chat import (
     PackSoftwareDeliveryChat,
 )
 from composition.software_delivery.tools import software_delivery_tools_enabled
-from composition.tools.registry import (
-    build_tool_registry,
-    enabled_domain_tool_packs,
+from composition.chat.tool_augmented_ask import (
+    GroundedAsk,
+    ToolAugmentedAsk,
+    ToolRunner,
 )
-from domain.errors import UnknownProviderError
+from composition.tools.registry import (
+    enabled_domain_tool_packs,
+    build_tool_registry,
+)
 from domain.knowledge import (
     ProcessingProfile,
     ScoredChunk,
@@ -65,11 +66,11 @@ from domain.ports import (
     UploadBlobStore,
     VectorStore,
 )
-from domain.providers import require_provider_purpose
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 from infrastructure.catalog.sql_source_identities import SqlSourceIdentityStore
 from infrastructure.catalog.workspace import WORKSPACE_ID_CONTRACT, parse_workspace_id
+from infrastructure.project.sql_store import ProjectStoreError
 from infrastructure.config import (
     AnthropicSettings,
     ChromaSettings,
@@ -101,7 +102,6 @@ from infrastructure.embeddings.openrouter import (
     OpenRouterEmbeddings,
 )
 from infrastructure.knowledge.corpus import CorpusLoadError, load_knowledge_corpus
-from infrastructure.lexical.bm25 import Bm25LexicalIndex
 from infrastructure.llm.anthropic import AnthropicChat
 from infrastructure.llm.anthropic import ChatConfigError as AnthropicChatConfigError
 from infrastructure.llm.chat_query_rewriter import ChatQueryRewriter
@@ -121,8 +121,8 @@ from infrastructure.llm.query_rewrite import (
     OpenRouterQueryRewriter,
     QueryRewriteConfigError,
 )
-from infrastructure.project.sql_store import ProjectStoreError
 from infrastructure.prompts.markdown_repository import MarkdownPromptRepository
+from infrastructure.lexical.bm25 import Bm25LexicalIndex
 from infrastructure.vectorstore.chroma import ChromaVectorStore
 from infrastructure.vectorstore.dual_write import DualWriteVectorStore
 from infrastructure.vectorstore.workspace_path import workspace_chroma_persist_path
@@ -140,7 +140,9 @@ UPLOAD_CONTENT_TYPE_BY_FORMAT: dict[str, str] = CONTENT_TYPE_BY_FORMAT
 logger = logging.getLogger(__name__)
 
 
-def _build_openrouter(settings: Settings, model: str | None, base_url: str | None) -> ChatModel:
+def _build_openrouter(
+    settings: Settings, model: str | None, base_url: str | None
+) -> ChatModel:
     del base_url  # OpenRouter ignores per-request base URL overrides.
     config = _openrouter_runtime_config(settings, model=model)
     try:
@@ -149,7 +151,9 @@ def _build_openrouter(settings: Settings, model: str | None, base_url: str | Non
         raise MissingProviderCredentialsError(str(exc)) from exc
 
 
-def _build_ollama(settings: Settings, model: str | None, base_url: str | None) -> ChatModel:
+def _build_ollama(
+    settings: Settings, model: str | None, base_url: str | None
+) -> ChatModel:
     config = _ollama_runtime_config(settings, model=model, base_url=base_url)
     try:
         return OllamaChat(config)
@@ -162,7 +166,9 @@ def _build_ollama(settings: Settings, model: str | None, base_url: str | None) -
         raise MissingProviderCredentialsError(str(exc)) from exc
 
 
-def _build_openai(settings: Settings, model: str | None, base_url: str | None) -> ChatModel:
+def _build_openai(
+    settings: Settings, model: str | None, base_url: str | None
+) -> ChatModel:
     del base_url
     config = _openai_runtime_config(settings, model=model)
     try:
@@ -171,7 +177,9 @@ def _build_openai(settings: Settings, model: str | None, base_url: str | None) -
         raise MissingProviderCredentialsError(str(exc)) from exc
 
 
-def _build_anthropic(settings: Settings, model: str | None, base_url: str | None) -> ChatModel:
+def _build_anthropic(
+    settings: Settings, model: str | None, base_url: str | None
+) -> ChatModel:
     del base_url
     config = _anthropic_runtime_config(settings, model=model)
     try:
@@ -180,7 +188,9 @@ def _build_anthropic(settings: Settings, model: str | None, base_url: str | None
         raise MissingProviderCredentialsError(str(exc)) from exc
 
 
-def _build_gemini(settings: Settings, model: str | None, base_url: str | None) -> ChatModel:
+def _build_gemini(
+    settings: Settings, model: str | None, base_url: str | None
+) -> ChatModel:
     del base_url
     config = _gemini_runtime_config(settings, model=model)
     try:
@@ -189,7 +199,9 @@ def _build_gemini(settings: Settings, model: str | None, base_url: str | None) -
         raise MissingProviderCredentialsError(str(exc)) from exc
 
 
-def _openrouter_runtime_config(settings: Settings, *, model: str | None) -> OpenRouterSettings:
+def _openrouter_runtime_config(
+    settings: Settings, *, model: str | None
+) -> OpenRouterSettings:
     config = settings.openrouter
     if model:
         config = replace(config, model=model)
@@ -207,21 +219,27 @@ def _ollama_runtime_config(
     return config
 
 
-def _openai_runtime_config(settings: Settings, *, model: str | None) -> OpenAISettings:
+def _openai_runtime_config(
+    settings: Settings, *, model: str | None
+) -> OpenAISettings:
     config = settings.openai
     if model:
         config = replace(config, model=model)
     return config
 
 
-def _anthropic_runtime_config(settings: Settings, *, model: str | None) -> AnthropicSettings:
+def _anthropic_runtime_config(
+    settings: Settings, *, model: str | None
+) -> AnthropicSettings:
     config = settings.anthropic
     if model:
         config = replace(config, model=model)
     return config
 
 
-def _gemini_runtime_config(settings: Settings, *, model: str | None) -> GeminiSettings:
+def _gemini_runtime_config(
+    settings: Settings, *, model: str | None
+) -> GeminiSettings:
     config = settings.gemini
     if model:
         config = replace(config, model=model)
@@ -264,7 +282,9 @@ def build_runtime_settings(settings: Settings) -> GetRuntimeSettings:
     )
 
     catalog_providers = tuple(
-        provider for provider in available_providers() if provider in _RUNTIME_CATALOG_PROVIDERS
+        provider
+        for provider in available_providers()
+        if provider in _RUNTIME_CATALOG_PROVIDERS
     )
     env_defaults = RuntimeSettingsDefaults(
         provider=settings.provider,
@@ -382,10 +402,14 @@ def build_embedding_model(
     raise UnknownProviderError("Unknown provider.")
 
 
-def chroma_settings_for_workspace(settings: Settings, workspace_id: str) -> ChromaSettings:
+def chroma_settings_for_workspace(
+    settings: Settings, workspace_id: str
+) -> ChromaSettings:
     """Bind Chroma settings to a case-safe persist directory for *workspace_id*."""
     try:
-        persist_path = workspace_chroma_persist_path(settings.chroma.persist_path, workspace_id)
+        persist_path = workspace_chroma_persist_path(
+            settings.chroma.persist_path, workspace_id
+        )
     except ValueError as error:
         raise ConfigurationError(str(error)) from error
     return ChromaSettings(
@@ -401,11 +425,17 @@ def build_chroma_vector_store(
 
     When *workspace_id* is omitted, binds to ``DOCUMENT_CATALOG_WORKSPACE_ID``.
     """
-    bound = workspace_id if workspace_id is not None else _require_workspace_id(settings)
+    bound = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
+    )
     return ChromaVectorStore(chroma_settings_for_workspace(settings, bound))
 
 
-def build_vector_store(settings: Settings, *, workspace_id: str | None = None) -> VectorStore:
+def build_vector_store(
+    settings: Settings, *, workspace_id: str | None = None
+) -> VectorStore:
     """Build a workspace-bound vector store (DualWrite when hybrid is enabled).
 
     Pure factory: each call returns a fresh instance. Process caching by
@@ -445,7 +475,9 @@ def build_processing_profile(
 
         ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
     if ai_runtime is not None:
-        embedding_model = processing_embedding_model_field(ai_runtime.resolved("embedding"))
+        embedding_model = processing_embedding_model_field(
+            ai_runtime.resolved("embedding")
+        )
     else:
         model_id = settings.openrouter.embedding_model.strip()
         if not model_id:
@@ -539,7 +571,7 @@ def build_retrieve_knowledge(
     alpha is ``0``, BM25 is not required on the retrieve path.
 
     When *workspace_id* / *ai_runtime* is set, READY catalog rows must match the
-    current processing fingerprint or ``ReindexRequiredError`` is raised at retrieve
+    current processing fingerprint or ``ReindexRequired`` is raised at retrieve
     execute time (#464) — not while assembling chat / ask stacks.
 
     Raises:
@@ -615,8 +647,12 @@ def build_retrieve_knowledge(
                 resolve_projects = build_resolve_projects_for_source(
                     settings, workspace_id=workspace_id
                 )
-                artifact_index = build_artifact_index(settings, workspace_id=workspace_id)
-                artifact_lookup = build_lookup_artifacts(settings, workspace_id=workspace_id)
+                artifact_index = build_artifact_index(
+                    settings, workspace_id=workspace_id
+                )
+                artifact_lookup = build_lookup_artifacts(
+                    settings, workspace_id=workspace_id
+                )
             project_ids_for = resolve_projects.execute
             descriptor_for = artifact_index.get
         except (
@@ -662,7 +698,7 @@ def build_rewrite_and_retrieve_knowledge(
     Maps adapter construction failures to ``ConfigurationError``:
     ``QueryRewriteConfigError`` for the rewriter and ``EmbeddingConfigError``
     for the retrieve path. Operational rewrite failures stay
-    ``QueryRewriteFailureError`` from the use case.
+    ``QueryRewriteFailure`` from the use case.
 
     Pure: a fresh instance per call. Pass an existing ``vector_store`` to share
     one client with ingest or plain retrieve. Set *reindex_guard* False for
@@ -719,7 +755,9 @@ def _build_query_rewriter_from_runtime(ai_runtime) -> object:
 
         base = (profile.base_url or "").rstrip("/")
         if not base or not profile.model_id:
-            raise QueryRewriteConfigError("Missing Ollama base URL or model for query rewrite.")
+            raise QueryRewriteConfigError(
+                "Missing Ollama base URL or model for query rewrite."
+            )
         return ChatQueryRewriter(
             ChatOpenAI(
                 model=profile.model_id,
@@ -744,7 +782,9 @@ def _build_query_rewriter_from_runtime(ai_runtime) -> object:
         from langchain_openai import ChatOpenAI
 
         if not secret or not profile.model_id:
-            raise OpenAIChatConfigError("Missing OpenAI credentials or model for query rewrite.")
+            raise OpenAIChatConfigError(
+                "Missing OpenAI credentials or model for query rewrite."
+            )
         return ChatQueryRewriter(
             ChatOpenAI(
                 model=profile.model_id,
@@ -770,7 +810,9 @@ def _build_query_rewriter_from_runtime(ai_runtime) -> object:
         from langchain_google_genai import ChatGoogleGenerativeAI
 
         if not secret or not profile.model_id:
-            raise GeminiChatConfigError("Missing Gemini credentials or model for query rewrite.")
+            raise GeminiChatConfigError(
+                "Missing Gemini credentials or model for query rewrite."
+            )
         return ChatQueryRewriter(
             ChatGoogleGenerativeAI(
                 model=profile.model_id,
@@ -794,7 +836,9 @@ def _build_query_rewriter(settings: Settings, provider: str):
 
         config = settings.openai
         if not config.api_key or not config.model:
-            raise OpenAIChatConfigError("Missing OPENAI_API_KEY or OPENAI_MODEL for query rewrite.")
+            raise OpenAIChatConfigError(
+                "Missing OPENAI_API_KEY or OPENAI_MODEL for query rewrite."
+            )
         return ChatQueryRewriter(
             ChatOpenAI(
                 model=config.model,
@@ -822,7 +866,9 @@ def _build_query_rewriter(settings: Settings, provider: str):
 
         config = settings.gemini
         if not config.api_key or not config.model:
-            raise GeminiChatConfigError("Missing GEMINI_API_KEY or GEMINI_MODEL for query rewrite.")
+            raise GeminiChatConfigError(
+                "Missing GEMINI_API_KEY or GEMINI_MODEL for query rewrite."
+            )
         return ChatQueryRewriter(
             ChatGoogleGenerativeAI(
                 model=config.model,
@@ -838,7 +884,9 @@ def _workspace_store_path(settings: Settings):
 
     store_path = Path("data/workspace_store/workspace.sqlite")
     if settings.document_catalog.sql_path is not None:
-        store_path = settings.document_catalog.sql_path.parent / "workspace_store.sqlite"
+        store_path = (
+            settings.document_catalog.sql_path.parent / "workspace_store.sqlite"
+        )
     return store_path
 
 
@@ -847,7 +895,9 @@ def _response_feedback_path(settings: Settings):
 
     store_path = Path("data/feedback/response_feedback.sqlite")
     if settings.document_catalog.sql_path is not None:
-        store_path = settings.document_catalog.sql_path.parent / "response_feedback.sqlite"
+        store_path = (
+            settings.document_catalog.sql_path.parent / "response_feedback.sqlite"
+        )
     return store_path
 
 
@@ -858,11 +908,15 @@ def build_response_feedback_repository(settings: Settings):
 
     workspace_id = _require_workspace_id(settings)
     try:
-        return SqlResponseFeedbackRepository(_response_feedback_path(settings), workspace_id)
+        return SqlResponseFeedbackRepository(
+            _response_feedback_path(settings), workspace_id
+        )
     except FeedbackStoreError as error:
         raise ConfigurationError(str(error)) from error
     except OSError as error:
-        raise ConfigurationError(f"could not open response feedback store: {error}") from error
+        raise ConfigurationError(
+            f"could not open response feedback store: {error}"
+        ) from error
 
 
 def build_submit_response_feedback(settings: Settings):
@@ -884,21 +938,27 @@ def build_clear_response_feedback(settings: Settings):
     """Build the clear-feedback use case for the configured workspace."""
     from application.submit_response_feedback import ClearResponseFeedback
 
-    return ClearResponseFeedback(repository=build_response_feedback_repository(settings))
+    return ClearResponseFeedback(
+        repository=build_response_feedback_repository(settings)
+    )
 
 
 def build_get_response_feedback(settings: Settings):
     """Build the get-feedback use case for the configured workspace."""
     from application.submit_response_feedback import GetResponseFeedback
 
-    return GetResponseFeedback(repository=build_response_feedback_repository(settings))
+    return GetResponseFeedback(
+        repository=build_response_feedback_repository(settings)
+    )
 
 
 def _require_workspace_id(settings: Settings) -> str:
     try:
         workspace_id = parse_workspace_id(settings.document_catalog.workspace_id)
     except ValueError as error:
-        raise ConfigurationError(f"DOCUMENT_CATALOG_WORKSPACE_ID {error}") from error
+        raise ConfigurationError(
+            f"DOCUMENT_CATALOG_WORKSPACE_ID {error}"
+        ) from error
     if workspace_id is None:
         raise ConfigurationError(
             f"DOCUMENT_CATALOG_WORKSPACE_ID is required; it {WORKSPACE_ID_CONTRACT}"
@@ -935,22 +995,26 @@ def _catalog_workspace_ready(settings: Settings) -> bool:
 
 
 def _agent_draft_repository(settings: Settings):
-    from composition.test_design.store import VersionedTestCoverageDraftRepository
     from infrastructure.workspace_store.sql_store import VersionedWorkspaceStore
+    from composition.test_design.store import VersionedTestCoverageDraftRepository
 
     return VersionedTestCoverageDraftRepository(
-        VersionedWorkspaceStore(_workspace_store_path(settings), _require_workspace_id(settings))
+        VersionedWorkspaceStore(
+            _workspace_store_path(settings), _require_workspace_id(settings)
+        )
     )
 
 
 def _agent_export_destination_repository(settings: Settings):
+    from infrastructure.workspace_store.sql_store import VersionedWorkspaceStore
     from composition.drive_export.destination_store import (
         VersionedExportDestinationRepository,
     )
-    from infrastructure.workspace_store.sql_store import VersionedWorkspaceStore
 
     return VersionedExportDestinationRepository(
-        VersionedWorkspaceStore(_workspace_store_path(settings), _require_workspace_id(settings))
+        VersionedWorkspaceStore(
+            _workspace_store_path(settings), _require_workspace_id(settings)
+        )
     )
 
 
@@ -1049,7 +1113,9 @@ def _jira_cloud_oauth_ready(settings: Settings) -> bool:
     return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
 
 
-def reindex_filter_metadata(settings: Settings, *, workspace_id: str | None = None) -> int:
+def reindex_filter_metadata(
+    settings: Settings, *, workspace_id: str | None = None
+) -> int:
     """Promote stored ``extra`` keys so metadata filters work on legacy records.
 
     Opens the workspace-bound Chroma collection directly (not via
@@ -1117,7 +1183,9 @@ def build_document_catalog(
         except ValueError as error:
             raise ConfigurationError(f"workspace_id {error}") from error
         if bound is None:
-            raise ConfigurationError(f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}")
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
     else:
         bound = _require_workspace_id(settings)
     try:
@@ -1149,7 +1217,9 @@ def build_source_identity_store(
         except ValueError as error:
             raise ConfigurationError(f"workspace_id {error}") from error
         if bound is None:
-            raise ConfigurationError(f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}")
+            raise ConfigurationError(
+                f"workspace_id is required; it {WORKSPACE_ID_CONTRACT}"
+            )
     else:
         bound = _require_workspace_id(settings)
     try:
@@ -1259,7 +1329,9 @@ def build_ask_knowledge(
     )
 
 
-def build_invoke_tool(settings: Settings, *, chat_model: ChatModel | None = None) -> InvokeTool:
+def build_invoke_tool(
+    settings: Settings, *, chat_model: ChatModel | None = None
+) -> InvokeTool:
     """Wire opaque ``InvokeTool`` to the configured domain tool registry.
 
     Args:
@@ -1274,7 +1346,10 @@ def build_invoke_tool(settings: Settings, *, chat_model: ChatModel | None = None
 
     export_render = None
     export_uploader = None
-    if "software-delivery" in settings.domain_tools.enabled_packs and drive_oauth_ready(settings):
+    if (
+        "software-delivery" in settings.domain_tools.enabled_packs
+        and drive_oauth_ready(settings)
+    ):
         from composition.google_drive.connection import (
             DEFAULT_GOOGLE_DRIVE_CONNECTION_ID,
             drive_connection_store,
@@ -1310,7 +1385,9 @@ def build_invoke_tool(settings: Settings, *, chat_model: ChatModel | None = None
             export_uploader=export_uploader,
             xray_importer=xray_importer,
             xray_load_draft=xray_load_draft,
-            xray_on_created=(None if xray_importer is None else _xray_receipt_recorder(settings)),
+            xray_on_created=(
+                None if xray_importer is None else _xray_receipt_recorder(settings)
+            ),
             test_file_tags=test_file_tags,
             xray_file_binding=xray_file_binding,
         )
@@ -1350,12 +1427,15 @@ def _xray_receipt_recorder(settings: Settings):
     from infrastructure.workspace_store.sql_store import VersionedWorkspaceStore
 
     repository = VersionedXrayReceiptRepository(
-        VersionedWorkspaceStore(_workspace_store_path(settings), _require_workspace_id(settings))
+        VersionedWorkspaceStore(
+            _workspace_store_path(settings), _require_workspace_id(settings)
+        )
     )
     return receipt_recorder(repository, project_key=settings.xray.project_key or "")
 
-
-def build_opaque_invoke(settings: Settings, *, chat_model: ChatModel | None = None) -> OpaqueInvoke:
+def build_opaque_invoke(
+    settings: Settings, *, chat_model: ChatModel | None = None
+) -> OpaqueInvoke:
     """Return the tool boundary as a plain callable, results still opaque.
 
     Exposed so a caller can wrap it — the chat path records one
@@ -1366,7 +1446,9 @@ def build_opaque_invoke(settings: Settings, *, chat_model: ChatModel | None = No
     def invoke(tool_name: str, arguments: Mapping[str, object]) -> str:
         from application.contracts import InvokeToolRequest
 
-        return invoke_tool.execute(InvokeToolRequest(tool_name, arguments)).result
+        return invoke_tool.execute(
+            InvokeToolRequest(tool_name, arguments)
+        ).result
 
     return invoke
 
@@ -1378,7 +1460,7 @@ class _ToolsUnavailableRunner:
     here: only the agent loop can run Drive export.
     """
 
-    def run(self, *args, **kwargs):
+    def run(self, *args, **kwargs):  # noqa: ANN002, ANN003
         raise RuntimeError("domain tools are not enabled")
 
 
@@ -1420,7 +1502,9 @@ def _relevant_retrieve(
     def retrieve(query: str) -> tuple[ScoredChunk, ...]:
         from application.contracts import RetrieveRequest
 
-        response = rewrite_and_retrieve.execute(RetrieveRequest(query=query, retrieval_limit=limit))
+        response = rewrite_and_retrieve.execute(
+            RetrieveRequest(query=query, retrieval_limit=limit)
+        )
         if keep_retrieved:
             return tuple(response.hits)
         return tuple(hit for hit in response.hits if hit.score >= threshold)
@@ -1488,7 +1572,9 @@ def build_tool_augmented_ask(
     if ai_runtime is None and workspace_id is not None:
         from composition.providers.runtime import build_workspace_ai_runtime
 
-        ai_runtime = build_workspace_ai_runtime(settings, workspace_id=workspace_id)
+        ai_runtime = build_workspace_ai_runtime(
+            settings, workspace_id=workspace_id
+        )
 
     if chat_model is None:
         if ai_runtime is not None:
@@ -1560,7 +1646,9 @@ def build_tool_augmented_ask(
         except ConfigurationError as error:
             # Match short-term memory: missing/invalid workspace degrades so
             # /chat/ask stays available instead of 500.
-            logger.warning("Agent draft/destination stores disabled: %s", error)
+            logger.warning(
+                "Agent draft/destination stores disabled: %s", error
+            )
 
             class _EmptyDrafts:
                 def find_by_conversation_id(self, conversation_id: str):
@@ -1752,9 +1840,13 @@ def _software_delivery_agent_model_factory(
         ):
             raise
         except Exception as exc:
-            raise ProviderError("The tool-calling agent provider could not be reached.") from exc
+            raise ProviderError(
+                "The tool-calling agent provider could not be reached."
+            ) from exc
 
-        return _ObservingChatOpenAI(inner, recorder=recorder, model_name=model_name)
+        return _ObservingChatOpenAI(
+            inner, recorder=recorder, model_name=model_name
+        )
 
     return factory
 
@@ -1774,7 +1866,9 @@ def _agent_langchain_model(
     if provider == "ollama":
         config = _ollama_runtime_config(settings, model=model, base_url=base_url)
         if not config.base_url or not config.model:
-            raise MissingProviderCredentialsError("Missing OLLAMA_BASE_URL or OLLAMA_MODEL.")
+            raise MissingProviderCredentialsError(
+                "Missing OLLAMA_BASE_URL or OLLAMA_MODEL."
+            )
         base = config.base_url.rstrip("/")
         return (
             ChatOpenAI(
@@ -1789,7 +1883,9 @@ def _agent_langchain_model(
         config = _openrouter_runtime_config(settings, model=model)
         key = api_key if api_key is not None else config.api_key
         if not key or not config.model:
-            raise MissingProviderCredentialsError("Missing OPENROUTER_API_KEY or OPENROUTER_MODEL.")
+            raise MissingProviderCredentialsError(
+                "Missing OPENROUTER_API_KEY or OPENROUTER_MODEL."
+            )
         return (
             ChatOpenAI(
                 model=config.model,
@@ -1803,7 +1899,9 @@ def _agent_langchain_model(
         config = _openai_runtime_config(settings, model=model)
         key = api_key if api_key is not None else config.api_key
         if not key or not config.model:
-            raise MissingProviderCredentialsError("Missing OPENAI_API_KEY or OPENAI_MODEL.")
+            raise MissingProviderCredentialsError(
+                "Missing OPENAI_API_KEY or OPENAI_MODEL."
+            )
         return (
             ChatOpenAI(
                 model=config.model,
@@ -1818,7 +1916,9 @@ def _agent_langchain_model(
         config = _anthropic_runtime_config(settings, model=model)
         key = api_key if api_key is not None else config.api_key
         if not key or not config.model:
-            raise MissingProviderCredentialsError("Missing ANTHROPIC_API_KEY or ANTHROPIC_MODEL.")
+            raise MissingProviderCredentialsError(
+                "Missing ANTHROPIC_API_KEY or ANTHROPIC_MODEL."
+            )
         return (
             ChatAnthropic(
                 model=config.model,
@@ -1833,7 +1933,9 @@ def _agent_langchain_model(
         config = _gemini_runtime_config(settings, model=model)
         key = api_key if api_key is not None else config.api_key
         if not key or not config.model:
-            raise MissingProviderCredentialsError("Missing GEMINI_API_KEY or GEMINI_MODEL.")
+            raise MissingProviderCredentialsError(
+                "Missing GEMINI_API_KEY or GEMINI_MODEL."
+            )
         return (
             ChatGoogleGenerativeAI(
                 model=config.model,
@@ -1868,7 +1970,9 @@ class _ObservingChatOpenAI:
         self, tools: Sequence[object], *args: object, **kwargs: object
     ) -> "_ObservingChatOpenAI":
         bound = self._inner.bind_tools(tools, *args, **kwargs)  # type: ignore[attr-defined]
-        return _ObservingChatOpenAI(bound, recorder=self._recorder, model_name=self._model_name)
+        return _ObservingChatOpenAI(
+            bound, recorder=self._recorder, model_name=self._model_name
+        )
 
     def invoke(self, messages: object, **kwargs: object) -> object:
         import time
@@ -1888,7 +1992,9 @@ class _ObservingChatOpenAI:
             raise
         except Exception as exc:
             error_type = type(exc).__name__
-            raise ProviderError("The tool-calling agent provider could not be reached.") from exc
+            raise ProviderError(
+                "The tool-calling agent provider could not be reached."
+            ) from exc
         finally:
             if self._recorder is not None:
                 latency_ms = int((time.perf_counter() - started) * 1000)

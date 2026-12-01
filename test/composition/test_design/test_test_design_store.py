@@ -6,10 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from composition.test_design.store import (
-    TEST_DESIGN_NAMESPACE,
-    VersionedTestCoverageDraftRepository,
-)
 from domain.knowledge import SourceReference
 from infrastructure.workspace_store.errors import (
     VersionedStoreConflictError,
@@ -21,6 +17,10 @@ from packs.software_delivery.test_design.errors import TestDesignValidationError
 from packs.software_delivery.test_design.models import (
     TestCandidate,
     TestCoverageDraft,
+)
+from composition.test_design.store import (
+    TEST_DESIGN_NAMESPACE,
+    VersionedTestCoverageDraftRepository,
 )
 
 
@@ -123,8 +123,12 @@ def test_corrupt_payload_raises_validation_error(tmp_path: Path) -> None:
 
 def test_workspaces_isolate_drafts(tmp_path: Path) -> None:
     path = tmp_path / "store.sqlite"
-    repo_a = VersionedTestCoverageDraftRepository(VersionedWorkspaceStore(path, "ws-a"))
-    repo_b = VersionedTestCoverageDraftRepository(VersionedWorkspaceStore(path, "ws-b"))
+    repo_a = VersionedTestCoverageDraftRepository(
+        VersionedWorkspaceStore(path, "ws-a")
+    )
+    repo_b = VersionedTestCoverageDraftRepository(
+        VersionedWorkspaceStore(path, "ws-b")
+    )
     repo_a.create(_draft(workspace_id="ws-a"))
     repo_b.create(_draft(workspace_id="ws-b", draft_id="draft-1"))
 

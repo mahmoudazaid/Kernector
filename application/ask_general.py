@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Mapping
+import logging
 
 from application.ask_service import AskService
 from application.contracts import AskRequest, AskResponse, RunMeta
@@ -103,7 +103,9 @@ class AskGeneral:
             routing_confidence=CONFIDENCE_GENERAL,
             ambiguous=False,
             response_style=(
-                None if request.response_style is None else request.response_style.value
+                None
+                if request.response_style is None
+                else request.response_style.value
             ),
         )
         log_operation(

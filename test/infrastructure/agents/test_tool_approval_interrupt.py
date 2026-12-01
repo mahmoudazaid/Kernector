@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 import pytest
-from langchain_core.messages import AIMessage
-from langgraph.checkpoint.memory import InMemorySaver
 
+from domain.tool_approval import ApprovalHints, ToolApprovalPolicy
 from domain.models import AgentTurnResult
 from domain.ports import Tool
-from domain.tool_approval import ApprovalHints, PendingToolApproval, ToolApprovalPolicy
+from domain.tool_approval import PendingToolApproval
 from infrastructure.agents.langgraph_tool_agent import LangGraphToolAgent
+from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.messages import AIMessage
 
 
 class _CountingTool:
@@ -85,7 +86,9 @@ def _agent(
         checkpointer=InMemorySaver(),
         workspace_id="ws-a",
         approval_policy=policy
-        or ToolApprovalPolicy(frozenset({"software_delivery.export_test_cases_google_drive"})),
+        or ToolApprovalPolicy(
+            frozenset({"software_delivery.export_test_cases_google_drive"})
+        ),
         pending_args=pending,
     )
 
@@ -596,7 +599,9 @@ def test_approval_map_clears_so_second_export_can_be_approved() -> None:
     assert first.calls == 1
     assert approvals_by_conversation.get("conv-1") in (None, set())
 
-    pending_second = agent.run("export second", [second], max_steps=4, conversation_id="conv-1")
+    pending_second = agent.run(
+        "export second", [second], max_steps=4, conversation_id="conv-1"
+    )
     assert isinstance(pending_second.pending_approval, PendingToolApproval)
     second_id = pending_second.pending_approval.approval_id
     assert tools_by_conversation["conv-1"][second.name] is second

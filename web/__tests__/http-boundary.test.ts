@@ -84,9 +84,7 @@ describe("http boundary", () => {
     const headerEntries = await nextConfig.headers!();
     expect(
       headerEntries.some((entry) =>
-        entry.headers.some(
-          (header) => header.key === "Content-Security-Policy",
-        ),
+        entry.headers.some((header) => header.key === "Content-Security-Policy"),
       ),
     ).toBe(false);
 
@@ -111,9 +109,7 @@ describe("http boundary", () => {
     expect(text).toContain("buildDocumentCsp");
     expect(text).toContain("API_ORIGIN");
     expect(text).toContain("scriptSrc: `'self' 'nonce-${nonce}'`");
-    expect(text).toContain(
-      'requestHeaders.set("content-security-policy", csp)',
-    );
+    expect(text).toContain('requestHeaders.set("content-security-policy", csp)');
     expect(text).toContain("x-nonce");
     expect(text).toContain("Content-Security-Policy");
     expect(text).toContain("Referrer-Policy");

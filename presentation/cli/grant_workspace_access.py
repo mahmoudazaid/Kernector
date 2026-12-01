@@ -65,7 +65,8 @@ def main(
         action="append",
         dest="project_ids",
         default=None,
-        help="Project id to grant (repeatable). Required unless --all-existing-projects is set.",
+        help="Project id to grant (repeatable). Required unless "
+        "--all-existing-projects is set.",
     )
     parser.add_argument(
         "--all-existing-projects",

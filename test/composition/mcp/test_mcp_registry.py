@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
-from typing import ClassVar
 
 import pytest
 
 from application.contracts import RetrieveRequest, RetrieveResponse
 from composition.mcp.access import McpCallerContext
 from composition.mcp.search_knowledge import (
-    TOOL_NAME,
     SearchKnowledgeTool,
+    TOOL_NAME,
     project_search_result,
 )
 from composition.mcp.tool_registry import (
@@ -169,7 +167,9 @@ def test_stale_pack_tool_allowlist_is_unavailable_when_not_contributed() -> None
     )
     names = [item.name for item in registry.list_effective(caller)]
     assert names == []
-    result = registry.invoke_authorized(caller, "software_delivery.retired_tool", {})
+    result = registry.invoke_authorized(
+        caller, "software_delivery.retired_tool", {}
+    )
     assert result.is_error
     assert result.code == TOOL_UNAVAILABLE_CODE
 
@@ -178,7 +178,9 @@ def test_unknown_and_drive_share_identical_unavailable() -> None:
     registry = McpToolRegistry(contributions=(), enabled_packs=())
     caller = McpCallerContext("ws", "default", "prj_test", frozenset({"x"}))
     a = registry.invoke_authorized(caller, "no.such.tool", {})
-    b = registry.invoke_authorized(caller, "software_delivery.export_test_cases_google_drive", {})
+    b = registry.invoke_authorized(
+        caller, "software_delivery.export_test_cases_google_drive", {}
+    )
     assert a.is_error and b.is_error
     assert a.text == b.text
     assert a.code == b.code == TOOL_UNAVAILABLE_CODE
@@ -227,7 +229,9 @@ _SECRET = "ws-secret token=gho_x fp=abc /internal/path"
         ("ToolSourceProviderMismatchError", "validation_error"),
     ],
 )
-def test_neutral_tool_errors_translate_to_allowlisted_safe_codes(error_cls: str, code: str) -> None:
+def test_neutral_tool_errors_translate_to_allowlisted_safe_codes(
+    error_cls: str, code: str
+) -> None:
     import domain.errors as domain_errors
 
     tool = _RaisingTool(getattr(domain_errors, error_cls)(_SECRET))
@@ -269,9 +273,7 @@ _HINT = "Try the fallback tool."
 
 
 class _HintedTool(_RaisingTool):
-    failure_hints: ClassVar[Mapping[str, tuple[str, str]]] = {
-        "source_not_connected": (_FALLBACK, _HINT)
-    }
+    failure_hints = {"source_not_connected": (_FALLBACK, _HINT)}
 
 
 def _hinted_registry(
@@ -281,7 +283,9 @@ def _hinted_registry(
     enabled_packs: tuple[str, ...] = ("software-delivery", _FALLBACK_PACK),
 ) -> McpToolRegistry:
     contributions = [
-        McpToolContribution(tool_id=tool.name, pack_id="software-delivery", factory=lambda: tool)
+        McpToolContribution(
+            tool_id=tool.name, pack_id="software-delivery", factory=lambda: tool
+        )
     ]
     if fallback_contributed:
         contributions.append(
@@ -317,7 +321,7 @@ def test_failure_hint_is_added_when_the_fallback_tool_is_effective() -> None:
     assert _SECRET not in result.text
 
 
-def _unhinted_source_not_connected(caller: McpCallerContext):
+def _unhinted_source_not_connected(caller: McpCallerContext):  # noqa: ANN202
     tool = _RaisingTool(_source_not_connected())
     tool.name = _HintedTool.name
     return _hinted_registry(tool).invoke_authorized(caller, tool.name, {})
@@ -345,7 +349,9 @@ def test_failure_hint_is_withheld_unless_the_fallback_tool_is_effective(
     tool = _HintedTool(_source_not_connected())
     caller = McpCallerContext("ws", "default", "prj_test", allowlist)
 
-    result = _hinted_registry(tool, **registry_kwargs).invoke_authorized(caller, tool.name, {})
+    result = _hinted_registry(tool, **registry_kwargs).invoke_authorized(
+        caller, tool.name, {}
+    )
 
     unhinted = _unhinted_source_not_connected(caller)
     assert result.structured == {
@@ -405,7 +411,7 @@ def _schema_rejecting_with(error_type: str) -> type:
 
     class _Args(BaseModel):
         @model_validator(mode="after")
-        def _reject(self):
+        def _reject(self):  # noqa: ANN202
             raise PydanticCustomError(error_type, "Fixed safe message.")
 
     return _Args
@@ -472,7 +478,9 @@ def test_gate_enabled_allowlisted_authorized_is_listed_and_invocable() -> None:
     caller = McpCallerContext("ws", "default", "prj_test", frozenset({tool.name}))
     registry = _registry_for(tool)
 
-    assert [d.name for d in registry.list_effective(caller)] == [mcp_tool_name(tool.name)]
+    assert [d.name for d in registry.list_effective(caller)] == [
+        mcp_tool_name(tool.name)
+    ]
     result = registry.invoke_authorized(caller, tool.name, {})
     assert result.is_error is False
     assert tool.calls == 1
@@ -539,7 +547,9 @@ def test_build_mcp_registry_without_packs_exposes_only_core() -> None:
     caller = McpCallerContext(
         "ws", "default", "prj_test", frozenset({TOOL_NAME, "core.project_list"})
     )
-    assert [item.name for item in registry.list_effective(caller)] == ["core_project_list"]
+    assert [item.name for item in registry.list_effective(caller)] == [
+        "core_project_list"
+    ]
 
 
 def test_build_mcp_registry_with_pack_enabled_keeps_empty_seam() -> None:
@@ -560,7 +570,9 @@ def test_build_mcp_registry_with_pack_enabled_keeps_empty_seam() -> None:
         "prj_test",
         frozenset({TOOL_NAME, "software_delivery.retired_tool", "core.project_list"}),
     )
-    assert [item.name for item in registry.list_effective(caller)] == ["core_project_list"]
+    assert [item.name for item in registry.list_effective(caller)] == [
+        "core_project_list"
+    ]
 
 
 _RETIRED_EXPORT_FEATURE = "software_delivery.test_design_export_feature"
@@ -618,14 +630,18 @@ def test_retired_export_feature_allowlist_exposes_neither_old_nor_new_export(
 
     assert registry.list_effective(caller) == ()
     for tool_id in (_RETIRED_EXPORT_FEATURE, "software_delivery.test_design_export"):
-        result = registry.invoke_authorized(caller, tool_id, {"draft_id": "d", "format": "gherkin"})
+        result = registry.invoke_authorized(
+            caller, tool_id, {"draft_id": "d", "format": "gherkin"}
+        )
         assert result.code == TOOL_UNAVAILABLE_CODE
 
 
 def test_wired_test_design_tools_absent_when_pack_disabled(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    registry = _test_design_registry(tmp_path, monkeypatch, workspace_id="ws-a", pack_on=False)
+    registry = _test_design_registry(
+        tmp_path, monkeypatch, workspace_id="ws-a", pack_on=False
+    )
     caller = McpCallerContext("ws-a", "default", "prj_test", frozenset(_TEST_DESIGN_TOOLS))
 
     assert registry.list_effective(caller) == ()
@@ -678,7 +694,9 @@ def test_build_mcp_tools_contributes_test_design_only_with_binding() -> None:
     )
 
     assert sorted(tool_id for tool_id, _ in contributed) == list(_TEST_DESIGN_TOOLS)
-    assert sorted(factory().name for _, factory in contributed) == list(_TEST_DESIGN_TOOLS)
+    assert sorted(factory().name for _, factory in contributed) == list(
+        _TEST_DESIGN_TOOLS
+    )
 
 
 def test_disabled_mcp_registry_does_not_import_software_delivery_pack() -> None:
@@ -817,7 +835,11 @@ def test_mcp_wiring_loads_pack_via_allowlist_not_hardcoded_import(
         load_settings(),
         domain_tools=DomainToolSettings(enabled_packs=("fake-pack",)),
     )
-    registry = mcp_wiring.build_mcp_tool_registry(settings, retrieve=_StubRetrieve())
-    caller = McpCallerContext("ws", "default", "prj_test", frozenset({TOOL_NAME, "fake.pack_tool"}))
+    registry = mcp_wiring.build_mcp_tool_registry(
+        settings, retrieve=_StubRetrieve()
+    )
+    caller = McpCallerContext(
+        "ws", "default", "prj_test", frozenset({TOOL_NAME, "fake.pack_tool"})
+    )
     names = [item.name for item in registry.list_effective(caller)]
     assert names == ["fake_pack_tool"]

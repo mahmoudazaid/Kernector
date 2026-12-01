@@ -125,7 +125,9 @@ def parse_robot_layout(
                 file_roles=file_roles,
                 story=story,
                 inherited_plain=tuple(
-                    dict.fromkeys((*(() if case.has_tags else default_plain), *always_plain))
+                    dict.fromkeys(
+                        (*(() if case.has_tags else default_plain), *always_plain)
+                    )
                 ),
             )
             for case in cases

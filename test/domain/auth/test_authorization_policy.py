@@ -27,8 +27,8 @@ def test_system_admin_grants_exactly_the_eight_catalog_permissions() -> None:
         "project.read",
         "project.write",
     )
-    assert expected == PERMISSION_CATALOG
-    assert expected == SYSTEM_ADMIN_PERMISSIONS
+    assert PERMISSION_CATALOG == expected
+    assert SYSTEM_ADMIN_PERMISSIONS == expected
     assert ROLE_PERMISSIONS["system_admin"] == expected
 
 
@@ -48,27 +48,39 @@ def test_newly_registered_permission_denied_for_every_role_until_granted() -> No
     new_permission: Permission = "system.audit.read"  # type: ignore[assignment]
     policy = CatalogAuthorizationPolicy(
         role_permissions=ROLE_PERMISSIONS,
-        catalog=(*PERMISSION_CATALOG, new_permission),
+        catalog=PERMISSION_CATALOG + (new_permission,),
     )
     scope = AuthScope.system()
     for role in ("system_admin", "workspace_admin", "member", "viewer"):
         assignments = RoleAssignments(
             system_roles=("system_admin",) if role == "system_admin" else (),
-            workspace_roles={} if role == "system_admin" else {"ws_a": role},  # type: ignore[dict-item]
+            workspace_roles={}
+            if role == "system_admin"
+            else {"ws_a": role},  # type: ignore[dict-item]
         )
         assert policy.allows(assignments, new_permission, scope) is False
 
 
 def test_empty_assignments_default_deny() -> None:
     policy = CatalogAuthorizationPolicy()
-    assert policy.allows(RoleAssignments(), "project.read", AuthScope.project("ws", "p1")) is False
+    assert (
+        policy.allows(RoleAssignments(), "project.read", AuthScope.project("ws", "p1"))
+        is False
+    )
 
 
 def test_project_write_denied_on_workspace_only_scope() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(workspace_roles={"ws_a": "member"})
-    assert policy.allows(assignments, "project.write", AuthScope.workspace("ws_a")) is False
-    assert policy.allows(assignments, "project.write", AuthScope.project("ws_a", "prj_1")) is True
+    assert (
+        policy.allows(assignments, "project.write", AuthScope.workspace("ws_a")) is False
+    )
+    assert (
+        policy.allows(
+            assignments, "project.write", AuthScope.project("ws_a", "prj_1")
+        )
+        is True
+    )
 
 
 def test_cross_workspace_membership_does_not_grant_permissions() -> None:
@@ -88,20 +100,33 @@ def test_inactive_workspace_assignment_is_ignored() -> None:
     policy = CatalogAuthorizationPolicy()
     # Only active roles appear in RoleAssignments; inactive never contributed.
     assignments = RoleAssignments(workspace_roles={})
-    assert policy.allows(assignments, "project.read", AuthScope.project("ws_a", "prj_1")) is False
+    assert (
+        policy.allows(
+            assignments, "project.read", AuthScope.project("ws_a", "prj_1")
+        )
+        is False
+    )
 
 
 def test_system_admin_allows_system_permission_on_system_scope() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(system_roles=("system_admin",))
-    assert policy.allows(assignments, "system.users.manage", AuthScope.system()) is True
+    assert (
+        policy.allows(assignments, "system.users.manage", AuthScope.system()) is True
+    )
 
 
 def test_viewer_can_read_project_in_bound_workspace() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(workspace_roles={"ws_a": "viewer"})
-    assert policy.allows(assignments, "project.read", AuthScope.project("ws_a", "prj_1")) is True
-    assert policy.allows(assignments, "project.write", AuthScope.project("ws_a", "prj_1")) is False
+    assert (
+        policy.allows(assignments, "project.read", AuthScope.project("ws_a", "prj_1"))
+        is True
+    )
+    assert (
+        policy.allows(assignments, "project.write", AuthScope.project("ws_a", "prj_1"))
+        is False
+    )
 
 
 def test_unknown_permission_not_in_catalog_is_denied() -> None:

@@ -13,7 +13,6 @@ from pathlib import Path
 
 import chromadb
 from chromadb.api.models.Collection import Collection
-from chromadb.api.types import GetResult, Include, Metadata, PyEmbedding, Where
 from chromadb.config import Settings as ChromaClientSettings
 from chromadb.errors import ChromaError
 
@@ -67,7 +66,9 @@ def _ordered_ids_cache_get(key: _OrderedIdsCacheKey) -> tuple[str, ...] | None:
     return ordered
 
 
-def _ordered_ids_cache_put(key: _OrderedIdsCacheKey, ordered_ids: Sequence[str]) -> None:
+def _ordered_ids_cache_put(
+    key: _OrderedIdsCacheKey, ordered_ids: Sequence[str]
+) -> None:
     """Store ordered ids, evicting the oldest entry when over capacity."""
     _ordered_ids_cache[key] = tuple(ordered_ids)
     _ordered_ids_cache.move_to_end(key)
@@ -81,7 +82,6 @@ def _ordered_ids_cache_invalidate(key: _OrderedIdsCacheKey | None = None) -> Non
         _ordered_ids_cache.clear()
         return
     _ordered_ids_cache.pop(key, None)
-
 
 # Bumping this re-derives every record ID at once, orphaning the entire existing
 # collection. That is now reconcilable: `delete_source` scopes removal by the
@@ -122,7 +122,7 @@ class _RecordSnapshot:
     ids: tuple[str, ...]
     embeddings: tuple[tuple[float, ...], ...]
     documents: tuple[str, ...]
-    metadatas: tuple[Metadata, ...]
+    metadatas: tuple[dict[str, str | int], ...]
 
 
 def _empty_snapshot() -> _RecordSnapshot:
@@ -180,7 +180,7 @@ def _restore_snapshot(collection: Collection, snapshot: _RecordSnapshot) -> None
         ids=list(snapshot.ids),
         embeddings=[list(row) for row in snapshot.embeddings],
         documents=list(snapshot.documents),
-        metadatas=list(snapshot.metadatas),
+        metadatas=[dict(meta) for meta in snapshot.metadatas],
     )
 
 
@@ -275,14 +275,20 @@ def _encode_extra(extra: Mapping[str, str], where: str) -> str:
     `str()` coercion.
     """
     if not isinstance(extra, Mapping):
-        raise ChromaStoreError(f"{where}: metadata.extra must be a mapping, got {extra!r}")
+        raise ChromaStoreError(
+            f"{where}: metadata.extra must be a mapping, got {extra!r}"
+        )
     for key in extra:
         if not isinstance(key, str):
-            raise ChromaStoreError(f"{where}: metadata.extra keys must be strings, got {key!r}")
+            raise ChromaStoreError(
+                f"{where}: metadata.extra keys must be strings, got {key!r}"
+            )
     try:
         return _canonical_json(dict(extra))
     except (TypeError, ValueError) as exc:
-        raise ChromaStoreError(f"{where}: metadata.extra is not JSON-serializable: {exc}") from exc
+        raise ChromaStoreError(
+            f"{where}: metadata.extra is not JSON-serializable: {exc}"
+        ) from exc
 
 
 def _promote_extra_key(key: str) -> str:
@@ -290,7 +296,7 @@ def _promote_extra_key(key: str) -> str:
     return f"{_EXTRA_KEY_PREFIX}{key}"
 
 
-def _source_where(reference: SourceReference) -> Where:
+def _source_where(reference: SourceReference) -> dict[str, object]:
     """Exact-match filter for one complete source (delete + list share this)."""
     return {
         "$and": [
@@ -303,7 +309,9 @@ def _source_where(reference: SourceReference) -> Where:
 def _require_mapping(metadata: object, record_id: str) -> Mapping[str, object]:
     """Require persisted metadata to be a mapping."""
     if not isinstance(metadata, Mapping):
-        raise ChromaStoreError(f"record {record_id}: metadata must be a mapping, got {metadata!r}")
+        raise ChromaStoreError(
+            f"record {record_id}: metadata must be a mapping, got {metadata!r}"
+        )
     return metadata
 
 
@@ -316,7 +324,8 @@ def _chunk_index_value(mapping: Mapping[str, object], record_id: str) -> int:
         )
     if index < 0:
         raise ChromaStoreError(
-            f"record {record_id}: {_KEY_CHUNK_INDEX} must be a non-negative integer, got {index}"
+            f"record {record_id}: {_KEY_CHUNK_INDEX} must be a non-negative "
+            f"integer, got {index}"
         )
     return index
 
@@ -354,7 +363,9 @@ def _encode_metadata(chunk: DocumentChunk) -> dict[str, str | int]:
         if value is None:
             continue
         if not isinstance(value, str):
-            raise ChromaStoreError(f"{where}: metadata.{key} must be a string, got {value!r}")
+            raise ChromaStoreError(
+                f"{where}: metadata.{key} must be a string, got {value!r}"
+            )
         encoded[key] = value
     for key, value in (
         (_KEY_CREATED_AT, metadata.created_at),
@@ -363,13 +374,19 @@ def _encode_metadata(chunk: DocumentChunk) -> dict[str, str | int]:
         if value is None:
             continue
         if not isinstance(value, datetime):
-            raise ChromaStoreError(f"{where}: metadata.{key} must be a datetime, got {value!r}")
+            raise ChromaStoreError(
+                f"{where}: metadata.{key} must be a datetime, got {value!r}"
+            )
         if value.tzinfo is None:
-            raise ChromaStoreError(f"{where}: metadata.{key} must be timezone-aware")
+            raise ChromaStoreError(
+                f"{where}: metadata.{key} must be timezone-aware"
+            )
         encoded[key] = value.isoformat()
     for key, value in metadata.extra.items():
         if not isinstance(key, str):
-            raise ChromaStoreError(f"{where}: metadata.extra keys must be strings, got {key!r}")
+            raise ChromaStoreError(
+                f"{where}: metadata.extra keys must be strings, got {key!r}"
+            )
         if not isinstance(value, str):
             raise ChromaStoreError(
                 f"{where}: metadata.extra[{key!r}] must be a string, got {value!r}"
@@ -380,7 +397,7 @@ def _encode_metadata(chunk: DocumentChunk) -> dict[str, str | int]:
 
 def _where_from_metadata_filters(
     metadata_filters: Mapping[str, str] | None,
-) -> Where | None:
+) -> Mapping[str, object] | None:
     """Build a Chroma `where` for exact-match AND filters over promoted `extra`.
 
     chromadb 1.5.9 rejects a single-clause `$and`, so one filter becomes a bare
@@ -390,15 +407,21 @@ def _where_from_metadata_filters(
     if metadata_filters is None:
         return None
     if not isinstance(metadata_filters, Mapping):
-        raise ChromaStoreError(f"metadata_filters must be a mapping, got {metadata_filters!r}")
+        raise ChromaStoreError(
+            f"metadata_filters must be a mapping, got {metadata_filters!r}"
+        )
     if not metadata_filters:
         return None
-    clauses: list[Where] = []
+    clauses: list[dict[str, str]] = []
     for key, value in metadata_filters.items():
         if not isinstance(key, str):
-            raise ChromaStoreError(f"metadata_filters keys must be strings, got {key!r}")
+            raise ChromaStoreError(
+                f"metadata_filters keys must be strings, got {key!r}"
+            )
         if not isinstance(value, str):
-            raise ChromaStoreError(f"metadata_filters values must be strings, got {value!r}")
+            raise ChromaStoreError(
+                f"metadata_filters values must be strings, got {value!r}"
+            )
         clauses.append({_promote_extra_key(key): value})
     if len(clauses) == 1:
         return clauses[0]
@@ -426,12 +449,14 @@ def _decode_extra(raw: object, record_id: str) -> Mapping[str, str]:
         ) from exc
     if not isinstance(decoded, dict):
         raise ChromaStoreError(
-            f"record {record_id}: {_KEY_EXTRA_JSON} must decode to an object, got {decoded!r}"
+            f"record {record_id}: {_KEY_EXTRA_JSON} must decode to an object, "
+            f"got {decoded!r}"
         )
     for key, value in decoded.items():
         if not isinstance(value, str):
             raise ChromaStoreError(
-                f"record {record_id}: {_KEY_EXTRA_JSON}[{key!r}] must be a string, got {value!r}"
+                f"record {record_id}: {_KEY_EXTRA_JSON}[{key!r}] must be a string, "
+                f"got {value!r}"
             )
     return decoded
 
@@ -446,7 +471,9 @@ def _require_str(metadata: Mapping[str, object], key: str, record_id: str) -> st
     return value
 
 
-def _decode_optional_str(metadata: Mapping[str, object], key: str, record_id: str) -> str | None:
+def _decode_optional_str(
+    metadata: Mapping[str, object], key: str, record_id: str
+) -> str | None:
     """Read an optional scalar field; absent or None both mean None.
 
     `SourceMetadata.__post_init__` validates only `reference`, so a corrupt
@@ -456,7 +483,9 @@ def _decode_optional_str(metadata: Mapping[str, object], key: str, record_id: st
     if value is None:
         return None
     if not isinstance(value, str):
-        raise ChromaStoreError(f"record {record_id}: {key} must be a string, got {value!r}")
+        raise ChromaStoreError(
+            f"record {record_id}: {key} must be a string, got {value!r}"
+        )
     return value
 
 
@@ -468,7 +497,9 @@ def _decode_optional_datetime(
     if value is None:
         return None
     if not isinstance(value, str):
-        raise ChromaStoreError(f"record {record_id}: {key} must be a string, got {value!r}")
+        raise ChromaStoreError(
+            f"record {record_id}: {key} must be a string, got {value!r}"
+        )
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError as exc:
@@ -476,7 +507,9 @@ def _decode_optional_datetime(
             f"record {record_id}: {key} must be an ISO datetime, got {value!r}"
         ) from exc
     if parsed.tzinfo is None:
-        raise ChromaStoreError(f"record {record_id}: {key} must be timezone-aware, got {value!r}")
+        raise ChromaStoreError(
+            f"record {record_id}: {key} must be timezone-aware, got {value!r}"
+        )
     return parsed
 
 
@@ -491,7 +524,9 @@ def _decode_chunk(record_id: str, document: object, metadata: object) -> Documen
     """
     metadata = _require_mapping(metadata, record_id)
     if not isinstance(document, str):
-        raise ChromaStoreError(f"record {record_id}: document must be a string, got {document!r}")
+        raise ChromaStoreError(
+            f"record {record_id}: document must be a string, got {document!r}"
+        )
     raw_type = _require_str(metadata, _KEY_SOURCE_TYPE, record_id)
     index = _chunk_index_value(metadata, record_id)
     try:
@@ -503,9 +538,15 @@ def _decode_chunk(record_id: str, document: object, metadata: object) -> Documen
                 ),
                 title=_decode_optional_str(metadata, _KEY_TITLE, record_id),
                 provider=_decode_optional_str(metadata, _KEY_PROVIDER, record_id),
-                content_format=_decode_optional_str(metadata, _KEY_CONTENT_FORMAT, record_id),
-                created_at=_decode_optional_datetime(metadata, _KEY_CREATED_AT, record_id),
-                updated_at=_decode_optional_datetime(metadata, _KEY_UPDATED_AT, record_id),
+                content_format=_decode_optional_str(
+                    metadata, _KEY_CONTENT_FORMAT, record_id
+                ),
+                created_at=_decode_optional_datetime(
+                    metadata, _KEY_CREATED_AT, record_id
+                ),
+                updated_at=_decode_optional_datetime(
+                    metadata, _KEY_UPDATED_AT, record_id
+                ),
                 extra=_decode_extra(metadata.get(_KEY_EXTRA_JSON), record_id),
             ),
             index=index,
@@ -524,7 +565,9 @@ def _ordered_ids_from_metadata_rows(
     indexed: list[tuple[str, int]] = []
     for record_id, metadata in zip(ids, metadatas, strict=True):
         try:
-            indexed.append((record_id, _chunk_index_from_metadata(metadata, record_id)))
+            indexed.append(
+                (record_id, _chunk_index_from_metadata(metadata, record_id))
+            )
         except ChromaStoreError:
             _logger.warning(
                 "skipping corrupt list row %s in source %s:%s",
@@ -532,7 +575,10 @@ def _ordered_ids_from_metadata_rows(
                 reference.source_type,
                 reference.source_id,
             )
-    return [record_id for record_id, _ in sorted(indexed, key=lambda pair: (pair[1], pair[0]))]
+    return [
+        record_id
+        for record_id, _ in sorted(indexed, key=lambda pair: (pair[1], pair[0]))
+    ]
 
 
 def _chunks_page_from_rows(
@@ -550,7 +596,9 @@ def _chunks_page_from_rows(
     absent from the hydrate rows are omitted and logged.
     """
     by_id: dict[str, DocumentChunk] = {}
-    for record_id, document, metadata in zip(row_ids, documents, metadatas, strict=True):
+    for record_id, document, metadata in zip(
+        row_ids, documents, metadatas, strict=True
+    ):
         try:
             by_id[record_id] = _decode_chunk(record_id, document, metadata)
         except ChromaStoreError:
@@ -563,14 +611,17 @@ def _chunks_page_from_rows(
     missing = [record_id for record_id in page_ids if record_id not in by_id]
     if missing:
         _logger.warning(
-            "list_source_chunks dropped %s id(s) missing from hydrate for source %s:%s: %s",
+            "list_source_chunks dropped %s id(s) missing from hydrate for "
+            "source %s:%s: %s",
             len(missing),
             reference.source_type,
             reference.source_id,
             missing,
         )
     return ChunkPage(
-        chunks=tuple(by_id[record_id] for record_id in page_ids if record_id in by_id),
+        chunks=tuple(
+            by_id[record_id] for record_id in page_ids if record_id in by_id
+        ),
         has_more=has_more,
     )
 
@@ -586,7 +637,9 @@ def _decode_scored_chunk(
     and surfaces as a ChromaStoreError.
     """
     if isinstance(distance, bool) or not isinstance(distance, (int, float)):
-        raise ChromaStoreError(f"record {record_id}: distance must be a number, got {distance!r}")
+        raise ChromaStoreError(
+            f"record {record_id}: distance must be a number, got {distance!r}"
+        )
     chunk = _decode_chunk(record_id, document, metadata)
     try:
         return ScoredChunk(chunk=chunk, score=1.0 - float(distance))
@@ -610,9 +663,13 @@ def _validate_vector(vector: object, where: str) -> list[float]:
     values: list[float] = []
     for position, item in enumerate(vector):
         if isinstance(item, bool) or not isinstance(item, (int, float)):
-            raise ChromaStoreError(f"{where}: vector[{position}] must be a number, got {item!r}")
+            raise ChromaStoreError(
+                f"{where}: vector[{position}] must be a number, got {item!r}"
+            )
         if not isfinite(item):
-            raise ChromaStoreError(f"{where}: vector[{position}] must be finite, got {item!r}")
+            raise ChromaStoreError(
+                f"{where}: vector[{position}] must be finite, got {item!r}"
+            )
         values.append(float(item))
     return values
 
@@ -628,10 +685,14 @@ def _first_row(result: Mapping[str, object], key: str) -> list[object]:
     if rows is None:
         raise ChromaStoreError(f"query result is missing {key!r}")
     if not isinstance(rows, Sequence) or len(rows) != 1:
-        raise ChromaStoreError(f"query result {key!r} must hold exactly one row, got {rows!r}")
+        raise ChromaStoreError(
+            f"query result {key!r} must hold exactly one row, got {rows!r}"
+        )
     row = rows[0]
     if not isinstance(row, Sequence):
-        raise ChromaStoreError(f"query result {key!r} row must be a sequence, got {row!r}")
+        raise ChromaStoreError(
+            f"query result {key!r} row must be a sequence, got {row!r}"
+        )
     return list(row)
 
 
@@ -662,7 +723,9 @@ def _decode_results(result: Mapping[str, object]) -> tuple[ScoredChunk, ...]:
             raise ChromaStoreError(f"record {record_id}: metadata is missing")
         if distance is None:
             raise ChromaStoreError(f"record {record_id}: distance is missing")
-        scored.append(_decode_scored_chunk(str(record_id), document, metadata, distance))
+        scored.append(
+            _decode_scored_chunk(str(record_id), document, metadata, distance)
+        )
     return tuple(scored)
 
 
@@ -691,7 +754,9 @@ def _validate_collection_name(name: str) -> None:
     if ".." in name:
         raise ChromaStoreError(f"collection name must not contain '..', got {name!r}")
     if _IPV4_PATTERN.fullmatch(name):
-        raise ChromaStoreError(f"collection name must not be an IPv4 address, got {name!r}")
+        raise ChromaStoreError(
+            f"collection name must not be an IPv4 address, got {name!r}"
+        )
 
 
 def _require_cosine(collection: Collection, name: str) -> None:
@@ -775,14 +840,16 @@ class ChromaVectorStore:
         if not embedded:
             return
         ids: list[str] = []
-        vectors: list[PyEmbedding] = []
+        vectors: list[list[float]] = []
         documents: list[str] = []
-        metadatas: list[Metadata] = []
+        metadatas: list[dict[str, str | int]] = []
         seen: dict[str, str] = {}
         dimension: int | None = None
         for batch_index, item in enumerate(embedded):
             if not isinstance(item, EmbeddedChunk):
-                raise ChromaStoreError(f"item {batch_index} must be an EmbeddedChunk, got {item!r}")
+                raise ChromaStoreError(
+                    f"item {batch_index} must be an EmbeddedChunk, got {item!r}"
+                )
             where = _describe(item.chunk)
             vector = _validate_vector(item.vector, where)
             if dimension is None:
@@ -819,7 +886,8 @@ class ChromaVectorStore:
             snapshot=snapshot,
             write=write,
             failure_message=(
-                f"could not write {len(ids)} record(s) to collection {self._collection.name!r}"
+                f"could not write {len(ids)} record(s) to collection "
+                f"{self._collection.name!r}"
             ),
         )
         for item in embedded:
@@ -852,7 +920,9 @@ class ChromaVectorStore:
             ChromaStoreError: On an invalid reference or any adapter failure.
         """
         if not isinstance(reference, SourceReference):
-            raise ChromaStoreError(f"reference must be a SourceReference, got {reference!r}")
+            raise ChromaStoreError(
+                f"reference must be a SourceReference, got {reference!r}"
+            )
         where = _source_where(reference)
         try:
             self._collection.delete(where=where)
@@ -893,7 +963,9 @@ class ChromaVectorStore:
         set before hydrate drops.
         """
         if not isinstance(reference, SourceReference):
-            raise ChromaStoreError(f"reference must be a SourceReference, got {reference!r}")
+            raise ChromaStoreError(
+                f"reference must be a SourceReference, got {reference!r}"
+            )
         if isinstance(limit, bool) or (limit is not None and not isinstance(limit, int)):
             raise ChromaStoreError(f"limit must be an int or None, got {limit!r}")
         if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
@@ -901,14 +973,9 @@ class ChromaVectorStore:
         if limit is not None and limit <= 0:
             return ChunkPage(chunks=(), has_more=False)
 
-        def get_or_store_error(
-            *,
-            include: Include,
-            where: Where | None = None,
-            ids: list[str] | None = None,
-        ) -> GetResult:
+        def get_or_store_error(**kwargs: object) -> Mapping[str, object]:
             try:
-                return self._collection.get(ids=ids, where=where, include=include)
+                return self._collection.get(**kwargs)
             except (ChromaError, ValueError) as exc:
                 raise ChromaStoreError(
                     f"could not list source {reference.source_type}:"
@@ -984,7 +1051,9 @@ class ChromaVectorStore:
                     f"get() returned mismatched lengths ids={len(ids)} "
                     f"metadatas={len(metadatas)}"
                 )
-            ordered_ids = tuple(_ordered_ids_from_metadata_rows(ids, metadatas, reference))
+            ordered_ids = tuple(
+                _ordered_ids_from_metadata_rows(ids, metadatas, reference)
+            )
             _ordered_ids_cache_put(cache_key, ordered_ids)
 
         has_more = len(ordered_ids) > offset + limit
@@ -1000,7 +1069,8 @@ class ChromaVectorStore:
         documents = result.get("documents") or []
         page_metadatas = result.get("metadatas") or []
         if not (
-            len(documents) == len(page_result_ids) and len(page_metadatas) == len(page_result_ids)
+            len(documents) == len(page_result_ids)
+            and len(page_metadatas) == len(page_result_ids)
         ):
             raise ChromaStoreError(
                 f"collection {self._collection.name!r}: list_source_chunks "
@@ -1042,7 +1112,9 @@ class ChromaVectorStore:
         _ordered_ids_cache_invalidate()
         return rewritten
 
-    def update_source_metadata(self, reference: SourceReference, metadata: SourceMetadata) -> int:
+    def update_source_metadata(
+        self, reference: SourceReference, metadata: SourceMetadata
+    ) -> int:
         """Replace one source's metadata on every stored chunk without embedding.
 
         See `domain.ports.VectorStore`. Record IDs, chunk indexes, text, and
@@ -1055,7 +1127,9 @@ class ChromaVectorStore:
             ChromaStoreError: On a reference mismatch or any adapter failure.
         """
         if not isinstance(reference, SourceReference):
-            raise ChromaStoreError(f"reference must be a SourceReference, got {reference!r}")
+            raise ChromaStoreError(
+                f"reference must be a SourceReference, got {reference!r}"
+            )
         if not isinstance(metadata, SourceMetadata) or metadata.reference != reference:
             raise ChromaStoreError(
                 f"metadata.reference must equal reference {reference.source_type}:"
@@ -1064,7 +1138,10 @@ class ChromaVectorStore:
         rewritten = self._rewrite_records(
             where=_source_where(reference),
             rebuild=lambda chunk: replace(chunk, metadata=metadata),
-            purpose=(f"source metadata update of {reference.source_type}:{reference.source_id}"),
+            purpose=(
+                f"source metadata update of {reference.source_type}:"
+                f"{reference.source_id}"
+            ),
         )
         _ordered_ids_cache_invalidate(
             _ordered_ids_cache_key(
@@ -1078,19 +1155,22 @@ class ChromaVectorStore:
     def _rewrite_records(
         self,
         *,
-        where: Where | None,
+        where: Mapping[str, object] | None,
         rebuild: Callable[[DocumentChunk], DocumentChunk],
         purpose: str,
     ) -> int:
         """Re-encode matching records' metadata, keeping IDs, text, and vectors."""
+        kwargs: dict[str, object] = {
+            "include": ["metadatas", "documents", "embeddings"]
+        }
+        if where is not None:
+            kwargs["where"] = where
         try:
-            result = self._collection.get(
-                where=where,
-                include=["metadatas", "documents", "embeddings"],
-            )
+            result = self._collection.get(**kwargs)
         except (ChromaError, ValueError) as exc:
             raise ChromaStoreError(
-                f"could not read collection {self._collection.name!r} for {purpose}: {exc}"
+                f"could not read collection {self._collection.name!r} for "
+                f"{purpose}: {exc}"
             ) from exc
         ids = result.get("ids") or []
         if not ids:
@@ -1119,9 +1199,9 @@ class ChromaVectorStore:
             documents=tuple(str(doc) for doc in documents),
             metadatas=tuple(dict(meta or {}) for meta in metadatas),
         )
-        vectors: list[PyEmbedding] = []
+        vectors: list[list[float]] = []
         texts: list[str] = []
-        rewritten: list[Metadata] = []
+        rewritten: list[dict[str, str | int]] = []
         for record_id, document, metadata, embedding in zip(
             ids, documents, metadatas, embeddings, strict=True
         ):
@@ -1170,10 +1250,13 @@ class ChromaVectorStore:
         rebuild a BM25 index on cold start when hybrid search is enabled.
         """
         try:
-            result = self._collection.get(include=["metadatas", "documents", "embeddings"])
+            result = self._collection.get(
+                include=["metadatas", "documents", "embeddings"]
+            )
         except (ChromaError, ValueError) as exc:
             raise ChromaStoreError(
-                f"could not read collection {self._collection.name!r} for lexical hydrate: {exc}"
+                f"could not read collection {self._collection.name!r} for "
+                f"lexical hydrate: {exc}"
             ) from exc
         ids = result.get("ids") or []
         if not ids:
@@ -1225,13 +1308,15 @@ class ChromaVectorStore:
             return ()
         query = _validate_vector(vector, "query")
         where = _where_from_metadata_filters(metadata_filters)
+        query_kwargs: dict[str, object] = {
+            "query_embeddings": [query],
+            "n_results": limit,
+            "include": ["documents", "metadatas", "distances"],
+        }
+        if where is not None:
+            query_kwargs["where"] = where
         try:
-            result = self._collection.query(
-                query_embeddings=[query],
-                n_results=limit,
-                where=where,
-                include=["documents", "metadatas", "distances"],
-            )
+            result = self._collection.query(**query_kwargs)
         except (ChromaError, ValueError) as exc:
             raise ChromaStoreError(
                 f"could not query collection {self._collection.name!r}: {exc}"

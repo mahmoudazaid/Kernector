@@ -13,12 +13,16 @@ _MAX_TOKEN = 128
 
 def _require_text(value: object, field_name: str) -> str:
     if not isinstance(value, str):
-        raise DomainValidationError(f"{field_name} must be a string, got {type(value).__name__}")
+        raise DomainValidationError(
+            f"{field_name} must be a string, got {type(value).__name__}"
+        )
     text = value.strip()
     if not text:
         raise DomainValidationError(f"{field_name} must be non-empty")
     if len(text) > _MAX_TEXT:
-        raise DomainValidationError(f"{field_name} must be at most {_MAX_TEXT} characters")
+        raise DomainValidationError(
+            f"{field_name} must be at most {_MAX_TEXT} characters"
+        )
     if any(ord(char) < 32 or ord(char) == 127 for char in text):
         raise DomainValidationError(f"{field_name} must not contain control characters")
     return text
@@ -27,7 +31,9 @@ def _require_text(value: object, field_name: str) -> str:
 def _require_token(value: object, field_name: str) -> str:
     token = _require_text(value, field_name)
     if len(token) > _MAX_TOKEN:
-        raise DomainValidationError(f"{field_name} must be at most {_MAX_TOKEN} characters")
+        raise DomainValidationError(
+            f"{field_name} must be at most {_MAX_TOKEN} characters"
+        )
     return token
 
 
@@ -96,7 +102,9 @@ class DriveOAuthConnection:
         if not isinstance(self.granted_scopes, frozenset) or not all(
             isinstance(scope, str) and scope.strip() for scope in self.granted_scopes
         ):
-            raise DomainValidationError("granted_scopes must be a frozenset of non-empty strings")
+            raise DomainValidationError(
+                "granted_scopes must be a frozenset of non-empty strings"
+            )
         if not isinstance(self.reauthorization_required, bool):
             raise DomainValidationError("reauthorization_required must be a bool")
 

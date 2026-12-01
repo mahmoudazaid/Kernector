@@ -19,7 +19,9 @@ from infrastructure.connectors.jira.issue_documents import JiraIssueConfig
 from infrastructure.connectors.jira.site import JiraSite
 
 CLOUD_ID = "11223344-a1b2-3b33-c444-def123456789"
-SITE = JiraSite(cloud_id=CLOUD_ID, site_url="https://acme.atlassian.net", name="Acme")
+SITE = JiraSite(
+    cloud_id=CLOUD_ID, site_url="https://acme.atlassian.net", name="Acme"
+)
 
 
 class FakeJiraClient:
@@ -178,11 +180,7 @@ ADF_DESCRIPTION = {
     "type": "doc",
     "version": 1,
     "content": [
-        {
-            "type": "heading",
-            "attrs": {"level": 2},
-            "content": [{"type": "text", "text": "Context"}],
-        },
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Context"}]},
         {
             "type": "paragraph",
             "content": [
@@ -195,28 +193,11 @@ ADF_DESCRIPTION = {
         {
             "type": "bulletList",
             "content": [
-                {
-                    "type": "listItem",
-                    "content": [
-                        {"type": "paragraph", "content": [{"type": "text", "text": "cart empty"}]}
-                    ],
-                },
-                {
-                    "type": "listItem",
-                    "content": [
-                        {
-                            "type": "paragraph",
-                            "content": [{"type": "text", "text": "card declined"}],
-                        }
-                    ],
-                },
+                {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "cart empty"}]}]},
+                {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "card declined"}]}]},
             ],
         },
-        {
-            "type": "codeBlock",
-            "attrs": {"language": "json"},
-            "content": [{"type": "text", "text": '{"a": 1}'}],
-        },
+        {"type": "codeBlock", "attrs": {"language": "json"}, "content": [{"type": "text", "text": '{"a": 1}'}]},
     ],
 }
 
@@ -242,12 +223,7 @@ def _rich_issue() -> dict[str, object]:
                     "body": {
                         "type": "doc",
                         "version": 1,
-                        "content": [
-                            {
-                                "type": "paragraph",
-                                "content": [{"type": "text", "text": "Reproduced on staging."}],
-                            }
-                        ],
+                        "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Reproduced on staging."}]}],
                     },
                 }
             ]
@@ -577,7 +553,9 @@ def test_data_center_documents_use_the_server_id_without_cloud_metadata() -> Non
 def _counted_page(
     *issues: dict[str, object], total: int, token: str | None = None
 ) -> JiraIssuePage:
-    return JiraIssuePage(issues=issues, next_page_token=token, is_last=token is None, total=total)
+    return JiraIssuePage(
+        issues=issues, next_page_token=token, is_last=token is None, total=total
+    )
 
 
 def test_total_that_changes_between_pages_aborts_the_listing() -> None:
@@ -655,7 +633,9 @@ def test_server_page_cap_below_page_size_paginates_through() -> None:
 
 
 def _fetched_content(issue: dict[str, object]) -> str:
-    connector = _connector(FakeJiraClient({"KAN": [_page(issue)]}), include_comments=True)
+    connector = _connector(
+        FakeJiraClient({"KAN": [_page(issue)]}), include_comments=True
+    )
     [document] = connector.list_documents()
     return connector.fetch_document(document).content
 
@@ -680,7 +660,9 @@ def test_new_issue_comment_changes_the_text() -> None:
             "body": {
                 "type": "doc",
                 "version": 1,
-                "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Fixed."}]}],
+                "content": [
+                    {"type": "paragraph", "content": [{"type": "text", "text": "Fixed."}]}
+                ],
             },
         }
     )

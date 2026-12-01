@@ -45,7 +45,7 @@ def _login(username: str, password: str = "secret-password") -> TestClient:
 
 def _seed_projects() -> tuple[str, str]:
     settings = get_settings()
-    build_auth_store(settings)
+    store = build_auth_store(settings)
     projects = build_project_store(settings)
     with projects.transaction() as tx:
         tx.projects.add(Project("prj_a", "A", "a", 1))
