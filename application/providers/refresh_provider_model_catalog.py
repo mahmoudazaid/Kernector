@@ -60,7 +60,7 @@ class _CatalogRegistry(Protocol):
 class UnknownCatalogAdapterError(LookupError):
     def __init__(self, provider_id: str) -> None:
         self.provider_id = provider_id
-        super().__init__(f"no catalog adapter registered for {provider_id!r}")
+        super().__init__("no catalog adapter registered for provider")
 
 
 @dataclass(frozen=True, slots=True)

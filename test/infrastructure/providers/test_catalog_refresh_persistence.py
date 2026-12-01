@@ -60,6 +60,56 @@ def test_complete_success_marks_missing_unavailable_and_preserves_enabled(
     assert models["gone/model"].capability_status == "unverified"
 
 
+def test_catalog_discovery_inserts_disabled_and_does_not_reallowlist_removed(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_openrouter(
+        base_url="https://openrouter.ai/api/v1",
+        request_timeout=60,
+        api_key="sk-test",
+        actor_user_id="u1",
+    )
+    fingerprint = repo.get_connection_fingerprint("openrouter")
+    assert fingerprint is not None
+    snapshot = tuple(
+        _desc(f"v/m{i}", ModelCapability.CHAT) for i in range(5)
+    )
+    repo.apply_catalog_refresh(
+        provider_id="openrouter",
+        snapshot=snapshot,
+        verified_at="2026-01-02T00:00:00+00:00",
+        expected=fingerprint,
+    )
+    models = {m.model_id: m for m in repo.list_models("openrouter")}
+    assert len(models) == 5
+    assert all(not model.enabled for model in models.values())
+    card = repo.get_provider_card("openrouter")
+    assert card is not None
+    assert card.allowed_model_count == 0
+
+    repo.set_model_enabled("openrouter", "v/m0", enabled=True)
+    repo.set_model_enabled("openrouter", "v/m3", enabled=True)
+    card = repo.get_provider_card("openrouter")
+    assert card is not None
+    assert card.allowed_model_count == 2
+    repo.remove_model("openrouter", "v/m3")
+    fingerprint = repo.get_connection_fingerprint("openrouter")
+    assert fingerprint is not None
+    repo.apply_catalog_refresh(
+        provider_id="openrouter",
+        snapshot=snapshot,
+        verified_at="2026-01-03T00:00:00+00:00",
+        expected=fingerprint,
+    )
+    models = {m.model_id: m for m in repo.list_models("openrouter")}
+    assert models["v/m0"].enabled is True
+    assert models["v/m3"].enabled is False
+    card = repo.get_provider_card("openrouter")
+    assert card is not None
+    assert card.allowed_model_count == 1
+
+
 def test_mark_health_preserves_model_evidence(tmp_path: Path) -> None:
     repo = _repo(tmp_path / "c.sqlite")
     repo.upsert_openrouter(
@@ -130,6 +180,8 @@ def test_successful_refresh_sets_attention_when_default_unfit(
         verified_at="2026-01-02T00:00:00+00:00",
         expected=fingerprint,
     )
+    repo.set_model_enabled("openrouter", "chat/model", enabled=True)
+    repo.set_model_enabled("openrouter", "embed/model", enabled=True)
     repo.save_defaults(
         chat_provider="openrouter",
         chat_model="chat/model",
@@ -158,6 +210,8 @@ def test_successful_refresh_sets_attention_when_default_unfit(
         verified_at="2026-01-04T00:00:00+00:00",
         expected=fingerprint,
     )
+    repo.set_model_enabled("openrouter", "other/chat", enabled=True)
+    repo.set_model_enabled("openrouter", "embed/model", enabled=True)
     saved = repo.save_defaults(
         chat_provider="openrouter",
         chat_model="other/chat",

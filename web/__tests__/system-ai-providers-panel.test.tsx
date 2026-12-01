@@ -66,18 +66,6 @@ const EMBED_MODEL: ProviderModel = {
   updated_at: "2020-01-01T00:00:00+00:00",
 };
 
-const UNVERIFIED_MODEL: ProviderModel = {
-  provider: "openrouter",
-  model_id: "vendor/unknown-manual-model",
-  display_name: "unknown manual model",
-  via_label: "via OpenRouter",
-  supports_chat: false,
-  supports_embedding: false,
-  capability_status: "unverified",
-  enabled: true,
-  updated_at: "2020-01-01T00:00:00+00:00",
-};
-
 const DEFAULTS: SystemAiDefaults = {
   chat_provider: null,
   chat_model: null,
@@ -543,20 +531,27 @@ describe("AI Defaults UX", () => {
     clearAuthSession();
   });
 
-  it("offers one chat and one embedding selector grouped by provider with verified models only", async () => {
+  it("offers one chat and one embedding selector from eligible models only", async () => {
     asAdmin();
     const disabled: ProviderCard = { ...OLLAMA, status: "disabled" };
-    const listModels = vi.fn().mockImplementation(async (provider: string) => {
-      if (provider === "openrouter") {
-        return [CHAT_MODEL, EMBED_MODEL, UNVERIFIED_MODEL];
-      }
-      return [];
-    });
+    const listEligibleModels = vi
+      .fn()
+      .mockImplementation(
+        async (provider: string, purpose: "chat" | "embedding") => {
+          if (provider !== "openrouter") {
+            return [];
+          }
+          if (purpose === "chat") {
+            return [CHAT_MODEL];
+          }
+          return [EMBED_MODEL];
+        },
+      );
     render(
       <AiDefaultsPanel
         apiBaseUrl=""
         listProviders={async () => [OPENROUTER, disabled]}
-        listModels={listModels}
+        listEligibleModels={listEligibleModels}
         loadDefaults={async () => DEFAULTS}
         saveDefaults={vi.fn()}
       />,
@@ -570,7 +565,17 @@ describe("AI Defaults UX", () => {
       screen.queryByLabelText("Embedding provider"),
     ).not.toBeInTheDocument();
 
-    await waitFor(() => expect(listModels).toHaveBeenCalled());
+    await waitFor(() => expect(listEligibleModels).toHaveBeenCalled());
+    expect(listEligibleModels).toHaveBeenCalledWith(
+      "openrouter",
+      "chat",
+      expect.objectContaining({ baseUrl: "" }),
+    );
+    expect(listEligibleModels).toHaveBeenCalledWith(
+      "openrouter",
+      "embedding",
+      expect.objectContaining({ baseUrl: "" }),
+    );
     await waitFor(() => {
       expect(
         within(chatDefault).getByRole("option", {

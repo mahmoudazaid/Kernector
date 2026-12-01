@@ -1226,11 +1226,54 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List Models */
+    /**
+     * List Models
+     * @description Diagnostic listing — includes unavailable and unverified models.
+     */
     get: operations["list_models_api_v1_system_ai_providers__provider__models_get"];
     put?: never;
     /** Add Model */
     post: operations["add_model_api_v1_system_ai_providers__provider__models_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/ai/providers/{provider}/models/eligible": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Eligible Models
+     * @description AI Defaults selector projection using the shared eligibility predicate.
+     */
+    get: operations["list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/ai/providers/{provider}/models/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Refresh Provider Models
+     * @description Refresh catalog evidence via registry-selected adapter (no provider branching).
+     */
+    post: operations["refresh_provider_models_api_v1_system_ai_providers__provider__models_refresh_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1705,11 +1748,11 @@ export interface components {
       /** Chat Model */
       chat_model?: string | null;
       /** Chat Provider */
-      chat_provider?: ("openrouter" | "ollama") | null;
+      chat_provider?: string | null;
       /** Embedding Model */
       embedding_model?: string | null;
       /** Embedding Provider */
-      embedding_provider?: ("openrouter" | "ollama") | null;
+      embedding_provider?: string | null;
     };
     /**
      * DocumentChunkListResponse
@@ -2878,6 +2921,12 @@ export interface components {
       allowed_model_count: number;
       /** Base Url */
       base_url?: string | null;
+      /** Catalog Refresh Attempted At */
+      catalog_refresh_attempted_at?: string | null;
+      /** Catalog Refresh Health */
+      catalog_refresh_health?: ("ok" | "stale" | "unavailable") | null;
+      /** Catalog Refresh Succeeded At */
+      catalog_refresh_succeeded_at?: string | null;
       /** Credential Key Hint */
       credential_key_hint?: string | null;
       /** Credential Status */
@@ -2887,11 +2936,8 @@ export interface components {
       display_name: string;
       /** Probe Timeout */
       probe_timeout?: number | null;
-      /**
-       * Provider
-       * @enum {string}
-       */
-      provider: "openrouter" | "ollama";
+      /** Provider */
+      provider: string;
       /** Request Timeout */
       request_timeout: number;
       /**
@@ -2905,6 +2951,14 @@ export interface components {
     /** ProviderModelResponse */
     ProviderModelResponse: {
       /**
+       * Availability
+       * @default available
+       * @enum {string}
+       */
+      availability: "available" | "unavailable";
+      /** Capability Source */
+      capability_source?: string | null;
+      /**
        * Capability Status
        * @enum {string}
        */
@@ -2915,17 +2969,16 @@ export interface components {
       enabled: boolean;
       /** Model Id */
       model_id: string;
-      /**
-       * Provider
-       * @enum {string}
-       */
-      provider: "openrouter" | "ollama";
+      /** Provider */
+      provider: string;
       /** Supports Chat */
       supports_chat: boolean;
       /** Supports Embedding */
       supports_embedding: boolean;
       /** Updated At */
       updated_at: string;
+      /** Verified At */
+      verified_at?: string | null;
       /** Via Label */
       via_label: string;
     };
@@ -3172,11 +3225,16 @@ export interface components {
       /** Chat Model */
       chat_model?: string | null;
       /** Chat Provider */
-      chat_provider?: ("openrouter" | "ollama") | null;
+      chat_provider?: string | null;
+      /**
+       * Configuration Requires Attention
+       * @default false
+       */
+      configuration_requires_attention: boolean;
       /** Embedding Model */
       embedding_model?: string | null;
       /** Embedding Provider */
-      embedding_provider?: ("openrouter" | "ollama") | null;
+      embedding_provider?: string | null;
       /** Embedding Reindex Note */
       embedding_reindex_note: string;
       /** Judge Note */
@@ -7774,7 +7832,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        provider: "openrouter" | "ollama";
+        provider: string;
       };
       cookie?: never;
     };
@@ -7851,6 +7909,144 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ProviderModelResponse"];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get: {
+    parameters: {
+      query?: {
+        purpose?: "chat" | "embedding";
+      };
+      header?: never;
+      path: {
+        provider: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProviderModelResponse"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  refresh_provider_models_api_v1_system_ai_providers__provider__models_refresh_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path: {
+        provider: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProviderCardResponse"];
         };
       };
       /** @description Error */

@@ -803,12 +803,13 @@ class SqlSystemAiProvidersRepository:
                     (known, mid),
                 ).fetchone()
                 if existing is None:
+                    # Catalog discovery must not auto-allowlist; admin enables explicitly.
                     connection.execute(
                         "INSERT INTO deployment_ai_provider_models ("
                         "provider, model_id, display_name, supports_chat, "
                         "supports_embedding, capability_status, capability_source, "
                         "verified_at, availability, enabled, created_at, updated_at"
-                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available', 1, ?, ?)",
+                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available', 0, ?, ?)",
                         (
                             known,
                             mid,
@@ -925,7 +926,8 @@ class SqlSystemAiProvidersRepository:
     ) -> ProviderCardView:
         provider = row["provider"]
         count = connection.execute(
-            "SELECT COUNT(*) AS n FROM deployment_ai_provider_models WHERE provider = ?",
+            "SELECT COUNT(*) AS n FROM deployment_ai_provider_models "
+            "WHERE provider = ? AND enabled = 1",
             (provider,),
         ).fetchone()["n"]
         hint: str | None = None

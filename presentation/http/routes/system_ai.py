@@ -8,6 +8,9 @@ from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field, SecretStr
 
 from application.errors import ConfigurationError
+from application.providers.refresh_provider_model_catalog import (
+    UnknownCatalogAdapterError,
+)
 from application.providers.system_ai_providers import (
     AddProviderModelRequest,
     SaveSystemAiDefaultsRequest,
@@ -165,6 +168,9 @@ def _repo():
 def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
     if isinstance(error, ProfileValidationError):
         detail = str(error)
+        status = 422
+    elif isinstance(error, UnknownCatalogAdapterError):
+        detail = "catalog refresh is not supported for this provider"
         status = 422
     elif isinstance(error, (ProfileCredentialError, ProfileConflictError)):
         detail = str(error)

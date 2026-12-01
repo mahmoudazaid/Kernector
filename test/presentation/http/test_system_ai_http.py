@@ -309,6 +309,23 @@ def test_models_defaults_and_disable_guard(auth_env, tmp_path: Path) -> None:
     assert enabled.json()["credential_status"] == "active"
 
 
+def test_ollama_catalog_refresh_returns_422_not_503(auth_env) -> None:
+    client, csrf = _admin(auth_env)
+    created = client.put(
+        "/api/v1/system/ai/providers/ollama",
+        json={"base_url": "http://localhost:11434", "request_timeout": 30},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert created.status_code == 200, created.text
+    refreshed = client.post(
+        "/api/v1/system/ai/providers/ollama/models/refresh",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert refreshed.status_code == 422, refreshed.text
+    assert "catalog refresh is not supported" in refreshed.json()["detail"]
+    assert "temporarily unavailable" not in refreshed.json()["detail"]
+
+
 def test_unverified_model_stays_in_allowlist_but_not_embedding_default(
     auth_env,
 ) -> None:
