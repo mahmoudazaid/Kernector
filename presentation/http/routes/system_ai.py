@@ -1,4 +1,4 @@
-"""Deployment System AI Settings HTTP routes (#465)."""
+"""Provider-first System AI Settings HTTP routes (#465 UX)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,12 @@ from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field, SecretStr
 
 from application.errors import ConfigurationError
+from application.providers.system_ai_providers import (
+    AddProviderModelRequest,
+    SaveSystemAiDefaultsRequest,
+    UpsertOllamaProviderRequest,
+    UpsertOpenRouterProviderRequest,
+)
 from composition.auth import (
     build_authorization_policy,
     build_auth_store,
@@ -16,64 +22,110 @@ from composition.auth import (
     require_csrf,
 )
 from domain.providers.errors import ProfileCredentialError, ProfileValidationError
-from domain.providers.system_ai import SYSTEM_AI_PURPOSE_NOTES, SystemAiSettingsView
+from domain.providers.system_ai_providers import (
+    DEFAULT_OLLAMA_BASE_URL,
+    DEFAULT_OLLAMA_PROBE_TIMEOUT,
+    DEFAULT_OPENROUTER_BASE_URL,
+    DEFAULT_PROVIDER_TIMEOUT,
+    ProviderCardView,
+    ProviderModelView,
+    SystemAiDefaults,
+)
 from infrastructure.providers._vault import CredentialVaultStoreError
-from infrastructure.providers.sql_system_ai import SystemAiConfigurationStoreError
+from infrastructure.providers.sql_system_ai_providers import SystemAiProviderStoreError
 from presentation.http.auth_session import CSRF_HEADER, with_no_store
 from presentation.http.deps import AuthenticatedSessionDep, get_settings
 from presentation.http.errors import problem_responses
 
-router = APIRouter(prefix="/api/v1/system", tags=["system-ai"])
+router = APIRouter(prefix="/api/v1/system/ai", tags=["system-ai"])
 
-OpenRouterCredentialStatusLiteral = Literal[
-    "missing", "active", "disabled", "revoked"
+ProviderIdLiteral = Literal["openrouter", "ollama"]
+CardStatusLiteral = Literal[
+    "configured", "disabled", "revoked", "connection_test_unavailable"
 ]
+CredentialStatusLiteral = Literal["missing", "active", "disabled", "revoked"]
 
 
-class SystemAiSettingsResponse(BaseModel):
-    configured: bool
-    primary_provider: str | None = None
-    provider_base_url: str | None = None
-    default_chat_model: str | None = None
-    allowed_chat_models: list[str] = Field(default_factory=list)
+class ProviderCardResponse(BaseModel):
+    provider: ProviderIdLiteral
+    display_name: str
+    status: CardStatusLiteral
+    base_url: str | None = None
+    request_timeout: float
+    probe_timeout: float | None = None
+    credential_key_hint: str | None = None
+    credential_status: CredentialStatusLiteral | None = None
+    allowed_model_count: int
+    supports_embeddings: bool
+
+
+class ProviderModelResponse(BaseModel):
+    provider: ProviderIdLiteral
+    model_id: str
+    display_name: str
+    via_label: str
+    supports_chat: bool
+    supports_embedding: bool
+
+
+class SystemAiDefaultsResponse(BaseModel):
+    chat_provider: ProviderIdLiteral | None = None
+    chat_model: str | None = None
+    embedding_provider: ProviderIdLiteral | None = None
     embedding_model: str | None = None
-    provider_timeout: float | None = None
-    ollama_base_url: str | None = None
-    ollama_default_model: str | None = None
-    ollama_timeout: float | None = None
-    ollama_probe_timeout: float | None = None
-    openrouter_credential_status: OpenRouterCredentialStatusLiteral
-    openrouter_credential_key_hint: str | None = None
-    purpose_notes: list[str] = Field(
-        default_factory=lambda: list(SYSTEM_AI_PURPOSE_NOTES)
-    )
+    rewrite_note: str
+    judge_note: str
+    embedding_reindex_note: str
 
 
-class SystemAiSettingsUpdate(BaseModel):
-    primary_provider: str = Field(min_length=1)
-    provider_base_url: str | None = None
-    default_chat_model: str = Field(min_length=1)
-    allowed_chat_models: list[str] = Field(min_length=1)
-    embedding_model: str = Field(min_length=1)
-    provider_timeout: float = Field(gt=0)
-    ollama_base_url: str | None = None
-    ollama_default_model: str | None = None
-    ollama_timeout: float | None = Field(default=None, gt=0)
-    ollama_probe_timeout: float | None = Field(default=None, gt=0)
-    openrouter_api_key: SecretStr | None = Field(
+class OpenRouterProviderBody(BaseModel):
+    base_url: str | None = DEFAULT_OPENROUTER_BASE_URL
+    request_timeout: float = Field(default=DEFAULT_PROVIDER_TIMEOUT, gt=0)
+    api_key: SecretStr | None = Field(
         default=None,
         json_schema_extra={"writeOnly": True, "format": "password"},
     )
+
+
+class OllamaProviderBody(BaseModel):
+    base_url: str | None = DEFAULT_OLLAMA_BASE_URL
+    request_timeout: float = Field(default=DEFAULT_PROVIDER_TIMEOUT, gt=0)
+    probe_timeout: float | None = Field(default=DEFAULT_OLLAMA_PROBE_TIMEOUT, gt=0)
+
+
+class RotateKeyBody(BaseModel):
+    api_key: SecretStr = Field(
+        json_schema_extra={"writeOnly": True, "format": "password"}
+    )
+
+
+class AddModelBody(BaseModel):
+    model_id: str = Field(min_length=1)
+    display_name: str | None = None
+    supports_chat: bool = True
+    supports_embedding: bool = False
+
+
+class RemoveModelBody(BaseModel):
+    model_id: str = Field(min_length=1)
+
+
+class DefaultsBody(BaseModel):
+    chat_provider: ProviderIdLiteral | None = None
+    chat_model: str | None = None
+    embedding_provider: ProviderIdLiteral | None = None
+    embedding_model: str | None = None
 
 
 def _forbidden() -> HTTPException:
     return HTTPException(status_code=403, detail="Forbidden.")
 
 
-def _require_system_settings_manage(session) -> None:
+def _require_manage(session) -> None:
     settings = get_settings()
-    store = build_auth_store(settings)
-    assignments = load_role_assignments(store, session.principal.user_id)
+    assignments = load_role_assignments(
+        build_auth_store(settings), session.principal.user_id
+    )
     if not may_manage_system_settings(
         authz_policy=build_authorization_policy(),
         assignments=assignments,
@@ -81,117 +133,319 @@ def _require_system_settings_manage(session) -> None:
         raise _forbidden()
 
 
-def _to_response(view: SystemAiSettingsView) -> SystemAiSettingsResponse:
-    return SystemAiSettingsResponse(
-        configured=view.configured,
-        primary_provider=view.primary_provider,
-        provider_base_url=view.provider_base_url,
-        default_chat_model=view.default_chat_model,
-        allowed_chat_models=list(view.allowed_chat_models),
-        embedding_model=view.embedding_model,
-        provider_timeout=view.provider_timeout,
-        ollama_base_url=view.ollama_base_url,
-        ollama_default_model=view.ollama_default_model,
-        ollama_timeout=view.ollama_timeout,
-        ollama_probe_timeout=view.ollama_probe_timeout,
-        openrouter_credential_status=view.openrouter_credential_status,
-        openrouter_credential_key_hint=view.openrouter_credential_key_hint,
-        purpose_notes=list(view.purpose_notes),
+def _require_csrf(session, token: str | None) -> None:
+    if not require_csrf(token, session.csrf_token):
+        raise HTTPException(status_code=403, detail="CSRF validation failed")
+
+
+def _repo():
+    from composition.providers.system_ai_providers_wiring import (
+        build_system_ai_providers_repository,
+    )
+
+    return build_system_ai_providers_repository(get_settings())
+
+
+def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
+    if isinstance(error, ProfileValidationError):
+        detail = str(error)
+        status = 422
+    elif isinstance(error, ProfileCredentialError):
+        detail = str(error)
+        status = 409
+    elif isinstance(
+        error,
+        (ConfigurationError, CredentialVaultStoreError, SystemAiProviderStoreError),
+    ):
+        detail = "System AI settings are temporarily unavailable."
+        status = 503
+    else:
+        detail = "System AI settings are temporarily unavailable."
+        status = 503
+    if secret and secret in detail:
+        detail = "System AI settings request failed."
+    return HTTPException(status_code=status, detail=detail)
+
+
+def _card(view: ProviderCardView) -> ProviderCardResponse:
+    return ProviderCardResponse(
+        provider=view.provider,
+        display_name=view.display_name,
+        status=view.status,
+        base_url=view.base_url,
+        request_timeout=view.request_timeout,
+        probe_timeout=view.probe_timeout,
+        credential_key_hint=view.credential_key_hint,
+        credential_status=view.credential_status,
+        allowed_model_count=view.allowed_model_count,
+        supports_embeddings=view.supports_embeddings,
     )
 
 
-def _map_write_error(error: Exception) -> HTTPException:
-    if isinstance(error, ProfileValidationError):
-        return HTTPException(status_code=422, detail=str(error))
-    if isinstance(error, ProfileCredentialError):
-        return HTTPException(status_code=409, detail=str(error))
-    if isinstance(
-        error,
-        (
-            ConfigurationError,
-            CredentialVaultStoreError,
-            SystemAiConfigurationStoreError,
-        ),
-    ):
-        return HTTPException(
-            status_code=503, detail="System AI settings are temporarily unavailable."
-        )
-    return HTTPException(
-        status_code=503, detail="System AI settings are temporarily unavailable."
+def _model(view: ProviderModelView) -> ProviderModelResponse:
+    return ProviderModelResponse(
+        provider=view.provider,
+        model_id=view.model_id,
+        display_name=view.display_name,
+        via_label=view.via_label,
+        supports_chat=view.supports_chat,
+        supports_embedding=view.supports_embedding,
+    )
+
+
+def _defaults(view: SystemAiDefaults) -> SystemAiDefaultsResponse:
+    return SystemAiDefaultsResponse(
+        chat_provider=view.chat_provider,
+        chat_model=view.chat_model,
+        embedding_provider=view.embedding_provider,
+        embedding_model=view.embedding_model,
+        rewrite_note=view.rewrite_note,
+        judge_note=view.judge_note,
+        embedding_reindex_note=view.embedding_reindex_note,
     )
 
 
 @router.get(
-    "/ai",
-    response_model=SystemAiSettingsResponse,
+    "/providers",
+    response_model=list[ProviderCardResponse],
     responses=problem_responses(401, 403, 503),
 )
-def get_system_ai(
-    session: AuthenticatedSessionDep,
-    response: Response,
-) -> SystemAiSettingsResponse:
-    """Return the singleton System AI Settings view (metadata only)."""
-    _require_system_settings_manage(session)
+def list_providers(
+    session: AuthenticatedSessionDep, response: Response
+) -> list[ProviderCardResponse]:
+    _require_manage(session)
     with_no_store(response)
     try:
-        from composition.providers.system_ai_settings import build_get_system_ai_settings
-
-        view = build_get_system_ai_settings(get_settings()).execute()
+        return [_card(item) for item in _repo().list_provider_cards()]
     except Exception as error:
-        raise _map_write_error(error) from error
-    return _to_response(view)
+        raise _map_error(error) from error
 
 
 @router.put(
-    "/ai",
-    response_model=SystemAiSettingsResponse,
+    "/providers/openrouter",
+    response_model=ProviderCardResponse,
     responses=problem_responses(400, 401, 403, 409, 422, 503),
 )
-def put_system_ai(
-    body: SystemAiSettingsUpdate,
+def put_openrouter(
+    body: OpenRouterProviderBody,
     session: AuthenticatedSessionDep,
     response: Response,
     x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> SystemAiSettingsResponse:
-    """Create/update general System AI configuration (write-only OpenRouter key)."""
-    _require_system_settings_manage(session)
-    if not require_csrf(x_csrf_token, session.csrf_token):
-        raise HTTPException(status_code=403, detail="CSRF validation failed")
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
     with_no_store(response)
-    secret = None
-    if body.openrouter_api_key is not None:
-        secret = body.openrouter_api_key.get_secret_value()
+    secret = body.api_key.get_secret_value() if body.api_key is not None else None
     try:
-        from application.providers.save_system_ai_settings import (
-            SaveSystemAiSettingsRequest,
-        )
-        from composition.providers.system_ai_settings import (
-            build_save_system_ai_settings,
-        )
+        from application.providers.system_ai_providers import UpsertOpenRouterProvider
 
-        view = build_save_system_ai_settings(get_settings()).execute(
-            SaveSystemAiSettingsRequest(
-                primary_provider=body.primary_provider,
-                provider_base_url=body.provider_base_url,
-                default_chat_model=body.default_chat_model,
-                allowed_chat_models=body.allowed_chat_models,
-                embedding_model=body.embedding_model,
-                provider_timeout=body.provider_timeout,
-                ollama_base_url=body.ollama_base_url,
-                ollama_default_model=body.ollama_default_model,
-                ollama_timeout=body.ollama_timeout,
-                ollama_probe_timeout=body.ollama_probe_timeout,
-                openrouter_api_key=secret,
+        view = UpsertOpenRouterProvider(repository=_repo()).execute(
+            UpsertOpenRouterProviderRequest(
+                base_url=body.base_url,
+                request_timeout=body.request_timeout,
+                api_key=secret,
                 actor_user_id=session.principal.user_id,
             )
         )
+        return _card(view)
     except Exception as error:
-        mapped = _map_write_error(error)
-        # Never echo submitted secrets in Problem Details.
-        if secret and secret in str(mapped.detail):
-            mapped = HTTPException(
-                status_code=mapped.status_code,
-                detail="System AI settings request failed.",
+        raise _map_error(error, secret=secret) from error
+
+
+@router.put(
+    "/providers/ollama",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def put_ollama(
+    body: OllamaProviderBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.system_ai_providers import UpsertOllamaProvider
+
+        view = UpsertOllamaProvider(repository=_repo()).execute(
+            UpsertOllamaProviderRequest(
+                base_url=body.base_url,
+                request_timeout=body.request_timeout,
+                probe_timeout=body.probe_timeout,
             )
-        raise mapped from error
-    return _to_response(view)
+        )
+        return _card(view)
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.post(
+    "/providers/{provider}/rotate",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def rotate_provider_key(
+    provider: ProviderIdLiteral,
+    body: RotateKeyBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    secret = body.api_key.get_secret_value()
+    try:
+        from application.providers.system_ai_providers import RotateSystemAiProviderKey
+
+        view = RotateSystemAiProviderKey(repository=_repo()).execute(
+            provider, api_key=secret, actor_user_id=session.principal.user_id
+        )
+        return _card(view)
+    except Exception as error:
+        raise _map_error(error, secret=secret) from error
+
+
+@router.post(
+    "/providers/{provider}/disable",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def disable_provider(
+    provider: ProviderIdLiteral,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.system_ai_providers import DisableSystemAiProvider
+
+        return _card(DisableSystemAiProvider(repository=_repo()).execute(provider))
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.get(
+    "/providers/{provider}/models",
+    response_model=list[ProviderModelResponse],
+    responses=problem_responses(401, 403, 422, 503),
+)
+def list_models(
+    provider: ProviderIdLiteral,
+    session: AuthenticatedSessionDep,
+    response: Response,
+) -> list[ProviderModelResponse]:
+    _require_manage(session)
+    with_no_store(response)
+    try:
+        return [_model(item) for item in _repo().list_models(provider)]
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.post(
+    "/providers/{provider}/models",
+    response_model=ProviderModelResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def add_model(
+    provider: ProviderIdLiteral,
+    body: AddModelBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderModelResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.system_ai_providers import AddProviderModel
+
+        view = AddProviderModel(repository=_repo()).execute(
+            provider,
+            AddProviderModelRequest(
+                model_id=body.model_id,
+                display_name=body.display_name,
+                supports_chat=body.supports_chat,
+                supports_embedding=body.supports_embedding,
+            ),
+        )
+        return _model(view)
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.post(
+    "/providers/{provider}/models/remove",
+    status_code=204,
+    response_class=Response,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def remove_model(
+    provider: ProviderIdLiteral,
+    body: RemoveModelBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> Response:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.system_ai_providers import RemoveProviderModel
+
+        RemoveProviderModel(repository=_repo()).execute(provider, body.model_id)
+        return Response(status_code=204)
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.get(
+    "/defaults",
+    response_model=SystemAiDefaultsResponse,
+    responses=problem_responses(401, 403, 503),
+)
+def get_defaults(
+    session: AuthenticatedSessionDep, response: Response
+) -> SystemAiDefaultsResponse:
+    _require_manage(session)
+    with_no_store(response)
+    try:
+        return _defaults(_repo().get_defaults())
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.put(
+    "/defaults",
+    response_model=SystemAiDefaultsResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def put_defaults(
+    body: DefaultsBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> SystemAiDefaultsResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.system_ai_providers import SaveSystemAiDefaults
+
+        view = SaveSystemAiDefaults(repository=_repo()).execute(
+            SaveSystemAiDefaultsRequest(
+                chat_provider=body.chat_provider,
+                chat_model=body.chat_model,
+                embedding_provider=body.embedding_provider,
+                embedding_model=body.embedding_model,
+            )
+        )
+        return _defaults(view)
+    except Exception as error:
+        raise _map_error(error) from error

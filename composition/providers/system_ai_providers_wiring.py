@@ -1,0 +1,88 @@
+"""Composition wiring for provider-first System AI Settings (#465 UX)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from application.errors import ConfigurationError
+from application.runtime_settings import RuntimeSettingsDefaults
+from infrastructure.config import Settings
+from infrastructure.providers.secret_crypto import SecretCrypto
+from infrastructure.providers.sql_system_ai_providers import SqlSystemAiProvidersRepository
+
+
+def _catalog_path(settings: Settings) -> Path:
+    path = settings.document_catalog.sql_path
+    if path is None:
+        raise ConfigurationError("DOCUMENT_CATALOG_SQL_PATH is required")
+    return path
+
+
+def _require_crypto(settings: Settings) -> SecretCrypto:
+    vault = settings.credential_vault
+    if vault.master_key is None or vault.key_version is None:
+        raise ConfigurationError("credential vault master key is required")
+    return SecretCrypto(master_key=vault.master_key, key_version=vault.key_version)
+
+
+def build_system_ai_providers_repository(
+    settings: Settings,
+) -> SqlSystemAiProvidersRepository:
+    return SqlSystemAiProvidersRepository(
+        _catalog_path(settings), crypto=_require_crypto(settings)
+    )
+
+
+def try_overlay_defaults_from_providers(
+    defaults: RuntimeSettingsDefaults,
+    settings: Settings,
+) -> RuntimeSettingsDefaults:
+    """Map configured provider models/defaults into pure runtime catalog defaults."""
+    try:
+        if settings.document_catalog.sql_path is None:
+            return defaults
+        vault = settings.credential_vault
+        if vault.master_key is None or vault.key_version is None:
+            return defaults
+        repo = build_system_ai_providers_repository(settings)
+        cards = repo.list_provider_cards()
+        if not cards:
+            return defaults
+        ai_defaults = repo.get_defaults()
+        provider = defaults.provider
+        openrouter_models = defaults.openrouter_models
+        openrouter_default = defaults.openrouter_default_model
+        ollama_base = defaults.ollama_default_base_url
+        ollama_model = defaults.ollama_default_model
+
+        openrouter = next((c for c in cards if c.provider == "openrouter"), None)
+        ollama = next((c for c in cards if c.provider == "ollama"), None)
+        if openrouter is not None and openrouter.status == "configured":
+            models = repo.list_models("openrouter")
+            chat_ids = tuple(m.model_id for m in models if m.supports_chat)
+            if chat_ids:
+                openrouter_models = chat_ids
+        if ollama is not None and ollama.status == "configured":
+            if ollama.base_url:
+                ollama_base = ollama.base_url
+            models = repo.list_models("ollama")
+            chat_ids = tuple(m.model_id for m in models if m.supports_chat)
+            if chat_ids and ai_defaults.chat_provider == "ollama":
+                ollama_model = ai_defaults.chat_model or chat_ids[0]
+
+        if ai_defaults.chat_provider in {"openrouter", "ollama"}:
+            provider = ai_defaults.chat_provider
+        if ai_defaults.chat_provider == "openrouter" and ai_defaults.chat_model:
+            openrouter_default = ai_defaults.chat_model
+
+        return RuntimeSettingsDefaults(
+            provider=provider,
+            openrouter_models=openrouter_models,
+            openrouter_default_model=openrouter_default,
+            ollama_default_base_url=ollama_base,
+            ollama_default_model=ollama_model,
+            enabled_packs=defaults.enabled_packs,
+            constraints=defaults.constraints,
+        )
+    except Exception:
+        return defaults

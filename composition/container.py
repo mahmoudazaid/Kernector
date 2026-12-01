@@ -277,9 +277,8 @@ def build_runtime_settings(settings: Settings) -> GetRuntimeSettings:
     Precedence for safe allowlist defaults (#465): System SQL configuration →
     environment bootstrap. ``GetRuntimeSettings`` remains pure.
     """
-    from composition.providers.system_ai_settings import (
-        overlay_runtime_defaults_with_system_ai,
-        try_get_system_ai_settings_view,
+    from composition.providers.system_ai_providers_wiring import (
+        try_overlay_defaults_from_providers,
     )
 
     catalog_providers = tuple(
@@ -300,9 +299,7 @@ def build_runtime_settings(settings: Settings) -> GetRuntimeSettings:
             supported_upload_suffixes=tuple(sorted(SUPPORTED_UPLOAD_SUFFIXES)),
         ),
     )
-    defaults = overlay_runtime_defaults_with_system_ai(
-        env_defaults, try_get_system_ai_settings_view(settings)
-    )
+    defaults = try_overlay_defaults_from_providers(env_defaults, settings)
     return GetRuntimeSettings(
         providers=catalog_providers,
         defaults=defaults,

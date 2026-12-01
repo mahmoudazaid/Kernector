@@ -1,69 +1,105 @@
 import { describe, expect, it, vi } from "vitest";
-import { getSystemAiSettings, putSystemAiSettings } from "@/lib/api/system-ai";
+import {
+  listSystemAiProviders,
+  putOllamaProvider,
+  putOpenRouterProvider,
+  putSystemAiDefaults,
+} from "@/lib/api/system-ai-providers";
 
-const VIEW = {
-  configured: true,
-  primary_provider: "openrouter",
-  provider_base_url: "https://openrouter.ai/api/v1",
-  default_chat_model: "openai/gpt-4o-mini",
-  allowed_chat_models: ["openai/gpt-4o-mini"],
-  embedding_model: "openai/text-embedding-3-small",
-  provider_timeout: 60,
-  ollama_base_url: null,
-  ollama_default_model: null,
-  ollama_timeout: null,
-  ollama_probe_timeout: null,
-  openrouter_credential_status: "active" as const,
-  openrouter_credential_key_hint: "alue",
-  purpose_notes: [
-    "rewrite inherits chat",
-    "embedding uses the selected embedding model",
-    "judge is unavailable in v1",
-  ],
+const CARD = {
+  provider: "openrouter" as const,
+  display_name: "OpenRouter",
+  status: "configured" as const,
+  base_url: "https://openrouter.ai/api/v1",
+  request_timeout: 60,
+  probe_timeout: null,
+  credential_key_hint: "alue",
+  credential_status: "active" as const,
+  allowed_model_count: 0,
+  supports_embeddings: true,
 };
 
-describe("system AI API client", () => {
-  it("loads System AI settings without storing secrets", async () => {
-    const request = vi.fn().mockResolvedValue(VIEW);
-    const result = await getSystemAiSettings({
-      baseUrl: "",
-      request,
-    });
-    expect(result).toEqual(VIEW);
+describe("system AI providers API client", () => {
+  it("lists providers without secrets", async () => {
+    const request = vi.fn().mockResolvedValue([CARD]);
+    const result = await listSystemAiProviders({ baseUrl: "", request });
+    expect(result).toEqual([CARD]);
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "/api/v1/system/ai",
+        path: "/api/v1/system/ai/providers",
         method: "GET",
         headers: expect.objectContaining({ "Cache-Control": "no-store" }),
       }),
     );
   });
 
-  it("saves with CSRF and omits blank openrouter key", async () => {
-    const request = vi.fn().mockResolvedValue(VIEW);
-    await putSystemAiSettings(
+  it("saves OpenRouter with CSRF and omits blank api key", async () => {
+    const request = vi.fn().mockResolvedValue(CARD);
+    await putOpenRouterProvider(
       "csrf-token",
-      {
-        primary_provider: "openrouter",
-        default_chat_model: "openai/gpt-4o-mini",
-        allowed_chat_models: ["openai/gpt-4o-mini"],
-        embedding_model: "openai/text-embedding-3-small",
-        provider_timeout: 60,
-        openrouter_api_key: null,
-      },
+      { request_timeout: 60, api_key: null },
       { baseUrl: "", request },
     );
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "/api/v1/system/ai",
+        path: "/api/v1/system/ai/providers/openrouter",
         method: "PUT",
         headers: expect.objectContaining({
           "X-CSRF-Token": "csrf-token",
           "Cache-Control": "no-store",
         }),
         body: expect.not.objectContaining({
-          openrouter_api_key: expect.anything(),
+          api_key: expect.anything(),
         }),
+      }),
+    );
+  });
+
+  it("saves Ollama without an api_key field", async () => {
+    const request = vi.fn().mockResolvedValue({
+      ...CARD,
+      provider: "ollama",
+      display_name: "Ollama",
+      supports_embeddings: false,
+    });
+    await putOllamaProvider(
+      "csrf-token",
+      {
+        base_url: "http://localhost:11434",
+        request_timeout: 30,
+        probe_timeout: 5,
+      },
+      { baseUrl: "", request },
+    );
+    const body = request.mock.calls[0][0].body as Record<string, unknown>;
+    expect(body).not.toHaveProperty("api_key");
+  });
+
+  it("saves defaults with CSRF", async () => {
+    const request = vi.fn().mockResolvedValue({
+      chat_provider: "openrouter",
+      chat_model: "openai/gpt-4o-mini",
+      embedding_provider: null,
+      embedding_model: null,
+      rewrite_note: "Uses the Chat provider and model in v1",
+      judge_note: "Not available in v1",
+      embedding_reindex_note: "Changing the embedding model can require reindexing all Workspaces.",
+    });
+    await putSystemAiDefaults(
+      "csrf-token",
+      {
+        chat_provider: "openrouter",
+        chat_model: "openai/gpt-4o-mini",
+        embedding_provider: null,
+        embedding_model: null,
+      },
+      { baseUrl: "", request },
+    );
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/system/ai/defaults",
+        method: "PUT",
+        headers: expect.objectContaining({ "X-CSRF-Token": "csrf-token" }),
       }),
     );
   });

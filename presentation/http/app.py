@@ -218,6 +218,19 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
                 instance=str(request.url.path),
             )
             return _problem_response(problem, headers=exc.headers)
+        # Preserve actionable validation / conflict details authored at the
+        # route boundary (e.g. System AI disable guards). Other statuses stay
+        # generic so accidental secret-bearing details are not echoed.
+        if exc.status_code in {409, 422} and isinstance(exc.detail, str) and exc.detail:
+            problem = Problem(
+                type=f"https://kernector.dev/problems/http_{exc.status_code}",
+                title="HTTP error",
+                status=exc.status_code,
+                detail=exc.detail,
+                code=f"http_{exc.status_code}",
+                instance=str(request.url.path),
+            )
+            return _problem_response(problem, headers=exc.headers)
         problem = Problem(
             type=f"https://kernector.dev/problems/http_{exc.status_code}",
             title="HTTP error",

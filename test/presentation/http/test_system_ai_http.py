@@ -1,4 +1,4 @@
-"""HTTP System AI Settings foundation (#465)."""
+"""HTTP provider-first System AI Settings (#465 UX)."""
 
 from __future__ import annotations
 
@@ -51,68 +51,157 @@ def _login(username: str, password: str = "secret-password") -> tuple[TestClient
     return client, response.json()["csrf_token"]
 
 
-def _put_body(**overrides: object) -> dict[str, object]:
-    body: dict[str, object] = {
-        "primary_provider": "openrouter",
-        "provider_base_url": "https://openrouter.ai/api/v1",
-        "default_chat_model": "openai/gpt-4o-mini",
-        "allowed_chat_models": ["openai/gpt-4o-mini"],
-        "embedding_model": "openai/text-embedding-3-small",
-        "provider_timeout": 60.0,
-        "openrouter_api_key": _SECRET,
-    }
-    body.update(overrides)
-    return body
-
-
-def test_unauthenticated_system_ai_is_401(auth_env) -> None:
-    client = _client()
-    assert client.get("/api/v1/system/ai").status_code == 401
-    assert client.put("/api/v1/system/ai", json=_put_body()).status_code == 401
-
-
-def test_system_admin_without_workspace_can_get_and_put(auth_env) -> None:
+def _admin(auth_env) -> tuple[TestClient, str]:
     store = build_auth_store(get_settings())
     admin = store.create_user("admin", "secret-password")
     store.grant_system_admin(admin.user_id)
-    client, csrf = _login("admin")
+    return _login("admin")
 
-    empty = client.get("/api/v1/system/ai")
+
+def test_unauthenticated_providers_and_defaults_are_401(auth_env) -> None:
+    client = _client()
+    assert client.get("/api/v1/system/ai/providers").status_code == 401
+    assert client.get("/api/v1/system/ai/defaults").status_code == 401
+    assert (
+        client.put(
+            "/api/v1/system/ai/providers/openrouter",
+            json={"api_key": _SECRET},
+        ).status_code
+        == 401
+    )
+
+
+def test_empty_providers_then_openrouter_and_ollama_independent(auth_env) -> None:
+    client, csrf = _admin(auth_env)
+    empty = client.get("/api/v1/system/ai/providers")
     assert empty.status_code == 200, empty.text
     assert empty.headers.get("cache-control") == "no-store"
-    assert empty.json()["configured"] is False
-    assert empty.json()["openrouter_credential_status"] == "missing"
-    assert "workspace_id" not in empty.json()
-    assert "openrouter_api_key" not in empty.json()
-    assert "credential_id" not in empty.json()
+    assert empty.json() == []
 
-    missing_csrf = client.put("/api/v1/system/ai", json=_put_body())
+    missing_csrf = client.put(
+        "/api/v1/system/ai/providers/openrouter",
+        json={
+            "base_url": "https://openrouter.ai/api/v1",
+            "request_timeout": 60,
+            "api_key": _SECRET,
+        },
+    )
     assert missing_csrf.status_code == 403
     assert _SECRET not in missing_csrf.text
 
-    bad_csrf = client.put(
-        "/api/v1/system/ai",
-        json=_put_body(),
-        headers={"X-CSRF-Token": "not-the-token"},
+    openrouter = client.put(
+        "/api/v1/system/ai/providers/openrouter",
+        json={
+            "base_url": "https://openrouter.ai/api/v1",
+            "request_timeout": 60,
+            "api_key": _SECRET,
+        },
+        headers={"X-CSRF-Token": csrf},
     )
-    assert bad_csrf.status_code == 403
-    assert _SECRET not in bad_csrf.text
+    assert openrouter.status_code == 200, openrouter.text
+    card = openrouter.json()
+    assert card["provider"] == "openrouter"
+    assert card["status"] == "configured"
+    assert card["credential_status"] == "active"
+    assert card["credential_key_hint"] == _SECRET[-4:]
+    assert "api_key" not in card
+    assert "credential_id" not in card
+    assert _SECRET not in openrouter.text
+
+    ollama = client.put(
+        "/api/v1/system/ai/providers/ollama",
+        json={
+            "base_url": "http://localhost:11434",
+            "request_timeout": 30,
+            "probe_timeout": 5,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert ollama.status_code == 200, ollama.text
+    assert ollama.json()["provider"] == "ollama"
+    assert "api_key" not in ollama.json()
+
+    listed = client.get("/api/v1/system/ai/providers")
+    assert {item["provider"] for item in listed.json()} == {"openrouter", "ollama"}
+
+
+def test_models_defaults_and_disable_guard(auth_env) -> None:
+    client, csrf = _admin(auth_env)
+    assert (
+        client.put(
+            "/api/v1/system/ai/providers/openrouter",
+            json={"api_key": _SECRET, "request_timeout": 60},
+            headers={"X-CSRF-Token": csrf},
+        ).status_code
+        == 200
+    )
+    chat = client.post(
+        "/api/v1/system/ai/providers/openrouter/models",
+        json={
+            "model_id": "openai/gpt-4o-mini",
+            "display_name": "GPT-4o mini",
+            "supports_chat": True,
+            "supports_embedding": False,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert chat.status_code == 200, chat.text
+    assert chat.json()["via_label"] == "via OpenRouter"
+    assert chat.json()["model_id"] == "openai/gpt-4o-mini"
+
+    embed = client.post(
+        "/api/v1/system/ai/providers/openrouter/models",
+        json={
+            "model_id": "openai/text-embedding-3-small",
+            "supports_chat": False,
+            "supports_embedding": True,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert embed.status_code == 200, embed.text
+
+    models = client.get("/api/v1/system/ai/providers/openrouter/models")
+    assert models.status_code == 200
+    assert len(models.json()) == 2
 
     saved = client.put(
-        "/api/v1/system/ai",
-        json=_put_body(),
+        "/api/v1/system/ai/defaults",
+        json={
+            "chat_provider": "openrouter",
+            "chat_model": "openai/gpt-4o-mini",
+            "embedding_provider": "openrouter",
+            "embedding_model": "openai/text-embedding-3-small",
+        },
         headers={"X-CSRF-Token": csrf},
     )
     assert saved.status_code == 200, saved.text
-    payload = saved.json()
-    assert payload["configured"] is True
-    assert payload["openrouter_credential_status"] == "active"
-    assert payload["openrouter_credential_key_hint"] == _SECRET[-4:]
-    assert _SECRET not in saved.text
-    assert "openrouter_api_key" not in payload
-    assert "credential_id" not in payload
-    assert "workspace_id" not in payload
-    assert saved.headers.get("cache-control") == "no-store"
+    assert saved.json()["rewrite_note"].startswith("Uses the Chat")
+    assert saved.json()["judge_note"].startswith("Not available")
+
+    blocked = client.post(
+        "/api/v1/system/ai/providers/openrouter/disable",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert blocked.status_code == 422
+    assert "defaults" in blocked.json()["detail"].lower()
+
+    clear = client.put(
+        "/api/v1/system/ai/defaults",
+        json={
+            "chat_provider": None,
+            "chat_model": None,
+            "embedding_provider": None,
+            "embedding_model": None,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert clear.status_code == 200, clear.text
+    disabled = client.post(
+        "/api/v1/system/ai/providers/openrouter/disable",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert disabled.status_code == 200, disabled.text
+    assert disabled.json()["status"] == "disabled"
 
 
 @pytest.mark.parametrize("role", ["workspace_admin", "member", "viewer"])
@@ -121,24 +210,21 @@ def test_workspace_roles_denied_even_with_csrf(auth_env, role: str) -> None:
     user = store.create_user(role, "secret-password")
     store.grant_membership(user.user_id, "test-workspace", role=role)
     client, csrf = _login(role)
-    got = client.get("/api/v1/system/ai")
-    assert got.status_code == 403
+    assert client.get("/api/v1/system/ai/providers").status_code == 403
     put = client.put(
-        "/api/v1/system/ai",
-        json=_put_body(),
+        "/api/v1/system/ai/providers/openrouter",
+        json={"api_key": _SECRET, "request_timeout": 60},
         headers={"X-CSRF-Token": csrf},
     )
     assert put.status_code == 403
     assert _SECRET not in put.text
 
 
-def test_openapi_marks_request_key_write_only_and_response_redacted(auth_env) -> None:
+def test_openapi_marks_openrouter_key_write_only(auth_env) -> None:
     schema = _client().get("/openapi.json").json()
-    request = schema["components"]["schemas"]["SystemAiSettingsUpdate"]
-    response = schema["components"]["schemas"]["SystemAiSettingsResponse"]
-    assert "openrouter_api_key" in request["properties"]
-    key_schema = request["properties"]["openrouter_api_key"]
-    # nullable SecretStr may be wrapped; accept writeOnly on property or anyOf branch
+    request = schema["components"]["schemas"]["OpenRouterProviderBody"]
+    assert "api_key" in request["properties"]
+    key_schema = request["properties"]["api_key"]
     assert (
         key_schema.get("writeOnly") is True
         or key_schema.get("format") == "password"
@@ -148,8 +234,10 @@ def test_openapi_marks_request_key_write_only_and_response_redacted(auth_env) ->
             for item in key_schema.get("anyOf", [])
         )
     )
-    assert "openrouter_api_key" not in response["properties"]
-    assert "api_key" not in response["properties"]
-    assert "credential_id" not in response["properties"]
-    assert "encrypted_secret" not in response["properties"]
-    assert "nonce" not in response["properties"]
+    assert "api_key" not in schema["components"]["schemas"]["ProviderCardResponse"][
+        "properties"
+    ]
+    assert "OllamaProviderBody" in schema["components"]["schemas"]
+    assert "api_key" not in schema["components"]["schemas"]["OllamaProviderBody"][
+        "properties"
+    ]
