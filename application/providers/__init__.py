@@ -37,6 +37,11 @@ from application.providers.promote_deployment_ai import (
     PromoteDeploymentAiError,
     PromoteDeploymentAiResult,
 )
+from application.providers.save_system_ai_settings import (
+    GetSystemAiSettings,
+    SaveSystemAiSettings,
+    SaveSystemAiSettingsRequest,
+)
 from application.providers.system_ai import (
     GetSystemAiConfiguration,
     UpsertSystemAiConfiguration,
@@ -56,6 +61,7 @@ __all__ = [
     "GetActiveDeploymentCredential",
     "GetActiveWorkspaceCredential",
     "GetSystemAiConfiguration",
+    "GetSystemAiSettings",
     "ListDeploymentCredentials",
     "ListWorkspaceCredentials",
     "MaterializeChatModel",
@@ -70,6 +76,8 @@ __all__ = [
     "RevokeWorkspaceCredential",
     "RotateDeploymentCredential",
     "RotateWorkspaceCredential",
+    "SaveSystemAiSettings",
+    "SaveSystemAiSettingsRequest",
     "UpsertSystemAiConfiguration",
     "UpsertSystemAiConfigurationRequest",
     "key_hint_for_secret",

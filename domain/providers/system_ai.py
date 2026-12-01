@@ -1,9 +1,20 @@
-"""Deployment general System AI configuration models (#520)."""
+"""Deployment general System AI configuration models (#520 / #465)."""
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from typing import Literal
+
+OpenRouterCredentialStatus = Literal["missing", "active", "disabled", "revoked"]
+
+SYSTEM_AI_V1_PRIMARY_PROVIDERS: frozenset[str] = frozenset({"openrouter", "ollama"})
+
+SYSTEM_AI_PURPOSE_NOTES: tuple[str, ...] = (
+    "rewrite inherits chat",
+    "embedding uses the selected embedding model",
+    "judge is unavailable in v1",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +42,26 @@ class SystemAiConfigurationView:
 
     configuration: SystemAiConfiguration
     credential_key_hint: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class SystemAiSettingsView:
+    """Safe singleton System AI Settings read/write response (#465)."""
+
+    configured: bool
+    primary_provider: str | None
+    provider_base_url: str | None
+    default_chat_model: str | None
+    allowed_chat_models: tuple[str, ...]
+    embedding_model: str | None
+    provider_timeout: float | None
+    ollama_base_url: str | None
+    ollama_default_model: str | None
+    ollama_timeout: float | None
+    ollama_probe_timeout: float | None
+    openrouter_credential_status: OpenRouterCredentialStatus
+    openrouter_credential_key_hint: str | None
+    purpose_notes: tuple[str, ...] = SYSTEM_AI_PURPOSE_NOTES
 
 
 def canonical_allowed_chat_models_json(models: tuple[str, ...] | list[str]) -> str:

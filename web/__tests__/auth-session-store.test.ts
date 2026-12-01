@@ -14,7 +14,7 @@ describe("auth session store", () => {
 
   it("clears in-memory user preferences and CSRF on logout", () => {
     setAuthSession({
-      user: { user_id: "usr_1", username: "alice" },
+      user: { user_id: "usr_1", username: "alice", permissions: [] },
       csrfToken: "csrf-a",
       preferences: { provider: "ollama", model: "llama3", usable: true },
     });
@@ -31,7 +31,7 @@ describe("auth session store", () => {
 
   it("keeps the live session on beginAccountSwitch until login succeeds", () => {
     setAuthSession({
-      user: { user_id: "usr_1", username: "alice" },
+      user: { user_id: "usr_1", username: "alice", permissions: [] },
       csrfToken: "csrf-a",
     });
     setAuthPreferences({
@@ -54,7 +54,7 @@ describe("auth session store", () => {
 
   it("ignores preference updates from a stale generation", () => {
     setAuthSession({
-      user: { user_id: "usr_1", username: "alice" },
+      user: { user_id: "usr_1", username: "alice", permissions: [] },
       csrfToken: "csrf-a",
       preferences: null,
       preferencesStatus: "loading",

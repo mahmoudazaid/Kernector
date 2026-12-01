@@ -21,6 +21,10 @@ from composition.auth.system_admin import (
     bootstrap_or_grant_system_admin,
     revoke_system_admin_for_username,
 )
+from composition.auth.system_settings_permission import (
+    effective_system_permissions,
+    may_manage_system_settings,
+)
 from composition.auth.trusted_context import (
     NoActiveMembershipError,
     TrustedWorkspaceSelectionRequiredError,
@@ -343,7 +347,9 @@ __all__ = [
     "bootstrap_or_grant_system_admin",
     "build_authorization_policy",
     "build_project_access_policy",
+    "effective_system_permissions",
     "load_role_assignments",
+    "may_manage_system_settings",
     "clear_auth_store_cache",
     "create_local_user",
     "derive_session_csrf",

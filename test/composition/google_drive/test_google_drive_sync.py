@@ -444,7 +444,8 @@ def test_build_processing_profile_reflects_chunking_and_embedding_settings(
     assert profile.chunker_version == CHUNKER_VERSION
     assert profile.chunk_size == settings.chunking.chunk_size
     assert profile.chunk_overlap == settings.chunking.chunk_overlap
-    assert profile.embedding_model == settings.openrouter.embedding_model
+    assert settings.openrouter.embedding_model in profile.embedding_model
+    assert '"provider":"openrouter"' in profile.embedding_model
 
 
 @pytest.mark.parametrize("embedding_model", ["", "   "])

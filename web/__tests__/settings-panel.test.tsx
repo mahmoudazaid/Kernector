@@ -90,7 +90,9 @@ describe("SettingsPanel", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Generation parameters" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/loading settings/i);
     expect(screen.queryByText(/loading provider catalog/i)).toBeNull();
   });
@@ -105,7 +107,10 @@ describe("SettingsPanel", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Settings" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Generation parameters",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /OpenRouter/i })).toBeChecked();
     expect(screen.getByLabelText(/OpenRouter model/i)).toHaveTextContent(
