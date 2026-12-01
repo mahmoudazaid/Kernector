@@ -29,8 +29,6 @@ from domain.providers.errors import (
     ProfileCredentialError,
     ProfileValidationError,
 )
-from infrastructure.providers._vault import CredentialVaultStoreError
-from infrastructure.providers.sql_system_ai_providers import SystemAiProviderStoreError
 from domain.providers.system_ai_providers import (
     DEFAULT_OLLAMA_BASE_URL,
     DEFAULT_OLLAMA_PROBE_TIMEOUT,
@@ -201,13 +199,12 @@ def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
     elif isinstance(error, (ProfileCredentialError, ProfileConflictError)):
         detail = str(error)
         status = 409
-    elif isinstance(
-        error,
-        (ConfigurationError, CredentialVaultStoreError, SystemAiProviderStoreError),
-    ):
+    elif isinstance(error, ConfigurationError):
         detail = "System AI settings are temporarily unavailable."
         status = 503
     else:
+        # Infrastructure/store failures surface as ConfigurationError when
+        # composition wraps them; otherwise keep a safe generic 503.
         detail = "System AI settings are temporarily unavailable."
         status = 503
     if secret and secret in detail:
@@ -233,13 +230,6 @@ def _card(view: ProviderCardView) -> ProviderCardResponse:
         catalog_refresh_attempted_at=view.catalog_refresh_attempted_at,
         catalog_refresh_succeeded_at=view.catalog_refresh_succeeded_at,
     )
-
-
-def _resolve_api_key(provider: str) -> str | None:
-    try:
-        return _repo().reveal_active_secret(provider)
-    except Exception:
-        return None
 
 
 def _model(view: ProviderModelView) -> ProviderModelResponse:
@@ -305,23 +295,13 @@ def connect_ai_provider(
     secret = body.api_key.get_secret_value() if body.api_key is not None else None
     try:
         from application.providers.detect_ai_connection import (
-            DetectAndCreateAiConnection,
             DetectAndCreateAiConnectionRequest,
         )
-        from composition.providers.catalog_wiring import (
-            build_refresh_provider_model_catalog,
-        )
-        from infrastructure.llm.ai_connection_probes import (
-            AiConnectionDetector,
-            AiConnectionDiscoverer,
+        from composition.providers.ai_connection_wiring import (
+            build_detect_and_create_ai_connection,
         )
 
-        result = DetectAndCreateAiConnection(
-            repository=_repo(),
-            detector=AiConnectionDetector(),
-            discoverer=AiConnectionDiscoverer(),
-            catalog_refresh=build_refresh_provider_model_catalog(get_settings()),
-        ).execute(
+        result = build_detect_and_create_ai_connection(get_settings()).execute(
             DetectAndCreateAiConnectionRequest(
                 base_url=body.base_url,
                 api_key=secret,
@@ -351,24 +331,13 @@ def update_ai_connection(
     secret = body.api_key.get_secret_value() if body.api_key is not None else None
     try:
         from application.providers.detect_ai_connection import (
-            DetectAndUpdateAiConnection,
             DetectAndUpdateAiConnectionRequest,
         )
-        from composition.providers.catalog_wiring import (
-            build_refresh_provider_model_catalog,
-        )
-        from infrastructure.llm.ai_connection_probes import (
-            AiConnectionDetector,
-            AiConnectionDiscoverer,
+        from composition.providers.ai_connection_wiring import (
+            build_detect_and_update_ai_connection,
         )
 
-        result = DetectAndUpdateAiConnection(
-            repository=_repo(),
-            detector=AiConnectionDetector(),
-            discoverer=AiConnectionDiscoverer(),
-            resolve_api_key=_resolve_api_key,
-            catalog_refresh=build_refresh_provider_model_catalog(get_settings()),
-        ).execute(
+        result = build_detect_and_update_ai_connection(get_settings()).execute(
             DetectAndUpdateAiConnectionRequest(
                 provider=provider,
                 base_url=body.base_url,
@@ -396,18 +365,11 @@ def rediscover_provider_models(
     _require_csrf(session, x_csrf_token)
     with_no_store(response)
     try:
-        from application.providers.detect_ai_connection import RediscoverProviderModels
-        from composition.providers.catalog_wiring import (
-            build_refresh_provider_model_catalog,
+        from composition.providers.ai_connection_wiring import (
+            build_rediscover_provider_models,
         )
-        from infrastructure.llm.ai_connection_probes import AiConnectionDiscoverer
 
-        result = RediscoverProviderModels(
-            repository=_repo(),
-            discoverer=AiConnectionDiscoverer(),
-            resolve_api_key=_resolve_api_key,
-            catalog_refresh=build_refresh_provider_model_catalog(get_settings()),
-        ).execute(provider)
+        result = build_rediscover_provider_models(get_settings()).execute(provider)
         return _card(result.card)
     except Exception as error:
         raise _map_error(error) from error

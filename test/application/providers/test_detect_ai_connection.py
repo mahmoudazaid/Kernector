@@ -408,3 +408,33 @@ def test_rediscover_runs_through_detected_adapter() -> None:
     assert result.card.allowed_model_count == 1
     assert discoverer.calls[0]["provider"] == "ollama"
     assert result.card.models_discovery_status == "ok"
+
+
+def test_ollama_rediscover_preserves_disabled_models_and_reconciles() -> None:
+    repo = _FakeRepo()
+    repo.upsert_ollama(
+        base_url="http://localhost:11434",
+        request_timeout=60.0,
+        probe_timeout=5.0,
+    )
+    repo.add_model("ollama", model_id="llama3.2", display_name=None)
+    repo.add_model("ollama", model_id="qwen2:7b", display_name=None)
+    repo.add_model("ollama", model_id="gone:1", display_name=None)
+    repo.models["ollama"] = [
+        replace(model, enabled=False) if model.model_id == "qwen2:7b" else model
+        for model in repo.models["ollama"]
+    ]
+    discoverer = _FakeDiscoverer(
+        models={"ollama": ["llama3.2", "qwen2:7b", "mistral"]}
+    )
+    result = RediscoverProviderModels(
+        repository=repo,
+        discoverer=discoverer,
+        resolve_api_key=lambda _provider: None,
+    ).execute("ollama")
+    by_id = {model.model_id: model for model in repo.list_models("ollama")}
+    assert set(by_id) == {"llama3.2", "qwen2:7b", "mistral"}
+    assert by_id["qwen2:7b"].enabled is False
+    assert by_id["llama3.2"].enabled is True
+    assert by_id["mistral"].enabled is True
+    assert result.card.models_discovery_status == "ok"

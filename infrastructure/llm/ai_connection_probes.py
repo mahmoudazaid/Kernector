@@ -14,6 +14,7 @@ from domain.providers.connection_url import (
 )
 
 DETECT_PROBE_TIMEOUT = 5.0
+_MAX_SAME_ORIGIN_REDIRECTS = 3
 
 _HttpGet = Callable[..., Any]
 
@@ -128,6 +129,7 @@ class AiConnectionDetector:
         *,
         headers: Mapping[str, str] | None,
         origin: str,
+        redirects_remaining: int = _MAX_SAME_ORIGIN_REDIRECTS,
     ) -> object | None:
         try:
             response = self._get(
@@ -140,6 +142,8 @@ class AiConnectionDetector:
             return None
         status = getattr(response, "status_code", 0)
         if status in {301, 302, 303, 307, 308}:
+            if redirects_remaining <= 0:
+                return None
             location = (getattr(response, "headers", {}) or {}).get("Location")
             if not isinstance(location, str):
                 return None
@@ -150,7 +154,12 @@ class AiConnectionDetector:
             if not origins_match(origin, target):
                 return None
             # Same-origin redirect only; re-issue without changing Authorization host.
-            return self._get_json(target, headers=headers, origin=origin)
+            return self._get_json(
+                target,
+                headers=headers,
+                origin=origin,
+                redirects_remaining=redirects_remaining - 1,
+            )
         try:
             response.raise_for_status()
             return response.json()

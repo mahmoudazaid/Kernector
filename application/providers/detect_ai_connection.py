@@ -332,7 +332,11 @@ def _discover_into(
     api_key: str | None,
     card: ProviderCardView,
 ) -> ProviderCardView:
-    """Legacy Ollama ID discovery — not used for OpenRouter catalog evidence."""
+    """Legacy Ollama ID discovery — not used for OpenRouter catalog evidence.
+
+    Reconcile in place: keep existing rows (and their ``enabled`` state), insert
+    only newly reported ids, and remove ids the server no longer reports.
+    """
     try:
         model_ids = list(discoverer.discover(
             provider=provider, base_url=base_url, api_key=api_key
@@ -340,20 +344,27 @@ def _discover_into(
     except Exception:
         return _with_discovery(card, "unavailable")
 
-    existing = repository.list_models(provider)
-    for model in existing:
+    existing_ids: set[str] = set()
+    for model in repository.list_models(provider):
         model_id = getattr(model, "model_id", None)
-        if isinstance(model_id, str):
-            try:
-                repository.remove_model(provider, model_id)
-            except Exception:
-                continue
+        if isinstance(model_id, str) and model_id:
+            existing_ids.add(model_id)
+
+    discovered_ids = {model_id for model_id in model_ids if model_id}
+    for model_id in existing_ids - discovered_ids:
+        try:
+            repository.remove_model(provider, model_id)
+        except Exception:
+            continue
+
     discovery = (
         {"supports_chat": True, "supports_embedding": False}
         if provider == "ollama"
         else None
     )
     for model_id in model_ids:
+        if model_id in existing_ids:
+            continue
         try:
             repository.add_model(
                 provider,

@@ -108,6 +108,29 @@ def test_detect_openrouter_from_models_metadata_on_same_origin() -> None:
     assert key not in str(detected)
 
 
+def test_same_origin_redirect_loop_stops_without_recursion_error() -> None:
+    class _LoopingGet:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def __call__(self, url: str, **kwargs: Any) -> _Resp:
+            self.calls += 1
+            return _Resp(
+                status_code=302,
+                headers={"Location": "https://openrouter.ai/api/v1/models"},
+            )
+
+    http = _LoopingGet()
+    detected = AiConnectionDetector(http_get=http, timeout=1.0).detect(
+        base_url="https://openrouter.ai/api/v1",
+        api_key="test-api-key",
+    )
+    assert detected is None
+    # detect() probes ollama + openrouter anon + openrouter authed; each probe
+    # may spend 1 request + up to 3 same-origin hops, then stop (no RecursionError).
+    assert 4 <= http.calls <= 12
+
+
 def test_api_key_not_forwarded_on_cross_origin_redirect() -> None:
     http = _RecordingGet(
         [
