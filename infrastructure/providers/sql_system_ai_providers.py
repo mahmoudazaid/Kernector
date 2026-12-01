@@ -1,32 +1,39 @@
-"""SQLite adapter for System AI provider registry (#527)."""
+"""SQLite adapter for System AI provider registry (#527 / #533)."""
 
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Sequence
 from pathlib import Path
 
-from domain.providers.capabilities import capabilities_for
+from domain.providers.capabilities import capabilities_for, known_providers
 from domain.providers.credentials import (
     CredentialStatus,
     key_hint_for_secret,
     new_credential_id,
 )
+from domain.providers.defaults_eligibility import is_eligible_for_default
 from domain.providers.errors import (
     ProfileConflictError,
     ProfileCredentialError,
     ProfileValidationError,
 )
-from domain.providers.model_capabilities import resolve_model_capabilities
+from domain.providers.model_capabilities import (
+    CatalogRefreshHealth,
+    ModelCapability,
+    ProviderModelDescriptor,
+)
 from domain.providers.profiles import validate_base_url
 from domain.providers.system_ai_providers import (
     DEFAULT_OLLAMA_BASE_URL,
     DEFAULT_OLLAMA_PROBE_TIMEOUT,
     DEFAULT_OPENROUTER_BASE_URL,
+    SYSTEM_AI_V1_CONNECTABLE_PROVIDERS,
+    ConnectionRefreshFingerprint,
     ProviderCardStatus,
     ProviderCardView,
     ProviderModelView,
     SystemAiDefaults,
-    SystemAiV1ProviderId,
     display_name_for,
     humanize_model_id,
     normalize_model_id,
@@ -42,7 +49,8 @@ from infrastructure.providers._vault import (
 )
 from infrastructure.providers.secret_crypto import SecretCrypto
 
-_V1 = frozenset({"openrouter", "ollama"})
+_CONNECTABLE = frozenset(SYSTEM_AI_V1_CONNECTABLE_PROVIDERS)
+_REGISTERED = frozenset(known_providers())
 
 
 class SystemAiProviderStoreError(RuntimeError):
@@ -68,7 +76,7 @@ class SqlSystemAiProvidersRepository:
             return tuple(self._card_from_row(connection, row) for row in rows)
 
     def get_provider_card(self, provider: str) -> ProviderCardView | None:
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         with self._connect(write=False) as connection:
             row = connection.execute(
                 "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
@@ -79,7 +87,7 @@ class SqlSystemAiProvidersRepository:
             return self._card_from_row(connection, row)
 
     def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         with self._connect(write=False) as connection:
             rows = connection.execute(
                 "SELECT * FROM deployment_ai_provider_models "
@@ -87,6 +95,40 @@ class SqlSystemAiProvidersRepository:
                 (known,),
             ).fetchall()
             return tuple(_model_view_from_row(row) for row in rows)
+
+    def list_eligible_default_models(
+        self, provider_id: str, *, purpose: str
+    ) -> tuple[ProviderModelView, ...]:
+        known = _require_provider_id(provider_id)
+        if purpose not in {"chat", "embedding"}:
+            raise ProfileValidationError("purpose is invalid")
+        with self._connect(write=False) as connection:
+            connection_row = connection.execute(
+                "SELECT status FROM deployment_ai_provider_connections WHERE provider = ?",
+                (known,),
+            ).fetchone()
+            if connection_row is None:
+                return ()
+            status = connection_row["status"]
+            rows = connection.execute(
+                "SELECT * FROM deployment_ai_provider_models "
+                "WHERE provider = ? ORDER BY model_id",
+                (known,),
+            ).fetchall()
+            eligible: list[ProviderModelView] = []
+            for row in rows:
+                view = _model_view_from_row(row)
+                if is_eligible_for_default(
+                    connection_status=status,
+                    model_enabled=view.enabled,
+                    model_availability=view.availability,
+                    capability_status=view.capability_status,
+                    supports_chat=view.supports_chat,
+                    supports_embedding=view.supports_embedding,
+                    purpose=purpose,  # type: ignore[arg-type]
+                ):
+                    eligible.append(view)
+            return tuple(eligible)
 
     def get_defaults(self) -> SystemAiDefaults:
         with self._connect(write=False) as connection:
@@ -100,11 +142,44 @@ class SqlSystemAiProvidersRepository:
                     embedding_provider=None,
                     embedding_model=None,
                 )
+            attention = False
+            try:
+                attention = bool(int(row["configuration_requires_attention"]))
+            except (KeyError, IndexError, TypeError, ValueError):
+                attention = False
             return SystemAiDefaults(
                 chat_provider=row["chat_provider"],
                 chat_model=row["chat_model"],
                 embedding_provider=row["embedding_provider"],
                 embedding_model=row["embedding_model"],
+                configuration_requires_attention=attention,
+            )
+
+    def get_connection_fingerprint(
+        self, provider_id: str
+    ) -> ConnectionRefreshFingerprint | None:
+        known = _require_provider_id(provider_id)
+        with self._connect(write=False) as connection:
+            row = connection.execute(
+                "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
+                (known,),
+            ).fetchone()
+            if row is None:
+                return None
+            active = self._get_active_credential(connection, known)
+            return ConnectionRefreshFingerprint(
+                provider_id=known,
+                status=row["status"],
+                base_url=row["base_url"],
+                active_credential_id=(
+                    None if active is None else active.credential_id
+                ),
+                active_credential_key_hint=(
+                    None if active is None else active.key_hint
+                ),
+                active_credential_updated_at=(
+                    None if active is None else active.updated_at
+                ),
             )
 
     # ---- writes ----
@@ -230,7 +305,7 @@ class SqlSystemAiProvidersRepository:
     def rotate_provider_key(
         self, provider: str, *, api_key: str, actor_user_id: str
     ) -> ProviderCardView:
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         if known != "openrouter":
             raise ProfileValidationError(
                 "API key rotation is only supported for OpenRouter"
@@ -271,7 +346,7 @@ class SqlSystemAiProvidersRepository:
         return self._set_connection_status(provider, status="revoked")
 
     def enable_provider(self, provider: str) -> ProviderCardView:
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         with self._connect(write=True) as connection:
             row = connection.execute(
                 "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
@@ -325,9 +400,9 @@ class SqlSystemAiProvidersRepository:
         model_id: str,
         display_name: str | None,
     ) -> ProviderModelView:
-        known = _require_v1(provider)
+        """Manual allowlist entry — always unverified with no capability evidence."""
+        known = _require_provider_id(provider)
         mid = normalize_model_id(model_id)
-        resolved = resolve_model_capabilities(known, mid)
         with self._connect(write=True) as connection:
             row = connection.execute(
                 "SELECT status FROM deployment_ai_provider_connections WHERE provider = ?",
@@ -341,20 +416,14 @@ class SqlSystemAiProvidersRepository:
                 connection.execute(
                     "INSERT INTO deployment_ai_provider_models ("
                     "provider, model_id, display_name, supports_chat, "
-                    "supports_embedding, capability_status, enabled, created_at, updated_at"
-                    ") VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)",
-                    (
-                        known,
-                        mid,
-                        name,
-                        1 if resolved.supports_chat else 0,
-                        1 if resolved.supports_embedding else 0,
-                        resolved.capability_status,
-                        now,
-                        now,
-                    ),
+                    "supports_embedding, capability_status, capability_source, "
+                    "verified_at, availability, enabled, created_at, updated_at"
+                    ") VALUES (?, ?, ?, 0, 0, 'unverified', NULL, NULL, "
+                    "'available', 1, ?, ?)",
+                    (known, mid, name, now, now),
                 )
             except sqlite3.IntegrityError as error:
+                # Manual add cannot overwrite provider-sourced evidence on conflict.
                 raise ProfileValidationError("model already allowed") from error
             stored = connection.execute(
                 "SELECT * FROM deployment_ai_provider_models "
@@ -367,7 +436,7 @@ class SqlSystemAiProvidersRepository:
     def set_model_enabled(
         self, provider: str, model_id: str, *, enabled: bool
     ) -> ProviderModelView:
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         mid = normalize_model_id(model_id)
         with self._connect(write=True) as connection:
             if not enabled:
@@ -390,7 +459,7 @@ class SqlSystemAiProvidersRepository:
             return _model_view_from_row(stored)
 
     def remove_model(self, provider: str, model_id: str) -> None:
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         mid = normalize_model_id(model_id)
         with self._connect(write=True) as connection:
             self._reject_if_model_used_by_defaults(
@@ -438,21 +507,23 @@ class SqlSystemAiProvidersRepository:
             connection.execute(
                 "INSERT INTO system_ai_defaults ("
                 "id, chat_provider, chat_model, embedding_provider, embedding_model, "
-                "created_at, updated_at"
-                ") VALUES (1, ?, ?, ?, ?, ?, ?) "
+                "created_at, updated_at, configuration_requires_attention"
+                ") VALUES (1, ?, ?, ?, ?, ?, ?, 0) "
                 "ON CONFLICT(id) DO UPDATE SET "
                 "chat_provider = excluded.chat_provider, "
                 "chat_model = excluded.chat_model, "
                 "embedding_provider = excluded.embedding_provider, "
                 "embedding_model = excluded.embedding_model, "
-                "updated_at = excluded.updated_at",
+                "updated_at = excluded.updated_at, "
+                "configuration_requires_attention = 0",
                 (chat_p, chat_m, emb_p, emb_m, created_at, now),
             )
             return SystemAiDefaults(
-                chat_provider=chat_p,  # type: ignore[arg-type]
+                chat_provider=chat_p,
                 chat_model=chat_m,
-                embedding_provider=emb_p,  # type: ignore[arg-type]
+                embedding_provider=emb_p,
                 embedding_model=emb_m,
+                configuration_requires_attention=False,
             )
 
     # ---- internals ----
@@ -460,7 +531,7 @@ class SqlSystemAiProvidersRepository:
     def _set_connection_status(
         self, provider: str, *, status: str
     ) -> ProviderCardView:
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         with self._connect(write=True) as connection:
             self._reject_if_provider_used_by_defaults(connection, known)
             row = connection.execute(
@@ -564,7 +635,7 @@ class SqlSystemAiProvidersRepository:
             raise ProfileValidationError(
                 f"{purpose} provider and model are required together"
             )
-        known = _require_v1(provider)
+        known = _require_provider_id(provider)
         mid = normalize_model_id(model)
         row = connection.execute(
             "SELECT status FROM deployment_ai_provider_connections WHERE provider = ?",
@@ -579,7 +650,7 @@ class SqlSystemAiProvidersRepository:
         if row["status"] != "active":
             raise ProfileValidationError(f"{purpose} provider is not active")
         model_row = connection.execute(
-            "SELECT enabled FROM deployment_ai_provider_models "
+            "SELECT * FROM deployment_ai_provider_models "
             "WHERE provider = ? AND model_id = ?",
             (known, mid),
         ).fetchone()
@@ -587,19 +658,29 @@ class SqlSystemAiProvidersRepository:
             raise ProfileValidationError(
                 f"{purpose} model is not in the provider allowlist"
             )
-        if not int(model_row["enabled"]):
-            raise ProfileValidationError(f"{purpose} model is disabled")
-        resolved = resolve_model_capabilities(known, mid)
-        if resolved.capability_status != "verified":
-            raise ProfileValidationError(
-                f"{purpose} model capability is unverified"
-            )
-        if purpose == "chat" and not resolved.supports_chat:
-            raise ProfileValidationError("model does not support chat")
-        if purpose == "embedding" and not resolved.supports_embedding:
-            raise ProfileValidationError("model does not support embedding")
-        if purpose == "embedding" and not capabilities_for(known).embeddings:
-            raise ProfileValidationError("provider does not support embeddings")
+        availability = _row_availability(model_row)
+        if not is_eligible_for_default(
+            connection_status=row["status"],
+            model_enabled=bool(int(model_row["enabled"])),
+            model_availability=availability,
+            capability_status=model_row["capability_status"],
+            supports_chat=bool(int(model_row["supports_chat"])),
+            supports_embedding=bool(int(model_row["supports_embedding"])),
+            purpose=purpose,  # type: ignore[arg-type]
+        ):
+            if not int(model_row["enabled"]):
+                raise ProfileValidationError(f"{purpose} model is disabled")
+            if availability != "available":
+                raise ProfileValidationError(f"{purpose} model is unavailable")
+            if model_row["capability_status"] != "verified":
+                raise ProfileValidationError(
+                    f"{purpose} model capability is unverified"
+                )
+            if purpose == "chat" and not int(model_row["supports_chat"]):
+                raise ProfileValidationError("model does not support chat")
+            if purpose == "embedding" and not int(model_row["supports_embedding"]):
+                raise ProfileValidationError("model does not support embedding")
+            raise ProfileValidationError(f"{purpose} model is not eligible")
         return known, mid
 
     def _create_or_rotate_credential(
@@ -671,16 +752,185 @@ class SqlSystemAiProvidersRepository:
         ).fetchone()
         return None if row is None else deployment_metadata_from_row(row)
 
+    def apply_catalog_refresh(
+        self,
+        *,
+        provider_id: str,
+        snapshot: Sequence[ProviderModelDescriptor],
+        verified_at: str,
+        expected: ConnectionRefreshFingerprint,
+    ) -> SystemAiDefaults:
+        known = _require_provider_id(provider_id)
+        with self._connect(write=True) as connection:
+            row = connection.execute(
+                "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
+                (known,),
+            ).fetchone()
+            if row is None:
+                raise ProfileValidationError("provider is not configured")
+            active = self._get_active_credential(connection, known)
+            current = ConnectionRefreshFingerprint(
+                provider_id=known,
+                status=row["status"],
+                base_url=row["base_url"],
+                active_credential_id=(
+                    None if active is None else active.credential_id
+                ),
+                active_credential_key_hint=(
+                    None if active is None else active.key_hint
+                ),
+                active_credential_updated_at=(
+                    None if active is None else active.updated_at
+                ),
+            )
+            if current != expected or current.status != "active":
+                raise ProfileConflictError(
+                    "provider connection changed during catalog refresh"
+                )
+            now = now_iso()
+            seen: set[str] = set()
+            for descriptor in snapshot:
+                mid = normalize_model_id(descriptor.model_id)
+                seen.add(mid)
+                supports_chat = ModelCapability.CHAT in descriptor.capabilities
+                supports_embedding = (
+                    ModelCapability.EMBEDDING in descriptor.capabilities
+                )
+                name = descriptor.display_name.strip() or humanize_model_id(mid)
+                existing = connection.execute(
+                    "SELECT * FROM deployment_ai_provider_models "
+                    "WHERE provider = ? AND model_id = ?",
+                    (known, mid),
+                ).fetchone()
+                if existing is None:
+                    connection.execute(
+                        "INSERT INTO deployment_ai_provider_models ("
+                        "provider, model_id, display_name, supports_chat, "
+                        "supports_embedding, capability_status, capability_source, "
+                        "verified_at, availability, enabled, created_at, updated_at"
+                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available', 1, ?, ?)",
+                        (
+                            known,
+                            mid,
+                            name,
+                            1 if supports_chat else 0,
+                            1 if supports_embedding else 0,
+                            descriptor.capability_status,
+                            descriptor.source,
+                            verified_at,
+                            now,
+                            now,
+                        ),
+                    )
+                else:
+                    connection.execute(
+                        "UPDATE deployment_ai_provider_models SET "
+                        "display_name = COALESCE(NULLIF(display_name, ''), ?), "
+                        "supports_chat = ?, supports_embedding = ?, "
+                        "capability_status = ?, capability_source = ?, "
+                        "verified_at = ?, availability = 'available', "
+                        "updated_at = ? "
+                        "WHERE provider = ? AND model_id = ?",
+                        (
+                            name,
+                            1 if supports_chat else 0,
+                            1 if supports_embedding else 0,
+                            descriptor.capability_status,
+                            descriptor.source,
+                            verified_at,
+                            now,
+                            known,
+                            mid,
+                        ),
+                    )
+            existing_rows = connection.execute(
+                "SELECT model_id FROM deployment_ai_provider_models WHERE provider = ?",
+                (known,),
+            ).fetchall()
+            for existing_row in existing_rows:
+                if existing_row["model_id"] not in seen:
+                    connection.execute(
+                        "UPDATE deployment_ai_provider_models SET "
+                        "availability = 'unavailable', updated_at = ? "
+                        "WHERE provider = ? AND model_id = ?",
+                        (now, known, existing_row["model_id"]),
+                    )
+            connection.execute(
+                "UPDATE deployment_ai_provider_connections SET "
+                "catalog_refresh_health = 'ok', "
+                "catalog_refresh_attempted_at = ?, "
+                "catalog_refresh_succeeded_at = ?, "
+                "updated_at = ? WHERE provider = ?",
+                (verified_at, verified_at, now, known),
+            )
+            attention = _defaults_require_attention(connection)
+            defaults_row = connection.execute(
+                "SELECT * FROM system_ai_defaults WHERE id = 1"
+            ).fetchone()
+            if defaults_row is not None:
+                connection.execute(
+                    "UPDATE system_ai_defaults SET "
+                    "configuration_requires_attention = ?, updated_at = ? "
+                    "WHERE id = 1",
+                    (1 if attention else 0, now),
+                )
+            return SystemAiDefaults(
+                chat_provider=(
+                    None if defaults_row is None else defaults_row["chat_provider"]
+                ),
+                chat_model=None if defaults_row is None else defaults_row["chat_model"],
+                embedding_provider=(
+                    None
+                    if defaults_row is None
+                    else defaults_row["embedding_provider"]
+                ),
+                embedding_model=(
+                    None if defaults_row is None else defaults_row["embedding_model"]
+                ),
+                configuration_requires_attention=attention,
+            )
+
+    def mark_catalog_refresh_health(
+        self,
+        provider_id: str,
+        *,
+        health: CatalogRefreshHealth,
+        attempted_at: str,
+    ) -> ProviderCardView:
+        known = _require_provider_id(provider_id)
+        if health not in {"ok", "stale", "unavailable"}:
+            raise ProfileValidationError("catalog refresh health is invalid")
+        with self._connect(write=True) as connection:
+            row = connection.execute(
+                "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
+                (known,),
+            ).fetchone()
+            if row is None:
+                raise ProfileValidationError("provider is not configured")
+            connection.execute(
+                "UPDATE deployment_ai_provider_connections SET "
+                "catalog_refresh_health = ?, catalog_refresh_attempted_at = ?, "
+                "updated_at = ? WHERE provider = ?",
+                (health, attempted_at, now_iso(), known),
+            )
+            refreshed = connection.execute(
+                "SELECT * FROM deployment_ai_provider_connections WHERE provider = ?",
+                (known,),
+            ).fetchone()
+            assert refreshed is not None
+            return self._card_from_row(connection, refreshed)
+
     def _card_from_row(
         self, connection: sqlite3.Connection, row: sqlite3.Row
     ) -> ProviderCardView:
-        provider: SystemAiV1ProviderId = row["provider"]  # type: ignore[assignment]
+        provider = row["provider"]
         count = connection.execute(
             "SELECT COUNT(*) AS n FROM deployment_ai_provider_models WHERE provider = ?",
             (provider,),
         ).fetchone()["n"]
         hint: str | None = None
         credential_status = None
+        active_credential_id: str | None = None
         connection_status = row["status"]
         card_status: ProviderCardStatus
         if connection_status == "disabled":
@@ -695,6 +945,7 @@ class SqlSystemAiProvidersRepository:
                 card_status = "active"
                 hint = active.key_hint
                 credential_status = "active"
+                active_credential_id = active.credential_id
             else:
                 terminal = connection.execute(
                     "SELECT * FROM deployment_ai_credentials "
@@ -731,6 +982,14 @@ class SqlSystemAiProvidersRepository:
             credential_status=credential_status,
             allowed_model_count=int(count),
             supports_embeddings=capabilities_for(provider).embeddings,
+            catalog_refresh_health=_row_optional_str(row, "catalog_refresh_health"),  # type: ignore[arg-type]
+            catalog_refresh_attempted_at=_row_optional_str(
+                row, "catalog_refresh_attempted_at"
+            ),
+            catalog_refresh_succeeded_at=_row_optional_str(
+                row, "catalog_refresh_succeeded_at"
+            ),
+            active_credential_id=active_credential_id,
         )
 
     def _connect(self, *, write: bool):
@@ -770,27 +1029,92 @@ class SqlSystemAiProvidersRepository:
 
 
 def _model_view_from_row(row: sqlite3.Row) -> ProviderModelView:
-    provider: SystemAiV1ProviderId = row["provider"]  # type: ignore[assignment]
+    provider = row["provider"]
     model_id = row["model_id"]
-    resolved = resolve_model_capabilities(provider, model_id)
     return ProviderModelView(
         provider=provider,
         model_id=model_id,
         display_name=row["display_name"] or humanize_model_id(model_id),
         via_label=via_label_for(provider),
-        supports_chat=resolved.supports_chat,
-        supports_embedding=resolved.supports_embedding,
-        capability_status=resolved.capability_status,
+        supports_chat=bool(int(row["supports_chat"])),
+        supports_embedding=bool(int(row["supports_embedding"])),
+        capability_status=row["capability_status"],
         enabled=bool(int(row["enabled"])),
         updated_at=row["updated_at"],
+        availability=_row_availability(row),
+        capability_source=_row_optional_str(row, "capability_source"),
+        verified_at=_row_optional_str(row, "verified_at"),
     )
 
 
-def _require_v1(provider: str) -> SystemAiV1ProviderId:
+def _row_availability(row: sqlite3.Row) -> str:
+    try:
+        value = row["availability"]
+    except (KeyError, IndexError):
+        return "available"
+    if value in {"available", "unavailable"}:
+        return value
+    return "available"
+
+
+def _row_optional_str(row: sqlite3.Row, column: str) -> str | None:
+    try:
+        value = row[column]
+    except (KeyError, IndexError):
+        return None
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _defaults_require_attention(connection: sqlite3.Connection) -> bool:
+    defaults = connection.execute(
+        "SELECT * FROM system_ai_defaults WHERE id = 1"
+    ).fetchone()
+    if defaults is None:
+        return False
+    for purpose, provider_col, model_col in (
+        ("chat", "chat_provider", "chat_model"),
+        ("embedding", "embedding_provider", "embedding_model"),
+    ):
+        provider = defaults[provider_col]
+        model_id = defaults[model_col]
+        if provider is None and model_id is None:
+            continue
+        if provider is None or model_id is None:
+            return True
+        connection_row = connection.execute(
+            "SELECT status FROM deployment_ai_provider_connections WHERE provider = ?",
+            (provider,),
+        ).fetchone()
+        if connection_row is None:
+            return True
+        model_row = connection.execute(
+            "SELECT * FROM deployment_ai_provider_models "
+            "WHERE provider = ? AND model_id = ?",
+            (provider, model_id),
+        ).fetchone()
+        if model_row is None:
+            return True
+        if not is_eligible_for_default(
+            connection_status=connection_row["status"],
+            model_enabled=bool(int(model_row["enabled"])),
+            model_availability=_row_availability(model_row),  # type: ignore[arg-type]
+            capability_status=model_row["capability_status"],
+            supports_chat=bool(int(model_row["supports_chat"])),
+            supports_embedding=bool(int(model_row["supports_embedding"])),
+            purpose=purpose,  # type: ignore[arg-type]
+        ):
+            return True
+    return False
+
+
+def _require_provider_id(provider: str) -> str:
     raw = provider.strip().lower() if isinstance(provider, str) else ""
-    if raw not in _V1:
+    if not raw or raw not in _REGISTERED:
         raise ProfileValidationError("provider is not supported")
-    return raw  # type: ignore[return-value]
+    return raw
 
 
 def _require_timeout(value: float) -> float:

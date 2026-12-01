@@ -125,7 +125,16 @@ def test_empty_providers_then_openrouter_and_ollama_independent(auth_env) -> Non
     assert {item["provider"] for item in listed.json()} == {"openrouter", "ollama"}
 
 
-def test_models_defaults_and_disable_guard(auth_env) -> None:
+def test_models_defaults_and_disable_guard(auth_env, tmp_path: Path) -> None:
+    from domain.providers.model_capabilities import ModelCapability
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from infrastructure.providers.sql_system_ai_providers import (
+        SqlSystemAiProvidersRepository,
+    )
+    from test.infrastructure.providers.system_ai_providers_contract import (
+        _verify_models,
+    )
+
     client, csrf = _admin(auth_env)
     assert (
         client.put(
@@ -146,9 +155,9 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     assert chat.status_code == 200, chat.text
     assert chat.json()["via_label"] == "via OpenRouter"
     assert chat.json()["model_id"] == "openai/gpt-4o-mini"
-    assert chat.json()["supports_chat"] is True
+    assert chat.json()["supports_chat"] is False
     assert chat.json()["supports_embedding"] is False
-    assert chat.json()["capability_status"] == "verified"
+    assert chat.json()["capability_status"] == "unverified"
 
     rejected_caps = client.post(
         "/api/v1/system/ai/providers/openrouter/models",
@@ -167,9 +176,7 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
         headers={"X-CSRF-Token": csrf},
     )
     assert embed.status_code == 200, embed.text
-    assert embed.json()["supports_embedding"] is True
-    assert embed.json()["supports_chat"] is False
-    assert embed.json()["capability_status"] == "verified"
+    assert embed.json()["capability_status"] == "unverified"
 
     chat_only = client.post(
         "/api/v1/system/ai/providers/openrouter/models",
@@ -177,7 +184,24 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
         headers={"X-CSRF-Token": csrf},
     )
     assert chat_only.status_code == 200, chat_only.text
-    assert chat_only.json()["supports_embedding"] is False
+    assert chat_only.json()["capability_status"] == "unverified"
+
+    catalog = Path(tmp_path / "catalog.sqlite")
+    repo = SqlSystemAiProvidersRepository(
+        catalog, crypto=SecretCrypto(master_key=b"\x55" * 32, key_version=1)
+    )
+    _verify_models(
+        repo,
+        "openrouter",
+        [
+            ("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT})),
+            ("anthropic/claude-sonnet-4.5", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
+    )
 
     models = client.get("/api/v1/system/ai/providers/openrouter/models")
     assert models.status_code == 200
@@ -187,6 +211,15 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     ]
     assert len(embedding_models) == 1
     assert embedding_models[0]["model_id"] == "openai/text-embedding-3-small"
+    eligible = client.get(
+        "/api/v1/system/ai/providers/openrouter/models/eligible",
+        params={"purpose": "chat"},
+    )
+    assert eligible.status_code == 200
+    assert {item["model_id"] for item in eligible.json()} == {
+        "openai/gpt-4o-mini",
+        "anthropic/claude-sonnet-4.5",
+    }
 
     # Chat-only model cannot be selected as embedding default even if bypassed.
     bad_embed_default = client.put(

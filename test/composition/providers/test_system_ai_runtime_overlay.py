@@ -40,6 +40,11 @@ def test_build_runtime_settings_overrides_env_from_provider_sql(
         api_key="sk-overlay-secret-value",
         actor_user_id="usr_admin",
     )
+    from domain.providers.model_capabilities import ModelCapability
+    from test.infrastructure.providers.system_ai_providers_contract import (
+        _verify_models,
+    )
+
     repo.add_model(
         "openrouter",
         model_id="openai/sql-default",
@@ -49,6 +54,14 @@ def test_build_runtime_settings_overrides_env_from_provider_sql(
         "openrouter",
         model_id="openai/sql-alt",
         display_name=None,
+    )
+    _verify_models(
+        repo,
+        "openrouter",
+        [
+            ("openai/sql-default", frozenset({ModelCapability.CHAT})),
+            ("openai/sql-alt", frozenset({ModelCapability.CHAT})),
+        ],
     )
     repo.save_defaults(
         chat_provider="openrouter",

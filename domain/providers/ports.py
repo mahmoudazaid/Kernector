@@ -16,7 +16,12 @@ from domain.providers.promotion import (
     PromotionSettingsDefaults,
 )
 from domain.providers.system_ai import SystemAiConfiguration, SystemAiSettingsView
+from domain.providers.model_capabilities import (
+    CatalogRefreshHealth,
+    ProviderModelDescriptor,
+)
 from domain.providers.system_ai_providers import (
+    ConnectionRefreshFingerprint,
     ProviderCardView,
     ProviderModelView,
     SystemAiDefaults,
@@ -248,6 +253,25 @@ class SystemAiSettingsRepository(Protocol):
         ...
 
 
+class ProviderModelCatalog(Protocol):
+    """Provider-agnostic catalog port returning normalized model descriptors (#533).
+
+    Callers supply base URL and a transient plaintext credential. The port must
+    never persist credentials or include them in descriptors, results,
+    exceptions, logs, or ``repr`` output.
+    """
+
+    def fetch_snapshot(
+        self,
+        *,
+        provider_id: str,
+        base_url: str,
+        api_key: str | None,
+    ) -> Sequence[ProviderModelDescriptor]:
+        """Return a complete normalized snapshot or raise a typed failure."""
+        ...
+
+
 class SystemAiProvidersRepository(Protocol):
     """Deployment provider connections, model allowlists, and AI defaults (#527)."""
 
@@ -337,4 +361,37 @@ class SystemAiProvidersRepository(Protocol):
         embedding_model: str | None,
     ) -> SystemAiDefaults:
         """Validate and persist defaults; reject without mutating prior row."""
+        ...
+
+    def get_connection_fingerprint(
+        self, provider_id: str
+    ) -> ConnectionRefreshFingerprint | None:
+        """Return connection identity used to reject stale catalog applies."""
+        ...
+
+    def apply_catalog_refresh(
+        self,
+        *,
+        provider_id: str,
+        snapshot: Sequence[ProviderModelDescriptor],
+        verified_at: str,
+        expected: ConnectionRefreshFingerprint,
+    ) -> SystemAiDefaults:
+        """Atomically upsert a complete snapshot; mark missing models unavailable."""
+        ...
+
+    def mark_catalog_refresh_health(
+        self,
+        provider_id: str,
+        *,
+        health: CatalogRefreshHealth,
+        attempted_at: str,
+    ) -> ProviderCardView:
+        """Update provider refresh health without mutating model evidence."""
+        ...
+
+    def list_eligible_default_models(
+        self, provider_id: str, *, purpose: str
+    ) -> tuple[ProviderModelView, ...]:
+        """Return models eligible for AI Defaults for *purpose*."""
         ...
