@@ -2888,7 +2888,7 @@ export interface components {
        * @enum {string}
        */
       status:
-        "configured" | "disabled" | "revoked" | "connection_test_unavailable";
+        "active" | "disabled" | "revoked" | "connection_test_unavailable";
       /** Supports Embeddings */
       supports_embeddings: boolean;
     };
@@ -2896,6 +2896,8 @@ export interface components {
     ProviderModelResponse: {
       /** Display Name */
       display_name: string;
+      /** Enabled */
+      enabled: boolean;
       /** Model Id */
       model_id: string;
       /**
@@ -2907,6 +2909,8 @@ export interface components {
       supports_chat: boolean;
       /** Supports Embedding */
       supports_embedding: boolean;
+      /** Updated At */
+      updated_at: string;
       /** Via Label */
       via_label: string;
     };

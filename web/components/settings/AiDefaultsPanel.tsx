@@ -125,7 +125,7 @@ export function AiDefaultsPanel({
               )
             : "",
         );
-        const active = cards.filter((card) => card.status === "configured");
+        const active = cards.filter((card) => card.status === "active");
         const entries = await Promise.all(
           active.map(async (card) => {
             const models = await listModels(card.provider, {
@@ -153,7 +153,7 @@ export function AiDefaultsPanel({
   }, [apiBaseUrl, auth.user, listModels, listProviders, loadDefaults]);
 
   const activeProviders = useMemo(
-    () => providers.filter((card) => card.status === "configured"),
+    () => providers.filter((card) => card.status === "active"),
     [providers],
   );
 
@@ -163,7 +163,9 @@ export function AiDefaultsPanel({
       return models
         .filter(
           (model) =>
-            model.capability_status === "verified" && model.supports_chat,
+            model.enabled &&
+            model.capability_status === "verified" &&
+            model.supports_chat,
         )
         .map((model) => ({
           key: pairKey(card.provider, model.model_id),
@@ -180,6 +182,7 @@ export function AiDefaultsPanel({
       return models
         .filter(
           (model) =>
+            model.enabled &&
             model.capability_status === "verified" &&
             model.supports_embedding,
         )

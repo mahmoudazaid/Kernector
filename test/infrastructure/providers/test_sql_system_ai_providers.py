@@ -1,4 +1,4 @@
-"""Provider-first System AI repository (#465 UX)."""
+"""SqlSystemAiProvidersRepository adapter contract (#527)."""
 
 from __future__ import annotations
 
@@ -7,14 +7,22 @@ from pathlib import Path
 import pytest
 
 from domain.providers.errors import ProfileConflictError, ProfileValidationError
+from domain.providers.ports import SystemAiProvidersRepository
 from infrastructure.providers.secret_crypto import SecretCrypto
 from infrastructure.providers.sql_system_ai_providers import SqlSystemAiProvidersRepository
+from test.infrastructure.providers.system_ai_providers_contract import (
+    assert_system_ai_providers_contract,
+)
 
 
-def _repo(path: Path) -> SqlSystemAiProvidersRepository:
+def _repo(path: Path) -> SystemAiProvidersRepository:
     return SqlSystemAiProvidersRepository(
         path, crypto=SecretCrypto(master_key=b"\x77" * 32, key_version=1)
     )
+
+
+def test_sql_system_ai_providers_satisfies_port_contract(tmp_path: Path) -> None:
+    assert_system_ai_providers_contract(_repo(tmp_path / "catalog.sqlite"))
 
 
 def test_openrouter_and_ollama_can_both_exist(tmp_path: Path) -> None:
@@ -43,7 +51,7 @@ def test_openrouter_and_ollama_can_both_exist(tmp_path: Path) -> None:
     assert ollama.base_url == "http://localhost:11434"
 
 
-def test_disable_then_enable_restores_configured_status(tmp_path: Path) -> None:
+def test_disable_then_enable_restores_active_status(tmp_path: Path) -> None:
     repo = _repo(tmp_path / "catalog.sqlite")
     repo.upsert_openrouter(
         base_url=None,
@@ -62,9 +70,9 @@ def test_disable_then_enable_restores_configured_status(tmp_path: Path) -> None:
     assert disabled_ol.status == "disabled"
     enabled_or = repo.enable_provider("openrouter")
     enabled_ol = repo.enable_provider("ollama")
-    assert enabled_or.status == "configured"
+    assert enabled_or.status == "active"
     assert enabled_or.credential_status == "active"
-    assert enabled_ol.status == "configured"
+    assert enabled_ol.status == "active"
 
 
 def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
@@ -95,6 +103,48 @@ def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
         repo.disable_provider("openrouter")
 
 
+def test_revoked_provider_cannot_be_disabled_then_enabled(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "catalog.sqlite")
+    repo.upsert_ollama(
+        base_url="http://localhost:11434",
+        request_timeout=30,
+        probe_timeout=5,
+    )
+    assert repo.revoke_provider("ollama").status == "revoked"
+    with pytest.raises(ProfileValidationError, match="revoked"):
+        repo.disable_provider("ollama")
+    with pytest.raises(ProfileValidationError, match="revoked"):
+        repo.enable_provider("ollama")
+
+
+def test_revoke_after_disable_revokes_openrouter_credential(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "catalog.sqlite"
+    repo = _repo(path)
+    repo.upsert_openrouter(
+        base_url=None,
+        request_timeout=60,
+        api_key="sk-or-test-1234",
+        actor_user_id="u1",
+    )
+    repo.disable_provider("openrouter")
+    repo.revoke_provider("openrouter")
+    connection = sqlite3.connect(path)
+    try:
+        status = connection.execute(
+            "SELECT status FROM deployment_ai_credentials WHERE provider = ?",
+            ("openrouter",),
+        ).fetchone()[0]
+    finally:
+        connection.close()
+    assert status == "revoked"
+    with pytest.raises(ProfileValidationError, match="revoked"):
+        repo.disable_provider("openrouter")
+    with pytest.raises(ProfileValidationError, match="revoked"):
+        repo.enable_provider("openrouter")
+
+
 def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
     repo = _repo(tmp_path / "catalog.sqlite")
     repo.upsert_openrouter(
@@ -113,6 +163,8 @@ def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
     assert model.supports_chat is True
     assert model.supports_embedding is False
     assert model.capability_status == "verified"
+    assert model.enabled is True
+    assert model.updated_at
     listed = repo.list_models("openrouter")
     assert len(listed) == 1
 

@@ -50,14 +50,14 @@ export type AiProvidersPanelProps = {
 type AddStep = "choose" | "openrouter" | "ollama";
 
 const STATUS_LABEL: Record<ProviderCard["status"], string> = {
-  configured: "Active",
+  active: "Active",
   disabled: "Disabled",
   revoked: "Revoked",
   connection_test_unavailable: "Unavailable",
 };
 
 function statusClassName(status: ProviderCard["status"]): string {
-  if (status === "configured") {
+  if (status === "active") {
     return "kern-source-status";
   }
   if (status === "connection_test_unavailable") {
@@ -186,21 +186,21 @@ export function AiProvidersPanel({
               >
                 <header className="kern-provider-card-header">
                   <h2>{card.display_name}</h2>
-                  {card.status === "configured" ||
+                  {card.status === "active" ||
                   card.status === "disabled" ? (
                     <button
                       type="button"
                       className={[
                         "kern-switch",
-                        card.status === "configured" ? "is-on" : "",
+                        card.status === "active" ? "is-on" : "",
                       ]
                         .filter(Boolean)
                         .join(" ")}
                       role="switch"
-                      aria-checked={card.status === "configured"}
+                      aria-checked={card.status === "active"}
                       aria-label={`${card.display_name} active`}
                       onClick={() => {
-                        if (card.status === "configured") {
+                        if (card.status === "active") {
                           setDisableTarget(card);
                           return;
                         }
@@ -738,6 +738,8 @@ function EditProviderDialog({
       supports_chat: false,
       supports_embedding: false,
       capability_status: "unverified",
+      enabled: true,
+      updated_at: new Date().toISOString(),
       via_label: `via ${provider.display_name}`,
     };
     setModels((current) =>
@@ -767,18 +769,20 @@ function EditProviderDialog({
         setLocalError("Model already allowed.");
         return;
       }
-      draft = [
-        ...draft,
-        {
-          provider: provider.provider,
-          model_id: pending,
-          display_name: humanizeModelId(pending),
-          supports_chat: false,
-          supports_embedding: false,
-          capability_status: "unverified",
-          via_label: `via ${provider.display_name}`,
-        },
-      ].toSorted((a, b) => a.model_id.localeCompare(b.model_id));
+      const stagedPending: ProviderModel = {
+        provider: provider.provider,
+        model_id: pending,
+        display_name: humanizeModelId(pending),
+        supports_chat: false,
+        supports_embedding: false,
+        capability_status: "unverified",
+        enabled: true,
+        updated_at: new Date().toISOString(),
+        via_label: `via ${provider.display_name}`,
+      };
+      draft = [...draft, stagedPending].toSorted((a, b) =>
+        a.model_id.localeCompare(b.model_id),
+      );
       setModels(draft);
       setModelId("");
     }

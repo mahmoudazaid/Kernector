@@ -5,7 +5,7 @@ import { apiRequest, type ApiRequestOptions } from "@/lib/api/client";
 export type SystemAiProviderId = "openrouter" | "ollama";
 
 export type ProviderCardStatus =
-  | "configured"
+  | "active"
   | "disabled"
   | "revoked"
   | "connection_test_unavailable";
@@ -39,6 +39,8 @@ export type ProviderModel = {
   supports_chat: boolean;
   supports_embedding: boolean;
   capability_status: ProviderModelCapabilityStatus;
+  enabled: boolean;
+  updated_at: string;
 };
 
 export type SystemAiDefaults = {

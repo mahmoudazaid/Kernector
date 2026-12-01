@@ -101,7 +101,7 @@ def test_empty_providers_then_openrouter_and_ollama_independent(auth_env) -> Non
     assert openrouter.status_code == 200, openrouter.text
     card = openrouter.json()
     assert card["provider"] == "openrouter"
-    assert card["status"] == "configured"
+    assert card["status"] == "active"
     assert card["credential_status"] == "active"
     assert card["credential_key_hint"] == _SECRET[-4:]
     assert "api_key" not in card
@@ -272,7 +272,7 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
         headers={"X-CSRF-Token": csrf},
     )
     assert enabled.status_code == 200, enabled.text
-    assert enabled.json()["status"] == "configured"
+    assert enabled.json()["status"] == "active"
     assert enabled.json()["credential_status"] == "active"
 
 
