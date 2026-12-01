@@ -29,6 +29,8 @@ from domain.providers.errors import (
     ProfileCredentialError,
     ProfileValidationError,
 )
+from infrastructure.providers._vault import CredentialVaultStoreError
+from infrastructure.providers.sql_system_ai_providers import SystemAiProviderStoreError
 from domain.providers.system_ai_providers import (
     DEFAULT_OLLAMA_BASE_URL,
     DEFAULT_OLLAMA_PROBE_TIMEOUT,
@@ -62,11 +64,23 @@ class ProviderCardResponse(BaseModel):
     probe_timeout: float | None = None
     credential_key_hint: str | None = None
     credential_status: CredentialStatusLiteral | None = None
+    available_model_count: int
     allowed_model_count: int
     supports_embeddings: bool
+    models_discovery_status: Literal["ok", "unavailable"] | None = None
     catalog_refresh_health: CatalogRefreshHealthLiteral | None = None
     catalog_refresh_attempted_at: str | None = None
     catalog_refresh_succeeded_at: str | None = None
+
+
+class ConnectAiConnectionBody(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    base_url: str = Field(min_length=1)
+    api_key: SecretStr | None = Field(
+        default=None,
+        json_schema_extra={"writeOnly": True, "format": "password"},
+    )
 
 
 class ProviderModelResponse(BaseModel):
@@ -129,6 +143,13 @@ class RemoveModelBody(BaseModel):
     model_id: str = Field(min_length=1)
 
 
+class SetModelEnabledBody(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    model_id: str = Field(min_length=1)
+    enabled: bool
+
+
 class DefaultsBody(BaseModel):
     chat_provider: str | None = None
     chat_model: str | None = None
@@ -166,7 +187,12 @@ def _repo():
 
 
 def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
-    if isinstance(error, ProfileValidationError):
+    from application.providers.detect_ai_connection import UnsupportedAiServiceError
+
+    if isinstance(error, UnsupportedAiServiceError):
+        detail = "Unsupported AI service"
+        status = 422
+    elif isinstance(error, ProfileValidationError):
         detail = str(error)
         status = 422
     elif isinstance(error, UnknownCatalogAdapterError):
@@ -175,7 +201,10 @@ def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
     elif isinstance(error, (ProfileCredentialError, ProfileConflictError)):
         detail = str(error)
         status = 409
-    elif isinstance(error, ConfigurationError):
+    elif isinstance(
+        error,
+        (ConfigurationError, CredentialVaultStoreError, SystemAiProviderStoreError),
+    ):
         detail = "System AI settings are temporarily unavailable."
         status = 503
     else:
@@ -196,12 +225,21 @@ def _card(view: ProviderCardView) -> ProviderCardResponse:
         probe_timeout=view.probe_timeout,
         credential_key_hint=view.credential_key_hint,
         credential_status=view.credential_status,
+        available_model_count=view.available_model_count,
         allowed_model_count=view.allowed_model_count,
         supports_embeddings=view.supports_embeddings,
+        models_discovery_status=view.models_discovery_status,
         catalog_refresh_health=view.catalog_refresh_health,
         catalog_refresh_attempted_at=view.catalog_refresh_attempted_at,
         catalog_refresh_succeeded_at=view.catalog_refresh_succeeded_at,
     )
+
+
+def _resolve_api_key(provider: str) -> str | None:
+    try:
+        return _repo().reveal_active_secret(provider)
+    except Exception:
+        return None
 
 
 def _model(view: ProviderModelView) -> ProviderModelResponse:
@@ -246,6 +284,131 @@ def list_providers(
     with_no_store(response)
     try:
         return [_card(item) for item in _repo().list_provider_cards()]
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.post(
+    "/providers/connections",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def connect_ai_provider(
+    body: ConnectAiConnectionBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    secret = body.api_key.get_secret_value() if body.api_key is not None else None
+    try:
+        from application.providers.detect_ai_connection import (
+            DetectAndCreateAiConnection,
+            DetectAndCreateAiConnectionRequest,
+        )
+        from composition.providers.catalog_wiring import (
+            build_refresh_provider_model_catalog,
+        )
+        from infrastructure.llm.ai_connection_probes import (
+            AiConnectionDetector,
+            AiConnectionDiscoverer,
+        )
+
+        result = DetectAndCreateAiConnection(
+            repository=_repo(),
+            detector=AiConnectionDetector(),
+            discoverer=AiConnectionDiscoverer(),
+            catalog_refresh=build_refresh_provider_model_catalog(get_settings()),
+        ).execute(
+            DetectAndCreateAiConnectionRequest(
+                base_url=body.base_url,
+                api_key=secret,
+                actor_user_id=session.principal.user_id,
+            )
+        )
+        return _card(result.card)
+    except Exception as error:
+        raise _map_error(error, secret=secret) from error
+
+
+@router.put(
+    "/providers/{provider}/connection",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def update_ai_connection(
+    provider: ProviderIdLiteral,
+    body: ConnectAiConnectionBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    secret = body.api_key.get_secret_value() if body.api_key is not None else None
+    try:
+        from application.providers.detect_ai_connection import (
+            DetectAndUpdateAiConnection,
+            DetectAndUpdateAiConnectionRequest,
+        )
+        from composition.providers.catalog_wiring import (
+            build_refresh_provider_model_catalog,
+        )
+        from infrastructure.llm.ai_connection_probes import (
+            AiConnectionDetector,
+            AiConnectionDiscoverer,
+        )
+
+        result = DetectAndUpdateAiConnection(
+            repository=_repo(),
+            detector=AiConnectionDetector(),
+            discoverer=AiConnectionDiscoverer(),
+            resolve_api_key=_resolve_api_key,
+            catalog_refresh=build_refresh_provider_model_catalog(get_settings()),
+        ).execute(
+            DetectAndUpdateAiConnectionRequest(
+                provider=provider,
+                base_url=body.base_url,
+                api_key=secret,
+                actor_user_id=session.principal.user_id,
+            )
+        )
+        return _card(result.card)
+    except Exception as error:
+        raise _map_error(error, secret=secret) from error
+
+
+@router.post(
+    "/providers/{provider}/models/rediscover",
+    response_model=ProviderCardResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def rediscover_provider_models(
+    provider: ProviderIdLiteral,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderCardResponse:
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.detect_ai_connection import RediscoverProviderModels
+        from composition.providers.catalog_wiring import (
+            build_refresh_provider_model_catalog,
+        )
+        from infrastructure.llm.ai_connection_probes import AiConnectionDiscoverer
+
+        result = RediscoverProviderModels(
+            repository=_repo(),
+            discoverer=AiConnectionDiscoverer(),
+            resolve_api_key=_resolve_api_key,
+            catalog_refresh=build_refresh_provider_model_catalog(get_settings()),
+        ).execute(provider)
+        return _card(result.card)
     except Exception as error:
         raise _map_error(error) from error
 
@@ -479,6 +642,33 @@ def add_model(
                 model_id=body.model_id,
                 display_name=body.display_name,
             ),
+        )
+        return _model(view)
+    except Exception as error:
+        raise _map_error(error) from error
+
+
+@router.patch(
+    "/providers/{provider}/models/enabled",
+    response_model=ProviderModelResponse,
+    responses=problem_responses(400, 401, 403, 409, 422, 503),
+)
+def set_model_enabled(
+    provider: ProviderIdLiteral,
+    body: SetModelEnabledBody,
+    session: AuthenticatedSessionDep,
+    response: Response,
+    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
+) -> ProviderModelResponse:
+    """Toggle admin allowlist state without altering catalog evidence."""
+    _require_manage(session)
+    _require_csrf(session, x_csrf_token)
+    with_no_store(response)
+    try:
+        from application.providers.system_ai_providers import SetProviderModelEnabled
+
+        view = SetProviderModelEnabled(repository=_repo()).execute(
+            provider, body.model_id, enabled=body.enabled
         )
         return _model(view)
     except Exception as error:

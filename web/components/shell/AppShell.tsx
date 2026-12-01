@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { AuthGate } from "@/components/auth/AuthGate";
-import { LoadingState } from "@/components/states/LoadingState";
 import { PRODUCT_LABEL } from "@/lib/navigation";
 import { KernectorMark } from "@/components/shell/KernectorMark";
 import { SidebarNav } from "@/components/shell/SidebarNav";
@@ -83,15 +82,7 @@ export function AppShell({ children }: AppShellProps) {
           {auth === null ? (
             children
           ) : (
-            <Suspense
-              fallback={
-                <div aria-busy="true">
-                  <div className="kern-content-state">
-                    <LoadingState label="Loading" />
-                  </div>
-                </div>
-              }
-            >
+            <Suspense fallback={null}>
               <AuthGate>{children}</AuthGate>
             </Suspense>
           )}

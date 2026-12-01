@@ -87,7 +87,7 @@ class _FakeRepo:
 
 class _OkCatalog:
     def fetch_snapshot(self, *, provider_id, base_url, api_key):
-        assert api_key == "sk-secret"
+        assert api_key == "test-api-key"
         return (
             ProviderModelDescriptor(
                 provider_id=provider_id,
@@ -115,6 +115,7 @@ def _card() -> ProviderCardView:
         probe_timeout=None,
         credential_key_hint="cret",
         credential_status="active",
+        available_model_count=0,
         allowed_model_count=0,
         supports_embeddings=True,
         active_credential_id="cred_1",
@@ -134,7 +135,7 @@ def test_refresh_fetches_via_registry_and_applies_snapshot() -> None:
     use_case = RefreshProviderModelCatalog(
         repository=repo,
         registry=CatalogAdapterRegistry({"openrouter": _OkCatalog()}),
-        resolve_api_key=lambda _p: "sk-secret",
+        resolve_api_key=lambda _p: "test-api-key",
         clock=lambda: datetime(2026, 2, 1, tzinfo=timezone.utc),
     )
     result = use_case.execute("openrouter")
@@ -157,7 +158,7 @@ def test_temporary_failure_marks_health_without_apply() -> None:
     use_case = RefreshProviderModelCatalog(
         repository=repo,
         registry=CatalogAdapterRegistry({"openrouter": _FailingCatalog()}),
-        resolve_api_key=lambda _p: "sk-secret",
+        resolve_api_key=lambda _p: "test-api-key",
     )
     result = use_case.execute("openrouter")
     assert repo.applied == []

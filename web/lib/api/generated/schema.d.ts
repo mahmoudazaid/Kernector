@@ -1151,6 +1151,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/ai/providers/connections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Connect Ai Provider */
+    post: operations["connect_ai_provider_api_v1_system_ai_providers_connections_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/ai/providers/ollama": {
     parameters: {
       query?: never;
@@ -1178,6 +1195,23 @@ export interface paths {
     get?: never;
     /** Put Openrouter */
     put: operations["put_openrouter_api_v1_system_ai_providers_openrouter_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/ai/providers/{provider}/connection": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Update Ai Connection */
+    put: operations["update_ai_connection_api_v1_system_ai_providers__provider__connection_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1254,6 +1288,43 @@ export interface paths {
     get: operations["list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/ai/providers/{provider}/models/enabled": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Set Model Enabled
+     * @description Toggle admin allowlist state without altering catalog evidence.
+     */
+    patch: operations["set_model_enabled_api_v1_system_ai_providers__provider__models_enabled_patch"];
+    trace?: never;
+  };
+  "/api/v1/system/ai/providers/{provider}/models/rediscover": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rediscover Provider Models */
+    post: operations["rediscover_provider_models_api_v1_system_ai_providers__provider__models_rediscover_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1668,6 +1739,16 @@ export interface components {
       scope_kind: string;
       /** Scope Value */
       scope_value: string;
+    };
+    /** ConnectAiConnectionBody */
+    ConnectAiConnectionBody: {
+      /**
+       * Api Key
+       * Format: password
+       */
+      api_key?: string | null;
+      /** Base Url */
+      base_url: string;
     };
     /**
      * ConnectorSyncOutcomeResponse
@@ -2919,6 +3000,8 @@ export interface components {
     ProviderCardResponse: {
       /** Allowed Model Count */
       allowed_model_count: number;
+      /** Available Model Count */
+      available_model_count: number;
       /** Base Url */
       base_url?: string | null;
       /** Catalog Refresh Attempted At */
@@ -2934,6 +3017,8 @@ export interface components {
         ("missing" | "active" | "disabled" | "revoked") | null;
       /** Display Name */
       display_name: string;
+      /** Models Discovery Status */
+      models_discovery_status?: ("ok" | "unavailable") | null;
       /** Probe Timeout */
       probe_timeout?: number | null;
       /** Provider */
@@ -3199,6 +3284,13 @@ export interface components {
        * @default false
        */
       short_term_memory_enabled: boolean;
+    };
+    /** SetModelEnabledBody */
+    SetModelEnabledBody: {
+      /** Enabled */
+      enabled: boolean;
+      /** Model Id */
+      model_id: string;
     };
     /**
      * SourceLocatorRequest
@@ -7511,6 +7603,86 @@ export interface operations {
       };
     };
   };
+  connect_ai_provider_api_v1_system_ai_providers_connections_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConnectAiConnectionBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProviderCardResponse"];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   put_ollama_api_v1_system_ai_providers_ollama_put: {
     parameters: {
       query?: never;
@@ -7603,6 +7775,88 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["OpenRouterProviderBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProviderCardResponse"];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  update_ai_connection_api_v1_system_ai_providers__provider__connection_put: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path: {
+        provider: "openrouter" | "ollama";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConnectAiConnectionBody"];
       };
     };
     responses: {
@@ -8000,6 +8254,166 @@ export interface operations {
       };
       /** @description Error */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  set_model_enabled_api_v1_system_ai_providers__provider__models_enabled_patch: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path: {
+        provider: "openrouter" | "ollama";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetModelEnabledBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProviderModelResponse"];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  rediscover_provider_models_api_v1_system_ai_providers__provider__models_rediscover_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path: {
+        provider: "openrouter" | "ollama";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProviderCardResponse"];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

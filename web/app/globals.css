@@ -359,6 +359,14 @@ a {
   overflow-y: auto;
 }
 
+/* Stretch the active route shell so page waits can fill the pane. */
+.kern-main > * {
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  min-height: 0;
+}
+
 /* Page-level waits fill the gray main pane and center the brand loader
    (same recipe as Knowledge Hub — ADR 0003 §10). */
 .kern-main > [aria-busy="true"] {
@@ -676,8 +684,35 @@ a {
 }
 
 .kern-settings-layout {
-  display: grid;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  align-self: stretch;
   gap: var(--kern-space-4);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Settings page waits cover the whole settings pane (including subnav) so the
+   brand loader stays in one main-pane center — ADR 0003 §10. */
+.kern-settings-layout > [aria-busy="true"] {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  background: var(--kern-bg);
+}
+
+.kern-settings-layout > [aria-busy="true"] > .kern-content-state {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
 }
 
 .kern-settings-subnav {
@@ -714,6 +749,21 @@ a {
   display: grid;
   gap: var(--kern-space-4);
   max-width: 40rem;
+}
+
+.kern-settings[aria-busy="true"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+}
+
+.kern-settings[aria-busy="true"] > .kern-content-state {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
 }
 
 .kern-settings--wide {
@@ -839,12 +889,37 @@ a {
   margin: 0;
 }
 
+.kern-provider-meta--split {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--kern-space-3);
+  width: 100%;
+}
+
+.kern-provider-meta--split > div {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.kern-provider-meta--split > div:first-child {
+  justify-self: start;
+}
+
+.kern-provider-meta--split > div:last-child {
+  justify-self: end;
+}
+
 .kern-provider-meta dt {
   color: var(--kern-muted);
+  font-size: var(--kern-text-sm);
 }
 
 .kern-provider-meta dd {
   margin: 0;
+  font-weight: 500;
 }
 
 .kern-provider-actions {
@@ -949,6 +1024,230 @@ a {
 
 .kern-dialog-panel--settings {
   max-width: min(36rem, calc(100vw - 2rem));
+}
+
+.kern-dialog.kern-dialog-panel--ai-connection {
+  width: min(640px, calc(100vw - 32px));
+  height: min(720px, calc(100dvh - 32px));
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.kern-ai-connection {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.kern-ai-connection__busy-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--kern-surface-2) 82%, transparent);
+}
+
+.kern-ai-connection__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kern-space-3);
+  flex-shrink: 0;
+  padding: var(--kern-space-5) var(--kern-space-5) var(--kern-space-3);
+}
+
+.kern-ai-connection__close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--kern-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--kern-radius-sm);
+}
+
+.kern-ai-connection__close:hover {
+  color: var(--kern-ink);
+  background: var(--kern-accent-soft);
+}
+
+.kern-ai-connection__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kern-space-2);
+  flex-shrink: 0;
+  padding: 0 var(--kern-space-5);
+}
+
+.kern-ai-connection__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--kern-space-4) var(--kern-space-5);
+}
+
+.kern-ai-connection__panel {
+  min-height: 100%;
+}
+
+.kern-ai-connection__panel[hidden] {
+  display: none;
+}
+
+.kern-ai-connection__panel--connection:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.kern-ai-connection__form.kern-settings-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 100%;
+  gap: var(--kern-space-3);
+}
+
+.kern-ai-connection__inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: var(--kern-space-5);
+}
+
+.kern-ai-connection__models {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--kern-space-3);
+}
+
+.kern-ai-connection__models-toolbar {
+  display: grid;
+  gap: var(--kern-space-3);
+  flex-shrink: 0;
+}
+
+.kern-ai-connection__models-toolbar .kern-settings-input {
+  align-self: start;
+  height: 44px;
+  min-height: 44px;
+}
+
+.kern-ai-connection__model-filters {
+  flex-wrap: wrap;
+}
+
+.kern-ai-connection__models-refresh {
+  display: grid;
+  gap: var(--kern-space-2);
+  width: 100%;
+}
+
+.kern-ai-connection__models-refresh-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kern-space-3);
+  width: 100%;
+  min-height: 2.5rem;
+}
+
+.kern-ai-connection__models-refresh-row > .kern-source-status {
+  min-width: 0;
+}
+
+.kern-ai-connection__refresh-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0.25rem;
+  color: var(--kern-accent);
+  border-radius: var(--kern-radius-pill);
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-ai-connection__refresh-btn:hover:not(:disabled) {
+  color: var(--kern-ink);
+  box-shadow: var(--kern-control-emboss-press);
+  transform: scale(0.985);
+}
+
+.kern-ai-connection__refresh-btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.kern-ai-connection__refresh-icon {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  overflow: visible;
+}
+
+.kern-ai-connection__refresh-icon-depth {
+  color: var(--kern-control-shade);
+  transform: translate(0.7px, 0.9px);
+  opacity: 0.45;
+}
+
+.kern-ai-connection__loader {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+}
+
+.kern-ai-connection__model-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kern-space-2);
+}
+
+.kern-ai-connection__model-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kern-space-3);
+  padding: var(--kern-space-3);
+  border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
+  border-radius: 16px;
+  background: var(--kern-surface);
+}
+
+.kern-ai-connection__model-row-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.kern-ai-connection__model-row .kern-badge + .kern-badge {
+  margin-left: var(--kern-space-2);
+}
+
+.kern-ai-connection__model-row .kern-switch {
+  flex: 0 0 auto;
+}
+
+.kern-ai-connection__model-row .kern-switch:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .kern-settings h1 {
@@ -2233,7 +2532,8 @@ a {
   box-shadow: var(--kern-control-emboss);
 }
 
-.kern-hub-tab[aria-selected="true"] {
+.kern-hub-tab[aria-selected="true"],
+.kern-hub-tab[aria-pressed="true"] {
   color: var(--kern-ink);
   font-weight: 500;
   border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
@@ -3351,6 +3651,13 @@ a.kern-btn {
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 16px;
   background: var(--kern-surface);
+}
+
+.kern-document-viewer-loading {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  width: 100%;
 }
 
 .kern-document-viewer-text {

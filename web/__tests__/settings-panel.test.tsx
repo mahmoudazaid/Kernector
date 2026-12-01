@@ -91,9 +91,11 @@ describe("SettingsPanel", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "Generation parameters" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", { name: "Generation parameters" }),
+    ).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(/loading settings/i);
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(document.querySelector(".kern-content-state")).not.toBeNull();
     expect(screen.queryByText(/loading provider catalog/i)).toBeNull();
   });
 

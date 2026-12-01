@@ -86,6 +86,7 @@ def test_catalog_discovery_inserts_disabled_and_does_not_reallowlist_removed(
     assert all(not model.enabled for model in models.values())
     card = repo.get_provider_card("openrouter")
     assert card is not None
+    assert card.available_model_count >= 1
     assert card.allowed_model_count == 0
 
     repo.set_model_enabled("openrouter", "v/m0", enabled=True)
@@ -148,7 +149,7 @@ def test_stale_fingerprint_rejects_apply(tmp_path: Path) -> None:
     fingerprint = repo.get_connection_fingerprint("openrouter")
     assert fingerprint is not None
     repo.rotate_provider_key(
-        "openrouter", api_key="sk-rotated", actor_user_id="u1"
+        "openrouter", api_key="test-rotated-key", actor_user_id="u1"
     )
     with pytest.raises(ProfileConflictError, match="changed"):
         repo.apply_catalog_refresh(
@@ -280,6 +281,104 @@ def test_refresh_then_add_model_allowlists_discovered_for_eligible(
     } == {"openai/text-embedding-3-small"}
     with pytest.raises(ProfileValidationError, match="already allowed"):
         repo.add_model("openrouter", model_id="openai/gpt-4o", display_name=None)
+
+
+def test_set_model_enabled_toggles_allowlist_without_wiping_evidence(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_openrouter(
+        base_url="https://openrouter.ai/api/v1",
+        request_timeout=60,
+        api_key="sk-test",
+        actor_user_id="u1",
+    )
+    fingerprint = repo.get_connection_fingerprint("openrouter")
+    assert fingerprint is not None
+    repo.apply_catalog_refresh(
+        provider_id="openrouter",
+        snapshot=(
+            _desc("openai/gpt-4o", ModelCapability.CHAT),
+            _desc("openai/text-embedding-3-small", ModelCapability.EMBEDDING),
+            _desc("vendor/unverified-skip", ModelCapability.CHAT),
+        ),
+        verified_at="2026-01-02T00:00:00+00:00",
+        expected=fingerprint,
+    )
+    # Force one row unavailable + one manually unverified for eligibility gates.
+    with repo._connect(write=True) as connection:  # noqa: SLF001
+        connection.execute(
+            "UPDATE deployment_ai_provider_models SET availability = 'unavailable' "
+            "WHERE provider = ? AND model_id = ?",
+            ("openrouter", "openai/gpt-4o"),
+        )
+        connection.execute(
+            "UPDATE deployment_ai_provider_models SET capability_status = 'unverified', "
+            "supports_chat = 0, supports_embedding = 0, capability_source = NULL, "
+            "verified_at = NULL WHERE provider = ? AND model_id = ?",
+            ("openrouter", "vendor/unverified-skip"),
+        )
+
+    embed = repo.set_model_enabled(
+        "openrouter", "openai/text-embedding-3-small", enabled=True
+    )
+    assert embed.enabled is True
+    assert embed.capability_status == "verified"
+    assert embed.supports_embedding is True
+    assert embed.capability_source == "openrouter:models"
+    assert embed.verified_at == "2026-01-02T00:00:00+00:00"
+    assert {
+        m.model_id
+        for m in repo.list_eligible_default_models(
+            "openrouter", purpose="embedding"
+        )
+    } == {"openai/text-embedding-3-small"}
+
+    disabled = repo.set_model_enabled(
+        "openrouter", "openai/text-embedding-3-small", enabled=False
+    )
+    assert disabled.enabled is False
+    assert disabled.capability_status == "verified"
+    assert disabled.supports_embedding is True
+    assert disabled.capability_source == "openrouter:models"
+    assert (
+        repo.list_eligible_default_models("openrouter", purpose="embedding")
+        == ()
+    )
+    still_present = {
+        m.model_id: m for m in repo.list_models("openrouter")
+    }
+    assert "openai/text-embedding-3-small" in still_present
+
+    reenabled = repo.set_model_enabled(
+        "openrouter", "openai/text-embedding-3-small", enabled=True
+    )
+    assert reenabled.enabled is True
+    assert reenabled.capability_status == "verified"
+    assert {
+        m.model_id
+        for m in repo.list_eligible_default_models(
+            "openrouter", purpose="embedding"
+        )
+    } == {"openai/text-embedding-3-small"}
+
+    unavailable = repo.set_model_enabled(
+        "openrouter", "openai/gpt-4o", enabled=True
+    )
+    assert unavailable.enabled is True
+    assert unavailable.availability == "unavailable"
+    assert (
+        repo.list_eligible_default_models("openrouter", purpose="chat") == ()
+    )
+
+    unverified = repo.set_model_enabled(
+        "openrouter", "vendor/unverified-skip", enabled=True
+    )
+    assert unverified.enabled is True
+    assert unverified.capability_status == "unverified"
+    assert (
+        repo.list_eligible_default_models("openrouter", purpose="chat") == ()
+    )
 
 
 def test_manual_model_stays_unverified(tmp_path: Path) -> None:

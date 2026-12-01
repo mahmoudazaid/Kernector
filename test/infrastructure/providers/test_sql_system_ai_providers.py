@@ -25,13 +25,28 @@ def test_sql_system_ai_providers_satisfies_port_contract(tmp_path: Path) -> None
     assert_system_ai_providers_contract(_repo(tmp_path / "catalog.sqlite"))
 
 
+def test_reveal_active_secret_returns_stored_openrouter_key(tmp_path: Path) -> None:
+    repo = SqlSystemAiProvidersRepository(
+        tmp_path / "catalog.sqlite",
+        crypto=SecretCrypto(master_key=b"\x77" * 32, key_version=1),
+    )
+    repo.upsert_openrouter(
+        base_url="https://openrouter.ai/api/v1",
+        request_timeout=60,
+        api_key="test-openrouter-secret",
+        actor_user_id="usr_admin",
+    )
+    assert repo.reveal_active_secret("openrouter") == "test-openrouter-secret"
+    assert repo.reveal_active_secret("ollama") is None
+
+
 def test_openrouter_and_ollama_can_both_exist(tmp_path: Path) -> None:
     repo = _repo(tmp_path / "catalog.sqlite")
     openrouter = repo.upsert_openrouter(
         display_name="Company OpenRouter",
         base_url="https://openrouter.ai/api/v1",
         request_timeout=60,
-        api_key="sk-openrouter-secret",
+        api_key="test-openrouter-secret",
         actor_user_id="usr_admin",
     )
     ollama = repo.upsert_ollama(
@@ -45,7 +60,7 @@ def test_openrouter_and_ollama_can_both_exist(tmp_path: Path) -> None:
     assert openrouter.display_name == "Company OpenRouter"
     assert openrouter.credential_key_hint == "cret"
     assert openrouter.credential_status == "active"
-    assert "sk-openrouter-secret" not in repr(openrouter)
+    assert "test-openrouter-secret" not in repr(openrouter)
     assert ollama.display_name == "Local Ollama"
     assert ollama.credential_key_hint is None
     assert ollama.base_url == "http://localhost:11434"
@@ -56,7 +71,7 @@ def test_disable_then_enable_restores_active_status(tmp_path: Path) -> None:
     repo.upsert_openrouter(
         base_url=None,
         request_timeout=60,
-        api_key="sk-openrouter-secret",
+        api_key="test-openrouter-secret",
         actor_user_id="usr_admin",
     )
     repo.upsert_ollama(
@@ -85,7 +100,7 @@ def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
     repo.upsert_openrouter(
         base_url=None,
         request_timeout=60,
-        api_key="sk-openrouter-secret",
+        api_key="test-openrouter-secret",
         actor_user_id="usr_admin",
     )
     repo.add_model(
@@ -171,7 +186,7 @@ def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
     repo.upsert_openrouter(
         base_url=None,
         request_timeout=60,
-        api_key="sk-openrouter-secret",
+        api_key="test-openrouter-secret",
         actor_user_id="usr_admin",
     )
     model = repo.add_model(

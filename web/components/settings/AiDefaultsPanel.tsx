@@ -7,7 +7,9 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
+import { LoadingState } from "@/components/states/LoadingState";
 import { Button } from "@/components/ui/Button";
+import { SoftSelect } from "@/components/ui/SoftSelect";
 import { ApiError } from "@/lib/api/errors";
 import {
   getSystemAiDefaults,
@@ -240,16 +242,31 @@ export function AiDefaultsPanel({
     }
   }
 
-  function groupedOptions(
-    options: Array<{ key: string; label: string; group: string }>,
-  ) {
-    const groups = new Map<string, Array<{ key: string; label: string }>>();
-    for (const option of options) {
-      const bucket = groups.get(option.group) ?? [];
-      bucket.push({ key: option.key, label: option.label });
-      groups.set(option.group, bucket);
-    }
-    return groups;
+  const chatPlaceholder = "Select a chat model";
+  const embeddingPlaceholder = "Select an embedding model";
+  const chatSelectOptions = [
+    chatPlaceholder,
+    ...chatOptions.map((option) => option.label),
+  ];
+  const embeddingSelectOptions = [
+    embeddingPlaceholder,
+    ...embeddingOptions.map((option) => option.label),
+  ];
+  const chatSelectValue =
+    chatOptions.find((option) => option.key === chatDefault)?.label ??
+    chatPlaceholder;
+  const embeddingSelectValue =
+    embeddingOptions.find((option) => option.key === embeddingDefault)
+      ?.label ?? embeddingPlaceholder;
+
+  if (loading || !defaults) {
+    return (
+      <div aria-busy="true">
+        <div className="kern-content-state">
+          <LoadingState label="Loading AI defaults" />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -269,84 +286,59 @@ export function AiDefaultsPanel({
           {status}
         </p>
       ) : null}
-      {loading || !defaults ? (
-        <p role="status">Loading AI defaults…</p>
-      ) : (
-        <form className="kern-settings-stack" onSubmit={onSubmit}>
-          <fieldset className="kern-settings-fieldset">
-            <legend>Chat</legend>
-            <div className="kern-settings-field">
-              <label htmlFor="ai-defaults-chat">Chat default</label>
-              <select
-                id="ai-defaults-chat"
-                className="kern-settings-input"
-                value={chatDefault}
-                onChange={(event) => setChatDefault(event.target.value)}
-              >
-                <option value="">Select a chat model</option>
-                {[...groupedOptions(chatOptions).entries()].map(
-                  ([group, options]) => (
-                    <optgroup key={group} label={group}>
-                      {options.map((option) => (
-                        <option key={option.key} value={option.key}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ),
-                )}
-              </select>
-            </div>
-          </fieldset>
+      <form className="kern-settings-stack" onSubmit={onSubmit}>
+        <fieldset className="kern-settings-fieldset">
+          <legend>Chat</legend>
+          <SoftSelect
+            id="ai-defaults-chat"
+            label="Chat default"
+            value={chatSelectValue}
+            options={chatSelectOptions}
+            onChange={(label) => {
+              if (label === chatPlaceholder) {
+                setChatDefault("");
+                return;
+              }
+              const match = chatOptions.find((option) => option.label === label);
+              if (match) {
+                setChatDefault(match.key);
+              }
+            }}
+          />
+          <p className="kern-settings-hint" role="note">
+            {defaults.rewrite_note}
+          </p>
+        </fieldset>
 
-          <fieldset className="kern-settings-fieldset">
-            <legend>Embeddings</legend>
-            <p className="kern-settings-hint">
-              {defaults.embedding_reindex_note}
-            </p>
-            <div className="kern-settings-field">
-              <label htmlFor="ai-defaults-embedding">Embedding default</label>
-              <select
-                id="ai-defaults-embedding"
-                className="kern-settings-input"
-                value={embeddingDefault}
-                onChange={(event) => setEmbeddingDefault(event.target.value)}
-              >
-                <option value="">Select an embedding model</option>
-                {[...groupedOptions(embeddingOptions).entries()].map(
-                  ([group, options]) => (
-                    <optgroup key={group} label={group}>
-                      {options.map((option) => (
-                        <option key={option.key} value={option.key}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ),
-                )}
-              </select>
-            </div>
-          </fieldset>
+        <fieldset className="kern-settings-fieldset">
+          <legend>Embeddings</legend>
+          <p className="kern-settings-hint">
+            {defaults.embedding_reindex_note}
+          </p>
+          <SoftSelect
+            id="ai-defaults-embedding"
+            label="Embedding default"
+            value={embeddingSelectValue}
+            options={embeddingSelectOptions}
+            onChange={(label) => {
+              if (label === embeddingPlaceholder) {
+                setEmbeddingDefault("");
+                return;
+              }
+              const match = embeddingOptions.find(
+                (option) => option.label === label,
+              );
+              if (match) {
+                setEmbeddingDefault(match.key);
+              }
+            }}
+          />
+        </fieldset>
 
-          <fieldset className="kern-settings-fieldset">
-            <legend>Rewrite</legend>
-            <p className="kern-settings-hint" role="note">
-              {defaults.rewrite_note}
-            </p>
-          </fieldset>
-
-          <fieldset className="kern-settings-fieldset">
-            <legend>Judge</legend>
-            <p className="kern-settings-hint" role="note">
-              {defaults.judge_note}
-            </p>
-          </fieldset>
-
-          <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save AI defaults"}
-          </Button>
-        </form>
-      )}
+        <Button type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save"}
+        </Button>
+      </form>
     </div>
   );
 }
