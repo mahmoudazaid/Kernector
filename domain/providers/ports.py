@@ -335,7 +335,7 @@ class SystemAiProvidersRepository(Protocol):
         model_id: str,
         display_name: str | None,
     ) -> ProviderModelView:
-        """Add an enabled model under the owning provider."""
+        """Allowlist a model (insert, or enable an existing disabled row)."""
         ...
 
     def set_model_enabled(

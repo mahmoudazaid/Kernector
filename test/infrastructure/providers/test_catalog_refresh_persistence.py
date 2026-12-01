@@ -221,6 +221,67 @@ def test_successful_refresh_sets_attention_when_default_unfit(
     assert saved.configuration_requires_attention is False
 
 
+def test_refresh_then_add_model_allowlists_discovered_for_eligible(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_openrouter(
+        base_url="https://openrouter.ai/api/v1",
+        request_timeout=60,
+        api_key="sk-test",
+        actor_user_id="u1",
+    )
+    fingerprint = repo.get_connection_fingerprint("openrouter")
+    assert fingerprint is not None
+    repo.apply_catalog_refresh(
+        provider_id="openrouter",
+        snapshot=(
+            _desc("openai/gpt-4o", ModelCapability.CHAT),
+            _desc("openai/text-embedding-3-small", ModelCapability.EMBEDDING),
+        ),
+        verified_at="2026-01-02T00:00:00+00:00",
+        expected=fingerprint,
+    )
+    models = {m.model_id: m for m in repo.list_models("openrouter")}
+    assert models["openai/gpt-4o"].enabled is False
+    assert models["openai/text-embedding-3-small"].enabled is False
+    assert models["openai/gpt-4o"].capability_status == "verified"
+    assert (
+        repo.list_eligible_default_models("openrouter", purpose="chat") == ()
+    )
+    assert (
+        repo.list_eligible_default_models("openrouter", purpose="embedding")
+        == ()
+    )
+
+    chat = repo.add_model(
+        "openrouter", model_id="openai/gpt-4o", display_name=None
+    )
+    embed = repo.add_model(
+        "openrouter",
+        model_id="openai/text-embedding-3-small",
+        display_name=None,
+    )
+    assert chat.enabled is True
+    assert chat.capability_status == "verified"
+    assert chat.supports_chat is True
+    assert embed.enabled is True
+    assert embed.capability_status == "verified"
+    assert embed.supports_embedding is True
+    assert {
+        m.model_id
+        for m in repo.list_eligible_default_models("openrouter", purpose="chat")
+    } == {"openai/gpt-4o"}
+    assert {
+        m.model_id
+        for m in repo.list_eligible_default_models(
+            "openrouter", purpose="embedding"
+        )
+    } == {"openai/text-embedding-3-small"}
+    with pytest.raises(ProfileValidationError, match="already allowed"):
+        repo.add_model("openrouter", model_id="openai/gpt-4o", display_name=None)
+
+
 def test_manual_model_stays_unverified(tmp_path: Path) -> None:
     repo = _repo(tmp_path / "c.sqlite")
     repo.upsert_openrouter(

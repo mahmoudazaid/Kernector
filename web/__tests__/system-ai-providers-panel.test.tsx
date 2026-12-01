@@ -316,6 +316,69 @@ describe("AI Providers UX", () => {
     );
   });
 
+  it("hides disabled catalog rows and allowlists them via Add without treating as already allowed", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const discoveredChat: ProviderModel = {
+      ...CHAT_MODEL,
+      enabled: false,
+    };
+    const discoveredEmbed: ProviderModel = {
+      ...EMBED_MODEL,
+      enabled: false,
+    };
+    const listModels = vi
+      .fn()
+      .mockResolvedValue([discoveredChat, discoveredEmbed]);
+    const addModel = vi.fn().mockImplementation(
+      async (_csrf: string, _provider: string, body: { model_id: string }) => {
+        if (body.model_id === discoveredEmbed.model_id) {
+          return { ...discoveredEmbed, enabled: true };
+        }
+        return { ...discoveredChat, enabled: true };
+      },
+    );
+    render(
+      <AiProvidersPanel
+        apiBaseUrl=""
+        listProviders={async () => [OPENROUTER]}
+        listModels={listModels}
+        addModel={addModel}
+      />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit OpenRouter" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("GPT-4o mini")).not.toBeInTheDocument();
+    expect(screen.queryByText(/text embedding 3 small/i)).not.toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText("Add model ID"),
+      discoveredEmbed.model_id,
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(
+      screen.queryByText("Model already allowed."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/text embedding 3 small/i)).toBeInTheDocument();
+    expect(document.querySelector(".kern-model-list .kern-badge")).toHaveTextContent(
+      "Embedding",
+    );
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save and Close" }),
+    );
+    await waitFor(() => expect(addModel).toHaveBeenCalled());
+    expect(addModel).toHaveBeenCalledWith(
+      expect.any(String),
+      "openrouter",
+      expect.objectContaining({ model_id: discoveredEmbed.model_id }),
+      expect.anything(),
+    );
+  });
+
   it("Edit Close dismisses immediately when there are no changes", async () => {
     const user = userEvent.setup();
     asAdmin();

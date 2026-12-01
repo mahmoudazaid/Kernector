@@ -400,7 +400,11 @@ class SqlSystemAiProvidersRepository:
         model_id: str,
         display_name: str | None,
     ) -> ProviderModelView:
-        """Manual allowlist entry — always unverified with no capability evidence."""
+        """Allowlist a model.
+
+        New rows are unverified. Re-adding a catalog-discovered disabled row
+        enables it without wiping provider-sourced capability evidence.
+        """
         known = _require_provider_id(provider)
         mid = normalize_model_id(model_id)
         with self._connect(write=True) as connection:
@@ -411,8 +415,31 @@ class SqlSystemAiProvidersRepository:
             if row is None:
                 raise ProfileValidationError("provider is not configured")
             now = now_iso()
-            name = (display_name or "").strip() or humanize_model_id(mid)
-            try:
+            existing = connection.execute(
+                "SELECT * FROM deployment_ai_provider_models "
+                "WHERE provider = ? AND model_id = ?",
+                (known, mid),
+            ).fetchone()
+            if existing is not None:
+                if int(existing["enabled"]) == 1:
+                    raise ProfileValidationError("model already allowed")
+                name_update = (display_name or "").strip()
+                if name_update:
+                    connection.execute(
+                        "UPDATE deployment_ai_provider_models SET "
+                        "enabled = 1, display_name = ?, updated_at = ? "
+                        "WHERE provider = ? AND model_id = ?",
+                        (name_update, now, known, mid),
+                    )
+                else:
+                    connection.execute(
+                        "UPDATE deployment_ai_provider_models SET "
+                        "enabled = 1, updated_at = ? "
+                        "WHERE provider = ? AND model_id = ?",
+                        (now, known, mid),
+                    )
+            else:
+                name = (display_name or "").strip() or humanize_model_id(mid)
                 connection.execute(
                     "INSERT INTO deployment_ai_provider_models ("
                     "provider, model_id, display_name, supports_chat, "
@@ -422,9 +449,6 @@ class SqlSystemAiProvidersRepository:
                     "'available', 1, ?, ?)",
                     (known, mid, name, now, now),
                 )
-            except sqlite3.IntegrityError as error:
-                # Manual add cannot overwrite provider-sourced evidence on conflict.
-                raise ProfileValidationError("model already allowed") from error
             stored = connection.execute(
                 "SELECT * FROM deployment_ai_provider_models "
                 "WHERE provider = ? AND model_id = ?",
