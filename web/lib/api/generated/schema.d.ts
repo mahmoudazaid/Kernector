@@ -1779,6 +1779,10 @@ export interface components {
     ConnectorSyncOutcomeResponse: {
       /** Chunk Count */
       chunk_count: number;
+      /** Chunks Embedded */
+      chunks_embedded: number;
+      /** Chunks Reused */
+      chunks_reused: number;
       /** Error Type */
       error_type?: string | null;
       /** Previous Locator */
@@ -2257,6 +2261,16 @@ export interface components {
      * @description Projected GitHub sync counts and per-document outcomes.
      */
     GitHubSyncResponse: {
+      /**
+       * Chunks Embedded
+       * @default 0
+       */
+      chunks_embedded: number;
+      /**
+       * Chunks Reused
+       * @default 0
+       */
+      chunks_reused: number;
       /** Failed Count */
       failed_count: number;
       /** Ingested Count */
@@ -2432,6 +2446,16 @@ export interface components {
      * @description Projected connector sync counts and per-document outcomes.
      */
     GoogleDriveSyncResponse: {
+      /**
+       * Chunks Embedded
+       * @default 0
+       */
+      chunks_embedded: number;
+      /**
+       * Chunks Reused
+       * @default 0
+       */
+      chunks_reused: number;
       /** Failed Count */
       failed_count: number;
       /** Ingested Count */
@@ -2650,6 +2674,16 @@ export interface components {
      * @description Projected Jira sync counts and per-document outcomes.
      */
     JiraSyncResponse: {
+      /**
+       * Chunks Embedded
+       * @default 0
+       */
+      chunks_embedded: number;
+      /**
+       * Chunks Reused
+       * @default 0
+       */
+      chunks_reused: number;
       /** Failed Count */
       failed_count: number;
       /** Ingested Count */

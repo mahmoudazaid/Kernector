@@ -18,10 +18,12 @@ from domain.knowledge import (
     SourceReference,
     SourceType,
 )
+from domain.knowledge import chunk_content_sha256
 from test.doubles import (
     EmbeddingUnavailable,
     FailingEmbeddingModel,
     InMemoryVectorStore,
+    RecordingEmbeddingModel,
     StubEmbeddingModel,
     WrongLengthEmbeddingModel,
     vector_for,
@@ -57,6 +59,7 @@ def _use_case(
         store,
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
+        embedding_profile="test-profile",
     )
 
 
@@ -95,6 +98,7 @@ def test_a_wrong_length_embedding_result_is_rejected_before_any_write(
         store,
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="test-profile",
     )
 
     with pytest.raises(ApplicationValidationError, match="embedding"):
@@ -238,6 +242,7 @@ def test_an_embedding_failure_preserves_previously_stored_data() -> None:
         store,
         chunk_size=30,
         chunk_overlap=0,
+        embedding_profile="test-profile",
     )
     with pytest.raises(IngestFailure) as raised:
         failing.execute(IngestRequest(documents=[_document()]))
@@ -268,6 +273,8 @@ def test_ingest_success_logs_counts_without_document_content(
     assert payload["request_id"] == "req-ingest-1"
     assert payload["source_count"] == 1
     assert payload["chunk_count"] == response.chunk_count
+    assert payload["chunks_embedded"] == response.chunks_embedded
+    assert payload["chunks_reused"] == response.chunks_reused
     assert payload["source_type"] == "knowledge_document"
     flat = flatten_log_record(records[0])
     assert secret not in flat
@@ -283,6 +290,7 @@ def test_ingest_failure_logs_error_type_without_message(
         store,
         chunk_size=30,
         chunk_overlap=0,
+        embedding_profile="test-profile",
     )
     with caplog.at_level(logging.ERROR, logger="application.ingest_knowledge"):
         with pytest.raises(IngestFailure) as raised:
@@ -302,3 +310,246 @@ def test_ingest_failure_logs_error_type_without_message(
     flat = flatten_log_record(records[0])
     assert leak not in flat
     assert "abcdefghijklmnopqrstuvwxyz" not in flat
+
+
+PROFILE = "test-profile"
+
+
+def test_blank_embedding_profile_fails_before_side_effects() -> None:
+    store = InMemoryVectorStore()
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile=" ",
+    )
+    with pytest.raises(ApplicationValidationError, match="embedding_profile"):
+        use_case.execute(IngestRequest(documents=[_document()]))
+    assert store.records == {}
+    assert model.document_batches == []
+
+
+def test_reingest_embeds_only_changed_chunk_text() -> None:
+    store = InMemoryVectorStore()
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile=PROFILE,
+    )
+    use_case.execute(IngestRequest(documents=[_document()]))
+    model.document_batches.clear()
+    # Change only the last window's unique suffix while keeping early windows.
+    changed = "abcdefghijklmnopqrstuvWXYZ"
+    response = use_case.execute(
+        IngestRequest(documents=[_document(content=changed)])
+    )
+    # Hand windows: [0:10]=abcdefghij, [8:18]=ijklmnopqr, [16:26]=qrstuvWXYZ
+    assert model.document_batches == [["qrstuvWXYZ"]]
+    assert response.chunks_embedded == 1
+    assert response.chunks_reused == 2
+    assert response.chunk_count == 3
+
+
+def test_identical_texts_in_one_request_dedupe_and_fan_out() -> None:
+    store = InMemoryVectorStore()
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=30,
+        chunk_overlap=0,
+        embedding_profile=PROFILE,
+    )
+    response = use_case.execute(
+        IngestRequest(
+            documents=[
+                _document("a", content="same-body-content-here!!!!"),
+                _document("b", content="same-body-content-here!!!!"),
+            ]
+        )
+    )
+    assert model.document_batches == [["same-body-content-here!!!!"]]
+    assert response.chunk_count == 2
+    assert response.chunks_embedded == 1
+    assert response.chunks_reused == 1
+
+
+def test_fully_reused_ingest_makes_zero_embedding_invocations() -> None:
+    store = InMemoryVectorStore()
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile=PROFILE,
+    )
+    use_case.execute(IngestRequest(documents=[_document()]))
+    model.document_batches.clear()
+    response = use_case.execute(IngestRequest(documents=[_document()]))
+    assert model.document_batches == []
+    assert response.chunks_embedded == 0
+    assert response.chunks_reused == 3
+
+
+def test_different_embedding_profile_reembeds_everything() -> None:
+    store = InMemoryVectorStore()
+    first = IngestKnowledge(
+        StubEmbeddingModel(),
+        store,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="profile-a",
+    )
+    first.execute(IngestRequest(documents=[_document()]))
+    model = RecordingEmbeddingModel()
+    second = IngestKnowledge(
+        model,
+        store,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="profile-b",
+    )
+    response = second.execute(IngestRequest(documents=[_document()]))
+    assert len(model.document_batches) == 1
+    assert len(model.document_batches[0]) == 3
+    assert response.chunks_embedded == 3
+    assert response.chunks_reused == 0
+
+
+def test_fixed_size_chunker_shift_misses_shifted_chunks() -> None:
+    """Inserting at the start of plain text shifts fixed windows → reuse misses."""
+    store = InMemoryVectorStore()
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile=PROFILE,
+    )
+    use_case.execute(IngestRequest(documents=[_document()]))
+    model.document_batches.clear()
+    shifted = "X" + CONTENT
+    response = use_case.execute(
+        IngestRequest(documents=[_document(content=shifted)])
+    )
+    # All windows move; expect a full re-embed of unique shifted texts.
+    assert response.chunks_reused < response.chunk_count
+    assert response.chunks_embedded >= 1
+    assert sum(len(batch) for batch in model.document_batches) == response.chunks_embedded
+
+
+def test_find_embeddings_failure_embeds_unique_hashes_and_logs_unavailable(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    store = InMemoryVectorStore()
+
+    def boom(_hashes, _profile):  # type: ignore[no-untyped-def]
+        raise RuntimeError("chroma unavailable")
+
+    store.find_embeddings = boom  # type: ignore[method-assign]
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=30,
+        chunk_overlap=0,
+        embedding_profile=PROFILE,
+    )
+    with caplog.at_level(logging.INFO, logger="application.ingest_knowledge"):
+        response = use_case.execute(
+            IngestRequest(
+                documents=[
+                    _document("a", content="same-body-content-here!!!!"),
+                    _document("b", content="same-body-content-here!!!!"),
+                ]
+            )
+        )
+    assert model.document_batches == [["same-body-content-here!!!!"]]
+    assert response.chunks_embedded == 1
+    assert response.chunks_reused == 1
+    assert response.chunk_count == 2
+    unavailable = [
+        record
+        for record in operation_records(caplog.records, operation="ingest")
+        if operation_payload(record).get("outcome") == "embedding_reuse_unavailable"
+    ]
+    assert len(unavailable) == 1
+    success = [
+        record
+        for record in operation_records(caplog.records, operation="ingest")
+        if operation_payload(record).get("outcome") == "success"
+    ]
+    assert len(success) == 1
+
+
+def test_lookup_before_mutation_order() -> None:
+    store = InMemoryVectorStore()
+    events: list[str] = []
+    original_find = store.find_embeddings
+    original_delete = store.delete_source
+
+    def find_embeddings(hashes, profile):  # type: ignore[no-untyped-def]
+        events.append("find")
+        return original_find(hashes, profile)
+
+    def delete_source(reference):  # type: ignore[no-untyped-def]
+        events.append("delete")
+        return original_delete(reference)
+
+    store.find_embeddings = find_embeddings  # type: ignore[method-assign]
+    store.delete_source = delete_source  # type: ignore[method-assign]
+    _use_case(store).execute(IngestRequest(documents=[_document()]))
+    assert events.index("find") < events.index("delete")
+
+
+def test_dimension_mismatch_cached_vector_is_reembedded() -> None:
+    store = InMemoryVectorStore()
+    reused = "abcdefghij"
+    fresh = "klmnopqrst"
+    first = IngestKnowledge(
+        StubEmbeddingModel(),
+        store,
+        chunk_size=10,
+        chunk_overlap=0,
+        embedding_profile=PROFILE,
+    )
+    first.execute(
+        IngestRequest(documents=[_document("a", content=reused)])
+    )
+    key = next(iter(store.records))
+    planted = store.records[key]
+    store.records[key] = type(planted)(
+        chunk=planted.chunk,
+        vector=[1.0, 2.0],
+        embedding_profile=PROFILE,
+    )
+    model = RecordingEmbeddingModel()
+    second = IngestKnowledge(
+        model,
+        store,
+        chunk_size=10,
+        chunk_overlap=0,
+        embedding_profile=PROFILE,
+    )
+    # One cached (wrong dim) + one new text so a fresh vector sets expected dim.
+    response = second.execute(
+        IngestRequest(
+            documents=[
+                _document("a", content=reused),
+                _document("b", content=fresh),
+            ]
+        )
+    )
+    flat = [text for batch in model.document_batches for text in batch]
+    assert reused in flat
+    assert fresh in flat
+    assert response.chunks_embedded == 2
+    assert response.chunks_reused == 0
+    assert all(len(item.vector) == 4 for item in store.records.values())

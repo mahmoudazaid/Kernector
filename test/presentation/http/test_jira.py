@@ -173,8 +173,8 @@ def test_sync_projects_counts() -> None:
         get_jira_sync=lambda: (
             lambda: ConnectorSyncResponse(
                 outcomes=(
-                    ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2),
-                    ConnectorSyncOutcome("b", ConnectorSyncStatus.METADATA_UPDATED, 4),
+                    ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2, 0, 0),
+                    ConnectorSyncOutcome("b", ConnectorSyncStatus.METADATA_UPDATED, 4, 0, 0),
                 )
             )
         )
@@ -184,8 +184,12 @@ def test_sync_projects_counts() -> None:
 
     assert body["ingested_count"] == 1
     assert body["metadata_updated_count"] == 1
+    assert body["chunks_embedded"] == 0
+    assert body["chunks_reused"] == 0
     assert body["outcomes"][0]["source_id"] == "a"
+    assert body["outcomes"][0]["chunks_embedded"] == 0
     assert body["outcomes"][1]["status"] == "metadata_updated"
+    assert body["outcomes"][1]["chunks_reused"] == 0
 
 
 def test_disconnect_returns_204() -> None:

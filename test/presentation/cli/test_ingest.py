@@ -88,6 +88,8 @@ def test_successful_ingest_prints_counts_and_returns_zero(
         response=IngestResponse(
             accepted_ids=["openapi-001", "bug-001"],
             chunk_count=5,
+            chunks_embedded=5,
+            chunks_reused=0,
         ),
     )
 
@@ -230,7 +232,12 @@ def test_module_main_guard_exits_zero_on_successful_ingest(
         _document("bug-001", "bug"),
     )
     use_case = _RecordingIngest(
-        IngestResponse(accepted_ids=["openapi-001", "bug-001"], chunk_count=5)
+        IngestResponse(
+            accepted_ids=["openapi-001", "bug-001"],
+            chunk_count=5,
+            chunks_embedded=5,
+            chunks_reused=0,
+        )
     )
 
     # Patch composition exports so a fresh ``run_module`` import stays offline.

@@ -217,6 +217,24 @@ class VectorStore(Protocol):
                 validates types.
         """
 
+    def find_embeddings(
+        self,
+        chunk_hashes: Sequence[str],
+        embedding_profile: str,
+    ) -> Mapping[str, Vector]:
+        """Return stored vectors keyed by chunk content hash for one profile.
+
+        Only rows whose stored ``embedding_profile`` equals ``embedding_profile``
+        and whose document text re-hashes to the requested ``chunk_sha256`` are
+        eligible. Duplicate rows for the same hash collapse to one vector when
+        every valid candidate agrees; conflicting valid vectors are a miss.
+        Invalid vectors and re-hash failures are skipped and must not hide a
+        valid sibling. Empty ``chunk_hashes`` returns ``{}`` without querying.
+
+        Raises:
+            VectorStoreError: On any adapter-level failure.
+        """
+
 
 class LexicalIndex(Protocol):
     """A lexical (e.g. BM25) index of chunk text searchable by query string."""

@@ -85,6 +85,7 @@ def _use_case(store: ChromaVectorStore) -> IngestKnowledge:
         store,
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="test-profile",
     )
 
 
