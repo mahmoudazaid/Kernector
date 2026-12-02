@@ -613,7 +613,11 @@ def test_replace_identical_text_is_metadata_only_with_zero_embeds() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V1)),
         ingest_factory=lambda: _CountingIngest(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+            StubEmbeddingModel(),
+            store,
+            chunk_size=10,
+            chunk_overlap=2,
+            embedding_profile="test-profile",
         ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
@@ -687,7 +691,11 @@ def test_replace_identical_text_with_changed_content_format_reingests() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=factory),
         ingest_factory=lambda: _CountingIngest(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+            StubEmbeddingModel(),
+            store,
+            chunk_size=10,
+            chunk_overlap=2,
+            embedding_profile="test-profile",
         ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
