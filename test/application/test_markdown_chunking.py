@@ -94,6 +94,7 @@ def test_markdown_ingest_retrieves_mfa_row_intact(tmp_path) -> None:
         store,
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="test-profile",
     )
     ingest.execute(
         IngestRequest(documents=[_markdown_document(_mfa_table_at_boundary())])

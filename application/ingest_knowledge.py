@@ -1,6 +1,6 @@
 """Ingest normalized knowledge sources into the vector store through ports."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 import logging
 
 from application.chunking import chunk_document
@@ -12,6 +12,8 @@ from domain.knowledge import (
     EmbeddedChunk,
     SourceDocument,
     SourceReference,
+    Vector,
+    chunk_content_sha256,
 )
 from domain.ports import EmbeddingModel, VectorStore
 
@@ -73,11 +75,13 @@ class IngestKnowledge:
         *,
         chunk_size: int,
         chunk_overlap: int,
+        embedding_profile: str,
     ) -> None:
         self._embedding_model = embedding_model
         self._vector_store = vector_store
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
+        self._embedding_profile = embedding_profile
 
     def execute(self, request: IngestRequest) -> IngestResponse:
         """Chunk, embed, and store every document in `request`.
@@ -133,12 +137,19 @@ class IngestKnowledge:
             outcome="success",
             source_count=len(response.accepted_ids),
             chunk_count=response.chunk_count,
+            chunks_embedded=response.chunks_embedded,
+            chunks_reused=response.chunks_reused,
             source_type=_source_types(request.documents),
         )
         return response
 
     def _execute(self, request: IngestRequest) -> IngestResponse:
         _reject_duplicate_references(request.documents)
+        profile = self._embedding_profile
+        if not isinstance(profile, str) or not profile.strip():
+            raise ApplicationValidationError(
+                "embedding_profile must be a non-empty string"
+            )
         try:
             chunks_by_document = tuple(
                 self._chunk(document) for document in request.documents
@@ -146,9 +157,20 @@ class IngestKnowledge:
             all_chunks = tuple(
                 chunk for chunks in chunks_by_document for chunk in chunks
             )
-            vectors = self._embedding_model.embed_documents(
-                [chunk.content for chunk in all_chunks]
+            digests = tuple(chunk_content_sha256(chunk.content) for chunk in all_chunks)
+            text_by_hash = _first_text_by_hash(all_chunks, digests)
+            vectors_by_hash, embedded_hashes = self._resolve_vectors(
+                digests, text_by_hash, profile
             )
+            embedded = tuple(
+                EmbeddedChunk(
+                    chunk=chunk,
+                    vector=vectors_by_hash[digest],
+                    embedding_profile=profile,
+                )
+                for chunk, digest in zip(all_chunks, digests, strict=True)
+            )
+            _validate_vector_set(embedded)
         except ApplicationValidationError:
             raise
         except Exception as error:
@@ -157,15 +179,6 @@ class IngestKnowledge:
                 vector_mutation_started=False,
                 cause=error,
             ) from error
-        if len(vectors) != len(all_chunks):
-            raise ApplicationValidationError(
-                f"embedding returned {len(vectors)} vector(s) for "
-                f"{len(all_chunks)} chunk(s)"
-            )
-        embedded = tuple(
-            EmbeddedChunk(chunk=chunk, vector=vector)
-            for chunk, vector in zip(all_chunks, vectors, strict=True)
-        )
         try:
             for document, records in zip(
                 request.documents,
@@ -180,10 +193,89 @@ class IngestKnowledge:
                 vector_mutation_started=True,
                 cause=error,
             ) from error
+        chunk_count = len(embedded)
+        chunks_embedded = len(embedded_hashes)
         return IngestResponse(
             accepted_ids=[document.source_id for document in request.documents],
-            chunk_count=len(embedded),
+            chunk_count=chunk_count,
+            chunks_embedded=chunks_embedded,
+            chunks_reused=chunk_count - chunks_embedded,
         )
+
+    def _resolve_vectors(
+        self,
+        digests: Sequence[str],
+        text_by_hash: Mapping[str, str],
+        profile: str,
+    ) -> tuple[dict[str, Vector], set[str]]:
+        """Look up or embed vectors for every unique hash (F1 before mutation)."""
+        unique_hashes = list(dict.fromkeys(digests))
+        cached = self._lookup_cached(unique_hashes, profile)
+        vectors_by_hash: dict[str, Vector] = dict(cached)
+        embedded_hashes: set[str] = set()
+
+        misses = [digest for digest in unique_hashes if digest not in vectors_by_hash]
+        if misses:
+            self._embed_hashes(misses, text_by_hash, vectors_by_hash, embedded_hashes)
+
+        expected_dim = _dimension_from_fresh(vectors_by_hash, embedded_hashes)
+        if expected_dim is None:
+            dims = {len(vector) for vector in vectors_by_hash.values()}
+            if len(dims) > 1:
+                # Cache-only vectors conflict and nothing fresh set the dimension.
+                self._embed_hashes(
+                    list(vectors_by_hash),
+                    text_by_hash,
+                    vectors_by_hash,
+                    embedded_hashes,
+                )
+            return vectors_by_hash, embedded_hashes
+        mismatched = [
+            digest
+            for digest, vector in vectors_by_hash.items()
+            if len(vector) != expected_dim
+        ]
+        if mismatched:
+            self._embed_hashes(
+                mismatched, text_by_hash, vectors_by_hash, embedded_hashes
+            )
+        return vectors_by_hash, embedded_hashes
+
+    def _lookup_cached(
+        self, unique_hashes: Sequence[str], profile: str
+    ) -> Mapping[str, Vector]:
+        try:
+            return self._vector_store.find_embeddings(unique_hashes, profile)
+        except Exception as error:
+            log_operation(
+                logger,
+                operation="ingest",
+                outcome="embedding_reuse_unavailable",
+                level=logging.WARNING,
+                error_type=type(error).__name__,
+            )
+            return {}
+
+    def _embed_hashes(
+        self,
+        digests: Sequence[str],
+        text_by_hash: Mapping[str, str],
+        vectors_by_hash: MutableMapping[str, Vector],
+        embedded_hashes: set[str],
+    ) -> None:
+        if not digests:
+            return
+        ordered = list(dict.fromkeys(digests))
+        texts = [text_by_hash[digest] for digest in ordered]
+        vectors = self._embedding_model.embed_documents(texts)
+        if len(vectors) != len(ordered):
+            raise ApplicationValidationError(
+                f"embedding returned {len(vectors)} vector(s) for "
+                f"{len(ordered)} chunk text(s)"
+            )
+        for digest, vector in zip(ordered, vectors, strict=True):
+            vectors_by_hash[digest] = vector
+            embedded_hashes.add(digest)
 
     def _chunk(self, document: SourceDocument) -> tuple[DocumentChunk, ...]:
         """Apply this instance's chunk settings to one document."""
@@ -192,6 +284,37 @@ class IngestKnowledge:
             chunk_size=self._chunk_size,
             chunk_overlap=self._chunk_overlap,
         )
+
+
+def _first_text_by_hash(
+    chunks: Sequence[DocumentChunk], digests: Sequence[str]
+) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    for chunk, digest in zip(chunks, digests, strict=True):
+        mapping.setdefault(digest, chunk.content)
+    return mapping
+
+
+def _dimension_from_fresh(
+    vectors_by_hash: Mapping[str, Vector], embedded_hashes: set[str]
+) -> int | None:
+    for digest in embedded_hashes:
+        vector = vectors_by_hash.get(digest)
+        if vector is not None:
+            return len(vector)
+    return None
+
+
+def _validate_vector_set(embedded: Sequence[EmbeddedChunk]) -> None:
+    if not embedded:
+        return
+    dimension = len(embedded[0].vector)
+    for item in embedded[1:]:
+        if len(item.vector) != dimension:
+            raise ApplicationValidationError(
+                f"embedding vectors disagree on dimension: "
+                f"{len(item.vector)} != {dimension}"
+            )
 
 
 def _source_types(documents: Sequence[SourceDocument]) -> str | None:

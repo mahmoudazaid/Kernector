@@ -177,6 +177,24 @@ def fingerprint_text(text: str) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
+def chunk_content_sha256(content: str) -> str:
+    """Return the SHA-256 of exact chunk text as UTF-8 bytes.
+
+    Unlike ``fingerprint_text``, line endings are not normalized: embedding
+    reuse keys must match the stored document bytes byte-for-byte.
+    """
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def fingerprint_embedding_model(embedding_model: str) -> str:
+    """Return the SHA-256 of an already-canonical embedding-model identity.
+
+    ``ProcessingProfile.embedding_model`` is already canonical JSON; this hashes
+    those UTF-8 bytes and must not JSON-serialize the string again.
+    """
+    return hashlib.sha256(embedding_model.encode("utf-8")).hexdigest()
+
+
 def fingerprint_metadata(metadata: SourceMetadata) -> str:
     """Return the SHA-256 of the described source metadata.
 
@@ -318,6 +336,7 @@ class EmbeddedChunk:
 
     chunk: DocumentChunk
     vector: Vector
+    embedding_profile: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.chunk, DocumentChunk):
@@ -326,6 +345,8 @@ class EmbeddedChunk:
                 f"got {type(self.chunk).__name__}"
             )
         _require_vector(self.vector, "vector")
+        if self.embedding_profile is not None:
+            _require_text(self.embedding_profile, "embedding_profile")
 
 @dataclass(frozen=True, slots=True)
 class ScoredChunk:

@@ -248,6 +248,8 @@ class SyncConnectorDocuments:
                 source_id=document.source_id,
                 status=ConnectorSyncStatus.FAILED,
                 chunk_count=0,
+                chunks_embedded=0,
+                chunks_reused=0,
                 error_type="IdentityResolutionError",
             )
         logical = resolution.logical_reference
@@ -438,6 +440,8 @@ class SyncConnectorDocuments:
             source_id=document.source_id,
             status=ConnectorSyncStatus.SKIPPED,
             chunk_count=previous.chunk_count,
+            chunks_embedded=0,
+            chunks_reused=0,
         )
 
     def _backfill_missing_descriptor(
@@ -600,6 +604,8 @@ class SyncConnectorDocuments:
             source_id=document.source_id,
             status=ConnectorSyncStatus.METADATA_UPDATED,
             chunk_count=previous.chunk_count,
+            chunks_embedded=0,
+            chunks_reused=0,
         )
 
     def _fetch(
@@ -687,6 +693,8 @@ class SyncConnectorDocuments:
             source_id=document.source_id,
             status=status,
             chunk_count=response.chunk_count,
+            chunks_embedded=response.chunks_embedded,
+            chunks_reused=response.chunks_reused,
         )
 
     def _reconcile(
@@ -750,6 +758,8 @@ class SyncConnectorDocuments:
                     source_id=row.reference.source_id,
                     status=ConnectorSyncStatus.REMOVED,
                     chunk_count=0,
+                    chunks_embedded=0,
+                    chunks_reused=0,
                 )
             )
         return tuple(removals)
@@ -841,6 +851,8 @@ class SyncConnectorDocuments:
                         source_id=identity.reference.source_id,
                         status=ConnectorSyncStatus.REMOVED,
                         chunk_count=0,
+                        chunks_embedded=0,
+                        chunks_reused=0,
                     )
                 )
         if not has_failures:
@@ -876,6 +888,8 @@ class SyncConnectorDocuments:
                         source_id=row.reference.source_id,
                         status=ConnectorSyncStatus.REMOVED,
                         chunk_count=0,
+                        chunks_embedded=0,
+                        chunks_reused=0,
                     )
                 )
         return tuple(removals)
@@ -1027,6 +1041,8 @@ def _failed_outcome(
         source_id=document.source_id,
         status=ConnectorSyncStatus.FAILED,
         chunk_count=0,
+        chunks_embedded=0,
+        chunks_reused=0,
         error_type=type(error).__name__,
     )
 

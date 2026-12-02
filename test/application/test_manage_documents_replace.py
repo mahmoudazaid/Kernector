@@ -115,7 +115,8 @@ def _seed_ready(
             store,
             chunk_size=10,
             chunk_overlap=2,
-        ),
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory(source_id),
         now=FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
@@ -136,8 +137,9 @@ def test_replace_rejects_unknown_id(caplog: pytest.LogCaptureFixture) -> None:
         blob_store=InMemoryUploadBlobStore(),
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V2)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -175,8 +177,9 @@ def test_replace_preserves_source_id_and_updates_metadata() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V2)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("should-not-be-used"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -215,8 +218,9 @@ def test_replace_preserves_created_at_and_bumps_updated_at_on_catalog_and_chunks
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V2)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("should-not-be-used"),
         now=FixedClock(updated),
@@ -250,8 +254,9 @@ def test_replace_failure_before_vector_mutation_leaves_previous_blob_and_previou
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V2)),
         ingest_factory=lambda: IngestKnowledge(
-            FailingEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            FailingEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -289,8 +294,9 @@ def test_replace_validation_failure_leaves_previous_blob() -> None:
         # One vector short of the chunk count: `IngestKnowledge` rejects the
         # batch before its first `delete_source`, so nothing was mutated.
         ingest_factory=lambda: IngestKnowledge(
-            WrongLengthEmbeddingModel(-1), store, chunk_size=10, chunk_overlap=2
-        ),
+            WrongLengthEmbeddingModel(-1), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -339,8 +345,9 @@ def test_degraded_replace_stores_new_blob() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V2)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -374,8 +381,9 @@ def test_replace_unknown_document_wins_over_oversize() -> None:
         blob_store=InMemoryUploadBlobStore(),
         extractor=extractor,
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -404,8 +412,9 @@ def test_oversized_replace_is_rejected_before_extract() -> None:
         blob_store=InMemoryUploadBlobStore(),
         extractor=extractor,
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -445,8 +454,9 @@ def test_replace_blob_put_failure_keeps_ready_with_missing_blob_note() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V2)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -495,8 +505,9 @@ def test_degraded_replace_keeps_prior_blob_when_put_fails() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V2)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -534,7 +545,8 @@ def _replacing_use_case(
             store,
             chunk_size=10,
             chunk_overlap=2,
-        ),
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
@@ -601,7 +613,11 @@ def test_replace_identical_text_is_metadata_only_with_zero_embeds() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V1)),
         ingest_factory=lambda: _CountingIngest(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+            StubEmbeddingModel(),
+            store,
+            chunk_size=10,
+            chunk_overlap=2,
+            embedding_profile="test-profile",
         ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
@@ -649,8 +665,9 @@ def test_replace_identical_text_with_changed_content_format_reingests() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=factory),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("id-1"),
         now=FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
@@ -674,7 +691,11 @@ def test_replace_identical_text_with_changed_content_format_reingests() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=factory),
         ingest_factory=lambda: _CountingIngest(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+            StubEmbeddingModel(),
+            store,
+            chunk_size=10,
+            chunk_overlap=2,
+            embedding_profile="test-profile",
         ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
@@ -707,8 +728,9 @@ def test_replace_identical_text_same_raw_hash_skips_blob_put() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V1)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("id-1"),
         now=FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
@@ -722,8 +744,9 @@ def test_replace_identical_text_same_raw_hash_skips_blob_put() -> None:
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V1)),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),

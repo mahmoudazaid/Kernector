@@ -14,6 +14,7 @@ from domain.knowledge import (
     SourceMetadata,
     SourceReference,
     SourceType,
+    chunk_content_sha256,
 )
 from infrastructure.config import ChromaSettings
 from infrastructure.vectorstore.chroma import (
@@ -53,9 +54,16 @@ def make_chunk(
 
 
 def make_embedded(
-    vector: tuple[float, ...] = ALIGNED, **chunk_fields: object
+    vector: tuple[float, ...] = ALIGNED,
+    *,
+    embedding_profile: str | None = None,
+    **chunk_fields: object,
 ) -> EmbeddedChunk:
-    return EmbeddedChunk(chunk=make_chunk(**chunk_fields), vector=list(vector))
+    return EmbeddedChunk(
+        chunk=make_chunk(**chunk_fields),
+        vector=list(vector),
+        embedding_profile=embedding_profile,
+    )
 
 
 def count(store: ChromaVectorStore) -> int:
@@ -2033,3 +2041,110 @@ def test_update_source_metadata_refreshes_paged_listing(
     page = store.list_source_chunks(reference, limit=1)
     assert [chunk.metadata for chunk in page.chunks] == [new]
     assert page.has_more is True
+
+
+# --------------------------------------------------------------------------
+# Embedding-reuse metadata (#382)
+# --------------------------------------------------------------------------
+
+PROFILE = "79b09b2032d794939f4b64b2ffed55bd3ebf7e5a37c1bd665bb6df602828a711"
+
+
+def test_upsert_with_embedding_profile_writes_chunk_hash_and_profile(
+    store: ChromaVectorStore,
+) -> None:
+    content = "reuse-body"
+    store.upsert(
+        [make_embedded(content=content, embedding_profile=PROFILE)]
+    )
+    record_id = _derive_id(make_chunk(content=content))
+    _, document, metadata = _raw_by_id(store, ids=[record_id])[record_id]
+    assert document == content
+    assert metadata["chunk_sha256"] == chunk_content_sha256(content)
+    assert metadata["embedding_profile"] == PROFILE
+    decoded = store.search(ALIGNED, 1)[0].chunk
+    assert decoded.content == content
+    assert decoded.metadata.extra.get("chunk_sha256") is None
+    assert decoded.metadata.extra.get("embedding_profile") is None
+
+
+def test_upsert_without_embedding_profile_omits_reuse_keys(
+    store: ChromaVectorStore,
+) -> None:
+    store.upsert([make_embedded(content="legacy-body")])
+    record_id = _derive_id(make_chunk(content="legacy-body"))
+    _, _, metadata = _raw_by_id(store, ids=[record_id])[record_id]
+    assert "chunk_sha256" not in metadata
+    assert "embedding_profile" not in metadata
+
+
+def test_extra_keys_named_like_reuse_fields_are_promoted(
+    store: ChromaVectorStore,
+) -> None:
+    extra = {"chunk_sha256": "caller", "embedding_profile": "caller"}
+    store.upsert(
+        [make_embedded(content="body", embedding_profile=PROFILE, extra=extra)]
+    )
+    record_id = _derive_id(make_chunk(content="body", extra=extra))
+    _, _, metadata = _raw_by_id(store, ids=[record_id])[record_id]
+    assert metadata["chunk_sha256"] == chunk_content_sha256("body")
+    assert metadata["embedding_profile"] == PROFILE
+    assert metadata["x:chunk_sha256"] == "caller"
+    assert metadata["x:embedding_profile"] == "caller"
+    decoded = store.search(ALIGNED, 1)[0].chunk
+    assert dict(decoded.metadata.extra) == extra
+
+
+def test_update_source_metadata_preserves_reuse_keys(
+    store: ChromaVectorStore,
+) -> None:
+    reference = SourceReference("doc-1", SourceType.GOOGLE_DRIVE)
+    store.upsert(
+        [
+            make_embedded(
+                source_id="doc-1",
+                source_type=SourceType.GOOGLE_DRIVE,
+                content="first body",
+                embedding_profile=PROFILE,
+                title="Old",
+                provider="google_drive",
+                content_format="markdown",
+                extra={"drive_parent_ids": "folder-a"},
+            )
+        ]
+    )
+    new = SourceMetadata(
+        reference=reference,
+        title="New",
+        provider="google_drive",
+        content_format="markdown",
+        extra={"drive_parent_ids": "folder-b"},
+    )
+
+    assert store.update_source_metadata(reference, new) == 1
+
+    record_id = _derive_id(
+        make_chunk(
+            source_id="doc-1",
+            source_type=SourceType.GOOGLE_DRIVE,
+            content="first body",
+        )
+    )
+    _, _, metadata = _raw_by_id(store, ids=[record_id])[record_id]
+    assert metadata["chunk_sha256"] == chunk_content_sha256("first body")
+    assert metadata["embedding_profile"] == PROFILE
+    assert metadata["title"] == "New"
+    assert metadata["x:drive_parent_ids"] == "folder-b"
+
+
+def test_reindex_filter_metadata_preserves_reuse_keys(
+    store: ChromaVectorStore,
+) -> None:
+    store.upsert(
+        [make_embedded(content="reindex-body", embedding_profile=PROFILE)]
+    )
+    assert store.reindex_filter_metadata() == 1
+    record_id = _derive_id(make_chunk(content="reindex-body"))
+    _, _, metadata = _raw_by_id(store, ids=[record_id])[record_id]
+    assert metadata["chunk_sha256"] == chunk_content_sha256("reindex-body")
+    assert metadata["embedding_profile"] == PROFILE

@@ -188,6 +188,22 @@ def test_embedded_chunk_rejects_non_chunk() -> None:
         EmbeddedChunk(metadata(), [0.1])  # type: ignore[arg-type]
 
 
+def test_embedded_chunk_allows_missing_embedding_profile_for_legacy() -> None:
+    embedded = EmbeddedChunk(chunk(), [0.1])
+    assert embedded.embedding_profile is None
+
+
+def test_embedded_chunk_accepts_non_blank_embedding_profile() -> None:
+    embedded = EmbeddedChunk(chunk(), [0.1], embedding_profile="abc123")
+    assert embedded.embedding_profile == "abc123"
+
+
+@pytest.mark.parametrize("blank", BLANK)
+def test_embedded_chunk_rejects_blank_embedding_profile(blank: str) -> None:
+    with pytest.raises(DomainValidationError, match="embedding_profile"):
+        EmbeddedChunk(chunk(), [0.1], embedding_profile=blank)
+
+
 @pytest.mark.parametrize("score", [0.87, -0.5, 0, 1, -1.0])
 def test_scored_chunk_accepts_the_full_similarity_range(score: object) -> None:
     """Cosine similarity spans [-1, 1]; the port is metric-agnostic, so no clamping."""

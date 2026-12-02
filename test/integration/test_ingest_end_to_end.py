@@ -25,7 +25,7 @@ from domain.knowledge import (
 )
 from infrastructure.config import ChromaSettings
 from infrastructure.vectorstore.chroma import ChromaVectorStore
-from test.doubles import StubEmbeddingModel, vector_for
+from test.doubles import RecordingEmbeddingModel, StubEmbeddingModel, vector_for
 
 COLLECTION = "kernector_knowledge"
 CHUNK_SIZE = 10
@@ -70,6 +70,7 @@ def _use_case(
         store,
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
+        embedding_profile="test-profile",
     )
 
 
@@ -167,3 +168,132 @@ def test_the_final_state_persists_after_reopening_the_store(
 
     assert _record_count(reopened) == 3
     assert _identities(reopened) == [("doc-a", 0), ("doc-b", 0), ("doc-b", 1)]
+
+
+_MARKDOWN_SECTIONS = [
+    "# Intro\n\nAAA AAA AAA AAA AAA.\n\n",
+    "## One\n\nBBB BBB BBB BBB BBB.\n\n",
+    "## Two\n\nCCC CCC CCC CCC CCC.\n\n",
+    "## Three\n\nDDD DDD DDD DDD DDD.\n\n",
+    "## Four\n\nEEE EEE EEE EEE EEE.\n\n",
+    "## Five\n\nFFF FFF FFF FFF FFF.\n\n",
+    "## Six\n\nGGG GGG GGG GGG GGG.\n\n",
+    "## Seven\n\nHHH HHH HHH HHH HHH.\n\n",
+    "## Eight\n\nIII III III III III.\n\n",
+    "## Nine\n\nJJJ JJJ JJJ JJJ JJJ.\n\n",
+]
+
+
+def _markdown_doc(source_id: str, sections: list[str], source_type: SourceType) -> SourceDocument:
+    return SourceDocument(
+        SourceMetadata(
+            SourceReference(source_id, source_type),
+            content_format="markdown",
+        ),
+        "".join(sections),
+    )
+
+
+def test_reingest_changed_markdown_section_embeds_only_that_text(
+    store: ChromaVectorStore,
+) -> None:
+    model = RecordingEmbeddingModel()
+    # Size keeps each heading block its own chunk so a one-section edit is local.
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=40,
+        chunk_overlap=0,
+        embedding_profile="test-profile",
+    )
+    first = use_case.execute(
+        IngestRequest(
+            documents=[
+                _markdown_doc("md-1", _MARKDOWN_SECTIONS, SourceType.KNOWLEDGE_DOCUMENT)
+            ]
+        )
+    )
+    assert first.chunk_count == 10
+    model.document_batches.clear()
+    changed = list(_MARKDOWN_SECTIONS)
+    changed[4] = "## Four\n\nEEE EEE EEE CHANGED EEE.\n\n"
+    response = use_case.execute(
+        IngestRequest(
+            documents=[
+                _markdown_doc("md-1", changed, SourceType.KNOWLEDGE_DOCUMENT)
+            ]
+        )
+    )
+    flat = [text for batch in model.document_batches for text in batch]
+    assert len(flat) == 1
+    assert "CHANGED" in flat[0]
+    assert response.chunks_embedded == 1
+    assert response.chunks_reused == 9
+    assert response.chunk_count == 10
+
+
+def test_drive_and_github_identical_content_embed_once(
+    store: ChromaVectorStore,
+) -> None:
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=30,
+        chunk_overlap=0,
+        embedding_profile="test-profile",
+    )
+    body = "shared-body-across-providers!"
+    drive = SourceDocument(
+        SourceMetadata(SourceReference("drive-1", SourceType.GOOGLE_DRIVE)),
+        body,
+    )
+    github = SourceDocument(
+        SourceMetadata(SourceReference("gh-1", SourceType.GITHUB)),
+        body,
+    )
+    first = use_case.execute(IngestRequest(documents=[drive]))
+    texts_after_first = [
+        text for batch in model.document_batches for text in batch
+    ]
+    second = use_case.execute(IngestRequest(documents=[github]))
+    all_texts = [text for batch in model.document_batches for text in batch]
+    assert texts_after_first == [body]
+    assert all_texts == [body]
+    assert first.chunks_embedded == 1
+    assert second.chunks_embedded == 0
+    assert second.chunks_reused == 1
+    assert {source_id for source_id, _ in _identities(store)} >= {"drive-1", "gh-1"}
+    store.delete_source(drive.metadata.reference)
+    remaining = {source_id for source_id, _ in _identities(store)}
+    assert "drive-1" not in remaining
+    assert "gh-1" in remaining
+
+
+def test_keep_separate_second_identity_reuses_embeddings(
+    store: ChromaVectorStore,
+) -> None:
+    model = RecordingEmbeddingModel()
+    use_case = IngestKnowledge(
+        model,
+        store,
+        chunk_size=30,
+        chunk_overlap=0,
+        embedding_profile="test-profile",
+    )
+    body = "upload-keep-separate-body!!!"
+    first = use_case.execute(
+        IngestRequest(documents=[_document("upload-a", body)])
+    )
+    model.document_batches.clear()
+    second = use_case.execute(
+        IngestRequest(documents=[_document("upload-b", body)])
+    )
+    assert first.chunks_embedded == 1
+    assert model.document_batches == []
+    assert second.chunks_embedded == 0
+    assert second.chunks_reused == second.chunk_count
+    assert {source_id for source_id, _ in _identities(store)} == {
+        "upload-a",
+        "upload-b",
+    }

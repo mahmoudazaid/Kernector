@@ -541,11 +541,17 @@ def build_ingest_knowledge(
         raise ConfigurationError(str(exc)) from exc
     if vector_store is None:
         vector_store = build_vector_store(settings, workspace_id=workspace_id)
+    profile = build_processing_profile(
+        settings, workspace_id=workspace_id, ai_runtime=ai_runtime
+    )
+    from domain.knowledge import fingerprint_embedding_model
+
     return IngestKnowledge(
         embedding_model,
         vector_store,
         chunk_size=settings.chunking.chunk_size,
         chunk_overlap=settings.chunking.chunk_overlap,
+        embedding_profile=fingerprint_embedding_model(profile.embedding_model),
     )
 
 

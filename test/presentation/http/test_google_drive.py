@@ -257,16 +257,22 @@ def test_google_drive_sync_returns_ingested_skipped_failed() -> None:
                     source_id="drive:file-1",
                     status=ConnectorSyncStatus.INGESTED,
                     chunk_count=3,
+                    chunks_embedded=0,
+                    chunks_reused=0,
                 ),
                 ConnectorSyncOutcome(
                     source_id="drive:file-2",
                     status=ConnectorSyncStatus.SKIPPED,
                     chunk_count=1,
+                    chunks_embedded=0,
+                    chunks_reused=0,
                 ),
                 ConnectorSyncOutcome(
                     source_id="drive:file-3",
                     status=ConnectorSyncStatus.SKIPPED,
                     chunk_count=2,
+                    chunks_embedded=0,
+                    chunks_reused=0,
                 ),
             )
         )
@@ -284,11 +290,15 @@ def test_google_drive_sync_returns_ingested_skipped_failed() -> None:
         "failed_count": 0,
         "removed_count": 0,
         "restored_count": 0,
+        "chunks_embedded": 0,
+        "chunks_reused": 0,
         "outcomes": [
             {
                 "source_id": "drive:file-1",
                 "status": "ingested",
                 "chunk_count": 3,
+                "chunks_embedded": 0,
+                "chunks_reused": 0,
                 "error_type": None,
                 "previous_locator": None,
             },
@@ -296,6 +306,8 @@ def test_google_drive_sync_returns_ingested_skipped_failed() -> None:
                 "source_id": "drive:file-2",
                 "status": "skipped",
                 "chunk_count": 1,
+                "chunks_embedded": 0,
+                "chunks_reused": 0,
                 "error_type": None,
                 "previous_locator": None,
             },
@@ -303,6 +315,8 @@ def test_google_drive_sync_returns_ingested_skipped_failed() -> None:
                 "source_id": "drive:file-3",
                 "status": "skipped",
                 "chunk_count": 2,
+                "chunks_embedded": 0,
+                "chunks_reused": 0,
                 "error_type": None,
                 "previous_locator": None,
             },
@@ -821,6 +835,8 @@ def test_google_drive_sync_projects_metadata_updated_outcomes() -> None:
                     source_id="drive:renamed",
                     status=ConnectorSyncStatus.METADATA_UPDATED,
                     chunk_count=6,
+                    chunks_embedded=0,
+                    chunks_reused=0,
                 ),
             )
         )
@@ -837,6 +853,8 @@ def test_google_drive_sync_projects_metadata_updated_outcomes() -> None:
             "source_id": "drive:renamed",
             "status": "metadata_updated",
             "chunk_count": 6,
+                "chunks_embedded": 0,
+                "chunks_reused": 0,
             "error_type": None,
             "previous_locator": None,
         }

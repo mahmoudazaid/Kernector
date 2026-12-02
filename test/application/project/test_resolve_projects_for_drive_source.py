@@ -51,6 +51,8 @@ class _RecordingIngest:
         return IngestResponse(
             accepted_ids=[document.source_id for document in request.documents],
             chunk_count=self.chunk_count,
+            chunks_embedded=self.chunk_count,
+            chunks_reused=0,
         )
 
 

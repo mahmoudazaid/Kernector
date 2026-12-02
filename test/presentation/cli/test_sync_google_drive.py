@@ -48,8 +48,8 @@ def test_all_ingested_returns_zero(
     _patch(
         monkeypatch,
         response=_response(
-            ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2),
-            ConnectorSyncOutcome("b", ConnectorSyncStatus.INGESTED, 1),
+            ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2, 0, 0),
+            ConnectorSyncOutcome("b", ConnectorSyncStatus.INGESTED, 1, 0, 0),
         ),
     )
     code = sync_cli.main()
@@ -70,7 +70,7 @@ def test_all_skipped_returns_zero(
     _patch(
         monkeypatch,
         response=_response(
-            ConnectorSyncOutcome("a", ConnectorSyncStatus.SKIPPED, 3),
+            ConnectorSyncOutcome("a", ConnectorSyncStatus.SKIPPED, 3, 0, 0),
         ),
     )
     code = sync_cli.main()
@@ -99,9 +99,9 @@ def test_partial_failure_returns_one(
     _patch(
         monkeypatch,
         response=_response(
-            ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1),
+            ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1, 0, 0),
             ConnectorSyncOutcome(
-                "bad", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorError"
+                "bad", ConnectorSyncStatus.FAILED, 0, 0, 0, error_type="ConnectorError"
             ),
         ),
     )
@@ -152,7 +152,7 @@ def test_secret_marker_never_appears_in_output_or_logs(
         monkeypatch,
         response=_response(
             ConnectorSyncOutcome(
-                "bad", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorAuthError"
+                "bad", ConnectorSyncStatus.FAILED, 0, 0, 0, error_type="ConnectorAuthError"
             )
         ),
     )
@@ -174,7 +174,7 @@ def test_prints_metadata_updated_count(
     _patch(
         monkeypatch,
         response=_response(
-            ConnectorSyncOutcome("a", ConnectorSyncStatus.METADATA_UPDATED, 2),
+            ConnectorSyncOutcome("a", ConnectorSyncStatus.METADATA_UPDATED, 2, 0, 0),
         ),
     )
     code = sync_cli.main()

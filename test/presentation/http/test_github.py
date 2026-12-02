@@ -89,9 +89,9 @@ def test_sync_projects_updated_and_removed_counts() -> None:
     app.dependency_overrides[get_github_sync] = lambda: (
         lambda: ConnectorSyncResponse(
             outcomes=(
-                ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2),
-                ConnectorSyncOutcome("b", ConnectorSyncStatus.UPDATED, 3),
-                ConnectorSyncOutcome("c", ConnectorSyncStatus.REMOVED, 0),
+                ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2, 0, 0),
+                ConnectorSyncOutcome("b", ConnectorSyncStatus.UPDATED, 3, 0, 0),
+                ConnectorSyncOutcome("c", ConnectorSyncStatus.REMOVED, 0, 0, 0),
             )
         )
     )
@@ -106,11 +106,15 @@ def test_sync_projects_updated_and_removed_counts() -> None:
         "failed_count": 0,
         "removed_count": 1,
         "restored_count": 0,
+        "chunks_embedded": 0,
+        "chunks_reused": 0,
         "outcomes": [
             {
                 "source_id": "a",
                 "status": "ingested",
                 "chunk_count": 2,
+                "chunks_embedded": 0,
+                "chunks_reused": 0,
                 "error_type": None,
                 "previous_locator": None,
             },
@@ -118,6 +122,8 @@ def test_sync_projects_updated_and_removed_counts() -> None:
                 "source_id": "b",
                 "status": "updated",
                 "chunk_count": 3,
+                "chunks_embedded": 0,
+                "chunks_reused": 0,
                 "error_type": None,
                 "previous_locator": None,
             },
@@ -125,6 +131,8 @@ def test_sync_projects_updated_and_removed_counts() -> None:
                 "source_id": "c",
                 "status": "removed",
                 "chunk_count": 0,
+                "chunks_embedded": 0,
+                "chunks_reused": 0,
                 "error_type": None,
                 "previous_locator": None,
             },

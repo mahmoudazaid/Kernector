@@ -336,7 +336,7 @@ def test_ingest_request_constructs_with_documents() -> None:
 
 
 def test_ingest_response_constructs() -> None:
-    response = IngestResponse(["doc-1", "KRN-1"], 2)
+    response = IngestResponse(["doc-1", "KRN-1"], 2, 2, 0)
     assert response.accepted_ids == ("doc-1", "KRN-1")
     assert response.chunk_count == 2
 
@@ -533,7 +533,7 @@ def test_ingest_request_rejects_non_sequence_documents() -> None:
 
 def test_ingest_response_rejects_non_sequence_accepted_ids() -> None:
     with pytest.raises(ApplicationValidationError, match="accepted_ids"):
-        IngestResponse("doc-1", 1)  # type: ignore[arg-type]
+        IngestResponse("doc-1", 1, 1, 0)  # type: ignore[arg-type]
 
 
 def test_invoke_tool_request_rejects_non_mapping_arguments() -> None:
@@ -675,7 +675,7 @@ def test_ingest_request_rejects_empty_documents() -> None:
 @pytest.mark.parametrize("blank", BLANK)
 def test_ingest_response_rejects_blank_accepted_ids(blank: str) -> None:
     with pytest.raises(ApplicationValidationError, match=r"accepted_ids\[0\]"):
-        IngestResponse([blank], 1)
+        IngestResponse([blank], 1, 1, 0)
 
 
 def test_ingest_response_requires_a_chunk_count() -> None:
@@ -687,12 +687,23 @@ def test_ingest_response_requires_a_chunk_count() -> None:
 @pytest.mark.parametrize("bad_count", [-1, True, "3", 1.5, None])
 def test_ingest_response_rejects_invalid_chunk_count(bad_count: object) -> None:
     with pytest.raises(ApplicationValidationError, match="chunk_count"):
-        IngestResponse(["doc-1"], bad_count)  # type: ignore[arg-type]
+        IngestResponse(["doc-1"], bad_count, 0, 0)  # type: ignore[arg-type]
+
+
+def test_ingest_response_rejects_count_invariant_mismatch() -> None:
+    with pytest.raises(ApplicationValidationError, match="chunks_embedded"):
+        IngestResponse(["doc-1"], 2, 1, 0)
+
+
+@pytest.mark.parametrize("bad_count", [-1, True, "3", None])
+def test_ingest_response_rejects_invalid_chunks_embedded(bad_count: object) -> None:
+    with pytest.raises(ApplicationValidationError, match="chunks_embedded"):
+        IngestResponse(["doc-1"], 1, bad_count, 0)  # type: ignore[arg-type]
 
 
 def test_ingest_response_accepts_a_zero_chunk_count() -> None:
     """Explicitly passing zero is legal; silently defaulting to it is not."""
-    assert IngestResponse(["doc-1"], 0).chunk_count == 0
+    assert IngestResponse(["doc-1"], 0, 0, 0).chunk_count == 0
 
 
 def test_citation_rejects_non_reference() -> None:
@@ -751,7 +762,7 @@ def test_ingest_request_documents_are_independent_of_input_list() -> None:
 
 def test_ingest_response_ids_are_independent_of_input_list() -> None:
     ids = ["doc-1"]
-    response = IngestResponse(ids, 1)
+    response = IngestResponse(ids, 1, 1, 0)
     ids.append("doc-2")
     assert response.accepted_ids == ("doc-1",)
 
@@ -808,7 +819,7 @@ def test_contracts_serialize_with_asdict() -> None:
         tool_outputs=[_tool_output()],
     )
     ingest_request = IngestRequest(documents=[_document()])
-    ingest_response = IngestResponse(["doc-1"], 1)
+    ingest_response = IngestResponse(["doc-1"], 1, 1, 0)
     tool_request = InvokeToolRequest("search", {"q": "login"})
     tool_response = _tool_output()
     retrieve_request = RetrieveRequest(
@@ -840,7 +851,12 @@ def test_contracts_serialize_with_asdict() -> None:
     ingest_dict = asdict(ingest_request)
     assert ingest_dict["documents"][0]["content"] == "knowledge content"
     assert "tickets" not in ingest_dict
-    assert asdict(ingest_response) == {"accepted_ids": ("doc-1",), "chunk_count": 1}
+    assert asdict(ingest_response) == {
+        "accepted_ids": ("doc-1",),
+        "chunk_count": 1,
+        "chunks_embedded": 1,
+        "chunks_reused": 0,
+    }
     assert asdict(tool_request) == {
         "tool_name": "search",
         "arguments": {"q": "login"},
@@ -935,7 +951,7 @@ def test_citation_rejects_negative_chunk_index_keeps_number() -> None:
 
 def test_ingest_response_rejects_negative_chunk_count_keeps_number() -> None:
     with pytest.raises(ApplicationValidationError) as raised:
-        IngestResponse(accepted_ids=("a",), chunk_count=-1)
+        IngestResponse(accepted_ids=("a",), chunk_count=-1, chunks_embedded=0, chunks_reused=0)
     message = str(raised.value)
     assert "-1" in message
     assert "non-negative" in message
@@ -1037,7 +1053,7 @@ def test_run_meta_rejects_non_string_tools_item_carrying_chunk_content() -> None
 def test_ingest_response_reports_failing_accepted_ids_index_by_type_name() -> None:
     sentinel = "ACCEPTED-ID-LEAK-SENTINEL"
     with pytest.raises(ApplicationValidationError) as raised:
-        IngestResponse(accepted_ids=("a", {"id": sentinel}), chunk_count=1)  # type: ignore[arg-type]
+        IngestResponse(accepted_ids=("a", {"id": sentinel}), chunk_count=1, chunks_embedded=0, chunks_reused=0)  # type: ignore[arg-type]
     message = str(raised.value)
     assert sentinel not in message
     assert message == "accepted_ids[1] must be a non-empty string, got dict"
@@ -1046,14 +1062,14 @@ def test_ingest_response_reports_failing_accepted_ids_index_by_type_name() -> No
 def test_connector_sync_response_counts_outcomes_by_status() -> None:
     response = ConnectorSyncResponse(
         outcomes=(
-            ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 3),
-            ConnectorSyncOutcome("b", ConnectorSyncStatus.SKIPPED, 2),
+            ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 3, 2, 1),
+            ConnectorSyncOutcome("b", ConnectorSyncStatus.SKIPPED, 2, 0, 0),
             ConnectorSyncOutcome(
-                "c", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorError"
+                "c", ConnectorSyncStatus.FAILED, 0, 0, 0, error_type="ConnectorError"
             ),
-            ConnectorSyncOutcome("d", ConnectorSyncStatus.INGESTED, 1),
-            ConnectorSyncOutcome("e", ConnectorSyncStatus.UPDATED, 4),
-            ConnectorSyncOutcome("f", ConnectorSyncStatus.REMOVED, 0),
+            ConnectorSyncOutcome("d", ConnectorSyncStatus.INGESTED, 1, 1, 0),
+            ConnectorSyncOutcome("e", ConnectorSyncStatus.UPDATED, 4, 0, 4),
+            ConnectorSyncOutcome("f", ConnectorSyncStatus.REMOVED, 0, 0, 0),
         )
     )
     assert response.ingested_count == 2
@@ -1061,6 +1077,8 @@ def test_connector_sync_response_counts_outcomes_by_status() -> None:
     assert response.skipped_count == 1
     assert response.failed_count == 1
     assert response.removed_count == 1
+    assert response.chunks_embedded == 3
+    assert response.chunks_reused == 5
     assert tuple(outcome.source_id for outcome in response.outcomes) == (
         "a",
         "b",
@@ -1078,3 +1096,5 @@ def test_connector_sync_response_empty_folder_has_zero_counts() -> None:
     assert response.skipped_count == 0
     assert response.failed_count == 0
     assert response.removed_count == 0
+    assert response.chunks_embedded == 0
+    assert response.chunks_reused == 0

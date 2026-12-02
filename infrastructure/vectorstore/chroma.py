@@ -25,6 +25,7 @@ from domain.knowledge import (
     SourceMetadata,
     SourceReference,
     Vector,
+    chunk_content_sha256,
 )
 from infrastructure.config import ChromaSettings
 
@@ -108,7 +109,11 @@ _KEY_CONTENT_FORMAT = "content_format"
 _KEY_CREATED_AT = "created_at"
 _KEY_UPDATED_AT = "updated_at"
 _KEY_EXTRA_JSON = "extra_json"
+_KEY_CHUNK_SHA256 = "chunk_sha256"
+_KEY_EMBEDDING_PROFILE = "embedding_profile"
 _EXTRA_KEY_PREFIX = "x:"
+# Chroma `$in` lists are bounded by SQLite variable limits; keep batches modest.
+_FIND_EMBEDDINGS_BATCH_SIZE = 200
 
 
 class ChromaStoreError(VectorStoreError):
@@ -335,7 +340,12 @@ def _chunk_index_from_metadata(metadata: object, record_id: str) -> int:
     return _chunk_index_value(_require_mapping(metadata, record_id), record_id)
 
 
-def _encode_metadata(chunk: DocumentChunk) -> dict[str, str | int]:
+def _encode_metadata(
+    chunk: DocumentChunk,
+    *,
+    embedding_profile: str | None = None,
+    chunk_sha256: str | None = None,
+) -> dict[str, str | int]:
     """Flatten a chunk's provenance into Chroma's scalar metadata namespace.
 
     Optional fields are omitted rather than written as None, because Chroma
@@ -346,6 +356,10 @@ def _encode_metadata(chunk: DocumentChunk) -> dict[str, str | int]:
     Each `extra` entry is duplicated under `_EXTRA_KEY_PREFIX` for filterable
     `where` clauses; decode still rebuilds `extra` only from `_KEY_EXTRA_JSON`.
     List paging sorts by ``chunk_index`` (the authoritative order key).
+
+    When ``embedding_profile`` is set, also store ``chunk_sha256`` (computed from
+    ``chunk.content`` unless an explicit preserved value is passed) and the
+    profile for embedding reuse (#382). Legacy rows omit both keys.
     """
     where = _describe(chunk)
     metadata = chunk.metadata
@@ -355,6 +369,21 @@ def _encode_metadata(chunk: DocumentChunk) -> dict[str, str | int]:
         _KEY_CHUNK_INDEX: chunk.index,
         _KEY_EXTRA_JSON: _encode_extra(metadata.extra, where),
     }
+    if embedding_profile is not None:
+        if not isinstance(embedding_profile, str) or not embedding_profile.strip():
+            raise ChromaStoreError(
+                f"{where}: embedding_profile must be a non-empty string, "
+                f"got {embedding_profile!r}"
+            )
+        encoded[_KEY_EMBEDDING_PROFILE] = embedding_profile
+        if chunk_sha256 is None:
+            chunk_sha256 = chunk_content_sha256(chunk.content)
+        if not isinstance(chunk_sha256, str) or not chunk_sha256.strip():
+            raise ChromaStoreError(
+                f"{where}: chunk_sha256 must be a non-empty string, "
+                f"got {chunk_sha256!r}"
+            )
+        encoded[_KEY_CHUNK_SHA256] = chunk_sha256
     for key, value in (
         (_KEY_TITLE, metadata.title),
         (_KEY_PROVIDER, metadata.provider),
@@ -869,7 +898,12 @@ class ChromaVectorStore:
             ids.append(record_id)
             vectors.append(vector)
             documents.append(item.chunk.content)
-            metadatas.append(_encode_metadata(item.chunk))
+            metadatas.append(
+                _encode_metadata(
+                    item.chunk,
+                    embedding_profile=item.embedding_profile,
+                )
+            )
         snapshot = _snapshot_records(self._collection, ids)
 
         def write() -> None:
@@ -939,6 +973,101 @@ class ChromaVectorStore:
                 reference,
             )
         )
+
+    def find_embeddings(
+        self,
+        chunk_hashes: Sequence[str],
+        embedding_profile: str,
+    ) -> Mapping[str, Vector]:
+        """Return reusable vectors by content hash. See `domain.ports.VectorStore`."""
+        if not isinstance(embedding_profile, str) or not embedding_profile.strip():
+            raise ChromaStoreError(
+                f"embedding_profile must be a non-empty string, got "
+                f"{embedding_profile!r}"
+            )
+        if isinstance(chunk_hashes, (str, bytes)) or not isinstance(
+            chunk_hashes, Sequence
+        ):
+            raise ChromaStoreError(
+                f"chunk_hashes must be a sequence of strings, got {chunk_hashes!r}"
+            )
+        if not chunk_hashes:
+            return {}
+        requested: list[str] = []
+        seen_hashes: set[str] = set()
+        for index, value in enumerate(chunk_hashes):
+            if not isinstance(value, str) or not value.strip():
+                raise ChromaStoreError(
+                    f"chunk_hashes[{index}] must be a non-empty string, got {value!r}"
+                )
+            if value not in seen_hashes:
+                seen_hashes.add(value)
+                requested.append(value)
+
+        candidates: dict[str, list[tuple[float, ...]]] = {key: [] for key in requested}
+        for start in range(0, len(requested), _FIND_EMBEDDINGS_BATCH_SIZE):
+            batch = requested[start : start + _FIND_EMBEDDINGS_BATCH_SIZE]
+            where: Mapping[str, object] = {
+                "$and": [
+                    {_KEY_CHUNK_SHA256: {"$in": list(batch)}},
+                    {_KEY_EMBEDDING_PROFILE: embedding_profile},
+                ]
+            }
+            try:
+                result = self._collection.get(
+                    where=where,
+                    include=["embeddings", "documents", "metadatas"],
+                )
+            except (ChromaError, ValueError) as exc:
+                raise ChromaStoreError(
+                    f"could not look up embeddings in collection "
+                    f"{self._collection.name!r}: {exc}"
+                ) from exc
+            ids = result.get("ids") or []
+            documents = result.get("documents") or []
+            metadatas = result.get("metadatas") or []
+            embeddings = result.get("embeddings")
+            if embeddings is None:
+                embeddings = []
+            if not (
+                len(documents) == len(ids)
+                and len(metadatas) == len(ids)
+                and len(embeddings) == len(ids)
+            ):
+                raise ChromaStoreError(
+                    f"collection {self._collection.name!r}: find_embeddings get() "
+                    f"returned mismatched lengths ids={len(ids)} "
+                    f"documents={len(documents)} metadatas={len(metadatas)} "
+                    f"embeddings={len(embeddings)}"
+                )
+            for record_id, document, metadata, embedding in zip(
+                ids, documents, metadatas, embeddings, strict=True
+            ):
+                if not isinstance(metadata, Mapping):
+                    continue
+                stored_hash = metadata.get(_KEY_CHUNK_SHA256)
+                if not isinstance(stored_hash, str) or stored_hash not in candidates:
+                    continue
+                if not isinstance(document, str):
+                    continue
+                if chunk_content_sha256(document) != stored_hash:
+                    continue
+                try:
+                    vector = tuple(
+                        _validate_vector(list(embedding), f"record {record_id}")
+                    )
+                except ChromaStoreError:
+                    continue
+                candidates[stored_hash].append(vector)
+
+        found: dict[str, Vector] = {}
+        for digest, vectors in candidates.items():
+            if not vectors:
+                continue
+            first = vectors[0]
+            if all(item == first for item in vectors[1:]):
+                found[digest] = list(first)
+        return found
 
     def list_source_chunks(
         self,
@@ -1205,10 +1334,25 @@ class ChromaVectorStore:
         for record_id, document, metadata, embedding in zip(
             ids, documents, metadatas, embeddings, strict=True
         ):
+            raw_metadata = dict(metadata or {})
             chunk = rebuild(_decode_chunk(record_id, document, metadata))
             vectors.append(_validate_vector(list(embedding), f"record {record_id}"))
             texts.append(chunk.content)
-            rewritten.append(_encode_metadata(chunk))
+            preserved_profile = raw_metadata.get(_KEY_EMBEDDING_PROFILE)
+            preserved_hash = raw_metadata.get(_KEY_CHUNK_SHA256)
+            rewritten.append(
+                _encode_metadata(
+                    chunk,
+                    embedding_profile=(
+                        preserved_profile
+                        if isinstance(preserved_profile, str)
+                        else None
+                    ),
+                    chunk_sha256=(
+                        preserved_hash if isinstance(preserved_hash, str) else None
+                    ),
+                )
+            )
 
         def write() -> None:
             self._collection.add(
