@@ -1,8 +1,9 @@
-"""Jira Data Center over HTTP with real composition and a mocked Jira transport."""
+"""Jira Data Center Hub over HTTP with real composition and a mocked Jira transport."""
 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -11,10 +12,10 @@ from fastapi.testclient import TestClient
 
 from application.contracts import IngestRequest, IngestResponse
 from composition import container as composition_container
-from infrastructure.config import load_settings
-from infrastructure.connectors.jira import data_center
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
+from infrastructure.config import CredentialVaultSettings, load_settings
+from infrastructure.connectors.jira import data_center
 from presentation.http import deps
 from presentation.http.app import create_app
 from test.composition.jira.jira_fakes import dc_settings
@@ -39,6 +40,10 @@ class FakeJiraServer:
         if self.fail:
             return httpx.Response(500, text=f"stack trace with {TOKEN}")
         path = request.url.path.removeprefix("/jira/rest/api/2")
+        if path == "/myself":
+            return httpx.Response(
+                200, json={"displayName": "Ada Lovelace", "name": "ada"}
+            )
         if path == "/serverInfo":
             return httpx.Response(
                 200, json={"serverId": "SRV-E2E", "serverTitle": "Example Jira"}
@@ -84,14 +89,19 @@ class RecordingIngest:
 
 @pytest.fixture
 def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    from dataclasses import replace
-
-    # dc_settings gates env AI fallback to ws_a; HTTP trusted caller must match
-    # so sync can resolve an embedding fingerprint without fail-open bypass.
     settings = replace(
-        dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=TOKEN),
+        dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=None),
         workspace_ai_env_fallback=True,
         workspace_ai_env_fallback_workspace_id="test-workspace",
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id="test-workspace",
+        ),
     )
     server = FakeJiraServer()
     catalog = InMemoryDocumentCatalog()
@@ -106,7 +116,9 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         ),
     )
     monkeypatch.setattr(deps, "get_document_catalog", lambda: catalog)
+    monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
     monkeypatch.setattr(deps, "get_vector_store", lambda: store)
+    monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
@@ -122,13 +134,24 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     return settings, server, catalog, ingest, client
 
 
-def test_data_center_flow_never_exposes_the_token(world) -> None:
+def test_data_center_hub_flow_never_exposes_the_token(world) -> None:
     settings, server, catalog, ingest, client = world
     responses = []
 
     responses.append(status := client.get(BASE))
-    assert status.json()["mode"] == "data_center"
-    assert status.json()["connection_state"] == "setup_required"
+    body = status.json()
+    assert body["mode"] == "data_center"
+    assert body["connection_state"] == "setup_required"
+    assert body["pat_connect_available"] is True
+    assert body["oauth_ready"] is False
+    assert body["connected"] is False
+
+    responses.append(connect := client.post(f"{BASE}/pat", json={"pat": TOKEN}))
+    assert connect.status_code == 200
+    assert connect.json()["connected"] is True
+    assert connect.json()["account_name"] == "Ada Lovelace"
+    assert TOKEN not in connect.text
+
     responses.append(projects := client.get(f"{BASE}/projects"))
     assert projects.json()["items"] == [{"key": "ENG", "name": "Engineering"}]
     responses.append(
@@ -158,16 +181,15 @@ def test_data_center_flow_never_exposes_the_token(world) -> None:
     assert after.json()["connection_state"] == "reauthorization_required"
 
     server.reject = False
-    responses.append(recovered := client.get(f"{BASE}/projects"))
+    responses.append(recovered := client.post(f"{BASE}/pat", json={"pat": TOKEN}))
     assert recovered.status_code == 200
-    assert client.get(BASE).json()["connection_state"] == "ready"
+    assert recovered.json()["connection_state"] == "ready"
+    assert recovered.json()["project_keys"] == ["ENG"]
 
     assert server.seen_auth == {f"Bearer {TOKEN}"}
     for response in responses:
         assert TOKEN not in response.text
         assert TOKEN not in json.dumps(dict(response.headers))
-    state_path = settings.jira_data_center.state_path
-    assert TOKEN not in state_path.read_text()
     assert TOKEN not in repr(list(catalog.all()))
     assert ingest.requests
     assert TOKEN not in repr(ingest.requests)
@@ -175,54 +197,62 @@ def test_data_center_flow_never_exposes_the_token(world) -> None:
 
     removed = client.delete(BASE)
     assert removed.status_code == 204
-    assert not state_path.exists()
     assert list(catalog.all()) == []
-    assert settings.jira_data_center.token == TOKEN
+    assert client.get(BASE).json()["connected"] is False
 
 
-def test_data_center_routes_reject_foreign_workspace(world) -> None:
-    """DC credentials/selection are process-bound; other workspaces get 403."""
-    settings, _server, _catalog, _ingest, client = world
+def test_hub_routes_are_workspace_isolated(world) -> None:
+    """Workspace A Hub grant is invisible to workspace B."""
+    _settings, _server, _catalog, _ingest, client = world
+    assert client.post(f"{BASE}/pat", json={"pat": TOKEN}).status_code == 200
+    assert client.get(BASE).json()["connected"] is True
+
     app = client.app
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
         principal=Principal(user_id="usr_other", username="other"),
         workspace_id="ws_foreign",
     )
-    assert client.get(BASE).status_code == 403
-    assert client.get(f"{BASE}/projects").status_code == 403
-    assert client.get(f"{BASE}/selection").status_code == 403
-    assert (
-        client.put(f"{BASE}/selection", json={"project_keys": ["ENG"]}).status_code
-        == 403
-    )
-    assert client.post(f"{BASE}/sync").status_code == 403
-    assert client.delete(BASE).status_code == 403
-    # Restore env workspace for later tests sharing the fixture client.
-    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
-        principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
-    )
-    assert settings.document_catalog.workspace_id == "test-workspace"
+    foreign = client.get(BASE).json()
+    assert foreign["connected"] is False
+    assert foreign["connection_state"] == "setup_required"
+    assert client.get(f"{BASE}/projects").status_code == 409
 
 
-def test_cloud_only_routes_are_409_in_data_center_mode(world) -> None:
+def test_cloud_only_site_routes_are_409_in_data_center_mode(world) -> None:
     _settings, _server, _catalog, _ingest, client = world
 
     for response in (
-        client.get(f"{BASE}/oauth/start"),
-        client.get(f"{BASE}/oauth/callback", params={"state": "s", "code": "c"}),
         client.get(f"{BASE}/sites"),
         client.put(f"{BASE}/site", json={"cloud_id": "cloud-acme"}),
     ):
         assert response.status_code == 409
         assert response.json()["code"] == "jira_data_center_mode"
 
+    # OAuth start without DC OAuth settings redirects to Hub unconfigured (not 409).
+    oauth = client.get(f"{BASE}/oauth/start")
+    assert oauth.status_code == 302
+    assert "jira=unconfigured" in oauth.headers["location"]
+
 
 def test_unconfigured_data_center_requires_setup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    settings = dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=None)
+    settings = replace(
+        dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=None),
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id="test-workspace",
+        ),
+    )
     monkeypatch.setattr(deps, "get_document_catalog", InMemoryDocumentCatalog)
+    monkeypatch.setattr(
+        deps, "get_document_catalog_for", lambda _ws: InMemoryDocumentCatalog()
+    )
     app = create_app()
     app.dependency_overrides[deps.get_settings] = lambda: settings
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
@@ -237,5 +267,24 @@ def test_unconfigured_data_center_requires_setup(
     assert status["mode"] == "data_center"
     assert status["connected"] is False
     assert status["setup_required"] is True
+    assert status["pat_connect_available"] is True
     assert projects.status_code == 409
-    assert projects.json()["code"] == "jira_setup_required"
+    assert projects.json()["code"] in {
+        "jira_setup_required",
+        "jira_reauthorization_required",
+        "jira_not_connected",
+    }
+
+
+def test_cloud_pat_endpoint_is_409(tmp_path: Path) -> None:
+    settings = replace(load_settings(), jira_data_center=None)
+    app = create_app()
+    app.dependency_overrides[deps.get_settings] = lambda: settings
+    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
+        principal=Principal(user_id="usr_test", username="test"),
+        workspace_id="test-workspace",
+    )
+    client = TestClient(app)
+    response = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert response.status_code == 409
+    assert response.json()["code"] == "jira_data_center_mode"

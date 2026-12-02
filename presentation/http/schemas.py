@@ -327,6 +327,7 @@ class JiraStatusResponse(BaseModel):
         "reauthorization_required",
     ] = "disconnected"
     sync_scope: str | None = None
+    pat_connect_available: bool = False
 
 
 class JiraProjectItemResponse(BaseModel):

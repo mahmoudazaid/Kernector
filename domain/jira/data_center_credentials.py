@@ -246,3 +246,33 @@ class JiraDataCenterOAuthStateBinding:
         _require_text(self.connector_id, "connector_id")
         if not isinstance(self.expires_at, (int, float)) or self.expires_at <= 0:
             raise DomainValidationError("expires_at must be a positive number")
+
+
+@dataclass(frozen=True, slots=True)
+class JiraDataCenterOAuthConsumedTransaction:
+    """Result of consuming Hub OAuth state: connector + PKCE verifier for exchange.
+
+    ``connector_id`` and ``code_verifier`` come only from the server-side row —
+    never from client query parameters. ``repr`` redacts the verifier.
+    """
+
+    user_id: str
+    workspace_id: str
+    configured_instance_id: str
+    connector_id: str
+    code_verifier: str
+
+    def __post_init__(self) -> None:
+        _require_text(self.user_id, "user_id")
+        _require_text(self.workspace_id, "workspace_id")
+        _require_text(self.configured_instance_id, "configured_instance_id")
+        _require_text(self.connector_id, "connector_id")
+        _require_secret(self.code_verifier, "code_verifier")
+
+    def __repr__(self) -> str:
+        return (
+            "JiraDataCenterOAuthConsumedTransaction("
+            f"user_id='{self.user_id}', workspace_id='{self.workspace_id}', "
+            f"configured_instance_id='{self.configured_instance_id}', "
+            f"connector_id='{self.connector_id}', code_verifier='{_REDACTED}')"
+        )

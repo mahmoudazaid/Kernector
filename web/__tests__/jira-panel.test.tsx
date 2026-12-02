@@ -27,6 +27,7 @@ const disconnected: JiraStatusResponse = {
   mode: "cloud",
   available: true,
   oauth_ready: true,
+  pat_connect_available: false,
   connected: false,
   account_name: null,
   site: null,
@@ -165,7 +166,7 @@ describe("JiraPanel", () => {
     );
 
     expect(await screen.findByText("Reconnect required")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Connect" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Reconnect" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
   });
 
@@ -190,16 +191,26 @@ describe("JiraPanel", () => {
       ...disconnected,
       mode: "data_center",
       oauth_ready: false,
+      pat_connect_available: false,
       setup_required: true,
       connection_state: "setup_required",
     };
-    const dcNoProjects: JiraStatusResponse = {
+    const dcPatOnly: JiraStatusResponse = {
       ...dcUnconfigured,
+      pat_connect_available: true,
+    };
+    const dcBoth: JiraStatusResponse = {
+      ...dcUnconfigured,
+      oauth_ready: true,
+      pat_connect_available: true,
+    };
+    const dcNoProjects: JiraStatusResponse = {
+      ...dcPatOnly,
       connected: true,
+      site: DC_SERVER,
     };
     const dcReady: JiraStatusResponse = {
       ...dcNoProjects,
-      site: DC_SERVER,
       project_keys: ["ENG", "OPS"],
       document_count: 4,
       setup_required: false,
@@ -208,17 +219,62 @@ describe("JiraPanel", () => {
     };
     const dcRejected: JiraStatusResponse = {
       ...dcReady,
+      oauth_ready: true,
+      pat_connect_available: true,
       reauthorization_required: true,
       setup_required: true,
       connection_state: "reauthorization_required",
     };
 
-    it("shows a server setup hint and no Connect link when unconfigured", async () => {
+    it("hides Connect and PAT when neither flag is set", async () => {
       render(<JiraPanel {...panelProps(dcUnconfigured)} />);
 
-      expect(await screen.findByText(/Personal Access Token on the server/)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Hub connect is not configured/),
+      ).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Jira Data Center" })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Connect" })).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("Personal Access Token")).not.toBeInTheDocument();
+    });
+
+    it("shows PAT form only when pat_connect_available", async () => {
+      render(<JiraPanel {...panelProps(dcPatOnly)} />);
+
+      expect(
+        await screen.findByPlaceholderText("Personal Access Token"),
+      ).toHaveAttribute("type", "password");
+      expect(screen.queryByRole("link", { name: "Connect" })).not.toBeInTheDocument();
+    });
+
+    it("shows Connect and PAT when both flags are true", async () => {
+      render(<JiraPanel {...panelProps(dcBoth)} />);
+
+      expect(await screen.findByRole("link", { name: "Connect" })).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Personal Access Token")).toBeInTheDocument();
+    });
+
+    it("submits PAT once and clears the password field", async () => {
+      const user = userEvent.setup();
+      const submitPat = vi.fn().mockResolvedValue({
+        ...dcNoProjects,
+        connected: true,
+        account_name: "Ada",
+      });
+      const props = { ...panelProps(dcPatOnly), submitPat };
+      render(<JiraPanel {...props} />);
+
+      const input = await screen.findByPlaceholderText("Personal Access Token");
+      await user.type(input, "secret-pat-value");
+      await user.click(screen.getByRole("button", { name: "Connect with PAT" }));
+
+      await waitFor(() =>
+        expect(submitPat).toHaveBeenCalledWith(
+          expect.objectContaining({ pat: "secret-pat-value" }),
+        ),
+      );
+      expect(submitPat).toHaveBeenCalledTimes(1);
+      expect(screen.queryByDisplayValue("secret-pat-value")).not.toBeInTheDocument();
+      expect(screen.queryByText("secret-pat-value")).not.toBeInTheDocument();
     });
 
     it("opens the project picker without a site step", async () => {
@@ -246,18 +302,18 @@ describe("JiraPanel", () => {
       await waitFor(() => expect(props.syncNow).toHaveBeenCalledTimes(1));
     });
 
-    it("explains a rejected token and keeps Browse available", async () => {
-      const user = userEvent.setup();
-      const props = panelProps(dcRejected);
-      render(<JiraPanel {...props} />);
+    it("shows Reconnect controls when reauthorization is required", async () => {
+      render(<JiraPanel {...panelProps(dcRejected)} />);
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        /rejected the server's Personal Access Token/,
+        /rejected the workspace credential/,
       );
-      expect(screen.queryByRole("link", { name: "Connect" })).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Browse" }));
-
-      expect(await screen.findByRole("checkbox", { name: /ENG/ })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Reconnect" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Reconnect with PAT" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Browse" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
     });
 
     it("confirms before purging a deselected project", async () => {
@@ -280,17 +336,17 @@ describe("JiraPanel", () => {
       );
     });
 
-    it("removes the saved connection and says the server token is unchanged", async () => {
+    it("disconnects the Hub credential for the workspace", async () => {
       const user = userEvent.setup();
       const props = panelProps(dcReady);
       render(<JiraPanel {...props} />);
 
-      await user.click(await screen.findByRole("button", { name: "Remove" }));
+      await user.click(await screen.findByRole("button", { name: "Disconnect" }));
       const dialog = await screen.findByRole("dialog", {
-        name: "Remove Jira Data Center connection?",
+        name: "Disconnect Jira Data Center?",
       });
-      expect(dialog).toHaveTextContent(/Personal Access Token is not changed/);
-      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+      expect(dialog).toHaveTextContent(/Hub credential/);
+      await user.click(within(dialog).getByRole("button", { name: "Disconnect" }));
 
       await waitFor(() => expect(props.disconnect).toHaveBeenCalledTimes(1));
     });

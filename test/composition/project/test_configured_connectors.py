@@ -150,6 +150,54 @@ def test_data_center_mode_uses_its_state_instead_of_the_cloud_grant(
     assert configured_connectors(data_center, workspace_id="ws_a") == {"jira-dc": "jira"}
 
 
+def test_data_center_hub_connector_id_is_configured(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from infrastructure.config import CredentialVaultSettings
+    from composition.jira.data_center_hub import submit_hub_pat
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from test.composition.jira.jira_fakes import FakeDataCenterClient
+
+    monkeypatch.setattr(
+        "infrastructure.connectors.jira.data_center.HttpJiraDataCenterClient",
+        lambda *_a, **_k: (_ for _ in ()).throw(
+            AssertionError("tests must inject a fake Data Center client")
+        ),
+    )
+    state_path = tmp_path / "jira-dc-connection.json"
+    catalog_path = tmp_path / "catalog.sqlite"
+    data_center = replace(
+        settings,
+        document_catalog=replace(
+            settings.document_catalog,
+            sql_path=catalog_path,
+            workspace_id="ws_a",
+        ),
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        jira_data_center=JiraDataCenterSettings(
+            base_url="https://jira.example.com",
+            token=None,
+            state_path=state_path,
+        ),
+    )
+    client = FakeDataCenterClient()
+    view = submit_hub_pat(
+        data_center,
+        workspace_id="ws_a",
+        pat="pat-hub-secret",
+        crypto=SecretCrypto(master_key=b"\x42" * 32, key_version=1),
+        client_factory=client.factory,
+    )
+
+    assert view.connector_id
+    assert configured_connectors(data_center, workspace_id="ws_a") == {
+        view.connector_id: "jira"
+    }
+
+
 def test_scope_kinds_are_keyed_by_the_connector_type(settings: Settings) -> None:
     _github_oauth(settings, "gh-1")
     _jira_oauth(settings, "jira-1")

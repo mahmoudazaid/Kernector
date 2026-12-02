@@ -656,7 +656,7 @@ export interface paths {
     };
     /**
      * Jira Oauth Callback
-     * @description Validate state, exchange the code server-side, resolve sites, return to the Hub.
+     * @description Validate state, exchange the code server-side, persist grant, return to the Hub.
      */
     get: operations["jira_oauth_callback_api_v1_connectors_jira_oauth_callback_get"];
     put?: never;
@@ -676,11 +676,31 @@ export interface paths {
     };
     /**
      * Jira Oauth Start
-     * @description Issue CSRF state and redirect the browser to Atlassian, or back to the Hub.
+     * @description Issue CSRF state and redirect to the provider authorize URL, or Hub unconfigured.
      */
     get: operations["jira_oauth_start_api_v1_connectors_jira_oauth_start_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connectors/jira/pat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Jira Connector Submit Pat
+     * @description Accept a write-only Data Center PAT; never echo the token.
+     */
+    post: operations["jira_connector_submit_pat_api_v1_connectors_jira_pat_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2429,6 +2449,17 @@ export interface components {
       updated_count: number;
     };
     /**
+     * JiraPatRequest
+     * @description Write-only Personal Access Token body for Hub Data Center connect.
+     */
+    JiraPatRequest: {
+      /**
+       * Pat
+       * Format: password
+       */
+      pat: string;
+    };
+    /**
      * JiraProjectItemResponse
      * @description One Jira project row for the Hub picker.
      */
@@ -2536,6 +2567,11 @@ export interface components {
       mode: "cloud" | "data_center";
       /** Oauth Ready */
       oauth_ready: boolean;
+      /**
+       * Pat Connect Available
+       * @default false
+       */
+      pat_connect_available: boolean;
       /** Project Keys */
       project_keys?: string[];
       /**
@@ -5729,6 +5765,75 @@ export interface operations {
       };
       /** @description Server error */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  jira_connector_submit_pat_api_v1_connectors_jira_pat_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["JiraPatRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraStatusResponse"];
+        };
+      };
+      /** @description Method not allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Provider error */
+      502: {
         headers: {
           [name: string]: unknown;
         };

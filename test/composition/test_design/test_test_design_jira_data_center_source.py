@@ -156,15 +156,67 @@ def test_mode_on_without_a_base_url_accepts_keys_but_not_urls(env: Env) -> None:
         source.reader()
 
 
-def test_rejected_token_requires_reauthorization_without_calling_upstream(
-    env: Env,
-) -> None:
-    env.store.mutate(lambda _current: JiraDataCenterState(credentials_rejected=True))
+def test_matching_rejected_fingerprint_refuses_without_upstream(env: Env) -> None:
+    from infrastructure.connectors.jira.data_center_state import (
+        rejected_credential_fingerprint,
+    )
+
+    assert env.settings.jira_data_center is not None
+    token = env.settings.jira_data_center.token
+    assert token is not None
+    env.store.mutate(
+        lambda _current: JiraDataCenterState(
+            credentials_rejected=True,
+            rejected_credential_fingerprint=rejected_credential_fingerprint(token),
+        )
+    )
 
     with pytest.raises(SourceReauthorizationRequiredError):
         env.source().reader()
 
     assert env.client.calls == []
+
+
+def test_rotated_token_clears_rejection_on_successful_fetch(env: Env) -> None:
+    from infrastructure.connectors.jira.data_center_state import (
+        rejected_credential_fingerprint,
+    )
+
+    env.store.mutate(
+        lambda _current: JiraDataCenterState(
+            credentials_rejected=True,
+            rejected_credential_fingerprint=rejected_credential_fingerprint("old-rejected-token"),
+        )
+    )
+
+    env.fetch("ENG-7")
+
+    state = env.store.load()
+    assert state is not None
+    assert state.credentials_rejected is False
+    assert state.rejected_credential_fingerprint is None
+    assert env.client.calls
+
+
+def test_rejected_fingerprint_recorded_when_upstream_rejects(env: Env) -> None:
+    from domain.errors import ConnectorAuthError
+    from infrastructure.connectors.jira.data_center_state import (
+        rejected_credential_fingerprint,
+    )
+
+    assert env.settings.jira_data_center is not None
+    token = env.settings.jira_data_center.token
+    assert token is not None
+    env.client.error = ConnectorAuthError("rejected")
+
+    with pytest.raises(SourceReauthorizationRequiredError):
+        env.fetch("ENG-7")
+
+    state = env.store.load()
+    assert state is not None
+    assert state.credentials_rejected is True
+    assert state.rejected_credential_fingerprint == rejected_credential_fingerprint(token)
+    assert env.client.calls
 
 
 # Locator security

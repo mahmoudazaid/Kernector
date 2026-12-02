@@ -4,12 +4,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
 
 from composition import JiraSelection, JiraSiteItem, JiraStatus
 from presentation.http.deps import (
     JiraDisconnectDep,
     JiraOAuthCallbackDep,
     JiraOAuthStartDep,
+    JiraPatSubmitDep,
     JiraProjectListDep,
     JiraSelectionReadDep,
     JiraSelectionWriteDep,
@@ -32,6 +34,16 @@ from presentation.http.schemas import (
     JiraSyncResponse,
     jira_sync_response,
 )
+
+
+class JiraPatRequest(BaseModel):
+    """Write-only Personal Access Token body for Hub Data Center connect."""
+
+    pat: str = Field(
+        min_length=1,
+        max_length=8192,
+        json_schema_extra={"writeOnly": True, "format": "password"},
+    )
 
 router = APIRouter(prefix="/api/v1/connectors/jira", tags=["connectors"])
 
@@ -69,13 +81,12 @@ def _selection_response(selection: JiraSelection) -> JiraSelectionResponse:
     )
 
 
-@router.get("", responses=problem_responses(405, 500))
-def jira_connector_status(status: JiraStatusDep) -> JiraStatusResponse:
-    """Return the presentation-safe Jira connection, site, and projects."""
+def _status_response(status: JiraStatus) -> JiraStatusResponse:
     return JiraStatusResponse(
         mode="data_center" if status.mode == "data_center" else "cloud",
         available=status.available,
         oauth_ready=status.oauth_ready,
+        pat_connect_available=status.pat_connect_available,
         connected=status.connected,
         account_name=status.account_name,
         site=_site_response(status.site),
@@ -89,6 +100,12 @@ def jira_connector_status(status: JiraStatusDep) -> JiraStatusResponse:
     )
 
 
+@router.get("", responses=problem_responses(405, 500))
+def jira_connector_status(status: JiraStatusDep) -> JiraStatusResponse:
+    """Return the presentation-safe Jira connection, site, and projects."""
+    return _status_response(status)
+
+
 @router.get("/last-sync", responses=problem_responses(405, 500))
 def jira_connector_last_sync(status: JiraStatusDep) -> JiraLastSyncResponse | None:
     """Return the last persisted Jira sync summary, if present."""
@@ -97,7 +114,7 @@ def jira_connector_last_sync(status: JiraStatusDep) -> JiraLastSyncResponse | No
 
 @router.get("/oauth/start", responses=problem_responses(405, 409, 500))
 def jira_oauth_start(start: JiraOAuthStartDep) -> RedirectResponse:
-    """Issue CSRF state and redirect the browser to Atlassian, or back to the Hub."""
+    """Issue CSRF state and redirect to the provider authorize URL, or Hub unconfigured."""
     return RedirectResponse(url=start(), status_code=302)
 
 
@@ -108,8 +125,16 @@ def jira_oauth_callback(
     code: str | None = None,
     error: str | None = None,
 ) -> RedirectResponse:
-    """Validate state, exchange the code server-side, resolve sites, return to the Hub."""
+    """Validate state, exchange the code server-side, persist grant, return to the Hub."""
     return RedirectResponse(url=complete(state, code, error), status_code=302)
+
+
+@router.post("/pat", responses=problem_responses(405, 409, 422, 500, 502))
+def jira_connector_submit_pat(
+    body: JiraPatRequest, submit: JiraPatSubmitDep
+) -> JiraStatusResponse:
+    """Accept a write-only Data Center PAT; never echo the token."""
+    return _status_response(submit(body.pat))
 
 
 @router.get("/sites", responses=problem_responses(405, 409, 500, 502))

@@ -463,6 +463,9 @@ export type ListJiraProjectsOptions = GetJiraStatusOptions & {
 export type PutJiraSelectionOptions = GetJiraStatusOptions & {
   projectKeys: string[];
 };
+export type SubmitJiraPatOptions = GetJiraStatusOptions & {
+  pat: string;
+};
 
 /** Load Jira connection status from ``GET /api/v1/connectors/jira``. */
 export async function getJiraStatus(
@@ -574,6 +577,24 @@ export async function disconnectJira(
     baseUrl: options.baseUrl,
     path: "/api/v1/connectors/jira",
     method: "DELETE",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+  } satisfies ApiRequestOptions);
+}
+
+/**
+ * Submit a write-only Data Center Hub PAT via ``POST /api/v1/connectors/jira/pat``.
+ * The token is sent once in the body and must never be logged or stored client-side.
+ */
+export async function submitJiraPat(
+  options: SubmitJiraPatOptions,
+): Promise<JiraStatusResponse> {
+  const request = options.request ?? apiRequest;
+  return request<JiraStatusResponse>({
+    baseUrl: options.baseUrl,
+    path: "/api/v1/connectors/jira/pat",
+    method: "POST",
+    body: { pat: options.pat },
     signal: options.signal,
     timeoutMs: options.timeoutMs,
   } satisfies ApiRequestOptions);

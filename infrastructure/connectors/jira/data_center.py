@@ -135,6 +135,10 @@ class HttpJiraDataCenterClient:
             params={"fields": ",".join(fields)},
         )
 
+    def myself(self) -> Mapping[str, object]:
+        """Return the authenticated account from ``GET /myself`` (proves the PAT/user)."""
+        return self._request_json("GET", "/myself")
+
     def server_info(self) -> JiraSite:
         """Identify the instance: ``serverId``, else a stable hash of the base URL."""
         payload = self._request_json("GET", "/serverInfo")
