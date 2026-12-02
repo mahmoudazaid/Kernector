@@ -257,24 +257,39 @@ class FakeDataCenterClient:
     )
     site: JiraSite = DC_SITE
     reject: bool = False
+    rejected_tokens: set[str] = field(default_factory=set)
     error: Exception | None = None
     server_info_error: Exception | None = None
+    myself_error: Exception | None = None
+    myself_payload: Mapping[str, object] | None = None
     project_error: Exception | None = None
     pages: Mapping[str, Sequence[JiraIssuePage]] | None = None
     built: list[tuple[str, str]] = field(default_factory=list)
     request_count: int = 0
+    _active_token: str | None = None
     _search_calls: dict[str, int] = field(default_factory=dict)
 
     def factory(self, base_url: str, token: str) -> FakeDataCenterClient:
         self.built.append((base_url, token))
+        self._active_token = token
         return self
 
     def _check(self) -> None:
         self.request_count += 1
         if self.reject:
             raise ConnectorAuthError("rejected")
+        if self._active_token is not None and self._active_token in self.rejected_tokens:
+            raise ConnectorAuthError("rejected")
         if self.error is not None:
             raise self.error
+
+    def myself(self) -> Mapping[str, object]:
+        self._check()
+        if self.myself_error is not None:
+            raise self.myself_error
+        if self.myself_payload is not None:
+            return self.myself_payload
+        return {"displayName": "Ada Lovelace", "name": "ada"}
 
     def server_info(self) -> JiraSite:
         self._check()

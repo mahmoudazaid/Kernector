@@ -4,9286 +4,9339 @@
  */
 
 export interface paths {
-  "/api/v1/admin/mcp/profiles": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List Profiles */
-    get: operations["list_profiles_api_v1_admin_mcp_profiles_get"];
-    put?: never;
-    /** Create Profile */
-    post: operations["create_profile_api_v1_admin_mcp_profiles_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/mcp/profiles/{profile_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Get Profile */
-    get: operations["get_profile_api_v1_admin_mcp_profiles__profile_id__get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/mcp/profiles/{profile_id}/allowlist": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** Update Allowlist */
-    put: operations["update_allowlist_api_v1_admin_mcp_profiles__profile_id__allowlist_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/mcp/profiles/{profile_id}/disable": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Disable Profile */
-    post: operations["disable_profile_api_v1_admin_mcp_profiles__profile_id__disable_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/mcp/profiles/{profile_id}/revoke": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Revoke Profile */
-    post: operations["revoke_profile_api_v1_admin_mcp_profiles__profile_id__revoke_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/mcp/profiles/{profile_id}/rotate": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Rotate Profile */
-    post: operations["rotate_profile_api_v1_admin_mcp_profiles__profile_id__rotate_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/mcp/server": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Mcp Server Info
-     * @description Return hosted MCP endpoint metadata (not remote MCP consume).
-     */
-    get: operations["mcp_server_info_api_v1_admin_mcp_server_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/mcp/tools": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Mcp Tools
-     * @description List discoverable MCP tools with enablement and isolation state.
-     */
-    get: operations["list_mcp_tools_api_v1_admin_mcp_tools_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/auth/login": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Login
-     * @description Authenticate and issue a fresh session cookie plus CSRF token.
-     */
-    post: operations["login_api_v1_auth_login_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/auth/logout": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Logout
-     * @description Revoke the session and clear the cookie. Requires CSRF.
-     */
-    post: operations["logout_api_v1_auth_logout_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/auth/me": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Me
-     * @description Return the current principal and re-derived CSRF (no rotation).
-     */
-    get: operations["me_api_v1_auth_me_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/chat/ask": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Chat Ask
-     * @description Run one routed ask turn (TurnRouter decides path before retrieval).
-     */
-    post: operations["chat_ask_api_v1_chat_ask_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/chat/threads/{conversation_id}/approvals/{approval_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Decide Tool Approval
-     * @description Approve or reject a pending high-impact tool call on this thread.
-     */
-    post: operations["decide_tool_approval_api_v1_chat_threads__conversation_id__approvals__approval_id__post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/chat/threads/{conversation_id}/checkpoint": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * Clear Chat Thread Checkpoint
-     * @description Clear short-term agent checkpoints for ``conversation_id`` (idempotent).
-     */
-    delete: operations["clear_chat_thread_checkpoint_api_v1_chat_threads__conversation_id__checkpoint_delete"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/chat/threads/{conversation_id}/export-destination": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * Put Chat Export Destination
-     * @description Save the Google Drive export folder for this conversation (no upload).
-     */
-    put: operations["put_chat_export_destination_api_v1_chat_threads__conversation_id__export_destination_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Github Connector Status
-     * @description Return presentation-safe GitHub PAT flags and user OAuth connection.
-     */
-    get: operations["github_connector_status_api_v1_connectors_github_get"];
-    put?: never;
-    post?: never;
-    /**
-     * Github Connector Disconnect
-     * @description Revoke and delete the stored user grant. Synced documents are removed.
-     */
-    delete: operations["github_connector_disconnect_api_v1_connectors_github_delete"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github/last-sync": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Github Connector Last Sync
-     * @description Return the last persisted GitHub sync summary, if present.
-     */
-    get: operations["github_connector_last_sync_api_v1_connectors_github_last_sync_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github/oauth/callback": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Github Oauth Callback
-     * @description Validate state, exchange the code server-side, and return to the Hub.
-     */
-    get: operations["github_oauth_callback_api_v1_connectors_github_oauth_callback_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github/oauth/start": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Github Oauth Start
-     * @description Issue CSRF state and redirect the browser to GitHub, or back to the Hub.
-     */
-    get: operations["github_oauth_start_api_v1_connectors_github_oauth_start_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github/projects": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Github Connector Projects
-     * @description List ProjectV2 projects for a login using the stored grant.
-     */
-    get: operations["github_connector_projects_api_v1_connectors_github_projects_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github/repos": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Github Connector Repos
-     * @description List repositories visible to the stored grant for the Hub picker.
-     */
-    get: operations["github_connector_repos_api_v1_connectors_github_repos_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github/selection": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Github Connector Get Selection
-     * @description Return the saved repository and optional ProjectV2 selection.
-     */
-    get: operations["github_connector_get_selection_api_v1_connectors_github_selection_get"];
-    /**
-     * Github Connector Put Selection
-     * @description Validate access and atomically replace the saved GitHub selection.
-     */
-    put: operations["github_connector_put_selection_api_v1_connectors_github_selection_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/github/sync": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Github Connector Sync
-     * @description Synchronize GitHub for the stored user OAuth grant.
-     */
-    post: operations["github_connector_sync_api_v1_connectors_github_sync_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/google-drive": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Google Drive Connector Status
-     * @description Return presentation-safe Drive SA flags and user OAuth connection.
-     */
-    get: operations["google_drive_connector_status_api_v1_connectors_google_drive_get"];
-    put?: never;
-    post?: never;
-    /**
-     * Google Drive Connector Disconnect
-     * @description Revoke and delete the stored user grant. Synced documents are removed.
-     */
-    delete: operations["google_drive_connector_disconnect_api_v1_connectors_google_drive_delete"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/google-drive/folders": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Google Drive Connector Create Folder
-     * @description Create a Drive folder for the export picker. No tokens on the wire.
-     */
-    post: operations["google_drive_connector_create_folder_api_v1_connectors_google_drive_folders_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/google-drive/items": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Google Drive Connector Items
-     * @description List Drive folders or files for the content picker. No tokens on the wire.
-     */
-    get: operations["google_drive_connector_items_api_v1_connectors_google_drive_items_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/google-drive/oauth/callback": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Google Drive Oauth Callback
-     * @description Validate state, exchange the code server-side, and return to the Hub.
-     */
-    get: operations["google_drive_oauth_callback_api_v1_connectors_google_drive_oauth_callback_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/google-drive/oauth/start": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Google Drive Oauth Start
-     * @description Issue CSRF state and redirect the browser to Google, or back to the Hub.
-     */
-    get: operations["google_drive_oauth_start_api_v1_connectors_google_drive_oauth_start_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/google-drive/selection": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Google Drive Connector Get Selection
-     * @description Return saved folder and file roots (Drive IDs and names only).
-     */
-    get: operations["google_drive_connector_get_selection_api_v1_connectors_google_drive_selection_get"];
-    /**
-     * Google Drive Connector Put Selection
-     * @description Validate access and atomically replace the saved Drive selection.
-     */
-    put: operations["google_drive_connector_put_selection_api_v1_connectors_google_drive_selection_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/google-drive/sync": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Google Drive Connector Sync
-     * @description Synchronize Drive for the stored user OAuth grant.
-     */
-    post: operations["google_drive_connector_sync_api_v1_connectors_google_drive_sync_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Jira Connector Status
-     * @description Return the presentation-safe Jira connection, site, and projects.
-     */
-    get: operations["jira_connector_status_api_v1_connectors_jira_get"];
-    put?: never;
-    post?: never;
-    /**
-     * Jira Connector Disconnect
-     * @description Delete the stored Jira connection state. Synced Jira documents are removed.
-     */
-    delete: operations["jira_connector_disconnect_api_v1_connectors_jira_delete"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/last-sync": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Jira Connector Last Sync
-     * @description Return the last persisted Jira sync summary, if present.
-     */
-    get: operations["jira_connector_last_sync_api_v1_connectors_jira_last_sync_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/oauth/callback": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Jira Oauth Callback
-     * @description Validate state, exchange the code server-side, resolve sites, return to the Hub.
-     */
-    get: operations["jira_oauth_callback_api_v1_connectors_jira_oauth_callback_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/oauth/start": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Jira Oauth Start
-     * @description Issue CSRF state and redirect the browser to Atlassian, or back to the Hub.
-     */
-    get: operations["jira_oauth_start_api_v1_connectors_jira_oauth_start_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/projects": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Jira Connector Projects
-     * @description List Jira projects for the Hub picker (Cloud: selected site; Data Center: server).
-     */
-    get: operations["jira_connector_projects_api_v1_connectors_jira_projects_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/selection": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Jira Connector Get Selection
-     * @description Return the saved Jira site and project keys.
-     */
-    get: operations["jira_connector_get_selection_api_v1_connectors_jira_selection_get"];
-    /**
-     * Jira Connector Put Selection
-     * @description Validate project access and replace the selection; deselected projects are purged.
-     */
-    put: operations["jira_connector_put_selection_api_v1_connectors_jira_selection_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/site": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * Jira Connector Put Site
-     * @description Select a Jira site. Switching sites removes its synced documents.
-     */
-    put: operations["jira_connector_put_site_api_v1_connectors_jira_site_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/sites": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Jira Connector Sites
-     * @description List Jira sites the stored grant can read.
-     */
-    get: operations["jira_connector_sites_api_v1_connectors_jira_sites_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/connectors/jira/sync": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Jira Connector Sync
-     * @description Synchronize the selected Jira projects into the knowledge base.
-     */
-    post: operations["jira_connector_sync_api_v1_connectors_jira_sync_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/documents": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Documents
-     * @description Return upload and Google Drive catalog rows for the documents UI.
-     */
-    get: operations["list_documents_api_v1_documents_get"];
-    put?: never;
-    /**
-     * Create Document
-     * @description Upload a new document; always allocates a system-managed source ID.
-     */
-    post: operations["create_document_api_v1_documents_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/documents/{source_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * Replace Document
-     * @description Replace document content under the same source ID.
-     */
-    put: operations["replace_document_api_v1_documents__source_id__put"];
-    post?: never;
-    /**
-     * Delete Document
-     * @description Delete chunks and catalog row. Unknown IDs are a deliberate 204 no-op.
-     *
-     *     ``source_id`` uses a path converter so GitHub ids that contain ``/``
-     *     (``owner/repo:path/to/file``) still route after percent-decoding.
-     */
-    delete: operations["delete_document_api_v1_documents__source_id__delete"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/documents/{source_id}/chunks": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Document Chunks
-     * @description Return a page of stored chunks for one catalogued source.
-     */
-    get: operations["list_document_chunks_api_v1_documents__source_id__chunks_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/documents/{source_id}/content": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Document Content
-     * @description Return original uploaded bytes for inline display.
-     */
-    get: operations["get_document_content_api_v1_documents__source_id__content_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/documents/{source_id}/download": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Download Document
-     * @description Return original uploaded bytes as an attachment.
-     */
-    get: operations["download_document_api_v1_documents__source_id__download_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/me/preferences": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Get Preferences */
-    get: operations["get_preferences_api_v1_me_preferences_get"];
-    /** Put Preferences */
-    put: operations["put_preferences_api_v1_me_preferences_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/me/workspace": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * Put Workspace Selection
-     * @description Persist a membership-validated workspace selection on the session (#447).
-     */
-    put: operations["put_workspace_selection_api_v1_me_workspace_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/ollama/status": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Ollama Status
-     * @description Probe the configured Ollama base URL (never a client-supplied target).
-     */
-    get: operations["ollama_status_api_v1_ollama_status_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/projects": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Projects
-     * @description List projects the trusted caller may read in the bound workspace.
-     */
-    get: operations["list_projects_api_v1_projects_get"];
-    put?: never;
-    /**
-     * Create Project
-     * @description Create a project in the trusted workspace and grant the caller access.
-     */
-    post: operations["create_project_api_v1_projects_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/projects/{project_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Project
-     * @description Return a project with its associations and components.
-     */
-    get: operations["get_project_api_v1_projects__project_id__get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/projects/{project_id}/artifacts/{key}/relationships": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Artifact Relationships
-     * @description List evidence-backed relationships for an artifact key in a project.
-     */
-    get: operations["list_artifact_relationships_api_v1_projects__project_id__artifacts__key__relationships_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/projects/{project_id}/sources": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Associate Source
-     * @description Explicitly associate a connector scope with the project.
-     */
-    post: operations["associate_source_api_v1_projects__project_id__sources_post"];
-    /**
-     * Remove Association
-     * @description Remove an association; resolution excludes it immediately.
-     */
-    delete: operations["remove_association_api_v1_projects__project_id__sources_delete"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/projects/{project_id}/sources/confirm": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Confirm Association
-     * @description Confirm a suggested or rejected association.
-     */
-    post: operations["confirm_association_api_v1_projects__project_id__sources_confirm_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/responses/{request_id}/feedback": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Feedback
-     * @description Return the rating for ``request_id``, or ``null`` when none is stored.
-     */
-    get: operations["get_feedback_api_v1_responses__request_id__feedback_get"];
-    /**
-     * Upsert Feedback
-     * @description Create or update the rating for ``request_id`` in the bound workspace.
-     */
-    put: operations["upsert_feedback_api_v1_responses__request_id__feedback_put"];
-    post?: never;
-    /**
-     * Delete Feedback
-     * @description Clear the rating for ``request_id`` in the bound workspace.
-     */
-    delete: operations["delete_feedback_api_v1_responses__request_id__feedback_delete"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/settings": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Runtime Settings
-     * @description Expose the client-facing runtime contract for Settings / Chat / Documents.
-     */
-    get: operations["runtime_settings_api_v1_settings_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/defaults": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Get Defaults */
-    get: operations["get_defaults_api_v1_system_ai_defaults_get"];
-    /** Put Defaults */
-    put: operations["put_defaults_api_v1_system_ai_defaults_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List Providers */
-    get: operations["list_providers_api_v1_system_ai_providers_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/connections": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Connect Ai Provider */
-    post: operations["connect_ai_provider_api_v1_system_ai_providers_connections_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/ollama": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** Put Ollama */
-    put: operations["put_ollama_api_v1_system_ai_providers_ollama_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/openrouter": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** Put Openrouter */
-    put: operations["put_openrouter_api_v1_system_ai_providers_openrouter_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/connection": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** Update Ai Connection */
-    put: operations["update_ai_connection_api_v1_system_ai_providers__provider__connection_put"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/disable": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Disable Provider */
-    post: operations["disable_provider_api_v1_system_ai_providers__provider__disable_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/enable": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Enable Provider */
-    post: operations["enable_provider_api_v1_system_ai_providers__provider__enable_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/models": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Models
-     * @description Diagnostic listing — includes unavailable and unverified models.
-     */
-    get: operations["list_models_api_v1_system_ai_providers__provider__models_get"];
-    put?: never;
-    /** Add Model */
-    post: operations["add_model_api_v1_system_ai_providers__provider__models_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/models/eligible": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Eligible Models
-     * @description AI Defaults selector projection using the shared eligibility predicate.
-     */
-    get: operations["list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/models/enabled": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /**
-     * Set Model Enabled
-     * @description Toggle admin allowlist state without altering catalog evidence.
-     */
-    patch: operations["set_model_enabled_api_v1_system_ai_providers__provider__models_enabled_patch"];
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/models/rediscover": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Rediscover Provider Models */
-    post: operations["rediscover_provider_models_api_v1_system_ai_providers__provider__models_rediscover_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/models/refresh": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Refresh Provider Models
-     * @description Refresh catalog evidence via registry-selected adapter (no provider branching).
-     */
-    post: operations["refresh_provider_models_api_v1_system_ai_providers__provider__models_refresh_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/models/remove": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Remove Model */
-    post: operations["remove_model_api_v1_system_ai_providers__provider__models_remove_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system/ai/providers/{provider}/rotate": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Rotate Provider Key */
-    post: operations["rotate_provider_key_api_v1_system_ai_providers__provider__rotate_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/test-design/drafts": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Create Draft
-     * @description Create a coverage-planning draft from a live source issue locator.
-     */
-    post: operations["create_draft_api_v1_test_design_drafts_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/test-design/drafts/{draft_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Draft
-     * @description Load a workspace-scoped test-design draft.
-     */
-    get: operations["get_draft_api_v1_test_design_drafts__draft_id__get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /**
-     * Patch Draft
-     * @description Save draft selection, title edits, types, and generated case edits.
-     */
-    patch: operations["patch_draft_api_v1_test_design_drafts__draft_id__patch"];
-    trace?: never;
-  };
-  "/api/v1/test-design/drafts/{draft_id}/confirm": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Confirm Draft
-     * @description Mark coverage selection ready; no-op when already ready/case_editing.
-     */
-    post: operations["confirm_draft_api_v1_test_design_drafts__draft_id__confirm_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/test-design/drafts/{draft_id}/export/google-drive": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Export Draft Google Drive
-     * @description Export selected titles into a user-chosen Google Drive folder.
-     */
-    post: operations["export_draft_google_drive_api_v1_test_design_drafts__draft_id__export_google_drive_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/test-design/drafts/{draft_id}/export/xray": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Draft Xray Status
-     * @description Report whether Xray export is available and what was already created.
-     */
-    get: operations["get_draft_xray_status_api_v1_test_design_drafts__draft_id__export_xray_get"];
-    put?: never;
-    /**
-     * Export Draft Xray
-     * @description Create Xray tests from the draft's selected, generated cases.
-     */
-    post: operations["export_draft_xray_api_v1_test_design_drafts__draft_id__export_xray_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/test-design/drafts/{draft_id}/generate": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Generate Cases
-     * @description Generate detailed manual/Cucumber cases for selected candidates.
-     */
-    post: operations["generate_cases_api_v1_test_design_drafts__draft_id__generate_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/health": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Health
-     * @description Return process readiness without touching composition or infrastructure.
-     */
-    get: operations["health_health_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
+    "/api/v1/admin/mcp/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Profiles */
+        get: operations["list_profiles_api_v1_admin_mcp_profiles_get"];
+        put?: never;
+        /** Create Profile */
+        post: operations["create_profile_api_v1_admin_mcp_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_api_v1_admin_mcp_profiles__profile_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/profiles/{profile_id}/allowlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Allowlist */
+        put: operations["update_allowlist_api_v1_admin_mcp_profiles__profile_id__allowlist_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/profiles/{profile_id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable Profile */
+        post: operations["disable_profile_api_v1_admin_mcp_profiles__profile_id__disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/profiles/{profile_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Profile */
+        post: operations["revoke_profile_api_v1_admin_mcp_profiles__profile_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/profiles/{profile_id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Profile */
+        post: operations["rotate_profile_api_v1_admin_mcp_profiles__profile_id__rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mcp Server Info
+         * @description Return hosted MCP endpoint metadata (not remote MCP consume).
+         */
+        get: operations["mcp_server_info_api_v1_admin_mcp_server_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mcp/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mcp Tools
+         * @description List discoverable MCP tools with enablement and isolation state.
+         */
+        get: operations["list_mcp_tools_api_v1_admin_mcp_tools_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login
+         * @description Authenticate and issue a fresh session cookie plus CSRF token.
+         */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Revoke the session and clear the cookie. Requires CSRF.
+         */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description Return the current principal and re-derived CSRF (no rotation).
+         */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat Ask
+         * @description Run one routed ask turn (TurnRouter decides path before retrieval).
+         */
+        post: operations["chat_ask_api_v1_chat_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/threads/{conversation_id}/approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Tool Approval
+         * @description Approve or reject a pending high-impact tool call on this thread.
+         */
+        post: operations["decide_tool_approval_api_v1_chat_threads__conversation_id__approvals__approval_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/threads/{conversation_id}/checkpoint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear Chat Thread Checkpoint
+         * @description Clear short-term agent checkpoints for ``conversation_id`` (idempotent).
+         */
+        delete: operations["clear_chat_thread_checkpoint_api_v1_chat_threads__conversation_id__checkpoint_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/threads/{conversation_id}/export-destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Chat Export Destination
+         * @description Save the Google Drive export folder for this conversation (no upload).
+         */
+        put: operations["put_chat_export_destination_api_v1_chat_threads__conversation_id__export_destination_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Connector Status
+         * @description Return presentation-safe GitHub PAT flags and user OAuth connection.
+         */
+        get: operations["github_connector_status_api_v1_connectors_github_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Github Connector Disconnect
+         * @description Revoke and delete the stored user grant. Synced documents are removed.
+         */
+        delete: operations["github_connector_disconnect_api_v1_connectors_github_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github/last-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Connector Last Sync
+         * @description Return the last persisted GitHub sync summary, if present.
+         */
+        get: operations["github_connector_last_sync_api_v1_connectors_github_last_sync_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Oauth Callback
+         * @description Validate state, exchange the code server-side, and return to the Hub.
+         */
+        get: operations["github_oauth_callback_api_v1_connectors_github_oauth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Oauth Start
+         * @description Issue CSRF state and redirect the browser to GitHub, or back to the Hub.
+         */
+        get: operations["github_oauth_start_api_v1_connectors_github_oauth_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Connector Projects
+         * @description List ProjectV2 projects for a login using the stored grant.
+         */
+        get: operations["github_connector_projects_api_v1_connectors_github_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github/repos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Connector Repos
+         * @description List repositories visible to the stored grant for the Hub picker.
+         */
+        get: operations["github_connector_repos_api_v1_connectors_github_repos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Connector Get Selection
+         * @description Return the saved repository and optional ProjectV2 selection.
+         */
+        get: operations["github_connector_get_selection_api_v1_connectors_github_selection_get"];
+        /**
+         * Github Connector Put Selection
+         * @description Validate access and atomically replace the saved GitHub selection.
+         */
+        put: operations["github_connector_put_selection_api_v1_connectors_github_selection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/github/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Github Connector Sync
+         * @description Synchronize GitHub for the stored user OAuth grant.
+         */
+        post: operations["github_connector_sync_api_v1_connectors_github_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/google-drive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Drive Connector Status
+         * @description Return presentation-safe Drive SA flags and user OAuth connection.
+         */
+        get: operations["google_drive_connector_status_api_v1_connectors_google_drive_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Google Drive Connector Disconnect
+         * @description Revoke and delete the stored user grant. Synced documents are removed.
+         */
+        delete: operations["google_drive_connector_disconnect_api_v1_connectors_google_drive_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/google-drive/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Drive Connector Create Folder
+         * @description Create a Drive folder for the export picker. No tokens on the wire.
+         */
+        post: operations["google_drive_connector_create_folder_api_v1_connectors_google_drive_folders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/google-drive/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Drive Connector Items
+         * @description List Drive folders or files for the content picker. No tokens on the wire.
+         */
+        get: operations["google_drive_connector_items_api_v1_connectors_google_drive_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/google-drive/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Drive Oauth Callback
+         * @description Validate state, exchange the code server-side, and return to the Hub.
+         */
+        get: operations["google_drive_oauth_callback_api_v1_connectors_google_drive_oauth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/google-drive/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Drive Oauth Start
+         * @description Issue CSRF state and redirect the browser to Google, or back to the Hub.
+         */
+        get: operations["google_drive_oauth_start_api_v1_connectors_google_drive_oauth_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/google-drive/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Drive Connector Get Selection
+         * @description Return saved folder and file roots (Drive IDs and names only).
+         */
+        get: operations["google_drive_connector_get_selection_api_v1_connectors_google_drive_selection_get"];
+        /**
+         * Google Drive Connector Put Selection
+         * @description Validate access and atomically replace the saved Drive selection.
+         */
+        put: operations["google_drive_connector_put_selection_api_v1_connectors_google_drive_selection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/google-drive/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Drive Connector Sync
+         * @description Synchronize Drive for the stored user OAuth grant.
+         */
+        post: operations["google_drive_connector_sync_api_v1_connectors_google_drive_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jira Connector Status
+         * @description Return the presentation-safe Jira connection, site, and projects.
+         */
+        get: operations["jira_connector_status_api_v1_connectors_jira_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Jira Connector Disconnect
+         * @description Delete the stored Jira connection state. Synced Jira documents are removed.
+         */
+        delete: operations["jira_connector_disconnect_api_v1_connectors_jira_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/last-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jira Connector Last Sync
+         * @description Return the last persisted Jira sync summary, if present.
+         */
+        get: operations["jira_connector_last_sync_api_v1_connectors_jira_last_sync_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jira Oauth Callback
+         * @description Validate state, exchange the code server-side, persist grant, return to the Hub.
+         */
+        get: operations["jira_oauth_callback_api_v1_connectors_jira_oauth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jira Oauth Start
+         * @description Issue CSRF state and redirect to the provider authorize URL, or Hub unconfigured.
+         */
+        get: operations["jira_oauth_start_api_v1_connectors_jira_oauth_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/pat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Jira Connector Submit Pat
+         * @description Accept a write-only Data Center PAT; never echo the token.
+         */
+        post: operations["jira_connector_submit_pat_api_v1_connectors_jira_pat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jira Connector Projects
+         * @description List Jira projects for the Hub picker (Cloud: selected site; Data Center: server).
+         */
+        get: operations["jira_connector_projects_api_v1_connectors_jira_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jira Connector Get Selection
+         * @description Return the saved Jira site and project keys.
+         */
+        get: operations["jira_connector_get_selection_api_v1_connectors_jira_selection_get"];
+        /**
+         * Jira Connector Put Selection
+         * @description Validate project access and replace the selection; deselected projects are purged.
+         */
+        put: operations["jira_connector_put_selection_api_v1_connectors_jira_selection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Jira Connector Put Site
+         * @description Select a Jira site. Switching sites removes its synced documents.
+         */
+        put: operations["jira_connector_put_site_api_v1_connectors_jira_site_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jira Connector Sites
+         * @description List Jira sites the stored grant can read.
+         */
+        get: operations["jira_connector_sites_api_v1_connectors_jira_sites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/jira/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Jira Connector Sync
+         * @description Synchronize the selected Jira projects into the knowledge base.
+         */
+        post: operations["jira_connector_sync_api_v1_connectors_jira_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Documents
+         * @description Return upload and Google Drive catalog rows for the documents UI.
+         */
+        get: operations["list_documents_api_v1_documents_get"];
+        put?: never;
+        /**
+         * Create Document
+         * @description Upload a new document; always allocates a system-managed source ID.
+         */
+        post: operations["create_document_api_v1_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Document
+         * @description Replace document content under the same source ID.
+         */
+        put: operations["replace_document_api_v1_documents__source_id__put"];
+        post?: never;
+        /**
+         * Delete Document
+         * @description Delete chunks and catalog row. Unknown IDs are a deliberate 204 no-op.
+         *
+         *     ``source_id`` uses a path converter so GitHub ids that contain ``/``
+         *     (``owner/repo:path/to/file``) still route after percent-decoding.
+         */
+        delete: operations["delete_document_api_v1_documents__source_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{source_id}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Document Chunks
+         * @description Return a page of stored chunks for one catalogued source.
+         */
+        get: operations["list_document_chunks_api_v1_documents__source_id__chunks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{source_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Content
+         * @description Return original uploaded bytes for inline display.
+         */
+        get: operations["get_document_content_api_v1_documents__source_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{source_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Document
+         * @description Return original uploaded bytes as an attachment.
+         */
+        get: operations["download_document_api_v1_documents__source_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_v1_me_preferences_get"];
+        /** Put Preferences */
+        put: operations["put_preferences_api_v1_me_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Workspace Selection
+         * @description Persist a membership-validated workspace selection on the session (#447).
+         */
+        put: operations["put_workspace_selection_api_v1_me_workspace_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ollama/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ollama Status
+         * @description Probe the configured Ollama base URL (never a client-supplied target).
+         */
+        get: operations["ollama_status_api_v1_ollama_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Projects
+         * @description List projects the trusted caller may read in the bound workspace.
+         */
+        get: operations["list_projects_api_v1_projects_get"];
+        put?: never;
+        /**
+         * Create Project
+         * @description Create a project in the trusted workspace and grant the caller access.
+         */
+        post: operations["create_project_api_v1_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Project
+         * @description Return a project with its associations and components.
+         */
+        get: operations["get_project_api_v1_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/artifacts/{key}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Artifact Relationships
+         * @description List evidence-backed relationships for an artifact key in a project.
+         */
+        get: operations["list_artifact_relationships_api_v1_projects__project_id__artifacts__key__relationships_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Associate Source
+         * @description Explicitly associate a connector scope with the project.
+         */
+        post: operations["associate_source_api_v1_projects__project_id__sources_post"];
+        /**
+         * Remove Association
+         * @description Remove an association; resolution excludes it immediately.
+         */
+        delete: operations["remove_association_api_v1_projects__project_id__sources_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sources/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Association
+         * @description Confirm a suggested or rejected association.
+         */
+        post: operations["confirm_association_api_v1_projects__project_id__sources_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/responses/{request_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Feedback
+         * @description Return the rating for ``request_id``, or ``null`` when none is stored.
+         */
+        get: operations["get_feedback_api_v1_responses__request_id__feedback_get"];
+        /**
+         * Upsert Feedback
+         * @description Create or update the rating for ``request_id`` in the bound workspace.
+         */
+        put: operations["upsert_feedback_api_v1_responses__request_id__feedback_put"];
+        post?: never;
+        /**
+         * Delete Feedback
+         * @description Clear the rating for ``request_id`` in the bound workspace.
+         */
+        delete: operations["delete_feedback_api_v1_responses__request_id__feedback_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Runtime Settings
+         * @description Expose the client-facing runtime contract for Settings / Chat / Documents.
+         */
+        get: operations["runtime_settings_api_v1_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Defaults */
+        get: operations["get_defaults_api_v1_system_ai_defaults_get"];
+        /** Put Defaults */
+        put: operations["put_defaults_api_v1_system_ai_defaults_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Providers */
+        get: operations["list_providers_api_v1_system_ai_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Ai Provider */
+        post: operations["connect_ai_provider_api_v1_system_ai_providers_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/ollama": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Ollama */
+        put: operations["put_ollama_api_v1_system_ai_providers_ollama_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/openrouter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Openrouter */
+        put: operations["put_openrouter_api_v1_system_ai_providers_openrouter_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Ai Connection */
+        put: operations["update_ai_connection_api_v1_system_ai_providers__provider__connection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable Provider */
+        post: operations["disable_provider_api_v1_system_ai_providers__provider__disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable Provider */
+        post: operations["enable_provider_api_v1_system_ai_providers__provider__enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Models
+         * @description Diagnostic listing — includes unavailable and unverified models.
+         */
+        get: operations["list_models_api_v1_system_ai_providers__provider__models_get"];
+        put?: never;
+        /** Add Model */
+        post: operations["add_model_api_v1_system_ai_providers__provider__models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/models/eligible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Eligible Models
+         * @description AI Defaults selector projection using the shared eligibility predicate.
+         */
+        get: operations["list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/models/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Model Enabled
+         * @description Toggle admin allowlist state without altering catalog evidence.
+         */
+        patch: operations["set_model_enabled_api_v1_system_ai_providers__provider__models_enabled_patch"];
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/models/rediscover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rediscover Provider Models */
+        post: operations["rediscover_provider_models_api_v1_system_ai_providers__provider__models_rediscover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/models/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Provider Models
+         * @description Refresh catalog evidence via registry-selected adapter (no provider branching).
+         */
+        post: operations["refresh_provider_models_api_v1_system_ai_providers__provider__models_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/models/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Model */
+        post: operations["remove_model_api_v1_system_ai_providers__provider__models_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/providers/{provider}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Provider Key */
+        post: operations["rotate_provider_key_api_v1_system_ai_providers__provider__rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-design/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Draft
+         * @description Create a coverage-planning draft from a live source issue locator.
+         */
+        post: operations["create_draft_api_v1_test_design_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-design/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Draft
+         * @description Load a workspace-scoped test-design draft.
+         */
+        get: operations["get_draft_api_v1_test_design_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Draft
+         * @description Save draft selection, title edits, types, and generated case edits.
+         */
+        patch: operations["patch_draft_api_v1_test_design_drafts__draft_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/test-design/drafts/{draft_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Draft
+         * @description Mark coverage selection ready; no-op when already ready/case_editing.
+         */
+        post: operations["confirm_draft_api_v1_test_design_drafts__draft_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-design/drafts/{draft_id}/export/google-drive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Draft Google Drive
+         * @description Export selected titles into a user-chosen Google Drive folder.
+         */
+        post: operations["export_draft_google_drive_api_v1_test_design_drafts__draft_id__export_google_drive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-design/drafts/{draft_id}/export/xray": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Draft Xray Status
+         * @description Report whether Xray export is available and what was already created.
+         */
+        get: operations["get_draft_xray_status_api_v1_test_design_drafts__draft_id__export_xray_get"];
+        put?: never;
+        /**
+         * Export Draft Xray
+         * @description Create Xray tests from the draft's selected, generated cases.
+         */
+        post: operations["export_draft_xray_api_v1_test_design_drafts__draft_id__export_xray_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-design/drafts/{draft_id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Cases
+         * @description Generate detailed manual/Cucumber cases for selected candidates.
+         */
+        post: operations["generate_cases_api_v1_test_design_drafts__draft_id__generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health
+         * @description Return process readiness without touching composition or infrastructure.
+         */
+        get: operations["health_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** AddModelBody */
-    AddModelBody: {
-      /** Display Name */
-      display_name?: string | null;
-      /** Model Id */
-      model_id: string;
-    };
-    /**
-     * AssociateSourceBody
-     * @description Explicitly associate a scope with a project as ``confirmed``.
-     */
-    AssociateSourceBody: {
-      /** Acknowledged Shared With */
-      acknowledged_shared_with?: string[];
-      /** Connector Id */
-      connector_id: string;
-      /** Roles */
-      roles?: string[];
-      /** Scope Kind */
-      scope_kind: string;
-      /** Scope Value */
-      scope_value: string;
-    };
-    /** Body_create_document_api_v1_documents_post */
-    Body_create_document_api_v1_documents_post: {
-      /** File */
-      file?: string | null;
-    };
-    /** Body_replace_document_api_v1_documents__source_id__put */
-    Body_replace_document_api_v1_documents__source_id__put: {
-      /** File */
-      file?: string | null;
-    };
-    /**
-     * CatalogDocumentResponse
-     * @description Wire projection of one uploaded catalog row (sanitized diagnostics).
-     */
-    CatalogDocumentResponse: {
-      /** Chunk Count */
-      chunk_count: number;
-      /** Content Format */
-      content_format?: string | null;
-      /** Created At */
-      created_at: string;
-      /** Error Summary */
-      error_summary?: string | null;
-      /** File Name */
-      file_name: string;
-      /** Has Error */
-      has_error: boolean;
-      /**
-       * Has Stored Content
-       * @default true
-       */
-      has_stored_content: boolean;
-      /** Source Id */
-      source_id: string;
-      /** Source Type */
-      source_type: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "pending" | "ready" | "failed" | "degraded";
-      /** Title */
-      title?: string | null;
-      /** Updated At */
-      updated_at: string;
-    };
-    /**
-     * ChatAskRequest
-     * @description Wire body for ``POST /api/v1/chat/ask``.
-     */
-    ChatAskRequest: {
-      /** Conversation Id */
-      conversation_id?: string | null;
-      /** History */
-      history?: components["schemas"]["ChatHistoryMessage"][];
-      /** Query */
-      query: string;
-      runtime?: components["schemas"]["ChatRuntimeRequest"] | null;
-      source_locator?: components["schemas"]["SourceLocatorRequest"] | null;
-    };
-    /**
-     * ChatAskResponse
-     * @description Successful grounded ask turn.
-     */
-    ChatAskResponse: {
-      action?: components["schemas"]["ChatWorkflowActionResponse"] | null;
-      /** Answer */
-      answer: string;
-      /** Citations */
-      citations: components["schemas"]["CitationResponse"][];
-      pending_approval?:
-        components["schemas"]["PendingToolApprovalResponse"] | null;
-      run?: components["schemas"]["RunMetaResponse"] | null;
-      tool_run?: components["schemas"]["ToolRunResponse"] | null;
-      /** Tools Used */
-      tools_used: components["schemas"]["ToolUsedResponse"][];
-    };
-    /**
-     * ChatExportDestinationRequest
-     * @description Persist a Drive folder for chat agent export / HITL prepare.
-     */
-    ChatExportDestinationRequest: {
-      /** Destination Label */
-      destination_label?: string | null;
-      /** Folder Id */
-      folder_id: string;
-    };
-    /**
-     * ChatExportDestinationResponse
-     * @description Confirmation after saving an export destination (no folder id echo).
-     */
-    ChatExportDestinationResponse: {
-      /** Destination Label */
-      destination_label: string;
-    };
-    /**
-     * ChatHistoryMessage
-     * @description One prior conversation turn for grounded ask.
-     */
-    ChatHistoryMessage: {
-      /** Content */
-      content: string;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: "user" | "assistant";
-    };
-    /**
-     * ChatRuntimeRequest
-     * @description Optional client runtime overrides from Settings localStorage (#237).
-     *
-     *     ``response_style`` is an allowlisted wording/length preset (#218). Omit or
-     *     ``null`` for Default (no style instruction). Not stored in numeric
-     *     ``settings``.
-     */
-    ChatRuntimeRequest: {
-      /** Model */
-      model?: string | null;
-      /** Ollama Base Url */
-      ollama_base_url?: string | null;
-      /** Provider */
-      provider?: ("openrouter" | "ollama") | null;
-      /** Response Style */
-      response_style?: ("formal" | "friendly" | "concise") | null;
-      /** Settings */
-      settings?: {
-        [key: string]: number;
-      };
-    };
-    /**
-     * ChatWorkflowActionResponse
-     * @description Allowlisted chat handoff action (never inferred from prose alone).
-     */
-    ChatWorkflowActionResponse: {
-      /** Draft Id */
-      draft_id?: string | null;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "start_workflow" | "open_workflow";
-      /** Label */
-      label: string;
-      source_locator?: components["schemas"]["SourceLocatorRequest"] | null;
-      /** Workflow Id */
-      workflow_id: string;
-    };
-    /**
-     * CitationResponse
-     * @description Provenance pointer on a grounded answer.
-     */
-    CitationResponse: {
-      /** Chunk Index */
-      chunk_index?: number | null;
-      /** Quote */
-      quote?: string | null;
-      /** Source Id */
-      source_id: string;
-      /** Source Type */
-      source_type: string;
-    };
-    /**
-     * ConfirmAssociationBody
-     * @description Confirm a suggested or rejected association with compare-and-swap.
-     */
-    ConfirmAssociationBody: {
-      /** Acknowledged Shared With */
-      acknowledged_shared_with?: string[];
-      /** Connector Id */
-      connector_id: string;
-      /** Expected Version */
-      expected_version: number;
-      /** Roles */
-      roles?: string[] | null;
-      /** Scope Kind */
-      scope_kind: string;
-      /** Scope Value */
-      scope_value: string;
-    };
-    /** ConnectAiConnectionBody */
-    ConnectAiConnectionBody: {
-      /**
-       * Api Key
-       * Format: password
-       */
-      api_key?: string | null;
-      /** Base Url */
-      base_url: string;
-    };
-    /**
-     * ConnectorSyncOutcomeResponse
-     * @description One listed Drive document outcome from a sync run.
-     */
-    ConnectorSyncOutcomeResponse: {
-      /** Chunk Count */
-      chunk_count: number;
-      /** Error Type */
-      error_type?: string | null;
-      /** Previous Locator */
-      previous_locator?: string | null;
-      /** Source Id */
-      source_id: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status:
-        | "ingested"
-        | "updated"
-        | "metadata_updated"
-        | "skipped"
-        | "failed"
-        | "removed"
-        | "restored";
-    };
-    /**
-     * CoverageGapResponse
-     * @description Typed coverage gap where evidence does not support a category.
-     *
-     *     Kept on ``/api/v1`` as an empty list for backward compatibility after the
-     *     workspace stopped emitting gaps; drop in ``/api/v2``.
-     */
-    CoverageGapResponse: {
-      /** Category */
-      category: string;
-      /** Detail */
-      detail: string;
-    };
-    /** CreateMcpAccessProfileBody */
-    CreateMcpAccessProfileBody: {
-      /**
-       * Description
-       * @default
-       */
-      description: string;
-      /** Expires At */
-      expires_at?: string | null;
-      /** Name */
-      name: string;
-      /** Project Id */
-      project_id: string;
-      /** User Id */
-      user_id: string;
-    };
-    /**
-     * CreateProjectBody
-     * @description Body for creating a project; the ``project_id`` is generated.
-     */
-    CreateProjectBody: {
-      /** Name */
-      name: string;
-      /** Slug */
-      slug: string;
-    };
-    /**
-     * CreateTestDesignDraftRequest
-     * @description Wire body for ``POST /api/v1/test-design/drafts``.
-     */
-    CreateTestDesignDraftRequest: {
-      /** Conversation Id */
-      conversation_id: string;
-      source_locator: components["schemas"]["SourceLocatorRequest"];
-    };
-    /** DefaultsBody */
-    DefaultsBody: {
-      /** Chat Model */
-      chat_model?: string | null;
-      /** Chat Provider */
-      chat_provider?: string | null;
-      /** Embedding Model */
-      embedding_model?: string | null;
-      /** Embedding Provider */
-      embedding_provider?: string | null;
-    };
-    /**
-     * DocumentChunkListResponse
-     * @description Stored chunks for one catalogued document.
-     */
-    DocumentChunkListResponse: {
-      /** Chunks */
-      chunks: components["schemas"]["DocumentChunkResponse"][];
-      /** Has More */
-      has_more: boolean;
-    };
-    /**
-     * DocumentChunkResponse
-     * @description Wire projection of one stored chunk for the documents UI.
-     *
-     *     Scalar fields are an explicit allowlist. ``extra`` forwards connector
-     *     metadata from ``SourceMetadata.extra`` without a key filter — callers must
-     *     not treat it as a closed schema.
-     */
-    DocumentChunkResponse: {
-      /** Content */
-      content: string;
-      /** Content Format */
-      content_format?: string | null;
-      /** Extra */
-      extra: {
-        [key: string]: string;
-      };
-      /** Index */
-      index: number;
-      /** Provider */
-      provider?: string | null;
-      /** Source Id */
-      source_id: string;
-      /** Source Type */
-      source_type: string;
-      /** Title */
-      title?: string | null;
-    };
-    /**
-     * DocumentListResponse
-     * @description Uploaded-document catalog for the documents UI.
-     */
-    DocumentListResponse: {
-      /** Documents */
-      documents: components["schemas"]["CatalogDocumentResponse"][];
-    };
-    /**
-     * ExpectedVersionRequest
-     * @description Mutating body that only carries compare-and-swap version.
-     */
-    ExpectedVersionRequest: {
-      /** Expected Version */
-      expected_version: number;
-    };
-    /**
-     * ExportTestDesignGoogleDriveRequest
-     * @description Wire body for ``POST /api/v1/test-design/drafts/{draft_id}/export/google-drive``.
-     */
-    ExportTestDesignGoogleDriveRequest: {
-      /** Destination Label */
-      destination_label?: string | null;
-      /** File Name */
-      file_name?: string | null;
-      /** Folder Id */
-      folder_id: string;
-    };
-    /**
-     * ExportTestDesignGoogleDriveResponse
-     * @description Safe receipt after exporting selected titles to Google Drive.
-     */
-    ExportTestDesignGoogleDriveResponse: {
-      /** File Id */
-      file_id: string;
-      /** File Name */
-      file_name: string;
-    };
-    /**
-     * ExportTestDesignXrayRequest
-     * @description Wire body for ``POST /api/v1/test-design/drafts/{draft_id}/export/xray``.
-     */
-    ExportTestDesignXrayRequest: {
-      /** Expected Version */
-      expected_version: number;
-      /**
-       * Link Source Issue
-       * @default true
-       */
-      link_source_issue: boolean;
-    };
-    /**
-     * ExportTestDesignXrayResponse
-     * @description Safe receipt: created Jira issue keys and counts only.
-     */
-    ExportTestDesignXrayResponse: {
-      /** Browse Base Url */
-      browse_base_url: string | null;
-      /** Created Count */
-      created_count: number;
-      /** Created Keys */
-      created_keys: string[];
-      /** Failed Count */
-      failed_count: number;
-      /** Project Key */
-      project_key: string;
-    };
-    /**
-     * GenerateTestDesignCasesRequest
-     * @description Wire body for ``POST /api/v1/test-design/drafts/{draft_id}/generate``.
-     */
-    GenerateTestDesignCasesRequest: {
-      /** Candidate Ids */
-      candidate_ids?: string[] | null;
-      /** Expected Version */
-      expected_version: number;
-      /**
-       * Overwrite Edited
-       * @default false
-       */
-      overwrite_edited: boolean;
-      /** Type Overrides */
-      type_overrides?:
-        components["schemas"]["TestTypeOverrideRequest"][] | null;
-    };
-    /**
-     * GeneratedTestCaseResponse
-     * @description Detailed manual or Cucumber artifact for one selected candidate.
-     */
-    GeneratedTestCaseResponse: {
-      /** Automation Fit */
-      automation_fit: string;
-      /** Automation Rationale */
-      automation_rationale: string;
-      /** Availability */
-      availability: string;
-      /** Candidate Id */
-      candidate_id: string;
-      /** Expected Result */
-      expected_result: string;
-      /** Gherkin */
-      gherkin: string;
-      /** Preconditions */
-      preconditions: string;
-      /** Steps */
-      steps: string[];
-      /** Test Type */
-      test_type: string;
-      /** User Edited */
-      user_edited: boolean;
-    };
-    /**
-     * GitHubLastSyncResponse
-     * @description Last GitHub user-OAuth sync summary. Counts are honest; no secrets.
-     */
-    GitHubLastSyncResponse: {
-      /** Failed Count */
-      failed_count: number;
-      /** New Count */
-      new_count: number;
-      /** Removed Count */
-      removed_count: number;
-      /** Synced At */
-      synced_at: string;
-      /** Unchanged Count */
-      unchanged_count: number;
-      /** Updated Count */
-      updated_count: number;
-    };
-    /**
-     * GitHubProjectItemResponse
-     * @description One ProjectV2 row for the Hub picker.
-     */
-    GitHubProjectItemResponse: {
-      /** Number */
-      number: number;
-      /** Owner Login */
-      owner_login: string;
-      /** Title */
-      title: string;
-    };
-    /**
-     * GitHubProjectPageResponse
-     * @description One page of ProjectV2 projects for the Hub picker.
-     */
-    GitHubProjectPageResponse: {
-      /** Items */
-      items: components["schemas"]["GitHubProjectItemResponse"][];
-      /** Next Cursor */
-      next_cursor?: string | null;
-    };
-    /**
-     * GitHubRepoItemResponse
-     * @description One repository row for the Hub picker.
-     */
-    GitHubRepoItemResponse: {
-      /** Full Name */
-      full_name: string;
-      /** Name */
-      name: string;
-      /** Owner */
-      owner: string;
-      /**
-       * Private
-       * @default false
-       */
-      private: boolean;
-    };
-    /**
-     * GitHubRepoPageResponse
-     * @description One page of repositories for the Hub picker.
-     */
-    GitHubRepoPageResponse: {
-      /**
-       * Has Next
-       * @default false
-       */
-      has_next: boolean;
-      /** Items */
-      items: components["schemas"]["GitHubRepoItemResponse"][];
-      /**
-       * Page
-       * @default 1
-       */
-      page: number;
-    };
-    /**
-     * GitHubRepoTargetSchema
-     * @description One selected repository identity plus optional sync configuration.
-     */
-    GitHubRepoTargetSchema: {
-      /**
-       * Exclude Prefixes
-       * @default []
-       */
-      exclude_prefixes: string[];
-      /** Extensions */
-      extensions?: string[] | null;
-      /** Filename Globs */
-      filename_globs?: string[] | null;
-      /**
-       * Include Prefixes
-       * @default []
-       */
-      include_prefixes: string[];
-      /** Owner */
-      owner: string;
-      /** Ref */
-      ref?: string | null;
-      /** Repo */
-      repo: string;
-    };
-    /**
-     * GitHubSelectionRequest
-     * @description Replace the saved GitHub sync selection.
-     */
-    GitHubSelectionRequest: {
-      /** Owner */
-      owner?: string | null;
-      /** Project Number */
-      project_number?: number | null;
-      /** Project Owner */
-      project_owner?: string | null;
-      /** Repo */
-      repo?: string | null;
-      /** Repositories */
-      repositories?: components["schemas"]["GitHubRepoTargetSchema"][] | null;
-    };
-    /**
-     * GitHubSelectionResponse
-     * @description Saved Hub sync targets (no tokens).
-     */
-    GitHubSelectionResponse: {
-      /** Connector Id */
-      connector_id?: string | null;
-      /** Owner */
-      owner?: string | null;
-      /** Project Number */
-      project_number?: number | null;
-      /** Project Owner */
-      project_owner?: string | null;
-      /** Repo */
-      repo?: string | null;
-      /**
-       * Repositories
-       * @default []
-       */
-      repositories: components["schemas"]["GitHubRepoTargetSchema"][];
-    };
-    /**
-     * GitHubStatusResponse
-     * @description GitHub connector presence and user OAuth connection (no secrets).
-     */
-    GitHubStatusResponse: {
-      /** Account Login */
-      account_login?: string | null;
-      /** Available */
-      available: boolean;
-      /** Configured */
-      configured: boolean;
-      /**
-       * Connected
-       * @default false
-       */
-      connected: boolean;
-      /**
-       * Connection State
-       * @default disconnected
-       */
-      connection_state: string;
-      /**
-       * Document Count
-       * @default 0
-       */
-      document_count: number;
-      last_sync?: components["schemas"]["GitHubLastSyncResponse"] | null;
-      /**
-       * Oauth Ready
-       * @default false
-       */
-      oauth_ready: boolean;
-      /** Owner */
-      owner?: string | null;
-      /** Project Number */
-      project_number?: number | null;
-      /** Project Owner */
-      project_owner?: string | null;
-      /**
-       * Reauthorization Required
-       * @default false
-       */
-      reauthorization_required: boolean;
-      /** Repo */
-      repo?: string | null;
-      /**
-       * Setup Required
-       * @default false
-       */
-      setup_required: boolean;
-      /** Sync Scope */
-      sync_scope?: string | null;
-    };
-    /**
-     * GitHubSyncResponse
-     * @description Projected GitHub sync counts and per-document outcomes.
-     */
-    GitHubSyncResponse: {
-      /** Failed Count */
-      failed_count: number;
-      /** Ingested Count */
-      ingested_count: number;
-      /**
-       * Metadata Updated Count
-       * @default 0
-       */
-      metadata_updated_count: number;
-      /** Outcomes */
-      outcomes: components["schemas"]["ConnectorSyncOutcomeResponse"][];
-      /**
-       * Removed Count
-       * @default 0
-       */
-      removed_count: number;
-      /**
-       * Restored Count
-       * @default 0
-       */
-      restored_count: number;
-      /** Skipped Count */
-      skipped_count: number;
-      /**
-       * Updated Count
-       * @default 0
-       */
-      updated_count: number;
-    };
-    /**
-     * GoogleDriveBrowseItemResponse
-     * @description One Drive picker row. ``id`` is the only identity field.
-     */
-    GoogleDriveBrowseItemResponse: {
-      /** Id */
-      id: string;
-      /** Kind */
-      kind: string;
-      /** Mime Type */
-      mime_type?: string | null;
-      /** Modified At */
-      modified_at?: string | null;
-      /** Name */
-      name: string;
-      /** Supported */
-      supported: boolean;
-    };
-    /**
-     * GoogleDriveBrowsePageResponse
-     * @description One page of Drive picker results. Tokens stay off this payload.
-     */
-    GoogleDriveBrowsePageResponse: {
-      /** Items */
-      items: components["schemas"]["GoogleDriveBrowseItemResponse"][];
-      /** Next Page Token */
-      next_page_token?: string | null;
-    };
-    /**
-     * GoogleDriveCreateFolderRequest
-     * @description Create a Drive folder under an existing parent (or My Drive).
-     */
-    GoogleDriveCreateFolderRequest: {
-      /** Name */
-      name: string;
-      /** Parent Id */
-      parent_id?: string | null;
-    };
-    /**
-     * GoogleDriveLastSyncResponse
-     * @description Last user-OAuth sync summary. Counts are honest; no secrets.
-     */
-    GoogleDriveLastSyncResponse: {
-      /** Failed Count */
-      failed_count: number;
-      /** New Count */
-      new_count: number;
-      /** Synced At */
-      synced_at: string;
-      /** Unchanged Count */
-      unchanged_count: number;
-      /** Updated Count */
-      updated_count: number;
-    };
-    /**
-     * GoogleDriveSelectedItemRequest
-     * @description PUT selection item. ``root`` is rejected so sync cannot cover all Drive.
-     */
-    GoogleDriveSelectedItemRequest: {
-      /** Id */
-      id: string;
-      /** Name */
-      name: string;
-    };
-    /**
-     * GoogleDriveSelectedItemResponse
-     * @description Saved sync root: Drive ID plus a presentation name.
-     */
-    GoogleDriveSelectedItemResponse: {
-      /** Id */
-      id: string;
-      /** Name */
-      name: string;
-    };
-    /**
-     * GoogleDriveSelectionRequest
-     * @description PUT body: bounded so one request can finish inside the client timeout.
-     */
-    GoogleDriveSelectionRequest: {
-      /** Files */
-      files?: components["schemas"]["GoogleDriveSelectedItemRequest"][];
-      /** Folders */
-      folders?: components["schemas"]["GoogleDriveSelectedItemRequest"][];
-    };
-    /**
-     * GoogleDriveSelectionResponse
-     * @description Saved folder and exact-file roots. Unbounded so existing grants still load.
-     */
-    GoogleDriveSelectionResponse: {
-      /** Files */
-      files?: components["schemas"]["GoogleDriveSelectedItemResponse"][];
-      /** Folders */
-      folders?: components["schemas"]["GoogleDriveSelectedItemResponse"][];
-    };
-    /**
-     * GoogleDriveStatusResponse
-     * @description Google Drive connector presence and user OAuth connection (no secrets).
-     */
-    GoogleDriveStatusResponse: {
-      /** Account Email */
-      account_email?: string | null;
-      /** Available */
-      available: boolean;
-      /** Configured */
-      configured: boolean;
-      /**
-       * Connected
-       * @default false
-       */
-      connected: boolean;
-      /**
-       * Connection State
-       * @default disconnected
-       */
-      connection_state: string;
-      /**
-       * Document Count
-       * @default 0
-       */
-      document_count: number;
-      /** Folder Count */
-      folder_count?: number | null;
-      last_sync?: components["schemas"]["GoogleDriveLastSyncResponse"] | null;
-      /**
-       * Oauth Ready
-       * @default false
-       */
-      oauth_ready: boolean;
-      /**
-       * Reauthorization Required
-       * @default false
-       */
-      reauthorization_required: boolean;
-      /**
-       * Setup Required
-       * @default false
-       */
-      setup_required: boolean;
-      /** Sync Scope */
-      sync_scope?: string | null;
-    };
-    /**
-     * GoogleDriveSyncResponse
-     * @description Projected connector sync counts and per-document outcomes.
-     */
-    GoogleDriveSyncResponse: {
-      /** Failed Count */
-      failed_count: number;
-      /** Ingested Count */
-      ingested_count: number;
-      /**
-       * Metadata Updated Count
-       * @default 0
-       */
-      metadata_updated_count: number;
-      /** Outcomes */
-      outcomes: components["schemas"]["ConnectorSyncOutcomeResponse"][];
-      /**
-       * Removed Count
-       * @default 0
-       */
-      removed_count: number;
-      /**
-       * Restored Count
-       * @default 0
-       */
-      restored_count: number;
-      /** Skipped Count */
-      skipped_count: number;
-      /**
-       * Updated Count
-       * @default 0
-       */
-      updated_count: number;
-    };
-    /** HTTPValidationError */
-    HTTPValidationError: {
-      /** Detail */
-      detail?: components["schemas"]["ValidationError"][];
-    };
-    /**
-     * HealthResponse
-     * @description Operational readiness payload for unversioned ``GET /health``.
-     */
-    HealthResponse: {
-      /**
-       * Status
-       * @example ok
-       */
-      status: string;
-    };
-    /**
-     * HubSourceType
-     * @description Hub catalog kinds accepted by chunk-inspect query params.
-     *
-     *     Mirrors ``domain.knowledge.HUB_SOURCE_TYPES`` as a named OpenAPI schema so
-     *     the wire contract stays documented and does not silently widen with
-     *     ``SourceType``.
-     * @enum {string}
-     */
-    HubSourceType: "knowledge_document" | "google_drive" | "github" | "jira";
-    /**
-     * JiraLastSyncResponse
-     * @description Last Jira sync summary. Counts are honest; no secrets.
-     */
-    JiraLastSyncResponse: {
-      /** Failed Count */
-      failed_count: number;
-      /** New Count */
-      new_count: number;
-      /** Removed Count */
-      removed_count: number;
-      /** Synced At */
-      synced_at: string;
-      /** Unchanged Count */
-      unchanged_count: number;
-      /** Updated Count */
-      updated_count: number;
-    };
-    /**
-     * JiraProjectItemResponse
-     * @description One Jira project row for the Hub picker.
-     */
-    JiraProjectItemResponse: {
-      /** Key */
-      key: string;
-      /** Name */
-      name: string;
-    };
-    /**
-     * JiraProjectPageResponse
-     * @description One page of Jira projects; ``next_start_at`` is null on the last page.
-     */
-    JiraProjectPageResponse: {
-      /** Items */
-      items: components["schemas"]["JiraProjectItemResponse"][];
-      /** Next Start At */
-      next_start_at?: number | null;
-    };
-    /**
-     * JiraSelectionRequest
-     * @description Replace the saved project keys on the selected site.
-     */
-    JiraSelectionRequest: {
-      /** Project Keys */
-      project_keys?: string[];
-    };
-    /**
-     * JiraSelectionResponse
-     * @description Saved Jira site and project keys (no tokens).
-     */
-    JiraSelectionResponse: {
-      /** Connector Id */
-      connector_id?: string | null;
-      /** Project Keys */
-      project_keys?: string[];
-      site?: components["schemas"]["JiraSiteResponse"] | null;
-    };
-    /**
-     * JiraSiteListResponse
-     * @description Jira sites for the Hub site step.
-     */
-    JiraSiteListResponse: {
-      /** Items */
-      items: components["schemas"]["JiraSiteResponse"][];
-    };
-    /**
-     * JiraSiteRequest
-     * @description Select one Jira site by Atlassian cloud id.
-     */
-    JiraSiteRequest: {
-      /** Cloud Id */
-      cloud_id: string;
-    };
-    /**
-     * JiraSiteResponse
-     * @description One Jira instance; ``cloud_id`` mirrors ``instance_id`` for Data Center / Server.
-     */
-    JiraSiteResponse: {
-      /** Cloud Id */
-      cloud_id: string;
-      /** Instance Id */
-      instance_id: string;
-      /** Name */
-      name: string;
-      /** Url */
-      url: string;
-    };
-    /**
-     * JiraStatusResponse
-     * @description Jira connection, selected site and projects (no secrets).
-     */
-    JiraStatusResponse: {
-      /** Account Name */
-      account_name?: string | null;
-      /** Available */
-      available: boolean;
-      /**
-       * Connected
-       * @default false
-       */
-      connected: boolean;
-      /**
-       * Connection State
-       * @default disconnected
-       * @enum {string}
-       */
-      connection_state:
-        | "disconnected"
-        | "site_selection_required"
-        | "setup_required"
-        | "ready"
-        | "reauthorization_required";
-      /**
-       * Document Count
-       * @default 0
-       */
-      document_count: number;
-      last_sync?: components["schemas"]["JiraLastSyncResponse"] | null;
-      /**
-       * Mode
-       * @default cloud
-       * @enum {string}
-       */
-      mode: "cloud" | "data_center";
-      /** Oauth Ready */
-      oauth_ready: boolean;
-      /** Project Keys */
-      project_keys?: string[];
-      /**
-       * Reauthorization Required
-       * @default false
-       */
-      reauthorization_required: boolean;
-      /**
-       * Setup Required
-       * @default false
-       */
-      setup_required: boolean;
-      site?: components["schemas"]["JiraSiteResponse"] | null;
-      /** Sync Scope */
-      sync_scope?: string | null;
-    };
-    /**
-     * JiraSyncResponse
-     * @description Projected Jira sync counts and per-document outcomes.
-     */
-    JiraSyncResponse: {
-      /** Failed Count */
-      failed_count: number;
-      /** Ingested Count */
-      ingested_count: number;
-      /**
-       * Metadata Updated Count
-       * @default 0
-       */
-      metadata_updated_count: number;
-      /** Outcomes */
-      outcomes: components["schemas"]["ConnectorSyncOutcomeResponse"][];
-      /**
-       * Removed Count
-       * @default 0
-       */
-      removed_count: number;
-      /**
-       * Restored Count
-       * @default 0
-       */
-      restored_count: number;
-      /** Skipped Count */
-      skipped_count: number;
-      /**
-       * Updated Count
-       * @default 0
-       */
-      updated_count: number;
-    };
-    /** LoginRequest */
-    LoginRequest: {
-      /** Password */
-      password: string;
-      /** Username */
-      username: string;
-    };
-    /** McpAccessProfileCreatedResponse */
-    McpAccessProfileCreatedResponse: {
-      /** Plaintext Token */
-      plaintext_token: string;
-      profile: components["schemas"]["McpAccessProfileResponse"];
-    };
-    /** McpAccessProfileResponse */
-    McpAccessProfileResponse: {
-      /** Allowlist */
-      allowlist: string[];
-      /** Created At */
-      created_at: string;
-      /**
-       * Description
-       * @default
-       */
-      description: string;
-      /** Disabled At */
-      disabled_at?: string | null;
-      /** Expires At */
-      expires_at?: string | null;
-      /** Name */
-      name: string;
-      /** Profile Id */
-      profile_id: string;
-      /** Project Id */
-      project_id: string;
-      /** Revoked At */
-      revoked_at?: string | null;
-      /** Status */
-      status: string;
-      /** Updated At */
-      updated_at: string;
-      /** User Id */
-      user_id?: string | null;
-    };
-    /**
-     * McpServerInfoResponse
-     * @description Hosted Kernector MCP server metadata for Admin UI (#324).
-     */
-    McpServerInfoResponse: {
-      /** Auth Mode */
-      auth_mode: string;
-      /** Endpoint */
-      endpoint: string;
-      /** Status */
-      status: string;
-      /** Transport */
-      transport: string;
-    };
-    /**
-     * McpToolCatalogItemResponse
-     * @description One discoverable MCP tool with Admin UI classification (#324).
-     */
-    McpToolCatalogItemResponse: {
-      /** Allowlistable */
-      allowlistable: boolean;
-      /** Kind */
-      kind: string;
-      /** Name */
-      name: string;
-      /** Pack Id */
-      pack_id?: string | null;
-      /** Side Effecting */
-      side_effecting: boolean;
-      /** Tool Id */
-      tool_id: string;
-      /** Unavailable Reason */
-      unavailable_reason?: string | null;
-    };
-    /** McpToolCatalogResponse */
-    McpToolCatalogResponse: {
-      /** Tools */
-      tools: components["schemas"]["McpToolCatalogItemResponse"][];
-    };
-    /** MeResponse */
-    MeResponse: {
-      /** Csrf Token */
-      csrf_token: string;
-      /** Permissions */
-      permissions?: string[];
-      /** User Id */
-      user_id: string;
-      /** Username */
-      username: string;
-    };
-    /**
-     * ModelSettingDefResponse
-     * @description One generation setting for Settings UI controls.
-     */
-    ModelSettingDefResponse: {
-      /** Default */
-      default: number;
-      /** Help */
-      help: string;
-      /** Key */
-      key: string;
-      /** Label */
-      label: string;
-      /** Max Value */
-      max_value: number;
-      /** Min Value */
-      min_value: number;
-      /** Providers */
-      providers: string[];
-      /** Step */
-      step: number;
-      /** Widget */
-      widget: string;
-    };
-    /** OllamaProviderBody */
-    OllamaProviderBody: {
-      /**
-       * Base Url
-       * @default http://localhost:11434
-       */
-      base_url: string | null;
-      /** Display Name */
-      display_name?: string | null;
-      /**
-       * Probe Timeout
-       * @default 5
-       */
-      probe_timeout: number | null;
-      /**
-       * Request Timeout
-       * @default 60
-       */
-      request_timeout: number;
-    };
-    /**
-     * OllamaSettingsResponse
-     * @description Ollama defaults from runtime config (live models come from probe).
-     */
-    OllamaSettingsResponse: {
-      /** Default Base Url */
-      default_base_url?: string | null;
-      /** Default Model */
-      default_model?: string | null;
-    };
-    /**
-     * OllamaStatusResponse
-     * @description Ollama reachability and installed models for a base URL.
-     */
-    OllamaStatusResponse: {
-      /** Models */
-      models: string[];
-      /** Reachable */
-      reachable: boolean;
-    };
-    /** OpenRouterProviderBody */
-    OpenRouterProviderBody: {
-      /**
-       * Api Key
-       * Format: password
-       */
-      api_key?: string | null;
-      /**
-       * Base Url
-       * @default https://openrouter.ai/api/v1
-       */
-      base_url: string | null;
-      /** Display Name */
-      display_name?: string | null;
-      /**
-       * Request Timeout
-       * @default 60
-       */
-      request_timeout: number;
-    };
-    /**
-     * OpenRouterSettingsResponse
-     * @description OpenRouter models and default from runtime config.
-     */
-    OpenRouterSettingsResponse: {
-      /** Default Model */
-      default_model?: string | null;
-      /** Models */
-      models: string[];
-    };
-    /**
-     * PatchTestDesignDraftRequest
-     * @description Wire body for ``PATCH /api/v1/test-design/drafts/{draft_id}``.
-     */
-    PatchTestDesignDraftRequest: {
-      /** Candidates */
-      candidates?: components["schemas"]["TestCandidateResponse"][] | null;
-      /** Cucumber Background */
-      cucumber_background?: string | null;
-      /** Cucumber Feature */
-      cucumber_feature?: string | null;
-      /** Expected Version */
-      expected_version: number;
-      /** Generated Cases */
-      generated_cases?:
-        components["schemas"]["GeneratedTestCaseResponse"][] | null;
-    };
-    /**
-     * PendingToolApprovalResponse
-     * @description Safe HITL projection; never includes raw Tool arguments or secrets.
-     */
-    PendingToolApprovalResponse: {
-      /** Approval Id */
-      approval_id: string;
-      /** Destination Label */
-      destination_label?: string | null;
-      /** File Name */
-      file_name?: string | null;
-      /** Item Titles */
-      item_titles?: string[];
-      /** Selected Title Count */
-      selected_title_count?: number | null;
-      /**
-       * Status
-       * @default pending
-       */
-      status: string;
-      /** Summary */
-      summary: string;
-      /** Title */
-      title: string;
-      /** Tool Name */
-      tool_name: string;
-    };
-    /** PreferencesResponse */
-    PreferencesResponse: {
-      /** Model */
-      model?: string | null;
-      /** Provider */
-      provider?: string | null;
-      /**
-       * Usable
-       * @default false
-       */
-      usable: boolean;
-    };
-    /** PreferencesUpdate */
-    PreferencesUpdate: {
-      /** Model */
-      model: string;
-      /** Provider */
-      provider: string;
-    };
-    /**
-     * Problem
-     * @description RFC 9457 Problem Details plus Kernector extensions.
-     */
-    Problem: {
-      /** Code */
-      code: string;
-      /** Detail */
-      detail: string;
-      /**
-       * Errors
-       * @default null
-       */
-      errors: components["schemas"]["ProblemError"][] | null;
-      /**
-       * Instance
-       * @default null
-       */
-      instance: string | null;
-      /**
-       * Request Id
-       * @default null
-       */
-      request_id: string | null;
-      /** Status */
-      status: number;
-      /** Title */
-      title: string;
-      /** Type */
-      type: string;
-    };
-    /**
-     * ProblemError
-     * @description Field-level Problem Details extension entry.
-     */
-    ProblemError: {
-      /** Detail */
-      detail: string;
-      /** Pointer */
-      pointer: string;
-    };
-    /**
-     * ProjectAssociationResponse
-     * @description One source association of a project.
-     */
-    ProjectAssociationResponse: {
-      /** Connector Id */
-      connector_id: string;
-      /** Created By */
-      created_by: string;
-      /** Evidence */
-      evidence: components["schemas"]["SourceReferenceResponse"][];
-      /** Roles */
-      roles: string[];
-      /** Scope Kind */
-      scope_kind: string;
-      /** Scope Value */
-      scope_value: string;
-      /**
-       * State
-       * @enum {string}
-       */
-      state: "suggested" | "confirmed" | "rejected";
-      /** Version */
-      version: number;
-    };
-    /**
-     * ProjectComponentMemberResponse
-     * @description A component member: a scope narrowed by an optional path prefix.
-     */
-    ProjectComponentMemberResponse: {
-      /** Connector Id */
-      connector_id: string;
-      /** Path Prefix */
-      path_prefix: string;
-      /** Scope Kind */
-      scope_kind: string;
-      /** Scope Value */
-      scope_value: string;
-    };
-    /**
-     * ProjectComponentResponse
-     * @description A project component; it has no type field.
-     */
-    ProjectComponentResponse: {
-      /** Component Id */
-      component_id: string;
-      /** Members */
-      members: components["schemas"]["ProjectComponentMemberResponse"][];
-      /** Name */
-      name: string;
-      /**
-       * Reason
-       * @enum {string}
-       */
-      reason: "association_default" | "operator";
-      /** Version */
-      version: number;
-    };
-    /**
-     * ProjectContextCoverageResponse
-     * @description Structural coverage of one registered context; not an evidence outcome.
-     */
-    ProjectContextCoverageResponse: {
-      /** Context */
-      context: string;
-      /** Scopes */
-      scopes: components["schemas"]["ProjectScopeResponse"][];
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "associated" | "not_associated";
-    };
-    /**
-     * ProjectDetailResponse
-     * @description A project with its associations, components and context coverage.
-     */
-    ProjectDetailResponse: {
-      /** Associations */
-      associations: components["schemas"]["ProjectAssociationResponse"][];
-      /** Components */
-      components: components["schemas"]["ProjectComponentResponse"][];
-      /** Context Coverage */
-      context_coverage: components["schemas"]["ProjectContextCoverageResponse"][];
-      /** Name */
-      name: string;
-      /** Project Id */
-      project_id: string;
-      /** Slug */
-      slug: string;
-      /** Version */
-      version: number;
-    };
-    /**
-     * ProjectResponse
-     * @description A project in the bound workspace.
-     */
-    ProjectResponse: {
-      /** Name */
-      name: string;
-      /** Project Id */
-      project_id: string;
-      /** Slug */
-      slug: string;
-      /** Version */
-      version: number;
-    };
-    /**
-     * ProjectScopeResponse
-     * @description An opaque connector scope.
-     */
-    ProjectScopeResponse: {
-      /** Connector Id */
-      connector_id: string;
-      /** Scope Kind */
-      scope_kind: string;
-      /** Scope Value */
-      scope_value: string;
-    };
-    /** ProviderCardResponse */
-    ProviderCardResponse: {
-      /** Allowed Model Count */
-      allowed_model_count: number;
-      /** Available Model Count */
-      available_model_count: number;
-      /** Base Url */
-      base_url?: string | null;
-      /** Catalog Refresh Attempted At */
-      catalog_refresh_attempted_at?: string | null;
-      /** Catalog Refresh Health */
-      catalog_refresh_health?: ("ok" | "stale" | "unavailable") | null;
-      /** Catalog Refresh Succeeded At */
-      catalog_refresh_succeeded_at?: string | null;
-      /** Credential Key Hint */
-      credential_key_hint?: string | null;
-      /** Credential Status */
-      credential_status?:
-        ("missing" | "active" | "disabled" | "revoked") | null;
-      /** Display Name */
-      display_name: string;
-      /** Models Discovery Status */
-      models_discovery_status?: ("ok" | "unavailable") | null;
-      /** Probe Timeout */
-      probe_timeout?: number | null;
-      /** Provider */
-      provider: string;
-      /** Request Timeout */
-      request_timeout: number;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "active" | "disabled" | "revoked" | "connection_test_unavailable";
-      /** Supports Embeddings */
-      supports_embeddings: boolean;
-    };
-    /** ProviderModelResponse */
-    ProviderModelResponse: {
-      /**
-       * Availability
-       * @default available
-       * @enum {string}
-       */
-      availability: "available" | "unavailable";
-      /** Capability Source */
-      capability_source?: string | null;
-      /**
-       * Capability Status
-       * @enum {string}
-       */
-      capability_status: "verified" | "unverified";
-      /** Display Name */
-      display_name: string;
-      /** Enabled */
-      enabled: boolean;
-      /** Model Id */
-      model_id: string;
-      /** Provider */
-      provider: string;
-      /** Supports Chat */
-      supports_chat: boolean;
-      /** Supports Embedding */
-      supports_embedding: boolean;
-      /** Updated At */
-      updated_at: string;
-      /** Verified At */
-      verified_at?: string | null;
-      /** Via Label */
-      via_label: string;
-    };
-    /**
-     * RelationshipEndpointResponse
-     * @description One end of a relationship edge.
-     */
-    RelationshipEndpointResponse: {
-      /** Contexts */
-      contexts?: string[];
-      /** Key */
-      key?: string | null;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "artifact" | "unresolved";
-      /** Part Key */
-      part_key?: string | null;
-      /** Source Id */
-      source_id?: string | null;
-      /** Source Type */
-      source_type?: string | null;
-    };
-    /**
-     * RelationshipEvidenceResponse
-     * @description One evidence observation supporting a relationship.
-     */
-    RelationshipEvidenceResponse: {
-      /** Extractor Id */
-      extractor_id: string;
-      /** Locator */
-      locator: string;
-      /** Revision */
-      revision: string;
-      /** Source Id */
-      source_id: string;
-      /** Source Type */
-      source_type: string;
-    };
-    /**
-     * RelationshipResponse
-     * @description Evidence-backed relationship as seen from a listed artifact.
-     */
-    RelationshipResponse: {
-      /** Confidence */
-      confidence: number;
-      /** Decision Actor */
-      decision_actor?: string | null;
-      /** Decision At */
-      decision_at?: string | null;
-      /**
-       * Direction
-       * @enum {string}
-       */
-      direction: "outward" | "inward";
-      /** Evidence */
-      evidence: components["schemas"]["RelationshipEvidenceResponse"][];
-      /** Freshness */
-      freshness: string;
-      object: components["schemas"]["RelationshipEndpointResponse"];
-      /** Origin */
-      origin: string;
-      /** Project Id */
-      project_id: string;
-      /** Relation Type */
-      relation_type: string;
-      /** Relationship Id */
-      relationship_id: string;
-      subject: components["schemas"]["RelationshipEndpointResponse"];
-      /** Verification */
-      verification: string;
-    };
-    /** RemoveModelBody */
-    RemoveModelBody: {
-      /** Model Id */
-      model_id: string;
-    };
-    /**
-     * ResponseFeedbackResponse
-     * @description Projected feedback record (no prompts, answers, or credentials).
-     */
-    ResponseFeedbackResponse: {
-      /** Client Message Id */
-      client_message_id?: string | null;
-      /** Comment */
-      comment?: string | null;
-      /** Conversation Id */
-      conversation_id?: string | null;
-      /** Created At */
-      created_at: string;
-      /** Model */
-      model?: string | null;
-      /** Prompt Key */
-      prompt_key?: string | null;
-      /** Prompt Version */
-      prompt_version?: string | null;
-      /**
-       * Rating
-       * @enum {string}
-       */
-      rating: "positive" | "negative";
-      /** Reason */
-      reason?:
-        | (
-            | "incorrect"
-            | "incomplete"
-            | "unsupported"
-            | "irrelevant"
-            | "wrong_tool"
-            | "unclear"
-            | "unsafe"
-            | "other"
-          )
-        | null;
-      /** Request Id */
-      request_id: string;
-      /** Run Id */
-      run_id?: string | null;
-      /** Tools */
-      tools?: string[];
-      /** Updated At */
-      updated_at: string;
-    };
-    /** RotateKeyBody */
-    RotateKeyBody: {
-      /**
-       * Api Key
-       * Format: password
-       */
-      api_key: string;
-    };
-    /**
-     * RunMetaResponse
-     * @description Safe run fields the chat UI may display (allowlisted projection).
-     */
-    RunMetaResponse: {
-      /** Ambiguous */
-      ambiguous?: boolean | null;
-      /** Citation Count */
-      citation_count?: number | null;
-      /** Completion Tokens */
-      completion_tokens?: number | null;
-      /** Cost */
-      cost?: number | null;
-      /** Hit Count */
-      hit_count?: number | null;
-      /** Intent */
-      intent?:
-        | (
-            | "tool_workflow"
-            | "clarification"
-            | "grounded_answer"
-            | "general_answer"
-          )
-        | null;
-      /** Latency Ms */
-      latency_ms?: number | null;
-      /** Model */
-      model?: string | null;
-      /** Outcome */
-      outcome?: string | null;
-      /** Pack */
-      pack?: string | null;
-      /** Path */
-      path?: string | null;
-      /** Prompt Key */
-      prompt_key?: string | null;
-      /** Prompt Tokens */
-      prompt_tokens?: number | null;
-      /** Prompt Version */
-      prompt_version?: string | null;
-      /** Provider */
-      provider?: ("openrouter" | "ollama") | null;
-      /** Query Rewritten */
-      query_rewritten?: boolean | null;
-      /** Request Id */
-      request_id?: string | null;
-      /** Response Style */
-      response_style?: ("formal" | "friendly" | "concise") | null;
-      /** Routing Confidence */
-      routing_confidence?: number | null;
-      /** Tools */
-      tools?: string[];
-      /** Total Tokens */
-      total_tokens?: number | null;
-    };
-    /**
-     * RuntimeConstraintsResponse
-     * @description Global server-enforced constraints for client preflight validation.
-     */
-    RuntimeConstraintsResponse: {
-      /** Max Input Length */
-      max_input_length: number;
-      /** Max Upload Bytes */
-      max_upload_bytes: number;
-      /** Supported Upload Suffixes */
-      supported_upload_suffixes: string[];
-    };
-    /**
-     * RuntimeSettingsResponse
-     * @description Client-facing runtime contract: providers, packs, and constraints.
-     */
-    RuntimeSettingsResponse: {
-      constraints: components["schemas"]["RuntimeConstraintsResponse"];
-      /** Default Provider */
-      default_provider: string;
-      /** Enabled Packs */
-      enabled_packs: string[];
-      /** Model Settings */
-      model_settings: components["schemas"]["ModelSettingDefResponse"][];
-      ollama: components["schemas"]["OllamaSettingsResponse"];
-      openrouter: components["schemas"]["OpenRouterSettingsResponse"];
-      /** Providers */
-      providers: string[];
-      /**
-       * Short Term Memory Enabled
-       * @default false
-       */
-      short_term_memory_enabled: boolean;
-    };
-    /** SetModelEnabledBody */
-    SetModelEnabledBody: {
-      /** Enabled */
-      enabled: boolean;
-      /** Model Id */
-      model_id: string;
-    };
-    /**
-     * SourceLocatorRequest
-     * @description Provider-neutral live source locator for chat handoff / create.
-     */
-    SourceLocatorRequest: {
-      /** Locator */
-      locator: string;
-      /** Provider */
-      provider: string;
-    };
-    /**
-     * SourceReferenceResponse
-     * @description Provenance id/type for projected tool results.
-     */
-    SourceReferenceResponse: {
-      /** Source Id */
-      source_id: string;
-      /** Source Type */
-      source_type: string;
-    };
-    /** SystemAiDefaultsResponse */
-    SystemAiDefaultsResponse: {
-      /** Chat Model */
-      chat_model?: string | null;
-      /** Chat Provider */
-      chat_provider?: string | null;
-      /**
-       * Configuration Requires Attention
-       * @default false
-       */
-      configuration_requires_attention: boolean;
-      /** Embedding Model */
-      embedding_model?: string | null;
-      /** Embedding Provider */
-      embedding_provider?: string | null;
-      /** Embedding Reindex Note */
-      embedding_reindex_note: string;
-      /** Judge Note */
-      judge_note: string;
-      /** Rewrite Note */
-      rewrite_note: string;
-    };
-    /**
-     * TestCandidateResponse
-     * @description One coverage candidate on a test-design draft.
-     */
-    TestCandidateResponse: {
-      /** Candidate Id */
-      candidate_id: string;
-      /** Category */
-      category: string;
-      /** Evidence References */
-      evidence_references: components["schemas"]["SourceReferenceResponse"][];
-      /** Origin */
-      origin: string;
-      /** Rationale */
-      rationale: string;
-      /** Selected */
-      selected: boolean;
-      /** Test Type */
-      test_type?: string | null;
-      /** Title */
-      title: string;
-    };
-    /**
-     * TestCoverageDraftResponse
-     * @description Workspace-scoped test-design draft.
-     */
-    TestCoverageDraftResponse: {
-      /** Candidates */
-      candidates: components["schemas"]["TestCandidateResponse"][];
-      /** Conversation Id */
-      conversation_id: string;
-      /** Coverage Gaps */
-      coverage_gaps: components["schemas"]["CoverageGapResponse"][];
-      /**
-       * Cucumber Background
-       * @default
-       */
-      cucumber_background: string;
-      /**
-       * Cucumber Feature
-       * @default
-       */
-      cucumber_feature: string;
-      /** Draft Id */
-      draft_id: string;
-      /** Evidence Fingerprint */
-      evidence_fingerprint?: string | null;
-      /**
-       * Generated Cases
-       * @default []
-       */
-      generated_cases: components["schemas"]["GeneratedTestCaseResponse"][];
-      /** Selected Candidate Ids */
-      selected_candidate_ids: string[];
-      /**
-       * Skipped Edited Candidate Ids
-       * @default []
-       */
-      skipped_edited_candidate_ids: string[];
-      source_reference: components["schemas"]["SourceReferenceResponse"];
-      /** Status */
-      status: string;
-      /** Ticket Identifier */
-      ticket_identifier: string;
-      /** Version */
-      version: number;
-      /** Workspace Id */
-      workspace_id: string;
-    };
-    /**
-     * TestDesignXrayStatusResponse
-     * @description Xray availability for a draft and the tests already created from it.
-     */
-    TestDesignXrayStatusResponse: {
-      /** Available */
-      available: boolean;
-      /** Browse Base Url */
-      browse_base_url: string | null;
-      /** Created Keys */
-      created_keys: string[];
-      /** Last Created At */
-      last_created_at: string | null;
-      /** Link Issue Key */
-      link_issue_key: string | null;
-      /** Project Key */
-      project_key: string | null;
-    };
-    /**
-     * TestTypeOverrideRequest
-     * @description Per-candidate type choice applied before generation.
-     */
-    TestTypeOverrideRequest: {
-      /** Candidate Id */
-      candidate_id: string;
-      /** Test Type */
-      test_type: string;
-    };
-    /**
-     * ToolApprovalDecisionRequest
-     * @description Wire body for approving or rejecting a pending tool call.
-     */
-    ToolApprovalDecisionRequest: {
-      /**
-       * Decision
-       * @enum {string}
-       */
-      decision: "approve" | "reject";
-    };
-    /**
-     * ToolApprovalDecisionResponse
-     * @description Result after resuming a pending tool approval.
-     */
-    ToolApprovalDecisionResponse: {
-      /** Answer */
-      answer: string;
-      /**
-       * Cancelled
-       * @default false
-       */
-      cancelled: boolean;
-      pending_approval?:
-        components["schemas"]["PendingToolApprovalResponse"] | null;
-      tool_run?: components["schemas"]["ToolRunResponse"] | null;
-    };
-    /**
-     * ToolCallResponse
-     * @description One projected tool invocation (authored summary, never opaque payload).
-     */
-    ToolCallResponse: {
-      /** Ok */
-      ok: boolean;
-      /**
-       * Summary
-       * @default
-       */
-      summary: string;
-      /** Tool Name */
-      tool_name: string;
-    };
-    /**
-     * ToolRunResponse
-     * @description Projected Software Delivery tool-run view (no opaque payloads).
-     */
-    ToolRunResponse: {
-      /** Calls */
-      calls: components["schemas"]["ToolCallResponse"][];
-      /**
-       * Drive File Id
-       * @default
-       */
-      drive_file_id: string;
-      /**
-       * Drive File Name
-       * @default
-       */
-      drive_file_name: string;
-      /**
-       * Export Destination Required
-       * @default false
-       */
-      export_destination_required: boolean;
-      /** Summary */
-      summary: string;
-    };
-    /**
-     * ToolUsedResponse
-     * @description Opaque tool contribution measured by character count only.
-     */
-    ToolUsedResponse: {
-      /** Result Chars */
-      result_chars: number;
-      /** Tool Name */
-      tool_name: string;
-    };
-    /** UpdateMcpAllowlistBody */
-    UpdateMcpAllowlistBody: {
-      /** Allowlist */
-      allowlist: string[];
-    };
-    /**
-     * UpsertResponseFeedbackRequest
-     * @description Body for creating or updating a response rating.
-     */
-    UpsertResponseFeedbackRequest: {
-      /** Comment */
-      comment?: string | null;
-      /**
-       * Rating
-       * @enum {string}
-       */
-      rating: "positive" | "negative";
-      /** Reason */
-      reason?:
-        | (
-            | "incorrect"
-            | "incomplete"
-            | "unsupported"
-            | "irrelevant"
-            | "wrong_tool"
-            | "unclear"
-            | "unsafe"
-            | "other"
-          )
-        | null;
-    };
-    /** ValidationError */
-    ValidationError: {
-      /** Context */
-      ctx?: Record<string, never>;
-      /** Input */
-      input?: unknown;
-      /** Location */
-      loc: (string | number)[];
-      /** Message */
-      msg: string;
-      /** Error Type */
-      type: string;
-    };
-    /** WorkspaceSelectionResponse */
-    WorkspaceSelectionResponse: {
-      /** Workspace Id */
-      workspace_id: string;
-    };
-    /** WorkspaceSelectionUpdate */
-    WorkspaceSelectionUpdate: {
-      /** Workspace Id */
-      workspace_id: string;
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    schemas: {
+        /** AddModelBody */
+        AddModelBody: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Model Id */
+            model_id: string;
+        };
+        /**
+         * AssociateSourceBody
+         * @description Explicitly associate a scope with a project as ``confirmed``.
+         */
+        AssociateSourceBody: {
+            /** Acknowledged Shared With */
+            acknowledged_shared_with?: string[];
+            /** Connector Id */
+            connector_id: string;
+            /** Roles */
+            roles?: string[];
+            /** Scope Kind */
+            scope_kind: string;
+            /** Scope Value */
+            scope_value: string;
+        };
+        /** Body_create_document_api_v1_documents_post */
+        Body_create_document_api_v1_documents_post: {
+            /** File */
+            file?: string | null;
+        };
+        /** Body_replace_document_api_v1_documents__source_id__put */
+        Body_replace_document_api_v1_documents__source_id__put: {
+            /** File */
+            file?: string | null;
+        };
+        /**
+         * CatalogDocumentResponse
+         * @description Wire projection of one uploaded catalog row (sanitized diagnostics).
+         */
+        CatalogDocumentResponse: {
+            /** Chunk Count */
+            chunk_count: number;
+            /** Content Format */
+            content_format?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Error Summary */
+            error_summary?: string | null;
+            /** File Name */
+            file_name: string;
+            /** Has Error */
+            has_error: boolean;
+            /**
+             * Has Stored Content
+             * @default true
+             */
+            has_stored_content: boolean;
+            /** Source Id */
+            source_id: string;
+            /** Source Type */
+            source_type: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "ready" | "failed" | "degraded";
+            /** Title */
+            title?: string | null;
+            /** Updated At */
+            updated_at: string;
+        };
+        /**
+         * ChatAskRequest
+         * @description Wire body for ``POST /api/v1/chat/ask``.
+         */
+        ChatAskRequest: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** History */
+            history?: components["schemas"]["ChatHistoryMessage"][];
+            /** Query */
+            query: string;
+            runtime?: components["schemas"]["ChatRuntimeRequest"] | null;
+            source_locator?: components["schemas"]["SourceLocatorRequest"] | null;
+        };
+        /**
+         * ChatAskResponse
+         * @description Successful grounded ask turn.
+         */
+        ChatAskResponse: {
+            action?: components["schemas"]["ChatWorkflowActionResponse"] | null;
+            /** Answer */
+            answer: string;
+            /** Citations */
+            citations: components["schemas"]["CitationResponse"][];
+            pending_approval?: components["schemas"]["PendingToolApprovalResponse"] | null;
+            run?: components["schemas"]["RunMetaResponse"] | null;
+            tool_run?: components["schemas"]["ToolRunResponse"] | null;
+            /** Tools Used */
+            tools_used: components["schemas"]["ToolUsedResponse"][];
+        };
+        /**
+         * ChatExportDestinationRequest
+         * @description Persist a Drive folder for chat agent export / HITL prepare.
+         */
+        ChatExportDestinationRequest: {
+            /** Destination Label */
+            destination_label?: string | null;
+            /** Folder Id */
+            folder_id: string;
+        };
+        /**
+         * ChatExportDestinationResponse
+         * @description Confirmation after saving an export destination (no folder id echo).
+         */
+        ChatExportDestinationResponse: {
+            /** Destination Label */
+            destination_label: string;
+        };
+        /**
+         * ChatHistoryMessage
+         * @description One prior conversation turn for grounded ask.
+         */
+        ChatHistoryMessage: {
+            /** Content */
+            content: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+        };
+        /**
+         * ChatRuntimeRequest
+         * @description Optional client runtime overrides from Settings localStorage (#237).
+         *
+         *     ``response_style`` is an allowlisted wording/length preset (#218). Omit or
+         *     ``null`` for Default (no style instruction). Not stored in numeric
+         *     ``settings``.
+         */
+        ChatRuntimeRequest: {
+            /** Model */
+            model?: string | null;
+            /** Ollama Base Url */
+            ollama_base_url?: string | null;
+            /** Provider */
+            provider?: ("openrouter" | "ollama") | null;
+            /** Response Style */
+            response_style?: ("formal" | "friendly" | "concise") | null;
+            /** Settings */
+            settings?: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ChatWorkflowActionResponse
+         * @description Allowlisted chat handoff action (never inferred from prose alone).
+         */
+        ChatWorkflowActionResponse: {
+            /** Draft Id */
+            draft_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "start_workflow" | "open_workflow";
+            /** Label */
+            label: string;
+            source_locator?: components["schemas"]["SourceLocatorRequest"] | null;
+            /** Workflow Id */
+            workflow_id: string;
+        };
+        /**
+         * CitationResponse
+         * @description Provenance pointer on a grounded answer.
+         */
+        CitationResponse: {
+            /** Chunk Index */
+            chunk_index?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Source Id */
+            source_id: string;
+            /** Source Type */
+            source_type: string;
+        };
+        /**
+         * ConfirmAssociationBody
+         * @description Confirm a suggested or rejected association with compare-and-swap.
+         */
+        ConfirmAssociationBody: {
+            /** Acknowledged Shared With */
+            acknowledged_shared_with?: string[];
+            /** Connector Id */
+            connector_id: string;
+            /** Expected Version */
+            expected_version: number;
+            /** Roles */
+            roles?: string[] | null;
+            /** Scope Kind */
+            scope_kind: string;
+            /** Scope Value */
+            scope_value: string;
+        };
+        /** ConnectAiConnectionBody */
+        ConnectAiConnectionBody: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key?: string | null;
+            /** Base Url */
+            base_url: string;
+        };
+        /**
+         * ConnectorSyncOutcomeResponse
+         * @description One listed Drive document outcome from a sync run.
+         */
+        ConnectorSyncOutcomeResponse: {
+            /** Chunk Count */
+            chunk_count: number;
+            /** Error Type */
+            error_type?: string | null;
+            /** Previous Locator */
+            previous_locator?: string | null;
+            /** Source Id */
+            source_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ingested" | "updated" | "metadata_updated" | "skipped" | "failed" | "removed" | "restored";
+        };
+        /**
+         * CoverageGapResponse
+         * @description Typed coverage gap where evidence does not support a category.
+         *
+         *     Kept on ``/api/v1`` as an empty list for backward compatibility after the
+         *     workspace stopped emitting gaps; drop in ``/api/v2``.
+         */
+        CoverageGapResponse: {
+            /** Category */
+            category: string;
+            /** Detail */
+            detail: string;
+        };
+        /** CreateMcpAccessProfileBody */
+        CreateMcpAccessProfileBody: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /** User Id */
+            user_id: string;
+        };
+        /**
+         * CreateProjectBody
+         * @description Body for creating a project; the ``project_id`` is generated.
+         */
+        CreateProjectBody: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
+         * CreateTestDesignDraftRequest
+         * @description Wire body for ``POST /api/v1/test-design/drafts``.
+         */
+        CreateTestDesignDraftRequest: {
+            /** Conversation Id */
+            conversation_id: string;
+            source_locator: components["schemas"]["SourceLocatorRequest"];
+        };
+        /** DefaultsBody */
+        DefaultsBody: {
+            /** Chat Model */
+            chat_model?: string | null;
+            /** Chat Provider */
+            chat_provider?: string | null;
+            /** Embedding Model */
+            embedding_model?: string | null;
+            /** Embedding Provider */
+            embedding_provider?: string | null;
+        };
+        /**
+         * DocumentChunkListResponse
+         * @description Stored chunks for one catalogued document.
+         */
+        DocumentChunkListResponse: {
+            /** Chunks */
+            chunks: components["schemas"]["DocumentChunkResponse"][];
+            /** Has More */
+            has_more: boolean;
+        };
+        /**
+         * DocumentChunkResponse
+         * @description Wire projection of one stored chunk for the documents UI.
+         *
+         *     Scalar fields are an explicit allowlist. ``extra`` forwards connector
+         *     metadata from ``SourceMetadata.extra`` without a key filter — callers must
+         *     not treat it as a closed schema.
+         */
+        DocumentChunkResponse: {
+            /** Content */
+            content: string;
+            /** Content Format */
+            content_format?: string | null;
+            /** Extra */
+            extra: {
+                [key: string]: string;
+            };
+            /** Index */
+            index: number;
+            /** Provider */
+            provider?: string | null;
+            /** Source Id */
+            source_id: string;
+            /** Source Type */
+            source_type: string;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * DocumentListResponse
+         * @description Uploaded-document catalog for the documents UI.
+         */
+        DocumentListResponse: {
+            /** Documents */
+            documents: components["schemas"]["CatalogDocumentResponse"][];
+        };
+        /**
+         * ExpectedVersionRequest
+         * @description Mutating body that only carries compare-and-swap version.
+         */
+        ExpectedVersionRequest: {
+            /** Expected Version */
+            expected_version: number;
+        };
+        /**
+         * ExportTestDesignGoogleDriveRequest
+         * @description Wire body for ``POST /api/v1/test-design/drafts/{draft_id}/export/google-drive``.
+         */
+        ExportTestDesignGoogleDriveRequest: {
+            /** Destination Label */
+            destination_label?: string | null;
+            /** File Name */
+            file_name?: string | null;
+            /** Folder Id */
+            folder_id: string;
+        };
+        /**
+         * ExportTestDesignGoogleDriveResponse
+         * @description Safe receipt after exporting selected titles to Google Drive.
+         */
+        ExportTestDesignGoogleDriveResponse: {
+            /** File Id */
+            file_id: string;
+            /** File Name */
+            file_name: string;
+        };
+        /**
+         * ExportTestDesignXrayRequest
+         * @description Wire body for ``POST /api/v1/test-design/drafts/{draft_id}/export/xray``.
+         */
+        ExportTestDesignXrayRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Link Source Issue
+             * @default true
+             */
+            link_source_issue: boolean;
+        };
+        /**
+         * ExportTestDesignXrayResponse
+         * @description Safe receipt: created Jira issue keys and counts only.
+         */
+        ExportTestDesignXrayResponse: {
+            /** Browse Base Url */
+            browse_base_url: string | null;
+            /** Created Count */
+            created_count: number;
+            /** Created Keys */
+            created_keys: string[];
+            /** Failed Count */
+            failed_count: number;
+            /** Project Key */
+            project_key: string;
+        };
+        /**
+         * GenerateTestDesignCasesRequest
+         * @description Wire body for ``POST /api/v1/test-design/drafts/{draft_id}/generate``.
+         */
+        GenerateTestDesignCasesRequest: {
+            /** Candidate Ids */
+            candidate_ids?: string[] | null;
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Overwrite Edited
+             * @default false
+             */
+            overwrite_edited: boolean;
+            /** Type Overrides */
+            type_overrides?: components["schemas"]["TestTypeOverrideRequest"][] | null;
+        };
+        /**
+         * GeneratedTestCaseResponse
+         * @description Detailed manual or Cucumber artifact for one selected candidate.
+         */
+        GeneratedTestCaseResponse: {
+            /** Automation Fit */
+            automation_fit: string;
+            /** Automation Rationale */
+            automation_rationale: string;
+            /** Availability */
+            availability: string;
+            /** Candidate Id */
+            candidate_id: string;
+            /** Expected Result */
+            expected_result: string;
+            /** Gherkin */
+            gherkin: string;
+            /** Preconditions */
+            preconditions: string;
+            /** Steps */
+            steps: string[];
+            /** Test Type */
+            test_type: string;
+            /** User Edited */
+            user_edited: boolean;
+        };
+        /**
+         * GitHubLastSyncResponse
+         * @description Last GitHub user-OAuth sync summary. Counts are honest; no secrets.
+         */
+        GitHubLastSyncResponse: {
+            /** Failed Count */
+            failed_count: number;
+            /** New Count */
+            new_count: number;
+            /** Removed Count */
+            removed_count: number;
+            /** Synced At */
+            synced_at: string;
+            /** Unchanged Count */
+            unchanged_count: number;
+            /** Updated Count */
+            updated_count: number;
+        };
+        /**
+         * GitHubProjectItemResponse
+         * @description One ProjectV2 row for the Hub picker.
+         */
+        GitHubProjectItemResponse: {
+            /** Number */
+            number: number;
+            /** Owner Login */
+            owner_login: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * GitHubProjectPageResponse
+         * @description One page of ProjectV2 projects for the Hub picker.
+         */
+        GitHubProjectPageResponse: {
+            /** Items */
+            items: components["schemas"]["GitHubProjectItemResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /**
+         * GitHubRepoItemResponse
+         * @description One repository row for the Hub picker.
+         */
+        GitHubRepoItemResponse: {
+            /** Full Name */
+            full_name: string;
+            /** Name */
+            name: string;
+            /** Owner */
+            owner: string;
+            /**
+             * Private
+             * @default false
+             */
+            private: boolean;
+        };
+        /**
+         * GitHubRepoPageResponse
+         * @description One page of repositories for the Hub picker.
+         */
+        GitHubRepoPageResponse: {
+            /**
+             * Has Next
+             * @default false
+             */
+            has_next: boolean;
+            /** Items */
+            items: components["schemas"]["GitHubRepoItemResponse"][];
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+        };
+        /**
+         * GitHubRepoTargetSchema
+         * @description One selected repository identity plus optional sync configuration.
+         */
+        GitHubRepoTargetSchema: {
+            /**
+             * Exclude Prefixes
+             * @default []
+             */
+            exclude_prefixes: string[];
+            /** Extensions */
+            extensions?: string[] | null;
+            /** Filename Globs */
+            filename_globs?: string[] | null;
+            /**
+             * Include Prefixes
+             * @default []
+             */
+            include_prefixes: string[];
+            /** Owner */
+            owner: string;
+            /** Ref */
+            ref?: string | null;
+            /** Repo */
+            repo: string;
+        };
+        /**
+         * GitHubSelectionRequest
+         * @description Replace the saved GitHub sync selection.
+         */
+        GitHubSelectionRequest: {
+            /** Owner */
+            owner?: string | null;
+            /** Project Number */
+            project_number?: number | null;
+            /** Project Owner */
+            project_owner?: string | null;
+            /** Repo */
+            repo?: string | null;
+            /** Repositories */
+            repositories?: components["schemas"]["GitHubRepoTargetSchema"][] | null;
+        };
+        /**
+         * GitHubSelectionResponse
+         * @description Saved Hub sync targets (no tokens).
+         */
+        GitHubSelectionResponse: {
+            /** Connector Id */
+            connector_id?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Project Number */
+            project_number?: number | null;
+            /** Project Owner */
+            project_owner?: string | null;
+            /** Repo */
+            repo?: string | null;
+            /**
+             * Repositories
+             * @default []
+             */
+            repositories: components["schemas"]["GitHubRepoTargetSchema"][];
+        };
+        /**
+         * GitHubStatusResponse
+         * @description GitHub connector presence and user OAuth connection (no secrets).
+         */
+        GitHubStatusResponse: {
+            /** Account Login */
+            account_login?: string | null;
+            /** Available */
+            available: boolean;
+            /** Configured */
+            configured: boolean;
+            /**
+             * Connected
+             * @default false
+             */
+            connected: boolean;
+            /**
+             * Connection State
+             * @default disconnected
+             */
+            connection_state: string;
+            /**
+             * Document Count
+             * @default 0
+             */
+            document_count: number;
+            last_sync?: components["schemas"]["GitHubLastSyncResponse"] | null;
+            /**
+             * Oauth Ready
+             * @default false
+             */
+            oauth_ready: boolean;
+            /** Owner */
+            owner?: string | null;
+            /** Project Number */
+            project_number?: number | null;
+            /** Project Owner */
+            project_owner?: string | null;
+            /**
+             * Reauthorization Required
+             * @default false
+             */
+            reauthorization_required: boolean;
+            /** Repo */
+            repo?: string | null;
+            /**
+             * Setup Required
+             * @default false
+             */
+            setup_required: boolean;
+            /** Sync Scope */
+            sync_scope?: string | null;
+        };
+        /**
+         * GitHubSyncResponse
+         * @description Projected GitHub sync counts and per-document outcomes.
+         */
+        GitHubSyncResponse: {
+            /** Failed Count */
+            failed_count: number;
+            /** Ingested Count */
+            ingested_count: number;
+            /**
+             * Metadata Updated Count
+             * @default 0
+             */
+            metadata_updated_count: number;
+            /** Outcomes */
+            outcomes: components["schemas"]["ConnectorSyncOutcomeResponse"][];
+            /**
+             * Removed Count
+             * @default 0
+             */
+            removed_count: number;
+            /**
+             * Restored Count
+             * @default 0
+             */
+            restored_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /**
+             * Updated Count
+             * @default 0
+             */
+            updated_count: number;
+        };
+        /**
+         * GoogleDriveBrowseItemResponse
+         * @description One Drive picker row. ``id`` is the only identity field.
+         */
+        GoogleDriveBrowseItemResponse: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Mime Type */
+            mime_type?: string | null;
+            /** Modified At */
+            modified_at?: string | null;
+            /** Name */
+            name: string;
+            /** Supported */
+            supported: boolean;
+        };
+        /**
+         * GoogleDriveBrowsePageResponse
+         * @description One page of Drive picker results. Tokens stay off this payload.
+         */
+        GoogleDriveBrowsePageResponse: {
+            /** Items */
+            items: components["schemas"]["GoogleDriveBrowseItemResponse"][];
+            /** Next Page Token */
+            next_page_token?: string | null;
+        };
+        /**
+         * GoogleDriveCreateFolderRequest
+         * @description Create a Drive folder under an existing parent (or My Drive).
+         */
+        GoogleDriveCreateFolderRequest: {
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /**
+         * GoogleDriveLastSyncResponse
+         * @description Last user-OAuth sync summary. Counts are honest; no secrets.
+         */
+        GoogleDriveLastSyncResponse: {
+            /** Failed Count */
+            failed_count: number;
+            /** New Count */
+            new_count: number;
+            /** Synced At */
+            synced_at: string;
+            /** Unchanged Count */
+            unchanged_count: number;
+            /** Updated Count */
+            updated_count: number;
+        };
+        /**
+         * GoogleDriveSelectedItemRequest
+         * @description PUT selection item. ``root`` is rejected so sync cannot cover all Drive.
+         */
+        GoogleDriveSelectedItemRequest: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * GoogleDriveSelectedItemResponse
+         * @description Saved sync root: Drive ID plus a presentation name.
+         */
+        GoogleDriveSelectedItemResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * GoogleDriveSelectionRequest
+         * @description PUT body: bounded so one request can finish inside the client timeout.
+         */
+        GoogleDriveSelectionRequest: {
+            /** Files */
+            files?: components["schemas"]["GoogleDriveSelectedItemRequest"][];
+            /** Folders */
+            folders?: components["schemas"]["GoogleDriveSelectedItemRequest"][];
+        };
+        /**
+         * GoogleDriveSelectionResponse
+         * @description Saved folder and exact-file roots. Unbounded so existing grants still load.
+         */
+        GoogleDriveSelectionResponse: {
+            /** Files */
+            files?: components["schemas"]["GoogleDriveSelectedItemResponse"][];
+            /** Folders */
+            folders?: components["schemas"]["GoogleDriveSelectedItemResponse"][];
+        };
+        /**
+         * GoogleDriveStatusResponse
+         * @description Google Drive connector presence and user OAuth connection (no secrets).
+         */
+        GoogleDriveStatusResponse: {
+            /** Account Email */
+            account_email?: string | null;
+            /** Available */
+            available: boolean;
+            /** Configured */
+            configured: boolean;
+            /**
+             * Connected
+             * @default false
+             */
+            connected: boolean;
+            /**
+             * Connection State
+             * @default disconnected
+             */
+            connection_state: string;
+            /**
+             * Document Count
+             * @default 0
+             */
+            document_count: number;
+            /** Folder Count */
+            folder_count?: number | null;
+            last_sync?: components["schemas"]["GoogleDriveLastSyncResponse"] | null;
+            /**
+             * Oauth Ready
+             * @default false
+             */
+            oauth_ready: boolean;
+            /**
+             * Reauthorization Required
+             * @default false
+             */
+            reauthorization_required: boolean;
+            /**
+             * Setup Required
+             * @default false
+             */
+            setup_required: boolean;
+            /** Sync Scope */
+            sync_scope?: string | null;
+        };
+        /**
+         * GoogleDriveSyncResponse
+         * @description Projected connector sync counts and per-document outcomes.
+         */
+        GoogleDriveSyncResponse: {
+            /** Failed Count */
+            failed_count: number;
+            /** Ingested Count */
+            ingested_count: number;
+            /**
+             * Metadata Updated Count
+             * @default 0
+             */
+            metadata_updated_count: number;
+            /** Outcomes */
+            outcomes: components["schemas"]["ConnectorSyncOutcomeResponse"][];
+            /**
+             * Removed Count
+             * @default 0
+             */
+            removed_count: number;
+            /**
+             * Restored Count
+             * @default 0
+             */
+            restored_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /**
+             * Updated Count
+             * @default 0
+             */
+            updated_count: number;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HealthResponse
+         * @description Operational readiness payload for unversioned ``GET /health``.
+         */
+        HealthResponse: {
+            /**
+             * Status
+             * @example ok
+             */
+            status: string;
+        };
+        /**
+         * HubSourceType
+         * @description Hub catalog kinds accepted by chunk-inspect query params.
+         *
+         *     Mirrors ``domain.knowledge.HUB_SOURCE_TYPES`` as a named OpenAPI schema so
+         *     the wire contract stays documented and does not silently widen with
+         *     ``SourceType``.
+         * @enum {string}
+         */
+        HubSourceType: "knowledge_document" | "google_drive" | "github" | "jira";
+        /**
+         * JiraLastSyncResponse
+         * @description Last Jira sync summary. Counts are honest; no secrets.
+         */
+        JiraLastSyncResponse: {
+            /** Failed Count */
+            failed_count: number;
+            /** New Count */
+            new_count: number;
+            /** Removed Count */
+            removed_count: number;
+            /** Synced At */
+            synced_at: string;
+            /** Unchanged Count */
+            unchanged_count: number;
+            /** Updated Count */
+            updated_count: number;
+        };
+        /**
+         * JiraPatRequest
+         * @description Write-only Personal Access Token body for Hub Data Center connect.
+         */
+        JiraPatRequest: {
+            /** Pat */
+            pat: string;
+        };
+        /**
+         * JiraProjectItemResponse
+         * @description One Jira project row for the Hub picker.
+         */
+        JiraProjectItemResponse: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * JiraProjectPageResponse
+         * @description One page of Jira projects; ``next_start_at`` is null on the last page.
+         */
+        JiraProjectPageResponse: {
+            /** Items */
+            items: components["schemas"]["JiraProjectItemResponse"][];
+            /** Next Start At */
+            next_start_at?: number | null;
+        };
+        /**
+         * JiraSelectionRequest
+         * @description Replace the saved project keys on the selected site.
+         */
+        JiraSelectionRequest: {
+            /** Project Keys */
+            project_keys?: string[];
+        };
+        /**
+         * JiraSelectionResponse
+         * @description Saved Jira site and project keys (no tokens).
+         */
+        JiraSelectionResponse: {
+            /** Connector Id */
+            connector_id?: string | null;
+            /** Project Keys */
+            project_keys?: string[];
+            site?: components["schemas"]["JiraSiteResponse"] | null;
+        };
+        /**
+         * JiraSiteListResponse
+         * @description Jira sites for the Hub site step.
+         */
+        JiraSiteListResponse: {
+            /** Items */
+            items: components["schemas"]["JiraSiteResponse"][];
+        };
+        /**
+         * JiraSiteRequest
+         * @description Select one Jira site by Atlassian cloud id.
+         */
+        JiraSiteRequest: {
+            /** Cloud Id */
+            cloud_id: string;
+        };
+        /**
+         * JiraSiteResponse
+         * @description One Jira instance; ``cloud_id`` mirrors ``instance_id`` for Data Center / Server.
+         */
+        JiraSiteResponse: {
+            /** Cloud Id */
+            cloud_id: string;
+            /** Instance Id */
+            instance_id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * JiraStatusResponse
+         * @description Jira connection, selected site and projects (no secrets).
+         */
+        JiraStatusResponse: {
+            /** Account Name */
+            account_name?: string | null;
+            /** Available */
+            available: boolean;
+            /**
+             * Connected
+             * @default false
+             */
+            connected: boolean;
+            /**
+             * Connection State
+             * @default disconnected
+             * @enum {string}
+             */
+            connection_state: "disconnected" | "site_selection_required" | "setup_required" | "ready" | "reauthorization_required";
+            /**
+             * Document Count
+             * @default 0
+             */
+            document_count: number;
+            last_sync?: components["schemas"]["JiraLastSyncResponse"] | null;
+            /**
+             * Mode
+             * @default cloud
+             * @enum {string}
+             */
+            mode: "cloud" | "data_center";
+            /** Oauth Ready */
+            oauth_ready: boolean;
+            /**
+             * Pat Connect Available
+             * @default false
+             */
+            pat_connect_available: boolean;
+            /** Project Keys */
+            project_keys?: string[];
+            /**
+             * Reauthorization Required
+             * @default false
+             */
+            reauthorization_required: boolean;
+            /**
+             * Setup Required
+             * @default false
+             */
+            setup_required: boolean;
+            site?: components["schemas"]["JiraSiteResponse"] | null;
+            /** Sync Scope */
+            sync_scope?: string | null;
+        };
+        /**
+         * JiraSyncResponse
+         * @description Projected Jira sync counts and per-document outcomes.
+         */
+        JiraSyncResponse: {
+            /** Failed Count */
+            failed_count: number;
+            /** Ingested Count */
+            ingested_count: number;
+            /**
+             * Metadata Updated Count
+             * @default 0
+             */
+            metadata_updated_count: number;
+            /** Outcomes */
+            outcomes: components["schemas"]["ConnectorSyncOutcomeResponse"][];
+            /**
+             * Removed Count
+             * @default 0
+             */
+            removed_count: number;
+            /**
+             * Restored Count
+             * @default 0
+             */
+            restored_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /**
+             * Updated Count
+             * @default 0
+             */
+            updated_count: number;
+        };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /** McpAccessProfileCreatedResponse */
+        McpAccessProfileCreatedResponse: {
+            /** Plaintext Token */
+            plaintext_token: string;
+            profile: components["schemas"]["McpAccessProfileResponse"];
+        };
+        /** McpAccessProfileResponse */
+        McpAccessProfileResponse: {
+            /** Allowlist */
+            allowlist: string[];
+            /** Created At */
+            created_at: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Disabled At */
+            disabled_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Name */
+            name: string;
+            /** Profile Id */
+            profile_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /** Status */
+            status: string;
+            /** Updated At */
+            updated_at: string;
+            /** User Id */
+            user_id?: string | null;
+        };
+        /**
+         * McpServerInfoResponse
+         * @description Hosted Kernector MCP server metadata for Admin UI (#324).
+         */
+        McpServerInfoResponse: {
+            /** Auth Mode */
+            auth_mode: string;
+            /** Endpoint */
+            endpoint: string;
+            /** Status */
+            status: string;
+            /** Transport */
+            transport: string;
+        };
+        /**
+         * McpToolCatalogItemResponse
+         * @description One discoverable MCP tool with Admin UI classification (#324).
+         */
+        McpToolCatalogItemResponse: {
+            /** Allowlistable */
+            allowlistable: boolean;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Pack Id */
+            pack_id?: string | null;
+            /** Side Effecting */
+            side_effecting: boolean;
+            /** Tool Id */
+            tool_id: string;
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
+        /** McpToolCatalogResponse */
+        McpToolCatalogResponse: {
+            /** Tools */
+            tools: components["schemas"]["McpToolCatalogItemResponse"][];
+        };
+        /** MeResponse */
+        MeResponse: {
+            /** Csrf Token */
+            csrf_token: string;
+            /** Permissions */
+            permissions?: string[];
+            /** User Id */
+            user_id: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * ModelSettingDefResponse
+         * @description One generation setting for Settings UI controls.
+         */
+        ModelSettingDefResponse: {
+            /** Default */
+            default: number;
+            /** Help */
+            help: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Max Value */
+            max_value: number;
+            /** Min Value */
+            min_value: number;
+            /** Providers */
+            providers: string[];
+            /** Step */
+            step: number;
+            /** Widget */
+            widget: string;
+        };
+        /** OllamaProviderBody */
+        OllamaProviderBody: {
+            /**
+             * Base Url
+             * @default http://localhost:11434
+             */
+            base_url: string | null;
+            /** Display Name */
+            display_name?: string | null;
+            /**
+             * Probe Timeout
+             * @default 5
+             */
+            probe_timeout: number | null;
+            /**
+             * Request Timeout
+             * @default 60
+             */
+            request_timeout: number;
+        };
+        /**
+         * OllamaSettingsResponse
+         * @description Ollama defaults from runtime config (live models come from probe).
+         */
+        OllamaSettingsResponse: {
+            /** Default Base Url */
+            default_base_url?: string | null;
+            /** Default Model */
+            default_model?: string | null;
+        };
+        /**
+         * OllamaStatusResponse
+         * @description Ollama reachability and installed models for a base URL.
+         */
+        OllamaStatusResponse: {
+            /** Models */
+            models: string[];
+            /** Reachable */
+            reachable: boolean;
+        };
+        /** OpenRouterProviderBody */
+        OpenRouterProviderBody: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key?: string | null;
+            /**
+             * Base Url
+             * @default https://openrouter.ai/api/v1
+             */
+            base_url: string | null;
+            /** Display Name */
+            display_name?: string | null;
+            /**
+             * Request Timeout
+             * @default 60
+             */
+            request_timeout: number;
+        };
+        /**
+         * OpenRouterSettingsResponse
+         * @description OpenRouter models and default from runtime config.
+         */
+        OpenRouterSettingsResponse: {
+            /** Default Model */
+            default_model?: string | null;
+            /** Models */
+            models: string[];
+        };
+        /**
+         * PatchTestDesignDraftRequest
+         * @description Wire body for ``PATCH /api/v1/test-design/drafts/{draft_id}``.
+         */
+        PatchTestDesignDraftRequest: {
+            /** Candidates */
+            candidates?: components["schemas"]["TestCandidateResponse"][] | null;
+            /** Cucumber Background */
+            cucumber_background?: string | null;
+            /** Cucumber Feature */
+            cucumber_feature?: string | null;
+            /** Expected Version */
+            expected_version: number;
+            /** Generated Cases */
+            generated_cases?: components["schemas"]["GeneratedTestCaseResponse"][] | null;
+        };
+        /**
+         * PendingToolApprovalResponse
+         * @description Safe HITL projection; never includes raw Tool arguments or secrets.
+         */
+        PendingToolApprovalResponse: {
+            /** Approval Id */
+            approval_id: string;
+            /** Destination Label */
+            destination_label?: string | null;
+            /** File Name */
+            file_name?: string | null;
+            /** Item Titles */
+            item_titles?: string[];
+            /** Selected Title Count */
+            selected_title_count?: number | null;
+            /**
+             * Status
+             * @default pending
+             */
+            status: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Tool Name */
+            tool_name: string;
+        };
+        /** PreferencesResponse */
+        PreferencesResponse: {
+            /** Model */
+            model?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /**
+             * Usable
+             * @default false
+             */
+            usable: boolean;
+        };
+        /** PreferencesUpdate */
+        PreferencesUpdate: {
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+        };
+        /**
+         * Problem
+         * @description RFC 9457 Problem Details plus Kernector extensions.
+         */
+        Problem: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Errors
+             * @default null
+             */
+            errors: components["schemas"]["ProblemError"][] | null;
+            /**
+             * Instance
+             * @default null
+             */
+            instance: string | null;
+            /**
+             * Request Id
+             * @default null
+             */
+            request_id: string | null;
+            /** Status */
+            status: number;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string;
+        };
+        /**
+         * ProblemError
+         * @description Field-level Problem Details extension entry.
+         */
+        ProblemError: {
+            /** Detail */
+            detail: string;
+            /** Pointer */
+            pointer: string;
+        };
+        /**
+         * ProjectAssociationResponse
+         * @description One source association of a project.
+         */
+        ProjectAssociationResponse: {
+            /** Connector Id */
+            connector_id: string;
+            /** Created By */
+            created_by: string;
+            /** Evidence */
+            evidence: components["schemas"]["SourceReferenceResponse"][];
+            /** Roles */
+            roles: string[];
+            /** Scope Kind */
+            scope_kind: string;
+            /** Scope Value */
+            scope_value: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "suggested" | "confirmed" | "rejected";
+            /** Version */
+            version: number;
+        };
+        /**
+         * ProjectComponentMemberResponse
+         * @description A component member: a scope narrowed by an optional path prefix.
+         */
+        ProjectComponentMemberResponse: {
+            /** Connector Id */
+            connector_id: string;
+            /** Path Prefix */
+            path_prefix: string;
+            /** Scope Kind */
+            scope_kind: string;
+            /** Scope Value */
+            scope_value: string;
+        };
+        /**
+         * ProjectComponentResponse
+         * @description A project component; it has no type field.
+         */
+        ProjectComponentResponse: {
+            /** Component Id */
+            component_id: string;
+            /** Members */
+            members: components["schemas"]["ProjectComponentMemberResponse"][];
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "association_default" | "operator";
+            /** Version */
+            version: number;
+        };
+        /**
+         * ProjectContextCoverageResponse
+         * @description Structural coverage of one registered context; not an evidence outcome.
+         */
+        ProjectContextCoverageResponse: {
+            /** Context */
+            context: string;
+            /** Scopes */
+            scopes: components["schemas"]["ProjectScopeResponse"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "associated" | "not_associated";
+        };
+        /**
+         * ProjectDetailResponse
+         * @description A project with its associations, components and context coverage.
+         */
+        ProjectDetailResponse: {
+            /** Associations */
+            associations: components["schemas"]["ProjectAssociationResponse"][];
+            /** Components */
+            components: components["schemas"]["ProjectComponentResponse"][];
+            /** Context Coverage */
+            context_coverage: components["schemas"]["ProjectContextCoverageResponse"][];
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /** Slug */
+            slug: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ProjectResponse
+         * @description A project in the bound workspace.
+         */
+        ProjectResponse: {
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /** Slug */
+            slug: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ProjectScopeResponse
+         * @description An opaque connector scope.
+         */
+        ProjectScopeResponse: {
+            /** Connector Id */
+            connector_id: string;
+            /** Scope Kind */
+            scope_kind: string;
+            /** Scope Value */
+            scope_value: string;
+        };
+        /** ProviderCardResponse */
+        ProviderCardResponse: {
+            /** Allowed Model Count */
+            allowed_model_count: number;
+            /** Available Model Count */
+            available_model_count: number;
+            /** Base Url */
+            base_url?: string | null;
+            /** Catalog Refresh Attempted At */
+            catalog_refresh_attempted_at?: string | null;
+            /** Catalog Refresh Health */
+            catalog_refresh_health?: ("ok" | "stale" | "unavailable") | null;
+            /** Catalog Refresh Succeeded At */
+            catalog_refresh_succeeded_at?: string | null;
+            /** Credential Key Hint */
+            credential_key_hint?: string | null;
+            /** Credential Status */
+            credential_status?: ("missing" | "active" | "disabled" | "revoked") | null;
+            /** Display Name */
+            display_name: string;
+            /** Models Discovery Status */
+            models_discovery_status?: ("ok" | "unavailable") | null;
+            /** Probe Timeout */
+            probe_timeout?: number | null;
+            /** Provider */
+            provider: string;
+            /** Request Timeout */
+            request_timeout: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "disabled" | "revoked" | "connection_test_unavailable";
+            /** Supports Embeddings */
+            supports_embeddings: boolean;
+        };
+        /** ProviderModelResponse */
+        ProviderModelResponse: {
+            /**
+             * Availability
+             * @default available
+             * @enum {string}
+             */
+            availability: "available" | "unavailable";
+            /** Capability Source */
+            capability_source?: string | null;
+            /**
+             * Capability Status
+             * @enum {string}
+             */
+            capability_status: "verified" | "unverified";
+            /** Display Name */
+            display_name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Model Id */
+            model_id: string;
+            /** Provider */
+            provider: string;
+            /** Supports Chat */
+            supports_chat: boolean;
+            /** Supports Embedding */
+            supports_embedding: boolean;
+            /** Updated At */
+            updated_at: string;
+            /** Verified At */
+            verified_at?: string | null;
+            /** Via Label */
+            via_label: string;
+        };
+        /**
+         * RelationshipEndpointResponse
+         * @description One end of a relationship edge.
+         */
+        RelationshipEndpointResponse: {
+            /** Contexts */
+            contexts?: string[];
+            /** Key */
+            key?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "artifact" | "unresolved";
+            /** Part Key */
+            part_key?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Source Type */
+            source_type?: string | null;
+        };
+        /**
+         * RelationshipEvidenceResponse
+         * @description One evidence observation supporting a relationship.
+         */
+        RelationshipEvidenceResponse: {
+            /** Extractor Id */
+            extractor_id: string;
+            /** Locator */
+            locator: string;
+            /** Revision */
+            revision: string;
+            /** Source Id */
+            source_id: string;
+            /** Source Type */
+            source_type: string;
+        };
+        /**
+         * RelationshipResponse
+         * @description Evidence-backed relationship as seen from a listed artifact.
+         */
+        RelationshipResponse: {
+            /** Confidence */
+            confidence: number;
+            /** Decision Actor */
+            decision_actor?: string | null;
+            /** Decision At */
+            decision_at?: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "outward" | "inward";
+            /** Evidence */
+            evidence: components["schemas"]["RelationshipEvidenceResponse"][];
+            /** Freshness */
+            freshness: string;
+            object: components["schemas"]["RelationshipEndpointResponse"];
+            /** Origin */
+            origin: string;
+            /** Project Id */
+            project_id: string;
+            /** Relation Type */
+            relation_type: string;
+            /** Relationship Id */
+            relationship_id: string;
+            subject: components["schemas"]["RelationshipEndpointResponse"];
+            /** Verification */
+            verification: string;
+        };
+        /** RemoveModelBody */
+        RemoveModelBody: {
+            /** Model Id */
+            model_id: string;
+        };
+        /**
+         * ResponseFeedbackResponse
+         * @description Projected feedback record (no prompts, answers, or credentials).
+         */
+        ResponseFeedbackResponse: {
+            /** Client Message Id */
+            client_message_id?: string | null;
+            /** Comment */
+            comment?: string | null;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Model */
+            model?: string | null;
+            /** Prompt Key */
+            prompt_key?: string | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "positive" | "negative";
+            /** Reason */
+            reason?: ("incorrect" | "incomplete" | "unsupported" | "irrelevant" | "wrong_tool" | "unclear" | "unsafe" | "other") | null;
+            /** Request Id */
+            request_id: string;
+            /** Run Id */
+            run_id?: string | null;
+            /** Tools */
+            tools?: string[];
+            /** Updated At */
+            updated_at: string;
+        };
+        /** RotateKeyBody */
+        RotateKeyBody: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key: string;
+        };
+        /**
+         * RunMetaResponse
+         * @description Safe run fields the chat UI may display (allowlisted projection).
+         */
+        RunMetaResponse: {
+            /** Ambiguous */
+            ambiguous?: boolean | null;
+            /** Citation Count */
+            citation_count?: number | null;
+            /** Completion Tokens */
+            completion_tokens?: number | null;
+            /** Cost */
+            cost?: number | null;
+            /** Hit Count */
+            hit_count?: number | null;
+            /** Intent */
+            intent?: ("tool_workflow" | "clarification" | "grounded_answer" | "general_answer") | null;
+            /** Latency Ms */
+            latency_ms?: number | null;
+            /** Model */
+            model?: string | null;
+            /** Outcome */
+            outcome?: string | null;
+            /** Pack */
+            pack?: string | null;
+            /** Path */
+            path?: string | null;
+            /** Prompt Key */
+            prompt_key?: string | null;
+            /** Prompt Tokens */
+            prompt_tokens?: number | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Provider */
+            provider?: ("openrouter" | "ollama") | null;
+            /** Query Rewritten */
+            query_rewritten?: boolean | null;
+            /** Request Id */
+            request_id?: string | null;
+            /** Response Style */
+            response_style?: ("formal" | "friendly" | "concise") | null;
+            /** Routing Confidence */
+            routing_confidence?: number | null;
+            /** Tools */
+            tools?: string[];
+            /** Total Tokens */
+            total_tokens?: number | null;
+        };
+        /**
+         * RuntimeConstraintsResponse
+         * @description Global server-enforced constraints for client preflight validation.
+         */
+        RuntimeConstraintsResponse: {
+            /** Max Input Length */
+            max_input_length: number;
+            /** Max Upload Bytes */
+            max_upload_bytes: number;
+            /** Supported Upload Suffixes */
+            supported_upload_suffixes: string[];
+        };
+        /**
+         * RuntimeSettingsResponse
+         * @description Client-facing runtime contract: providers, packs, and constraints.
+         */
+        RuntimeSettingsResponse: {
+            constraints: components["schemas"]["RuntimeConstraintsResponse"];
+            /** Default Provider */
+            default_provider: string;
+            /** Enabled Packs */
+            enabled_packs: string[];
+            /** Model Settings */
+            model_settings: components["schemas"]["ModelSettingDefResponse"][];
+            ollama: components["schemas"]["OllamaSettingsResponse"];
+            openrouter: components["schemas"]["OpenRouterSettingsResponse"];
+            /** Providers */
+            providers: string[];
+            /**
+             * Short Term Memory Enabled
+             * @default false
+             */
+            short_term_memory_enabled: boolean;
+        };
+        /** SetModelEnabledBody */
+        SetModelEnabledBody: {
+            /** Enabled */
+            enabled: boolean;
+            /** Model Id */
+            model_id: string;
+        };
+        /**
+         * SourceLocatorRequest
+         * @description Provider-neutral live source locator for chat handoff / create.
+         */
+        SourceLocatorRequest: {
+            /** Locator */
+            locator: string;
+            /** Provider */
+            provider: string;
+        };
+        /**
+         * SourceReferenceResponse
+         * @description Provenance id/type for projected tool results.
+         */
+        SourceReferenceResponse: {
+            /** Source Id */
+            source_id: string;
+            /** Source Type */
+            source_type: string;
+        };
+        /** SystemAiDefaultsResponse */
+        SystemAiDefaultsResponse: {
+            /** Chat Model */
+            chat_model?: string | null;
+            /** Chat Provider */
+            chat_provider?: string | null;
+            /**
+             * Configuration Requires Attention
+             * @default false
+             */
+            configuration_requires_attention: boolean;
+            /** Embedding Model */
+            embedding_model?: string | null;
+            /** Embedding Provider */
+            embedding_provider?: string | null;
+            /** Embedding Reindex Note */
+            embedding_reindex_note: string;
+            /** Judge Note */
+            judge_note: string;
+            /** Rewrite Note */
+            rewrite_note: string;
+        };
+        /**
+         * TestCandidateResponse
+         * @description One coverage candidate on a test-design draft.
+         */
+        TestCandidateResponse: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Category */
+            category: string;
+            /** Evidence References */
+            evidence_references: components["schemas"]["SourceReferenceResponse"][];
+            /** Origin */
+            origin: string;
+            /** Rationale */
+            rationale: string;
+            /** Selected */
+            selected: boolean;
+            /** Test Type */
+            test_type?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * TestCoverageDraftResponse
+         * @description Workspace-scoped test-design draft.
+         */
+        TestCoverageDraftResponse: {
+            /** Candidates */
+            candidates: components["schemas"]["TestCandidateResponse"][];
+            /** Conversation Id */
+            conversation_id: string;
+            /** Coverage Gaps */
+            coverage_gaps: components["schemas"]["CoverageGapResponse"][];
+            /**
+             * Cucumber Background
+             * @default
+             */
+            cucumber_background: string;
+            /**
+             * Cucumber Feature
+             * @default
+             */
+            cucumber_feature: string;
+            /** Draft Id */
+            draft_id: string;
+            /** Evidence Fingerprint */
+            evidence_fingerprint?: string | null;
+            /**
+             * Generated Cases
+             * @default []
+             */
+            generated_cases: components["schemas"]["GeneratedTestCaseResponse"][];
+            /** Selected Candidate Ids */
+            selected_candidate_ids: string[];
+            /**
+             * Skipped Edited Candidate Ids
+             * @default []
+             */
+            skipped_edited_candidate_ids: string[];
+            source_reference: components["schemas"]["SourceReferenceResponse"];
+            /** Status */
+            status: string;
+            /** Ticket Identifier */
+            ticket_identifier: string;
+            /** Version */
+            version: number;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /**
+         * TestDesignXrayStatusResponse
+         * @description Xray availability for a draft and the tests already created from it.
+         */
+        TestDesignXrayStatusResponse: {
+            /** Available */
+            available: boolean;
+            /** Browse Base Url */
+            browse_base_url: string | null;
+            /** Created Keys */
+            created_keys: string[];
+            /** Last Created At */
+            last_created_at: string | null;
+            /** Link Issue Key */
+            link_issue_key: string | null;
+            /** Project Key */
+            project_key: string | null;
+        };
+        /**
+         * TestTypeOverrideRequest
+         * @description Per-candidate type choice applied before generation.
+         */
+        TestTypeOverrideRequest: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Test Type */
+            test_type: string;
+        };
+        /**
+         * ToolApprovalDecisionRequest
+         * @description Wire body for approving or rejecting a pending tool call.
+         */
+        ToolApprovalDecisionRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+        };
+        /**
+         * ToolApprovalDecisionResponse
+         * @description Result after resuming a pending tool approval.
+         */
+        ToolApprovalDecisionResponse: {
+            /** Answer */
+            answer: string;
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+            pending_approval?: components["schemas"]["PendingToolApprovalResponse"] | null;
+            tool_run?: components["schemas"]["ToolRunResponse"] | null;
+        };
+        /**
+         * ToolCallResponse
+         * @description One projected tool invocation (authored summary, never opaque payload).
+         */
+        ToolCallResponse: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Tool Name */
+            tool_name: string;
+        };
+        /**
+         * ToolRunResponse
+         * @description Projected Software Delivery tool-run view (no opaque payloads).
+         */
+        ToolRunResponse: {
+            /** Calls */
+            calls: components["schemas"]["ToolCallResponse"][];
+            /**
+             * Drive File Id
+             * @default
+             */
+            drive_file_id: string;
+            /**
+             * Drive File Name
+             * @default
+             */
+            drive_file_name: string;
+            /**
+             * Export Destination Required
+             * @default false
+             */
+            export_destination_required: boolean;
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * ToolUsedResponse
+         * @description Opaque tool contribution measured by character count only.
+         */
+        ToolUsedResponse: {
+            /** Result Chars */
+            result_chars: number;
+            /** Tool Name */
+            tool_name: string;
+        };
+        /** UpdateMcpAllowlistBody */
+        UpdateMcpAllowlistBody: {
+            /** Allowlist */
+            allowlist: string[];
+        };
+        /**
+         * UpsertResponseFeedbackRequest
+         * @description Body for creating or updating a response rating.
+         */
+        UpsertResponseFeedbackRequest: {
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "positive" | "negative";
+            /** Reason */
+            reason?: ("incorrect" | "incomplete" | "unsupported" | "irrelevant" | "wrong_tool" | "unclear" | "unsafe" | "other") | null;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
+        /** WorkspaceSelectionResponse */
+        WorkspaceSelectionResponse: {
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /** WorkspaceSelectionUpdate */
+        WorkspaceSelectionUpdate: {
+            /** Workspace Id */
+            workspace_id: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  list_profiles_api_v1_admin_mcp_profiles_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpAccessProfileResponse"][];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  create_profile_api_v1_admin_mcp_profiles_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateMcpAccessProfileBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpAccessProfileCreatedResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_profile_api_v1_admin_mcp_profiles__profile_id__get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path: {
-        profile_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpAccessProfileResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  update_allowlist_api_v1_admin_mcp_profiles__profile_id__allowlist_put: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path: {
-        profile_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["UpdateMcpAllowlistBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpAccessProfileResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  disable_profile_api_v1_admin_mcp_profiles__profile_id__disable_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path: {
-        profile_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpAccessProfileResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  revoke_profile_api_v1_admin_mcp_profiles__profile_id__revoke_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path: {
-        profile_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpAccessProfileResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  rotate_profile_api_v1_admin_mcp_profiles__profile_id__rotate_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path: {
-        profile_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpAccessProfileCreatedResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  mcp_server_info_api_v1_admin_mcp_server_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpServerInfoResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_mcp_tools_api_v1_admin_mcp_tools_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["McpToolCatalogResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  login_api_v1_auth_login_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "Content-Type"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LoginRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MeResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      415: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  logout_api_v1_auth_logout_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  me_api_v1_auth_me_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MeResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  chat_ask_api_v1_chat_ask_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ChatAskRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ChatAskResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  decide_tool_approval_api_v1_chat_threads__conversation_id__approvals__approval_id__post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        conversation_id: string;
-        approval_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ToolApprovalDecisionRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ToolApprovalDecisionResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  clear_chat_thread_checkpoint_api_v1_chat_threads__conversation_id__checkpoint_delete: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        conversation_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  put_chat_export_destination_api_v1_chat_threads__conversation_id__export_destination_put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        conversation_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ChatExportDestinationRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ChatExportDestinationResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_status_api_v1_connectors_github_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GitHubStatusResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_disconnect_api_v1_connectors_github_delete: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_last_sync_api_v1_connectors_github_last_sync_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json":
-            components["schemas"]["GitHubLastSyncResponse"] | null;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_oauth_callback_api_v1_connectors_github_oauth_callback_get: {
-    parameters: {
-      query?: {
-        state?: string | null;
-        code?: string | null;
-        error?: string | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_oauth_start_api_v1_connectors_github_oauth_start_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_projects_api_v1_connectors_github_projects_get: {
-    parameters: {
-      query: {
-        owner_login: string;
-        after?: string | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GitHubProjectPageResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_repos_api_v1_connectors_github_repos_get: {
-    parameters: {
-      query?: {
-        page?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GitHubRepoPageResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_get_selection_api_v1_connectors_github_selection_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GitHubSelectionResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_put_selection_api_v1_connectors_github_selection_put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["GitHubSelectionRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GitHubSelectionResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  github_connector_sync_api_v1_connectors_github_sync_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GitHubSyncResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_connector_status_api_v1_connectors_google_drive_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GoogleDriveStatusResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_connector_disconnect_api_v1_connectors_google_drive_delete: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_connector_create_folder_api_v1_connectors_google_drive_folders_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["GoogleDriveCreateFolderRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GoogleDriveBrowseItemResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_connector_items_api_v1_connectors_google_drive_items_get: {
-    parameters: {
-      query?: {
-        parent_id?: string | null;
-        kind?: string;
-        query?: string | null;
-        page_token?: string | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GoogleDriveBrowsePageResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_oauth_callback_api_v1_connectors_google_drive_oauth_callback_get: {
-    parameters: {
-      query?: {
-        state?: string | null;
-        code?: string | null;
-        error?: string | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_oauth_start_api_v1_connectors_google_drive_oauth_start_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_connector_get_selection_api_v1_connectors_google_drive_selection_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GoogleDriveSelectionResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_connector_put_selection_api_v1_connectors_google_drive_selection_put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["GoogleDriveSelectionRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GoogleDriveSelectionResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  google_drive_connector_sync_api_v1_connectors_google_drive_sync_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["GoogleDriveSyncResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_status_api_v1_connectors_jira_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["JiraStatusResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_disconnect_api_v1_connectors_jira_delete: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_last_sync_api_v1_connectors_jira_last_sync_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json":
-            components["schemas"]["JiraLastSyncResponse"] | null;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_oauth_callback_api_v1_connectors_jira_oauth_callback_get: {
-    parameters: {
-      query?: {
-        state?: string | null;
-        code?: string | null;
-        error?: string | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_oauth_start_api_v1_connectors_jira_oauth_start_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_projects_api_v1_connectors_jira_projects_get: {
-    parameters: {
-      query?: {
-        start_at?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["JiraProjectPageResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_get_selection_api_v1_connectors_jira_selection_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["JiraSelectionResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_put_selection_api_v1_connectors_jira_selection_put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["JiraSelectionRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["JiraSelectionResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_put_site_api_v1_connectors_jira_site_put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["JiraSiteRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["JiraSelectionResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_sites_api_v1_connectors_jira_sites_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["JiraSiteListResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  jira_connector_sync_api_v1_connectors_jira_sync_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["JiraSyncResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_documents_api_v1_documents_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["DocumentListResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  create_document_api_v1_documents_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_create_document_api_v1_documents_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CatalogDocumentResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Payload too large */
-      413: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  replace_document_api_v1_documents__source_id__put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        source_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_replace_document_api_v1_documents__source_id__put"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CatalogDocumentResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Payload too large */
-      413: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  delete_document_api_v1_documents__source_id__delete: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        source_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_document_chunks_api_v1_documents__source_id__chunks_get: {
-    parameters: {
-      query: {
-        source_type: components["schemas"]["HubSourceType"];
-        limit?: number;
-        offset?: number;
-      };
-      header?: never;
-      path: {
-        source_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["DocumentChunkListResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_document_content_api_v1_documents__source_id__content_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        source_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Original document content */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/pdf": string;
-          "text/plain; charset=utf-8": string;
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  download_document_api_v1_documents__source_id__download_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        source_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Original document download */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/octet-stream": string;
-          "application/pdf": string;
-          "text/plain; charset=utf-8": string;
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_preferences_api_v1_me_preferences_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PreferencesResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  put_preferences_api_v1_me_preferences_put: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PreferencesUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PreferencesResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  put_workspace_selection_api_v1_me_workspace_put: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["WorkspaceSelectionUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["WorkspaceSelectionResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  ollama_status_api_v1_ollama_status_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OllamaStatusResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_projects_api_v1_projects_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"][];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  create_project_api_v1_projects_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateProjectBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_project_api_v1_projects__project_id__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProjectDetailResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_artifact_relationships_api_v1_projects__project_id__artifacts__key__relationships_get: {
-    parameters: {
-      query?: {
-        origin?: string | null;
-        verification?: string | null;
-        freshness?: string | null;
-      };
-      header?: never;
-      path: {
-        project_id: string;
-        key: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RelationshipResponse"][];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  associate_source_api_v1_projects__project_id__sources_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AssociateSourceBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProjectAssociationResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  remove_association_api_v1_projects__project_id__sources_delete: {
-    parameters: {
-      query: {
-        connector_id: string;
-        scope_kind: string;
-        scope_value: string;
-        expected_version: number;
-      };
-      header?: never;
-      path: {
-        project_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  confirm_association_api_v1_projects__project_id__sources_confirm_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ConfirmAssociationBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProjectAssociationResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_feedback_api_v1_responses__request_id__feedback_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        request_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json":
-            components["schemas"]["ResponseFeedbackResponse"] | null;
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  upsert_feedback_api_v1_responses__request_id__feedback_put: {
-    parameters: {
-      query?: {
-        conversation_id?: string | null;
-        client_message_id?: string | null;
-      };
-      header?: never;
-      path: {
-        request_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["UpsertResponseFeedbackRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ResponseFeedbackResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  delete_feedback_api_v1_responses__request_id__feedback_delete: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        request_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  runtime_settings_api_v1_settings_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RuntimeSettingsResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_defaults_api_v1_system_ai_defaults_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SystemAiDefaultsResponse"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  put_defaults_api_v1_system_ai_defaults_put: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DefaultsBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SystemAiDefaultsResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_providers_api_v1_system_ai_providers_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"][];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  connect_ai_provider_api_v1_system_ai_providers_connections_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ConnectAiConnectionBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  put_ollama_api_v1_system_ai_providers_ollama_put: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OllamaProviderBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  put_openrouter_api_v1_system_ai_providers_openrouter_put: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OpenRouterProviderBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  update_ai_connection_api_v1_system_ai_providers__provider__connection_put: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ConnectAiConnectionBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  disable_provider_api_v1_system_ai_providers__provider__disable_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  enable_provider_api_v1_system_ai_providers__provider__enable_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_models_api_v1_system_ai_providers__provider__models_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        provider: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderModelResponse"][];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  add_model_api_v1_system_ai_providers__provider__models_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AddModelBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderModelResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get: {
-    parameters: {
-      query?: {
-        purpose?: "chat" | "embedding";
-      };
-      header?: never;
-      path: {
-        provider: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderModelResponse"][];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  set_model_enabled_api_v1_system_ai_providers__provider__models_enabled_patch: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SetModelEnabledBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderModelResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  rediscover_provider_models_api_v1_system_ai_providers__provider__models_rediscover_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  refresh_provider_models_api_v1_system_ai_providers__provider__models_refresh_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  remove_model_api_v1_system_ai_providers__provider__models_remove_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RemoveModelBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  rotate_provider_key_api_v1_system_ai_providers__provider__rotate_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RotateKeyBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderCardResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  create_draft_api_v1_test_design_drafts_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateTestDesignDraftRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TestCoverageDraftResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_draft_api_v1_test_design_drafts__draft_id__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        draft_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TestCoverageDraftResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  patch_draft_api_v1_test_design_drafts__draft_id__patch: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        draft_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PatchTestDesignDraftRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TestCoverageDraftResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  confirm_draft_api_v1_test_design_drafts__draft_id__confirm_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        draft_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExpectedVersionRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TestCoverageDraftResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  export_draft_google_drive_api_v1_test_design_drafts__draft_id__export_google_drive_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        draft_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExportTestDesignGoogleDriveRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ExportTestDesignGoogleDriveResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  get_draft_xray_status_api_v1_test_design_drafts__draft_id__export_xray_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        draft_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TestDesignXrayStatusResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  export_draft_xray_api_v1_test_design_drafts__draft_id__export_xray_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        draft_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExportTestDesignXrayRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ExportTestDesignXrayResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  generate_cases_api_v1_test_design_drafts__draft_id__generate_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        draft_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["GenerateTestDesignCasesRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TestCoverageDraftResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Provider error */
-      502: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  health_health_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HealthResponse"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
+    list_profiles_api_v1_admin_mcp_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpAccessProfileResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_profile_api_v1_admin_mcp_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMcpAccessProfileBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpAccessProfileCreatedResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_profile_api_v1_admin_mcp_profiles__profile_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpAccessProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_allowlist_api_v1_admin_mcp_profiles__profile_id__allowlist_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMcpAllowlistBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpAccessProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disable_profile_api_v1_admin_mcp_profiles__profile_id__disable_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpAccessProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revoke_profile_api_v1_admin_mcp_profiles__profile_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpAccessProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rotate_profile_api_v1_admin_mcp_profiles__profile_id__rotate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpAccessProfileCreatedResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mcp_server_info_api_v1_admin_mcp_server_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpServerInfoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_mcp_tools_api_v1_admin_mcp_tools_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpToolCatalogResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Content-Type"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chat_ask_api_v1_chat_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatAskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAskResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    decide_tool_approval_api_v1_chat_threads__conversation_id__approvals__approval_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolApprovalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolApprovalDecisionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    clear_chat_thread_checkpoint_api_v1_chat_threads__conversation_id__checkpoint_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_chat_export_destination_api_v1_chat_threads__conversation_id__export_destination_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatExportDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatExportDestinationResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_status_api_v1_connectors_github_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubStatusResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_disconnect_api_v1_connectors_github_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_last_sync_api_v1_connectors_github_last_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubLastSyncResponse"] | null;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_oauth_callback_api_v1_connectors_github_oauth_callback_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                code?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_oauth_start_api_v1_connectors_github_oauth_start_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_projects_api_v1_connectors_github_projects_get: {
+        parameters: {
+            query: {
+                owner_login: string;
+                after?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubProjectPageResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_repos_api_v1_connectors_github_repos_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubRepoPageResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_get_selection_api_v1_connectors_github_selection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubSelectionResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_put_selection_api_v1_connectors_github_selection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GitHubSelectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubSelectionResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    github_connector_sync_api_v1_connectors_github_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubSyncResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_connector_status_api_v1_connectors_google_drive_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleDriveStatusResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_connector_disconnect_api_v1_connectors_google_drive_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_connector_create_folder_api_v1_connectors_google_drive_folders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleDriveCreateFolderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleDriveBrowseItemResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_connector_items_api_v1_connectors_google_drive_items_get: {
+        parameters: {
+            query?: {
+                parent_id?: string | null;
+                kind?: string;
+                query?: string | null;
+                page_token?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleDriveBrowsePageResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_oauth_callback_api_v1_connectors_google_drive_oauth_callback_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                code?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_oauth_start_api_v1_connectors_google_drive_oauth_start_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_connector_get_selection_api_v1_connectors_google_drive_selection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleDriveSelectionResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_connector_put_selection_api_v1_connectors_google_drive_selection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleDriveSelectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleDriveSelectionResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    google_drive_connector_sync_api_v1_connectors_google_drive_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleDriveSyncResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_status_api_v1_connectors_jira_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraStatusResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_disconnect_api_v1_connectors_jira_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_last_sync_api_v1_connectors_jira_last_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraLastSyncResponse"] | null;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_oauth_callback_api_v1_connectors_jira_oauth_callback_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                code?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_oauth_start_api_v1_connectors_jira_oauth_start_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_submit_pat_api_v1_connectors_jira_pat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JiraPatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraStatusResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_projects_api_v1_connectors_jira_projects_get: {
+        parameters: {
+            query?: {
+                start_at?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraProjectPageResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_get_selection_api_v1_connectors_jira_selection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraSelectionResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_put_selection_api_v1_connectors_jira_selection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JiraSelectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraSelectionResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_put_site_api_v1_connectors_jira_site_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JiraSiteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraSelectionResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_sites_api_v1_connectors_jira_sites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraSiteListResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    jira_connector_sync_api_v1_connectors_jira_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraSyncResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_documents_api_v1_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_document_api_v1_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_document_api_v1_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDocumentResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    replace_document_api_v1_documents__source_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_replace_document_api_v1_documents__source_id__put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDocumentResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_document_api_v1_documents__source_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_document_chunks_api_v1_documents__source_id__chunks_get: {
+        parameters: {
+            query: {
+                source_type: components["schemas"]["HubSourceType"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentChunkListResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_document_content_api_v1_documents__source_id__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Original document content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "text/plain; charset=utf-8": string;
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    download_document_api_v1_documents__source_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Original document download */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                    "application/pdf": string;
+                    "text/plain; charset=utf-8": string;
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_preferences_api_v1_me_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_preferences_api_v1_me_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_workspace_selection_api_v1_me_workspace_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceSelectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSelectionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ollama_status_api_v1_ollama_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OllamaStatusResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_projects_api_v1_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_project_api_v1_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_project_api_v1_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_artifact_relationships_api_v1_projects__project_id__artifacts__key__relationships_get: {
+        parameters: {
+            query?: {
+                origin?: string | null;
+                verification?: string | null;
+                freshness?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    associate_source_api_v1_projects__project_id__sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssociateSourceBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectAssociationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_association_api_v1_projects__project_id__sources_delete: {
+        parameters: {
+            query: {
+                connector_id: string;
+                scope_kind: string;
+                scope_value: string;
+                expected_version: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm_association_api_v1_projects__project_id__sources_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmAssociationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectAssociationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_feedback_api_v1_responses__request_id__feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponseFeedbackResponse"] | null;
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    upsert_feedback_api_v1_responses__request_id__feedback_put: {
+        parameters: {
+            query?: {
+                conversation_id?: string | null;
+                client_message_id?: string | null;
+            };
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertResponseFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponseFeedbackResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_feedback_api_v1_responses__request_id__feedback_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    runtime_settings_api_v1_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeSettingsResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_defaults_api_v1_system_ai_defaults_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemAiDefaultsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_defaults_api_v1_system_ai_defaults_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefaultsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemAiDefaultsResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_providers_api_v1_system_ai_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    connect_ai_provider_api_v1_system_ai_providers_connections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectAiConnectionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_ollama_api_v1_system_ai_providers_ollama_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OllamaProviderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_openrouter_api_v1_system_ai_providers_openrouter_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenRouterProviderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_ai_connection_api_v1_system_ai_providers__provider__connection_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectAiConnectionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disable_provider_api_v1_system_ai_providers__provider__disable_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    enable_provider_api_v1_system_ai_providers__provider__enable_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_system_ai_providers__provider__models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderModelResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_model_api_v1_system_ai_providers__provider__models_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderModelResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get: {
+        parameters: {
+            query?: {
+                purpose?: "chat" | "embedding";
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderModelResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_model_enabled_api_v1_system_ai_providers__provider__models_enabled_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetModelEnabledBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderModelResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rediscover_provider_models_api_v1_system_ai_providers__provider__models_rediscover_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    refresh_provider_models_api_v1_system_ai_providers__provider__models_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_model_api_v1_system_ai_providers__provider__models_remove_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rotate_provider_key_api_v1_system_ai_providers__provider__rotate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                provider: "openrouter" | "ollama";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RotateKeyBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCardResponse"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_draft_api_v1_test_design_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTestDesignDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCoverageDraftResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_draft_api_v1_test_design_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCoverageDraftResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_draft_api_v1_test_design_drafts__draft_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchTestDesignDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCoverageDraftResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm_draft_api_v1_test_design_drafts__draft_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCoverageDraftResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export_draft_google_drive_api_v1_test_design_drafts__draft_id__export_google_drive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportTestDesignGoogleDriveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportTestDesignGoogleDriveResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_draft_xray_status_api_v1_test_design_drafts__draft_id__export_xray_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestDesignXrayStatusResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export_draft_xray_api_v1_test_design_drafts__draft_id__export_xray_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportTestDesignXrayRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportTestDesignXrayResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    generate_cases_api_v1_test_design_drafts__draft_id__generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateTestDesignCasesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCoverageDraftResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Provider error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    health_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }

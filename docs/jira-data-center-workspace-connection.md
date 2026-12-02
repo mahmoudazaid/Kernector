@@ -1,7 +1,7 @@
 # Jira Data Center: per-workspace Hub credentials (catalog SQLite)
 
-Tracked by [#452](https://github.com/mahmoudazaid/Kernector/issues/452). Hub
-Connect UX and HTTP routes remain [#348](https://github.com/mahmoudazaid/Kernector/issues/348).
+Tracked by [#452](https://github.com/mahmoudazaid/Kernector/issues/452) and
+Hub Connect [#348](https://github.com/mahmoudazaid/Kernector/issues/348).
 
 ## Credential modes (explicit)
 
@@ -9,12 +9,20 @@ Two modes are supported. They never mix on a single operation:
 
 | Mode | When | Credential source |
 | --- | --- | --- |
-| **Hub** | Composition Hub APIs (`start_hub_oauth`, `submit_hub_pat`, `hub_status`, …) | Workspace-scoped catalog SQLite rows encrypted with `SecretCrypto` |
-| **Env** | Existing #346 composition (`status`, `put_selection`, `sync`, …) | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
+| **Hub** | Product HTTP `/api/v1/connectors/jira/*` when `JIRA_DC_BASE_URL` is set; composition Hub APIs | Workspace-scoped catalog SQLite rows encrypted with `SecretCrypto` |
+| **Env** | Test Design / MCP / #346 composition (`data_center.status`, `put_selection`, `sync`, …) | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
 
-Hub mode **never** falls back to `JIRA_DC_TOKEN` when a Hub grant is missing or
-rejected. Missing Hub credentials mean setup/reconnect for that workspace only.
-Env mode **never** reads or writes Hub SQL rows.
+Hub product routes **never** fall back to `JIRA_DC_TOKEN`. Missing Hub
+credentials mean setup/reconnect for that workspace only. Env mode **never**
+reads or writes Hub SQL rows. `JIRA_DC_TOKEN` may still sit beside complete DC
+OAuth as the separate #346 service-account fallback.
+
+### Cloud vs Data Center (v1)
+
+Cloud OAuth (`JIRA_OAUTH_CLIENT_*`) and Data Center (`JIRA_DC_*`) remain
+**mutually exclusive at deployment** for v1. That is a deployment constraint,
+not a permanent domain invariant—future `connector_type` / Settings work may
+allow both.
 
 ## Ownership and trust
 
@@ -74,11 +82,47 @@ cannot expose PAT or OAuth tokens.
 - Secrets must not appear in logs, HTTP responses, exceptions, document
   metadata, audit payloads, frontend code, or chat history.
 
-## OAuth state
+## Hub HTTP and status flags (#348)
+
+When `JIRA_DC_BASE_URL` is set, product routes use Hub composition with the
+trusted caller `workspace_id` (process-bound workspace gate removed from those
+deps only). Test Design / env AI paths still call
+`require_process_bound_jira_when_data_center` / process-bound workspace checks.
+
+| Flag | Meaning |
+| --- | --- |
+| `oauth_ready` | Complete `JIRA_DC_OAUTH_CLIENT_ID` + `CLIENT_SECRET` + `REDIRECT_URI` (and `BASE_URL`) |
+| `pat_connect_available` | `JIRA_DC_BASE_URL` allows Hub PAT connect (Cloud always `false`) |
+
+UI: OAuth Connect ⇔ `oauth_ready`; PAT form ⇔ `pat_connect_available`. Reconnect
+reuses the same controls. Disconnect clears Hub credentials for the owning
+workspace (label is Disconnect, not Remove).
+
+- **OAuth** — `GET .../oauth/start` and callback; unconfigured OAuth redirects to
+  Hub `jira=unconfigured` (not `409`). Frontend redirect reuses Cloud
+  `JIRA_OAUTH_FRONTEND_REDIRECT` (no `JIRA_DC_OAUTH_FRONTEND_REDIRECT`).
+- **PAT** — write-only `POST .../pat` with `{ "pat": "..." }` → `JiraStatusResponse`.
+  Validate via `/rest/api/2/myself` then `serverInfo` before persist; never echo
+  the secret. Cloud mode returns `409` `jira_data_center_mode`.
+- **Sites** — `/sites` and `PUT /site` stay Cloud-only (`409` in DC).
+
+## OAuth state and PKCE
 
 `issue` / `consume` are expiring and single-use. Consume requires the same
 `(user_id, workspace_id, configured_instance_id, connector_id)` binding that
-was issued. Cross-workspace or cross-instance replay fails.
+was issued. Cross-workspace or cross-instance replay fails. Forward migration
+`024` retains an **encrypted PKCE `code_verifier`**; `consume` returns
+`connector_id` + plaintext verifier for the token exchange (never from client
+query params). Authorize URLs never include `client_secret`.
+
+## Refresh
+
+Hub OAuth list/selection/sync/validate refresh expired access tokens (and one
+auth-failure retry) via `/rest/oauth2/latest/token`. HTTP refresh runs outside
+the SQLite write lock; rotated access/refresh persist atomically. Concurrent
+refresh keeps the already-rotated stored pair. Invalid grant marks **only that
+workspace** `reauthorization_required`. Transient refresh failures leave the
+credential. Refresh never falls back to PAT or `JIRA_DC_TOKEN`.
 
 ## URL change / rebind
 
@@ -111,11 +155,12 @@ are never remapped to the new URL automatically.
 | Env service-account token | Process settings only (#346) |
 | Env selection/sync metadata | JSON `JIRA_DC_STATE_PATH` (#346) |
 
-## Composition entry points (#348 wiring, no HTTP in #452)
+## Composition entry points
 
-Hub: `start_hub_oauth`, `complete_hub_oauth`, `submit_hub_pat`,
-`validate_hub_credential`, `hub_status`, `hub_put_selection`, `hub_sync`,
-`hub_reconnect`, `hub_disconnect`, `rebind_purge_hub`.
+Hub (product HTTP + Hub APIs): `start_hub_oauth`, `complete_hub_oauth`,
+`submit_hub_pat`, `validate_hub_credential`, `hub_status`, `hub_list_projects`,
+`hub_get_selection`, `hub_put_selection`, `hub_sync`, `hub_reconnect`,
+`hub_disconnect`, `rebind_purge_hub`.
 
-Env (#346): `status`, `list_projects`, `get_selection`, `put_selection`, `sync`,
-`disconnect`.
+Env (#346 Test Design / MCP): `status`, `list_projects`, `get_selection`,
+`put_selection`, `sync`, `disconnect`.

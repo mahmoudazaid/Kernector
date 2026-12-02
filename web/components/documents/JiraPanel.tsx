@@ -13,6 +13,7 @@ import {
   listJiraSites,
   putJiraSelection,
   putJiraSite,
+  submitJiraPat,
   syncJira,
   type DisconnectJiraOptions,
   type GetJiraStatusOptions,
@@ -24,6 +25,7 @@ import {
   type ListJiraSitesOptions,
   type PutJiraSelectionOptions,
   type PutJiraSiteOptions,
+  type SubmitJiraPatOptions,
   type SyncJiraOptions,
 } from "@/lib/api/connectors";
 import { ApiError, isAbortError } from "@/lib/api/errors";
@@ -44,6 +46,7 @@ export type JiraPanelProps = {
   ) => Promise<JiraSelectionResponse>;
   syncNow?: (options: SyncJiraOptions) => Promise<unknown>;
   disconnect?: (options: DisconnectJiraOptions) => Promise<void>;
+  submitPat?: (options: SubmitJiraPatOptions) => Promise<JiraStatusResponse>;
   onConnectionChange?: (connected: boolean) => void;
   onCatalogChange?: () => void;
   reloadToken?: number;
@@ -71,9 +74,11 @@ const CALLBACK_ERRORS: Record<string, string> = {
 };
 
 const DC_SETUP_HINT =
-  "Configure the Jira Data Center URL and Personal Access Token on the server, then restart the API.";
+  "Connect with OAuth or a Personal Access Token for this workspace.";
 const DC_REJECTED_COPY =
-  "Jira Data Center rejected the server's Personal Access Token. Update it on the server, then Browse or Sync to retry.";
+  "Jira Data Center rejected the workspace credential. Reconnect with OAuth or a Personal Access Token.";
+const DC_UNAVAILABLE_HINT =
+  "Jira Data Center Hub connect is not configured on this server.";
 
 function actionErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -108,6 +113,7 @@ export function JiraPanel({
   saveSelection = putJiraSelection,
   syncNow = syncJira,
   disconnect = disconnectJira,
+  submitPat = submitJiraPat,
   onConnectionChange,
   onCatalogChange,
   reloadToken = 0,
@@ -124,6 +130,7 @@ export function JiraPanel({
   const [pendingKeys, setPendingKeys] = useState<string[] | null>(null);
   const [pendingDrops, setPendingDrops] = useState<string[]>([]);
   const [pendingSite, setPendingSite] = useState<string | null>(null);
+  const [patValue, setPatValue] = useState("");
   const busyRef = useRef(false);
   const onConnectionChangeRef = useRef(onConnectionChange);
   const onCatalogChangeRef = useRef(onCatalogChange);
@@ -134,6 +141,12 @@ export function JiraPanel({
     onCatalogChangeRef.current = onCatalogChange;
     onOAuthCallbackConsumedRef.current = onOAuthCallbackConsumed;
   });
+
+  useEffect(() => {
+    return () => {
+      setPatValue("");
+    };
+  }, []);
 
   async function loadStatus(): Promise<JiraStatusResponse | null> {
     try {
@@ -285,15 +298,15 @@ export function JiraPanel({
   const reauth = Boolean(status?.reauthorization_required);
   const siteRequired = status?.connection_state === "site_selection_required";
   const setupRequired = Boolean(status?.setup_required);
+  const oauthReady = Boolean(status?.oauth_ready);
+  const patConnectAvailable = Boolean(status?.pat_connect_available);
   const statusLabel =
     view.kind === "loading"
       ? "Checking"
       : view.kind === "error"
         ? "Unavailable"
         : reauth
-          ? dataCenter
-            ? "Token rejected"
-            : "Reconnect required"
+          ? "Reconnect required"
           : siteRequired
             ? "Choose a site"
             : setupRequired
@@ -323,17 +336,62 @@ export function JiraPanel({
     setRedirecting(true);
   }
 
-  const connectControl = (
+  function onSubmitPat() {
+    const token = patValue;
+    void runBusy(async () => {
+      try {
+        const next = await submitPat({ baseUrl: apiBaseUrl, pat: token });
+        setView({ kind: "ready", status: next });
+      } finally {
+        setPatValue("");
+      }
+    });
+  }
+
+  const connectControl = oauthReady ? (
     <a
       className="kern-btn"
       href={jiraOAuthStartUrl(apiBaseUrl)}
       onClick={onConnectClick}
     >
-      {redirecting ? "Redirecting to Atlassian…" : "Connect"}
+      {redirecting
+        ? dataCenter
+          ? "Redirecting…"
+          : "Redirecting to Atlassian…"
+        : reauth
+          ? "Reconnect"
+          : "Connect"}
     </a>
-  );
+  ) : null;
+
+  const patForm = patConnectAvailable ? (
+    <form
+      className="kern-jira-pat-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmitPat();
+      }}
+    >
+      <label className="kern-field">
+        <span className="visually-hidden">Personal Access Token</span>
+        <input
+          type="password"
+          name="jira-dc-pat"
+          autoComplete="off"
+          value={patValue}
+          disabled={busy}
+          placeholder="Personal Access Token"
+          onChange={(event) => setPatValue(event.target.value)}
+        />
+      </label>
+      <Button type="submit" disabled={busy || patValue.trim().length === 0}>
+        {reauth ? "Reconnect with PAT" : "Connect with PAT"}
+      </Button>
+    </form>
+  ) : null;
 
   const title = dataCenter ? "Jira Data Center" : "Jira";
+  const showHubConnect = oauthReady || patConnectAvailable;
 
   if (!connected) {
     return (
@@ -353,7 +411,11 @@ export function JiraPanel({
           <div className="kern-available-copy">
             <h3>{title}</h3>
             <p className="kern-source-kind">
-              {dataCenter ? DC_SETUP_HINT : "Sign in with your Atlassian account"}
+              {dataCenter
+                ? showHubConnect
+                  ? DC_SETUP_HINT
+                  : DC_UNAVAILABLE_HINT
+                : "Sign in with your Atlassian account"}
             </p>
           </div>
           {view.kind === "loading" ? (
@@ -361,7 +423,10 @@ export function JiraPanel({
               Loading Jira…
             </p>
           ) : null}
-          {dataCenter ? null : connectControl}
+          <div className="kern-action-group">
+            {connectControl}
+            {patForm}
+          </div>
         </article>
       </div>
     );
@@ -471,8 +536,11 @@ export function JiraPanel({
 
       <div className="kern-source-actions is-split">
         <div className="kern-action-group">
-          {reauth && !dataCenter ? (
-            connectControl
+          {reauth ? (
+            <>
+              {connectControl}
+              {patForm}
+            </>
           ) : (
             <>
               <Button
@@ -499,11 +567,11 @@ export function JiraPanel({
           disabled={busy}
           onClick={() => setDisconnectOpen(true)}
         >
-          {dataCenter ? "Remove" : "Disconnect"}
+          Disconnect
         </Button>
       </div>
 
-      {pickerOpen && (!reauth || dataCenter) ? (
+      {pickerOpen && !reauth ? (
         <JiraPicker
           open
           apiBaseUrl={apiBaseUrl}
@@ -561,14 +629,16 @@ export function JiraPanel({
       <ConfirmDialog
         open={disconnectOpen}
         title={
-          dataCenter ? "Remove Jira Data Center connection?" : "Disconnect Jira?"
+          dataCenter
+            ? "Disconnect Jira Data Center?"
+            : "Disconnect Jira?"
         }
         description={
           dataCenter
-            ? "This clears the saved project selection and deletes synced Jira issues from this workspace. The server's Personal Access Token is not changed; revoke it in Jira to cut access."
+            ? "This clears the workspace Hub credential and deletes synced Jira issues from this workspace. Revoke the token in Jira if it should no longer grant access."
             : "This removes the stored Jira grant and deletes synced Jira issues from this workspace. Atlassian has no revoke endpoint; remove the app under your Atlassian account's connected apps to revoke access there."
         }
-        confirmLabel={dataCenter ? "Remove" : "Disconnect"}
+        confirmLabel="Disconnect"
         cancelLabel="Cancel"
         tone="danger"
         busy={busy}

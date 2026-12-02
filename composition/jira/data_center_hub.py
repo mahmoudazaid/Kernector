@@ -132,7 +132,12 @@ def hub_credential_store(settings: Settings, *, crypto=None):
     )
 
 
-def hub_oauth_state_store(settings: Settings, *, ttl_seconds: int | None = None):
+def hub_oauth_state_store(
+    settings: Settings,
+    *,
+    ttl_seconds: int | None = None,
+    crypto=None,
+):
     from infrastructure.connectors.jira.sql_data_center_credentials import (
         SqlJiraDataCenterOAuthStateStore,
     )
@@ -143,6 +148,7 @@ def hub_oauth_state_store(settings: Settings, *, ttl_seconds: int | None = None)
     return SqlJiraDataCenterOAuthStateStore(
         _catalog_sqlite_path(settings),
         ttl_seconds=ttl,
+        crypto=crypto if crypto is not None else _hub_crypto(settings),
     )
 
 
@@ -287,6 +293,139 @@ def _mark_rejected(store: WorkspaceBoundJiraDataCenterCredentialStore) -> None:
     )
 
 
+def _oauth_access_expired(view: JiraDataCenterCredentialView) -> bool:
+    import time
+
+    if view.credential_type != "oauth":
+        return False
+    expires = view.access_token_expires_at
+    if expires is None:
+        return False
+    return float(expires) <= time.time() + 30
+
+
+def _refresh_hub_oauth(
+    store: WorkspaceBoundJiraDataCenterCredentialStore,
+    *,
+    settings: Settings,
+    oauth_gateway=None,
+) -> str:
+    """Refresh outside the SQLite write lock; persist rotated tokens atomically.
+
+    Never falls back to PAT or ``JIRA_DC_TOKEN``. Invalid grant marks only this
+    workspace ``reauthorization_required``. Transient failures leave credentials.
+    """
+    from infrastructure.connectors.jira.data_center_oauth import (
+        JiraDataCenterOAuthGateway,
+        JiraDataCenterOAuthInvalidGrantError,
+        JiraDataCenterOAuthTransportError,
+    )
+
+    view = store.load()
+    if view is None or view.credential_type != "oauth":
+        raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
+    secrets = store.reveal()
+    if secrets is None or not secrets.refresh_token:
+        raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
+    refresh_token = secrets.refresh_token
+    dc = settings.jira_data_center
+    assert dc is not None and dc.base_url is not None and dc.oauth is not None
+    gateway = oauth_gateway or JiraDataCenterOAuthGateway(
+        base_url=dc.base_url, oauth=dc.oauth
+    )
+    try:
+        grant = gateway.refresh(refresh_token)
+    except JiraDataCenterOAuthInvalidGrantError as error:
+        _mark_rejected(store)
+        raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
+    except JiraDataCenterOAuthTransportError as error:
+        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+
+    def _apply(current):
+        if current is None or current.credential_type != "oauth":
+            return None
+        # Concurrent refresher: keep a newer rotated pair already stored.
+        if (
+            current.refresh_token is not None
+            and current.refresh_token != refresh_token
+            and current.access_token
+        ):
+            return current
+        return replace(
+            current,
+            access_token=grant.access_token,
+            refresh_token=grant.refresh_token or current.refresh_token,
+            access_token_expires_at=_expires_at(grant.expires_in),
+            reauthorization_required=False,
+        )
+
+    saved = store.mutate(_apply)
+    if saved is None:
+        raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
+    refreshed = store.reveal()
+    assert refreshed is not None and refreshed.access_token
+    return refreshed.access_token
+
+
+def with_hub_bearer(
+    store: WorkspaceBoundJiraDataCenterCredentialStore,
+    *,
+    settings: Settings,
+    client_factory=None,
+    oauth_gateway=None,
+    operation: Callable[[object], _T],
+) -> _T:
+    """Run ``operation(client)`` with refresh-on-expiry and one auth-failure retry."""
+    view = store.load()
+    if view is None or not view.has_secret or view.reauthorization_required:
+        raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
+    secrets = store.reveal()
+    assert secrets is not None
+    credential_type = view.credential_type
+    if credential_type == "oauth" and (
+        _oauth_access_expired(view) or not secrets.access_token
+    ):
+        bearer = _refresh_hub_oauth(
+            store, settings=settings, oauth_gateway=oauth_gateway
+        )
+    else:
+        bearer = _bearer_from_secrets(view, secrets)
+
+    def _run(token: str) -> _T:
+        client = _hub_client(settings, token, client_factory)
+        return operation(client)
+
+    try:
+        result = _run(bearer)
+    except ConnectorError as error:
+        if not _is_auth_failure(error):
+            raise
+        if credential_type != "oauth":
+            _mark_rejected(store)
+            raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
+        try:
+            new_bearer = _refresh_hub_oauth(
+                store, settings=settings, oauth_gateway=oauth_gateway
+            )
+        except JiraDataCenterCredentialsRejectedError:
+            raise
+        try:
+            result = _run(new_bearer)
+        except ConnectorError as retry_error:
+            if _is_auth_failure(retry_error):
+                _mark_rejected(store)
+                raise JiraDataCenterCredentialsRejectedError(
+                    _REJECTED_MESSAGE
+                ) from retry_error
+            raise
+    store.mutate(
+        lambda current: replace(current, reauthorization_required=False)
+        if current is not None and current.reauthorization_required
+        else None
+    )
+    return result
+
+
 def authenticated_hub_call(
     store: WorkspaceBoundJiraDataCenterCredentialStore,
     operation: Callable[[], _T],
@@ -305,6 +444,29 @@ def authenticated_hub_call(
         else None
     )
     return result
+
+
+def _account_name_from_myself(payload: object) -> str | None:
+    if not isinstance(payload, dict):
+        return None
+    for key in ("displayName", "name", "emailAddress"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _probe_candidate_myself(client) -> str | None:
+    """Prove the candidate credential authenticates a user; do not mutate Hub rows."""
+    try:
+        payload = client.myself()
+    except ConnectorError as error:
+        if _is_auth_failure(error):
+            raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
+        if isinstance(error, ConnectorNotFoundError):
+            raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
+        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+    return _account_name_from_myself(payload)
 
 
 def _probe_candidate_server_info(client):
@@ -387,19 +549,40 @@ def start_hub_oauth(
     connector = connector_id or (
         existing.connector_id if existing is not None else new_jira_connector_id()
     )
-    states = state_store if state_store is not None else hub_oauth_state_store(settings)
+    from infrastructure.connectors.jira.data_center_oauth import (
+        authorization_url,
+        generate_pkce_pair,
+    )
+
+    states = (
+        state_store
+        if state_store is not None
+        else hub_oauth_state_store(settings, crypto=crypto)
+    )
+    dc = settings.jira_data_center
+    assert dc is not None and dc.base_url is not None
+    code_verifier, code_challenge = generate_pkce_pair()
     nonce = states.issue(
         user_id=user_id,
         workspace_id=workspace_id,
         configured_instance_id=instance,
         connector_id=connector,
+        code_verifier=code_verifier,
     )
-    base = settings.jira_data_center.base_url.rstrip("/")  # type: ignore[union-attr]
+    if dc.oauth is None:
+        authorize = f"{dc.base_url.rstrip('/')}/rest/oauth2/latest/authorize"
+    else:
+        authorize = authorization_url(
+            base_url=dc.base_url,
+            oauth=dc.oauth,
+            state=nonce,
+            code_challenge=code_challenge,
+        )
     return JiraDataCenterHubOAuthStart(
         state=nonce,
         configured_instance_id=instance,
         connector_id=connector,
-        authorize_url=f"{base}/rest/oauth2/latest/authorize",
+        authorize_url=authorize,
     )
 
 
@@ -410,8 +593,8 @@ def complete_hub_oauth(
     code: str | None,
     user_id: str,
     workspace_id: str,
-    connector_id: str,
     grant: JiraDataCenterOAuthGrant,
+    connector_id: str | None = None,
     state_store=None,
     credential_store=None,
     crypto=None,
@@ -421,19 +604,30 @@ def complete_hub_oauth(
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
 ) -> JiraDataCenterCredentialView:
-    """Consume OAuth state and persist an encrypted OAuth Hub grant."""
+    """Consume OAuth state and persist an encrypted OAuth Hub grant.
+
+    ``connector_id`` is recovered from the consumed transaction when omitted;
+    callers must not trust a client-supplied connector id over the state row.
+    """
     instance = _require_hub_instance(settings)
-    states = state_store if state_store is not None else hub_oauth_state_store(settings)
-    if not states.consume(
+    states = (
+        state_store
+        if state_store is not None
+        else hub_oauth_state_store(settings, crypto=crypto)
+    )
+    transaction = states.consume(
         state,
         user_id=user_id,
         workspace_id=workspace_id,
         configured_instance_id=instance,
-        connector_id=connector_id,
-    ):
+    )
+    if transaction is None:
         raise InputRejectedError("Invalid or expired Jira Data Center OAuth state.")
     if not code:
         raise InputRejectedError("Jira Data Center OAuth code is required.")
+    resolved_connector_id = transaction.connector_id
+    if connector_id is not None and connector_id != resolved_connector_id:
+        raise InputRejectedError("Invalid or expired Jira Data Center OAuth state.")
     tokens = bound_hub_credential_store(
         settings,
         workspace_id=workspace_id,
@@ -446,47 +640,31 @@ def complete_hub_oauth(
         raise
 
     client = _hub_client(settings, grant.access_token, client_factory)
-    try:
-        live = client.server_info()
-    except ConnectorError as error:
-        if _is_auth_failure(error):
-            raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
-        dc = settings.jira_data_center
-        assert dc is not None and dc.base_url is not None
-        if previous is not None and previous.site is not None:
-            live_site = previous.site
-            project_keys = previous.project_keys
-        else:
-            live_site = JiraDataCenterSite(
-                instance_id=instance,
-                site_url=dc.base_url,
-                name=dc.base_url,
-            )
-            project_keys = () if previous is None else previous.project_keys
-    else:
-        live_site, project_keys = _apply_live_site_on_connect(
-            previous=previous,
-            live_site=JiraDataCenterSite(
-                instance_id=live.instance_id,
-                site_url=live.site_url,
-                name=live.name,
-            ),
-            settings=settings,
-            workspace_id=workspace_id,
-            catalog=catalog,
-            catalog_factory=catalog_factory,
-            vector_store=vector_store,
-            vector_store_factory=vector_store_factory,
-        )
+    account_name = grant.account_name or _probe_candidate_myself(client)
+    live = _probe_candidate_server_info(client)
+    live_site, project_keys = _apply_live_site_on_connect(
+        previous=previous,
+        live_site=JiraDataCenterSite(
+            instance_id=live.instance_id,
+            site_url=live.site_url,
+            name=live.name,
+        ),
+        settings=settings,
+        workspace_id=workspace_id,
+        catalog=catalog,
+        catalog_factory=catalog_factory,
+        vector_store=vector_store,
+        vector_store_factory=vector_store_factory,
+    )
 
     credential = JiraDataCenterCredential(
         credential_type="oauth",
         configured_instance_id=instance,
-        connector_id=connector_id,
+        connector_id=resolved_connector_id,
         access_token=grant.access_token,
         refresh_token=grant.refresh_token,
         access_token_expires_at=_expires_at(grant.expires_in),
-        account_name=grant.account_name,
+        account_name=account_name,
         site=live_site,
         project_keys=project_keys,
         reauthorization_required=False,
@@ -507,7 +685,7 @@ def submit_hub_pat(
     vector_store: VectorStore | None = None,
     vector_store_factory: Callable[[], VectorStore] | None = None,
 ) -> JiraDataCenterCredentialView:
-    """Validate PAT once, encrypt, and return a public view (secret never returned)."""
+    """Validate PAT via ``/myself`` then ``serverInfo``; never persist on failure."""
     from infrastructure.connectors.jira.oauth import new_jira_connector_id
 
     instance = _require_hub_instance(settings)
@@ -527,6 +705,7 @@ def submit_hub_pat(
         else new_jira_connector_id()
     )
     client = _hub_client(settings, token, client_factory)
+    account_name = _probe_candidate_myself(client)
     live = _probe_candidate_server_info(client)
     live_site = JiraDataCenterSite(
         instance_id=live.instance_id,
@@ -551,7 +730,7 @@ def submit_hub_pat(
             pat=token,
             site=site,
             project_keys=project_keys,
-            account_name=None,
+            account_name=account_name,
             reauthorization_required=False,
         )
     )
@@ -566,6 +745,7 @@ def validate_hub_credential(
     credential_store=None,
     crypto=None,
     client_factory=None,
+    oauth_gateway=None,
 ) -> JiraDataCenterCredentialView:
     """Probe the Hub credential; never falls back to env token."""
     tokens = bound_hub_credential_store(
@@ -579,12 +759,14 @@ def validate_hub_credential(
         raise JiraNotConnectedError("Jira Data Center is not connected for this workspace")
     if view.reauthorization_required or not view.has_secret:
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
-    secrets = tokens.reveal()
-    assert secrets is not None
-    bearer = _bearer_from_secrets(view, secrets)
-    client = _hub_client(settings, bearer, client_factory)
     try:
-        authenticated_hub_call(tokens, client.server_info)
+        with_hub_bearer(
+            tokens,
+            settings=settings,
+            client_factory=client_factory,
+            oauth_gateway=oauth_gateway,
+            operation=lambda client: client.server_info(),
+        )
     except JiraDataCenterCredentialsRejectedError:
         raise
     except ConnectorError as error:
@@ -612,10 +794,13 @@ def hub_status(
         return JiraStatus(
             available=available,
             oauth_ready=False,
+            pat_connect_available=False,
             setup_required=True,
             connection_state="setup_required",
             mode="data_center",
         )
+    oauth_ready = dc.oauth is not None
+    pat_connect_available = True
     tokens = bound_hub_credential_store(
         settings,
         workspace_id=workspace_id,
@@ -627,7 +812,8 @@ def hub_status(
     except JiraDataCenterInstanceRebindRequiredError:
         return JiraStatus(
             available=available,
-            oauth_ready=True,
+            oauth_ready=oauth_ready,
+            pat_connect_available=pat_connect_available,
             setup_required=True,
             reauthorization_required=True,
             connection_state="reauthorization_required",
@@ -636,7 +822,8 @@ def hub_status(
     if view is None:
         return JiraStatus(
             available=available,
-            oauth_ready=True,
+            oauth_ready=oauth_ready,
+            pat_connect_available=pat_connect_available,
             setup_required=True,
             connection_state="setup_required",
             mode="data_center",
@@ -683,12 +870,14 @@ def hub_status(
             logger.warning("Jira document count unavailable", exc_info=True)
     return JiraStatus(
         available=available,
-        oauth_ready=True,
+        oauth_ready=oauth_ready,
+        pat_connect_available=pat_connect_available,
         connected=(
             view.has_secret
             and not view.reauthorization_required
             and not undecryptable
         ),
+        account_name=view.account_name,
         site=site,
         project_keys=view.project_keys,
         document_count=document_count,
@@ -703,6 +892,72 @@ def hub_status(
     )
 
 
+def hub_get_selection(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    credential_store=None,
+    crypto=None,
+) -> JiraSelection:
+    """Return the Hub-saved site and project keys for this workspace."""
+    tokens = bound_hub_credential_store(
+        settings,
+        workspace_id=workspace_id,
+        credential_store=credential_store,
+        crypto=crypto,
+    )
+    view = tokens.load()
+    if view is None:
+        raise JiraNotConnectedError("Jira Data Center is not connected for this workspace")
+    return JiraSelection(
+        site=_dc_site_item(view.site),
+        project_keys=view.project_keys,
+        connector_id=view.connector_id,
+    )
+
+
+def hub_list_projects(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    start_at: int = 0,
+    credential_store=None,
+    crypto=None,
+    client_factory=None,
+    oauth_gateway=None,
+) -> JiraProjectPage:
+    """List projects on the Hub-connected Data Center instance."""
+    if start_at < 0:
+        raise InputRejectedError("start_at must be zero or greater.")
+    tokens = bound_hub_credential_store(
+        settings,
+        workspace_id=workspace_id,
+        credential_store=credential_store,
+        crypto=crypto,
+    )
+    page_size = settings.jira.page_size
+
+    def _list(client):
+        return client.list_projects(start_at=start_at, max_results=page_size)
+
+    try:
+        page = with_hub_bearer(
+            tokens,
+            settings=settings,
+            client_factory=client_factory,
+            oauth_gateway=oauth_gateway,
+            operation=_list,
+        )
+    except JiraDataCenterCredentialsRejectedError:
+        raise
+    except ConnectorError as error:
+        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+    return JiraProjectPage(
+        items=tuple(JiraProjectItem(key=p.key, name=p.name) for p in page.items),
+        next_start_at=None if page.is_last else page.next_start_at,
+    )
+
+
 def hub_put_selection(
     settings: Settings,
     *,
@@ -711,6 +966,7 @@ def hub_put_selection(
     credential_store=None,
     crypto=None,
     client_factory=None,
+    oauth_gateway=None,
     catalog: DocumentCatalog | None = None,
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
     vector_store: VectorStore | None = None,
@@ -730,17 +986,13 @@ def hub_put_selection(
     view = tokens.load()
     if view is None or not view.has_secret or view.reauthorization_required:
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
-    secrets = tokens.reveal()
-    assert secrets is not None
-    bearer = _bearer_from_secrets(view, secrets)
     previous_site = view.site
     previous_connector = view.connector_id
     previous_keys = view.project_keys
     site = previous_site
     if keys:
-        client = _hub_client(settings, bearer, client_factory)
 
-        def _validate():
+        def _validate(client):
             resolved = client.server_info()
             try:
                 return resolved, tuple(client.get_project(key).key for key in keys)
@@ -752,7 +1004,13 @@ def hub_put_selection(
                 ) from error
 
         try:
-            live, keys = authenticated_hub_call(tokens, _validate)
+            live, keys = with_hub_bearer(
+                tokens,
+                settings=settings,
+                client_factory=client_factory,
+                oauth_gateway=oauth_gateway,
+                operation=_validate,
+            )
         except JiraDataCenterCredentialsRejectedError:
             raise
         except ConnectorNotFoundError as error:
@@ -823,6 +1081,7 @@ def hub_sync(
     credential_store=None,
     crypto=None,
     client_factory=None,
+    oauth_gateway=None,
 ) -> ConnectorSyncResponse:
     """Sync using Hub credentials only (no env token fallback)."""
     from datetime import datetime, timezone
@@ -846,16 +1105,24 @@ def hub_sync(
         raise JiraSelectionRequiredError("Select Jira projects before syncing.")
     if view.reauthorization_required or not view.has_secret:
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
-    secrets = tokens.reveal()
-    assert secrets is not None
-    bearer = _bearer_from_secrets(view, secrets)
-    client = _hub_client(settings, bearer, client_factory)
     try:
-        live = authenticated_hub_call(tokens, client.server_info)
+        live = with_hub_bearer(
+            tokens,
+            settings=settings,
+            client_factory=client_factory,
+            oauth_gateway=oauth_gateway,
+            operation=lambda client: client.server_info(),
+        )
     except JiraDataCenterCredentialsRejectedError:
         raise
     except ConnectorError as error:
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
+    secrets = tokens.reveal()
+    assert secrets is not None
+    refreshed_view = tokens.load()
+    assert refreshed_view is not None
+    bearer = _bearer_from_secrets(refreshed_view, secrets)
+    client = _hub_client(settings, bearer, client_factory)
     site = JiraDataCenterSite(
         instance_id=live.instance_id,
         site_url=live.site_url,

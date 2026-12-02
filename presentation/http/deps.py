@@ -857,7 +857,7 @@ def get_jira_status(
     caller: TrustedCallerDep,
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian."""
-    require_process_bound_jira_when_data_center(caller, settings)
+    # Hub Data Center uses trusted workspace_id; process-bound retained for env paths.
     workspace_id = caller.workspace_id
     return jira_status(
         settings,
@@ -871,7 +871,6 @@ def get_jira_sync(
     caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a Jira sync callable that builds the vector store lazily."""
-    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
 
     def sync() -> ConnectorSyncResponse:
@@ -889,8 +888,7 @@ def get_jira_oauth_start(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> Callable[[], str]:
-    """Return a callable that issues CSRF state and builds Atlassian's auth URL."""
-    require_process_bound_jira_when_data_center(caller, settings)
+    """Return a callable that issues CSRF state and builds the provider auth URL."""
 
     def start() -> str:
         return start_jira_oauth(
@@ -906,8 +904,8 @@ def get_jira_oauth_callback(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> Callable[[str | None, str | None, str | None], str]:
-    """Return a callable that completes the Atlassian OAuth callback."""
-    require_process_bound_jira_when_data_center(caller, settings)
+    """Return a callable that completes the OAuth callback (Cloud or DC Hub)."""
+    workspace_id = caller.workspace_id
 
     def complete(state: str | None, code: str | None, error: str | None) -> str:
         return complete_jira_oauth(
@@ -916,10 +914,43 @@ def get_jira_oauth_callback(
             code=code,
             error=error,
             user_id=caller.principal.user_id,
-            workspace_id=caller.workspace_id,
+            workspace_id=workspace_id,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
 
     return complete
+
+
+def get_jira_pat_submit(
+    settings: Annotated[Settings, Depends(get_settings)],
+    caller: TrustedCallerDep,
+) -> Callable[[str], JiraStatus]:
+    """Return a callable that accepts a write-only Data Center Hub PAT."""
+    from application.errors import JiraDataCenterModeError
+    from composition.jira.data_center_hub import submit_hub_pat
+
+    workspace_id = caller.workspace_id
+
+    def submit(pat: str) -> JiraStatus:
+        if settings.jira_data_center is None:
+            raise JiraDataCenterModeError(
+                "Personal Access Token connect is only available for Jira Data Center."
+            )
+        submit_hub_pat(
+            settings,
+            workspace_id=workspace_id,
+            pat=pat,
+            catalog_factory=lambda: get_document_catalog_for(workspace_id),
+            vector_store_factory=lambda: get_vector_store_for(workspace_id),
+        )
+        return jira_status(
+            settings,
+            workspace_id=workspace_id,
+            catalog=get_document_catalog_for(workspace_id),
+        )
+
+    return submit
 
 
 def get_jira_disconnect(
@@ -927,7 +958,6 @@ def get_jira_disconnect(
     caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that deletes the grant and purges Jira documents."""
-    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
 
     def disconnect() -> None:
@@ -945,8 +975,8 @@ def get_jira_site_list(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> Callable[[], tuple[JiraSiteItem, ...]]:
-    """Return a callable listing Jira sites the grant can read."""
-    require_process_bound_jira_when_data_center(caller, settings)
+    """Return a callable listing Jira sites the grant can read (Cloud only)."""
+    # Sites remain Cloud-only; reject in DC without process-bound workspace gate.
 
     def list_sites() -> tuple[JiraSiteItem, ...]:
         return list_jira_sites(settings, workspace_id=caller.workspace_id)
@@ -958,8 +988,7 @@ def get_jira_site_write(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
-    """Return a callable that selects a Jira site (switching purges documents)."""
-    require_process_bound_jira_when_data_center(caller, settings)
+    """Return a callable that selects a Jira site (Cloud only; DC rejects)."""
     workspace_id = caller.workspace_id
 
     def save(*, cloud_id: str) -> JiraSelection:
@@ -979,7 +1008,6 @@ def get_jira_project_list(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraProjectPage]:
     """Return a Jira project listing callable for the Hub picker."""
-    require_process_bound_jira_when_data_center(caller, settings)
 
     def list_projects(*, start_at: int = 0) -> JiraProjectPage:
         return list_jira_projects(
@@ -994,7 +1022,6 @@ def get_jira_selection_read(
     caller: TrustedCallerDep,
 ) -> Callable[[], JiraSelection]:
     """Return a callable that loads the saved Jira selection."""
-    require_process_bound_jira_when_data_center(caller, settings)
 
     def load() -> JiraSelection:
         return get_jira_selection(settings, workspace_id=caller.workspace_id)
@@ -1007,7 +1034,6 @@ def get_jira_selection_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that validates and replaces the Jira project selection."""
-    require_process_bound_jira_when_data_center(caller, settings)
     workspace_id = caller.workspace_id
 
     def save(*, project_keys: list[str]) -> JiraSelection:
@@ -1094,6 +1120,7 @@ JiraOAuthCallbackDep = Annotated[
     Callable[[str | None, str | None, str | None], str],
     Depends(get_jira_oauth_callback),
 ]
+JiraPatSubmitDep = Annotated[Callable[[str], JiraStatus], Depends(get_jira_pat_submit)]
 JiraDisconnectDep = Annotated[Callable[[], None], Depends(get_jira_disconnect)]
 JiraSiteListDep = Annotated[
     Callable[[], tuple[JiraSiteItem, ...]], Depends(get_jira_site_list)
@@ -1117,7 +1144,9 @@ def get_test_design_facade(
     """Build the test-design facade for this request (pack gated at call time)."""
     from composition.container import build_test_design_facade
 
+    # Env AI / Test Design stay process-bound; Hub Jira product routes do not.
     require_process_bound_workspace(caller, settings)
+    require_process_bound_jira_when_data_center(caller, settings)
     return build_test_design_facade(settings)
 
 

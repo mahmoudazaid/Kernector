@@ -288,7 +288,7 @@ def test_data_center_errors_map_to_fixed_problem_details() -> None:
             JiraDataCenterCredentialsRejectedError("secret token"),
             409,
             "jira_reauthorization_required",
-            "JIRA_DC_TOKEN",
+            "Reconnect from the Hub",
         ),
     ]
     for error, status, code, hint in cases:
