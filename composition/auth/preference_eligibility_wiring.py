@@ -19,11 +19,26 @@ class _EmptyPreferenceProvidersRepository:
 
 
 def build_preference_providers_repository(settings: Settings):
-    """Return a read-only registry view, or empty when catalog SQL is unset."""
-    if settings.document_catalog.sql_path is None:
-        return _EmptyPreferenceProvidersRepository()
-    from composition.providers.system_ai_providers_wiring import (
-        build_system_ai_providers_repository_readonly,
+    """Return a read-only registry view, or empty when catalog SQL is unset.
+
+    Construction/open failures raise ``PreferenceEligibilityUnavailableError``
+    so HTTP maps them to 503 rather than an unhandled 500.
+    """
+    from application.auth.preference_eligibility import (
+        PreferenceEligibilityUnavailableError,
     )
 
-    return build_system_ai_providers_repository_readonly(settings)
+    if settings.document_catalog.sql_path is None:
+        return _EmptyPreferenceProvidersRepository()
+    try:
+        from composition.providers.system_ai_providers_wiring import (
+            build_system_ai_providers_repository_readonly,
+        )
+
+        return build_system_ai_providers_repository_readonly(settings)
+    except PreferenceEligibilityUnavailableError:
+        raise
+    except Exception as error:
+        raise PreferenceEligibilityUnavailableError(
+            "preference eligibility data is temporarily unavailable"
+        ) from error

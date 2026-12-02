@@ -57,11 +57,15 @@ def evaluate_preference_pair(
     model: str,
 ) -> bool:
     """Return whether *provider*/*model* may be used as a personal preference."""
+    # Exact catalog provider IDs only — reject casing/whitespace variants that
+    # SQL ``_require_provider_id`` would otherwise normalize (#36 review).
+    if provider not in catalog.providers:
+        return False
+    if not model.strip():
+        return False
     try:
         if not _registry_authoritative(repository):
             return catalog_allows_pair(catalog, provider, model)
-        if not provider.strip() or not model.strip():
-            return False
         eligible = repository.list_eligible_default_models(
             provider, purpose="chat"
         )

@@ -110,8 +110,8 @@ def get_preferences(
         raise _unauthorized()
     catalog = runtime.execute()
     stored = store.get_preferences(resolved.principal.user_id)
-    repo = build_preference_providers_repository(settings)
     try:
+        repo = build_preference_providers_repository(settings)
         view = project_preference_pair(
             repo,
             catalog,
@@ -150,8 +150,8 @@ def put_preferences(
     if not require_csrf(x_csrf_token, resolved.csrf_token):
         raise HTTPException(status_code=403, detail="CSRF validation failed")
     catalog = runtime.execute()
-    repo = build_preference_providers_repository(settings)
     try:
+        repo = build_preference_providers_repository(settings)
         require_preference_pair(repo, catalog, body.provider, body.model)
     except PreferenceEligibilityUnavailableError:
         return _eligibility_unavailable(request)  # type: ignore[return-value]
@@ -162,9 +162,12 @@ def put_preferences(
         provider=body.provider,
         model=body.model,
     )
-    view = project_preference_pair(
-        repo, catalog, provider=body.provider, model=body.model
-    )
+    try:
+        view = project_preference_pair(
+            repo, catalog, provider=body.provider, model=body.model
+        )
+    except PreferenceEligibilityUnavailableError:
+        return _eligibility_unavailable(request)  # type: ignore[return-value]
     with_no_store(response)
     return PreferencesResponse(
         provider=view.provider,

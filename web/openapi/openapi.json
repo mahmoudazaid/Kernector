@@ -8669,6 +8669,16 @@
               }
             },
             "description": "Server error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
           }
         },
         "summary": "Get Preferences",
@@ -8754,6 +8764,16 @@
               }
             },
             "description": "Server error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
           }
         },
         "summary": "Put Preferences",

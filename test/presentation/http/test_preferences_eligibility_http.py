@@ -247,29 +247,30 @@ def test_zero_eligible_models_rejects_any_pair(auth_env) -> None:
     assert response.status_code == 422
 
 
-def test_registry_read_failure_is_503(
-    auth_env, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _seed_openrouter_chat()
-
-    class _Boom:
-        def list_provider_cards(self):
-            raise RuntimeError("disk failure")
-
-        def list_eligible_default_models(self, provider_id, *, purpose):
-            raise RuntimeError("disk failure")
-
-    monkeypatch.setattr(
-        "presentation.http.routes.preferences.build_preference_providers_repository",
-        lambda settings: _Boom(),
-    )
+def test_registry_read_failure_is_503(auth_env, tmp_path: Path) -> None:
+    """Corrupt catalog DB must yield 503, including builder construction failures."""
+    catalog_path = tmp_path / "catalog.sqlite"
+    catalog_path.write_bytes(b"not-a-sqlite-database")
     client, csrf = _login()
     response = client.put(
         "/api/v1/me/preferences",
         json={"provider": "openrouter", "model": "openai/sql-chat"},
         headers={"X-CSRF-Token": csrf},
     )
-    assert response.status_code == 503
+    assert response.status_code == 503, response.text
     assert response.json()["code"] == "preference_eligibility_unavailable"
     got = client.get("/api/v1/me/preferences")
-    assert got.status_code == 503
+    assert got.status_code == 503, got.text
+    assert got.json()["code"] == "preference_eligibility_unavailable"
+
+
+def test_non_canonical_provider_id_is_422(auth_env) -> None:
+    _seed_openrouter_chat()
+    client, csrf = _login()
+    response = client.put(
+        "/api/v1/me/preferences",
+        json={"provider": "OpenRouter", "model": "openai/sql-chat"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_preferences"

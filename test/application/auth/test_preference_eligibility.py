@@ -135,6 +135,29 @@ def test_registry_authoritative_rejects_env_only_model() -> None:
     )
 
 
+def test_non_canonical_provider_ids_are_rejected() -> None:
+    """Exact catalog provider IDs only — casing/whitespace must not pass (#36)."""
+    repo = _FakeRepo(
+        cards=(_card("openrouter"),),
+        eligible_by_provider={
+            "openrouter": (_model("openrouter", "openai/sql-chat"),)
+        },
+    )
+    catalog = _env_catalog()
+    assert (
+        evaluate_preference_pair(
+            repo, catalog, "OpenRouter", "openai/sql-chat"
+        )
+        is False
+    )
+    assert (
+        evaluate_preference_pair(
+            repo, catalog, " openrouter ", "openai/sql-chat"
+        )
+        is False
+    )
+
+
 def test_eligible_openrouter_and_ollama_pairs() -> None:
     repo = _FakeRepo(
         cards=(_card("openrouter"), _card("ollama")),
