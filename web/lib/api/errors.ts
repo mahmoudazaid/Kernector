@@ -2,6 +2,8 @@ import type { components } from "@/lib/api/generated/schema";
 
 type Problem = components["schemas"]["Problem"];
 type ProblemError = components["schemas"]["ProblemError"];
+export type DuplicateContentCandidate =
+  components["schemas"]["DuplicateContentCandidate"];
 
 const SAFE_GENERIC_DETAIL = "The request failed. Please try again later.";
 
@@ -18,6 +20,7 @@ export class ApiError extends Error {
   readonly code: string;
   readonly requestId: string | null;
   readonly errors: ProblemError[] | null;
+  readonly candidates: DuplicateContentCandidate[] | null;
 
   constructor(problem: {
     status: number;
@@ -26,6 +29,7 @@ export class ApiError extends Error {
     code: string;
     requestId?: string | null;
     errors?: ProblemError[] | null;
+    candidates?: DuplicateContentCandidate[] | null;
   }) {
     super(problem.detail);
     this.name = "ApiError";
@@ -35,6 +39,7 @@ export class ApiError extends Error {
     this.code = problem.code;
     this.requestId = problem.requestId ?? null;
     this.errors = problem.errors ?? null;
+    this.candidates = problem.candidates ?? null;
   }
 
   static fromProblem(problem: Problem): ApiError {
@@ -45,6 +50,7 @@ export class ApiError extends Error {
       code: problem.code,
       requestId: problem.request_id ?? null,
       errors: problem.errors ?? null,
+      candidates: problem.candidates ?? null,
     });
   }
 

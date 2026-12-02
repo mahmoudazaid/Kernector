@@ -255,6 +255,48 @@ describe("apiRequest", () => {
     expect(JSON.stringify(apiError)).not.toMatch(/Traceback/);
   });
 
+  it("preserves duplicate_content candidates on ApiError", async () => {
+    const problem = {
+      type: "https://kernector.dev/problems/duplicate_content",
+      title: "Duplicate content",
+      status: 409,
+      detail: "This file matches an existing document in the workspace.",
+      code: "duplicate_content",
+      request_id: "req-dup",
+      errors: null,
+      instance: "/api/v1/documents",
+      candidates: [
+        {
+          source_id: "existing-id",
+          source_type: "knowledge_document",
+          file_name: "spec.md",
+          updated_at: "2026-08-28T12:00:00+00:00",
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify(problem), {
+          status: 409,
+          headers: { "Content-Type": "application/problem+json" },
+        }),
+      ),
+    );
+
+    await expect(
+      apiRequest({
+        baseUrl: "http://127.0.0.1:8000",
+        path: "/api/v1/documents",
+        method: "POST",
+      }),
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      code: "duplicate_content",
+      candidates: problem.candidates,
+    });
+  });
+
   it("uses a safe generic message for non-JSON error bodies", async () => {
     const toxic = "INTERNAL: provider dump\nTraceback (most recent call last)";
     vi.stubGlobal(

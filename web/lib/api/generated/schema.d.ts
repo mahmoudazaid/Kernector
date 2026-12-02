@@ -1584,6 +1584,8 @@ export interface components {
     Body_create_document_api_v1_documents_post: {
       /** File */
       file?: string | null;
+      /** On Duplicate */
+      on_duplicate?: ("reject" | "keep_separate") | null;
     };
     /** Body_replace_document_api_v1_documents__source_id__put */
     Body_replace_document_api_v1_documents__source_id__put: {
@@ -1844,6 +1846,47 @@ export interface components {
       conversation_id: string;
       source_locator: components["schemas"]["SourceLocatorRequest"];
     };
+    /**
+     * CreatedDocumentResponse
+     * @description POST /documents body: catalog fields plus same-name version hints.
+     */
+    CreatedDocumentResponse: {
+      /** Chunk Count */
+      chunk_count: number;
+      /** Content Format */
+      content_format?: string | null;
+      /** Created At */
+      created_at: string;
+      /** Error Summary */
+      error_summary?: string | null;
+      /** File Name */
+      file_name: string;
+      /** Has Error */
+      has_error: boolean;
+      /**
+       * Has Stored Content
+       * @default true
+       */
+      has_stored_content: boolean;
+      /**
+       * Possible Versions Of
+       * @default []
+       */
+      possible_versions_of: string[];
+      /** Source Id */
+      source_id: string;
+      /** Source Type */
+      source_type: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "ready" | "failed" | "degraded";
+      /** Title */
+      title?: string | null;
+      /** Updated At */
+      updated_at: string;
+    };
     /** DefaultsBody */
     DefaultsBody: {
       /** Chat Model */
@@ -1900,6 +1943,20 @@ export interface components {
     DocumentListResponse: {
       /** Documents */
       documents: components["schemas"]["CatalogDocumentResponse"][];
+    };
+    /**
+     * DuplicateContentCandidate
+     * @description One existing document reported by a ``duplicate_content`` Problem.
+     */
+    DuplicateContentCandidate: {
+      /** File Name */
+      file_name: string;
+      /** Source Id */
+      source_id: string;
+      /** Source Type */
+      source_type: string;
+      /** Updated At */
+      updated_at: string;
     };
     /**
      * ExpectedVersionRequest
@@ -2877,6 +2934,11 @@ export interface components {
      * @description RFC 9457 Problem Details plus Kernector extensions.
      */
     Problem: {
+      /**
+       * Candidates
+       * @default null
+       */
+      candidates: components["schemas"]["DuplicateContentCandidate"][] | null;
       /** Code */
       code: string;
       /** Detail */
@@ -6264,7 +6326,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CatalogDocumentResponse"];
+          "application/json": components["schemas"]["CreatedDocumentResponse"];
         };
       };
       /** @description Method not allowed */

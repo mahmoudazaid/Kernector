@@ -58,6 +58,7 @@ import {
   replaceDocument,
   uploadDocument,
   type CatalogDocumentResponse,
+  type CreatedDocumentResponse,
   type DeleteDocumentOptions,
   type DocumentBlobOptions,
   type DocumentChunkListResponse,
@@ -70,7 +71,11 @@ import {
   type UploadDocumentOptions,
 } from "@/lib/api/documents";
 import type { ApiBlobResult } from "@/lib/api/client";
-import { ApiError, isBackendUnavailable } from "@/lib/api/errors";
+import {
+  ApiError,
+  isBackendUnavailable,
+  type DuplicateContentCandidate,
+} from "@/lib/api/errors";
 import { validateUpload } from "@/lib/documents/upload";
 import { formatTimestamp } from "@/lib/format/timestamp";
 import {
@@ -84,7 +89,7 @@ export type DocumentsPanelProps = {
   listChunks?: (
     options: ListDocumentChunksOptions,
   ) => Promise<DocumentChunkListResponse>;
-  upload?: (options: UploadDocumentOptions) => Promise<CatalogDocumentResponse>;
+  upload?: (options: UploadDocumentOptions) => Promise<CreatedDocumentResponse>;
   replace?: (
     options: ReplaceDocumentOptions,
   ) => Promise<CatalogDocumentResponse>;
@@ -422,6 +427,9 @@ export function DocumentsPanel({
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [uploadInputKey, setUploadInputKey] = useState(0);
   const [replaceInputKey, setReplaceInputKey] = useState(0);
+  const [uploadDuplicates, setUploadDuplicates] = useState<
+    DuplicateContentCandidate[] | null
+  >(null);
   const [pendingDelete, setPendingDelete] =
     useState<CatalogDocumentResponse | null>(null);
   const [hubTab, setHubTab] = useState<"sources" | "documents">("sources");
@@ -858,6 +866,7 @@ export function DocumentsPanel({
   function clearUploadInput() {
     setUploadFile(null);
     setUploadInputKey((key) => key + 1);
+    setUploadDuplicates(null);
   }
 
   function clearReplaceInput() {
@@ -919,6 +928,54 @@ export function DocumentsPanel({
     }
   }
 
+  async function completeUpload(
+    file: File,
+    onDuplicate: UploadDocumentOptions["onDuplicate"] = "reject",
+  ) {
+    setUploadOpen(false);
+    setUploading(true);
+    setBusy(true);
+    clearFeedback();
+    try {
+      const document = await upload({
+        baseUrl: apiBaseUrl,
+        file,
+        onDuplicate,
+      });
+      const hints = document.possible_versions_of ?? [];
+      clearUploadInput();
+      const hintText =
+        hints.length > 0
+          ? ` Possible earlier versions: ${hints.join(", ")}.`
+          : "";
+      announce({
+        kind: "success",
+        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)). Source ID: ${document.source_id}.${hintText}`,
+      });
+      setHubTab("documents");
+      await refresh();
+      setSelectedId(document.source_id);
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.code === "duplicate_content" &&
+        error.candidates &&
+        error.candidates.length > 0
+      ) {
+        setUploadDuplicates(error.candidates);
+        announceUploadError(error.detail);
+        setUploadOpen(true);
+        return;
+      }
+      setUploadDuplicates(null);
+      announceUploadError(actionErrorText(error));
+      setUploadOpen(true);
+    } finally {
+      setUploading(false);
+      setBusy(false);
+    }
+  }
+
   async function onUpload(event: FormEvent) {
     event.preventDefault();
     if (!constraints || !uploadFile) {
@@ -926,7 +983,28 @@ export function DocumentsPanel({
     }
     const file = uploadFile;
     setUploadError(null);
+    setUploadDuplicates(null);
     const validated = validateUpload(file, constraints);
+    if (!validated.ok) {
+      announceUploadError(validated.message);
+      return;
+    }
+    await completeUpload(file, "reject");
+  }
+
+  async function onKeepSeparateDuplicate() {
+    if (!uploadFile) {
+      return;
+    }
+    setUploadError(null);
+    await completeUpload(uploadFile, "keep_separate");
+  }
+
+  async function onReplaceDuplicate(candidate: DuplicateContentCandidate) {
+    if (!constraints || !uploadFile) {
+      return;
+    }
+    const validated = validateUpload(uploadFile, constraints);
     if (!validated.ok) {
       announceUploadError(validated.message);
       return;
@@ -936,14 +1014,15 @@ export function DocumentsPanel({
     setBusy(true);
     clearFeedback();
     try {
-      const document = await upload({
+      const document = await replace({
         baseUrl: apiBaseUrl,
-        file,
+        sourceId: candidate.source_id,
+        file: uploadFile,
       });
       clearUploadInput();
       announce({
         kind: "success",
-        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)). Source ID: ${document.source_id}`,
+        message: `Replaced ${document.file_name} (${document.chunk_count} chunk(s)). Source ID unchanged: ${document.source_id}`,
       });
       setHubTab("documents");
       await refresh();
@@ -955,6 +1034,14 @@ export function DocumentsPanel({
       setUploading(false);
       setBusy(false);
     }
+  }
+
+  function onOpenDuplicate(candidate: DuplicateContentCandidate) {
+    clearUploadInput();
+    setUploadOpen(false);
+    setUploadError(null);
+    setHubTab("documents");
+    setSelectedId(candidate.source_id);
   }
 
   async function onReplace(event: FormEvent) {
@@ -1673,39 +1760,99 @@ export function DocumentsPanel({
             <p>{uploadError}</p>
           </div>
         ) : null}
-        <form className="kern-documents-form" onSubmit={onUpload}>
-          <label className="kern-settings-field">
-            <span>Document file</span>
-            <input
-              key={uploadInputKey}
-              type="file"
-              accept={accept}
-              className="kern-settings-input"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                setUploadFile(event.target.files?.[0] ?? null);
-              }}
-            />
-            {uploadFile ? (
-              <p className="kern-settings-hint">Selected: {uploadFile.name}</p>
-            ) : null}
-          </label>
-          <div className="kern-dialog-actions">
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => {
-                setUploadOpen(false);
-                setUploadError(null);
-                clearUploadInput();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={busy || !uploadFile}>
-              Upload new
-            </Button>
+        {uploadDuplicates ? (
+          <div className="kern-documents-form" role="group" aria-label="Duplicate document choices">
+            <p className="kern-settings-hint">
+              {uploadFile
+                ? `Selected: ${uploadFile.name}. Choose how to handle the match.`
+                : "Choose how to handle the match."}
+            </p>
+            <ul className="kern-documents-duplicate-list">
+              {uploadDuplicates.map((candidate) => (
+                <li key={`${candidate.source_type}:${candidate.source_id}`}>
+                  <p>
+                    {candidate.file_name} ({candidate.source_type})
+                  </p>
+                  <div className="kern-dialog-actions">
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => onOpenDuplicate(candidate)}
+                    >
+                      Open existing
+                    </Button>
+                    {candidate.source_type === "knowledge_document" ? (
+                      <Button
+                        variant="secondary"
+                        disabled={busy || !uploadFile}
+                        onClick={() => {
+                          void onReplaceDuplicate(candidate);
+                        }}
+                      >
+                        {`Replace ${candidate.file_name}`}
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="kern-dialog-actions">
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setUploadOpen(false);
+                  setUploadError(null);
+                  clearUploadInput();
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                disabled={busy || !uploadFile}
+                onClick={() => {
+                  void onKeepSeparateDuplicate();
+                }}
+              >
+                Keep as separate document
+              </Button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <form className="kern-documents-form" onSubmit={onUpload}>
+            <label className="kern-settings-field">
+              <span>Document file</span>
+              <input
+                key={uploadInputKey}
+                type="file"
+                accept={accept}
+                className="kern-settings-input"
+                onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                  setUploadFile(event.target.files?.[0] ?? null);
+                }}
+              />
+              {uploadFile ? (
+                <p className="kern-settings-hint">Selected: {uploadFile.name}</p>
+              ) : null}
+            </label>
+            <div className="kern-dialog-actions">
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setUploadOpen(false);
+                  setUploadError(null);
+                  clearUploadInput();
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy || !uploadFile}>
+                Upload new
+              </Button>
+            </div>
+          </form>
+        )}
       </DialogFrame>
 
       <ConfirmDialog

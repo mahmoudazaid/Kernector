@@ -68,6 +68,28 @@ class InMemoryDocumentCatalog:
             total += 1
         return total
 
+    def find_by_fingerprint(
+        self,
+        *,
+        content_fingerprint: str | None = None,
+        provider_content_hash: str | None = None,
+    ) -> Sequence[CatalogDocument]:
+        if (content_fingerprint is None) == (provider_content_hash is None):
+            return ()
+        matches: list[CatalogDocument] = []
+        for row in self._records.values():
+            if (
+                content_fingerprint is not None
+                and row.content_fingerprint == content_fingerprint
+            ):
+                matches.append(row)
+            elif (
+                provider_content_hash is not None
+                and row.provider_content_hash == provider_content_hash
+            ):
+                matches.append(row)
+        return tuple(matches)
+
 
 class InMemorySourceIdentityStore:
     """Dict-backed SourceIdentityStore for application tests."""

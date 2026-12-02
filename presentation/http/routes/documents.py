@@ -6,7 +6,9 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, File, Query, UploadFile
+from typing import Literal
+
+from fastapi import APIRouter, File, Form, Query, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 
@@ -23,10 +25,12 @@ from presentation.http.errors import (
 )
 from presentation.http.schemas import (
     CatalogDocumentResponse,
+    CreatedDocumentResponse,
     DocumentChunkListResponse,
     DocumentListResponse,
     HubSourceType,
     catalog_document_response,
+    created_document_response,
     document_chunk_response,
 )
 
@@ -201,15 +205,19 @@ def list_documents(ops: DocumentOperationsDep) -> DocumentListResponse:
 def create_document(
     ops: DocumentOperationsDep,
     file: UploadFile | None = File(default=None),
-) -> CatalogDocumentResponse:
+    on_duplicate: Literal["reject", "keep_separate"] | None = Form(default=None),
+) -> CreatedDocumentResponse:
     """Upload a new document; always allocates a system-managed source ID."""
     payload = _read_upload(
         file,
         max_upload_bytes=ops.max_upload_bytes,
         supported_suffixes=ops.supported_suffixes,
     )
-    document = ops.create(payload)
-    return catalog_document_response(document)
+    result = ops.create(payload, on_duplicate or "reject")
+    return created_document_response(
+        result.document,
+        possible_versions_of=result.possible_versions_of,
+    )
 
 
 @router.get(

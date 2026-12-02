@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import logging
 import uuid
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from application.artifact.sync import ArtifactSyncHook
 from application.contracts import IngestRequest, IngestResponse
 from application.errors import ApplicationValidationError, UploadTooLargeError
 from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
+from domain.errors import VectorStoreError
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
@@ -44,6 +47,47 @@ MISSING_UPLOAD_BLOB_ERROR = (
     "document ingested but original bytes could not be stored"
 )
 _MAX_ERROR_SUMMARY = 500
+
+OnDuplicate = Literal["reject", "keep_separate"]
+
+DUPLICATE_CANDIDATE_SOURCE_TYPES = frozenset(
+    {
+        SourceType.KNOWLEDGE_DOCUMENT,
+        SourceType.GOOGLE_DRIVE,
+    }
+)
+"""Source kinds that may appear as exact-duplicate upload candidates (#381)."""
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class DuplicateCandidate:
+    """One existing catalog row that matches an upload's content."""
+
+    reference: SourceReference
+    file_name: str
+    updated_at: datetime
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class CreateResult:
+    """Outcome of a successful upload create, including same-name hints."""
+
+    document: CatalogDocument
+    possible_versions_of: tuple[SourceReference, ...] = ()
+
+
+class DuplicateContentError(ApplicationValidationError):
+    """Upload content matches one or more existing READY hub documents.
+
+    Attributes:
+        candidates (tuple[DuplicateCandidate, ...]): Matching rows, never empty.
+    """
+
+    def __init__(self, candidates: Sequence[DuplicateCandidate]) -> None:
+        if not candidates:
+            raise ValueError("DuplicateContentError requires at least one candidate")
+        super().__init__("upload content matches an existing document")
+        self.candidates = tuple(candidates)
 
 
 class DocumentManagementError(RuntimeError):
@@ -340,7 +384,12 @@ class ManageUploadedDocuments:
             reference, limit=limit, offset=offset
         )
 
-    def create(self, payload: UploadPayload) -> CatalogDocument:
+    def create(
+        self,
+        payload: UploadPayload,
+        *,
+        on_duplicate: OnDuplicate = "reject",
+    ) -> CreateResult:
         """Allocate a UUID, ingest the upload, and persist catalog status.
 
         Extraction failures leave no catalog row. An ingest failure that never
@@ -352,6 +401,8 @@ class ManageUploadedDocuments:
         Raises:
             UploadTooLargeError: ``payload.content`` exceeds
                 ``max_upload_bytes``.
+            DuplicateContentError: ``on_duplicate`` is ``reject`` and a READY
+                candidate already has the same raw hash or text fingerprint.
             SourceIdCollisionError: The generated ``source_id`` is already in
                 the catalog, so the injected id factory is repeating.
             PartialCreateFailure: The ingest failed *and* its status could not
@@ -360,6 +411,14 @@ class ManageUploadedDocuments:
                 write failed, leaving a stranded ``pending`` row.
         """
         self._assert_upload_size(payload)
+        raw_hash = hashlib.sha256(payload.content).hexdigest()
+        raw_candidates = self._duplicate_candidates(
+            provider_content_hash=raw_hash,
+            source_types=frozenset({SourceType.KNOWLEDGE_DOCUMENT}),
+        )
+        if raw_candidates and on_duplicate == "reject":
+            raise DuplicateContentError(raw_candidates)
+
         source_id = self._new_source_id()
         reference = SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT)
         if self._catalog.get(reference) is not None:
@@ -374,10 +433,24 @@ class ManageUploadedDocuments:
             )
             raise collision
         document = self._extractor.extract(payload, reference=reference)
+        text_fingerprint = fingerprint_text(document.content)
+        if not raw_candidates:
+            text_candidates = self._duplicate_candidates(
+                content_fingerprint=text_fingerprint,
+                source_types=DUPLICATE_CANDIDATE_SOURCE_TYPES,
+            )
+            if text_candidates and on_duplicate == "reject":
+                raise DuplicateContentError(text_candidates)
         now = self._now()
         document = self._with_timestamps(document, created_at=now, updated_at=now)
         pending = self._pending_row(
-            reference, payload, document, None, created_at=now, updated_at=now
+            reference,
+            payload,
+            document,
+            None,
+            created_at=now,
+            updated_at=now,
+            provider_content_hash=raw_hash,
         )
         self._catalog.upsert(pending)
         try:
@@ -388,7 +461,53 @@ class ManageUploadedDocuments:
         ready = self._ready_row(pending, document, response)
         ready = self._finalize_ready(ready, payload, operation="create")
         self._sync_artifact(document, ready)
-        return ready
+        return CreateResult(
+            document=ready,
+            possible_versions_of=self._possible_versions_of(
+                file_name=ready.file_name,
+                content_fingerprint=ready.content_fingerprint,
+                exclude=ready.reference,
+            ),
+        )
+
+    def _possible_versions_of(
+        self,
+        *,
+        file_name: str,
+        content_fingerprint: str | None,
+        exclude: SourceReference,
+    ) -> tuple[SourceReference, ...]:
+        return tuple(
+            row.reference
+            for row in self._catalog.all()
+            if row.reference != exclude
+            and row.status is CatalogStatus.READY
+            and row.reference.source_type == SourceType.KNOWLEDGE_DOCUMENT
+            and row.file_name == file_name
+            and row.content_fingerprint != content_fingerprint
+        )
+
+    def _duplicate_candidates(
+        self,
+        *,
+        content_fingerprint: str | None = None,
+        provider_content_hash: str | None = None,
+        source_types: frozenset[SourceType],
+    ) -> tuple[DuplicateCandidate, ...]:
+        matches = self._catalog.find_by_fingerprint(
+            content_fingerprint=content_fingerprint,
+            provider_content_hash=provider_content_hash,
+        )
+        return tuple(
+            DuplicateCandidate(
+                reference=row.reference,
+                file_name=row.file_name,
+                updated_at=row.updated_at,
+            )
+            for row in matches
+            if row.status is CatalogStatus.READY
+            and row.reference.source_type in source_types
+        )
 
     def replace(
         self, reference: SourceReference, payload: UploadPayload
@@ -398,12 +517,32 @@ class ManageUploadedDocuments:
         if previous is None:
             raise self._unknown(reference, operation="replace")
         self._assert_upload_size(payload)
+        raw_hash = hashlib.sha256(payload.content).hexdigest()
         document = self._extractor.extract(payload, reference=reference)
         updated_at = self._now()
         created_at = previous.created_at
         document = self._with_timestamps(
             document, created_at=created_at, updated_at=updated_at
         )
+        text_fingerprint = fingerprint_text(document.content)
+        processing_fingerprint = self._processing_profile_factory().fingerprint
+        if (
+            previous.status is CatalogStatus.READY
+            and previous.content_fingerprint is not None
+            and previous.content_fingerprint == text_fingerprint
+            and previous.processing_fingerprint == processing_fingerprint
+        ):
+            metadata_only = self._replace_metadata_only(
+                previous,
+                payload,
+                document,
+                raw_hash=raw_hash,
+                content_fingerprint=text_fingerprint,
+                processing_fingerprint=processing_fingerprint,
+                updated_at=updated_at,
+            )
+            if metadata_only is not None:
+                return metadata_only
         pending = self._pending_row(
             reference,
             payload,
@@ -411,6 +550,7 @@ class ManageUploadedDocuments:
             previous,
             created_at=created_at,
             updated_at=updated_at,
+            provider_content_hash=raw_hash,
         )
         self._catalog.upsert(pending)
         try:
@@ -431,6 +571,63 @@ class ManageUploadedDocuments:
             raise
         ready = self._ready_row(pending, document, response)
         ready = self._finalize_ready(ready, payload, operation="replace")
+        self._sync_artifact(document, ready)
+        return ready
+
+    def _replace_metadata_only(
+        self,
+        previous: CatalogDocument,
+        payload: UploadPayload,
+        document: SourceDocument,
+        *,
+        raw_hash: str,
+        content_fingerprint: str,
+        processing_fingerprint: str,
+        updated_at: datetime,
+    ) -> CatalogDocument | None:
+        """Update catalog/chunk metadata without re-embedding; None means fall back."""
+        metadata = document.metadata
+        metadata_fingerprint = fingerprint_metadata(metadata)
+        if previous.metadata_fingerprint != metadata_fingerprint:
+            stamped = dataclasses.replace(
+                metadata,
+                created_at=previous.created_at,
+                updated_at=updated_at,
+            )
+            try:
+                count = self._vector_store_factory().update_source_metadata(
+                    previous.reference, stamped
+                )
+            except VectorStoreError:
+                return None
+            if count == 0 or count != previous.chunk_count:
+                return None
+        ready = dataclasses.replace(
+            previous,
+            file_name=Path(payload.file_name).name,
+            title=metadata.title,
+            content_format=metadata.content_format,
+            status=CatalogStatus.READY,
+            updated_at=updated_at,
+            error=None,
+            content_fingerprint=content_fingerprint,
+            metadata_fingerprint=metadata_fingerprint,
+            processing_fingerprint=processing_fingerprint,
+            provider_content_hash=raw_hash,
+        )
+        previous_hash = previous.provider_content_hash
+        needs_blob = (
+            previous_hash != raw_hash
+            or previous.error == MISSING_UPLOAD_BLOB_ERROR
+        )
+        if needs_blob:
+            if not self._try_put_blob(
+                previous.reference, payload, operation="replace"
+            ):
+                ready = dataclasses.replace(
+                    ready, error=MISSING_UPLOAD_BLOB_ERROR
+                )
+        self._catalog.upsert(ready)
         self._sync_artifact(document, ready)
         return ready
 
@@ -597,6 +794,7 @@ class ManageUploadedDocuments:
         *,
         created_at: datetime,
         updated_at: datetime,
+        provider_content_hash: str | None = None,
     ) -> CatalogDocument:
         """The one row literal every other status is derived from."""
         return CatalogDocument(
@@ -614,6 +812,7 @@ class ManageUploadedDocuments:
             processing_fingerprint=(
                 previous.processing_fingerprint if previous else None
             ),
+            provider_content_hash=provider_content_hash,
         )
 
     def _ready_row(

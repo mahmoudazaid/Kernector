@@ -102,7 +102,9 @@ def _seed_ready(
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    return use_case.create(UploadPayload(file_name=file_name, content=b"v1"))
+    return use_case.create(
+        UploadPayload(file_name=file_name, content=b"v1")
+    ).document
 
 
 def test_replace_rejects_unknown_id(caplog: pytest.LogCaptureFixture) -> None:
@@ -558,3 +560,93 @@ def test_failed_replace_keeps_previous_fingerprints() -> None:
     assert degraded.content_fingerprint == original.content_fingerprint
     assert degraded.metadata_fingerprint == original.metadata_fingerprint
     assert degraded.processing_fingerprint == original.processing_fingerprint
+
+
+def test_replace_identical_text_is_metadata_only_with_zero_embeds() -> None:
+    catalog = InMemoryDocumentCatalog()
+    blob_store = InMemoryUploadBlobStore()
+    store = InMemoryVectorStore()
+    original = _seed_ready(catalog, store, blob_store=blob_store)
+    before_records = dict(store.records)
+    ingest_calls = 0
+
+    class _CountingIngest(IngestKnowledge):
+        def execute(self, request):  # type: ignore[no-untyped-def]
+            nonlocal ingest_calls
+            ingest_calls += 1
+            return super().execute(request)
+
+    use_case = ManageUploadedDocuments(
+        catalog=catalog,
+        blob_store=blob_store,
+        extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V1)),
+        ingest_factory=lambda: _CountingIngest(
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+        ),
+        vector_store_factory=lambda: store,
+        new_source_id=FixedIdFactory("unused"),
+        now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
+        max_upload_bytes=_MAX_UPLOAD_BYTES,
+        processing_profile_factory=upload_profile,
+    )
+    replaced = use_case.replace(
+        original.reference,
+        UploadPayload(file_name="guide-renamed.md", content=b"same-bytes-new-name"),
+    )
+
+    assert ingest_calls == 0
+    assert replaced.reference == original.reference
+    assert replaced.file_name == "guide-renamed.md"
+    assert replaced.status is CatalogStatus.READY
+    assert replaced.chunk_count == original.chunk_count
+    assert replaced.content_fingerprint == original.content_fingerprint
+    assert replaced.updated_at == datetime(2026, 8, 28, 13, 0, tzinfo=UTC)
+    assert replaced.created_at == original.created_at
+    assert store.records.keys() == before_records.keys()
+    for key, record in store.records.items():
+        assert record.chunk.content == before_records[key].chunk.content
+        assert record.chunk.metadata.title == "guide-renamed"
+        assert record.chunk.metadata.extra["file_name"] == "guide-renamed.md"
+    assert blob_store.get(original.reference) == UploadPayload(
+        file_name="guide-renamed.md", content=b"same-bytes-new-name"
+    )
+
+
+def test_replace_identical_text_same_raw_hash_skips_blob_put() -> None:
+    catalog = InMemoryDocumentCatalog()
+    blob_store = InMemoryUploadBlobStore()
+    store = InMemoryVectorStore()
+    original_payload = UploadPayload(file_name="guide.md", content=b"v1")
+    original = ManageUploadedDocuments(
+        catalog=catalog,
+        blob_store=blob_store,
+        extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V1)),
+        ingest_factory=lambda: IngestKnowledge(
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+        ),
+        vector_store_factory=lambda: store,
+        new_source_id=FixedIdFactory("id-1"),
+        now=FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
+        max_upload_bytes=_MAX_UPLOAD_BYTES,
+        processing_profile_factory=upload_profile,
+    ).create(original_payload).document
+    blob_store.fail_on_put = True
+
+    use_case = ManageUploadedDocuments(
+        catalog=catalog,
+        blob_store=blob_store,
+        extractor=RecordingExtractor(document_factory=_document_factory(CONTENT_V1)),
+        ingest_factory=lambda: IngestKnowledge(
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+        ),
+        vector_store_factory=lambda: store,
+        new_source_id=FixedIdFactory("unused"),
+        now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
+        max_upload_bytes=_MAX_UPLOAD_BYTES,
+        processing_profile_factory=upload_profile,
+    )
+    replaced = use_case.replace(original.reference, original_payload)
+
+    assert replaced.status is CatalogStatus.READY
+    assert replaced.error is None
+    assert blob_store.get(original.reference) == original_payload
