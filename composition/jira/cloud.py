@@ -250,15 +250,129 @@ def _expires_at(expires_in: int | None) -> float | None:
     return None if expires_in is None else time.time() + expires_in
 
 
+def _complete_data_center_hub_oauth(
+    settings: Settings,
+    *,
+    state: str | None,
+    code: str | None,
+    error: str | None,
+    user_id: str,
+    workspace_id: str,
+    state_store=None,
+    gateway=None,
+    credential_store=None,
+    crypto=None,
+    client_factory=None,
+    catalog=None,
+    catalog_factory=None,
+    vector_store=None,
+    vector_store_factory=None,
+) -> str:
+    """DC Hub callback: consume state first, then denial/exchange/persist."""
+    from application.errors import InputRejectedError
+    from composition.jira import data_center_hub as hub
+    from composition.jira.data_center_hub import JiraDataCenterOAuthGrant as HubGrant
+    from infrastructure.connectors.jira.data_center import configured_instance_id
+    from infrastructure.connectors.jira.data_center_oauth import (
+        JiraDataCenterOAuthError,
+        JiraDataCenterOAuthGateway,
+    )
+
+    dc = settings.jira_data_center
+    if dc is None or not dc.base_url or dc.oauth is None:
+        return _hub_redirect(settings, result="unconfigured")
+    instance = configured_instance_id(dc.base_url)
+    states = (
+        state_store
+        if state_store is not None
+        else hub.hub_oauth_state_store(settings, crypto=crypto)
+    )
+    transaction = states.consume(
+        state,
+        user_id=user_id,
+        workspace_id=workspace_id,
+        configured_instance_id=instance,
+    )
+    if transaction is None:
+        return _hub_redirect(settings, result="invalid_state")
+    if error == "access_denied":
+        return _hub_redirect(settings, result="denied")
+    if error or not code:
+        return _hub_redirect(settings, result="error")
+    oauth_gateway = gateway or JiraDataCenterOAuthGateway(
+        base_url=dc.base_url, oauth=dc.oauth
+    )
+    try:
+        tokens = oauth_gateway.exchange_code(
+            code, code_verifier=transaction.code_verifier
+        )
+        hub.complete_hub_oauth(
+            settings,
+            state=None,
+            code=code,
+            user_id=user_id,
+            workspace_id=workspace_id,
+            grant=HubGrant(
+                access_token=tokens.access_token,
+                refresh_token=tokens.refresh_token,
+                expires_in=float(tokens.expires_in)
+                if tokens.expires_in is not None
+                else None,
+            ),
+            connector_id=transaction.connector_id,
+            state_store=_AlreadyConsumedStateStore(transaction),
+            credential_store=credential_store,
+            crypto=crypto,
+            client_factory=client_factory,
+            catalog=catalog,
+            catalog_factory=catalog_factory,
+            vector_store=vector_store,
+            vector_store_factory=vector_store_factory,
+        )
+    except (JiraDataCenterOAuthError, InputRejectedError, Exception):
+        return _hub_redirect(settings, result="error")
+    return _hub_redirect(settings, result="connected")
+
+
+class _AlreadyConsumedStateStore:
+    """Adapter so ``complete_hub_oauth`` does not re-consume PKCE state."""
+
+    def __init__(self, transaction) -> None:
+        self._transaction = transaction
+
+    def consume(self, nonce, **_kwargs):
+        return self._transaction
+
+    def issue(self, **_kwargs):  # pragma: no cover - unused on callback
+        raise RuntimeError("issue is not available on consumed OAuth state")
+
+
 def start_jira_oauth(
     settings: Settings,
     *,
     user_id: str,
     workspace_id: str,
     state_store=None,
+    credential_store=None,
+    crypto=None,
 ) -> str:
-    """Issue CSRF state and return Atlassian's authorization URL."""
-    _reject_in_data_center(settings)
+    """Issue CSRF state and return the provider authorization URL (Cloud or DC Hub)."""
+    if _data_center(settings):
+        from composition.jira import data_center_hub as hub
+
+        dc = settings.jira_data_center
+        assert dc is not None
+        if dc.oauth is None or not dc.base_url:
+            return _hub_redirect(settings, result="unconfigured")
+        start = hub.start_hub_oauth(
+            settings,
+            user_id=user_id,
+            workspace_id=workspace_id,
+            state_store=state_store,
+            credential_store=credential_store,
+            crypto=crypto,
+        )
+        return start.authorize_url
     if not _jira_oauth_ready(settings):
         return _hub_redirect(settings, result="unconfigured")
     from infrastructure.connectors.jira.oauth import authorization_url
@@ -281,14 +395,37 @@ def complete_jira_oauth(
     state_store=None,
     connection_store=None,
     gateway=None,
+    credential_store=None,
+    crypto=None,
+    client_factory=None,
+    catalog=None,
+    catalog_factory=None,
+    vector_store=None,
+    vector_store_factory=None,
 ) -> str:
-    """Validate the callback, resolve Jira sites, persist the grant, return Hub URL.
+    """Validate the callback, persist the grant, return Hub URL.
 
-    Exactly one eligible site is auto-selected; several require an explicit
-    choice; none stores nothing. A reconnect keeps the connector id, and keeps
-    the site and projects when the previous site is still accessible.
+    Cloud: resolve sites as before. Data Center Hub: consume PKCE transaction,
+    exchange code, validate identity/server, persist via ``complete_hub_oauth``.
     """
-    _reject_in_data_center(settings)
+    if _data_center(settings):
+        return _complete_data_center_hub_oauth(
+            settings,
+            state=state,
+            code=code,
+            error=error,
+            user_id=user_id,
+            workspace_id=workspace_id,
+            state_store=state_store,
+            gateway=gateway,
+            credential_store=credential_store,
+            crypto=crypto,
+            client_factory=client_factory,
+            catalog=catalog,
+            catalog_factory=catalog_factory,
+            vector_store=vector_store,
+            vector_store_factory=vector_store_factory,
+        )
     if error == "access_denied":
         return _hub_redirect(settings, result="denied")
     states = state_store if state_store is not None else _state_store(settings)
@@ -638,12 +775,13 @@ def list_jira_projects(
 ) -> JiraProjectPage:
     """List projects on the selected site (Cloud) or the configured server (Data Center)."""
     if _data_center(settings):
-        from composition.jira import data_center as jira_data_center
+        from composition.jira import data_center_hub as hub
 
-        return jira_data_center.list_projects(
+        return hub.hub_list_projects(
             settings,
+            workspace_id=workspace_id,
             start_at=start_at,
-            state_store=connection_store,
+            credential_store=connection_store,
             client_factory=client_factory,
         )
     if start_at < 0:
@@ -674,9 +812,11 @@ def get_jira_selection(
 ) -> JiraSelection:
     """Return the saved site and project keys."""
     if _data_center(settings):
-        from composition.jira import data_center as jira_data_center
+        from composition.jira import data_center_hub as hub
 
-        return jira_data_center.get_selection(settings, state_store=connection_store)
+        return hub.hub_get_selection(
+            settings, workspace_id=workspace_id, credential_store=connection_store
+        )
     _tokens, connection = _require_grant(
         settings, workspace_id=workspace_id, connection_store=connection_store
     )
@@ -713,13 +853,13 @@ def put_jira_selection(
 ) -> JiraSelection:
     """Validate project access, save the selection, and purge deselected projects."""
     if _data_center(settings):
-        from composition.jira import data_center as jira_data_center
+        from composition.jira import data_center_hub as hub
 
-        return jira_data_center.put_selection(
+        return hub.hub_put_selection(
             settings,
             workspace_id=workspace_id,
             project_keys=project_keys,
-            state_store=connection_store,
+            credential_store=connection_store,
             client_factory=client_factory,
             catalog=catalog,
             catalog_factory=catalog_factory,
@@ -806,6 +946,7 @@ class JiraStatus:
     connection_state: str = "disconnected"
     sync_scope: str | None = None
     mode: str = "cloud"
+    pat_connect_available: bool = False
 
 
 def _last_sync(connection) -> JiraLastSync | None:
@@ -872,10 +1013,13 @@ def jira_status(
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian or the Data Center server."""
     if settings.jira_data_center is not None:
-        from composition.jira import data_center as jira_data_center
+        from composition.jira import data_center_hub as hub
 
-        return jira_data_center.status(
-            settings, catalog=catalog, catalog_factory=catalog_factory
+        return hub.hub_status(
+            settings,
+            workspace_id=workspace_id,
+            catalog=catalog,
+            catalog_factory=catalog_factory,
         )
     connection = _bound_jira_grant_store(settings, workspace_id=workspace_id).load()
     available = importlib.util.find_spec("httpx") is not None
@@ -939,16 +1083,16 @@ def sync_jira_oauth(
     any write, so issue-limit and pagination failures leave the catalog unchanged.
     """
     if _data_center(settings):
-        from composition.jira import data_center as jira_data_center
+        from composition.jira import data_center_hub as hub
 
-        return jira_data_center.sync(
+        return hub.hub_sync(
             settings,
             workspace_id=workspace_id,
             catalog=catalog,
             catalog_factory=catalog_factory,
             vector_store=vector_store,
             vector_store_factory=vector_store_factory,
-            state_store=connection_store,
+            credential_store=connection_store,
             client_factory=client_factory,
         )
     from datetime import datetime, timezone
@@ -1077,12 +1221,12 @@ def disconnect_jira_oauth(
     access from their Atlassian account settings.
     """
     if _data_center(settings):
-        from composition.jira import data_center as jira_data_center
+        from composition.jira import data_center_hub as hub
 
-        jira_data_center.disconnect(
+        hub.hub_disconnect(
             settings,
             workspace_id=workspace_id,
-            state_store=connection_store,
+            credential_store=connection_store,
             catalog=catalog,
             catalog_factory=catalog_factory,
             vector_store=vector_store,

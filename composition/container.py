@@ -1080,15 +1080,28 @@ def build_test_design_sources(
     ]
     dc = settings.jira_data_center
     if dc is not None:
+        from application.errors import ConfigurationError
         from composition.test_design.jira_data_center_source import (
             build_jira_data_center_test_design_source,
         )
+
+        def _hub_dc_project_keys() -> tuple[str, ...]:
+            try:
+                from composition.jira.data_center_hub import bound_hub_credential_store
+
+                view = bound_hub_credential_store(
+                    settings, workspace_id=_require_workspace_id(settings)
+                ).load()
+            except ConfigurationError:
+                return ()
+            return () if view is None else tuple(view.project_keys)
 
         sources.append(
             build_jira_data_center_test_design_source(
                 jira_dc_settings_provider or (lambda: dc),
                 state_store=jira_dc_state_store,
                 client_factory=jira_dc_client_factory,
+                project_keys_provider=_hub_dc_project_keys,
             )
         )
     elif _jira_cloud_oauth_ready(settings):

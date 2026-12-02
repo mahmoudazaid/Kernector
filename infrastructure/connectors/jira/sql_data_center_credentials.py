@@ -18,6 +18,7 @@ from domain.jira.data_center_credentials import (
     JiraDataCenterCredential,
     JiraDataCenterCredentialSecrets,
     JiraDataCenterCredentialView,
+    JiraDataCenterOAuthConsumedTransaction,
     JiraDataCenterSite,
 )
 from infrastructure.catalog._connection import BUSY_TIMEOUT_MS, set_journal_mode
@@ -420,12 +421,39 @@ class SqlJiraDataCenterCredentialStore:
         return self.load(workspace)
 
 
-class SqlJiraDataCenterOAuthStateStore:
-    """Catalog SQLite adapter for hashed, single-use Jira DC OAuth state nonces."""
+def _verifier_aad(
+    *,
+    workspace_id: str,
+    configured_instance_id: str,
+    connector_id: str,
+    encryption_key_version: int,
+) -> SecretAad:
+    return SecretAad(
+        credential_id=f"oauth_state:{configured_instance_id}:{connector_id}",
+        workspace_id=workspace_id,
+        provider=_PROVIDER,
+        schema_version=_AAD_SCHEMA_VERSION,
+        encryption_key_version=encryption_key_version,
+    )
 
-    def __init__(self, path: Path, *, ttl_seconds: int) -> None:
+
+class SqlJiraDataCenterOAuthStateStore:
+    """Catalog SQLite adapter for hashed OAuth state + encrypted PKCE verifier."""
+
+    def __init__(
+        self,
+        path: Path,
+        *,
+        ttl_seconds: int,
+        crypto: SecretCrypto | None = None,
+    ) -> None:
+        if crypto is None:
+            raise RuntimeError(
+                "credential vault master key is required for Jira Data Center OAuth state"
+            )
         self._path = path
         self._ttl_seconds = ttl_seconds
+        self._crypto = crypto
         _ensure_migrations(path)
 
     def issue(
@@ -435,19 +463,33 @@ class SqlJiraDataCenterOAuthStateStore:
         workspace_id: str,
         configured_instance_id: str,
         connector_id: str,
+        code_verifier: str,
     ) -> str:
         workspace = require_workspace_id(workspace_id)
         user = user_id.strip()
         instance = configured_instance_id.strip()
         connector = connector_id.strip()
+        verifier = code_verifier.strip()
         if not user:
             raise ValueError("user_id must be non-empty")
         if not instance:
             raise ValueError("configured_instance_id must be non-empty")
         if not connector:
             raise ValueError("connector_id must be non-empty")
+        if not verifier:
+            raise ValueError("code_verifier must be non-empty")
         nonce = secrets.token_urlsafe(32)
         digest = _hash_nonce(nonce)
+        aad = _verifier_aad(
+            workspace_id=workspace,
+            configured_instance_id=instance,
+            connector_id=connector,
+            encryption_key_version=self._crypto.key_version,
+        )
+        try:
+            envelope = self._crypto.encrypt(verifier.encode("utf-8"), aad=aad)
+        except SecretCryptoError as error:
+            raise RuntimeError("Jira Data Center OAuth verifier encrypt failed") from error
         now = time.time()
         with _connect(self._path) as connection:
             connection.execute("BEGIN IMMEDIATE")
@@ -458,9 +500,20 @@ class SqlJiraDataCenterOAuthStateStore:
             connection.execute(
                 "INSERT INTO jira_dc_oauth_states ("
                 "nonce_digest, user_id, workspace_id, configured_instance_id, "
-                "connector_id, expires_at"
-                ") VALUES (?, ?, ?, ?, ?, ?)",
-                (digest, user, workspace, instance, connector, now + self._ttl_seconds),
+                "connector_id, expires_at, verifier_ciphertext, verifier_nonce, "
+                "encryption_key_version"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    digest,
+                    user,
+                    workspace,
+                    instance,
+                    connector,
+                    now + self._ttl_seconds,
+                    envelope.ciphertext,
+                    envelope.nonce,
+                    envelope.key_version,
+                ),
             )
             connection.commit()
         return nonce
@@ -472,16 +525,15 @@ class SqlJiraDataCenterOAuthStateStore:
         user_id: str,
         workspace_id: str,
         configured_instance_id: str,
-        connector_id: str,
-    ) -> bool:
+    ) -> JiraDataCenterOAuthConsumedTransaction | None:
+        """Consume state; recover connector_id + verifier from the server row only."""
         if not nonce:
-            return False
+            return None
         workspace = require_workspace_id(workspace_id)
         user = user_id.strip()
         instance = configured_instance_id.strip()
-        connector = connector_id.strip()
-        if not user or not instance or not connector:
-            return False
+        if not user or not instance:
+            return None
         digest = _hash_nonce(nonce)
         now = time.time()
         with _connect(self._path) as connection:
@@ -496,21 +548,60 @@ class SqlJiraDataCenterOAuthStateStore:
             ).fetchone()
             if row is None:
                 connection.commit()
-                return False
+                return None
             if (
                 row["user_id"] != user
                 or row["workspace_id"] != workspace
                 or row["configured_instance_id"] != instance
-                or row["connector_id"] != connector
             ):
                 connection.commit()
-                return False
+                return None
+            ciphertext = row["verifier_ciphertext"]
+            verifier_nonce = row["verifier_nonce"]
+            key_version = row["encryption_key_version"]
+            connector = str(row["connector_id"])
+            if ciphertext is None or verifier_nonce is None or key_version is None:
+                connection.execute(
+                    "DELETE FROM jira_dc_oauth_states WHERE nonce_digest = ?",
+                    (digest,),
+                )
+                connection.commit()
+                return None
+            aad = _verifier_aad(
+                workspace_id=workspace,
+                configured_instance_id=instance,
+                connector_id=connector,
+                encryption_key_version=int(key_version),
+            )
+            try:
+                plaintext = self._crypto.decrypt(
+                    SecretEnvelope(
+                        ciphertext=bytes(ciphertext),
+                        nonce=bytes(verifier_nonce),
+                        key_version=int(key_version),
+                    ),
+                    aad=aad,
+                )
+                verifier = plaintext.decode("utf-8")
+            except (SecretCryptoError, UnicodeDecodeError):
+                connection.execute(
+                    "DELETE FROM jira_dc_oauth_states WHERE nonce_digest = ?",
+                    (digest,),
+                )
+                connection.commit()
+                return None
             connection.execute(
                 "DELETE FROM jira_dc_oauth_states WHERE nonce_digest = ?",
                 (digest,),
             )
             connection.commit()
-            return True
+            return JiraDataCenterOAuthConsumedTransaction(
+                user_id=user,
+                workspace_id=workspace,
+                configured_instance_id=instance,
+                connector_id=connector,
+                code_verifier=verifier,
+            )
 
     def clear_for_connection(
         self,

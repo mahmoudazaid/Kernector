@@ -167,24 +167,47 @@ def _client(settings: Settings, client_factory):
     return data_center.HttpJiraDataCenterClient(dc.base_url, dc.token)
 
 
-def authenticated_call(store, operation: Callable[[], _T]) -> _T:
-    """Run ``operation``; record a rejected token, and clear it after any success."""
-    from infrastructure.connectors.jira.data_center_state import JiraDataCenterState
+def authenticated_call(
+    store,
+    operation: Callable[[], _T],
+    *,
+    token: str | None = None,
+) -> _T:
+    """Run ``operation``; record a rejected token, and clear it after any success.
+
+    When ``token`` is provided, a non-reversible fingerprint is stored with the
+    rejection so Test Design can refuse only that same token without an upstream
+    call, while a rotated token is allowed to retry.
+    """
+    from infrastructure.connectors.jira.data_center_state import (
+        JiraDataCenterState,
+        rejected_credential_fingerprint,
+    )
 
     try:
         result = operation()
     except ConnectorError as error:
         if not _is_auth_failure(error):
             raise
+        fingerprint = (
+            None if token is None else rejected_credential_fingerprint(token)
+        )
         store.mutate(
             lambda current: replace(
-                current or JiraDataCenterState(), credentials_rejected=True
+                current or JiraDataCenterState(),
+                credentials_rejected=True,
+                rejected_credential_fingerprint=fingerprint,
             )
         )
         raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
     store.mutate(
-        lambda current: replace(current, credentials_rejected=False)
-        if current is not None and current.credentials_rejected
+        lambda current: replace(
+            current,
+            credentials_rejected=False,
+            rejected_credential_fingerprint=None,
+        )
+        if current is not None
+        and (current.credentials_rejected or current.rejected_credential_fingerprint)
         else None
     )
     return result
@@ -202,12 +225,14 @@ def list_projects(
         raise InputRejectedError("start_at must be zero or greater.")
     _require_configured(settings)
     client = _client(settings, client_factory)
+    assert settings.jira_data_center is not None
     try:
         page = authenticated_call(
             _store(settings, state_store),
             lambda: client.list_projects(
                 start_at=start_at, max_results=settings.jira.page_size
             ),
+            token=settings.jira_data_center.token,
         )
     except ConnectorNotFoundError as error:
         raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
@@ -283,7 +308,10 @@ def put_selection(
                     "A selected Jira project is inaccessible."
                 ) from error
 
-        site, keys = authenticated_call(store, _validate)
+        assert settings.jira_data_center is not None
+        site, keys = authenticated_call(
+            store, _validate, token=settings.jira_data_center.token
+        )
     switched = (
         previous.site is not None
         and site is not None
@@ -364,8 +392,13 @@ def sync(
     if state is None or not state.project_keys:
         raise JiraSelectionRequiredError("Select Jira projects before syncing.")
     client = _client(settings, client_factory)
+    assert settings.jira_data_center is not None
     try:
-        site = authenticated_call(store, lambda: _server_info(client))
+        site = authenticated_call(
+            store,
+            lambda: _server_info(client),
+            token=settings.jira_data_center.token,
+        )
     except JiraConnectorError as error:
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
     if state.site is None or state.site.instance_id != site.instance_id:
@@ -441,7 +474,11 @@ def sync(
             connector_id=connector_id,
             fully_listed_scopes=fully_listed_scopes,
         )
-        result = authenticated_call(store, sync_documents.execute)
+        result = authenticated_call(
+            store,
+            sync_documents.execute,
+            token=settings.jira_data_center.token,
+        )
     except _InfraIssueLimitExceededError as error:
         raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error
     except (

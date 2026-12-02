@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +13,16 @@ from infrastructure.connectors.jira.json_file import (
     read_json,
 )
 from infrastructure.connectors.jira.site import JiraSite
+
+# Domain-separated digest so the JSON file never holds the raw token.
+_REJECTED_CREDENTIAL_FINGERPRINT_PREFIX = b"kernector.jira-dc.rejected-credential.v1\0"
+
+
+def rejected_credential_fingerprint(token: str) -> str:
+    """Return a non-reversible fingerprint of ``token`` for rejection matching."""
+    return hashlib.sha256(
+        _REJECTED_CREDENTIAL_FINGERPRINT_PREFIX + token.encode("utf-8")
+    ).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +39,7 @@ class JiraDataCenterState:
     last_sync_removed: int | None = None
     last_sync_failed: int | None = None
     credentials_rejected: bool = False
+    rejected_credential_fingerprint: str | None = None
 
 
 class StateStoreDelete:
@@ -91,6 +103,7 @@ def _state_from_payload(raw: object) -> JiraDataCenterState | None:
         last_sync_removed=_optional_int(raw.get("last_sync_removed")),
         last_sync_failed=_optional_int(raw.get("last_sync_failed")),
         credentials_rejected=raw.get("credentials_rejected") is True,
+        rejected_credential_fingerprint=_optional_str(raw.get("rejected_credential_fingerprint")),
     )
 
 
@@ -123,6 +136,7 @@ def _state_payload(state: JiraDataCenterState) -> dict[str, object]:
         "last_sync_removed": state.last_sync_removed,
         "last_sync_failed": state.last_sync_failed,
         "credentials_rejected": state.credentials_rejected,
+        "rejected_credential_fingerprint": state.rejected_credential_fingerprint,
     }
 
 

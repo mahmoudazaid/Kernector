@@ -9,6 +9,7 @@ import {
   listJiraSites,
   putJiraSelection,
   putJiraSite,
+  submitJiraPat,
   syncJira,
 } from "@/lib/api/connectors";
 
@@ -74,6 +75,24 @@ describe("Jira connectors API client", () => {
     expect(request).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ path: "/api/v1/connectors/jira", method: "DELETE" }),
+    );
+  });
+
+  it("POSTs the write-only PAT body once", async () => {
+    const request = vi.fn().mockResolvedValue({ connected: true });
+    await submitJiraPat({
+      baseUrl: "http://api",
+      request,
+      pat: "secret-pat-value",
+    });
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/api/v1/connectors/jira/pat",
+        method: "POST",
+        body: { pat: "secret-pat-value" },
+      }),
     );
   });
 });

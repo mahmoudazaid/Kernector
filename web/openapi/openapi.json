@@ -2069,6 +2069,22 @@
         "title": "JiraLastSyncResponse",
         "type": "object"
       },
+      "JiraPatRequest": {
+        "description": "Write-only Personal Access Token body for Hub Data Center connect.",
+        "properties": {
+          "pat": {
+            "format": "password",
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Pat",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": ["pat"],
+        "title": "JiraPatRequest",
+        "type": "object"
+      },
       "JiraProjectItemResponse": {
         "description": "One Jira project row for the Hub picker.",
         "properties": {
@@ -2273,6 +2289,11 @@
           },
           "oauth_ready": {
             "title": "Oauth Ready",
+            "type": "boolean"
+          },
+          "pat_connect_available": {
+            "default": false,
+            "title": "Pat Connect Available",
             "type": "boolean"
           },
           "project_keys": {
@@ -7528,7 +7549,7 @@
     },
     "/api/v1/connectors/jira/oauth/callback": {
       "get": {
-        "description": "Validate state, exchange the code server-side, resolve sites, return to the Hub.",
+        "description": "Validate state, exchange the code server-side, persist grant, return to the Hub.",
         "operationId": "jira_oauth_callback_api_v1_connectors_jira_oauth_callback_get",
         "parameters": [
           {
@@ -7636,7 +7657,7 @@
     },
     "/api/v1/connectors/jira/oauth/start": {
       "get": {
-        "description": "Issue CSRF state and redirect the browser to Atlassian, or back to the Hub.",
+        "description": "Issue CSRF state and redirect to the provider authorize URL, or Hub unconfigured.",
         "operationId": "jira_oauth_start_api_v1_connectors_jira_oauth_start_get",
         "responses": {
           "200": {
@@ -7679,6 +7700,86 @@
           }
         },
         "summary": "Jira Oauth Start",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/v1/connectors/jira/pat": {
+      "post": {
+        "description": "Accept a write-only Data Center PAT; never echo the token.",
+        "operationId": "jira_connector_submit_pat_api_v1_connectors_jira_pat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JiraPatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Method not allowed"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Provider error"
+          }
+        },
+        "summary": "Jira Connector Submit Pat",
         "tags": ["connectors"]
       }
     },

@@ -475,11 +475,35 @@ class JiraOAuthSettings:
 
 
 @dataclass(frozen=True, slots=True)
-class JiraDataCenterSettings:
-    """Jira Data Center / Server via a Personal Access Token (``Authorization: Bearer``).
+class JiraDataCenterOAuthSettings:
+    """Incoming application-link OAuth 2.0 for Hub Connect (Jira DC 8.22+).
 
-    Present only when ``JIRA_DC_BASE_URL`` or ``JIRA_DC_TOKEN`` is set; the token
-    is never returned on HTTP responses, logged, or written to ``state_path``.
+    All three of client_id, client_secret, and redirect_uri are required together.
+    The client secret is never returned on HTTP responses or logged. Hub frontend
+    redirect reuses ``JIRA_OAUTH_FRONTEND_REDIRECT`` / Cloud Hub redirect behavior;
+    there is no ``JIRA_DC_OAUTH_FRONTEND_REDIRECT``.
+    """
+
+    client_id: str
+    client_secret: str
+    redirect_uri: str
+
+    def __repr__(self) -> str:
+        return (
+            "JiraDataCenterOAuthSettings("
+            f"client_id={self.client_id!r}, client_secret='***', "
+            f"redirect_uri={self.redirect_uri!r})"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class JiraDataCenterSettings:
+    """Jira Data Center / Server for Hub Connect and optional env PAT fallback.
+
+    Present only when ``JIRA_DC_BASE_URL`` or ``JIRA_DC_TOKEN`` is set (or when
+    complete ``JIRA_DC_OAUTH_*`` forces BASE_URL). Hub routes never fall back to
+    ``JIRA_DC_TOKEN``. The env token and OAuth client secret are never returned on
+    HTTP responses, logged, or written to ``state_path``.
     """
 
     base_url: str | None = None
@@ -489,6 +513,7 @@ class JiraDataCenterSettings:
         default_factory=lambda: _PROJECT_ROOT / "data" / "jira-dc-connection.json"
     )
     acceptance_criteria_field: str | None = None
+    oauth: JiraDataCenterOAuthSettings | None = None
 
     @property
     def configured(self) -> bool:
@@ -499,7 +524,8 @@ class JiraDataCenterSettings:
             "JiraDataCenterSettings("
             f"base_url={self.base_url!r}, token='***', "
             f"allow_http={self.allow_http}, state_path={self.state_path!r}, "
-            f"acceptance_criteria_field={self.acceptance_criteria_field!r})"
+            f"acceptance_criteria_field={self.acceptance_criteria_field!r}, "
+            f"oauth={self.oauth!r})"
         )
 
 
@@ -600,9 +626,12 @@ def load_settings() -> Settings:
     jira_oauth = _load_jira_oauth_settings()
     jira_data_center = _load_jira_data_center_settings()
     if jira_data_center is not None and (jira_oauth.client_id or jira_oauth.client_secret):
+        # v1 deployment constraint only — not a permanent domain invariant.
+        # A future connector_type / Settings design may allow both.
         raise ValueError(
             "JIRA_DC_BASE_URL/JIRA_DC_TOKEN and JIRA_OAUTH_CLIENT_ID/JIRA_OAUTH_CLIENT_SECRET "
-            "are mutually exclusive: configure Jira Cloud or Jira Data Center, not both"
+            "are mutually exclusive (v1 deployment constraint): configure Jira Cloud or "
+            "Jira Data Center, not both"
         )
     workspace_ai_env_fallback = _load_workspace_ai_env_fallback_enabled()
     return Settings(
@@ -1409,10 +1438,51 @@ def _load_jira_oauth_settings() -> JiraOAuthSettings:
         state_ttl_seconds=ttl,
     )
 
+def _load_jira_data_center_oauth_settings() -> JiraDataCenterOAuthSettings | None:
+    """Parse all-or-none ``JIRA_DC_OAUTH_*`` into nested Hub OAuth settings."""
+    client_id = _optional_env("JIRA_DC_OAUTH_CLIENT_ID")
+    client_secret = _optional_env("JIRA_DC_OAUTH_CLIENT_SECRET")
+    raw_redirect = _optional_env("JIRA_DC_OAUTH_REDIRECT_URI")
+    present = tuple(
+        name
+        for name, value in (
+            ("JIRA_DC_OAUTH_CLIENT_ID", client_id),
+            ("JIRA_DC_OAUTH_CLIENT_SECRET", client_secret),
+            ("JIRA_DC_OAUTH_REDIRECT_URI", raw_redirect),
+        )
+        if value is not None
+    )
+    if not present:
+        return None
+    if len(present) != 3:
+        missing = (
+            {"JIRA_DC_OAUTH_CLIENT_ID", "JIRA_DC_OAUTH_CLIENT_SECRET", "JIRA_DC_OAUTH_REDIRECT_URI"}
+            - set(present)
+        )
+        raise ValueError(
+            "JIRA_DC_OAUTH_CLIENT_ID, JIRA_DC_OAUTH_CLIENT_SECRET, and "
+            "JIRA_DC_OAUTH_REDIRECT_URI must be set together; missing "
+            + ", ".join(sorted(missing))
+        )
+    assert client_id is not None and client_secret is not None and raw_redirect is not None
+    return JiraDataCenterOAuthSettings(
+        client_id=client_id,
+        client_secret=client_secret,
+        redirect_uri=_require_absolute_http_url("JIRA_DC_OAUTH_REDIRECT_URI", raw_redirect),
+    )
+
+
 def _load_jira_data_center_settings() -> JiraDataCenterSettings | None:
-    """Parse Data Center env; only the base URL or token activates the mode."""
+    """Parse Data Center env; base URL, token, or complete DC OAuth activates mode.
+
+    ``JIRA_DC_TOKEN`` remains the optional #346 service-account fallback and may
+    sit beside Hub OAuth. Cloud ``JIRA_OAUTH_*`` vs DC exclusivity is enforced in
+    ``load_settings`` as a v1 deployment constraint, not a permanent domain
+    invariant.
+    """
     raw_base_url = _optional_env("JIRA_DC_BASE_URL")
     token = _optional_env("JIRA_DC_TOKEN")
+    oauth = _load_jira_data_center_oauth_settings()
     allow_http = _env_bool("JIRA_DC_ALLOW_HTTP", "false")
     raw_state = _optional_env("JIRA_DC_STATE_PATH")
     state_path = _require_jira_dc_json_path(
@@ -1423,7 +1493,12 @@ def _load_jira_data_center_settings() -> JiraDataCenterSettings | None:
         ),
         "JIRA_DC_STATE_PATH",
     )
-    if raw_base_url is None and token is None:
+    if oauth is not None and raw_base_url is None:
+        raise ValueError(
+            "JIRA_DC_BASE_URL is required when JIRA_DC_OAUTH_CLIENT_ID, "
+            "JIRA_DC_OAUTH_CLIENT_SECRET, or JIRA_DC_OAUTH_REDIRECT_URI is set"
+        )
+    if raw_base_url is None and token is None and oauth is None:
         return None
     return JiraDataCenterSettings(
         base_url=(
@@ -1437,6 +1512,7 @@ def _load_jira_data_center_settings() -> JiraDataCenterSettings | None:
         acceptance_criteria_field=_optional_jira_custom_field(
             "JIRA_DC_ACCEPTANCE_CRITERIA_FIELD"
         ),
+        oauth=oauth,
     )
 
 

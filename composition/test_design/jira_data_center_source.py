@@ -65,7 +65,9 @@ class JiraDataCenterTestDesignSource:
     """``TestDesignSource`` over a single live Jira Data Center issue.
 
     ``canonicalize`` is pure parsing over the configured base URL. Readiness
-    (token present, token not rejected) is checked only by ``reader``.
+    (token present) is checked by ``reader``. A prior rejection refuses without
+    an upstream call only while the current token still matches the stored
+    fingerprint; a rotated ``JIRA_DC_TOKEN`` is allowed to retry.
     """
 
     provider = "jira"
@@ -76,10 +78,12 @@ class JiraDataCenterTestDesignSource:
         settings_provider: Callable[[], JiraDataCenterSettings],
         state_store: JiraDataCenterStateStore,
         client_factory: Callable[[str, str], JiraDataCenterIssueClient],
+        project_keys_provider: Callable[[], tuple[str, ...]] | None = None,
     ) -> None:
         self._settings_provider = settings_provider
         self._state_store = state_store
         self._client_factory = client_factory
+        self._project_keys_provider = project_keys_provider
         base_url = settings_provider().base_url
         self._browse_base = JiraBrowseBase.parse(base_url) if base_url else None
 
@@ -91,23 +95,44 @@ class JiraDataCenterTestDesignSource:
 
     def extract_locator(self, text: str) -> str | None:
         state = self._state_store.load()
+        keys: list[str] = []
+        seen: set[str] = set()
+        for key in () if state is None else state.project_keys:
+            if key not in seen:
+                seen.add(key)
+                keys.append(key)
+        if self._project_keys_provider is not None:
+            for key in self._project_keys_provider():
+                if key not in seen:
+                    seen.add(key)
+                    keys.append(key)
         try:
             return extract_jira_issue_locator(
                 text,
                 base=self._browse_base,
-                project_keys=() if state is None else state.project_keys,
+                project_keys=tuple(keys),
             )
         except AmbiguousJiraIssueLocatorError as error:
             raise AmbiguousSourceLocatorError(str(error)) from error
 
     def reader(self) -> LiveSourceReader:
+        from infrastructure.connectors.jira.data_center_state import (
+            rejected_credential_fingerprint,
+        )
+
         settings = self._settings_provider()
         if not settings.configured:
             raise SourceNotConnectedError(_NOT_CONNECTED)
-        state = self._state_store.load()
-        if state is not None and state.credentials_rejected:
-            raise SourceReauthorizationRequiredError(_REJECTED)
         assert settings.base_url is not None and settings.token is not None
+        state = self._state_store.load()
+        if (
+            state is not None
+            and state.credentials_rejected
+            and state.rejected_credential_fingerprint is not None
+            and state.rejected_credential_fingerprint
+            == rejected_credential_fingerprint(settings.token)
+        ):
+            raise SourceReauthorizationRequiredError(_REJECTED)
         client = self._client_factory(settings.base_url, settings.token)
         return _NeutralIssueReader(
             JiraDataCenterIssueSourceReader(
@@ -115,6 +140,7 @@ class JiraDataCenterTestDesignSource:
                 acceptance_criteria_field=settings.acceptance_criteria_field,
             ),
             self._state_store,
+            token=settings.token,
         )
 
 
@@ -123,6 +149,7 @@ def build_jira_data_center_test_design_source(
     *,
     state_store: JiraDataCenterStateStore | None = None,
     client_factory: Callable[[str, str], JiraDataCenterIssueClient] | None = None,
+    project_keys_provider: Callable[[], tuple[str, ...]] | None = None,
 ) -> JiraDataCenterTestDesignSource:
     """Build the source over the connector state file and the HTTP client."""
 
@@ -139,6 +166,7 @@ def build_jira_data_center_test_design_source(
             else JiraDataCenterStateStore(settings_provider().state_path)
         ),
         client_factory=client_factory if client_factory is not None else http_client,
+        project_keys_provider=project_keys_provider,
     )
 
 
@@ -146,15 +174,22 @@ class _NeutralIssueReader:
     """Record token rejection and translate every Jira failure to a neutral error."""
 
     def __init__(
-        self, inner: LiveSourceReader, state_store: JiraDataCenterStateStore
+        self,
+        inner: LiveSourceReader,
+        state_store: JiraDataCenterStateStore,
+        *,
+        token: str,
     ) -> None:
         self._inner = inner
         self._state_store = state_store
+        self._token = token
 
     def fetch(self, locator: SourceLocator) -> SourceDocument:
         try:
             return authenticated_call(
-                self._state_store, lambda: self._inner.fetch(locator)
+                self._state_store,
+                lambda: self._inner.fetch(locator),
+                token=self._token,
             )
         except JiraDataCenterCredentialsRejectedError:
             failure: Exception = SourceReauthorizationRequiredError(_REJECTED)

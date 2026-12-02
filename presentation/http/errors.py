@@ -712,8 +712,8 @@ def problem_from_exception(
             title="Jira setup required",
             status=409,
             detail=(
-                "Set JIRA_DC_BASE_URL and JIRA_DC_TOKEN to a reachable "
-                "Jira Data Center REST API."
+                "Set JIRA_DC_BASE_URL to a reachable Jira Data Center, then "
+                "connect from the Hub with OAuth or a Personal Access Token."
             ),
             instance=instance,
             request_id=request_id,
@@ -723,7 +723,7 @@ def problem_from_exception(
             code="jira_reauthorization_required",
             title="Jira reauthorization required",
             status=409,
-            detail="Jira Data Center rejected the token. Update JIRA_DC_TOKEN.",
+            detail="Jira Data Center rejected the Hub credential. Reconnect from the Hub.",
             instance=instance,
             request_id=request_id,
         )

@@ -230,16 +230,15 @@ def test_oauth_state_rejects_cross_instance(settings, tmp_path: Path) -> None:
         workspace_id=_WS_A,
         crypto=_crypto(),
     )
-    states = hub_oauth_state_store(settings)
+    states = hub_oauth_state_store(settings, crypto=_crypto())
     assert (
         states.consume(
             start.state,
             user_id=_USER,
             workspace_id=_WS_A,
             configured_instance_id="url-otherotherother",
-            connector_id=start.connector_id,
         )
-        is False
+        is None
     )
 
 
@@ -323,7 +322,8 @@ def test_hub_status_missing_grant_is_setup_not_env_fallback(
     status = hub_status(settings_with_env, workspace_id=_WS_A, crypto=_crypto())
     assert status.connected is False
     assert status.connection_state == "setup_required"
-    assert status.oauth_ready is True
+    assert status.oauth_ready is False
+    assert status.pat_connect_available is True
 
 
 def test_reconnect_preserves_selection(settings, tmp_path: Path) -> None:

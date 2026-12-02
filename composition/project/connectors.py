@@ -47,6 +47,18 @@ def configured_connectors(
         state = JiraDataCenterStateStore(data_center.state_path).load()
         if state is not None and state.connector_id:
             found[state.connector_id] = jira
+        # Hub product routes persist connector_id on the SQL credential row.
+        try:
+            from application.errors import ConfigurationError
+            from composition.jira.data_center_hub import bound_hub_credential_store
+
+            hub = bound_hub_credential_store(
+                settings, workspace_id=workspace_id
+            ).load()
+        except ConfigurationError:
+            hub = None
+        if hub is not None and hub.connector_id:
+            found[hub.connector_id] = jira
     drive_connection = SqlDriveOAuthConnectionStore(
         settings.google_oauth.token_path.with_suffix(".sqlite")
     ).load(DEFAULT_GOOGLE_DRIVE_CONNECTION_ID)

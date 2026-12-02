@@ -21,16 +21,12 @@ from application.errors import (
 from composition import container as composition_container
 from composition import (
     complete_jira_oauth,
-    disconnect_jira_oauth,
-    get_jira_selection,
     jira_status,
-    list_jira_projects,
     list_jira_sites,
-    put_jira_selection,
     put_jira_site,
     start_jira_oauth,
-    sync_jira_oauth,
 )
+from composition.jira import data_center as jira_dc
 from composition.errors import (
     JiraConnectorError,
     JiraConnectorSyncError,
@@ -138,7 +134,7 @@ def test_status_with_partial_configuration_requires_setup(
 ) -> None:
     settings = dc_settings(load_settings(), tmp_path, base_url=base_url, token=token)
 
-    status = jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog())
+    status = jira_dc.status(settings, catalog=InMemoryDocumentCatalog())
 
     assert status.mode == "data_center"
     assert status.connected is False
@@ -148,7 +144,7 @@ def test_status_with_partial_configuration_requires_setup(
 
 
 def test_status_configured_without_projects_requires_project_setup(settings) -> None:
-    status = jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog())
+    status = jira_dc.status(settings, catalog=InMemoryDocumentCatalog())
 
     assert status.mode == "data_center"
     assert status.connected is True
@@ -175,7 +171,7 @@ def test_status_ready_reports_instance_scope_and_only_this_connectors_documents(
     catalog.upsert(_row("SRV-1/ENG:ENG-2", status=CatalogStatus.FAILED))
     catalog.upsert(_row("cloud-acme/ENG:ENG-9", connector_id="conn-cloud"))
 
-    status = jira_status(settings, workspace_id="ws_a", catalog=catalog)
+    status = jira_dc.status(settings, catalog=catalog)
 
     assert status.connection_state == "ready"
     assert status.setup_required is False
@@ -193,7 +189,7 @@ def test_status_ready_reports_instance_scope_and_only_this_connectors_documents(
 def test_status_after_rejected_token_requires_reauthorization_and_setup(settings) -> None:
     _saved(settings, credentials_rejected=True)
 
-    status = jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog())
+    status = jira_dc.status(settings, catalog=InMemoryDocumentCatalog())
 
     assert status.connection_state == "reauthorization_required"
     assert status.reauthorization_required is True
@@ -211,17 +207,18 @@ def test_cloud_status_reports_cloud_mode(tmp_path: Path) -> None:
 
 
 def test_cloud_only_operations_raise_data_center_mode(settings) -> None:
-    with pytest.raises(JiraDataCenterModeError):
-        start_jira_oauth(settings, user_id="usr_1", workspace_id="ws_1")
-    with pytest.raises(JiraDataCenterModeError):
-        complete_jira_oauth(
-            settings,
-            state="s",
-            code="c",
-            error=None,
-            user_id="usr_1",
-            workspace_id="ws_1",
-        )
+    # Hub OAuth start/callback are allowed in DC (unconfigured → frontend redirect).
+    assert "jira=unconfigured" in start_jira_oauth(
+        settings, user_id="usr_1", workspace_id="ws_1"
+    )
+    assert "jira=unconfigured" in complete_jira_oauth(
+        settings,
+        state="s",
+        code="c",
+        error=None,
+        user_id="usr_1",
+        workspace_id="ws_1",
+    )
     with pytest.raises(JiraDataCenterModeError):
         list_jira_sites(settings, workspace_id="ws_a")
     with pytest.raises(JiraDataCenterModeError):
@@ -233,13 +230,13 @@ def test_unconfigured_operations_raise_setup_required(tmp_path: Path) -> None:
     fake = FakeDataCenterClient()
 
     for call in (
-        lambda: list_jira_projects(settings, workspace_id="ws_a", client_factory=fake.factory),
-        lambda: get_jira_selection(settings, workspace_id="ws_a"),
-        lambda: put_jira_selection(
-            settings, workspace_id="ws_a", project_keys=["ENG"], client_factory=fake.factory
+        lambda: jira_dc.list_projects(settings, client_factory=fake.factory),
+        lambda: jira_dc.get_selection(settings),
+        lambda: jira_dc.put_selection(
+            settings, project_keys=["ENG"], client_factory=fake.factory
         ),
-        lambda: sync_jira_oauth(
-            settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog(), client_factory=fake.factory
+        lambda: jira_dc.sync(
+            settings, catalog=InMemoryDocumentCatalog(), client_factory=fake.factory
         ),
     ):
         with pytest.raises(JiraSetupRequiredError):
@@ -255,7 +252,7 @@ def test_projects_list_without_site_selection_using_configured_url_and_token(
 ) -> None:
     fake = FakeDataCenterClient()
 
-    page = list_jira_projects(settings, workspace_id="ws_a", client_factory=fake.factory)
+    page = jira_dc.list_projects(settings, client_factory=fake.factory)
 
     assert [item.key for item in page.items] == ["ENG", "OPS"]
     assert page.next_start_at is None
@@ -264,21 +261,21 @@ def test_projects_list_without_site_selection_using_configured_url_and_token(
 
 def test_projects_reject_negative_start(settings) -> None:
     with pytest.raises(InputRejectedError):
-        list_jira_projects(settings, workspace_id="ws_a", start_at=-1, client_factory=FakeDataCenterClient().factory)
+        jira_dc.list_projects(settings, start_at=-1, client_factory=FakeDataCenterClient().factory)
 
 
 def test_projects_not_found_means_url_is_not_a_jira_api(settings) -> None:
     fake = FakeDataCenterClient(error=ConnectorNotFoundError("404"))
 
     with pytest.raises(JiraSetupRequiredError):
-        list_jira_projects(settings, workspace_id="ws_a", client_factory=fake.factory)
+        jira_dc.list_projects(settings, client_factory=fake.factory)
 
 
 def test_projects_upstream_failure_is_a_fixed_connector_error(settings) -> None:
     fake = FakeDataCenterClient(error=ConnectorUnavailableError(f"boom {DC_TOKEN}"))
 
     with pytest.raises(JiraConnectorError) as caught:
-        list_jira_projects(settings, workspace_id="ws_a", client_factory=fake.factory)
+        jira_dc.list_projects(settings, client_factory=fake.factory)
 
     assert DC_TOKEN not in str(caught.value)
 
@@ -289,8 +286,8 @@ def test_projects_upstream_failure_is_a_fixed_connector_error(settings) -> None:
 def test_selection_saves_instance_identity_and_connector_without_token(settings) -> None:
     fake = FakeDataCenterClient()
 
-    selection = put_jira_selection(
-        settings, workspace_id="ws_a", project_keys=["eng", "ENG"], client_factory=fake.factory
+    selection = jira_dc.put_selection(
+        settings, project_keys=["eng", "ENG"], client_factory=fake.factory
     )
 
     assert selection.project_keys == ("ENG",)
@@ -302,7 +299,7 @@ def test_selection_saves_instance_identity_and_connector_without_token(settings)
     assert saved is not None
     assert saved.site == DC_SITE
     assert saved.connector_id == selection.connector_id
-    assert get_jira_selection(settings, workspace_id="ws_a") == selection
+    assert jira_dc.get_selection(settings) == selection
     assert DC_TOKEN not in settings.jira_data_center.state_path.read_text()
 
 
@@ -310,7 +307,7 @@ def test_selection_with_inaccessible_project_is_rejected(settings) -> None:
     fake = FakeDataCenterClient()
 
     with pytest.raises(InputRejectedError):
-        put_jira_selection(settings, workspace_id="ws_a", project_keys=["NOPE"], client_factory=fake.factory)
+        jira_dc.put_selection(settings, project_keys=["NOPE"], client_factory=fake.factory)
 
     assert dc_store(settings).load() is None
 
@@ -319,7 +316,7 @@ def test_selection_rejects_invalid_keys_before_network(settings) -> None:
     fake = FakeDataCenterClient()
 
     with pytest.raises(InputRejectedError):
-        put_jira_selection(settings, workspace_id="ws_a", project_keys=["bad key"], client_factory=fake.factory)
+        jira_dc.put_selection(settings, project_keys=["bad key"], client_factory=fake.factory)
 
     assert fake.request_count == 0
 
@@ -332,8 +329,8 @@ def test_selection_purges_only_deselected_projects_of_this_connector(settings) -
     catalog.upsert(_row("SRV-1/OPS:OPS-2", connector_id="someone-else"))
     store = InMemoryVectorStore()
 
-    put_jira_selection(
-        settings, workspace_id="ws_a",
+    jira_dc.put_selection(
+        settings,
         project_keys=["ENG"],
         client_factory=FakeDataCenterClient().factory,
         catalog=catalog,
@@ -352,8 +349,8 @@ def test_empty_selection_saves_without_network_and_purges_all_projects(settings)
     catalog.upsert(_row("SRV-1/ENG:ENG-1"))
     fake = FakeDataCenterClient()
 
-    selection = put_jira_selection(
-        settings, workspace_id="ws_a",
+    selection = jira_dc.put_selection(
+        settings,
         project_keys=[],
         client_factory=fake.factory,
         catalog=catalog,
@@ -371,8 +368,8 @@ def test_selection_on_changed_server_id_purges_old_instance_documents(settings) 
     catalog.upsert(_row("SRV-1/ENG:ENG-1"))
     fake = FakeDataCenterClient(site=DC_OTHER_SITE)
 
-    selection = put_jira_selection(
-        settings, workspace_id="ws_a",
+    selection = jira_dc.put_selection(
+        settings,
         project_keys=["ENG"],
         client_factory=fake.factory,
         catalog=catalog,
@@ -389,8 +386,8 @@ def test_selection_on_changed_server_id_purges_old_instance_documents(settings) 
 
 def test_sync_requires_projects(settings) -> None:
     with pytest.raises(JiraSelectionRequiredError):
-        sync_jira_oauth(
-            settings, workspace_id="ws_a",
+        jira_dc.sync(
+            settings,
             catalog=InMemoryDocumentCatalog(),
             client_factory=FakeDataCenterClient().factory,
         )
@@ -408,8 +405,8 @@ def test_sync_ingests_wiki_markdown_scoped_to_instance_and_connector(
     wiki_issue["fields"]["description"] = "h2. Steps\n* *bold* step"  # type: ignore[index]
     fake = FakeDataCenterClient(projects={"ENG": [wiki_issue]})
 
-    result = sync_jira_oauth(
-        settings, workspace_id="ws_a",
+    result = jira_dc.sync(
+        settings,
         catalog=catalog,
         vector_store=InMemoryVectorStore(),
         client_factory=fake.factory,
@@ -436,7 +433,7 @@ def test_sync_ingests_wiki_markdown_scoped_to_instance_and_connector(
     assert saved is not None
     assert saved.last_sync_new == 1
     assert saved.last_sync_removed == 1
-    assert jira_status(settings, workspace_id="ws_a", catalog=catalog).last_sync is not None
+    assert jira_dc.status(settings, catalog=catalog).last_sync is not None
     assert DC_TOKEN not in repr(request)
     assert DC_TOKEN not in settings.jira_data_center.state_path.read_text()
 
@@ -461,8 +458,8 @@ def test_sync_aborts_before_writes_when_total_changes_between_pages(
     )
 
     with pytest.raises(JiraConnectorSyncError):
-        sync_jira_oauth(
-            settings, workspace_id="ws_a",
+        jira_dc.sync(
+            settings,
             catalog=catalog,
             vector_store=InMemoryVectorStore(),
             client_factory=fake.factory,
@@ -483,8 +480,8 @@ def test_sync_over_issue_limit_aborts_before_writes(
     fake = FakeDataCenterClient(projects={"ENG": [issue("ENG-1"), issue("ENG-2")]})
 
     with pytest.raises(JiraIssueLimitExceededError):
-        sync_jira_oauth(
-            settings, workspace_id="ws_a",
+        jira_dc.sync(
+            settings,
             catalog=catalog,
             vector_store=InMemoryVectorStore(),
             client_factory=fake.factory,
@@ -503,8 +500,8 @@ def test_sync_on_changed_server_id_purges_and_requires_new_selection(
     fake = FakeDataCenterClient(site=DC_OTHER_SITE)
 
     with pytest.raises(JiraSelectionRequiredError):
-        sync_jira_oauth(
-            settings, workspace_id="ws_a",
+        jira_dc.sync(
+            settings,
             catalog=catalog,
             vector_store=InMemoryVectorStore(),
             client_factory=fake.factory,
@@ -525,8 +522,8 @@ def test_sync_upstream_failure_is_a_fixed_sync_error(settings, ingest) -> None:
     )
 
     with pytest.raises(JiraConnectorSyncError) as caught:
-        sync_jira_oauth(
-            settings, workspace_id="ws_a",
+        jira_dc.sync(
+            settings,
             catalog=InMemoryDocumentCatalog(),
             vector_store=InMemoryVectorStore(),
             client_factory=fake.factory,
@@ -545,12 +542,12 @@ def test_rejected_token_marks_state_and_raises_reauthorization(
     _saved(settings)
     fake = FakeDataCenterClient(reject=True)
     calls = {
-        "projects": lambda: list_jira_projects(settings, workspace_id="ws_a", client_factory=fake.factory),
-        "selection": lambda: put_jira_selection(
-            settings, workspace_id="ws_a", project_keys=["ENG"], client_factory=fake.factory
+        "projects": lambda: jira_dc.list_projects(settings, client_factory=fake.factory),
+        "selection": lambda: jira_dc.put_selection(
+            settings, project_keys=["ENG"], client_factory=fake.factory
         ),
-        "sync": lambda: sync_jira_oauth(
-            settings, workspace_id="ws_a",
+        "sync": lambda: jira_dc.sync(
+            settings,
             catalog=InMemoryDocumentCatalog(),
             vector_store=InMemoryVectorStore(),
             client_factory=fake.factory,
@@ -566,7 +563,7 @@ def test_rejected_token_marks_state_and_raises_reauthorization(
     assert saved is not None
     assert saved.credentials_rejected is True
     assert saved.project_keys == ("ENG",)
-    assert jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog()).connection_state == (
+    assert jira_dc.status(settings, catalog=InMemoryDocumentCatalog()).connection_state == (
         "reauthorization_required"
     )
 
@@ -575,21 +572,21 @@ def test_rejected_token_without_saved_state_is_still_reported(settings) -> None:
     fake = FakeDataCenterClient(reject=True)
 
     with pytest.raises(JiraDataCenterCredentialsRejectedError):
-        list_jira_projects(settings, workspace_id="ws_a", client_factory=fake.factory)
+        jira_dc.list_projects(settings, client_factory=fake.factory)
 
-    status = jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog())
+    status = jira_dc.status(settings, catalog=InMemoryDocumentCatalog())
     assert status.reauthorization_required is True
 
 
 def test_successful_authenticated_request_clears_rejection(settings) -> None:
     _saved(settings, credentials_rejected=True)
 
-    list_jira_projects(settings, workspace_id="ws_a", client_factory=FakeDataCenterClient().factory)
+    jira_dc.list_projects(settings, client_factory=FakeDataCenterClient().factory)
 
     saved = dc_store(settings).load()
     assert saved is not None
     assert saved.credentials_rejected is False
-    assert jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog()).connection_state == (
+    assert jira_dc.status(settings, catalog=InMemoryDocumentCatalog()).connection_state == (
         "ready"
     )
 
@@ -605,26 +602,26 @@ def test_disconnect_clears_state_and_connector_documents_but_not_the_token(
     catalog.upsert(_row("SRV-1/ENG:ENG-1"))
     catalog.upsert(_row("SRV-1/ENG:ENG-2", connector_id="someone-else"))
 
-    disconnect_jira_oauth(settings, workspace_id="ws_a", catalog=catalog, vector_store=InMemoryVectorStore())
+    jira_dc.disconnect(settings, catalog=catalog, vector_store=InMemoryVectorStore())
 
     assert dc_store(settings).load() is None
     assert not settings.jira_data_center.state_path.exists()
     assert [row.reference.source_id for row in catalog.all()] == ["SRV-1/ENG:ENG-2"]
     assert settings.jira_data_center.token == DC_TOKEN
-    status = jira_status(settings, workspace_id="ws_a", catalog=catalog)
+    status = jira_dc.status(settings, catalog=catalog)
     assert status.connected is True
     assert status.connection_state == "setup_required"
 
 
 def test_disconnect_without_state_is_a_no_op(settings) -> None:
-    disconnect_jira_oauth(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog())
+    jira_dc.disconnect(settings, catalog=InMemoryDocumentCatalog())
 
     assert dc_store(settings).load() is None
 
 
 def test_state_json_is_private_and_token_free(settings) -> None:
-    put_jira_selection(
-        settings, workspace_id="ws_a", project_keys=["ENG"], client_factory=FakeDataCenterClient().factory
+    jira_dc.put_selection(
+        settings, project_keys=["ENG"], client_factory=FakeDataCenterClient().factory
     )
 
     path = settings.jira_data_center.state_path

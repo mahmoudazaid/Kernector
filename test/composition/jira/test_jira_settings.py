@@ -75,6 +75,9 @@ _DC_VARS = (
     "JIRA_DC_TOKEN",
     "JIRA_DC_ALLOW_HTTP",
     "JIRA_DC_STATE_PATH",
+    "JIRA_DC_OAUTH_CLIENT_ID",
+    "JIRA_DC_OAUTH_CLIENT_SECRET",
+    "JIRA_DC_OAUTH_REDIRECT_URI",
     "JIRA_OAUTH_CLIENT_ID",
     "JIRA_OAUTH_CLIENT_SECRET",
     "JIRA_OAUTH_REDIRECT_URI",
@@ -150,6 +153,97 @@ def test_partial_data_center_configuration_is_data_center_mode_needing_setup(
     assert dc.configured is False
 
 
+def test_base_url_only_loads_without_dc_oauth_settings(
+    clean_jira_env: pytest.MonkeyPatch,
+) -> None:
+    clean_jira_env.setenv("JIRA_DC_BASE_URL", "https://jira.example.com")
+
+    dc = load_settings().jira_data_center
+
+    assert dc is not None
+    assert dc.base_url == "https://jira.example.com"
+    assert dc.token is None
+    assert dc.oauth is None
+
+
+_DC_OAUTH_REDIRECT = "http://localhost:3000/api/v1/connectors/jira/oauth/callback"
+_DC_OAUTH_SECRET = "dc-oauth-client-secret-value"
+
+
+def test_complete_dc_oauth_settings_are_nested_under_data_center(
+    clean_jira_env: pytest.MonkeyPatch,
+) -> None:
+    clean_jira_env.setenv("JIRA_DC_BASE_URL", "https://jira.example.com")
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_ID", "dc-cid")
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_SECRET", _DC_OAUTH_SECRET)
+    clean_jira_env.setenv("JIRA_DC_OAUTH_REDIRECT_URI", _DC_OAUTH_REDIRECT)
+
+    dc = load_settings().jira_data_center
+
+    assert dc is not None
+    assert dc.oauth is not None
+    assert dc.oauth.client_id == "dc-cid"
+    assert dc.oauth.client_secret == _DC_OAUTH_SECRET
+    assert dc.oauth.redirect_uri == _DC_OAUTH_REDIRECT
+
+
+@pytest.mark.parametrize(
+    "present",
+    [
+        ("JIRA_DC_OAUTH_CLIENT_ID",),
+        ("JIRA_DC_OAUTH_CLIENT_SECRET",),
+        ("JIRA_DC_OAUTH_REDIRECT_URI",),
+        ("JIRA_DC_OAUTH_CLIENT_ID", "JIRA_DC_OAUTH_CLIENT_SECRET"),
+        ("JIRA_DC_OAUTH_CLIENT_ID", "JIRA_DC_OAUTH_REDIRECT_URI"),
+        ("JIRA_DC_OAUTH_CLIENT_SECRET", "JIRA_DC_OAUTH_REDIRECT_URI"),
+    ],
+)
+def test_partial_dc_oauth_configuration_is_rejected(
+    clean_jira_env: pytest.MonkeyPatch, present: tuple[str, ...]
+) -> None:
+    clean_jira_env.setenv("JIRA_DC_BASE_URL", "https://jira.example.com")
+    values = {
+        "JIRA_DC_OAUTH_CLIENT_ID": "dc-cid",
+        "JIRA_DC_OAUTH_CLIENT_SECRET": _DC_OAUTH_SECRET,
+        "JIRA_DC_OAUTH_REDIRECT_URI": _DC_OAUTH_REDIRECT,
+    }
+    for name in present:
+        clean_jira_env.setenv(name, values[name])
+
+    with pytest.raises(ValueError, match="must be set together") as caught:
+        load_settings()
+
+    assert _DC_OAUTH_SECRET not in str(caught.value)
+
+
+def test_dc_oauth_requires_base_url(clean_jira_env: pytest.MonkeyPatch) -> None:
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_ID", "dc-cid")
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_SECRET", _DC_OAUTH_SECRET)
+    clean_jira_env.setenv("JIRA_DC_OAUTH_REDIRECT_URI", _DC_OAUTH_REDIRECT)
+
+    with pytest.raises(ValueError, match="JIRA_DC_BASE_URL is required") as caught:
+        load_settings()
+
+    assert _DC_OAUTH_SECRET not in str(caught.value)
+
+
+def test_dc_token_is_allowed_beside_complete_dc_oauth(
+    clean_jira_env: pytest.MonkeyPatch,
+) -> None:
+    clean_jira_env.setenv("JIRA_DC_BASE_URL", "https://jira.example.com")
+    clean_jira_env.setenv("JIRA_DC_TOKEN", DC_TOKEN)
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_ID", "dc-cid")
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_SECRET", _DC_OAUTH_SECRET)
+    clean_jira_env.setenv("JIRA_DC_OAUTH_REDIRECT_URI", _DC_OAUTH_REDIRECT)
+
+    dc = load_settings().jira_data_center
+
+    assert dc is not None
+    assert dc.token == DC_TOKEN
+    assert dc.oauth is not None
+    assert dc.oauth.client_id == "dc-cid"
+
+
 @pytest.mark.parametrize("cloud_var", ["JIRA_OAUTH_CLIENT_ID", "JIRA_OAUTH_CLIENT_SECRET"])
 def test_data_center_and_cloud_oauth_credentials_are_mutually_exclusive(
     clean_jira_env: pytest.MonkeyPatch, cloud_var: str
@@ -161,6 +255,25 @@ def test_data_center_and_cloud_oauth_credentials_are_mutually_exclusive(
         load_settings()
 
     assert DC_TOKEN not in str(caught.value)
+    assert "v1" in str(caught.value).lower() or "deployment" in str(caught.value).lower()
+
+
+def test_dc_oauth_client_secret_is_masked_in_repr(
+    clean_jira_env: pytest.MonkeyPatch,
+) -> None:
+    clean_jira_env.setenv("JIRA_DC_BASE_URL", "https://jira.example.com")
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_ID", "dc-cid")
+    clean_jira_env.setenv("JIRA_DC_OAUTH_CLIENT_SECRET", _DC_OAUTH_SECRET)
+    clean_jira_env.setenv("JIRA_DC_OAUTH_REDIRECT_URI", _DC_OAUTH_REDIRECT)
+
+    settings = load_settings()
+    dc = settings.jira_data_center
+
+    assert dc is not None and dc.oauth is not None
+    assert _DC_OAUTH_SECRET not in repr(dc.oauth)
+    assert _DC_OAUTH_SECRET not in repr(dc)
+    assert _DC_OAUTH_SECRET not in repr(settings)
+    assert "dc-cid" in repr(dc.oauth)
 
 
 def test_cloud_redirect_variables_alone_do_not_conflict_with_data_center(
