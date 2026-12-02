@@ -39,7 +39,11 @@ from presentation.http.schemas import (
 class JiraPatRequest(BaseModel):
     """Write-only Personal Access Token body for Hub Data Center connect."""
 
-    pat: str = Field(min_length=1, max_length=8192)
+    pat: str = Field(
+        min_length=1,
+        max_length=8192,
+        json_schema_extra={"writeOnly": True, "format": "password"},
+    )
 
 router = APIRouter(prefix="/api/v1/connectors/jira", tags=["connectors"])
 

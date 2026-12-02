@@ -258,6 +258,18 @@ def test_openapi_does_not_declare_unreachable_error_statuses() -> None:
     assert "502" not in settings
 
 
+def _is_write_only_secret(prop_schema: object) -> bool:
+    if not isinstance(prop_schema, dict):
+        return False
+    if prop_schema.get("writeOnly") is True or prop_schema.get("format") == "password":
+        return True
+    return any(
+        isinstance(item, dict)
+        and (item.get("writeOnly") is True or item.get("format") == "password")
+        for item in prop_schema.get("anyOf", [])
+    )
+
+
 def test_openapi_jira_schemas_have_no_token_properties() -> None:
     schema = TestClient(create_app()).get("/openapi.json").json()
     jira_schemas = {
@@ -268,5 +280,13 @@ def test_openapi_jira_schemas_have_no_token_properties() -> None:
 
     assert "JiraStatusResponse" in jira_schemas
     for name, component in jira_schemas.items():
-        for prop in component.get("properties", {}):
-            assert not _SECRET_PROPERTY.search(prop), f"{name}.{prop}"
+        for prop, prop_schema in component.get("properties", {}).items():
+            if not _SECRET_PROPERTY.search(prop):
+                continue
+            # Request-only write-only secrets are intentional (never responses).
+            if name.endswith("Request") and _is_write_only_secret(prop_schema):
+                continue
+            # Boolean capability flags (e.g. pat_connect_available) are not secrets.
+            if isinstance(prop_schema, dict) and prop_schema.get("type") == "boolean":
+                continue
+            raise AssertionError(f"{name}.{prop}")

@@ -272,7 +272,7 @@ class JiraDataCenterOAuthConsumedTransaction:
     def __repr__(self) -> str:
         return (
             "JiraDataCenterOAuthConsumedTransaction("
-            f"user_id={self.user_id!r}, workspace_id={self.workspace_id!r}, "
-            f"configured_instance_id={self.configured_instance_id!r}, "
-            f"connector_id={self.connector_id!r}, code_verifier='{_REDACTED}')"
+            f"user_id='{self.user_id}', workspace_id='{self.workspace_id}', "
+            f"configured_instance_id='{self.configured_instance_id}', "
+            f"connector_id='{self.connector_id}', code_verifier='{_REDACTED}')"
         )

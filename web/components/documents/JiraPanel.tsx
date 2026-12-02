@@ -348,21 +348,24 @@ export function JiraPanel({
     });
   }
 
-  const connectControl = oauthReady ? (
-    <a
-      className="kern-btn"
-      href={jiraOAuthStartUrl(apiBaseUrl)}
-      onClick={onConnectClick}
-    >
-      {redirecting
-        ? dataCenter
-          ? "Redirecting…"
-          : "Redirecting to Atlassian…"
-        : reauth
-          ? "Reconnect"
-          : "Connect"}
-    </a>
-  ) : null;
+  // Keep Connect visible while status is still loading/unknown. Hide only after
+  // a definitive status payload reports oauth is not ready.
+  const connectControl =
+    oauthReady || status === null ? (
+      <a
+        className="kern-btn"
+        href={jiraOAuthStartUrl(apiBaseUrl)}
+        onClick={onConnectClick}
+      >
+        {redirecting
+          ? dataCenter
+            ? "Redirecting…"
+            : "Redirecting to Atlassian…"
+          : reauth
+            ? "Reconnect"
+            : "Connect"}
+      </a>
+    ) : null;
 
   const patForm = patConnectAvailable ? (
     <form

@@ -293,7 +293,14 @@ def _mark_rejected(store: WorkspaceBoundJiraDataCenterCredentialStore) -> None:
     )
 
 
-def _oauth_access_expired(view: JiraDataCenterCredentialView) -> bool:
+_DEFAULT_OAUTH_MARGIN_SECONDS = 30.0
+# Sync listings can outlast a near-expiry access token; refresh earlier.
+_SYNC_OAUTH_MARGIN_SECONDS = 900.0
+
+
+def _oauth_access_expired(
+    view: JiraDataCenterCredentialView, *, margin_seconds: float = _DEFAULT_OAUTH_MARGIN_SECONDS
+) -> bool:
     import time
 
     if view.credential_type != "oauth":
@@ -301,7 +308,7 @@ def _oauth_access_expired(view: JiraDataCenterCredentialView) -> bool:
     expires = view.access_token_expires_at
     if expires is None:
         return False
-    return float(expires) <= time.time() + 30
+    return float(expires) <= time.time() + margin_seconds
 
 
 def _refresh_hub_oauth(
@@ -336,7 +343,34 @@ def _refresh_hub_oauth(
     try:
         grant = gateway.refresh(refresh_token)
     except JiraDataCenterOAuthInvalidGrantError as error:
-        _mark_rejected(store)
+        # Concurrent winner may have already rotated away from ``refresh_token``.
+        def _on_invalid(current):
+            if current is None or current.credential_type != "oauth":
+                return None
+            if (
+                current.refresh_token is not None
+                and current.refresh_token != refresh_token
+                and current.access_token
+            ):
+                return current
+            return replace(
+                current,
+                access_token=None,
+                refresh_token=None,
+                pat=None,
+                access_token_expires_at=None,
+                reauthorization_required=True,
+            )
+
+        saved = store.mutate(_on_invalid)
+        if (
+            saved is not None
+            and saved.has_secret
+            and not saved.reauthorization_required
+        ):
+            winner = store.reveal()
+            assert winner is not None and winner.access_token
+            return winner.access_token
         raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
     except JiraDataCenterOAuthTransportError as error:
         raise JiraConnectorError(_REQUEST_MESSAGE) from error
@@ -373,6 +407,7 @@ def with_hub_bearer(
     settings: Settings,
     client_factory=None,
     oauth_gateway=None,
+    margin_seconds: float = _DEFAULT_OAUTH_MARGIN_SECONDS,
     operation: Callable[[object], _T],
 ) -> _T:
     """Run ``operation(client)`` with refresh-on-expiry and one auth-failure retry."""
@@ -383,7 +418,8 @@ def with_hub_bearer(
     assert secrets is not None
     credential_type = view.credential_type
     if credential_type == "oauth" and (
-        _oauth_access_expired(view) or not secrets.access_token
+        _oauth_access_expired(view, margin_seconds=margin_seconds)
+        or not secrets.access_token
     ):
         bearer = _refresh_hub_oauth(
             store, settings=settings, oauth_gateway=oauth_gateway
@@ -1117,12 +1153,6 @@ def hub_sync(
         raise
     except ConnectorError as error:
         raise JiraConnectorSyncError(_SYNC_MESSAGE) from error
-    secrets = tokens.reveal()
-    assert secrets is not None
-    refreshed_view = tokens.load()
-    assert refreshed_view is not None
-    bearer = _bearer_from_secrets(refreshed_view, secrets)
-    client = _hub_client(settings, bearer, client_factory)
     site = JiraDataCenterSite(
         instance_id=live.instance_id,
         site_url=live.site_url,
@@ -1177,26 +1207,40 @@ def hub_sync(
             for project_key in view.project_keys
         }
     )
-    sync_documents = SyncConnectorDocuments(
-        connector=JiraKnowledgeConnector(client, config),
-        catalog=working,
-        ingest_factory=lambda: _container.build_ingest_knowledge(
-            settings, vector_store=get_store()
-        ),
-        processing_profile=_container.build_processing_profile(settings),
-        reconcile_missing=True,
-        reconcile_source_types=frozenset({SourceType.JIRA}),
-        reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
-        vector_store_factory=get_store,
-        artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
-        identity_store=_container.build_source_identity_store(
-            settings, workspace_id=workspace_id
-        ),
-        connector_id=connector_id,
-        fully_listed_scopes=fully_listed_scopes,
-    )
+
+    def _run_sync(sync_client: object) -> ConnectorSyncResponse:
+        return SyncConnectorDocuments(
+            connector=JiraKnowledgeConnector(sync_client, config),
+            catalog=working,
+            ingest_factory=lambda: _container.build_ingest_knowledge(
+                settings, vector_store=get_store()
+            ),
+            processing_profile=_container.build_processing_profile(settings),
+            reconcile_missing=True,
+            reconcile_source_types=frozenset({SourceType.JIRA}),
+            reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),
+            vector_store_factory=get_store,
+            artifact_sync=build_artifact_sync(settings, workspace_id=workspace_id),
+            identity_store=_container.build_source_identity_store(
+                settings, workspace_id=workspace_id
+            ),
+            connector_id=connector_id,
+            fully_listed_scopes=fully_listed_scopes,
+        ).execute()
+
     try:
-        result = authenticated_hub_call(tokens, sync_documents.execute)
+        # Rebuild the client on auth failure so mid-sync expiry refreshes once
+        # instead of wiping the refresh token via ``authenticated_hub_call``.
+        result = with_hub_bearer(
+            tokens,
+            settings=settings,
+            client_factory=client_factory,
+            oauth_gateway=oauth_gateway,
+            margin_seconds=_SYNC_OAUTH_MARGIN_SECONDS,
+            operation=_run_sync,
+        )
+    except JiraDataCenterCredentialsRejectedError:
+        raise
     except _InfraIssueLimitExceededError as error:
         raise JiraIssueLimitExceededError(_ISSUE_LIMIT_MESSAGE) from error
     except (ConnectorError, CatalogError, VectorStoreError) as error:

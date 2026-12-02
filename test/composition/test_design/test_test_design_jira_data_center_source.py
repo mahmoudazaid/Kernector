@@ -156,15 +156,30 @@ def test_mode_on_without_a_base_url_accepts_keys_but_not_urls(env: Env) -> None:
         source.reader()
 
 
-def test_rejected_token_requires_reauthorization_without_calling_upstream(
-    env: Env,
-) -> None:
+def test_rejected_flag_clears_after_successful_fetch(env: Env) -> None:
     env.store.mutate(lambda _current: JiraDataCenterState(credentials_rejected=True))
 
-    with pytest.raises(SourceReauthorizationRequiredError):
-        env.source().reader()
+    env.fetch("ENG-7")
 
-    assert env.client.calls == []
+    state = env.store.load()
+    assert state is not None
+    assert state.credentials_rejected is False
+    assert env.client.calls
+
+
+def test_rejected_flag_remains_when_upstream_still_rejects(env: Env) -> None:
+    from domain.errors import ConnectorAuthError
+
+    env.store.mutate(lambda _current: JiraDataCenterState(credentials_rejected=True))
+    env.client.error = ConnectorAuthError("rejected")
+
+    with pytest.raises(SourceReauthorizationRequiredError):
+        env.fetch("ENG-7")
+
+    state = env.store.load()
+    assert state is not None
+    assert state.credentials_rejected is True
+    assert env.client.calls
 
 
 # Locator security

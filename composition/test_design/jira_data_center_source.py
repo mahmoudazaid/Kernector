@@ -65,7 +65,8 @@ class JiraDataCenterTestDesignSource:
     """``TestDesignSource`` over a single live Jira Data Center issue.
 
     ``canonicalize`` is pure parsing over the configured base URL. Readiness
-    (token present, token not rejected) is checked only by ``reader``.
+    (token present) is checked by ``reader``; a prior rejection is retried so a
+    rotated ``JIRA_DC_TOKEN`` can clear ``credentials_rejected`` on success.
     """
 
     provider = "jira"
@@ -76,10 +77,12 @@ class JiraDataCenterTestDesignSource:
         settings_provider: Callable[[], JiraDataCenterSettings],
         state_store: JiraDataCenterStateStore,
         client_factory: Callable[[str, str], JiraDataCenterIssueClient],
+        project_keys_provider: Callable[[], tuple[str, ...]] | None = None,
     ) -> None:
         self._settings_provider = settings_provider
         self._state_store = state_store
         self._client_factory = client_factory
+        self._project_keys_provider = project_keys_provider
         base_url = settings_provider().base_url
         self._browse_base = JiraBrowseBase.parse(base_url) if base_url else None
 
@@ -91,11 +94,22 @@ class JiraDataCenterTestDesignSource:
 
     def extract_locator(self, text: str) -> str | None:
         state = self._state_store.load()
+        keys: list[str] = []
+        seen: set[str] = set()
+        for key in () if state is None else state.project_keys:
+            if key not in seen:
+                seen.add(key)
+                keys.append(key)
+        if self._project_keys_provider is not None:
+            for key in self._project_keys_provider():
+                if key not in seen:
+                    seen.add(key)
+                    keys.append(key)
         try:
             return extract_jira_issue_locator(
                 text,
                 base=self._browse_base,
-                project_keys=() if state is None else state.project_keys,
+                project_keys=tuple(keys),
             )
         except AmbiguousJiraIssueLocatorError as error:
             raise AmbiguousSourceLocatorError(str(error)) from error
@@ -104,9 +118,8 @@ class JiraDataCenterTestDesignSource:
         settings = self._settings_provider()
         if not settings.configured:
             raise SourceNotConnectedError(_NOT_CONNECTED)
-        state = self._state_store.load()
-        if state is not None and state.credentials_rejected:
-            raise SourceReauthorizationRequiredError(_REJECTED)
+        # Do not refuse on credentials_rejected: let authenticated_call try so a
+        # rotated env token can clear the flag after a successful fetch.
         assert settings.base_url is not None and settings.token is not None
         client = self._client_factory(settings.base_url, settings.token)
         return _NeutralIssueReader(
@@ -123,6 +136,7 @@ def build_jira_data_center_test_design_source(
     *,
     state_store: JiraDataCenterStateStore | None = None,
     client_factory: Callable[[str, str], JiraDataCenterIssueClient] | None = None,
+    project_keys_provider: Callable[[], tuple[str, ...]] | None = None,
 ) -> JiraDataCenterTestDesignSource:
     """Build the source over the connector state file and the HTTP client."""
 
@@ -139,6 +153,7 @@ def build_jira_data_center_test_design_source(
             else JiraDataCenterStateStore(settings_provider().state_path)
         ),
         client_factory=client_factory if client_factory is not None else http_client,
+        project_keys_provider=project_keys_provider,
     )
 
 

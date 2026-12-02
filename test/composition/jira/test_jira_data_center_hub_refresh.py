@@ -254,6 +254,95 @@ def test_sync_refreshes_expired_access_token(
     assert secrets.access_token == _ACCESS_1
 
 
+def test_sync_refreshes_once_after_rejected_search(
+    settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from application.contracts import IngestRequest, IngestResponse
+    from composition import container as composition_container
+    from domain.errors import ConnectorAuthError
+
+    class _RecordingIngest:
+        def execute(self, request: IngestRequest) -> IngestResponse:
+            return IngestResponse(
+                accepted_ids=[document.source_id for document in request.documents],
+                chunk_count=1,
+            )
+
+    monkeypatch.setattr(
+        composition_container,
+        "build_ingest_knowledge",
+        lambda _settings, **_kwargs: _RecordingIngest(),
+    )
+
+    class MidSyncClient(FakeDataCenterClient):
+        def search_issues(self, jql, fields, page_size, next_page_token):
+            if self._active_token == _ACCESS_0:
+                raise ConnectorAuthError("expired mid-sync")
+            return super().search_issues(jql, fields, page_size, next_page_token)
+
+    client = MidSyncClient()
+    start = start_hub_oauth(
+        settings, user_id=_USER, workspace_id=_WS_A, crypto=_crypto()
+    )
+    complete_hub_oauth(
+        settings,
+        state=start.state,
+        code="auth-code",
+        user_id=_USER,
+        workspace_id=_WS_A,
+        connector_id=start.connector_id,
+        grant=JiraDataCenterOAuthGrant(
+            access_token=_ACCESS_0,
+            refresh_token=_REFRESH_0,
+            expires_in=3600,
+            account_name="Ada",
+        ),
+        crypto=_crypto(),
+        client_factory=FakeDataCenterClient().factory,
+    )
+    hub_put_selection(
+        settings,
+        workspace_id=_WS_A,
+        project_keys=["ENG"],
+        crypto=_crypto(),
+        client_factory=client.factory,
+        oauth_gateway=FakeDcOAuthGateway(),
+    )
+    store = bound_hub_credential_store(
+        settings, workspace_id=_WS_A, crypto=_crypto()
+    )
+    store.mutate(
+        lambda current: None
+        if current is None
+        else replace(
+            current,
+            access_token=_ACCESS_0,
+            refresh_token=_REFRESH_0,
+            access_token_expires_at=4_000_000_000.0,
+        )
+    )
+    gateway = FakeDcOAuthGateway()
+
+    result = hub_sync(
+        settings,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        client_factory=client.factory,
+        oauth_gateway=gateway,
+        catalog=InMemoryDocumentCatalog(),
+        vector_store=InMemoryVectorStore(),
+    )
+
+    assert result.ingested_count >= 0
+    assert gateway.refresh_calls == [_REFRESH_0]
+    secrets = store.reveal()
+    assert secrets is not None
+    assert secrets.access_token == _ACCESS_1
+    assert secrets.refresh_token == _REFRESH_1
+    status = hub_status(settings, workspace_id=_WS_A, crypto=_crypto())
+    assert status.reauthorization_required is False
+
+
 def test_validate_refreshes_expired_access_token(settings) -> None:
     client = _seed_expired_oauth(settings)
     gateway = FakeDcOAuthGateway()
@@ -350,6 +439,47 @@ def test_concurrent_refresh_uses_rotated_pair(settings) -> None:
     assert secrets is not None
     assert secrets.access_token == "winner-access"
     assert secrets.refresh_token == "winner-refresh"
+    assert client.built[-1][1] == "winner-access"
+
+
+def test_invalid_grant_keeps_concurrent_winner_tokens(settings) -> None:
+    client = _seed_expired_oauth(settings)
+    store = bound_hub_credential_store(
+        settings, workspace_id=_WS_A, crypto=_crypto()
+    )
+
+    def _winner(_token: str) -> None:
+        store.mutate(
+            lambda current: None
+            if current is None
+            else replace(
+                current,
+                access_token="winner-access",
+                refresh_token="winner-refresh",
+                access_token_expires_at=4_000_000_000.0,
+                reauthorization_required=False,
+            )
+        )
+
+    gateway = FakeDcOAuthGateway(
+        refresh_results=[JiraDataCenterOAuthInvalidGrantError("already used")],
+        on_refresh=_winner,
+    )
+
+    hub_list_projects(
+        settings,
+        workspace_id=_WS_A,
+        crypto=_crypto(),
+        client_factory=client.factory,
+        oauth_gateway=gateway,
+    )
+
+    secrets = store.reveal()
+    assert secrets is not None
+    assert secrets.access_token == "winner-access"
+    assert secrets.refresh_token == "winner-refresh"
+    status = hub_status(settings, workspace_id=_WS_A, crypto=_crypto())
+    assert status.reauthorization_required is False
     assert client.built[-1][1] == "winner-access"
 
 

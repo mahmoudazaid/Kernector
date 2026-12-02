@@ -21,9 +21,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "model_id"
-        ],
+        "required": ["model_id"],
         "title": "AddModelBody",
         "type": "object"
       },
@@ -66,11 +64,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "connector_id",
-          "scope_kind",
-          "scope_value"
-        ],
+        "required": ["connector_id", "scope_kind", "scope_value"],
         "title": "AssociateSourceBody",
         "type": "object"
       },
@@ -165,12 +159,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "pending",
-              "ready",
-              "failed",
-              "degraded"
-            ],
+            "enum": ["pending", "ready", "failed", "degraded"],
             "title": "Status",
             "type": "string"
           },
@@ -250,9 +239,7 @@
             ]
           }
         },
-        "required": [
-          "query"
-        ],
+        "required": ["query"],
         "title": "ChatAskRequest",
         "type": "object"
       },
@@ -318,11 +305,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "answer",
-          "citations",
-          "tools_used"
-        ],
+        "required": ["answer", "citations", "tools_used"],
         "title": "ChatAskResponse",
         "type": "object"
       },
@@ -348,9 +331,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "folder_id"
-        ],
+        "required": ["folder_id"],
         "title": "ChatExportDestinationRequest",
         "type": "object"
       },
@@ -362,9 +343,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "destination_label"
-        ],
+        "required": ["destination_label"],
         "title": "ChatExportDestinationResponse",
         "type": "object"
       },
@@ -377,18 +356,12 @@
             "type": "string"
           },
           "role": {
-            "enum": [
-              "user",
-              "assistant"
-            ],
+            "enum": ["user", "assistant"],
             "title": "Role",
             "type": "string"
           }
         },
-        "required": [
-          "role",
-          "content"
-        ],
+        "required": ["role", "content"],
         "title": "ChatHistoryMessage",
         "type": "object"
       },
@@ -420,10 +393,7 @@
           "provider": {
             "anyOf": [
               {
-                "enum": [
-                  "openrouter",
-                  "ollama"
-                ],
+                "enum": ["openrouter", "ollama"],
                 "type": "string"
               },
               {
@@ -435,11 +405,7 @@
           "response_style": {
             "anyOf": [
               {
-                "enum": [
-                  "formal",
-                  "friendly",
-                  "concise"
-                ],
+                "enum": ["formal", "friendly", "concise"],
                 "type": "string"
               },
               {
@@ -481,10 +447,7 @@
             "title": "Draft Id"
           },
           "kind": {
-            "enum": [
-              "start_workflow",
-              "open_workflow"
-            ],
+            "enum": ["start_workflow", "open_workflow"],
             "title": "Kind",
             "type": "string"
           },
@@ -507,11 +470,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "kind",
-          "workflow_id",
-          "label"
-        ],
+        "required": ["kind", "workflow_id", "label"],
         "title": "ChatWorkflowActionResponse",
         "type": "object"
       },
@@ -549,10 +508,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "source_id",
-          "source_type"
-        ],
+        "required": ["source_id", "source_type"],
         "title": "CitationResponse",
         "type": "object"
       },
@@ -640,9 +596,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "base_url"
-        ],
+        "required": ["base_url"],
         "title": "ConnectAiConnectionBody",
         "type": "object"
       },
@@ -693,11 +647,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "source_id",
-          "status",
-          "chunk_count"
-        ],
+        "required": ["source_id", "status", "chunk_count"],
         "title": "ConnectorSyncOutcomeResponse",
         "type": "object"
       },
@@ -713,10 +663,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "category",
-          "detail"
-        ],
+        "required": ["category", "detail"],
         "title": "CoverageGapResponse",
         "type": "object"
       },
@@ -751,11 +698,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "project_id",
-          "name",
-          "user_id"
-        ],
+        "required": ["project_id", "name", "user_id"],
         "title": "CreateMcpAccessProfileBody",
         "type": "object"
       },
@@ -776,10 +719,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "name",
-          "slug"
-        ],
+        "required": ["name", "slug"],
         "title": "CreateProjectBody",
         "type": "object"
       },
@@ -795,10 +735,7 @@
             "$ref": "#/components/schemas/SourceLocatorRequest"
           }
         },
-        "required": [
-          "conversation_id",
-          "source_locator"
-        ],
+        "required": ["conversation_id", "source_locator"],
         "title": "CreateTestDesignDraftRequest",
         "type": "object"
       },
@@ -867,10 +804,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "chunks",
-          "has_more"
-        ],
+        "required": ["chunks", "has_more"],
         "title": "DocumentChunkListResponse",
         "type": "object"
       },
@@ -934,13 +868,7 @@
             "title": "Title"
           }
         },
-        "required": [
-          "index",
-          "content",
-          "source_id",
-          "source_type",
-          "extra"
-        ],
+        "required": ["index", "content", "source_id", "source_type", "extra"],
         "title": "DocumentChunkResponse",
         "type": "object"
       },
@@ -955,9 +883,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "documents"
-        ],
+        "required": ["documents"],
         "title": "DocumentListResponse",
         "type": "object"
       },
@@ -970,9 +896,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "expected_version"
-        ],
+        "required": ["expected_version"],
         "title": "ExpectedVersionRequest",
         "type": "object"
       },
@@ -1010,9 +934,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "folder_id"
-        ],
+        "required": ["folder_id"],
         "title": "ExportTestDesignGoogleDriveRequest",
         "type": "object"
       },
@@ -1028,10 +950,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "file_id",
-          "file_name"
-        ],
+        "required": ["file_id", "file_name"],
         "title": "ExportTestDesignGoogleDriveResponse",
         "type": "object"
       },
@@ -1050,9 +969,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "expected_version"
-        ],
+        "required": ["expected_version"],
         "title": "ExportTestDesignXrayRequest",
         "type": "object"
       },
@@ -1142,9 +1059,7 @@
             "title": "Type Overrides"
           }
         },
-        "required": [
-          "expected_version"
-        ],
+        "required": ["expected_version"],
         "title": "GenerateTestDesignCasesRequest",
         "type": "object"
       },
@@ -1265,11 +1180,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "owner_login",
-          "number",
-          "title"
-        ],
+        "required": ["owner_login", "number", "title"],
         "title": "GitHubProjectItemResponse",
         "type": "object"
       },
@@ -1295,9 +1206,7 @@
             "title": "Next Cursor"
           }
         },
-        "required": [
-          "items"
-        ],
+        "required": ["items"],
         "title": "GitHubProjectPageResponse",
         "type": "object"
       },
@@ -1322,11 +1231,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "owner",
-          "name",
-          "full_name"
-        ],
+        "required": ["owner", "name", "full_name"],
         "title": "GitHubRepoItemResponse",
         "type": "object"
       },
@@ -1351,9 +1256,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "items"
-        ],
+        "required": ["items"],
         "title": "GitHubRepoPageResponse",
         "type": "object"
       },
@@ -1424,10 +1327,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "owner",
-          "repo"
-        ],
+        "required": ["owner", "repo"],
         "title": "GitHubRepoTargetSchema",
         "type": "object"
       },
@@ -1684,10 +1584,7 @@
             "title": "Sync Scope"
           }
         },
-        "required": [
-          "configured",
-          "available"
-        ],
+        "required": ["configured", "available"],
         "title": "GitHubStatusResponse",
         "type": "object"
       },
@@ -1785,12 +1682,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "kind",
-          "supported"
-        ],
+        "required": ["id", "name", "kind", "supported"],
         "title": "GoogleDriveBrowseItemResponse",
         "type": "object"
       },
@@ -1816,9 +1708,7 @@
             "title": "Next Page Token"
           }
         },
-        "required": [
-          "items"
-        ],
+        "required": ["items"],
         "title": "GoogleDriveBrowsePageResponse",
         "type": "object"
       },
@@ -1845,9 +1735,7 @@
             "title": "Parent Id"
           }
         },
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "title": "GoogleDriveCreateFolderRequest",
         "type": "object"
       },
@@ -1902,10 +1790,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "name"
-        ],
+        "required": ["id", "name"],
         "title": "GoogleDriveSelectedItemRequest",
         "type": "object"
       },
@@ -1924,10 +1809,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "name"
-        ],
+        "required": ["id", "name"],
         "title": "GoogleDriveSelectedItemResponse",
         "type": "object"
       },
@@ -2060,10 +1942,7 @@
             "title": "Sync Scope"
           }
         },
-        "required": [
-          "configured",
-          "available"
-        ],
+        "required": ["configured", "available"],
         "title": "GoogleDriveStatusResponse",
         "type": "object"
       },
@@ -2136,27 +2015,18 @@
         "description": "Operational readiness payload for unversioned ``GET /health``.",
         "properties": {
           "status": {
-            "examples": [
-              "ok"
-            ],
+            "examples": ["ok"],
             "title": "Status",
             "type": "string"
           }
         },
-        "required": [
-          "status"
-        ],
+        "required": ["status"],
         "title": "HealthResponse",
         "type": "object"
       },
       "HubSourceType": {
         "description": "Hub catalog kinds accepted by chunk-inspect query params.\n\nMirrors ``domain.knowledge.HUB_SOURCE_TYPES`` as a named OpenAPI schema so\nthe wire contract stays documented and does not silently widen with\n``SourceType``.",
-        "enum": [
-          "knowledge_document",
-          "google_drive",
-          "github",
-          "jira"
-        ],
+        "enum": ["knowledge_document", "google_drive", "github", "jira"],
         "title": "HubSourceType",
         "type": "string"
       },
@@ -2203,15 +2073,15 @@
         "description": "Write-only Personal Access Token body for Hub Data Center connect.",
         "properties": {
           "pat": {
+            "format": "password",
             "maxLength": 8192,
             "minLength": 1,
             "title": "Pat",
-            "type": "string"
+            "type": "string",
+            "writeOnly": true
           }
         },
-        "required": [
-          "pat"
-        ],
+        "required": ["pat"],
         "title": "JiraPatRequest",
         "type": "object"
       },
@@ -2227,10 +2097,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "name"
-        ],
+        "required": ["key", "name"],
         "title": "JiraProjectItemResponse",
         "type": "object"
       },
@@ -2256,9 +2123,7 @@
             "title": "Next Start At"
           }
         },
-        "required": [
-          "items"
-        ],
+        "required": ["items"],
         "title": "JiraProjectPageResponse",
         "type": "object"
       },
@@ -2324,9 +2189,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "items"
-        ],
+        "required": ["items"],
         "title": "JiraSiteListResponse",
         "type": "object"
       },
@@ -2340,9 +2203,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "cloud_id"
-        ],
+        "required": ["cloud_id"],
         "title": "JiraSiteRequest",
         "type": "object"
       },
@@ -2366,12 +2227,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "cloud_id",
-          "instance_id",
-          "name",
-          "url"
-        ],
+        "required": ["cloud_id", "instance_id", "name", "url"],
         "title": "JiraSiteResponse",
         "type": "object"
       },
@@ -2427,10 +2283,7 @@
           },
           "mode": {
             "default": "cloud",
-            "enum": [
-              "cloud",
-              "data_center"
-            ],
+            "enum": ["cloud", "data_center"],
             "title": "Mode",
             "type": "string"
           },
@@ -2482,10 +2335,7 @@
             "title": "Sync Scope"
           }
         },
-        "required": [
-          "available",
-          "oauth_ready"
-        ],
+        "required": ["available", "oauth_ready"],
         "title": "JiraStatusResponse",
         "type": "object"
       },
@@ -2556,10 +2406,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "username",
-          "password"
-        ],
+        "required": ["username", "password"],
         "title": "LoginRequest",
         "type": "object"
       },
@@ -2573,10 +2420,7 @@
             "$ref": "#/components/schemas/McpAccessProfileResponse"
           }
         },
-        "required": [
-          "profile",
-          "plaintext_token"
-        ],
+        "required": ["profile", "plaintext_token"],
         "title": "McpAccessProfileCreatedResponse",
         "type": "object"
       },
@@ -2695,12 +2539,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "endpoint",
-          "transport",
-          "auth_mode",
-          "status"
-        ],
+        "required": ["endpoint", "transport", "auth_mode", "status"],
         "title": "McpServerInfoResponse",
         "type": "object"
       },
@@ -2770,9 +2609,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "tools"
-        ],
+        "required": ["tools"],
         "title": "McpToolCatalogResponse",
         "type": "object"
       },
@@ -2798,11 +2635,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "user_id",
-          "username",
-          "csrf_token"
-        ],
+        "required": ["user_id", "username", "csrf_token"],
         "title": "MeResponse",
         "type": "object"
       },
@@ -2983,10 +2816,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "reachable",
-          "models"
-        ],
+        "required": ["reachable", "models"],
         "title": "OllamaStatusResponse",
         "type": "object"
       },
@@ -3062,9 +2892,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "models"
-        ],
+        "required": ["models"],
         "title": "OpenRouterSettingsResponse",
         "type": "object"
       },
@@ -3127,9 +2955,7 @@
             "title": "Generated Cases"
           }
         },
-        "required": [
-          "expected_version"
-        ],
+        "required": ["expected_version"],
         "title": "PatchTestDesignDraftRequest",
         "type": "object"
       },
@@ -3198,12 +3024,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "approval_id",
-          "tool_name",
-          "title",
-          "summary"
-        ],
+        "required": ["approval_id", "tool_name", "title", "summary"],
         "title": "PendingToolApprovalResponse",
         "type": "object"
       },
@@ -3253,10 +3074,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "provider",
-          "model"
-        ],
+        "required": ["provider", "model"],
         "title": "PreferencesUpdate",
         "type": "object"
       },
@@ -3323,13 +3141,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "detail",
-          "code"
-        ],
+        "required": ["type", "title", "status", "detail", "code"],
         "title": "Problem",
         "type": "object"
       },
@@ -3345,10 +3157,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "pointer",
-          "detail"
-        ],
+        "required": ["pointer", "detail"],
         "title": "ProblemError",
         "type": "object"
       },
@@ -3386,11 +3195,7 @@
             "type": "string"
           },
           "state": {
-            "enum": [
-              "suggested",
-              "confirmed",
-              "rejected"
-            ],
+            "enum": ["suggested", "confirmed", "rejected"],
             "title": "State",
             "type": "string"
           },
@@ -3460,10 +3265,7 @@
             "type": "string"
           },
           "reason": {
-            "enum": [
-              "association_default",
-              "operator"
-            ],
+            "enum": ["association_default", "operator"],
             "title": "Reason",
             "type": "string"
           },
@@ -3472,13 +3274,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "component_id",
-          "name",
-          "reason",
-          "version",
-          "members"
-        ],
+        "required": ["component_id", "name", "reason", "version", "members"],
         "title": "ProjectComponentResponse",
         "type": "object"
       },
@@ -3497,19 +3293,12 @@
             "type": "array"
           },
           "status": {
-            "enum": [
-              "associated",
-              "not_associated"
-            ],
+            "enum": ["associated", "not_associated"],
             "title": "Status",
             "type": "string"
           }
         },
-        "required": [
-          "context",
-          "status",
-          "scopes"
-        ],
+        "required": ["context", "status", "scopes"],
         "title": "ProjectContextCoverageResponse",
         "type": "object"
       },
@@ -3586,12 +3375,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "project_id",
-          "name",
-          "slug",
-          "version"
-        ],
+        "required": ["project_id", "name", "slug", "version"],
         "title": "ProjectResponse",
         "type": "object"
       },
@@ -3611,11 +3395,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "connector_id",
-          "scope_kind",
-          "scope_value"
-        ],
+        "required": ["connector_id", "scope_kind", "scope_value"],
         "title": "ProjectScopeResponse",
         "type": "object"
       },
@@ -3654,11 +3434,7 @@
           "catalog_refresh_health": {
             "anyOf": [
               {
-                "enum": [
-                  "ok",
-                  "stale",
-                  "unavailable"
-                ],
+                "enum": ["ok", "stale", "unavailable"],
                 "type": "string"
               },
               {
@@ -3692,12 +3468,7 @@
           "credential_status": {
             "anyOf": [
               {
-                "enum": [
-                  "missing",
-                  "active",
-                  "disabled",
-                  "revoked"
-                ],
+                "enum": ["missing", "active", "disabled", "revoked"],
                 "type": "string"
               },
               {
@@ -3713,10 +3484,7 @@
           "models_discovery_status": {
             "anyOf": [
               {
-                "enum": [
-                  "ok",
-                  "unavailable"
-                ],
+                "enum": ["ok", "unavailable"],
                 "type": "string"
               },
               {
@@ -3775,10 +3543,7 @@
         "properties": {
           "availability": {
             "default": "available",
-            "enum": [
-              "available",
-              "unavailable"
-            ],
+            "enum": ["available", "unavailable"],
             "title": "Availability",
             "type": "string"
           },
@@ -3794,10 +3559,7 @@
             "title": "Capability Source"
           },
           "capability_status": {
-            "enum": [
-              "verified",
-              "unverified"
-            ],
+            "enum": ["verified", "unverified"],
             "title": "Capability Status",
             "type": "string"
           },
@@ -3881,10 +3643,7 @@
             "title": "Key"
           },
           "kind": {
-            "enum": [
-              "artifact",
-              "unresolved"
-            ],
+            "enum": ["artifact", "unresolved"],
             "title": "Kind",
             "type": "string"
           },
@@ -3922,9 +3681,7 @@
             "title": "Source Type"
           }
         },
-        "required": [
-          "kind"
-        ],
+        "required": ["kind"],
         "title": "RelationshipEndpointResponse",
         "type": "object"
       },
@@ -3992,10 +3749,7 @@
             "title": "Decision At"
           },
           "direction": {
-            "enum": [
-              "outward",
-              "inward"
-            ],
+            "enum": ["outward", "inward"],
             "title": "Direction",
             "type": "string"
           },
@@ -4061,9 +3815,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "model_id"
-        ],
+        "required": ["model_id"],
         "title": "RemoveModelBody",
         "type": "object"
       },
@@ -4141,10 +3893,7 @@
             "title": "Prompt Version"
           },
           "rating": {
-            "enum": [
-              "positive",
-              "negative"
-            ],
+            "enum": ["positive", "negative"],
             "title": "Rating",
             "type": "string"
           },
@@ -4196,12 +3945,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "request_id",
-          "rating",
-          "created_at",
-          "updated_at"
-        ],
+        "required": ["request_id", "rating", "created_at", "updated_at"],
         "title": "ResponseFeedbackResponse",
         "type": "object"
       },
@@ -4214,9 +3958,7 @@
             "writeOnly": true
           }
         },
-        "required": [
-          "api_key"
-        ],
+        "required": ["api_key"],
         "title": "RotateKeyBody",
         "type": "object"
       },
@@ -4386,10 +4128,7 @@
           "provider": {
             "anyOf": [
               {
-                "enum": [
-                  "openrouter",
-                  "ollama"
-                ],
+                "enum": ["openrouter", "ollama"],
                 "type": "string"
               },
               {
@@ -4423,11 +4162,7 @@
           "response_style": {
             "anyOf": [
               {
-                "enum": [
-                  "formal",
-                  "friendly",
-                  "concise"
-                ],
+                "enum": ["formal", "friendly", "concise"],
                 "type": "string"
               },
               {
@@ -4564,10 +4299,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "model_id",
-          "enabled"
-        ],
+        "required": ["model_id", "enabled"],
         "title": "SetModelEnabledBody",
         "type": "object"
       },
@@ -4585,10 +4317,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "provider",
-          "locator"
-        ],
+        "required": ["provider", "locator"],
         "title": "SourceLocatorRequest",
         "type": "object"
       },
@@ -4604,10 +4333,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "source_id",
-          "source_type"
-        ],
+        "required": ["source_id", "source_type"],
         "title": "SourceReferenceResponse",
         "type": "object"
       },
@@ -4675,11 +4401,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "rewrite_note",
-          "judge_note",
-          "embedding_reindex_note"
-        ],
+        "required": ["rewrite_note", "judge_note", "embedding_reindex_note"],
         "title": "SystemAiDefaultsResponse",
         "type": "object"
       },
@@ -4929,10 +4651,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "candidate_id",
-          "test_type"
-        ],
+        "required": ["candidate_id", "test_type"],
         "title": "TestTypeOverrideRequest",
         "type": "object"
       },
@@ -4940,17 +4659,12 @@
         "description": "Wire body for approving or rejecting a pending tool call.",
         "properties": {
           "decision": {
-            "enum": [
-              "approve",
-              "reject"
-            ],
+            "enum": ["approve", "reject"],
             "title": "Decision",
             "type": "string"
           }
         },
-        "required": [
-          "decision"
-        ],
+        "required": ["decision"],
         "title": "ToolApprovalDecisionRequest",
         "type": "object"
       },
@@ -4987,9 +4701,7 @@
             ]
           }
         },
-        "required": [
-          "answer"
-        ],
+        "required": ["answer"],
         "title": "ToolApprovalDecisionResponse",
         "type": "object"
       },
@@ -5010,10 +4722,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "tool_name",
-          "ok"
-        ],
+        "required": ["tool_name", "ok"],
         "title": "ToolCallResponse",
         "type": "object"
       },
@@ -5047,10 +4756,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "summary",
-          "calls"
-        ],
+        "required": ["summary", "calls"],
         "title": "ToolRunResponse",
         "type": "object"
       },
@@ -5066,10 +4772,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "tool_name",
-          "result_chars"
-        ],
+        "required": ["tool_name", "result_chars"],
         "title": "ToolUsedResponse",
         "type": "object"
       },
@@ -5083,9 +4786,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "allowlist"
-        ],
+        "required": ["allowlist"],
         "title": "UpdateMcpAllowlistBody",
         "type": "object"
       },
@@ -5105,10 +4806,7 @@
             "title": "Comment"
           },
           "rating": {
-            "enum": [
-              "positive",
-              "negative"
-            ],
+            "enum": ["positive", "negative"],
             "title": "Rating",
             "type": "string"
           },
@@ -5134,9 +4832,7 @@
             "title": "Reason"
           }
         },
-        "required": [
-          "rating"
-        ],
+        "required": ["rating"],
         "title": "UpsertResponseFeedbackRequest",
         "type": "object"
       },
@@ -5172,11 +4868,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
+        "required": ["loc", "msg", "type"],
         "title": "ValidationError",
         "type": "object"
       },
@@ -5187,9 +4879,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "workspace_id"
-        ],
+        "required": ["workspace_id"],
         "title": "WorkspaceSelectionResponse",
         "type": "object"
       },
@@ -5202,9 +4892,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "workspace_id"
-        ],
+        "required": ["workspace_id"],
         "title": "WorkspaceSelectionUpdate",
         "type": "object"
       }
@@ -5285,9 +4973,7 @@
           }
         },
         "summary": "List Profiles",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       },
       "post": {
         "operationId": "create_profile_api_v1_admin_mcp_profiles_post",
@@ -5372,9 +5058,7 @@
           }
         },
         "summary": "Create Profile",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/admin/mcp/profiles/{profile_id}": {
@@ -5460,9 +5144,7 @@
           }
         },
         "summary": "Get Profile",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/admin/mcp/profiles/{profile_id}/allowlist": {
@@ -5558,9 +5240,7 @@
           }
         },
         "summary": "Update Allowlist",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/admin/mcp/profiles/{profile_id}/disable": {
@@ -5646,9 +5326,7 @@
           }
         },
         "summary": "Disable Profile",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/admin/mcp/profiles/{profile_id}/revoke": {
@@ -5734,9 +5412,7 @@
           }
         },
         "summary": "Revoke Profile",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/admin/mcp/profiles/{profile_id}/rotate": {
@@ -5822,9 +5498,7 @@
           }
         },
         "summary": "Rotate Profile",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/admin/mcp/server": {
@@ -5892,9 +5566,7 @@
           }
         },
         "summary": "Mcp Server Info",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/admin/mcp/tools": {
@@ -5962,9 +5634,7 @@
           }
         },
         "summary": "List Mcp Tools",
-        "tags": [
-          "admin-mcp"
-        ]
+        "tags": ["admin-mcp"]
       }
     },
     "/api/v1/auth/login": {
@@ -6062,9 +5732,7 @@
           }
         },
         "summary": "Login",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/v1/auth/logout": {
@@ -6135,9 +5803,7 @@
           }
         },
         "summary": "Logout",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/v1/auth/me": {
@@ -6177,9 +5843,7 @@
           }
         },
         "summary": "Me",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/v1/chat/ask": {
@@ -6259,9 +5923,7 @@
           }
         },
         "summary": "Chat Ask",
-        "tags": [
-          "chat"
-        ]
+        "tags": ["chat"]
       }
     },
     "/api/v1/chat/threads/{conversation_id}/approvals/{approval_id}": {
@@ -6381,9 +6043,7 @@
           }
         },
         "summary": "Decide Tool Approval",
-        "tags": [
-          "chat"
-        ]
+        "tags": ["chat"]
       }
     },
     "/api/v1/chat/threads/{conversation_id}/checkpoint": {
@@ -6427,9 +6087,7 @@
           }
         },
         "summary": "Clear Chat Thread Checkpoint",
-        "tags": [
-          "chat"
-        ]
+        "tags": ["chat"]
       }
     },
     "/api/v1/chat/threads/{conversation_id}/export-destination": {
@@ -6510,9 +6168,7 @@
           }
         },
         "summary": "Put Chat Export Destination",
-        "tags": [
-          "chat"
-        ]
+        "tags": ["chat"]
       }
     },
     "/api/v1/connectors/github": {
@@ -6555,9 +6211,7 @@
           }
         },
         "summary": "Github Connector Disconnect",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       },
       "get": {
         "description": "Return presentation-safe GitHub PAT flags and user OAuth connection.",
@@ -6595,9 +6249,7 @@
           }
         },
         "summary": "Github Connector Status",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/github/last-sync": {
@@ -6645,9 +6297,7 @@
           }
         },
         "summary": "Github Connector Last Sync",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/github/oauth/callback": {
@@ -6745,9 +6395,7 @@
           }
         },
         "summary": "Github Oauth Callback",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/github/oauth/start": {
@@ -6785,9 +6433,7 @@
           }
         },
         "summary": "Github Oauth Start",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/github/projects": {
@@ -6884,9 +6530,7 @@
           }
         },
         "summary": "Github Connector Projects",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/github/repos": {
@@ -6968,9 +6612,7 @@
           }
         },
         "summary": "Github Connector Repos",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/github/selection": {
@@ -7020,9 +6662,7 @@
           }
         },
         "summary": "Github Connector Get Selection",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       },
       "put": {
         "description": "Validate access and atomically replace the saved GitHub selection.",
@@ -7100,9 +6740,7 @@
           }
         },
         "summary": "Github Connector Put Selection",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/github/sync": {
@@ -7162,9 +6800,7 @@
           }
         },
         "summary": "Github Connector Sync",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/google-drive": {
@@ -7207,9 +6843,7 @@
           }
         },
         "summary": "Google Drive Connector Disconnect",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       },
       "get": {
         "description": "Return presentation-safe Drive SA flags and user OAuth connection.",
@@ -7247,9 +6881,7 @@
           }
         },
         "summary": "Google Drive Connector Status",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/google-drive/folders": {
@@ -7329,9 +6961,7 @@
           }
         },
         "summary": "Google Drive Connector Create Folder",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/google-drive/items": {
@@ -7461,9 +7091,7 @@
           }
         },
         "summary": "Google Drive Connector Items",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/google-drive/oauth/callback": {
@@ -7561,9 +7189,7 @@
           }
         },
         "summary": "Google Drive Oauth Callback",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/google-drive/oauth/start": {
@@ -7601,9 +7227,7 @@
           }
         },
         "summary": "Google Drive Oauth Start",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/google-drive/selection": {
@@ -7653,9 +7277,7 @@
           }
         },
         "summary": "Google Drive Connector Get Selection",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       },
       "put": {
         "description": "Validate access and atomically replace the saved Drive selection.",
@@ -7733,9 +7355,7 @@
           }
         },
         "summary": "Google Drive Connector Put Selection",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/google-drive/sync": {
@@ -7795,9 +7415,7 @@
           }
         },
         "summary": "Google Drive Connector Sync",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira": {
@@ -7840,9 +7458,7 @@
           }
         },
         "summary": "Jira Connector Disconnect",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       },
       "get": {
         "description": "Return the presentation-safe Jira connection, site, and projects.",
@@ -7880,9 +7496,7 @@
           }
         },
         "summary": "Jira Connector Status",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/last-sync": {
@@ -7930,9 +7544,7 @@
           }
         },
         "summary": "Jira Connector Last Sync",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/oauth/callback": {
@@ -8040,9 +7652,7 @@
           }
         },
         "summary": "Jira Oauth Callback",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/oauth/start": {
@@ -8090,9 +7700,7 @@
           }
         },
         "summary": "Jira Oauth Start",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/pat": {
@@ -8172,9 +7780,7 @@
           }
         },
         "summary": "Jira Connector Submit Pat",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/projects": {
@@ -8257,9 +7863,7 @@
           }
         },
         "summary": "Jira Connector Projects",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/selection": {
@@ -8309,9 +7913,7 @@
           }
         },
         "summary": "Jira Connector Get Selection",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       },
       "put": {
         "description": "Validate project access and replace the selection; deselected projects are purged.",
@@ -8389,9 +7991,7 @@
           }
         },
         "summary": "Jira Connector Put Selection",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/site": {
@@ -8471,9 +8071,7 @@
           }
         },
         "summary": "Jira Connector Put Site",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/sites": {
@@ -8533,9 +8131,7 @@
           }
         },
         "summary": "Jira Connector Sites",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/connectors/jira/sync": {
@@ -8595,9 +8191,7 @@
           }
         },
         "summary": "Jira Connector Sync",
-        "tags": [
-          "connectors"
-        ]
+        "tags": ["connectors"]
       }
     },
     "/api/v1/documents": {
@@ -8637,9 +8231,7 @@
           }
         },
         "summary": "List Documents",
-        "tags": [
-          "documents"
-        ]
+        "tags": ["documents"]
       },
       "post": {
         "description": "Upload a new document; always allocates a system-managed source ID.",
@@ -8716,9 +8308,7 @@
           }
         },
         "summary": "Create Document",
-        "tags": [
-          "documents"
-        ]
+        "tags": ["documents"]
       }
     },
     "/api/v1/documents/{source_id}": {
@@ -8782,9 +8372,7 @@
           }
         },
         "summary": "Delete Document",
-        "tags": [
-          "documents"
-        ]
+        "tags": ["documents"]
       },
       "put": {
         "description": "Replace document content under the same source ID.",
@@ -8882,9 +8470,7 @@
           }
         },
         "summary": "Replace Document",
-        "tags": [
-          "documents"
-        ]
+        "tags": ["documents"]
       }
     },
     "/api/v1/documents/{source_id}/chunks": {
@@ -8986,9 +8572,7 @@
           }
         },
         "summary": "List Document Chunks",
-        "tags": [
-          "documents"
-        ]
+        "tags": ["documents"]
       }
     },
     "/api/v1/documents/{source_id}/content": {
@@ -9066,9 +8650,7 @@
           }
         },
         "summary": "Get Document Content",
-        "tags": [
-          "documents"
-        ]
+        "tags": ["documents"]
       }
     },
     "/api/v1/documents/{source_id}/download": {
@@ -9152,9 +8734,7 @@
           }
         },
         "summary": "Download Document",
-        "tags": [
-          "documents"
-        ]
+        "tags": ["documents"]
       }
     },
     "/api/v1/me/preferences": {
@@ -9193,9 +8773,7 @@
           }
         },
         "summary": "Get Preferences",
-        "tags": [
-          "preferences"
-        ]
+        "tags": ["preferences"]
       },
       "put": {
         "operationId": "put_preferences_api_v1_me_preferences_put",
@@ -9280,9 +8858,7 @@
           }
         },
         "summary": "Put Preferences",
-        "tags": [
-          "preferences"
-        ]
+        "tags": ["preferences"]
       }
     },
     "/api/v1/me/workspace": {
@@ -9370,9 +8946,7 @@
           }
         },
         "summary": "Put Workspace Selection",
-        "tags": [
-          "preferences"
-        ]
+        "tags": ["preferences"]
       }
     },
     "/api/v1/ollama/status": {
@@ -9422,9 +8996,7 @@
           }
         },
         "summary": "Ollama Status",
-        "tags": [
-          "settings"
-        ]
+        "tags": ["settings"]
       }
     },
     "/api/v1/projects": {
@@ -9478,9 +9050,7 @@
           }
         },
         "summary": "List Projects",
-        "tags": [
-          "projects"
-        ]
+        "tags": ["projects"]
       },
       "post": {
         "description": "Create a project in the trusted workspace and grant the caller access.",
@@ -9558,9 +9128,7 @@
           }
         },
         "summary": "Create Project",
-        "tags": [
-          "projects"
-        ]
+        "tags": ["projects"]
       }
     },
     "/api/v1/projects/{project_id}": {
@@ -9641,9 +9209,7 @@
           }
         },
         "summary": "Get Project",
-        "tags": [
-          "projects"
-        ]
+        "tags": ["projects"]
       }
     },
     "/api/v1/projects/{project_id}/artifacts/{key}/relationships": {
@@ -9785,9 +9351,7 @@
           }
         },
         "summary": "List Artifact Relationships",
-        "tags": [
-          "projects"
-        ]
+        "tags": ["projects"]
       }
     },
     "/api/v1/projects/{project_id}/sources": {
@@ -9914,9 +9478,7 @@
           }
         },
         "summary": "Remove Association",
-        "tags": [
-          "projects"
-        ]
+        "tags": ["projects"]
       },
       "post": {
         "description": "Explicitly associate a connector scope with the project.",
@@ -10015,9 +9577,7 @@
           }
         },
         "summary": "Associate Source",
-        "tags": [
-          "projects"
-        ]
+        "tags": ["projects"]
       }
     },
     "/api/v1/projects/{project_id}/sources/confirm": {
@@ -10118,9 +9678,7 @@
           }
         },
         "summary": "Confirm Association",
-        "tags": [
-          "projects"
-        ]
+        "tags": ["projects"]
       }
     },
     "/api/v1/responses/{request_id}/feedback": {
@@ -10184,9 +9742,7 @@
           }
         },
         "summary": "Delete Feedback",
-        "tags": [
-          "feedback"
-        ]
+        "tags": ["feedback"]
       },
       "get": {
         "description": "Return the rating for ``request_id``, or ``null`` when none is stored.",
@@ -10253,9 +9809,7 @@
           }
         },
         "summary": "Get Feedback",
-        "tags": [
-          "feedback"
-        ]
+        "tags": ["feedback"]
       },
       "put": {
         "description": "Create or update the rating for ``request_id`` in the bound workspace.",
@@ -10356,9 +9910,7 @@
           }
         },
         "summary": "Upsert Feedback",
-        "tags": [
-          "feedback"
-        ]
+        "tags": ["feedback"]
       }
     },
     "/api/v1/settings": {
@@ -10398,9 +9950,7 @@
           }
         },
         "summary": "Runtime Settings",
-        "tags": [
-          "settings"
-        ]
+        "tags": ["settings"]
       }
     },
     "/api/v1/system/ai/defaults": {
@@ -10449,9 +9999,7 @@
           }
         },
         "summary": "Get Defaults",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       },
       "put": {
         "operationId": "put_defaults_api_v1_system_ai_defaults_put",
@@ -10556,9 +10104,7 @@
           }
         },
         "summary": "Put Defaults",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers": {
@@ -10611,9 +10157,7 @@
           }
         },
         "summary": "List Providers",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/connections": {
@@ -10720,9 +10264,7 @@
           }
         },
         "summary": "Connect Ai Provider",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/ollama": {
@@ -10829,9 +10371,7 @@
           }
         },
         "summary": "Put Ollama",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/openrouter": {
@@ -10938,9 +10478,7 @@
           }
         },
         "summary": "Put Openrouter",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/connection": {
@@ -10952,10 +10490,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -11060,9 +10595,7 @@
           }
         },
         "summary": "Update Ai Connection",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/disable": {
@@ -11074,10 +10607,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -11172,9 +10702,7 @@
           }
         },
         "summary": "Disable Provider",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/enable": {
@@ -11186,10 +10714,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -11284,9 +10809,7 @@
           }
         },
         "summary": "Enable Provider",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/models": {
@@ -11361,9 +10884,7 @@
           }
         },
         "summary": "List Models",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       },
       "post": {
         "operationId": "add_model_api_v1_system_ai_providers__provider__models_post",
@@ -11373,10 +10894,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -11481,9 +10999,7 @@
           }
         },
         "summary": "Add Model",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/models/eligible": {
@@ -11506,10 +11022,7 @@
             "required": false,
             "schema": {
               "default": "chat",
-              "enum": [
-                "chat",
-                "embedding"
-              ],
+              "enum": ["chat", "embedding"],
               "title": "Purpose",
               "type": "string"
             }
@@ -11572,9 +11085,7 @@
           }
         },
         "summary": "List Eligible Models",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/models/enabled": {
@@ -11587,10 +11098,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -11695,9 +11203,7 @@
           }
         },
         "summary": "Set Model Enabled",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/models/rediscover": {
@@ -11709,10 +11215,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -11807,9 +11310,7 @@
           }
         },
         "summary": "Rediscover Provider Models",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/models/refresh": {
@@ -11916,9 +11417,7 @@
           }
         },
         "summary": "Refresh Provider Models",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/models/remove": {
@@ -11930,10 +11429,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -12031,9 +11527,7 @@
           }
         },
         "summary": "Remove Model",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/system/ai/providers/{provider}/rotate": {
@@ -12045,10 +11539,7 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "openrouter",
-                "ollama"
-              ],
+              "enum": ["openrouter", "ollama"],
               "title": "Provider",
               "type": "string"
             }
@@ -12153,9 +11644,7 @@
           }
         },
         "summary": "Rotate Provider Key",
-        "tags": [
-          "system-ai"
-        ]
+        "tags": ["system-ai"]
       }
     },
     "/api/v1/test-design/drafts": {
@@ -12245,9 +11734,7 @@
           }
         },
         "summary": "Create Draft",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       }
     },
     "/api/v1/test-design/drafts/{draft_id}": {
@@ -12318,9 +11805,7 @@
           }
         },
         "summary": "Get Draft",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       },
       "patch": {
         "description": "Save draft selection, title edits, types, and generated case edits.",
@@ -12409,9 +11894,7 @@
           }
         },
         "summary": "Patch Draft",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       }
     },
     "/api/v1/test-design/drafts/{draft_id}/confirm": {
@@ -12512,9 +11995,7 @@
           }
         },
         "summary": "Confirm Draft",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       }
     },
     "/api/v1/test-design/drafts/{draft_id}/export/google-drive": {
@@ -12605,9 +12086,7 @@
           }
         },
         "summary": "Export Draft Google Drive",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       }
     },
     "/api/v1/test-design/drafts/{draft_id}/export/xray": {
@@ -12678,9 +12157,7 @@
           }
         },
         "summary": "Get Draft Xray Status",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       },
       "post": {
         "description": "Create Xray tests from the draft's selected, generated cases.",
@@ -12779,9 +12256,7 @@
           }
         },
         "summary": "Export Draft Xray",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       }
     },
     "/api/v1/test-design/drafts/{draft_id}/generate": {
@@ -12882,9 +12357,7 @@
           }
         },
         "summary": "Generate Cases",
-        "tags": [
-          "test-design"
-        ]
+        "tags": ["test-design"]
       }
     },
     "/health": {
@@ -12914,9 +12387,7 @@
           }
         },
         "summary": "Health",
-        "tags": [
-          "ops"
-        ]
+        "tags": ["ops"]
       }
     }
   }
