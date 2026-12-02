@@ -209,6 +209,7 @@ describe("documents api wrappers", () => {
           errors: null,
           instance: null,
           request_id: null,
+          candidates: null,
         }),
       );
 

@@ -531,6 +531,7 @@ class ManageUploadedDocuments:
             and previous.content_fingerprint is not None
             and previous.content_fingerprint == text_fingerprint
             and previous.processing_fingerprint == processing_fingerprint
+            and previous.content_format == document.metadata.content_format
         ):
             metadata_only = self._replace_metadata_only(
                 previous,

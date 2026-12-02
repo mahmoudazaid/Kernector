@@ -70,6 +70,26 @@ def _document_factory(content: str):
     return factory
 
 
+def _suffix_format_document_factory(content: str):
+    def factory(
+        payload: UploadPayload, reference: SourceReference
+    ) -> SourceDocument:
+        suffix = payload.file_name.rsplit(".", 1)[-1].lower()
+        content_format = "markdown" if suffix in {"md", "markdown"} else "txt"
+        return SourceDocument(
+            SourceMetadata(
+                reference,
+                title=payload.file_name.rsplit(".", 1)[0],
+                provider="upload",
+                content_format=content_format,
+                extra={"file_name": payload.file_name},
+            ),
+            content,
+        )
+
+    return factory
+
+
 class FailingUpsertStore(InMemoryVectorStore):
     """Deletes successfully then fails on upsert (mutation started)."""
 
@@ -610,6 +630,71 @@ def test_replace_identical_text_is_metadata_only_with_zero_embeds() -> None:
     assert blob_store.get(original.reference) == UploadPayload(
         file_name="guide-renamed.md", content=b"same-bytes-new-name"
     )
+
+
+def test_replace_identical_text_with_changed_content_format_reingests() -> None:
+    """Same bytes as .txt → .md must re-chunk; format drives splitter choice."""
+    body = (
+        "# Title\n\n"
+        "abcdefghijklmnop\n\n"
+        "## Section\n\n"
+        "| col | val |\n| --- | --- |\n| a | b |\n"
+    )
+    catalog = InMemoryDocumentCatalog()
+    blob_store = InMemoryUploadBlobStore()
+    store = InMemoryVectorStore()
+    factory = _suffix_format_document_factory(body)
+    original = ManageUploadedDocuments(
+        catalog=catalog,
+        blob_store=blob_store,
+        extractor=RecordingExtractor(document_factory=factory),
+        ingest_factory=lambda: IngestKnowledge(
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+        ),
+        vector_store_factory=lambda: store,
+        new_source_id=FixedIdFactory("id-1"),
+        now=FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
+        max_upload_bytes=_MAX_UPLOAD_BYTES,
+        processing_profile_factory=upload_profile,
+    ).create(UploadPayload(file_name="notes.txt", content=body.encode())).document
+    assert original.content_format == "txt"
+    before_contents = {
+        key: record.chunk.content for key, record in store.records.items()
+    }
+    ingest_calls = 0
+
+    class _CountingIngest(IngestKnowledge):
+        def execute(self, request):  # type: ignore[no-untyped-def]
+            nonlocal ingest_calls
+            ingest_calls += 1
+            return super().execute(request)
+
+    replaced = ManageUploadedDocuments(
+        catalog=catalog,
+        blob_store=blob_store,
+        extractor=RecordingExtractor(document_factory=factory),
+        ingest_factory=lambda: _CountingIngest(
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
+        ),
+        vector_store_factory=lambda: store,
+        new_source_id=FixedIdFactory("unused"),
+        now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
+        max_upload_bytes=_MAX_UPLOAD_BYTES,
+        processing_profile_factory=upload_profile,
+    ).replace(
+        original.reference,
+        UploadPayload(file_name="notes.md", content=body.encode()),
+    )
+
+    assert ingest_calls == 1
+    assert replaced.content_format == "markdown"
+    assert replaced.status is CatalogStatus.READY
+    after_contents = {
+        key: record.chunk.content for key, record in store.records.items()
+    }
+    assert after_contents != before_contents
+    for record in store.records.values():
+        assert record.chunk.metadata.content_format == "markdown"
 
 
 def test_replace_identical_text_same_raw_hash_skips_blob_put() -> None:

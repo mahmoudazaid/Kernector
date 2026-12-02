@@ -5,6 +5,7 @@ import { DocumentsPanel } from "@/components/documents/DocumentsPanel";
 import { ApiError } from "@/lib/api/errors";
 import type {
   CatalogDocumentResponse,
+  CreatedDocumentResponse,
   DocumentListResponse,
   ListDocumentsOptions,
 } from "@/lib/api/documents";
@@ -114,6 +115,16 @@ function doc(
     has_error: false,
     error_summary: null,
     has_stored_content: true,
+    ...overrides,
+  };
+}
+
+function createdDoc(
+  overrides: Partial<CreatedDocumentResponse> = {},
+): CreatedDocumentResponse {
+  return {
+    ...doc(),
+    possible_versions_of: [],
     ...overrides,
   };
 }
@@ -343,10 +354,10 @@ describe("DocumentsPanel", () => {
 
   it("dismisses the upload dialog and shows a card loader while uploading", async () => {
     const user = userEvent.setup();
-    let resolveUpload: (value: CatalogDocumentResponse) => void = () => {};
+    let resolveUpload: (value: CreatedDocumentResponse) => void = () => {};
     const upload = vi.fn(
       () =>
-        new Promise<CatalogDocumentResponse>((resolve) => {
+        new Promise<CreatedDocumentResponse>((resolve) => {
           resolveUpload = resolve;
         }),
     );
@@ -378,7 +389,7 @@ describe("DocumentsPanel", () => {
     expect(overlay?.querySelector(".kern-loader-mark")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add files/i })).toBeDisabled();
 
-    resolveUpload(doc({ source_id: "new-id" }));
+    resolveUpload(createdDoc({ source_id: "new-id" }));
     expect(await screen.findByText(/source id: new-id/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByText(/uploading files/i)).not.toBeInTheDocument();
