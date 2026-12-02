@@ -30,6 +30,7 @@ from domain.knowledge import (
 )
 from presentation.http import deps as http_deps
 from presentation.http.app import create_app
+from application.manage_documents import CreateResult, OnDuplicate
 from presentation.http.deps import DocumentOperations, get_document_operations
 from presentation.failure_messages import OPERATIONAL_FAILURE_MESSAGE
 
@@ -86,11 +87,16 @@ def _stub_ops(
             raise list_error
         return documents
 
-    def create(payload: UploadPayload) -> CatalogDocument:
-        ledger["created"].append(payload)
+    def create(
+        payload: UploadPayload,
+        on_duplicate: OnDuplicate = "reject",
+    ) -> CreateResult:
+        ledger["created"].append((payload, on_duplicate))
         if create_impl is not None:
-            return create_impl(payload)
-        return _document(source_id="new-id", file_name=payload.file_name)
+            return create_impl(payload, on_duplicate)
+        return CreateResult(
+            document=_document(source_id="new-id", file_name=payload.file_name)
+        )
 
     def replace(
         reference: SourceReference, payload: UploadPayload
@@ -208,8 +214,84 @@ def test_create_document_calls_create_not_replace(client_factory) -> None:
     body = response.json()
     assert body["source_id"] == "new-id"
     assert body["file_name"] == "spec.md"
+    assert body["possible_versions_of"] == []
     assert len(ledger["created"]) == 1
+    assert ledger["created"][0][1] == "reject"
     assert len(ledger["replaced"]) == 0
+
+    list_ops, _ = _stub_ops(documents=(_document(source_id="listed"),))
+    listed = client_factory(list_ops).get("/api/v1/documents").json()["documents"][0]
+    assert "possible_versions_of" not in listed
+
+
+def test_create_passes_on_duplicate_keep_separate(client_factory) -> None:
+    ops, ledger = _stub_ops()
+    client = client_factory(ops)
+
+    response = client.post(
+        "/api/v1/documents",
+        data={"on_duplicate": "keep_separate"},
+        files={"file": ("spec.md", b"# hello", "text/markdown")},
+    )
+
+    assert response.status_code == 201
+    assert ledger["created"][0][1] == "keep_separate"
+
+
+def test_create_rejects_invalid_on_duplicate(client_factory) -> None:
+    ops, _ledger = _stub_ops()
+    client = client_factory(ops)
+
+    response = client.post(
+        "/api/v1/documents",
+        data={"on_duplicate": "merge"},
+        files={"file": ("spec.md", b"# hello", "text/markdown")},
+    )
+
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/problem+json")
+
+
+def test_create_duplicate_content_returns_409_problem(client_factory) -> None:
+    from datetime import UTC, datetime
+
+    from application.manage_documents import DuplicateCandidate, DuplicateContentError
+
+    stamp = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
+
+    def _create(
+        _p: UploadPayload, _on_duplicate: OnDuplicate = "reject"
+    ) -> CreateResult:
+        raise DuplicateContentError(
+            (
+                DuplicateCandidate(
+                    reference=SourceReference("existing-id", SourceType.KNOWLEDGE_DOCUMENT),
+                    file_name="spec.md",
+                    updated_at=stamp,
+                ),
+            )
+        )
+
+    ops, _ledger = _stub_ops(create_impl=_create)
+    client = client_factory(ops)
+
+    response = client.post(
+        "/api/v1/documents",
+        files={"file": ("spec.md", b"# hello", "text/markdown")},
+    )
+
+    assert response.status_code == 409
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["code"] == "duplicate_content"
+    assert body["candidates"] == [
+        {
+            "source_id": "existing-id",
+            "source_type": "knowledge_document",
+            "file_name": "spec.md",
+            "updated_at": stamp.isoformat(),
+        }
+    ]
 
 
 def test_create_rejects_missing_file(client_factory) -> None:
@@ -250,7 +332,7 @@ def test_create_rejects_oversize_body(client_factory) -> None:
     ops = DocumentOperations(
         list=lambda: (),
         list_chunks=lambda _r, **_kwargs: ChunkPage(chunks=(), has_more=False),
-        create=lambda _p: _document(),
+        create=lambda _p, _on_duplicate="reject": CreateResult(document=_document()),
         replace=lambda _r, _p: _document(),
         delete=lambda _r: None,
         get_content=lambda _source_id: (_document(), UploadPayload("tiny.md", b"x")),
@@ -458,14 +540,17 @@ def test_failed_row_still_serves_content(client_factory) -> None:
 def test_txt_upload_with_html_part_type_serves_text_plain(client_factory) -> None:
     stored: dict[str, tuple[CatalogDocument, UploadPayload]] = {}
 
-    def _create(payload: UploadPayload) -> CatalogDocument:
+    def _create(
+        payload: UploadPayload,
+        on_duplicate: OnDuplicate = "reject",
+    ) -> CreateResult:
         document = _document(
             source_id="new-id",
             file_name=payload.file_name,
             content_format="txt",
         )
         stored["new-id"] = (document, payload)
-        return document
+        return CreateResult(document=document)
 
     def _get_content(source_id: str):
         return stored[source_id]
@@ -627,7 +712,9 @@ def test_download_exposes_content_disposition_for_cors(client_factory) -> None:
 def test_partial_failure_returns_409_with_retry_sentence(
     client_factory, method: str, path: str, operation: str
 ) -> None:
-    def _create(_p: UploadPayload) -> CatalogDocument:
+    def _create(
+        _p: UploadPayload, _on_duplicate: OnDuplicate = "reject"
+    ) -> CreateResult:
         raise PartialDocumentOperationError("half", operation="create")
 
     def _replace(_r: SourceReference, _p: UploadPayload) -> CatalogDocument:

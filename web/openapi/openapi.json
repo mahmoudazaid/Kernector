@@ -81,6 +81,18 @@
               }
             ],
             "title": "File"
+          },
+          "on_duplicate": {
+            "anyOf": [
+              {
+                "enum": ["reject", "keep_separate"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Duplicate"
           }
         },
         "title": "Body_create_document_api_v1_documents_post",
@@ -739,6 +751,102 @@
         "title": "CreateTestDesignDraftRequest",
         "type": "object"
       },
+      "CreatedDocumentResponse": {
+        "description": "POST /documents body: catalog fields plus same-name version hints.",
+        "properties": {
+          "chunk_count": {
+            "title": "Chunk Count",
+            "type": "integer"
+          },
+          "content_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Format"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Summary"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "has_error": {
+            "title": "Has Error",
+            "type": "boolean"
+          },
+          "has_stored_content": {
+            "default": true,
+            "title": "Has Stored Content",
+            "type": "boolean"
+          },
+          "possible_versions_of": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Possible Versions Of",
+            "type": "array"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["pending", "ready", "failed", "degraded"],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "source_type",
+          "file_name",
+          "status",
+          "created_at",
+          "updated_at",
+          "chunk_count",
+          "has_error"
+        ],
+        "title": "CreatedDocumentResponse",
+        "type": "object"
+      },
       "DefaultsBody": {
         "properties": {
           "chat_model": {
@@ -885,6 +993,30 @@
         },
         "required": ["documents"],
         "title": "DocumentListResponse",
+        "type": "object"
+      },
+      "DuplicateContentCandidate": {
+        "description": "One existing document reported by a ``duplicate_content`` Problem.",
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": ["source_id", "source_type", "file_name", "updated_at"],
+        "title": "DuplicateContentCandidate",
         "type": "object"
       },
       "ExpectedVersionRequest": {
@@ -3081,6 +3213,21 @@
       "Problem": {
         "description": "RFC 9457 Problem Details plus Kernector extensions.",
         "properties": {
+          "candidates": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DuplicateContentCandidate"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Candidates"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -8250,7 +8397,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogDocumentResponse"
+                  "$ref": "#/components/schemas/CreatedDocumentResponse"
                 }
               }
             },

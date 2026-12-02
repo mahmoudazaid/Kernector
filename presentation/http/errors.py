@@ -35,7 +35,7 @@ from application.errors import (
     ToolApprovalNotFoundError,
     UploadTooLargeError,
 )
-from application.manage_documents import PartialCreateFailure
+from application.manage_documents import DuplicateContentError, PartialCreateFailure
 from application.providers.reindex_guard import ReindexRequired
 from application.submit_response_feedback import FeedbackNotFoundError
 from composition.errors import (
@@ -266,6 +266,15 @@ class ProblemError(BaseModel):
     detail: str
 
 
+class DuplicateContentCandidate(BaseModel):
+    """One existing document reported by a ``duplicate_content`` Problem."""
+
+    source_id: str
+    source_type: str
+    file_name: str
+    updated_at: str
+
+
 class Problem(BaseModel):
     """RFC 9457 Problem Details plus Kernector extensions."""
 
@@ -277,6 +286,7 @@ class Problem(BaseModel):
     instance: str | None = None
     request_id: str | None = None
     errors: list[ProblemError] | None = None
+    candidates: list[DuplicateContentCandidate] | None = None
 
 
 _PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -351,6 +361,24 @@ def problem_from_exception(
             detail=str(exc),
             instance=instance,
             request_id=request_id,
+        )
+    if isinstance(exc, DuplicateContentError):
+        return _problem(
+            code="duplicate_content",
+            title="Duplicate content",
+            status=409,
+            detail="This file matches an existing document in the workspace.",
+            instance=instance,
+            request_id=request_id,
+            candidates=[
+                DuplicateContentCandidate(
+                    source_id=candidate.reference.source_id,
+                    source_type=candidate.reference.source_type,
+                    file_name=candidate.file_name,
+                    updated_at=candidate.updated_at.isoformat(),
+                )
+                for candidate in exc.candidates
+            ],
         )
     if isinstance(exc, InputRejectedError):
         return _problem(
@@ -1059,6 +1087,7 @@ def _problem(
     instance: str | None,
     request_id: str | None,
     errors: list[ProblemError] | None = None,
+    candidates: list[DuplicateContentCandidate] | None = None,
 ) -> Problem:
     return Problem(
         type=f"{_PROBLEM_BASE}/{code}",
@@ -1069,4 +1098,5 @@ def _problem(
         instance=instance,
         request_id=request_id,
         errors=errors,
+        candidates=candidates,
     )

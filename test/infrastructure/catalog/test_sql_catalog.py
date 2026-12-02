@@ -45,6 +45,10 @@ def _document(
     error: str | None = None,
     revision: str | None = None,
     connector_id: str | None = None,
+    content_fingerprint: str | None = None,
+    metadata_fingerprint: str | None = None,
+    processing_fingerprint: str | None = None,
+    provider_content_hash: str | None = None,
 ) -> CatalogDocument:
     stamp = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
     return CatalogDocument(
@@ -59,6 +63,10 @@ def _document(
         error=error,
         revision=revision,
         connector_id=connector_id,
+        content_fingerprint=content_fingerprint,
+        metadata_fingerprint=metadata_fingerprint,
+        processing_fingerprint=processing_fingerprint,
+        provider_content_hash=provider_content_hash,
     )
 
 
@@ -324,3 +332,86 @@ def test_fingerprints_round_trip_and_can_be_cleared(tmp_path: Path) -> None:
     )
     catalog.upsert(cleared)
     assert catalog.get(fingerprinted.reference) == cleared
+
+
+def test_find_by_fingerprint_matches_content_fingerprint(tmp_path: Path) -> None:
+    catalog = SqlDocumentCatalog(tmp_path / "catalog.sqlite", "ws-a")
+    match = _document(
+        source_id="match-id",
+        content_fingerprint="text-fp",
+        provider_content_hash="hash-a",
+    )
+    other = _document(
+        source_id="other-id",
+        content_fingerprint="other-fp",
+        provider_content_hash="hash-b",
+    )
+    catalog.upsert(match)
+    catalog.upsert(other)
+
+    assert catalog.find_by_fingerprint(content_fingerprint="text-fp") == (match,)
+
+
+def test_find_by_fingerprint_matches_provider_content_hash(tmp_path: Path) -> None:
+    catalog = SqlDocumentCatalog(tmp_path / "catalog.sqlite", "ws-a")
+    match = _document(
+        source_id="match-id",
+        content_fingerprint="text-fp",
+        provider_content_hash="raw-hash",
+    )
+    catalog.upsert(match)
+    catalog.upsert(
+        _document(
+            source_id="other-id",
+            content_fingerprint="other-fp",
+            provider_content_hash="other-hash",
+        )
+    )
+
+    assert catalog.find_by_fingerprint(provider_content_hash="raw-hash") == (match,)
+
+
+def test_find_by_fingerprint_returns_empty_when_both_or_neither_key(
+    tmp_path: Path,
+) -> None:
+    catalog = SqlDocumentCatalog(tmp_path / "catalog.sqlite", "ws-a")
+    catalog.upsert(
+        _document(
+            content_fingerprint="text-fp",
+            provider_content_hash="raw-hash",
+        )
+    )
+
+    assert catalog.find_by_fingerprint() == ()
+    assert (
+        catalog.find_by_fingerprint(
+            content_fingerprint="text-fp",
+            provider_content_hash="raw-hash",
+        )
+        == ()
+    )
+
+
+def test_find_by_fingerprint_isolates_workspaces(tmp_path: Path) -> None:
+    path = tmp_path / "catalog.sqlite"
+    workspace_a = SqlDocumentCatalog(path, "ws-a")
+    workspace_b = SqlDocumentCatalog(path, "ws-b")
+    doc_a = _document(
+        source_id="shared-logical-id",
+        content_fingerprint="shared-fp",
+        provider_content_hash="shared-hash",
+        title="Workspace A",
+    )
+    doc_b = _document(
+        source_id="shared-logical-id",
+        content_fingerprint="shared-fp",
+        provider_content_hash="shared-hash",
+        title="Workspace B",
+    )
+    workspace_a.upsert(doc_a)
+    workspace_b.upsert(doc_b)
+
+    assert workspace_a.find_by_fingerprint(content_fingerprint="shared-fp") == (doc_a,)
+    assert workspace_b.find_by_fingerprint(provider_content_hash="shared-hash") == (
+        doc_b,
+    )
