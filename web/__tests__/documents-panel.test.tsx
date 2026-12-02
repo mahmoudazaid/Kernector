@@ -479,9 +479,11 @@ describe("DocumentsPanel", () => {
     expect(
       within(dialog).getByText(/matches an existing document/i),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText(/selected: spec\.md/i)).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: /replace spec\.md/i }),
+      dialog.querySelector(".kern-documents-duplicate-selected"),
+    ).toHaveTextContent("spec.md");
+    expect(
+      within(dialog).getByRole("button", { name: /^replace spec\.md$/i }),
     ).toBeInTheDocument();
     expect(
       within(dialog).queryByRole("button", { name: /replace.*drive/i }),
@@ -489,10 +491,12 @@ describe("DocumentsPanel", () => {
     expect(
       within(dialog).getAllByRole("button", { name: /open existing/i }),
     ).toHaveLength(2);
+    expect(within(dialog).getByText(/File upload ·/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Google Drive ·/)).toBeInTheDocument();
 
     await user.click(
       within(dialog).getByRole("button", {
-        name: /keep as separate document/i,
+        name: /^keep separate$/i,
       }),
     );
 
