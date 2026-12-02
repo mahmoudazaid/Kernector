@@ -208,7 +208,7 @@ describe("AI Providers UX", () => {
     expect(
       screen.getByText("Connect first to load available models."),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Display name")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Display name")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Base URL")).toBeInTheDocument();
     const key = screen.getByLabelText("API key");
     expect(key).toHaveAttribute("type", "password");
@@ -280,17 +280,17 @@ describe("AI Providers UX", () => {
       />,
     );
     await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
     expect(
-      await screen.findByRole("heading", { name: "Edit connection" }),
+      await within(dialog).findByRole("heading", { name: "OpenRouter" }),
     ).toBeInTheDocument();
-    const dialog = screen.getByRole("dialog");
     const before = dialog.getBoundingClientRect();
     expect(screen.getByRole("tab", { name: "Connection" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(screen.getByRole("tab", { name: "Models" })).not.toBeDisabled();
-    expect(screen.getByLabelText("Display name")).toHaveValue("OpenRouter");
+    expect(screen.queryByLabelText("Display name")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Base URL")).toHaveValue(
       "https://openrouter.ai/api/v1",
     );
@@ -389,8 +389,9 @@ describe("AI Providers UX", () => {
       />,
     );
     await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
     expect(
-      await screen.findByRole("heading", { name: "Edit connection" }),
+      await within(dialog).findByRole("heading", { name: "Ollama" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("****************")).not.toBeInTheDocument();
     const key = screen.getByLabelText("API key");
@@ -981,12 +982,12 @@ describe("AI Providers UX", () => {
       />,
     );
     await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
     expect(
-      await screen.findByRole("heading", { name: "Edit connection" }),
+      await within(dialog).findByRole("heading", { name: "OpenRouter" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Connect" }));
-    const dialog = screen.getByRole("dialog");
     expect(dialog.querySelector(".kern-ai-connection")).toHaveAttribute(
       "aria-busy",
       "true",
