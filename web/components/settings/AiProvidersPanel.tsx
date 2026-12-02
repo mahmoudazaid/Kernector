@@ -502,7 +502,6 @@ function ConnectionDialog({
   const initialRef = useRef<HTMLInputElement>(null);
   const modelsTabRef = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<ConnectionTab>("connection");
-  const [displayName, setDisplayName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [replacingApiKey, setReplacingApiKey] = useState(false);
@@ -573,7 +572,6 @@ function ConnectionDialog({
       setConnectedCard(mode === "edit" ? (provider ?? null) : null);
       return;
     }
-    setDisplayName(provider?.display_name ?? "");
     setBaseUrl(provider?.base_url ?? "");
     setApiKey("");
     setReplacingApiKey(false);
@@ -773,7 +771,6 @@ function ConnectionDialog({
       setApiKey("");
       setReplacingApiKey(false);
       setPendingApiKeyConfirmed(false);
-      setDisplayName(card.display_name);
       setBaseUrl(card.base_url ?? normalizedUrl);
       setConnectedCard(card);
       await onConnected(card);
@@ -872,7 +869,9 @@ function ConnectionDialog({
         <header className="kern-ai-connection__header">
           <div>
             <h2 id={titleId} className="kern-dialog-title">
-              {mode === "add" ? "Add AI connection" : "Edit connection"}
+              {mode === "add"
+                ? "Add AI connection"
+                : (provider?.display_name ?? "connection")}
             </h2>
             <p id={descriptionId} className="kern-dialog-body">
               Connection details and discovered models. Chat and Embedding
@@ -951,17 +950,6 @@ function ConnectionDialog({
                   Connect first to load available models.
                 </p>
               ) : null}
-              <div className="kern-settings-field">
-                <label htmlFor="ai-connection-display-name">Display name</label>
-                <input
-                  id="ai-connection-display-name"
-                  className="kern-settings-input"
-                  value={displayName}
-                  readOnly={Boolean(connectedCard) || mode === "edit"}
-                  placeholder="Detected after connect"
-                  onChange={(event) => setDisplayName(event.target.value)}
-                />
-              </div>
               <div className="kern-settings-field">
                 <label htmlFor="ai-connection-url">Base URL</label>
                 <input
