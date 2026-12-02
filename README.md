@@ -181,9 +181,11 @@ create/rotate.
 - **Interim Admin gate:** `ADMIN_API_TOKEN` protects `/api/v1/admin/mcp/*`.
   Fail closed when unset. Never put it in `NEXT_PUBLIC_*` or browser storage;
   the Next.js BFF under `/api/v1/admin/mcp/*` injects it server-side. Use HTTPS
-  for any remote deployment. UI hiding is not a security boundary (#36
-  remains open for multi-user Admin RBAC). End-user sign-in is #182
-  ([ADR 0013](docs/adr/0013-local-user-auth-and-preferences.md)).
+  for any remote deployment. UI hiding is not a security boundary.
+  System AI Settings use `system.settings.manage` (#36 /
+  [ADR 0016](docs/adr/0016-permission-catalog-and-rbac.md)); MCP admin routes
+  still use `ADMIN_API_TOKEN` until broader admin RBAC. End-user sign-in is
+  #182 ([ADR 0013](docs/adr/0013-local-user-auth-and-preferences.md)).
 - **Isolation:** `core.search_knowledge` stays unavailable on MCP profiles
   until workspace isolation (#257 / #377). When invoked, it accepts optional
   `project_id`, bounded `identifiers[]` (exact external-key lookup merged

@@ -53,58 +53,72 @@ def try_overlay_defaults_from_providers(
     defaults: RuntimeSettingsDefaults,
     settings: Settings,
 ) -> RuntimeSettingsDefaults:
-    """Map configured provider models/defaults into pure runtime catalog defaults."""
+    """Map configured provider models/defaults into pure runtime catalog defaults.
+
+    When any System AI provider row exists, the registry is authoritative: env
+    model lists must not be retained as a silent allowlist fallback (#36).
+    """
     try:
         if settings.document_catalog.sql_path is None:
             return defaults
+        # Prefer readonly so overlay works without a vault key when only reads
+        # are needed; fall back to write factory when crypto is configured.
         vault = settings.credential_vault
-        if vault.master_key is None or vault.key_version is None:
-            return defaults
-        repo = build_system_ai_providers_repository(settings)
+        if vault.master_key is not None and vault.key_version is not None:
+            repo = build_system_ai_providers_repository(settings)
+        else:
+            repo = build_system_ai_providers_repository_readonly(settings)
         cards = repo.list_provider_cards()
         if not cards:
             return defaults
         ai_defaults = repo.get_defaults()
         provider = defaults.provider
-        openrouter_models = defaults.openrouter_models
-        openrouter_default = defaults.openrouter_default_model
+        openrouter_models: tuple[str, ...] = ()
+        openrouter_default: str | None = None
         ollama_base = defaults.ollama_default_base_url
-        ollama_model = defaults.ollama_default_model
+        ollama_model: str | None = None
 
         openrouter = next((c for c in cards if c.provider == "openrouter"), None)
         ollama = next((c for c in cards if c.provider == "ollama"), None)
         if openrouter is not None and openrouter.status == "active":
-            chat_ids = tuple(
+            openrouter_models = tuple(
                 m.model_id
                 for m in repo.list_eligible_default_models(
                     "openrouter", purpose="chat"
                 )
             )
-            if chat_ids:
-                openrouter_models = chat_ids
         if ollama is not None and ollama.status == "active":
             if ollama.base_url:
                 ollama_base = ollama.base_url
+            ollama_chat_ids = tuple(
+                m.model_id
+                for m in repo.list_eligible_default_models(
+                    "ollama", purpose="chat"
+                )
+            )
+        else:
+            ollama_chat_ids = ()
 
         # Unfit stored defaults must not drive runtime processing (#533).
         if not ai_defaults.configuration_requires_attention:
-            if ollama is not None and ollama.status == "active":
-                chat_ids = tuple(
-                    m.model_id
-                    for m in repo.list_eligible_default_models(
-                        "ollama", purpose="chat"
-                    )
-                )
-                if chat_ids and ai_defaults.chat_provider == "ollama":
-                    ollama_model = ai_defaults.chat_model or chat_ids[0]
+            if (
+                ollama is not None
+                and ollama.status == "active"
+                and ollama_chat_ids
+                and ai_defaults.chat_provider == "ollama"
+            ):
+                ollama_model = ai_defaults.chat_model or ollama_chat_ids[0]
 
             if ai_defaults.chat_provider in {"openrouter", "ollama"}:
                 provider = ai_defaults.chat_provider
             if (
                 ai_defaults.chat_provider == "openrouter"
                 and ai_defaults.chat_model
+                and ai_defaults.chat_model in openrouter_models
             ):
                 openrouter_default = ai_defaults.chat_model
+            elif openrouter_models:
+                openrouter_default = openrouter_models[0]
 
         return RuntimeSettingsDefaults(
             provider=provider,
@@ -116,4 +130,13 @@ def try_overlay_defaults_from_providers(
             constraints=defaults.constraints,
         )
     except Exception:
-        return defaults
+        # Registry present but unreadable: do not fall through to env allowlists.
+        return RuntimeSettingsDefaults(
+            provider=defaults.provider,
+            openrouter_models=(),
+            openrouter_default_model=None,
+            ollama_default_base_url=defaults.ollama_default_base_url,
+            ollama_default_model=None,
+            enabled_packs=defaults.enabled_packs,
+            constraints=defaults.constraints,
+        )

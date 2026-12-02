@@ -955,8 +955,9 @@ the agents; Kernector supplies evidence and allowlisted tools.
 - Admin management (#324): `ADMIN_API_TOKEN` protects `/api/v1/admin/mcp/*`
   (fail closed when unset). The web Admin UI at `/settings/mcp` proxies through
   Next.js BFF routes so the browser never holds the admin credential. HTTPS is
-  required for remote deployments. Multi-user Admin RBAC remains #36;
-  end-user auth is #182 (ADR 0013).
+  required for remote deployments. System AI Settings RBAC is #36
+  (`system.settings.manage`, ADR 0016); MCP admin routes still use
+  `ADMIN_API_TOKEN`. End-user auth is #182 (ADR 0013).
 - Isolation (#324): tools that cannot enforce project scope (notably
   `core.search_knowledge` until #257) are not allowlistable and are rejected on
   invoke. `core.project_list` filters to the caller’s trusted `project_id`.

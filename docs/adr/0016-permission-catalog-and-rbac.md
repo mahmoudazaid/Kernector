@@ -59,8 +59,27 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 
 7. **Deferred entry points** — Permissions without product routes yet:
    `system.users.manage` → #454; `system.workspaces.manage` / membership admin
-   HTTP → #457; `system.settings.manage` → #36; `workspace.ai_settings.manage`
-   → #465; broader multi-workspace audit → #450.
+   HTTP → #457; `workspace.ai_settings.manage` → workspace-scoped AI profiles
+   (not System AI Settings); broader multi-workspace audit → #450.
+
+8. **`system.settings.manage` (delivered by [#36](https://github.com/mahmoudazaid/Kernector/issues/36))** —
+   Every `/api/v1/system/ai/*` route (admin reads and mutations) requires this
+   permission at `AuthScope.system()`. Covered mutations include provider
+   connection create/update, credential **rotate**, provider **disable/enable**,
+   model allowlist add/toggle/remove, catalog rediscover/refresh, and
+   chat/embedding defaults. **Disable is reversible and is not revocation**;
+   an explicit credential revoke HTTP operation is deferred—do not equate
+   disable with revoke. UI hiding of Admin Settings is UX only; FastAPI is
+   authoritative.
+
+9. **System AI vs personal preferences** — Personal provider/model preferences
+   (`GET`/`PUT /api/v1/me/preferences`, ADR 0013) must **not** require
+   `system.settings.manage`. When any System AI provider configuration exists,
+   the registry is authoritative: eligibility uses
+   `list_eligible_default_models(..., purpose="chat")` (including Ollama) and
+   fails closed (422 invalid pair; 503 when eligibility data is unavailable).
+   Generation knobs (temperature / max_tokens / top_p) remain client-local and
+   are never System Admin operations.
 
 ## Consequences
 
@@ -70,6 +89,8 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
   to `member`.
 - Does not claim Admin UI, multi-instance readiness, or MCP tool allowlists
   (#324).
+- System AI Settings RBAC and personal-preference allowlist boundaries are
+  enforced server-side (#36); #465/#527 own storage and Admin Settings UX.
 
 ## Related docs
 
@@ -78,3 +99,5 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 - [#456](https://github.com/mahmoudazaid/Kernector/issues/456)
 - [#446](https://github.com/mahmoudazaid/Kernector/issues/446)
 - [#447](https://github.com/mahmoudazaid/Kernector/issues/447)
+- [#36](https://github.com/mahmoudazaid/Kernector/issues/36)
+- [#465](https://github.com/mahmoudazaid/Kernector/issues/465)
