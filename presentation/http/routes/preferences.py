@@ -1,4 +1,4 @@
-"""Per-user preferences and workspace selection routes (#182, #447)."""
+"""Per-user preferences and workspace selection routes (#182, #447, #36)."""
 
 from __future__ import annotations
 
@@ -8,16 +8,21 @@ from fastapi import APIRouter, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from application.auth.preferences import (
-    catalog_allows_pair,
-    project_preferences,
+from application.auth.preference_eligibility import (
+    PreferenceEligibilityUnavailableError,
+    project_preference_pair,
+    require_preference_pair,
 )
+from application.errors import ApplicationValidationError
 from composition.auth import (
     NoActiveMembershipError,
     build_auth_store,
     require_csrf,
     resolve_session,
     resolve_trusted_project_access_caller,
+)
+from composition.auth.preference_eligibility_wiring import (
+    build_preference_providers_repository,
 )
 from presentation.http.auth_session import (
     CSRF_HEADER,
@@ -52,9 +57,43 @@ def _unauthorized() -> HTTPException:
     return HTTPException(status_code=401, detail="Authentication is required.")
 
 
+def _invalid_preferences(request: Request) -> JSONResponse:
+    problem = Problem(
+        type="https://kernector.dev/problems/invalid_preferences",
+        title="Invalid preferences",
+        status=422,
+        detail="provider/model pair is not available in the runtime catalog",
+        code="invalid_preferences",
+        instance=str(request.url.path),
+    )
+    return JSONResponse(
+        status_code=422,
+        content=problem.model_dump(exclude_none=True),
+        media_type="application/problem+json",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+def _eligibility_unavailable(request: Request) -> JSONResponse:
+    problem = Problem(
+        type="https://kernector.dev/problems/preference_eligibility_unavailable",
+        title="Preference eligibility unavailable",
+        status=503,
+        detail="preference eligibility data is temporarily unavailable",
+        code="preference_eligibility_unavailable",
+        instance=str(request.url.path),
+    )
+    return JSONResponse(
+        status_code=503,
+        content=problem.model_dump(exclude_none=True),
+        media_type="application/problem+json",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @router.get(
     "/preferences",
-    responses=problem_responses(401, 500),
+    responses=problem_responses(401, 500, 503),
 )
 def get_preferences(
     request: Request,
@@ -71,11 +110,16 @@ def get_preferences(
         raise _unauthorized()
     catalog = runtime.execute()
     stored = store.get_preferences(resolved.principal.user_id)
-    view = project_preferences(
-        catalog,
-        provider=None if stored is None else stored.provider,
-        model=None if stored is None else stored.model,
-    )
+    try:
+        repo = build_preference_providers_repository(settings)
+        view = project_preference_pair(
+            repo,
+            catalog,
+            provider=None if stored is None else stored.provider,
+            model=None if stored is None else stored.model,
+        )
+    except PreferenceEligibilityUnavailableError:
+        return _eligibility_unavailable(request)  # type: ignore[return-value]
     with_no_store(response)
     return PreferencesResponse(
         provider=view.provider,
@@ -86,7 +130,7 @@ def get_preferences(
 
 @router.put(
     "/preferences",
-    responses=problem_responses(401, 403, 422, 500),
+    responses=problem_responses(401, 403, 422, 500, 503),
 )
 def put_preferences(
     body: PreferencesUpdate,
@@ -106,29 +150,24 @@ def put_preferences(
     if not require_csrf(x_csrf_token, resolved.csrf_token):
         raise HTTPException(status_code=403, detail="CSRF validation failed")
     catalog = runtime.execute()
-    if not catalog_allows_pair(catalog, body.provider, body.model):
-        problem = Problem(
-            type="https://kernector.dev/problems/invalid_preferences",
-            title="Invalid preferences",
-            status=422,
-            detail="provider/model pair is not available in the runtime catalog",
-            code="invalid_preferences",
-            instance=str(request.url.path),
-        )
-        return JSONResponse(  # type: ignore[return-value]
-            status_code=422,
-            content=problem.model_dump(exclude_none=True),
-            media_type="application/problem+json",
-            headers={"Cache-Control": "no-store"},
-        )
+    try:
+        repo = build_preference_providers_repository(settings)
+        require_preference_pair(repo, catalog, body.provider, body.model)
+    except PreferenceEligibilityUnavailableError:
+        return _eligibility_unavailable(request)  # type: ignore[return-value]
+    except ApplicationValidationError:
+        return _invalid_preferences(request)  # type: ignore[return-value]
     store.put_preferences(
         resolved.principal.user_id,
         provider=body.provider,
         model=body.model,
     )
-    view = project_preferences(
-        catalog, provider=body.provider, model=body.model
-    )
+    try:
+        view = project_preference_pair(
+            repo, catalog, provider=body.provider, model=body.model
+        )
+    except PreferenceEligibilityUnavailableError:
+        return _eligibility_unavailable(request)  # type: ignore[return-value]
     with_no_store(response)
     return PreferencesResponse(
         provider=view.provider,

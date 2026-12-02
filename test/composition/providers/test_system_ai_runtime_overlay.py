@@ -149,7 +149,8 @@ def test_overlay_skips_defaults_when_configuration_requires_attention(
     settings = load_runtime_settings()
     runtime = build_runtime_settings(settings).execute()
     assert set(runtime.openrouter.models) == {"openai/sql-alt"}
-    assert runtime.openrouter.default_model == "env-only-model"
+    # Registry authoritative: unfit stored defaults must not fall back to env (#36).
+    assert runtime.openrouter.default_model is None
 
     clear_auth_store_cache()
     get_settings.cache_clear()
