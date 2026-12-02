@@ -65,8 +65,9 @@ class JiraDataCenterTestDesignSource:
     """``TestDesignSource`` over a single live Jira Data Center issue.
 
     ``canonicalize`` is pure parsing over the configured base URL. Readiness
-    (token present) is checked by ``reader``; a prior rejection is retried so a
-    rotated ``JIRA_DC_TOKEN`` can clear ``credentials_rejected`` on success.
+    (token present) is checked by ``reader``. A prior rejection refuses without
+    an upstream call only while the current token still matches the stored
+    fingerprint; a rotated ``JIRA_DC_TOKEN`` is allowed to retry.
     """
 
     provider = "jira"
@@ -115,12 +116,23 @@ class JiraDataCenterTestDesignSource:
             raise AmbiguousSourceLocatorError(str(error)) from error
 
     def reader(self) -> LiveSourceReader:
+        from infrastructure.connectors.jira.data_center_state import (
+            rejected_credential_fingerprint,
+        )
+
         settings = self._settings_provider()
         if not settings.configured:
             raise SourceNotConnectedError(_NOT_CONNECTED)
-        # Do not refuse on credentials_rejected: let authenticated_call try so a
-        # rotated env token can clear the flag after a successful fetch.
         assert settings.base_url is not None and settings.token is not None
+        state = self._state_store.load()
+        if (
+            state is not None
+            and state.credentials_rejected
+            and state.rejected_credential_fingerprint is not None
+            and state.rejected_credential_fingerprint
+            == rejected_credential_fingerprint(settings.token)
+        ):
+            raise SourceReauthorizationRequiredError(_REJECTED)
         client = self._client_factory(settings.base_url, settings.token)
         return _NeutralIssueReader(
             JiraDataCenterIssueSourceReader(
@@ -128,6 +140,7 @@ class JiraDataCenterTestDesignSource:
                 acceptance_criteria_field=settings.acceptance_criteria_field,
             ),
             self._state_store,
+            token=settings.token,
         )
 
 
@@ -161,15 +174,22 @@ class _NeutralIssueReader:
     """Record token rejection and translate every Jira failure to a neutral error."""
 
     def __init__(
-        self, inner: LiveSourceReader, state_store: JiraDataCenterStateStore
+        self,
+        inner: LiveSourceReader,
+        state_store: JiraDataCenterStateStore,
+        *,
+        token: str,
     ) -> None:
         self._inner = inner
         self._state_store = state_store
+        self._token = token
 
     def fetch(self, locator: SourceLocator) -> SourceDocument:
         try:
             return authenticated_call(
-                self._state_store, lambda: self._inner.fetch(locator)
+                self._state_store,
+                lambda: self._inner.fetch(locator),
+                token=self._token,
             )
         except JiraDataCenterCredentialsRejectedError:
             failure: Exception = SourceReauthorizationRequiredError(_REJECTED)
