@@ -449,6 +449,8 @@ class ConnectorSyncOutcomeResponse(BaseModel):
         "restored",
     ]
     chunk_count: int
+    chunks_embedded: int
+    chunks_reused: int
     error_type: str | None = None
     previous_locator: str | None = None
 
@@ -463,6 +465,8 @@ class GoogleDriveSyncResponse(BaseModel):
     failed_count: int
     removed_count: int = 0
     restored_count: int = 0
+    chunks_embedded: int = 0
+    chunks_reused: int = 0
     outcomes: list[ConnectorSyncOutcomeResponse]
 
 
@@ -486,11 +490,15 @@ def connector_sync_response(
         failed_count=response.failed_count,
         removed_count=response.removed_count,
         restored_count=response.restored_count,
+        chunks_embedded=response.chunks_embedded,
+        chunks_reused=response.chunks_reused,
         outcomes=[
             ConnectorSyncOutcomeResponse(
                 source_id=outcome.source_id,
                 status=outcome.status.value,
                 chunk_count=outcome.chunk_count,
+                chunks_embedded=outcome.chunks_embedded,
+                chunks_reused=outcome.chunks_reused,
                 error_type=outcome.error_type,
                 previous_locator=outcome.previous_locator,
             )

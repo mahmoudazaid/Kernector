@@ -619,6 +619,14 @@
             "title": "Chunk Count",
             "type": "integer"
           },
+          "chunks_embedded": {
+            "title": "Chunks Embedded",
+            "type": "integer"
+          },
+          "chunks_reused": {
+            "title": "Chunks Reused",
+            "type": "integer"
+          },
           "error_type": {
             "anyOf": [
               {
@@ -659,7 +667,13 @@
             "type": "string"
           }
         },
-        "required": ["source_id", "status", "chunk_count"],
+        "required": [
+          "source_id",
+          "status",
+          "chunk_count",
+          "chunks_embedded",
+          "chunks_reused"
+        ],
         "title": "ConnectorSyncOutcomeResponse",
         "type": "object"
       },
@@ -1723,6 +1737,16 @@
       "GitHubSyncResponse": {
         "description": "Projected GitHub sync counts and per-document outcomes.",
         "properties": {
+          "chunks_embedded": {
+            "default": 0,
+            "title": "Chunks Embedded",
+            "type": "integer"
+          },
+          "chunks_reused": {
+            "default": 0,
+            "title": "Chunks Reused",
+            "type": "integer"
+          },
           "failed_count": {
             "title": "Failed Count",
             "type": "integer"
@@ -2081,6 +2105,16 @@
       "GoogleDriveSyncResponse": {
         "description": "Projected connector sync counts and per-document outcomes.",
         "properties": {
+          "chunks_embedded": {
+            "default": 0,
+            "title": "Chunks Embedded",
+            "type": "integer"
+          },
+          "chunks_reused": {
+            "default": 0,
+            "title": "Chunks Reused",
+            "type": "integer"
+          },
           "failed_count": {
             "title": "Failed Count",
             "type": "integer"
@@ -2474,6 +2508,16 @@
       "JiraSyncResponse": {
         "description": "Projected Jira sync counts and per-document outcomes.",
         "properties": {
+          "chunks_embedded": {
+            "default": 0,
+            "title": "Chunks Embedded",
+            "type": "integer"
+          },
+          "chunks_reused": {
+            "default": 0,
+            "title": "Chunks Reused",
+            "type": "integer"
+          },
           "failed_count": {
             "title": "Failed Count",
             "type": "integer"

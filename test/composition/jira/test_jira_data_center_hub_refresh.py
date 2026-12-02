@@ -197,7 +197,9 @@ def test_sync_refreshes_expired_access_token(
             return IngestResponse(
                 accepted_ids=[document.source_id for document in request.documents],
                 chunk_count=1,
-            )
+                chunks_embedded=1,
+                chunks_reused=0,
+        )
 
     monkeypatch.setattr(
         composition_container,
@@ -266,7 +268,9 @@ def test_sync_refreshes_once_after_rejected_search(
             return IngestResponse(
                 accepted_ids=[document.source_id for document in request.documents],
                 chunk_count=1,
-            )
+                chunks_embedded=1,
+                chunks_reused=0,
+        )
 
     monkeypatch.setattr(
         composition_container,

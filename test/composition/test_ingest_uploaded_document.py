@@ -130,7 +130,7 @@ def test_ingest_uploaded_document_executes_ingest_with_extracted_document(
         ),
         "hello world",
     )
-    expected = IngestResponse(accepted_ids=["upload-001"], chunk_count=2)
+    expected = IngestResponse(accepted_ids=["upload-001"], chunk_count=2, chunks_embedded=2, chunks_reused=0)
     recorder = _RecordingIngest(expected)
 
     monkeypatch.setattr(

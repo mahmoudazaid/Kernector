@@ -97,8 +97,9 @@ def _use_case(
         blob_store=InMemoryUploadBlobStore(),
         extractor=RecordingExtractor(document_factory=_document_factory),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory("unused"),
         now=FixedClock(NOW),

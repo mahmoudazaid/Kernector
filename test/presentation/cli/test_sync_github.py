@@ -44,11 +44,11 @@ def test_prints_discovered_and_updated_counts(
     _patch(
         monkeypatch,
         response=_response(
-            ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2),
-            ConnectorSyncOutcome("b", ConnectorSyncStatus.UPDATED, 1),
-            ConnectorSyncOutcome("c", ConnectorSyncStatus.SKIPPED, 3),
-            ConnectorSyncOutcome("d", ConnectorSyncStatus.REMOVED, 0),
-            ConnectorSyncOutcome("e", ConnectorSyncStatus.METADATA_UPDATED, 4),
+            ConnectorSyncOutcome("a", ConnectorSyncStatus.INGESTED, 2, 0, 0),
+            ConnectorSyncOutcome("b", ConnectorSyncStatus.UPDATED, 1, 0, 0),
+            ConnectorSyncOutcome("c", ConnectorSyncStatus.SKIPPED, 3, 0, 0),
+            ConnectorSyncOutcome("d", ConnectorSyncStatus.REMOVED, 0, 0, 0),
+            ConnectorSyncOutcome("e", ConnectorSyncStatus.METADATA_UPDATED, 4, 0, 0),
         ),
     )
     code = sync_cli.main()
@@ -70,9 +70,9 @@ def test_partial_failure_returns_one(
     _patch(
         monkeypatch,
         response=_response(
-            ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1),
+            ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1, 0, 0),
             ConnectorSyncOutcome(
-                "bad", ConnectorSyncStatus.FAILED, 0, error_type="ConnectorError"
+                "bad", ConnectorSyncStatus.FAILED, 0, 0, 0, error_type="ConnectorError"
             ),
         ),
     )

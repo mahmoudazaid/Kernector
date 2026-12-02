@@ -10,6 +10,7 @@ and `pythonpath = ["."]` puts the repo root ahead of the stdlib `test` package
 import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from math import isfinite
 
 from domain.knowledge import (
     ChunkPage,
@@ -19,6 +20,7 @@ from domain.knowledge import (
     SourceMetadata,
     SourceReference,
     Vector,
+    chunk_content_sha256,
 )
 from domain.errors import QueryRewriterError, VectorStoreError
 
@@ -55,14 +57,20 @@ class StubEmbeddingModel:
 
 
 class RecordingEmbeddingModel(StubEmbeddingModel):
-    """Records every ``embed_query`` text so orchestration tests can observe it.
+    """Records embed payloads so orchestration tests can observe them.
 
     ``InMemoryVectorStore.search`` ignores the query vector, so ranking cannot
     prove which query was embedded; assert against ``queries`` instead.
+    Assert document reuse against ``document_batches`` (exact texts per call).
     """
 
     def __init__(self) -> None:
         self.queries: list[str] = []
+        self.document_batches: list[list[str]] = []
+
+    def embed_documents(self, texts: Sequence[str]) -> Sequence[Vector]:
+        self.document_batches.append(list(texts))
+        return super().embed_documents(texts)
 
     def embed_query(self, text: str) -> Vector:
         self.queries.append(text)
@@ -243,6 +251,53 @@ class InMemoryVectorStore:
             chunks=tuple(page),
             has_more=len(ordered) > offset + limit,
         )
+
+    def find_embeddings(
+        self,
+        chunk_hashes: Sequence[str],
+        embedding_profile: str,
+    ) -> Mapping[str, Vector]:
+        if not isinstance(embedding_profile, str) or not embedding_profile.strip():
+            raise VectorStoreError(
+                f"embedding_profile must be a non-empty string, got "
+                f"{embedding_profile!r}"
+            )
+        if isinstance(chunk_hashes, (str, bytes)) or not isinstance(
+            chunk_hashes, Sequence
+        ):
+            raise VectorStoreError(
+                f"chunk_hashes must be a sequence of strings, got {chunk_hashes!r}"
+            )
+        if not chunk_hashes:
+            return {}
+        wanted = {value for value in chunk_hashes if isinstance(value, str)}
+        candidates: dict[str, list[tuple[float, ...]]] = {
+            digest: [] for digest in wanted
+        }
+        for item in self.records.values():
+            if item.embedding_profile != embedding_profile:
+                continue
+            digest = chunk_content_sha256(item.chunk.content)
+            if digest not in candidates:
+                continue
+            raw = item.vector
+            if (
+                isinstance(raw, (str, bytes))
+                or not isinstance(raw, Sequence)
+                or not raw
+                or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in raw)
+                or any(not isfinite(float(v)) for v in raw)
+            ):
+                continue
+            candidates[digest].append(tuple(float(v) for v in raw))
+        found: dict[str, Vector] = {}
+        for digest, vectors in candidates.items():
+            if not vectors:
+                continue
+            first = vectors[0]
+            if all(item == first for item in vectors[1:]):
+                found[digest] = list(first)
+        return found
 
 
 class InMemoryLexicalIndex:

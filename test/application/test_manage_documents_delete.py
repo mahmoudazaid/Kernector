@@ -88,8 +88,9 @@ def _seed(
         blob_store=blob_store,
         extractor=RecordingExtractor(document_factory=_document_factory),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         new_source_id=FixedIdFactory(source_id),
         now=FixedClock(datetime(2026, 8, 28, 12, 0, tzinfo=UTC)),
@@ -111,8 +112,9 @@ def _use_case(
         blob_store=blob_store or InMemoryUploadBlobStore(),
         extractor=RecordingExtractor(document_factory=_document_factory),
         ingest_factory=lambda: IngestKnowledge(
-            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2
-        ),
+            StubEmbeddingModel(), store, chunk_size=10, chunk_overlap=2,
+        embedding_profile="test-profile",
+    ),
         vector_store_factory=lambda: store,
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,

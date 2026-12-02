@@ -177,14 +177,19 @@ def _require_chunk_count(value: object) -> None:
     Raises:
         ApplicationValidationError: If not a non-negative ``int``.
     """
+    _require_chunk_count_field(value, "chunk_count")
+
+
+def _require_chunk_count_field(value: object, field_name: str) -> None:
+    """Reject invalid non-negative integer count fields."""
     if not isinstance(value, int) or isinstance(value, bool):
         raise ApplicationValidationError(
-            f"chunk_count must be a non-negative integer, "
+            f"{field_name} must be a non-negative integer, "
             f"got {type(value).__name__}"
         )
     if value < 0:
         raise ApplicationValidationError(
-            f"chunk_count must be a non-negative integer, got {value}"
+            f"{field_name} must be a non-negative integer, got {value}"
         )
 
 
@@ -572,10 +577,16 @@ class IngestResponse:
         accepted_ids (Sequence[str]): Non-blank identifiers accepted for ingest.
         chunk_count (int): Total chunks stored for the request. Required with no
             default, so an unreported count cannot be mistaken for zero.
+        chunks_embedded (int): Unique content hashes sent to the embedding model.
+        chunks_reused (int): Remaining chunk slots served from the store or
+            same-request fan-out. ``chunks_embedded + chunks_reused`` equals
+            ``chunk_count``.
     """
 
     accepted_ids: Sequence[str]
     chunk_count: int
+    chunks_embedded: int
+    chunks_reused: int
 
     def __post_init__(self) -> None:
         accepted_ids = _require_sequence(self.accepted_ids, "accepted_ids")
@@ -583,6 +594,13 @@ class IngestResponse:
             _require_text(item, f"accepted_ids[{index}]")
         object.__setattr__(self, "accepted_ids", tuple(accepted_ids))
         _require_chunk_count(self.chunk_count)
+        _require_chunk_count_field(self.chunks_embedded, "chunks_embedded")
+        _require_chunk_count_field(self.chunks_reused, "chunks_reused")
+        if self.chunks_embedded + self.chunks_reused != self.chunk_count:
+            raise ApplicationValidationError(
+                "chunks_embedded + chunks_reused must equal chunk_count, got "
+                f"{self.chunks_embedded} + {self.chunks_reused} != {self.chunk_count}"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -774,6 +792,11 @@ class ConnectorSyncOutcome:
         chunk_count (int): Chunks stored for ingested/updated/metadata-updated/
             skipped/restored rows;
             ``0`` when failed or removed.
+        chunks_embedded (int): Unique hashes embedded for ingest/update; ``0``
+            for skipped, metadata-updated, failed, and removed. Restored keeps
+            the underlying outcome's counts.
+        chunks_reused (int): Chunk slots reused for ingest/update; ``0`` for
+            skipped, metadata-updated, failed, and removed.
         error_type (str | None): Exception class name when ``status`` is failed.
         previous_locator (str | None): Prior locator when identity resolution
             detected a rename or move.
@@ -782,6 +805,8 @@ class ConnectorSyncOutcome:
     source_id: str
     status: ConnectorSyncStatus
     chunk_count: int
+    chunks_embedded: int
+    chunks_reused: int
     error_type: str | None = None
     previous_locator: str | None = None
 
@@ -793,6 +818,8 @@ class ConnectorSyncOutcome:
                 f"got {type(self.status).__name__}"
             )
         _require_chunk_count(self.chunk_count)
+        _require_chunk_count_field(self.chunks_embedded, "chunks_embedded")
+        _require_chunk_count_field(self.chunks_reused, "chunks_reused")
         if self.error_type is not None:
             _require_text(self.error_type, "error_type")
         if self.previous_locator is not None:
@@ -885,3 +912,13 @@ class ConnectorSyncResponse:
             for outcome in self.outcomes
             if outcome.status is ConnectorSyncStatus.RESTORED
         )
+
+    @property
+    def chunks_embedded(self) -> int:
+        """Sum of per-outcome ``chunks_embedded`` counts."""
+        return sum(outcome.chunks_embedded for outcome in self.outcomes)
+
+    @property
+    def chunks_reused(self) -> int:
+        """Sum of per-outcome ``chunks_reused`` counts."""
+        return sum(outcome.chunks_reused for outcome in self.outcomes)

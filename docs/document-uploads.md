@@ -36,9 +36,18 @@ text and processing profile are unchanged, Kernector updates metadata (and the
 blob only when the raw bytes differ) and does **not** re-embed. Changed content
 re-ingests as usual.
 
+## Embedding reuse
+
+When a `keep_separate` upload (or any other ingest) shares exact chunk text with
+vectors already stored for the current embedding profile, Kernector reuses those
+vectors and embeds only new text. Each identity still gets its own chunk
+records and metadata. Legacy rows without `chunk_sha256` /
+`embedding_profile` are not reused. Changing the embedding model disables reuse
+until a full rebuild (ADR 0012 §8). Fixed-size plain-text windows can miss
+reuse after an early insert shifts boundaries (ADR 0012 §7).
+
 ## What this does not do
 
 - Semantic or near-duplicate matching
 - Collapsing duplicates at retrieval time
 - Backfilling hashes for legacy rows
-- Reusing embeddings across separate identities (see later embedding-reuse work)

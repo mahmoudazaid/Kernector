@@ -57,7 +57,8 @@ def test_hybrid_hydrates_bm25_from_persisted_chroma_and_finds_exact_token(
     embedding = StubEmbeddingModel()
     writer = ChromaVectorStore(_chroma(persist))
     IngestKnowledge(
-        embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+        embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="test-profile",
     ).execute(
         IngestRequest(
             documents=[
@@ -113,7 +114,8 @@ def test_hybrid_persisted_metadata_filters_still_apply(tmp_path: Path) -> None:
     embedding = StubEmbeddingModel()
     writer = ChromaVectorStore(_chroma(persist))
     IngestKnowledge(
-        embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+        embedding, writer, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="test-profile",
     ).execute(
         IngestRequest(
             documents=[

@@ -239,8 +239,8 @@ def test_oauth_sync_persists_counts(settings, monkeypatch: pytest.MonkeyPatch) -
         "sync_github",
         lambda *_args, **_kwargs: ConnectorSyncResponse(
             outcomes=(
-                ConnectorSyncOutcome("new", ConnectorSyncStatus.INGESTED, 1),
-                ConnectorSyncOutcome("old", ConnectorSyncStatus.REMOVED, 0),
+                ConnectorSyncOutcome("new", ConnectorSyncStatus.INGESTED, 1, 0, 0),
+                ConnectorSyncOutcome("old", ConnectorSyncStatus.REMOVED, 0, 0, 0),
             )
         ),
     )
@@ -342,7 +342,7 @@ def test_oauth_sync_refreshes_token_then_retries(
                 "The GitHub connector sync failed."
             ) from ConnectorAuthError("expired")
         return ConnectorSyncResponse(
-            outcomes=(ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1),)
+            outcomes=(ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1, 0, 0),)
         )
 
     monkeypatch.setattr(
@@ -421,7 +421,7 @@ def test_oauth_sync_refreshes_when_connector_build_raises_auth(
         github_sync,
         "sync_github",
         lambda *_args, **_kwargs: ConnectorSyncResponse(
-            outcomes=(ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1),)
+            outcomes=(ConnectorSyncOutcome("ok", ConnectorSyncStatus.INGESTED, 1, 0, 0),)
         ),
     )
     gateway = FakeGateway()

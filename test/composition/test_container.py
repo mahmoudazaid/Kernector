@@ -1529,6 +1529,49 @@ def test_build_ingest_knowledge_wires_the_configured_primitives(
     assert isinstance(use_case._embedding_model, OpenRouterEmbeddings)
 
 
+def test_build_ingest_knowledge_uses_same_runtime_for_adapter_and_profile(
+    embedding_env: Settings,
+) -> None:
+    """Embedding adapter and embedding_profile come from one ai_runtime instance."""
+    from application.providers.embedding_identity import (
+        processing_embedding_model_field,
+    )
+    from domain.knowledge import fingerprint_embedding_model
+    from domain.providers.profiles import ResolvedAiProfile
+    from test.doubles import StubEmbeddingModel
+
+    embedding = StubEmbeddingModel()
+    profile = ResolvedAiProfile(
+        purpose="embedding",
+        provider="openrouter",
+        model_id="text-embedding-test",
+        base_url="https://openrouter.ai/api/v1",
+        credential_id=None,
+        parameters={},
+        source="env",
+    )
+    resolve_calls: list[object] = []
+
+    class SameRuntime:
+        def resolved(self, purpose: str):
+            assert purpose == "embedding"
+            resolve_calls.append(self)
+            return profile
+
+        def embedding_model(self):
+            resolve_calls.append(self)
+            return embedding
+
+    runtime = SameRuntime()
+    use_case = build_ingest_knowledge(embedding_env, ai_runtime=runtime)
+
+    assert use_case._embedding_model is embedding
+    assert use_case._embedding_profile == fingerprint_embedding_model(
+        processing_embedding_model_field(profile)
+    )
+    assert resolve_calls and all(call is runtime for call in resolve_calls)
+
+
 def test_build_ingest_knowledge_is_a_pure_factory(embedding_env: Settings) -> None:
     """A fresh instance per call, matching `build_vector_store`."""
     first = build_ingest_knowledge(embedding_env)

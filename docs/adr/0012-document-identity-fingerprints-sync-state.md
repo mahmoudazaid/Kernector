@@ -170,6 +170,20 @@ path.
   upload, using the fingerprints stored here.
 - Replacing an upload with identical text is a metadata-only change by the same
   rules. Embedding reuse across ingests for unchanged chunk text is [#382].
+- [#382] stores per-chunk `chunk_sha256` (exact UTF-8 chunk bytes) and
+  `embedding_profile` (SHA-256 of the canonical `ProcessingProfile.embedding_model`
+  string). `IngestKnowledge` looks up vectors by those keys before mutating,
+  embeds only misses, then still replaces the source with
+  `delete_source` + `upsert`. Only the vector is reused; each identity keeps its
+  own metadata. Same-request duplicate texts dedupe to one embed and fan out.
+- Fixed-size character windows still shift when text is inserted earlier in a
+  plain-text document, so reuse misses for shifted windows even when most words
+  are unchanged. Markdown structural packing keeps section edits local when
+  blocks remain under the chunk size.
+- Lookup failure degrades to embedding every unique request hash, logs
+  `embedding_reuse_unavailable`, and still succeeds. Sync/HTTP responses expose
+  `chunks_embedded` and `chunks_reused` (skipped / metadata-updated / failed /
+  removed use zero; restored keeps the underlying ingest counts).
 
 ### 8. Embedding-model changes need a full rebuild
 

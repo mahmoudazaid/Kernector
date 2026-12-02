@@ -69,3 +69,10 @@ class DualWriteVectorStore:
         return self._vector.list_source_chunks(
             reference, limit=limit, offset=offset
         )
+
+    def find_embeddings(
+        self,
+        chunk_hashes: Sequence[str],
+        embedding_profile: str,
+    ) -> Mapping[str, Vector]:
+        return self._vector.find_embeddings(chunk_hashes, embedding_profile)

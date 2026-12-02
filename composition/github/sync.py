@@ -446,6 +446,8 @@ def _run_github_oauth_sync(
                     source_id=f"{target.owner}/{target.repo}",
                     status=ConnectorSyncStatus.FAILED,
                     chunk_count=0,
+                    chunks_embedded=0,
+                    chunks_reused=0,
                     error_type=type(cause).__name__ if cause is not None else type(error).__name__,
                 )
             )

@@ -10,6 +10,8 @@ from domain.knowledge import (
     SourceMetadata,
     SourceReference,
     SourceType,
+    chunk_content_sha256,
+    fingerprint_embedding_model,
     fingerprint_metadata,
     fingerprint_text,
 )
@@ -20,6 +22,21 @@ EMPTY_METADATA_DIGEST = (
     "a6222c0e3a4480af68ad6d87ab2e1ab9db5a113fb57431dcf7609e6f6b52f7d5"
 )
 PROFILE_DIGEST = "45e15a4c30dd84b762d4485c06d87bf903c6463022fd97df32867148ede0c8c9"
+CHUNK_CONTENT_DIGEST = (
+    "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+)
+CHUNK_CRLF_DIGEST = (
+    "4739e65e5ea45fcd394e1ca6dc39e603f59fb6cf3f4f31fc7b6a1f6c4715be8e"
+)
+EMBEDDING_MODEL_JSON = (
+    '{"base_url":"https://openrouter.ai/api/v1",'
+    '"model_id":"qwen/qwen3-embedding-8b",'
+    '"parameters":{},'
+    '"provider":"openrouter"}'
+)
+EMBEDDING_PROFILE_DIGEST = (
+    "79b09b2032d794939f4b64b2ffed55bd3ebf7e5a37c1bd665bb6df602828a711"
+)
 
 
 def _metadata(**overrides: object) -> SourceMetadata:
@@ -135,3 +152,22 @@ def test_processing_profile_rejects_invalid_fields(
 ) -> None:
     with pytest.raises(DomainValidationError):
         _profile(**overrides)
+
+
+def test_chunk_content_sha256_is_utf8_bytes_without_line_ending_normalization() -> None:
+    assert chunk_content_sha256("hello") == CHUNK_CONTENT_DIGEST
+    assert chunk_content_sha256("hello\r\nworld") == CHUNK_CRLF_DIGEST
+    assert chunk_content_sha256("hello\r\nworld") != fingerprint_text("hello\r\nworld")
+
+
+def test_fingerprint_embedding_model_hashes_canonical_string_bytes_only() -> None:
+    import hashlib
+    import json
+
+    assert fingerprint_embedding_model(EMBEDDING_MODEL_JSON) == EMBEDDING_PROFILE_DIGEST
+    double_serialized = hashlib.sha256(
+        json.dumps(
+            EMBEDDING_MODEL_JSON, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+    ).hexdigest()
+    assert fingerprint_embedding_model(EMBEDDING_MODEL_JSON) != double_serialized

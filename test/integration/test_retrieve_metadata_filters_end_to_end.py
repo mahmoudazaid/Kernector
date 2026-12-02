@@ -60,6 +60,7 @@ def test_ingested_extra_metadata_is_filterable_on_retrieve(
         store,
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="test-profile",
     )
     retrieve = RetrieveKnowledge(embedding, store, max_input_length=10_000)
 

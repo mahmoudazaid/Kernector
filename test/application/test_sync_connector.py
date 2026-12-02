@@ -176,9 +176,15 @@ class RecordingIngest:
         self,
         *,
         chunk_count: int = 2,
+        chunks_embedded: int | None = None,
+        chunks_reused: int = 0,
         error: BaseException | None = None,
     ) -> None:
         self.chunk_count = chunk_count
+        self.chunks_embedded = (
+            chunk_count if chunks_embedded is None else chunks_embedded
+        )
+        self.chunks_reused = chunks_reused
         self.error = error
         self.calls: list[IngestRequest] = []
 
@@ -189,6 +195,8 @@ class RecordingIngest:
         return IngestResponse(
             accepted_ids=[document.source_id for document in request.documents],
             chunk_count=self.chunk_count,
+            chunks_embedded=self.chunks_embedded,
+            chunks_reused=self.chunks_reused,
         )
 
 
@@ -250,7 +258,9 @@ def test_happy_path_fetches_ingests_and_persists_ready() -> None:
     source = _source(listed)
     connector = RecordingConnector((listed,), {listed.source_id: source})
     catalog = InMemoryDocumentCatalog()
-    ingest = RecordingIngest(chunk_count=3)
+    ingest = RecordingIngest(
+        chunk_count=3, chunks_embedded=1, chunks_reused=2
+    )
     response = _use_case(connector, catalog, ingest=ingest).execute()
 
     assert len(response.outcomes) == 1
@@ -258,8 +268,12 @@ def test_happy_path_fetches_ingests_and_persists_ready() -> None:
     assert outcome.source_id == "file-1"
     assert outcome.status is ConnectorSyncStatus.INGESTED
     assert outcome.chunk_count == 3
+    assert outcome.chunks_embedded == 1
+    assert outcome.chunks_reused == 2
     assert outcome.error_type is None
     assert response.ingested_count == 1
+    assert response.chunks_embedded == 1
+    assert response.chunks_reused == 2
     assert connector.fetched == [listed]
     assert len(ingest.calls) == 1
     ingested = ingest.calls[0].documents[0]
@@ -330,6 +344,8 @@ def test_matching_ready_revision_skips_fetch_and_embed() -> None:
     outcome = response.outcomes[0]
     assert outcome.status is ConnectorSyncStatus.SKIPPED
     assert outcome.chunk_count == 4
+    assert outcome.chunks_embedded == 0
+    assert outcome.chunks_reused == 0
     assert connector.fetched == []
     assert ingest.calls == []
     assert catalog.get(listed.reference) == _row(listed, revision="7", chunk_count=4)
@@ -422,6 +438,7 @@ def test_changed_revision_replaces_old_chunks() -> None:
         store,
         chunk_size=10,
         chunk_overlap=2,
+        embedding_profile="test-profile",
     )
     connector = RecordingConnector((listed,), {listed.source_id: _source(listed)})
     later = datetime(2026, 9, 9, 15, 0, tzinfo=UTC)
@@ -462,6 +479,7 @@ def test_fewer_new_chunks_leave_no_stale_higher_index_chunks() -> None:
         store,
         chunk_size=10,
         chunk_overlap=2,
+        embedding_profile="test-profile",
     )
     long_ingest.execute(
         IngestRequest(documents=(_source(listed, content=CONTENT),))
@@ -504,6 +522,10 @@ def test_revision_change_is_not_hidden_by_unchanged_checksum_extra() -> None:
 
     assert response.outcomes[0].status is ConnectorSyncStatus.METADATA_UPDATED
     assert response.outcomes[0].chunk_count == 3
+    assert response.outcomes[0].chunks_embedded == 0
+    assert response.outcomes[0].chunks_reused == 0
+    assert response.chunks_embedded == 0
+    assert response.chunks_reused == 0
     stored = catalog.get(listed.reference)
     assert stored is not None
     assert stored.revision == "2"
@@ -660,7 +682,9 @@ def test_post_mutation_ingest_failure_persists_degraded_and_continues() -> None:
             return IngestResponse(
                 accepted_ids=[document.source_id for document in request.documents],
                 chunk_count=1,
-            )
+            chunks_embedded=1,
+            chunks_reused=0,
+        )
 
     ingest = _SelectiveIngest()
     response = _use_case(connector, catalog, ingest=ingest).execute()
@@ -2118,6 +2142,9 @@ def test_restored_overrides_status_after_successful_sync() -> None:
     outcome = response.outcomes[0]
     assert outcome.status is ConnectorSyncStatus.RESTORED
     assert response.restored_count == 1
+    assert outcome.chunks_embedded == outcome.chunk_count
+    assert outcome.chunks_reused == 0
+    assert response.chunks_embedded == outcome.chunks_embedded
     bound = identities.for_connection(CONN)[0]
     assert bound.state == "active"
     assert bound.removed_at is None

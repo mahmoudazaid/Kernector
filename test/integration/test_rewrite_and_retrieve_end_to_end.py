@@ -58,6 +58,7 @@ def test_rewritten_query_ranks_matching_chunk_first(
         store,
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
+        embedding_profile="test-profile",
     )
     ingest.execute(
         IngestRequest(
