@@ -7,6 +7,8 @@ import type { components } from "@/lib/api/generated/schema";
 
 export type CatalogDocumentResponse =
   components["schemas"]["CatalogDocumentResponse"];
+export type CreatedDocumentResponse =
+  components["schemas"]["CreatedDocumentResponse"];
 export type DocumentListResponse =
   components["schemas"]["DocumentListResponse"];
 export type DocumentChunkResponse =
@@ -14,6 +16,7 @@ export type DocumentChunkResponse =
 export type DocumentChunkListResponse =
   components["schemas"]["DocumentChunkListResponse"];
 export type HubSourceType = components["schemas"]["HubSourceType"];
+export type OnDuplicate = "reject" | "keep_separate";
 
 /** Uploads and document byte reads routinely exceed the default 10s timeout. */
 export const DOCUMENT_MUTATION_TIMEOUT_MS = 120_000;
@@ -52,6 +55,7 @@ export type UploadDocumentOptions = {
   baseUrl: string;
   file: File | Blob;
   fileName?: string;
+  onDuplicate?: OnDuplicate;
   signal?: AbortSignal;
   timeoutMs?: number;
   request?: typeof apiRequest;
@@ -132,14 +136,17 @@ export async function listDocumentChunks(
  */
 export async function uploadDocument(
   options: UploadDocumentOptions,
-): Promise<CatalogDocumentResponse> {
+): Promise<CreatedDocumentResponse> {
   const request = options.request ?? apiRequest;
   const form = new FormData();
   const name =
     options.fileName ??
     (options.file instanceof File ? options.file.name : "upload.bin");
   form.append("file", filePart(options.file, name), name);
-  return request<CatalogDocumentResponse>({
+  if (options.onDuplicate) {
+    form.append("on_duplicate", options.onDuplicate);
+  }
+  return request<CreatedDocumentResponse>({
     baseUrl: options.baseUrl,
     path: "/api/v1/documents",
     method: "POST",

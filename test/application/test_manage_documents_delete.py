@@ -98,7 +98,7 @@ def _seed(
     )
     return use_case.create(
         UploadPayload(file_name="guide.md", content=b"x")
-    ).reference
+    ).document.reference
 
 
 def _use_case(

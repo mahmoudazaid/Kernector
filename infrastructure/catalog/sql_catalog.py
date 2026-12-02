@@ -135,6 +135,34 @@ class SqlDocumentCatalog:
                 connection.rollback()
                 raise
 
+    def find_by_fingerprint(
+        self,
+        *,
+        content_fingerprint: str | None = None,
+        provider_content_hash: str | None = None,
+    ) -> Sequence[CatalogDocument]:
+        """Return in-workspace rows with an exact fingerprint or raw-hash match."""
+        if (content_fingerprint is None) == (provider_content_hash is None):
+            return ()
+        if content_fingerprint is not None:
+            column = "content_fingerprint"
+            value = content_fingerprint
+        else:
+            column = "provider_content_hash"
+            value = provider_content_hash
+        with self._connect() as connection:
+            try:
+                rows = connection.execute(
+                    f"SELECT {_connection.SELECT_COLUMNS} FROM catalog_documents "
+                    f"WHERE workspace_id = ? AND {column} = ?",
+                    (self._workspace_id, value),
+                ).fetchall()
+            except sqlite3.Error as error:
+                raise CatalogError(
+                    f"could not read catalog at {self._path}"
+                ) from error
+        return tuple(_document_from_row(row) for row in rows)
+
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
         try:

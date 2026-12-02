@@ -19,6 +19,7 @@ from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
     DocumentChunk,
+    SourceReference,
     SourceType,
 )
 
@@ -1140,6 +1141,12 @@ class CatalogDocumentResponse(BaseModel):
     has_stored_content: bool = True
 
 
+class CreatedDocumentResponse(CatalogDocumentResponse):
+    """POST /documents body: catalog fields plus same-name version hints."""
+
+    possible_versions_of: list[str] = []
+
+
 class DocumentListResponse(BaseModel):
     """Uploaded-document catalog for the documents UI."""
 
@@ -1207,6 +1214,19 @@ def catalog_document_response(document: CatalogDocument) -> CatalogDocumentRespo
         has_error=has_error,
         error_summary=summary,
         has_stored_content=has_stored_content,
+    )
+
+
+def created_document_response(
+    document: CatalogDocument,
+    *,
+    possible_versions_of: tuple[SourceReference, ...] = (),
+) -> CreatedDocumentResponse:
+    """Project a create result, including same-name upload hints as source ids."""
+    base = catalog_document_response(document)
+    return CreatedDocumentResponse(
+        **base.model_dump(),
+        possible_versions_of=[ref.source_id for ref in possible_versions_of],
     )
 
 

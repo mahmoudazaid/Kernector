@@ -49,7 +49,7 @@ def _identity(
 def test_migration_creates_source_identities_table(tmp_path: Path) -> None:
     path = tmp_path / "catalog.sqlite"
     apply_migrations(path)
-    assert current_schema_version(path) == 24
+    assert current_schema_version(path) == 25
 
 
 def test_upsert_and_for_connection_round_trip(tmp_path: Path) -> None:

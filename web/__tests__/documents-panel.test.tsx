@@ -5,6 +5,7 @@ import { DocumentsPanel } from "@/components/documents/DocumentsPanel";
 import { ApiError } from "@/lib/api/errors";
 import type {
   CatalogDocumentResponse,
+  CreatedDocumentResponse,
   DocumentListResponse,
   ListDocumentsOptions,
 } from "@/lib/api/documents";
@@ -114,6 +115,16 @@ function doc(
     has_error: false,
     error_summary: null,
     has_stored_content: true,
+    ...overrides,
+  };
+}
+
+function createdDoc(
+  overrides: Partial<CreatedDocumentResponse> = {},
+): CreatedDocumentResponse {
+  return {
+    ...doc(),
+    possible_versions_of: [],
     ...overrides,
   };
 }
@@ -343,10 +354,10 @@ describe("DocumentsPanel", () => {
 
   it("dismisses the upload dialog and shows a card loader while uploading", async () => {
     const user = userEvent.setup();
-    let resolveUpload: (value: CatalogDocumentResponse) => void = () => {};
+    let resolveUpload: (value: CreatedDocumentResponse) => void = () => {};
     const upload = vi.fn(
       () =>
-        new Promise<CatalogDocumentResponse>((resolve) => {
+        new Promise<CreatedDocumentResponse>((resolve) => {
           resolveUpload = resolve;
         }),
     );
@@ -378,7 +389,7 @@ describe("DocumentsPanel", () => {
     expect(overlay?.querySelector(".kern-loader-mark")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add files/i })).toBeDisabled();
 
-    resolveUpload(doc({ source_id: "new-id" }));
+    resolveUpload(createdDoc({ source_id: "new-id" }));
     expect(await screen.findByText(/source id: new-id/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByText(/uploading files/i)).not.toBeInTheDocument();
@@ -419,6 +430,77 @@ describe("DocumentsPanel", () => {
     expect(dialog).toHaveAttribute("aria-describedby", "hub-upload-error");
     expect(screen.getByText(/selected: spec\.md/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^upload new$/i })).toBeEnabled();
+  });
+
+  it("keeps the selected file and offers duplicate choices on duplicate_content", async () => {
+    const user = userEvent.setup();
+    const upload = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new ApiError({
+          status: 409,
+          title: "Duplicate content",
+          detail: "This file matches an existing document in the workspace.",
+          code: "duplicate_content",
+          candidates: [
+            {
+              source_id: "existing-upload",
+              source_type: "knowledge_document",
+              file_name: "spec.md",
+              updated_at: "2026-08-28T12:00:00+00:00",
+            },
+            {
+              source_id: "drive-1",
+              source_type: "google_drive",
+              file_name: "spec.md",
+              updated_at: "2026-08-28T12:00:00+00:00",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        doc({ source_id: "kept-separate", file_name: "spec.md" }),
+      );
+    render(
+      <DocumentsPanel
+        apiBaseUrl="http://api.test"
+        list={vi.fn().mockResolvedValue(listResponse([]))}
+        upload={upload}
+        loadSettings={loadSettings}
+      />,
+    );
+
+    await openUploadModal(user);
+    const file = new File(["# hello"], "spec.md", { type: "text/markdown" });
+    await user.upload(screen.getByLabelText(/document file/i), file);
+    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/matches an existing document/i),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/selected: spec\.md/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /replace spec\.md/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: /replace.*drive/i }),
+    ).toBeNull();
+    expect(
+      within(dialog).getAllByRole("button", { name: /open existing/i }),
+    ).toHaveLength(2);
+
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: /keep as separate document/i,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(upload).toHaveBeenLastCalledWith(
+        expect.objectContaining({ onDuplicate: "keep_separate" }),
+      );
+    });
   });
 
   it("does not show unrelated feedback errors inside the upload dialog", async () => {

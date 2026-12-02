@@ -8,6 +8,7 @@ from typing import Annotated, Protocol
 from fastapi import Depends, HTTPException, Request
 
 from application.contracts import ConnectorSyncResponse
+from application.manage_documents import CreateResult, OnDuplicate
 from application.runtime_settings import GetRuntimeSettings, ProbeOllamaStatus
 from application.run_tool_agent import ClearAgentThread
 from composition.auth import (
@@ -405,7 +406,7 @@ class DocumentOperations:
 
     list: Callable[[], tuple[CatalogDocument, ...]]
     list_chunks: ListDocumentChunks
-    create: Callable[[UploadPayload], CatalogDocument]
+    create: Callable[[UploadPayload, OnDuplicate], CreateResult]
     replace: Callable[[SourceReference, UploadPayload], CatalogDocument]
     delete: Callable[[SourceReference], None]
     get_content: Callable[[str], tuple[CatalogDocument, UploadPayload]]
@@ -425,10 +426,14 @@ def get_document_operations(
     """
     workspace_id = caller.workspace_id
 
-    def create(payload: UploadPayload) -> CatalogDocument:
+    def create(
+        payload: UploadPayload,
+        on_duplicate: OnDuplicate = "reject",
+    ) -> CreateResult:
         return create_uploaded_document(
             settings,
             payload,
+            on_duplicate=on_duplicate,
             catalog=get_document_catalog_for(workspace_id),
             vector_store=get_vector_store_for(workspace_id),
             workspace_id=workspace_id,

@@ -15,6 +15,9 @@ Otherwise run each process in its **own terminal** from the **repository root**
 Workspace AI credential vault master key (when using the SQLite vault): see
 [workspace-credential-vault.md](workspace-credential-vault.md).
 
+Document upload duplicates, replace, and keep-separate: see
+[document-uploads.md](document-uploads.md).
+
 Required for the Next.js shell against local FastAPI:
 
 ```bash

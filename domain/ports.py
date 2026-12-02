@@ -356,6 +356,20 @@ class DocumentCatalog(Protocol):
         """
         ...
 
+    def find_by_fingerprint(
+        self,
+        *,
+        content_fingerprint: str | None = None,
+        provider_content_hash: str | None = None,
+    ) -> Sequence[CatalogDocument]:
+        """Return workspace rows with an exact fingerprint or raw-hash match.
+
+        Callers must pass exactly one of the two keys. Passing both or neither
+        returns an empty sequence. Status and source-type filtering are the
+        caller's responsibility.
+        """
+        ...
+
 
 class SourceIdentityStore(Protocol):
     """Durable map from logical source references to provider identity."""

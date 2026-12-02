@@ -17,9 +17,11 @@ from application.ingest_knowledge import (
 )
 from application.manage_documents import (
     CatalogReadyWriteFailure,
+    CreateResult,
     DocumentManagementError,
     MISSING_UPLOAD_BLOB_ERROR,
     ManageUploadedDocuments,
+    OnDuplicate,
     PartialCreateFailure,
     PartialDeleteFailure,
     PartialReplaceFailure,
@@ -275,10 +277,11 @@ def create_uploaded_document(
     settings: Settings,
     payload: UploadPayload,
     *,
+    on_duplicate: OnDuplicate = "reject",
     catalog: DocumentCatalog | None = None,
     vector_store: VectorStore | None = None,
     workspace_id: str | None = None,
-) -> CatalogDocument:
+) -> CreateResult:
     """Create a new uploaded document with a system-managed source ID.
 
     Raises:
@@ -293,7 +296,7 @@ def create_uploaded_document(
             catalog=catalog,
             vector_store=vector_store,
             workspace_id=workspace_id,
-        ).create(payload)
+        ).create(payload, on_duplicate=on_duplicate)
     except UnreadableDocumentError as error:
         raise DocumentContentError(str(error)) from error
     except DocumentExtractionError as error:

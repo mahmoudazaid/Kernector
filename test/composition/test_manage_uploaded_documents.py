@@ -164,7 +164,7 @@ def test_list_create_replace_delete_round_trip(
     created = composition_documents.create_uploaded_document(
         settings,
         UploadPayload(file_name="guide.md", content=b"# Hello world content\n" * 20),
-    )
+    ).document
     assert created.status is CatalogStatus.READY
     assert created.reference.source_type == SourceType.KNOWLEDGE_DOCUMENT
 
@@ -223,7 +223,7 @@ def test_oversize_replace_passes_upload_too_large_through(
     created = composition_documents.create_uploaded_document(
         settings,
         UploadPayload(file_name="guide.md", content=b"# Hello world content\n" * 20),
-    )
+    ).document
     tight = replace(settings, max_upload_bytes=16)
 
     with pytest.raises(UploadTooLargeError) as caught:
@@ -372,6 +372,9 @@ def test_create_recovery_write_failure_maps_to_partial_operation_error(
         def delete(self, reference):
             return None
 
+        def find_by_fingerprint(self, **_kwargs):
+            return ()
+
     monkeypatch.setattr(
         composition_container,
         "build_embedding_model",
@@ -431,6 +434,9 @@ def _partial_create_scenario(
 
         def delete(self, reference):
             return None
+
+        def find_by_fingerprint(self, **_kwargs):
+            return ()
 
     monkeypatch.setattr(
         composition_container,
@@ -539,7 +545,7 @@ def test_list_and_delete_need_no_embedding_credentials(
     created = composition_documents.create_uploaded_document(
         settings,
         UploadPayload(file_name="guide.md", content=b"# Hello world content\n" * 20),
-    )
+    ).document
 
     def _no_embeddings(_settings: Settings) -> object:
         raise ConfigurationError("Missing OPENROUTER_API_KEY.")
@@ -568,7 +574,7 @@ def test_list_and_delete_need_no_embedding_model(
     created = composition_documents.create_uploaded_document(
         settings,
         UploadPayload(file_name="guide.md", content=b"# Hello world content\n" * 20),
-    )
+    ).document
     blank = replace(settings, openrouter=replace(settings.openrouter, embedding_model=""))
 
     listed = composition_documents.list_uploaded_documents(blank)
@@ -610,7 +616,7 @@ def test_partial_delete_is_translated(
     created = composition_documents.create_uploaded_document(
         settings,
         UploadPayload(file_name="guide.md", content=b"# Hello world content\n" * 20),
-    )
+    ).document
 
     class ExplodingCatalog:
         def all(self):
@@ -624,6 +630,9 @@ def test_partial_delete_is_translated(
 
         def delete(self, reference):
             raise RuntimeError("disk full")
+
+        def find_by_fingerprint(self, **_kwargs):
+            return ()
 
     monkeypatch.setattr(
         composition_container,

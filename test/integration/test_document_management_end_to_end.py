@@ -54,11 +54,11 @@ def test_create_same_filename_replace_delete_and_restart(
     first = composition_documents.create_uploaded_document(
         manage_settings,
         UploadPayload(file_name="guide.md", content=CONTENT.encode()),
-    )
+    ).document
     second = composition_documents.create_uploaded_document(
         manage_settings,
         UploadPayload(file_name="guide.md", content=b"# other\n" + CONTENT.encode()),
-    )
+    ).document
 
     assert first.reference.source_id != second.reference.source_id
     assert first.file_name == second.file_name == "guide.md"

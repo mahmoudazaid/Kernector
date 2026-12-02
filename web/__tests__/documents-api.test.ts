@@ -67,7 +67,10 @@ describe("documents api wrappers", () => {
   });
 
   it("uploads with FormData and a long timeout", async () => {
-    const request = vi.fn().mockResolvedValue({ source_id: "new" });
+    const request = vi.fn().mockResolvedValue({
+      source_id: "new",
+      possible_versions_of: [],
+    });
     const file = new File(["# hi"], "spec.md", { type: "text/markdown" });
 
     await uploadDocument({
@@ -86,6 +89,25 @@ describe("documents api wrappers", () => {
     const body = request.mock.calls[0][0].body as FormData;
     expect(body).toBeInstanceOf(FormData);
     expect(body.get("file")).toBeTruthy();
+    expect(body.get("on_duplicate")).toBeNull();
+  });
+
+  it("appends on_duplicate when keep_separate is requested", async () => {
+    const request = vi.fn().mockResolvedValue({
+      source_id: "new",
+      possible_versions_of: ["old"],
+    });
+    const file = new File(["# hi"], "spec.md", { type: "text/markdown" });
+
+    await uploadDocument({
+      baseUrl: "http://api.test",
+      file,
+      onDuplicate: "keep_separate",
+      request,
+    });
+
+    const body = request.mock.calls[0][0].body as FormData;
+    expect(body.get("on_duplicate")).toBe("keep_separate");
   });
 
   it("replaces under the source id path", async () => {
@@ -187,6 +209,7 @@ describe("documents api wrappers", () => {
           errors: null,
           instance: null,
           request_id: null,
+          candidates: null,
         }),
       );
 
