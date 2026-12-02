@@ -1761,35 +1761,62 @@ export function DocumentsPanel({
           </div>
         ) : null}
         {uploadDuplicates ? (
-          <div className="kern-documents-form" role="group" aria-label="Duplicate document choices">
+          <div
+            className="kern-documents-form"
+            role="group"
+            aria-label="Duplicate document choices"
+          >
             <p className="kern-settings-hint">
-              {uploadFile
-                ? `Selected: ${uploadFile.name}. Choose how to handle the match.`
-                : "Choose how to handle the match."}
+              {uploadFile ? (
+                <>
+                  Selected:{" "}
+                  <span
+                    className="kern-documents-duplicate-selected"
+                    title={uploadFile.name}
+                  >
+                    {uploadFile.name}
+                  </span>
+                  . Choose how to handle the match.
+                </>
+              ) : (
+                "Choose how to handle the match."
+              )}
             </p>
             <ul className="kern-documents-duplicate-list">
               {uploadDuplicates.map((candidate) => (
-                <li key={`${candidate.source_type}:${candidate.source_id}`}>
-                  <p>
-                    {candidate.file_name} ({candidate.source_type})
-                  </p>
-                  <div className="kern-dialog-actions">
+                <li
+                  key={`${candidate.source_type}:${candidate.source_id}`}
+                  className="kern-documents-duplicate-item"
+                >
+                  <div className="kern-drive-item-copy">
+                    <strong title={candidate.file_name}>
+                      {candidate.file_name}
+                    </strong>
+                    <span className="kern-drive-item-meta">
+                      {sourceLabel(candidate.source_type)}
+                      {" · "}
+                      {formatTimestamp(candidate.updated_at)}
+                    </span>
+                  </div>
+                  <div className="kern-documents-duplicate-actions">
                     <Button
                       variant="secondary"
                       disabled={busy}
+                      aria-label={`Open existing ${candidate.file_name}`}
                       onClick={() => onOpenDuplicate(candidate)}
                     >
-                      Open existing
+                      Open
                     </Button>
                     {candidate.source_type === "knowledge_document" ? (
                       <Button
                         variant="secondary"
                         disabled={busy || !uploadFile}
+                        aria-label={`Replace ${candidate.file_name}`}
                         onClick={() => {
                           void onReplaceDuplicate(candidate);
                         }}
                       >
-                        {`Replace ${candidate.file_name}`}
+                        Replace
                       </Button>
                     ) : null}
                   </div>
@@ -1814,7 +1841,7 @@ export function DocumentsPanel({
                   void onKeepSeparateDuplicate();
                 }}
               >
-                Keep as separate document
+                Keep separate
               </Button>
             </div>
           </div>
