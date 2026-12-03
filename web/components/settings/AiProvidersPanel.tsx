@@ -167,10 +167,7 @@ export function AiProvidersPanel({
   async function afterConnection(card: ProviderCard): Promise<void> {
     setError(null);
     await reload();
-    if (
-      card.models_discovery_status === "unavailable" ||
-      catalogRefreshNeedsAttention(card)
-    ) {
+    if (catalogRefreshNeedsAttention(card)) {
       setProviders((current) =>
         current.map((item) =>
           item.provider === card.provider ? { ...item, ...card } : item,
@@ -330,13 +327,11 @@ export function AiProvidersPanel({
                     <dd>{card.allowed_model_count}</dd>
                   </div>
                 </dl>
-                {card.models_discovery_status === "unavailable" ||
-                catalogRefreshNeedsAttention(card) ? (
+                {catalogRefreshNeedsAttention(card) ? (
                   <div className="kern-settings-callout" role="status">
                     <p>
-                      {catalogRefreshNeedsAttention(card)
-                        ? "Model catalog refresh failed. Verified models keep last-known-good evidence."
-                        : "Models could not be loaded"}
+                      Model catalog refresh failed. Verified models keep
+                      last-known-good evidence.
                     </p>
                     <Button
                       variant="secondary"
@@ -635,7 +630,6 @@ function ConnectionDialog({
     apiBaseUrl,
     listModels,
     connectedCard?.allowed_model_count,
-    connectedCard?.models_discovery_status,
     connectedCard?.catalog_refresh_health,
     connectedCard?.catalog_refresh_succeeded_at,
   ]);

@@ -3439,8 +3439,6 @@ export interface components {
         ("missing" | "active" | "disabled" | "revoked") | null;
       /** Display Name */
       display_name: string;
-      /** Models Discovery Status */
-      models_discovery_status?: ("ok" | "unavailable") | null;
       /** Probe Timeout */
       probe_timeout?: number | null;
       /** Provider */

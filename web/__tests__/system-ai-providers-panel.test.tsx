@@ -518,6 +518,29 @@ describe("AI Providers UX", () => {
     expect(refreshModels.mock.calls[0][1]).toBe("openrouter");
   });
 
+  it("ignores legacy models_discovery_status when catalog health is ok", async () => {
+    asAdmin();
+    const legacyPayload = {
+      ...OPENROUTER,
+      catalog_refresh_health: "ok",
+      models_discovery_status: "unavailable",
+    } as unknown as ProviderCard;
+    render(
+      <AiProvidersPanel
+        apiBaseUrl=""
+        listProviders={vi.fn().mockResolvedValue([legacyPayload])}
+      />,
+    );
+    expect(await screen.findByText("OpenRouter")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Models could not be loaded"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retry" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("Refresh models icon reloads diagnostics and shows sanitized failure for retry", async () => {
     const user = userEvent.setup();
     asAdmin();

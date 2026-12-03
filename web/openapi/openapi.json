@@ -3857,18 +3857,6 @@
             "title": "Display Name",
             "type": "string"
           },
-          "models_discovery_status": {
-            "anyOf": [
-              {
-                "enum": ["ok", "unavailable"],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Models Discovery Status"
-          },
           "probe_timeout": {
             "anyOf": [
               {

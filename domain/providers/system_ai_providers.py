@@ -21,7 +21,6 @@ ProviderCardStatus = Literal[
     "connection_test_unavailable",
 ]
 OpenRouterCredentialLifecycle = Literal["missing", "active", "disabled", "revoked"]
-ModelsDiscoveryStatus = Literal["ok", "unavailable"]
 
 SYSTEM_AI_V1_CONNECTABLE_PROVIDERS: tuple[SystemAiV1ProviderId, ...] = (
     "openrouter",
@@ -83,7 +82,6 @@ class ProviderCardView:
     available_model_count: int
     allowed_model_count: int
     supports_embeddings: bool
-    models_discovery_status: ModelsDiscoveryStatus | None = None
     catalog_refresh_health: CatalogRefreshHealth | None = None
     catalog_refresh_attempted_at: str | None = None
     catalog_refresh_succeeded_at: str | None = None

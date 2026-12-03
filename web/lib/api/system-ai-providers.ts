@@ -16,7 +16,6 @@ export type CredentialLifecycle =
   | "disabled"
   | "revoked";
 
-export type ModelsDiscoveryStatus = "ok" | "unavailable";
 export type CatalogRefreshHealth = "ok" | "stale" | "unavailable";
 
 export type ProviderCard = {
@@ -31,7 +30,6 @@ export type ProviderCard = {
   available_model_count: number;
   allowed_model_count: number;
   supports_embeddings: boolean;
-  models_discovery_status?: ModelsDiscoveryStatus | null;
   catalog_refresh_health?: CatalogRefreshHealth | null;
   catalog_refresh_attempted_at?: string | null;
   catalog_refresh_succeeded_at?: string | null;
