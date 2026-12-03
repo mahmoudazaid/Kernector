@@ -45,12 +45,34 @@ def _membership_active(uow: RbacUnitOfWork, principal_id: str, scope: Assignment
     return membership is not None and membership.status == "active"
 
 
+def _scope_from_role(role: CustomRole) -> AssignmentScope:
+    if role.scope_kind == "system":
+        return AssignmentScope.system()
+    return AssignmentScope.workspace(role.workspace_id or "")
+
+
+def _require_role_in_scope(
+    role: CustomRole | None, expected_scope: AssignmentScope | None
+) -> CustomRole:
+    if role is None:
+        raise LookupError("custom_role_not_found")
+    if expected_scope is not None and _scope_from_role(role) != expected_scope:
+        raise LookupError("custom_role_not_found")
+    return role
+
+
 @dataclass(frozen=True, slots=True)
 class RbacMutations:
     """Orchestrate RBAC mutations inside one unit of work."""
 
     open_uow: Callable[[], AbstractContextManager[RbacUnitOfWork]]
     policy: AuthorizationPolicy
+    open_read_uow: Callable[[], AbstractContextManager[RbacUnitOfWork]] | None = None
+
+    def _read_uow(self) -> AbstractContextManager[RbacUnitOfWork]:
+        if self.open_read_uow is not None:
+            return self.open_read_uow()
+        return self.open_uow()
 
     def create_custom_role(
         self,
@@ -96,16 +118,13 @@ class RbacMutations:
         role_id: str,
         name: str | None = None,
         permissions: tuple[str, ...] | None = None,
+        expected_scope: AssignmentScope | None = None,
     ) -> CustomRole:
         with self.open_uow() as uow:
-            role = uow.get_custom_role(role_id)
-            if role is None:
-                raise LookupError("custom_role_not_found")
-            scope = (
-                AssignmentScope.system()
-                if role.scope_kind == "system"
-                else AssignmentScope.workspace(role.workspace_id or "")
+            role = _require_role_in_scope(
+                uow.get_custom_role(role_id), expected_scope
             )
+            scope = _scope_from_role(role)
             actor = uow.load_assignments(actor_user_id)
             next_permissions = permissions if permissions is not None else role.permissions
             assert_can_update_custom_role(
@@ -136,17 +155,17 @@ class RbacMutations:
             return updated
 
     def delete_custom_role(
-        self, *, actor_user_id: str, role_id: str
+        self,
+        *,
+        actor_user_id: str,
+        role_id: str,
+        expected_scope: AssignmentScope | None = None,
     ) -> None:
         with self.open_uow() as uow:
-            role = uow.get_custom_role(role_id)
-            if role is None:
-                raise LookupError("custom_role_not_found")
-            scope = (
-                AssignmentScope.system()
-                if role.scope_kind == "system"
-                else AssignmentScope.workspace(role.workspace_id or "")
+            role = _require_role_in_scope(
+                uow.get_custom_role(role_id), expected_scope
             )
+            scope = _scope_from_role(role)
             actor = uow.load_assignments(actor_user_id)
             assert_can_delete_custom_role(
                 self.policy,
@@ -178,16 +197,13 @@ class RbacMutations:
         actor_user_id: str,
         role_id: str,
         target_user_id: str,
+        expected_scope: AssignmentScope | None = None,
     ) -> CustomRole:
         with self.open_uow() as uow:
-            role = uow.get_custom_role(role_id)
-            if role is None:
-                raise LookupError("custom_role_not_found")
-            scope = (
-                AssignmentScope.system()
-                if role.scope_kind == "system"
-                else AssignmentScope.workspace(role.workspace_id or "")
+            role = _require_role_in_scope(
+                uow.get_custom_role(role_id), expected_scope
             )
+            scope = _scope_from_role(role)
             target = uow.get_user(target_user_id)
             if target is None:
                 raise LookupError("user_not_found")
@@ -228,16 +244,13 @@ class RbacMutations:
         actor_user_id: str,
         role_id: str,
         target_user_id: str,
+        expected_scope: AssignmentScope | None = None,
     ) -> None:
         with self.open_uow() as uow:
-            role = uow.get_custom_role(role_id)
-            if role is None:
-                raise LookupError("custom_role_not_found")
-            scope = (
-                AssignmentScope.system()
-                if role.scope_kind == "system"
-                else AssignmentScope.workspace(role.workspace_id or "")
+            role = _require_role_in_scope(
+                uow.get_custom_role(role_id), expected_scope
             )
+            scope = _scope_from_role(role)
             actor = uow.load_assignments(actor_user_id)
             assert_can_unassign_custom_role(
                 self.policy,
@@ -343,7 +356,7 @@ class RbacMutations:
     def list_custom_roles(
         self, *, actor_user_id: str, scope: AssignmentScope
     ) -> tuple[CustomRole, ...]:
-        with self.open_uow() as uow:
+        with self._read_uow() as uow:
             actor = uow.load_assignments(actor_user_id)
             assert_may_manage_grants(self.policy, actor, scope)
             return uow.list_custom_roles(scope)
@@ -356,7 +369,7 @@ class RbacMutations:
         scope: AssignmentScope,
         resource_scope: AuthScope,
     ) -> tuple[EffectivePermissionView, ...]:
-        with self.open_uow() as uow:
+        with self._read_uow() as uow:
             actor = uow.load_assignments(actor_user_id)
             if actor_user_id != target_user_id:
                 assert_may_manage_grants(self.policy, actor, scope)

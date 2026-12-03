@@ -7,8 +7,7 @@ from pathlib import Path
 import pytest
 
 from domain.auth.authorization import AssignmentScope
-from domain.auth.grant_mutations import RoleInUse
-from infrastructure.auth.errors import AuthStoreError
+from domain.auth.grant_mutations import RbacConflictError, RoleInUse
 from infrastructure.auth.sql_store import SqlAuthStore
 from application.auth.rbac_mutations import RbacMutations
 from composition.auth.authorization import build_authorization_policy
@@ -146,7 +145,7 @@ def test_duplicate_role_name_in_scope_rejected(tmp_path: Path) -> None:
         name="Dup",
         permissions=("system.settings.manage",),
     )
-    with pytest.raises(AuthStoreError):
+    with pytest.raises(RbacConflictError):
         uc.create_custom_role(
             actor_user_id=admin.user_id,
             scope=AssignmentScope.system(),

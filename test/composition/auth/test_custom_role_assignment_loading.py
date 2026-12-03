@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from application.auth.rbac_mutations import RbacMutations
@@ -16,6 +17,7 @@ from infrastructure.auth.sql_store import SqlAuthStore
 def _mutations(store: SqlAuthStore) -> RbacMutations:
     return RbacMutations(
         open_uow=store.rbac_unit_of_work,
+        open_read_uow=store.rbac_read_session,
         policy=build_authorization_policy(),
     )
 
@@ -124,3 +126,14 @@ def test_foreign_workspace_grant_not_loaded_for_other_membership(
         )
         is False
     )
+
+
+def test_load_role_assignments_does_not_wait_on_write_lock(tmp_path: Path) -> None:
+    store = SqlAuthStore(tmp_path / "auth.sqlite")
+    user = store.create_user("alice", "secret-a")
+    with store.rbac_unit_of_work():
+        started = time.perf_counter()
+        assignments = load_role_assignments(store, user.user_id)
+        elapsed = time.perf_counter() - started
+    assert assignments.system_roles == ()
+    assert elapsed < 1.0

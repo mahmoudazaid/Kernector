@@ -910,6 +910,17 @@ class SqlAuthStore:
             yield SqlRbacUnitOfWork(connection)
 
     @contextmanager
+    def rbac_read_session(self) -> Iterator[SqlRbacUnitOfWork]:
+        """Open a read connection for RBAC assignment/effective-permission loads.
+
+        Does not take the SQLite write lock (no ``BEGIN IMMEDIATE``).
+        """
+        from infrastructure.auth.sql_rbac_uow import SqlRbacUnitOfWork
+
+        with self._connect(write=False) as connection:
+            yield SqlRbacUnitOfWork(connection)
+
+    @contextmanager
     def _connect(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
         try:
             connection = _connection.connect(self._path)

@@ -10,9 +10,12 @@ from pydantic import BaseModel, Field
 from composition.auth import build_auth_store, require_csrf
 from composition.auth.rbac_mutations import build_rbac_mutations
 from domain.auth.authorization import AssignmentScope, AuthScope
-from domain.auth.grant_mutations import GrantMutationDenied, RoleInUse
+from domain.auth.grant_mutations import (
+    GrantMutationDenied,
+    RbacConflictError,
+    RoleInUse,
+)
 from domain.auth.models import CustomRole, PermissionGrant
-from infrastructure.auth.errors import AuthStoreError
 from presentation.http.auth_session import CSRF_HEADER, with_no_store
 from presentation.http.deps import (
     AuthenticatedSessionDep,
@@ -121,13 +124,10 @@ def _map_error(error: Exception) -> HTTPException:
         return HTTPException(status_code=403, detail="Forbidden.")
     if isinstance(error, RoleInUse):
         return HTTPException(status_code=409, detail="role_in_use")
+    if isinstance(error, RbacConflictError):
+        return HTTPException(status_code=409, detail="conflict")
     if isinstance(error, LookupError):
         return HTTPException(status_code=404, detail="Not found.")
-    if isinstance(error, AuthStoreError):
-        message = str(error)
-        if "already exists" in message:
-            return HTTPException(status_code=409, detail="conflict")
-        return HTTPException(status_code=500, detail="Operational error.")
     return HTTPException(status_code=500, detail="Operational error.")
 
 
@@ -205,6 +205,7 @@ def update_system_custom_role(
             role_id=role_id,
             name=body.name,
             permissions=tuple(body.permissions) if body.permissions is not None else None,
+            expected_scope=AssignmentScope.system(),
         )
     except Exception as error:
         raise _map_error(error) from error
@@ -226,7 +227,9 @@ def delete_system_custom_role(
     with_no_store(response)
     try:
         _uc().delete_custom_role(
-            actor_user_id=session.principal.user_id, role_id=role_id
+            actor_user_id=session.principal.user_id,
+            role_id=role_id,
+            expected_scope=AssignmentScope.system(),
         )
     except Exception as error:
         raise _map_error(error) from error
@@ -252,6 +255,7 @@ def assign_system_custom_role(
             actor_user_id=session.principal.user_id,
             role_id=role_id,
             target_user_id=body.user_id,
+            expected_scope=AssignmentScope.system(),
         )
     except Exception as error:
         raise _map_error(error) from error
@@ -277,6 +281,7 @@ def unassign_system_custom_role(
             actor_user_id=session.principal.user_id,
             role_id=role_id,
             target_user_id=user_id,
+            expected_scope=AssignmentScope.system(),
         )
     except Exception as error:
         raise _map_error(error) from error
@@ -439,6 +444,7 @@ def update_workspace_custom_role(
             role_id=role_id,
             name=body.name,
             permissions=tuple(body.permissions) if body.permissions is not None else None,
+            expected_scope=_workspace_scope(caller),
         )
     except Exception as error:
         raise _map_error(error) from error
@@ -461,7 +467,9 @@ def delete_workspace_custom_role(
     with_no_store(response)
     try:
         _uc().delete_custom_role(
-            actor_user_id=session.principal.user_id, role_id=role_id
+            actor_user_id=session.principal.user_id,
+            role_id=role_id,
+            expected_scope=_workspace_scope(caller),
         )
     except Exception as error:
         raise _map_error(error) from error
@@ -481,7 +489,6 @@ def assign_workspace_custom_role(
     response: Response,
     x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
 ) -> Response:
-    del caller  # trusted workspace used by role binding / guards
     _require_csrf(session, x_csrf_token)
     with_no_store(response)
     try:
@@ -489,6 +496,7 @@ def assign_workspace_custom_role(
             actor_user_id=session.principal.user_id,
             role_id=role_id,
             target_user_id=body.user_id,
+            expected_scope=_workspace_scope(caller),
         )
     except Exception as error:
         raise _map_error(error) from error
@@ -508,7 +516,6 @@ def unassign_workspace_custom_role(
     response: Response,
     x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
 ) -> Response:
-    del caller
     _require_csrf(session, x_csrf_token)
     with_no_store(response)
     try:
@@ -516,6 +523,7 @@ def unassign_workspace_custom_role(
             actor_user_id=session.principal.user_id,
             role_id=role_id,
             target_user_id=user_id,
+            expected_scope=_workspace_scope(caller),
         )
     except Exception as error:
         raise _map_error(error) from error

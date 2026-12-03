@@ -22,6 +22,10 @@ class RoleInUse(Exception):
     """Custom role still has assignments and cannot be deleted."""
 
 
+class RbacConflictError(Exception):
+    """RBAC write conflict (e.g. duplicate custom-role name in scope)."""
+
+
 def _manage_permission_for(scope: AssignmentScope) -> str:
     if scope.kind == "system":
         return "system.users.manage"

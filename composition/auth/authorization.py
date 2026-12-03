@@ -27,8 +27,9 @@ def load_role_assignments(
     Workspace-scoped custom roles and direct grants are omitted when membership
     is inactive, revoked, or foreign to the grant's workspace (#538).
     """
-    if hasattr(store, "rbac_unit_of_work"):
-        with store.rbac_unit_of_work() as uow:  # type: ignore[union-attr]
+    # Prefer a read session so authorization never takes BEGIN IMMEDIATE.
+    if hasattr(store, "rbac_read_session"):
+        with store.rbac_read_session() as uow:  # type: ignore[union-attr]
             return uow.load_assignments(user_id)
 
     system_roles: list[Role] = []

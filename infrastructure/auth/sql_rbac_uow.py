@@ -21,6 +21,7 @@ from domain.auth.models import (
     SYSTEM_ADMIN_ROLE,
     WorkspaceMembership,
 )
+from domain.auth.grant_mutations import RbacConflictError
 from domain.auth.rbac_ids import new_custom_role_id, new_rbac_audit_event_id
 from infrastructure.auth.errors import AuthStoreError, UserNotFoundError
 
@@ -203,7 +204,7 @@ class SqlRbacUnitOfWork:
                 ),
             )
         except sqlite3.IntegrityError as error:
-            raise AuthStoreError(
+            raise RbacConflictError(
                 f"custom role name {name!r} already exists in scope"
             ) from error
         except sqlite3.Error as error:
@@ -234,7 +235,7 @@ class SqlRbacUnitOfWork:
                 (new_name, json.dumps(list(new_permissions)), now, role_id),
             )
         except sqlite3.IntegrityError as error:
-            raise AuthStoreError(
+            raise RbacConflictError(
                 f"custom role name {new_name!r} already exists in scope"
             ) from error
         except sqlite3.Error as error:

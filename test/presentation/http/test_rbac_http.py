@@ -212,3 +212,79 @@ def test_foreign_principal_sanitized_404(auth_env) -> None:
     )
     assert response.status_code == 404
     assert "usr_missing" not in response.text
+
+
+def test_workspace_rbac_rejects_foreign_and_system_role_ids(auth_env) -> None:
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    member = store.create_user("member", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    store.grant_membership(admin.user_id, "ws_a", role="workspace_admin")
+    store.grant_membership(admin.user_id, "ws_b", role="workspace_admin")
+    store.grant_membership(member.user_id, "ws_b", role="member")
+
+    from application.auth.rbac_mutations import RbacMutations
+    from composition.auth.authorization import build_authorization_policy
+    from domain.auth.authorization import AssignmentScope
+
+    uc = RbacMutations(
+        open_uow=store.rbac_unit_of_work,
+        open_read_uow=store.rbac_read_session,
+        policy=build_authorization_policy(),
+    )
+    ws_b_role = uc.create_custom_role(
+        actor_user_id=admin.user_id,
+        scope=AssignmentScope.workspace("ws_b"),
+        name="WsBRole",
+        permissions=("project.read",),
+    )
+    system_role = uc.create_custom_role(
+        actor_user_id=admin.user_id,
+        scope=AssignmentScope.system(),
+        name="SysRole",
+        permissions=("system.settings.manage",),
+    )
+
+    client = _client()
+    csrf = _login(client, "admin")
+    headers = {CSRF_HEADER: csrf}
+    select = client.put(
+        "/api/v1/me/workspace",
+        json={"workspace_id": "ws_a"},
+        headers=headers,
+    )
+    assert select.status_code == 200, select.text
+
+    patch_foreign = client.patch(
+        f"{_WORKSPACE}/custom-roles/{ws_b_role.role_id}",
+        json={"name": "Hijacked"},
+        headers=headers,
+    )
+    assert patch_foreign.status_code == 404
+
+    assign_foreign = client.post(
+        f"{_WORKSPACE}/custom-roles/{ws_b_role.role_id}/assignments",
+        json={"user_id": member.user_id},
+        headers=headers,
+    )
+    assert assign_foreign.status_code == 404
+
+    patch_system = client.patch(
+        f"{_WORKSPACE}/custom-roles/{system_role.role_id}",
+        json={"name": "HijackedSystem"},
+        headers=headers,
+    )
+    assert patch_system.status_code == 404
+
+    # Opposite: system routes reject workspace-scoped role ids.
+    patch_via_system = client.patch(
+        f"{_SYSTEM}/custom-roles/{ws_b_role.role_id}",
+        json={"name": "ViaSystem"},
+        headers=headers,
+    )
+    assert patch_via_system.status_code == 404
+
+    # Roles themselves unchanged.
+    with store.rbac_read_session() as uow:
+        assert uow.get_custom_role(ws_b_role.role_id).name == "WsBRole"
+        assert uow.get_custom_role(system_role.role_id).name == "SysRole"
