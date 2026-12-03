@@ -18,6 +18,7 @@ from composition.auth.project_permission import (
 from domain.auth.authorization import AuthorizationPolicy, RoleAssignments
 from domain.project.access import ProjectAccessCaller, ProjectAccessPolicy
 from domain.project.models import SourceScope
+from presentation.http.audit_bridge import emit_workspace_audit
 from presentation.http.deps import (
     AuthorizationPolicyDep,
     ListArtifactRelationshipsDep,
@@ -64,6 +65,16 @@ def _require_project_permission(
         project_id=project_id,
         permission=permission,
     ):
+        in_trusted = access_policy.can_read(caller, project_id)
+        emit_workspace_audit(
+            get_settings(),
+            caller,
+            action="project.deny",
+            resource_kind="project",
+            resource_id=project_id,
+            outcome="denied",
+            resource_in_trusted_workspace=in_trusted,
+        )
         raise HTTPException(status_code=404, detail="Not found.")
 
 
@@ -85,6 +96,15 @@ def create_project(
         assignments=assignments,  # type: ignore[arg-type]
         workspace_id=caller.workspace_id,
     ):
+        emit_workspace_audit(
+            get_settings(),
+            caller,
+            action="authz.deny",
+            resource_kind="workspace",
+            resource_id=caller.workspace_id,
+            outcome="denied",
+            resource_in_trusted_workspace=True,
+        )
         raise HTTPException(status_code=403, detail="Forbidden.")
     project = use_cases.create.execute(
         CreateProjectRequest(name=body.name, slug=body.slug)

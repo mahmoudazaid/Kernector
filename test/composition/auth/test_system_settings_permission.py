@@ -58,6 +58,7 @@ def test_effective_system_permissions_are_sorted_system_scope_only(
         authz_policy=policy, assignments=assignments
     )
     assert permissions == (
+        "system.audit.read",
         "system.settings.manage",
         "system.users.manage",
         "system.workspaces.manage",

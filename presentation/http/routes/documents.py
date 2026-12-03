@@ -15,8 +15,10 @@ from fastapi.responses import Response
 from composition import UnsupportedPreviewFormatError
 from composition import UPLOAD_CONTENT_TYPE_BY_FORMAT
 from composition import unsupported_upload_type_detail
+from composition.errors import UnknownUploadedDocumentError
 from domain.knowledge import SourceReference, SourceType, UploadPayload
-from presentation.http.deps import DocumentOperationsDep
+from presentation.http.audit_bridge import emit_workspace_audit
+from presentation.http.deps import DocumentOperationsDep, TrustedCallerDep, get_settings
 from presentation.http.errors import (
     MissingUploadFileError,
     UnsupportedDocumentTypeError,
@@ -110,13 +112,26 @@ def _content_disposition(disposition: str, file_name: str) -> str:
 
 def _document_content_response(
     ops: DocumentOperationsDep,
+    caller: TrustedCallerDep,
     source_id: str,
     *,
     disposition: str,
     for_preview: bool,
 ) -> Response:
     source_id = _require_blob_source_id(source_id)
-    row, payload = ops.get_content(source_id)
+    try:
+        row, payload = ops.get_content(source_id)
+    except UnknownUploadedDocumentError:
+        emit_workspace_audit(
+            get_settings(),
+            caller,
+            action="catalog.deny",
+            resource_kind="document",
+            resource_id=source_id,
+            outcome="denied",
+            resource_in_trusted_workspace=False,
+        )
+        raise
     media_type = UPLOAD_CONTENT_TYPE_BY_FORMAT.get(row.content_format or "")
     if media_type is None:
         if for_preview:
@@ -228,10 +243,12 @@ def create_document(
         **problem_responses(404, 405, 422, 500),
     },
 )
-def get_document_content(source_id: str, ops: DocumentOperationsDep) -> Response:
+def get_document_content(
+    source_id: str, ops: DocumentOperationsDep, caller: TrustedCallerDep
+) -> Response:
     """Return original uploaded bytes for inline display."""
     return _document_content_response(
-        ops, source_id, disposition="inline", for_preview=True
+        ops, caller, source_id, disposition="inline", for_preview=True
     )
 
 
@@ -245,10 +262,12 @@ def get_document_content(source_id: str, ops: DocumentOperationsDep) -> Response
         **problem_responses(404, 405, 422, 500),
     },
 )
-def download_document(source_id: str, ops: DocumentOperationsDep) -> Response:
+def download_document(
+    source_id: str, ops: DocumentOperationsDep, caller: TrustedCallerDep
+) -> Response:
     """Return original uploaded bytes as an attachment."""
     return _document_content_response(
-        ops, source_id, disposition="attachment", for_preview=False
+        ops, caller, source_id, disposition="attachment", for_preview=False
     )
 
 
@@ -259,6 +278,7 @@ def download_document(source_id: str, ops: DocumentOperationsDep) -> Response:
 def list_document_chunks(
     source_id: str,
     ops: DocumentOperationsDep,
+    caller: TrustedCallerDep,
     source_type: HubSourceType = Query(...),
     limit: int = Query(
         default=_DEFAULT_CHUNK_LIMIT,
@@ -269,11 +289,23 @@ def list_document_chunks(
 ) -> DocumentChunkListResponse:
     """Return a page of stored chunks for one catalogued source."""
     source_id = _require_source_id(source_id)
-    page = ops.list_chunks(
-        SourceReference(source_id, source_type),
-        limit=limit,
-        offset=offset,
-    )
+    try:
+        page = ops.list_chunks(
+            SourceReference(source_id, source_type),
+            limit=limit,
+            offset=offset,
+        )
+    except UnknownUploadedDocumentError:
+        emit_workspace_audit(
+            get_settings(),
+            caller,
+            action="retrieval.deny",
+            resource_kind="document",
+            resource_id=source_id,
+            outcome="denied",
+            resource_in_trusted_workspace=False,
+        )
+        raise
     return DocumentChunkListResponse(
         chunks=[document_chunk_response(chunk) for chunk in page.chunks],
         has_more=page.has_more,

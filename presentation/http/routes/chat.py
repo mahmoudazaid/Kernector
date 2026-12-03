@@ -11,6 +11,8 @@ from composition.test_design.facade import (
     SourceLocatorView,
 )
 from domain.models import Message
+from application.errors import ToolApprovalNotFoundError
+from presentation.http.audit_bridge import emit_workspace_audit
 from presentation.http.deps import (
     AskFactoryDep,
     ClearAgentThreadDep,
@@ -18,6 +20,7 @@ from presentation.http.deps import (
     ShortTermMemoryRuntimeDep,
     TestDesignFacadeDep,
     TrustedCallerDep,
+    get_settings,
 )
 from presentation.http.errors import problem_responses
 from presentation.http.schemas import (
@@ -100,18 +103,29 @@ def decide_tool_approval(
     conversation_id: str,
     approval_id: str,
     body: ToolApprovalDecisionRequest,
-    _caller: TrustedCallerDep,
+    caller: TrustedCallerDep,
     short_term_memory: ShortTermMemoryRuntimeDep,
 ) -> ToolApprovalDecisionResponse:
     """Approve or reject a pending high-impact tool call on this thread."""
-    del _caller
-    result = short_term_memory.decide_tool_approval().execute(
-        DecideToolApprovalRequest(
-            conversation_id=conversation_id,
-            approval_id=approval_id,
-            decision=body.decision,
+    try:
+        result = short_term_memory.decide_tool_approval().execute(
+            DecideToolApprovalRequest(
+                conversation_id=conversation_id,
+                approval_id=approval_id,
+                decision=body.decision,
+            )
         )
-    )
+    except ToolApprovalNotFoundError:
+        emit_workspace_audit(
+            get_settings(),
+            caller,
+            action="chat.deny",
+            resource_kind="chat",
+            resource_id=None,
+            outcome="denied",
+            resource_in_trusted_workspace=False,
+        )
+        raise
     tool_view = None
     take_result = getattr(short_term_memory, "take_approval_result", None)
     raw_result = take_result(approval_id) if callable(take_result) else None

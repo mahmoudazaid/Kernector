@@ -29,6 +29,7 @@ from presentation.http.redaction import (
     redact_secrets,
 )
 from presentation.http.routes import admin_mcp as admin_mcp_routes
+from presentation.http.routes import audit as audit_routes
 from presentation.http.routes import system_ai as system_ai_routes
 from presentation.http.routes import rbac as rbac_routes
 from presentation.http.routes import auth as auth_routes
@@ -327,6 +328,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     app.include_router(system_ai_routes.router)
     app.include_router(rbac_routes.system_router)
     app.include_router(rbac_routes.workspace_router)
+    app.include_router(audit_routes.router)
     app.include_router(admin_mcp_routes.router)
 
     def custom_openapi() -> dict[str, Any]:

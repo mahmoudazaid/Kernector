@@ -18,14 +18,17 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 
 ## Decision
 
-1. **Explicit catalog** — Eight permission keys:
+1. **Explicit catalog** — Nine permission keys:
    `system.users.manage`, `system.workspaces.manage`, `system.settings.manage`,
-   `workspace.memberships.manage`, `workspace.projects.manage`,
-   `workspace.ai_settings.manage`, `project.read`, `project.write`.
-   `system_admin` lists all eight explicitly (not a wildcard). New catalog
-   keys do not attach to any role until listed in that role’s grant tuple.
+   `system.audit.read`, `workspace.memberships.manage`,
+   `workspace.projects.manage`, `workspace.ai_settings.manage`, `project.read`,
+   `project.write`. `system_admin` lists all nine explicitly (not a wildcard).
+   New catalog keys do not attach to any role until listed in that role’s
+   grant tuple. `system.audit.read` is fixed-role-granted only to
+   `system_admin`; system-scoped custom roles / direct grants may also confer
+   it (see §10).
 
-2. **Role matrix** — `system_admin` (all eight); `workspace_admin` (workspace.*
+2. **Role matrix** — `system_admin` (all nine); `workspace_admin` (workspace.*
    + project read/write); `member` (project read/write); `viewer` (project
    read). Evaluation is default-deny via `AuthorizationPolicy.allows`.
 
@@ -60,7 +63,11 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 7. **Deferred entry points** — Permissions without product routes yet:
    `system.users.manage` → #454; `system.workspaces.manage` / membership admin
    HTTP → #457; `workspace.ai_settings.manage` → workspace-scoped AI profiles
-   (not System AI Settings); broader multi-workspace audit → #450.
+   (not System AI Settings). **Delivered by [#450](https://github.com/mahmoudazaid/Kernector/issues/450):**
+   general append-only `AuditEvent` / `auth_audit_events` (orthogonal to #538
+   `auth_rbac_audit`), `GET /api/v1/workspace/audit/events` gated by
+   `system.audit.read`, and the single-instance multi-workspace leakage suite.
+   Membership grant/revoke/disable audit emitters remain deferred to #457.
 
 8. **`system.settings.manage` (delivered by [#36](https://github.com/mahmoudazaid/Kernector/issues/36))** —
    Every `/api/v1/system/ai/*` route (admin reads and mutations) requires this
@@ -113,7 +120,8 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 - Operators bootstrap System Admin via CLI; #446 membership CLI still defaults
   to `member`.
 - Does not claim Admin UI, multi-instance readiness, or MCP tool allowlists
-  (#324).
+  (#324). Single-instance multi-workspace readiness is claimed by #450 —
+  see [multi-workspace-security.md](../multi-workspace-security.md).
 - System AI Settings RBAC and personal-preference allowlist boundaries are
   enforced server-side (#36); #465/#527 own storage and Admin Settings UX.
 - #454/#457 may consume custom-role and grant APIs without owning persistence
@@ -123,9 +131,11 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 
 - [ADR 0013](0013-local-user-auth-and-preferences.md)
 - [ADR 0014](0014-trusted-workspace-context.md)
+- [multi-workspace-security.md](../multi-workspace-security.md)
 - [#456](https://github.com/mahmoudazaid/Kernector/issues/456)
 - [#446](https://github.com/mahmoudazaid/Kernector/issues/446)
 - [#447](https://github.com/mahmoudazaid/Kernector/issues/447)
+- [#450](https://github.com/mahmoudazaid/Kernector/issues/450)
 - [#36](https://github.com/mahmoudazaid/Kernector/issues/36)
 - [#465](https://github.com/mahmoudazaid/Kernector/issues/465)
 - [#538](https://github.com/mahmoudazaid/Kernector/issues/538)

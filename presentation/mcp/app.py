@@ -647,6 +647,20 @@ def create_mcp_app(
             project_id=profile.project_id,
             permission="project.read",
         ):
+            from composition.auth import build_audit_event_store
+            from application.auth.audit_emit import record_workspace_audit
+
+            in_trusted = policy.can_read(access_caller, profile.project_id)
+            record_workspace_audit(
+                build_audit_event_store(runtime),
+                actor_user_id=access_caller.principal.user_id,
+                workspace_id=access_caller.workspace_id,
+                action="mcp.deny",
+                resource_kind="mcp_tool",
+                resource_id=profile.project_id if in_trusted else None,
+                outcome="denied",
+                resource_in_trusted_workspace=in_trusted,
+            )
             return None
         can_write = may_access_project(
             access_policy=policy,
