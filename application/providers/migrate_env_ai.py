@@ -123,7 +123,7 @@ class MigrateEnvAiToDeployment:
                     openrouter_card = self._providers.get_provider_card("openrouter")
 
         ollama_card = self._providers.get_provider_card("ollama")
-        if ollama_card is None:
+        if ollama_card is None and _env_requests_ollama(request):
             self._providers.upsert_ollama(
                 base_url=request.ollama_base_url,
                 request_timeout=float(request.ollama_timeout),
@@ -258,9 +258,16 @@ class MigrateEnvAiToDeployment:
             if not _pair_eligible(
                 self._providers, emb_provider, emb_model, "embedding"
             ):
-                return False
+                # Omit embedding rather than aborting chat gap-fill when OpenRouter
+                # is unavailable; only fail closed if nothing else can be written.
+                emb_provider, emb_model = None, None
+                filling_emb = False
         else:
             emb_provider, emb_model = None, None
+
+        if not filling_chat and not filling_emb:
+            # Embedding was desired but ineligible (and chat already set / absent).
+            return False
 
         # save_defaults writes both pairs; require pass-through side to stay valid
         # when one purpose was already set.
@@ -326,9 +333,14 @@ def _env_resolves(purpose: Purpose, request: EnvAiMigrationInput) -> bool:
 def _env_coverage_skip_reason(
     request: EnvAiMigrationInput, credentials: DeploymentCredentialStore
 ) -> str | None:
-    """Return skip reason when env purposes cannot be fully represented in SQL."""
+    """Return skip reason when chat cannot be represented in SQL.
+
+    Embedding that needs OpenRouter without a credential does not block the
+    whole migration: gap-fill simply omits embedding writes while Ollama/chat
+    can still proceed. Callers must not pass Settings' hard-coded embedding
+    default as if it were an explicit env value.
+    """
     chat_resolves = _env_resolves("chat", request)
-    emb_resolves = _env_resolves("embedding", request)
 
     if chat_resolves:
         provider = request.llm_provider.strip().casefold()
@@ -338,13 +350,25 @@ def _env_coverage_skip_reason(
             request, credentials
         ):
             return "skipped: env not fully representable"
+        return None
 
-    if emb_resolves and not _can_provide_openrouter_credential(
+    # No representable chat: skip when embedding alone would need OpenRouter
+    # without a credential (nothing useful to migrate).
+    if _env_resolves("embedding", request) and not _can_provide_openrouter_credential(
         request, credentials
     ):
         return "skipped: env not fully representable"
 
     return None
+
+
+def _env_requests_ollama(request: EnvAiMigrationInput) -> bool:
+    """True when env evidence justifies creating an Ollama connection."""
+    if (request.ollama_base_url or "").strip():
+        return True
+    if request.llm_provider.strip().casefold() != "ollama":
+        return False
+    return bool((request.ollama_model or "").strip())
 
 
 def _can_provide_openrouter_credential(

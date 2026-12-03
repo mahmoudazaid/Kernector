@@ -614,6 +614,63 @@ def test_env_coverage_skips_unrepresentable_openai_chat() -> None:
     assert repo.ensure_model_calls == []
 
 
+def test_ollama_only_migrates_despite_openrouter_embedding_without_key() -> None:
+    """Phantom/explicit embedding must not block Ollama chat gap-fill."""
+    result, repo, creds = _migrate(
+        _input(
+            llm_provider="ollama",
+            openrouter_api_key=None,
+            openrouter_model=None,
+            openrouter_models=(),
+            openrouter_embedding_model="qwen/qwen3-embedding-8b",
+            ollama_base_url="http://localhost:11434",
+            ollama_model="llama3.2",
+        )
+    )
+    assert result.skipped is False
+    assert result.ollama_connection_created is True
+    assert "ollama" in repo.cards
+    assert ("ollama", "llama3.2") in repo.models
+    assert result.openrouter_connection_created is False
+    assert creds.insert_calls == []
+    assert repo.defaults.chat_provider == "ollama"
+    assert repo.defaults.chat_model == "llama3.2"
+    assert repo.defaults.embedding_provider is None
+    assert repo.defaults.embedding_model is None
+
+
+def test_openrouter_only_does_not_invent_ollama_connection() -> None:
+    result, repo, _ = _migrate(
+        _input(
+            ollama_base_url=None,
+            ollama_model=None,
+        )
+    )
+    assert result.skipped is False
+    assert result.ollama_connection_created is False
+    assert repo.upsert_ollama_calls == []
+    assert "ollama" not in repo.cards
+    assert result.openrouter_connection_created is True
+
+
+def test_ollama_created_when_provider_ollama_and_model_without_base_url() -> None:
+    result, repo, _ = _migrate(
+        _input(
+            llm_provider="ollama",
+            openrouter_api_key=None,
+            openrouter_model=None,
+            openrouter_models=(),
+            openrouter_embedding_model=None,
+            ollama_base_url=None,
+            ollama_model="llama3.2",
+        )
+    )
+    assert result.skipped is False
+    assert result.ollama_connection_created is True
+    assert len(repo.upsert_ollama_calls) == 1
+    assert repo.upsert_ollama_calls[0]["base_url"] is None
+
+
 def test_defaults_written_for_openrouter_chat_and_embedding() -> None:
     result, repo, _ = _migrate()
     assert result.defaults_written is True

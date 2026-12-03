@@ -146,7 +146,11 @@ enabled states, defaults, or capability evidence. OpenRouter/Ollama cards and
 `OPENROUTER_*` / `OLLAMA_*` defaults are gap-filled when representable;
 `openai` / `anthropic` / `gemini` as `LLM_PROVIDER` skip with no writes so env
 fallback keeps working. Requires the vault master key when inserting an
-OpenRouter API key.
+OpenRouter API key. Ollama connections are created only when `OLLAMA_BASE_URL`
+is set or `LLM_PROVIDER=ollama` with `OLLAMA_MODEL`. Embedding migration uses
+an explicitly set `OPENROUTER_EMBEDDING_MODEL` only (not Settings' hard-coded
+runtime default); missing OpenRouter credentials omit embedding writes without
+blocking Ollama chat migration.
 
 **Known behavior change:** Env Rewrite with `LLM_PROVIDER=ollama` used OpenRouter
 (`OPENROUTER_REWRITE_MODEL` or `OPENROUTER_MODEL`). After migration, Rewrite
