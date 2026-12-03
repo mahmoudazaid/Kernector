@@ -169,3 +169,41 @@ def test_count_enabled_system_admins_unaffected_by_custom_roles(
         permissions=("system.users.manage",),
     )
     assert store.count_enabled_system_admins() == before == 1
+
+
+def test_delete_user_clears_custom_role_assignment_and_permission_grant(
+    tmp_path: Path,
+) -> None:
+    store = _store(tmp_path)
+    admin = store.create_user("admin", "secret-a")
+    target = store.create_user("target", "secret-b")
+    store.grant_system_admin(admin.user_id)
+    uc = _mutations(store)
+    role = uc.create_custom_role(
+        actor_user_id=admin.user_id,
+        scope=AssignmentScope.system(),
+        name="SettingsManagers",
+        permissions=("system.settings.manage",),
+    )
+    uc.assign_custom_role(
+        actor_user_id=admin.user_id,
+        role_id=role.role_id,
+        target_user_id=target.user_id,
+    )
+    uc.grant_permission(
+        actor_user_id=admin.user_id,
+        target_user_id=target.user_id,
+        permission="system.users.manage",
+        scope=AssignmentScope.system(),
+    )
+
+    assert store.delete_user(target.user_id) is True
+    assert store.get_user(target.user_id) is None
+    with store.rbac_read_session() as uow:
+        assignments = uow.load_assignments(target.user_id)
+    assert assignments.custom_roles == ()
+    assert assignments.direct_grants == ()
+    # Custom role definition remains; only the principal's rows are removed.
+    with store.rbac_read_session() as uow:
+        assert uow.get_custom_role(role.role_id) is not None
+        assert uow.count_role_assignments(role.role_id) == 0

@@ -876,6 +876,15 @@ class SqlAuthStore:
                     (user_id,),
                 )
                 connection.execute(
+                    "DELETE FROM auth_custom_role_assignments "
+                    "WHERE principal_id = ?",
+                    (user_id,),
+                )
+                connection.execute(
+                    "DELETE FROM auth_permission_grants WHERE principal_id = ?",
+                    (user_id,),
+                )
+                connection.execute(
                     "DELETE FROM auth_project_grants WHERE principal_id = ?",
                     (user_id,),
                 )
