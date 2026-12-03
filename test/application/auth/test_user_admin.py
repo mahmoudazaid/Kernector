@@ -11,6 +11,7 @@ from application.auth.user_admin import (
     CannotDisableSelfError,
     CreateUser,
     DisableUser,
+    LastSystemAdminProtectedError,
     ListUsers,
     ReactivateUser,
     ResetUserPassword,
@@ -19,7 +20,6 @@ from application.auth.user_admin import (
 )
 from domain.auth.models import StoredUser
 from domain.auth.password_policy import PasswordPolicyError
-from infrastructure.auth.errors import LastSystemAdminError
 
 
 def _user(
@@ -71,7 +71,7 @@ class FakeAuthStore:
         if user is None:
             return False
         if user.status != "disabled" and user_id in self.last_admin_ids:
-            raise LastSystemAdminError("last admin")
+            raise LastSystemAdminProtectedError("last admin")
         now = datetime.now(UTC).isoformat()
         self.users[user_id] = StoredUser(
             user_id=user.user_id,
@@ -203,7 +203,7 @@ def test_disable_last_admin_denied_no_mcp() -> None:
     admin = auth.create_user("admin", "secret-password")
     auth.last_admin_ids.add(admin.user_id)
     actor = auth.create_user("other", "secret-password")
-    with pytest.raises(LastSystemAdminError):
+    with pytest.raises(LastSystemAdminProtectedError):
         DisableUser(auth=auth, mcp=mcp).execute(
             admin.user_id, actor_user_id=actor.user_id
         )

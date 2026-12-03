@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field, SecretStr
 
 from application.auth.user_admin import (
     CannotDisableSelfError,
+    LastSystemAdminProtectedError,
     UserAdminNotFoundError,
+    UsernameTakenError,
     UserSummary,
 )
 from composition.auth import (
@@ -21,11 +23,6 @@ from composition.auth import (
 from composition.auth.system_settings_permission import may_manage_system_users
 from composition.auth.user_admin import build_user_admin_use_cases
 from domain.auth.password_policy import PasswordPolicyError
-from infrastructure.auth.errors import (
-    AuthStoreError,
-    DuplicateUsernameError,
-    LastSystemAdminError,
-)
 from presentation.http.auth_session import CSRF_HEADER, with_no_store
 from presentation.http.deps import AuthenticatedSessionDep, get_settings
 from presentation.http.errors import problem_responses
@@ -96,19 +93,14 @@ def _response(summary: UserSummary) -> AdminUserResponse:
 def _map_error(error: Exception) -> HTTPException:
     if isinstance(error, CannotDisableSelfError):
         return HTTPException(status_code=409, detail="cannot_disable_self")
-    if isinstance(error, LastSystemAdminError):
+    if isinstance(error, LastSystemAdminProtectedError):
         return HTTPException(status_code=409, detail="last_system_admin")
-    if isinstance(error, DuplicateUsernameError):
+    if isinstance(error, UsernameTakenError):
         return HTTPException(status_code=409, detail="username_taken")
     if isinstance(error, UserAdminNotFoundError):
         return HTTPException(status_code=404, detail="Not found.")
     if isinstance(error, PasswordPolicyError):
         return HTTPException(status_code=422, detail=str(error))
-    if isinstance(error, AuthStoreError):
-        detail = str(error)
-        if "password" in detail.lower() or "username" in detail.lower():
-            return HTTPException(status_code=422, detail=detail)
-        return HTTPException(status_code=500, detail="Operational error.")
     return HTTPException(status_code=500, detail="Operational error.")
 
 

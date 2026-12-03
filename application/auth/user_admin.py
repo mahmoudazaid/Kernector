@@ -18,6 +18,14 @@ class CannotDisableSelfError(PermissionError):
     """An admin cannot disable their own account."""
 
 
+class UsernameTakenError(ValueError):
+    """Create rejected because the username is already in use."""
+
+
+class LastSystemAdminProtectedError(PermissionError):
+    """Disable rejected because the target is the last enabled System Admin."""
+
+
 @dataclass(frozen=True, slots=True)
 class UserSummary:
     """Secret-free user projection for admin APIs."""
@@ -90,9 +98,9 @@ class DisableUser:
             raise CannotDisableSelfError("cannot disable your own account")
         existing = self.auth.get_user(user_id)
         if existing is None:
-            raise UserAdminNotFoundError(f"unknown user_id {user_id!r}")
+            raise UserAdminNotFoundError("unknown user")
         if not self.auth.disable_user_and_revoke_sessions(user_id):
-            raise UserAdminNotFoundError(f"unknown user_id {user_id!r}")
+            raise UserAdminNotFoundError("unknown user")
         # Auth cutoff committed — user is denied. MCP cleanup is best-effort
         # but must succeed for this call; failures are retryable/idempotent.
         self.mcp.revoke_all_for_user(user_id)
@@ -111,9 +119,9 @@ class ReactivateUser:
     def execute(self, user_id: str) -> UserSummary:
         existing = self.auth.get_user(user_id)
         if existing is None:
-            raise UserAdminNotFoundError(f"unknown user_id {user_id!r}")
+            raise UserAdminNotFoundError("unknown user")
         if not self.auth.enable_user(user_id):
-            raise UserAdminNotFoundError(f"unknown user_id {user_id!r}")
+            raise UserAdminNotFoundError("unknown user")
         user = self.auth.get_user(user_id)
         assert user is not None
         return _summary(user)
@@ -129,12 +137,12 @@ class ResetUserPassword:
     def execute(self, user_id: str, password: str) -> UserSummary:
         existing = self.auth.get_user(user_id)
         if existing is None:
-            raise UserAdminNotFoundError(f"unknown user_id {user_id!r}")
+            raise UserAdminNotFoundError("unknown user")
         validate_password(password)
         # MCP first so a later auth failure never leaves old password+MCP both live.
         self.mcp.revoke_all_for_user(user_id)
         if not self.auth.set_password_and_revoke_sessions(user_id, password):
-            raise UserAdminNotFoundError(f"unknown user_id {user_id!r}")
+            raise UserAdminNotFoundError("unknown user")
         user = self.auth.get_user(user_id)
         assert user is not None
         return _summary(user)

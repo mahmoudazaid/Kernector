@@ -200,3 +200,32 @@ def test_unknown_user_disable_is_404(auth_env) -> None:
         headers={CSRF_HEADER: csrf},
     )
     assert response.status_code == 404
+
+
+def test_create_duplicate_username_is_409(auth_env) -> None:
+    _admin_and_member()
+    client = _client()
+    csrf = _login(client, "admin")
+    response = client.post(
+        _USERS,
+        json={"username": "member", "password": "another-password-ok"},
+        headers={CSRF_HEADER: csrf},
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == "username_taken"
+
+
+def test_auth_store_operational_error_is_500_without_path_leak() -> None:
+    from infrastructure.auth.errors import AuthStoreError
+    from presentation.http.routes.admin_users import _map_error
+
+    mapped = _map_error(
+        AuthStoreError(
+            "could not set password and revoke sessions at "
+            "/srv/kernector/data/auth.sqlite"
+        )
+    )
+    assert mapped.status_code == 500
+    assert mapped.detail == "Operational error."
+    assert "/srv" not in str(mapped.detail)
+    assert "sqlite" not in str(mapped.detail).lower()
