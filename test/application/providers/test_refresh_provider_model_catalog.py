@@ -235,7 +235,7 @@ def test_refresh_passes_ollama_reconcile_policy() -> None:
                     display_name="llama3.2",
                     capabilities=frozenset({ModelCapability.CHAT}),
                     capability_status="verified",
-                    source="ollama:tags",
+                    source="ollama:show",
                 ),
             )
 

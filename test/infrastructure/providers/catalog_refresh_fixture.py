@@ -1,8 +1,11 @@
-"""Production-shaped catalog seeding for tests (#549).
+"""Production-shaped catalog seeding for tests (#549 / #551).
 
 Seed only via ``get_connection_fingerprint`` → ``apply_catalog_refresh``
 (+ ``set_model_enabled`` when enabled rows are required). Never insert model
 rows directly and never call ``add_model``.
+
+Verified Ollama descriptors use ``source=ollama:show`` (capability attestation);
+``ollama:tags`` is inventory-only / unverified.
 """
 
 from __future__ import annotations
@@ -42,7 +45,7 @@ def seed_catalog_models(
         OLLAMA_CATALOG_POLICY if known == "ollama" else OPENROUTER_CATALOG_POLICY
     )
     resolved_source = source or (
-        "ollama:tags" if known == "ollama" else f"{known}:models"
+        "ollama:show" if known == "ollama" else f"{known}:models"
     )
     names = display_names or {}
     fingerprint = repo.get_connection_fingerprint(known)  # type: ignore[attr-defined]

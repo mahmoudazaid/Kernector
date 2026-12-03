@@ -1,9 +1,12 @@
-"""Ollama provider model catalog adapter (#549).
+"""Ollama provider model catalog adapter (#549 / #551).
 
 Complete-snapshot semantics:
-- GET ``{base}/api/tags`` with origin-bound redirects (no API key)
-- empty / malformed payloads fail closed as typed catalog errors
-- every tag becomes a verified chat-only ``ProviderModelDescriptor``
+- GET ``{base}/api/tags`` is inventory only (origin-bound redirects; no API key)
+- POST ``{base}/api/show`` attests capabilities once per unique tag
+- map ``completion`` → chat, ``embedding`` → embedding; ignore other strings
+- per-model show miss → unverified empty caps with ``source=ollama:tags``
+- usable show with no recognized caps → unverified ``source=ollama:show``
+- every show unusable → typed catalog error (abort snapshot)
 """
 
 from __future__ import annotations
@@ -31,22 +34,31 @@ from domain.providers.model_capabilities import (
 from domain.providers.system_ai_providers import humanize_model_id
 
 _TAGS_SOURCE = "ollama:tags"
+_SHOW_SOURCE = "ollama:show"
 _MAX_SAME_ORIGIN_REDIRECTS = 3
 _DEFAULT_TIMEOUT = 5.0
 
 _HttpGet = Callable[..., Any]
+_HttpPost = Callable[..., Any]
+
+_CAPABILITY_MAP: Mapping[str, ModelCapability] = {
+    "completion": ModelCapability.CHAT,
+    "embedding": ModelCapability.EMBEDDING,
+}
 
 
 class OllamaModelCatalog:
-    """``ProviderModelCatalog`` backed by Ollama ``/api/tags``."""
+    """``ProviderModelCatalog`` backed by Ollama ``/api/tags`` + ``/api/show``."""
 
     def __init__(
         self,
         *,
         http_get: _HttpGet | None = None,
+        http_post: _HttpPost | None = None,
         timeout: float = _DEFAULT_TIMEOUT,
     ) -> None:
         self._get = http_get or requests.get
+        self._post = http_post or requests.post
         self._timeout = timeout
 
     def __repr__(self) -> str:
@@ -59,28 +71,68 @@ class OllamaModelCatalog:
         base_url: str,
         api_key: str | None,
     ) -> Sequence[ProviderModelDescriptor]:
-        _ = api_key  # Ollama tags never transmit credentials.
+        _ = api_key  # Ollama catalog never transmits credentials.
         root = _normalize_base_url(base_url)
-        payload = self._get_json(
-            urljoin(root if root.endswith("/") else f"{root}/", "api/tags"),
-            origin=root.rstrip("/"),
-        )
+        origin = root.rstrip("/")
+        tags_url = urljoin(root if root.endswith("/") else f"{root}/", "api/tags")
+        show_url = urljoin(root if root.endswith("/") else f"{root}/", "api/show")
+        payload = self._get_json(tags_url, origin=origin)
         model_ids = _parse_tag_names(payload)
         if not model_ids:
             raise CatalogSnapshotError("ollama catalog snapshot is empty")
+
         known = provider_id.strip() or "ollama"
-        return tuple(
-            ProviderModelDescriptor(
-                provider_id=known,
-                model_id=model_id,
-                display_name=humanize_model_id(model_id),
-                capabilities=frozenset({ModelCapability.CHAT}),
-                capability_status="verified",
-                source=_TAGS_SOURCE,
-                verified_at=None,
+        descriptors: list[ProviderModelDescriptor] = []
+        usable_show_count = 0
+        for model_id in model_ids:
+            show_payload = self._try_show_json(
+                show_url, origin=origin, model_id=model_id
             )
-            for model_id in model_ids
-        )
+            if show_payload is None:
+                descriptors.append(
+                    ProviderModelDescriptor(
+                        provider_id=known,
+                        model_id=model_id,
+                        display_name=humanize_model_id(model_id),
+                        capabilities=frozenset(),
+                        capability_status="unverified",
+                        source=_TAGS_SOURCE,
+                        verified_at=None,
+                    )
+                )
+                continue
+            usable_show_count += 1
+            capabilities = _capabilities_from_show(show_payload)
+            if capabilities:
+                descriptors.append(
+                    ProviderModelDescriptor(
+                        provider_id=known,
+                        model_id=model_id,
+                        display_name=humanize_model_id(model_id),
+                        capabilities=capabilities,
+                        capability_status="verified",
+                        source=_SHOW_SOURCE,
+                        verified_at=None,
+                    )
+                )
+            else:
+                descriptors.append(
+                    ProviderModelDescriptor(
+                        provider_id=known,
+                        model_id=model_id,
+                        display_name=humanize_model_id(model_id),
+                        capabilities=frozenset(),
+                        capability_status="unverified",
+                        source=_SHOW_SOURCE,
+                        verified_at=None,
+                    )
+                )
+
+        if usable_show_count == 0:
+            raise CatalogEndpointError(
+                "ollama show capability attestation failed for all models"
+            )
+        return tuple(descriptors)
 
     def _get_json(
         self,
@@ -158,6 +210,67 @@ class OllamaModelCatalog:
             )
         return payload
 
+    def _try_show_json(
+        self,
+        url: str,
+        *,
+        origin: str,
+        model_id: str,
+        redirects_remaining: int = _MAX_SAME_ORIGIN_REDIRECTS,
+    ) -> Mapping[str, Any] | None:
+        """Return usable show JSON object, or None on per-model failure."""
+        body = {"model": model_id}
+        try:
+            response = self._post(
+                url,
+                json=body,
+                headers=None,
+                timeout=self._timeout,
+                allow_redirects=False,
+            )
+        except (
+            requests.exceptions.Timeout,
+            requests.exceptions.RequestException,
+            TypeError,
+            ValueError,
+        ):
+            return None
+
+        status = getattr(response, "status_code", 0)
+        if status in {307, 308}:
+            if redirects_remaining <= 0:
+                return None
+            location = (getattr(response, "headers", {}) or {}).get("Location")
+            if not isinstance(location, str):
+                return None
+            try:
+                target = validate_redirect_target(origin, location)
+            except ConnectionUrlError:
+                return None
+            if not origins_match(origin, target):
+                return None
+            return self._try_show_json(
+                target,
+                origin=origin,
+                model_id=model_id,
+                redirects_remaining=redirects_remaining - 1,
+            )
+        if status in {301, 302, 303}:
+            return None
+
+        try:
+            response.raise_for_status()
+        except requests.exceptions.HTTPError:
+            return None
+
+        try:
+            payload = response.json()
+        except ValueError:
+            return None
+        if not isinstance(payload, dict):
+            return None
+        return payload
+
 
 def _normalize_base_url(base_url: str) -> str:
     value = (base_url or "").strip()
@@ -186,3 +299,17 @@ def _parse_tag_names(payload: Mapping[str, Any]) -> list[str]:
         seen.add(model_id)
         names.append(model_id)
     return names
+
+
+def _capabilities_from_show(payload: Mapping[str, Any]) -> frozenset[ModelCapability]:
+    raw = payload.get("capabilities")
+    if not isinstance(raw, list):
+        return frozenset()
+    found: set[ModelCapability] = set()
+    for item in raw:
+        if not isinstance(item, str):
+            continue
+        mapped = _CAPABILITY_MAP.get(item.strip())
+        if mapped is not None:
+            found.add(mapped)
+    return frozenset(found)

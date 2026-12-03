@@ -113,7 +113,7 @@ def assert_system_ai_providers_contract(
         "ollama",
         [("llama3", frozenset({ModelCapability.CHAT}))],
         enabled=True,
-        source="ollama:tags",
+        source="ollama:show",
     )
     ollama_model = next(m for m in seeded if m.model_id == "llama3")
     assert ollama_model.enabled is True

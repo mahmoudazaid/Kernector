@@ -1,7 +1,8 @@
-"""Ollama catalog adapter — origin-bound /api/tags snapshot (#549)."""
+"""Ollama catalog adapter — tags inventory + /api/show capability evidence (#551)."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -49,26 +50,66 @@ class _Resp:
         return self._payload
 
 
-class _RecordingGet:
-    def __init__(self, responses: list[_Resp | BaseException]) -> None:
-        self.calls: list[dict[str, Any]] = []
-        self._responses = list(responses)
+class _RecordingHttp:
+    def __init__(self) -> None:
+        self.gets: list[dict[str, Any]] = []
+        self.posts: list[dict[str, Any]] = []
+        self._get_queue: list[_Resp | BaseException] = []
+        self._post_by_model: dict[str, _Resp | BaseException] = {}
+        self._default_post: _Resp | BaseException | None = None
 
-    def __call__(self, url: str, **kwargs: Any) -> _Resp:
-        self.calls.append({"url": url, **kwargs})
-        if not self._responses:
+    def queue_get(self, *items: _Resp | BaseException) -> None:
+        self._get_queue.extend(items)
+
+    def set_show(self, model_id: str, item: _Resp | BaseException) -> None:
+        self._post_by_model[model_id] = item
+
+    def set_default_show(self, item: _Resp | BaseException) -> None:
+        self._default_post = item
+
+    def get(self, url: str, **kwargs: Any) -> _Resp:
+        self.gets.append({"url": url, **kwargs})
+        if not self._get_queue:
             raise AssertionError(f"unexpected GET {url}")
-        item = self._responses.pop(0)
+        item = self._get_queue.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        return item
+
+    def post(self, url: str, **kwargs: Any) -> _Resp:
+        self.posts.append({"url": url, **kwargs})
+        body = kwargs.get("json") or {}
+        model_id = body.get("model") if isinstance(body, dict) else None
+        item: _Resp | BaseException | None = None
+        if isinstance(model_id, str) and model_id in self._post_by_model:
+            item = self._post_by_model[model_id]
+        elif self._default_post is not None:
+            item = self._default_post
+        if item is None:
+            raise AssertionError(f"unexpected POST {url} body={body!r}")
         if isinstance(item, BaseException):
             raise item
         return item
 
 
+def _tags(*names: str) -> _Resp:
+    return _Resp(payload={"models": [{"name": name} for name in names]})
+
+
+def _show(*capabilities: str) -> _Resp:
+    return _Resp(payload={"capabilities": list(capabilities)})
+
+
+def _catalog(http: _RecordingHttp) -> OllamaModelCatalog:
+    return OllamaModelCatalog(http_get=http.get, http_post=http.post, timeout=1.0)
+
+
 class _OllamaFixture:
+    """Mutates shared transport in place so conformance keeps one catalog ref."""
+
     def __init__(self) -> None:
-        self._mode = "valid"
-        self._http = _RecordingGet([])
-        self._catalog = OllamaModelCatalog(http_get=self._dispatch, timeout=1.0)
+        self._http = _RecordingHttp()
+        self._catalog = _catalog(self._http)
 
     def catalog(self) -> OllamaModelCatalog:
         return self._catalog
@@ -82,167 +123,311 @@ class _OllamaFixture:
     def provider_id(self) -> str:
         return "ollama"
 
+    def expect_all_verified(self) -> bool:
+        return False
+
     def expected_exact_ids(self) -> frozenset[str]:
-        return frozenset({"llama3.2", "mistral"})
+        return frozenset({"llama3.2", "nomic-embed"})
+
+    def _reset_transport(self) -> None:
+        self._http.gets.clear()
+        self._http.posts.clear()
+        self._http._get_queue.clear()
+        self._http._post_by_model.clear()
+        self._http._default_post = None
 
     def configure_valid_snapshot(self) -> None:
-        self._mode = "valid"
+        self._reset_transport()
+        self._http.queue_get(_tags("llama3.2", "nomic-embed"))
+        self._http.set_show("llama3.2", _show("completion"))
+        self._http.set_show("nomic-embed", _show("embedding"))
 
     def configure_malformed_top_level(self) -> None:
-        self._mode = "malformed"
+        self._reset_transport()
+        self._http.queue_get(_Resp(status_code=200, text="not-json", payload=None))
 
     def configure_unavailable(self) -> None:
-        self._mode = "unavailable"
-
-    def _dispatch(self, url: str, **kwargs: Any) -> _Resp:
-        self._http.calls.append({"url": url, **kwargs})
-        if self._mode == "unavailable":
-            return _Resp(status_code=503, text="unavailable")
-        if self._mode == "malformed":
-            return _Resp(status_code=200, text="not-json", payload=None)
-        return _Resp(
-            payload={
-                "models": [
-                    {"name": "llama3.2"},
-                    {"name": "mistral"},
-                    {"name": ""},
-                    {"name": "  "},
-                    {"other": "x"},
-                    "skip",
-                ]
-            }
-        )
+        self._reset_transport()
+        self._http.queue_get(_Resp(status_code=503, text="unavailable"))
 
 
 def test_ollama_passes_shared_catalog_conformance() -> None:
     assert_provider_model_catalog_conformance(_OllamaFixture())
 
 
-def test_ollama_tags_are_verified_chat_only_with_ollama_tags_source() -> None:
-    http = _RecordingGet(
-        [_Resp(payload={"models": [{"name": "llama3.2"}, {"name": "nomic"}]})]
-    )
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
+def test_show_completion_and_embedding_attest_verified_ollama_show() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("llama3.2", "nomic-embed", "llama3.2"))
+    http.set_show("llama3.2", _show("completion", "tools"))
+    http.set_show("nomic-embed", _show("embedding"))
+    catalog = _catalog(http)
     snapshot = catalog.fetch_snapshot(
-        provider_id="ollama",
-        base_url=_BASE,
-        api_key=_UNUSED_KEY,
+        provider_id="ollama", base_url=_BASE, api_key=_UNUSED_KEY
     )
-    assert {item.model_id for item in snapshot} == {"llama3.2", "nomic"}
-    for item in snapshot:
-        assert item.capabilities == frozenset({ModelCapability.CHAT})
-        assert item.capability_status == "verified"
-        assert item.source == "ollama:tags"
-        assert ModelCapability.EMBEDDING not in item.capabilities
-    assert http.calls[0]["url"].rstrip("/").endswith("/api/tags")
-    assert http.calls[0].get("allow_redirects") is False
-    assert "Authorization" not in (http.calls[0].get("headers") or {})
+    by_id = {item.model_id: item for item in snapshot}
+    assert set(by_id) == {"llama3.2", "nomic-embed"}
+    assert by_id["llama3.2"].capabilities == frozenset({ModelCapability.CHAT})
+    assert by_id["llama3.2"].capability_status == "verified"
+    assert by_id["llama3.2"].source == "ollama:show"
+    assert by_id["nomic-embed"].capabilities == frozenset({ModelCapability.EMBEDDING})
+    assert by_id["nomic-embed"].capability_status == "verified"
+    assert by_id["nomic-embed"].source == "ollama:show"
+    assert len(http.gets) == 1
+    assert http.gets[0]["url"].rstrip("/").endswith("/api/tags")
+    assert len(http.posts) == 2
+    posted_models = [
+        (call.get("json") or {}).get("model") for call in http.posts
+    ]
+    assert sorted(posted_models) == ["llama3.2", "nomic-embed"]
+    for call in http.posts:
+        assert call.get("allow_redirects") is False
+        assert "Authorization" not in (call.get("headers") or {})
+
+
+def test_usable_show_without_recognized_capabilities_is_unverified_ollama_show() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("vision-only"))
+    http.set_show("vision-only", _show("vision", "tools"))
+    catalog = _catalog(http)
+    snapshot = catalog.fetch_snapshot(
+        provider_id="ollama", base_url=_BASE, api_key=None
+    )
+    assert len(snapshot) == 1
+    item = snapshot[0]
+    assert item.model_id == "vision-only"
+    assert item.capabilities == frozenset()
+    assert item.capability_status == "unverified"
+    assert item.source == "ollama:show"
+
+
+def test_per_model_show_failure_is_unverified_ollama_tags_while_others_succeed() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("llama3.2", "broken"))
+    http.set_show("llama3.2", _show("completion"))
+    http.set_show("broken", _Resp(status_code=500, text="boom"))
+    catalog = _catalog(http)
+    snapshot = catalog.fetch_snapshot(
+        provider_id="ollama", base_url=_BASE, api_key=None
+    )
+    by_id = {item.model_id: item for item in snapshot}
+    assert by_id["llama3.2"].capability_status == "verified"
+    assert by_id["llama3.2"].source == "ollama:show"
+    assert by_id["broken"].capabilities == frozenset()
+    assert by_id["broken"].capability_status == "unverified"
+    assert by_id["broken"].source == "ollama:tags"
+
+
+def test_all_show_failures_fail_closed_with_typed_error() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("a", "b"))
+    http.set_show("a", _Resp(status_code=503, text="down"))
+    http.set_show("b", requests.exceptions.Timeout("timed out"))
+    catalog = _catalog(http)
+    with pytest.raises(CatalogEndpointError, match="show"):
+        catalog.fetch_snapshot(provider_id="ollama", base_url=_BASE, api_key=None)
+
+
+def test_model_id_heuristics_do_not_attest_embedding() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("nomic-embed-text", "mxbai-embed-large"))
+    http.set_show("nomic-embed-text", _show("completion"))
+    http.set_show("mxbai-embed-large", _show())
+    catalog = _catalog(http)
+    snapshot = catalog.fetch_snapshot(
+        provider_id="ollama", base_url=_BASE, api_key=None
+    )
+    by_id = {item.model_id: item for item in snapshot}
+    assert ModelCapability.EMBEDDING not in by_id["nomic-embed-text"].capabilities
+    assert by_id["mxbai-embed-large"].capabilities == frozenset()
+    assert by_id["mxbai-embed-large"].capability_status == "unverified"
 
 
 def test_empty_tags_snapshot_fails_closed() -> None:
-    http = _RecordingGet([_Resp(payload={"models": []})])
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
+    http = _RecordingHttp()
+    http.queue_get(_Resp(payload={"models": []}))
+    catalog = _catalog(http)
     with pytest.raises(CatalogSnapshotError, match="empty"):
-        catalog.fetch_snapshot(
-            provider_id="ollama", base_url=_BASE, api_key=None
-        )
+        catalog.fetch_snapshot(provider_id="ollama", base_url=_BASE, api_key=None)
+    assert http.posts == []
 
 
 def test_malformed_tags_payload_is_schema_error() -> None:
-    http = _RecordingGet([_Resp(payload={"data": [{"id": "x"}]})])
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
+    http = _RecordingHttp()
+    http.queue_get(_Resp(payload={"data": [{"id": "x"}]}))
+    catalog = _catalog(http)
     with pytest.raises(CatalogSchemaError):
-        catalog.fetch_snapshot(
-            provider_id="ollama", base_url=_BASE, api_key=None
-        )
+        catalog.fetch_snapshot(provider_id="ollama", base_url=_BASE, api_key=None)
 
 
-def test_timeout_is_typed_endpoint_error() -> None:
-    http = _RecordingGet([requests.exceptions.Timeout("timed out")])
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
+def test_tags_timeout_is_typed_endpoint_error() -> None:
+    http = _RecordingHttp()
+    http.queue_get(requests.exceptions.Timeout("timed out"))
+    catalog = _catalog(http)
     with pytest.raises(CatalogEndpointError, match="timed out"):
-        catalog.fetch_snapshot(
-            provider_id="ollama", base_url=_BASE, api_key=None
+        catalog.fetch_snapshot(provider_id="ollama", base_url=_BASE, api_key=None)
+
+
+def test_tags_cross_origin_redirect_is_rejected() -> None:
+    http = _RecordingHttp()
+    http.queue_get(
+        _Resp(
+            status_code=302,
+            headers={"Location": "https://evil.example/api/tags"},
         )
-
-
-def test_cross_origin_redirect_is_rejected() -> None:
-    http = _RecordingGet(
-        [
-            _Resp(
-                status_code=302,
-                headers={"Location": "https://evil.example/api/tags"},
-            )
-        ]
     )
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
+    catalog = _catalog(http)
     with pytest.raises(CatalogEndpointError):
         catalog.fetch_snapshot(
             provider_id="ollama", base_url=_BASE, api_key=_UNUSED_KEY
         )
-    assert all("evil.example" not in call["url"] for call in http.calls)
-    for call in http.calls:
-        assert "Authorization" not in (call.get("headers") or {})
+    assert all("evil.example" not in call["url"] for call in http.gets)
 
 
-def test_same_origin_redirect_is_followed_within_bound() -> None:
-    http = _RecordingGet(
-        [
-            _Resp(
-                status_code=302,
-                headers={"Location": f"{_BASE}/api/tags?redirected=1"},
-            ),
-            _Resp(payload={"models": [{"name": "llama3.2"}]}),
-        ]
+def test_show_follows_same_origin_307_with_body_preserved() -> None:
+    posts: list[dict[str, Any]] = []
+    state = {"n": 0}
+
+    def http_get(url: str, **kwargs: Any) -> _Resp:
+        return _tags("llama3.2")
+
+    def http_post(url: str, **kwargs: Any) -> _Resp:
+        posts.append({"url": url, **kwargs})
+        state["n"] += 1
+        if state["n"] == 1:
+            return _Resp(
+                status_code=307,
+                headers={"Location": f"{_BASE}/api/show?redirected=1"},
+            )
+        assert kwargs.get("json") == {"model": "llama3.2"}
+        return _show("completion")
+
+    catalog = OllamaModelCatalog(
+        http_get=http_get, http_post=http_post, timeout=1.0
     )
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
     snapshot = catalog.fetch_snapshot(
         provider_id="ollama", base_url=_BASE, api_key=None
     )
-    assert [item.model_id for item in snapshot] == ["llama3.2"]
-    assert len(http.calls) == 2
-    assert http.calls[0].get("allow_redirects") is False
-    assert http.calls[1].get("allow_redirects") is False
+    assert snapshot[0].capabilities == frozenset({ModelCapability.CHAT})
+    assert len(posts) == 2
+    assert posts[1]["url"].rstrip("/").endswith("/api/show")
+    assert posts[1].get("json") == {"model": "llama3.2"}
 
 
-def test_same_origin_redirect_loop_stops() -> None:
-    class _LoopingGet:
-        def __init__(self) -> None:
-            self.calls = 0
+def test_show_follows_same_origin_308() -> None:
+    posts: list[dict[str, Any]] = []
+    state = {"n": 0}
 
-        def __call__(self, url: str, **kwargs: Any) -> _Resp:
-            self.calls += 1
+    def http_get(url: str, **kwargs: Any) -> _Resp:
+        return _tags("embed")
+
+    def http_post(url: str, **kwargs: Any) -> _Resp:
+        posts.append({"url": url, **kwargs})
+        state["n"] += 1
+        if state["n"] == 1:
             return _Resp(
-                status_code=302,
-                headers={"Location": f"{_BASE}/api/tags"},
+                status_code=308,
+                headers={"Location": f"{_BASE}/api/show"},
             )
+        return _show("embedding")
 
-    http = _LoopingGet()
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
-    with pytest.raises(CatalogEndpointError):
-        catalog.fetch_snapshot(
-            provider_id="ollama", base_url=_BASE, api_key=None
+    catalog = OllamaModelCatalog(
+        http_get=http_get, http_post=http_post, timeout=1.0
+    )
+    snapshot = catalog.fetch_snapshot(
+        provider_id="ollama", base_url=_BASE, api_key=None
+    )
+    assert snapshot[0].capabilities == frozenset({ModelCapability.EMBEDDING})
+    assert len(posts) == 2
+
+
+def test_show_rejects_ambiguous_302_redirect() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("llama3.2"))
+    http.set_show(
+        "llama3.2",
+        _Resp(
+            status_code=302,
+            headers={"Location": f"{_BASE}/api/show"},
+        ),
+    )
+    catalog = _catalog(http)
+    with pytest.raises(CatalogEndpointError, match="show"):
+        catalog.fetch_snapshot(provider_id="ollama", base_url=_BASE, api_key=None)
+    assert len(http.posts) == 1
+
+
+def test_show_rejects_ambiguous_301_and_303() -> None:
+    for status in (301, 303):
+        http = _RecordingHttp()
+        http.queue_get(_tags("only"))
+        http.set_show(
+            "only",
+            _Resp(status_code=status, headers={"Location": f"{_BASE}/api/show"}),
         )
-    # 1 request + up to 3 same-origin hops.
-    assert 2 <= http.calls <= 4
+        catalog = _catalog(http)
+        with pytest.raises(CatalogEndpointError, match="show"):
+            catalog.fetch_snapshot(provider_id="ollama", base_url=_BASE, api_key=None)
 
 
-def test_api_key_never_sent_even_when_provided() -> None:
-    http = _RecordingGet([_Resp(payload={"models": [{"name": "llama3.2"}]})])
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
+def test_show_rejects_cross_origin_308() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("llama3.2"))
+    http.set_show(
+        "llama3.2",
+        _Resp(
+            status_code=308,
+            headers={"Location": "https://evil.example/api/show"},
+        ),
+    )
+    catalog = _catalog(http)
+    with pytest.raises(CatalogEndpointError, match="show"):
+        catalog.fetch_snapshot(
+            provider_id="ollama", base_url=_BASE, api_key=_UNUSED_KEY
+        )
+    assert all("evil.example" not in call["url"] for call in http.posts)
+
+
+def test_show_redirect_chain_is_bounded() -> None:
+    posts: list[dict[str, Any]] = []
+
+    def http_get(url: str, **kwargs: Any) -> _Resp:
+        return _tags("loop")
+
+    def http_post(url: str, **kwargs: Any) -> _Resp:
+        posts.append({"url": url, **kwargs})
+        return _Resp(
+            status_code=307,
+            headers={"Location": f"{_BASE}/api/show?hop={len(posts)}"},
+        )
+
+    catalog = OllamaModelCatalog(
+        http_get=http_get, http_post=http_post, timeout=1.0
+    )
+    with pytest.raises(CatalogEndpointError, match="show"):
+        catalog.fetch_snapshot(provider_id="ollama", base_url=_BASE, api_key=None)
+    assert len(posts) == 4  # initial + 3 followed redirects, then give up
+
+
+def test_api_key_never_sent_on_tags_or_show() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("llama3.2"))
+    http.set_show("llama3.2", _show("completion"))
+    catalog = _catalog(http)
     catalog.fetch_snapshot(
         provider_id="ollama", base_url=_BASE, api_key=_UNUSED_KEY
     )
-    for call in http.calls:
+    for call in http.gets + http.posts:
         headers = call.get("headers") or {}
         assert "Authorization" not in headers
         assert _UNUSED_KEY not in repr(catalog)
         assert _UNUSED_KEY not in str(call)
+        assert _UNUSED_KEY not in json.dumps(call.get("json") or {})
 
 
 def test_errors_are_secret_safe() -> None:
-    http = _RecordingGet([_Resp(status_code=500, text=f"boom {_UNUSED_KEY}")])
-    catalog = OllamaModelCatalog(http_get=http, timeout=1.0)
+    http = _RecordingHttp()
+    http.queue_get(_Resp(status_code=500, text=f"boom {_UNUSED_KEY}"))
+    catalog = _catalog(http)
     with pytest.raises(CatalogEndpointError) as raised:
         catalog.fetch_snapshot(
             provider_id="ollama", base_url=_BASE, api_key=_UNUSED_KEY
@@ -250,3 +435,18 @@ def test_errors_are_secret_safe() -> None:
     assert _UNUSED_KEY not in str(raised.value)
     assert "Authorization" not in str(raised.value)
     assert "Bearer " not in str(raised.value)
+
+
+def test_both_chat_and_embedding_from_one_show() -> None:
+    http = _RecordingHttp()
+    http.queue_get(_tags("hybrid"))
+    http.set_show("hybrid", _show("completion", "embedding"))
+    catalog = _catalog(http)
+    snapshot = catalog.fetch_snapshot(
+        provider_id="ollama", base_url=_BASE, api_key=None
+    )
+    assert snapshot[0].capabilities == frozenset(
+        {ModelCapability.CHAT, ModelCapability.EMBEDDING}
+    )
+    assert snapshot[0].source == "ollama:show"
+    assert snapshot[0].capability_status == "verified"
