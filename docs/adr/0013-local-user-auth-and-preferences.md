@@ -22,9 +22,12 @@ Permission catalog and RBAC evaluation are
 
 ## Decision
 
-1. **Local username/password** — Accounts are provisioned only via CLI
+1. **Local username/password** — Bootstrap accounts via CLI
    (`presentation.cli.create_user`): `--username` plus a hidden interactive
-   password prompt. No HTTP register and no `--password` flag.
+   password prompt (no `--password` flag). Ongoing create / disable /
+   reactivate / password reset for operators with `system.users.manage` is
+   Hub Admin at `/admin/users` via `/api/v1/admin/users` (#454). No public
+   HTTP register.
 
 2. **Password hashing** — Stdlib `hashlib.scrypt` with explicit `maxmem`.
    Stored format: `scrypt$v1${n}${r}${p}${salt_b64url}${dk_b64url}` with
@@ -94,13 +97,28 @@ Permission catalog and RBAC evaluation are
     any write so failures leave no partial membership/grant state.
     Single-host SQLite only; multi-instance persistence remains #271 / #270.
 
+12. **Admin local users (#454)** — Standalone Hub Admin (`/admin/users`,
+    sidebar **Admin**) is gated by `system.users.manage` (not Settings /
+    SettingsSubnav). Lifecycle is create, list, disable, reactivate, and
+    password reset — no hard delete. Disable commits AuthStore
+    `disable_user_and_revoke_sessions` first (last-admin check in the same
+    transaction), then idempotent catalog `revoke_all_for_user`. Password
+    reset revokes MCP profiles first, then
+    `set_password_and_revoke_sessions`. Reactivate enables the user only;
+    it does not restore revoked sessions or MCP profiles. Self-disable is
+    `409`. `resolve_session` and MCP `_authenticate` reject non-active
+    users so cutoff holds even if MCP cleanup is delayed. Create and reset
+    share one application password policy; UI confirmation is client-only.
+    System-scoped roles/grants on that page use `/api/v1/system/rbac/*`
+    (#538); workspace membership stays #457.
+
 ## Consequences
 
 - `#446` owns membership and project-grant persistence; `#456` /
   [ADR 0016](0016-permission-catalog-and-rbac.md) owns permission
   definitions and RBAC evaluation; `#447` owns trusted HTTP/MCP context
-  application; `#457` consumes these stores for Super Admin membership
-  administration.
+  application; `#454` owns Admin local-user lifecycle; `#457` consumes
+  these stores for Super Admin workspace membership administration.
 - Secrets (passwords, session cookies, CSRF) must be redacted in FastAPI and
   BFF logs/error bodies. Authorization details must not leak through
   logs/errors.
@@ -116,6 +134,7 @@ Permission catalog and RBAC evaluation are
 - [ADR 0006](0006-workspace-scope-identity.md)
 - [#182](https://github.com/mahmoudazaid/Kernector/issues/182)
 - [#446](https://github.com/mahmoudazaid/Kernector/issues/446)
+- [#454](https://github.com/mahmoudazaid/Kernector/issues/454) (Admin local users)
 - [#447](https://github.com/mahmoudazaid/Kernector/issues/447) /
   [ADR 0014](0014-trusted-workspace-context.md) (trusted HTTP/MCP context)
 - [#456](https://github.com/mahmoudazaid/Kernector/issues/456) /

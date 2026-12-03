@@ -106,8 +106,11 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
     self-escalation only when adding capability, and `409 role_in_use` when
     deleting an assigned role. Audit rows append only on successful state
     transitions inside a `BEGIN IMMEDIATE` RBAC unit of work.
-    `GET /api/v1/auth/me` remains **fixed-role system permissions only**;
-    workspace/system effective permissions with typed provenance use
+    `GET /api/v1/auth/me` (and login `MeResponse`) expose **effective
+    system-scope permissions**: every catalog permission for which
+    `effective_system_permissions` succeeds given the caller's **full**
+    role assignments (fixed roles, custom roles, and direct grants).
+    Typed provenance for debugging/admin UIs remains on
     `/api/v1/system/rbac/...` and `/api/v1/workspace/rbac/...`.
     Custom roles/grants never affect `count_enabled_system_admins` or
     last-admin bootstrap. No project-scoped RBAC grant rows and no new
@@ -118,13 +121,15 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 - HTTP/MCP consume the shared policy; endpoint-local role forks for covered
   actions are absent.
 - Operators bootstrap System Admin via CLI; #446 membership CLI still defaults
-  to `member`.
-- Does not claim Admin UI, multi-instance readiness, or MCP tool allowlists
-  (#324). Single-instance multi-workspace readiness is claimed by #450 —
+  to `member`. Hub Admin `/admin/users` (#454) manages local users and
+  system-scoped custom roles/grants for principals with
+  `system.users.manage`.
+- Does not claim multi-instance readiness or MCP tool allowlists (#324).
+  Single-instance multi-workspace readiness is claimed by #450 —
   see [multi-workspace-security.md](../multi-workspace-security.md).
 - System AI Settings RBAC and personal-preference allowlist boundaries are
   enforced server-side (#36); #465/#527 own storage and Admin Settings UX.
-- #454/#457 may consume custom-role and grant APIs without owning persistence
+- #454/#457 consume custom-role and grant APIs without owning persistence
   or evaluation (#538).
 
 ## Related docs

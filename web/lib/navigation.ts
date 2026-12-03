@@ -1,6 +1,8 @@
 export type NavItem = {
   label: string;
   href: string;
+  /** When set, SidebarNav shows the item only if the session has this permission. */
+  requiresPermission?: string;
 };
 
 export const PRODUCT_LABEL = "Multi-source knowledge hub";
@@ -12,6 +14,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Chat", href: "/chat" },
   { label: "Settings", href: "/settings" },
   { label: "MCP Access", href: "/settings/mcp" },
+  {
+    label: "Admin",
+    href: "/admin/users",
+    requiresPermission: "system.users.manage",
+  },
 ] as const;
 
 function pathMatchesHref(pathname: string, href: string): boolean {

@@ -9,7 +9,8 @@ const PLACEHOLDER_ITEMS = NAV_ITEMS.filter(
     item.href !== "/chat" &&
     item.href !== "/documents" &&
     item.href !== "/login" &&
-    item.href !== "/settings/mcp",
+    item.href !== "/settings/mcp" &&
+    item.href !== "/admin/users",
 );
 
 describe("placeholder routes", () => {

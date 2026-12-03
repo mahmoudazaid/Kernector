@@ -619,7 +619,7 @@ def create_mcp_app(
             return None
         auth = build_auth_store(runtime)
         user = auth.get_user(profile.user_id)
-        if user is None:
+        if user is None or user.status != "active":
             return None
         principal = Principal(user_id=user.user_id, username=user.username)
         try:

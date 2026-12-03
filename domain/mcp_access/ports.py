@@ -1,4 +1,4 @@
-"""Ports for MCP access-profile persistence (#324)."""
+"""Ports for MCP access-profile persistence (#324, #454)."""
 
 from __future__ import annotations
 
@@ -26,4 +26,16 @@ class McpAccessProfileStore(Protocol):
 
     def project_exists(self, project_id: str) -> bool:
         """True when *project_id* exists in this workspace."""
+        ...
+
+
+class McpAccessCatalogStore(Protocol):
+    """Catalog-scoped MCP access operations spanning every workspace (#454)."""
+
+    def revoke_all_for_user(self, user_id: str) -> int:
+        """Revoke every non-revoked profile for *user_id* across workspaces.
+
+        Idempotent: already-revoked rows are skipped. Returns the number of
+        profiles newly marked revoked.
+        """
         ...
