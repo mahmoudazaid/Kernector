@@ -25,13 +25,39 @@ def _embedding(**overrides: object) -> ResolvedAiProfile:
 
 def test_canonical_identity_includes_provider_model_base_url_params() -> None:
     identity = canonical_embedding_identity(
-        _embedding(parameters={"temperature": 0.0})
+        _embedding(
+            base_url="https://custom.openrouter.proxy/v1",
+            parameters={"temperature": 0.0},
+        )
     )
     assert '"provider":"openrouter"' in identity
     assert '"model_id":"qwen/qwen3-embedding-8b"' in identity
-    assert '"base_url":"https://openrouter.ai/api/v1"' in identity
+    assert '"base_url":"https://custom.openrouter.proxy/v1"' in identity
     assert "cred_1" not in identity
     assert "secret" not in identity.lower()
+
+
+def test_openrouter_default_base_url_matches_unset_for_identity() -> None:
+    """Env (None) and SQL (DEFAULT_OPENROUTER_BASE_URL) must fingerprint equal."""
+    unset = canonical_embedding_identity(_embedding(base_url=None))
+    default = canonical_embedding_identity(
+        _embedding(base_url="https://openrouter.ai/api/v1")
+    )
+    trailing = canonical_embedding_identity(
+        _embedding(base_url="https://openrouter.ai/api/v1/")
+    )
+    assert unset == default == trailing
+    assert '"base_url":null' in unset
+
+
+def test_custom_openrouter_base_url_changes_identity() -> None:
+    default = canonical_embedding_identity(
+        _embedding(base_url="https://openrouter.ai/api/v1")
+    )
+    custom = canonical_embedding_identity(
+        _embedding(base_url="https://custom.openrouter.proxy/v1")
+    )
+    assert default != custom
 
 
 def test_credential_rotation_does_not_change_identity() -> None:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from application.providers.embedding_identity import processing_embedding_model_field
 from application.providers.migrate_env_ai import (
     EnvAiMigrationInput,
     MigrateEnvAiToDeployment,
@@ -847,6 +848,47 @@ def test_after_migrate_chat_and_embedding_resolve_from_sql() -> None:
     assert embedding.provider == "openrouter"
     assert embedding.model_id == "openai/text-embedding-3-small"
     assert embedding.credential_id == "cred_fixed"
+
+
+def test_migrate_keeps_embedding_fingerprint_when_base_url_was_unset() -> None:
+    """Unset OPENROUTER_BASE_URL must not force Workspace reindex after migrate."""
+    env_fallback = EnvAiFallbackView(
+        llm_provider="openrouter",
+        openrouter_model="openai/gpt-4o-mini",
+        openrouter_base_url=None,
+        openrouter_embedding_model="qwen/qwen3-embedding-8b",
+    )
+    empty_repo = FakeSystemAiProvidersRepository(
+        credentials=FakeDeploymentCredentialStore()
+    )
+    before = ResolveDeploymentAiPurpose(
+        providers=empty_repo,
+        credential_store=empty_repo._credentials,
+        env_fallback_enabled=True,
+        env_fallback=env_fallback,
+    ).execute("embedding")
+    assert before.source == "env"
+    assert before.base_url is None
+    before_fp = processing_embedding_model_field(before)
+
+    result, repo, creds = _migrate(
+        _input(
+            openrouter_base_url=None,
+            openrouter_embedding_model="qwen/qwen3-embedding-8b",
+            ollama_base_url=None,
+            ollama_model=None,
+        )
+    )
+    assert result.skipped is False
+    after = ResolveDeploymentAiPurpose(
+        providers=repo,
+        credential_store=creds,
+        env_fallback_enabled=True,
+        env_fallback=env_fallback,
+    ).execute("embedding")
+    assert after.source == "sql"
+    assert after.base_url == "https://openrouter.ai/api/v1"
+    assert processing_embedding_model_field(after) == before_fp
 
 
 def test_preflight_skipped_openai_still_resolves_from_env_fallback() -> None:
