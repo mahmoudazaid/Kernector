@@ -5,9 +5,10 @@ from __future__ import annotations
 import pytest
 
 from domain.providers.errors import ProfileConflictError, ProfileValidationError
-from domain.providers.model_capabilities import ModelCapability, ProviderModelDescriptor
+from domain.providers.model_capabilities import ModelCapability
 from domain.providers.ports import SystemAiProvidersRepository
 from domain.providers.system_ai_providers import SystemAiDefaults
+from test.infrastructure.providers.catalog_refresh_fixture import seed_catalog_models
 
 
 def _verify_models(
@@ -15,24 +16,12 @@ def _verify_models(
     provider_id: str,
     specs: list[tuple[str, frozenset[ModelCapability]]],
 ) -> None:
-    fingerprint = repo.get_connection_fingerprint(provider_id)
-    assert fingerprint is not None
-    snapshot = tuple(
-        ProviderModelDescriptor(
-            provider_id=provider_id,
-            model_id=model_id,
-            display_name=model_id,
-            capabilities=capabilities,
-            capability_status="verified",
-            source=f"{provider_id}:test",
-        )
-        for model_id, capabilities in specs
-    )
-    repo.apply_catalog_refresh(
-        provider_id=provider_id,
-        snapshot=snapshot,
-        verified_at="2026-01-01T00:00:00+00:00",
-        expected=fingerprint,
+    seed_catalog_models(
+        repo,
+        provider_id,
+        specs,
+        enabled=False,
+        source=f"{provider_id}:test",
     )
 
 
@@ -119,21 +108,18 @@ def assert_system_ai_providers_contract(
         )
     assert repo.get_defaults() == prior
 
-    ollama_model = repo.add_model(
+    seeded = seed_catalog_models(
+        repo,
         "ollama",
-        model_id="llama3",
-        display_name=None,
-        discovery={"supports_chat": True, "supports_embedding": False},
+        [("llama3", frozenset({ModelCapability.CHAT}))],
+        enabled=True,
+        source="ollama:tags",
     )
+    ollama_model = next(m for m in seeded if m.model_id == "llama3")
     assert ollama_model.enabled is True
     assert ollama_model.capability_status == "verified"
     assert ollama_model.supports_chat is True
     assert ollama_model.supports_embedding is False
-    _verify_models(
-        repo,
-        "ollama",
-        [("llama3", frozenset({ModelCapability.CHAT}))],
-    )
     repo.save_defaults(
         chat_provider=None,
         chat_model=None,

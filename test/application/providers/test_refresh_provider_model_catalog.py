@@ -13,7 +13,11 @@ from application.providers.refresh_provider_model_catalog import (
     UnknownCatalogAdapterError,
 )
 from composition.providers.catalog_registry import CatalogAdapterRegistry
-from domain.providers.catalog_errors import CatalogEndpointError
+from domain.providers.catalog_errors import CatalogEndpointError, CatalogSnapshotError
+from domain.providers.catalog_policy import (
+    OLLAMA_CATALOG_POLICY,
+    OPENROUTER_CATALOG_POLICY,
+)
 from domain.providers.model_capabilities import (
     ModelCapability,
     ProviderModelDescriptor,
@@ -62,9 +66,10 @@ class _FakeRepo:
         snapshot: Sequence[ProviderModelDescriptor],
         verified_at: str,
         expected: ConnectionRefreshFingerprint,
+        policy,
     ) -> SystemAiDefaults:
         assert expected == self.fingerprint
-        self.applied.append((provider_id, tuple(snapshot)))
+        self.applied.append((provider_id, tuple(snapshot), policy))
         self.card = replace(
             self.card,
             catalog_refresh_health="ok",
@@ -183,3 +188,120 @@ def test_unknown_adapter_fails_closed_without_openrouter_branch() -> None:
     )
     with pytest.raises(UnknownCatalogAdapterError):
         use_case.execute("openrouter")
+
+
+def test_refresh_passes_openrouter_reconcile_policy() -> None:
+    repo = _FakeRepo(
+        card=_card(),
+        fingerprint=ConnectionRefreshFingerprint(
+            provider_id="openrouter",
+            status="active",
+            base_url="https://openrouter.ai/api/v1",
+            active_credential_id="cred_1",
+        ),
+    )
+    use_case = RefreshProviderModelCatalog(
+        repository=repo,
+        registry=CatalogAdapterRegistry({"openrouter": _OkCatalog()}),
+        resolve_api_key=lambda _p: "test-api-key",
+    )
+    use_case.execute("openrouter")
+    assert repo.applied[0][2] == OPENROUTER_CATALOG_POLICY
+
+
+def test_refresh_passes_ollama_reconcile_policy() -> None:
+    card = ProviderCardView(
+        provider="ollama",
+        display_name="Ollama",
+        status="active",
+        base_url="http://127.0.0.1:11434",
+        request_timeout=60.0,
+        probe_timeout=None,
+        credential_key_hint=None,
+        credential_status="missing",
+        available_model_count=0,
+        allowed_model_count=0,
+        supports_embeddings=False,
+        active_credential_id=None,
+    )
+
+    class _OllamaCatalog:
+        def fetch_snapshot(self, *, provider_id, base_url, api_key):
+            assert api_key is None
+            return (
+                ProviderModelDescriptor(
+                    provider_id=provider_id,
+                    model_id="llama3.2",
+                    display_name="llama3.2",
+                    capabilities=frozenset({ModelCapability.CHAT}),
+                    capability_status="verified",
+                    source="ollama:tags",
+                ),
+            )
+
+    repo = _FakeRepo(
+        card=card,
+        fingerprint=ConnectionRefreshFingerprint(
+            provider_id="ollama",
+            status="active",
+            base_url="http://127.0.0.1:11434",
+            active_credential_id=None,
+        ),
+    )
+    use_case = RefreshProviderModelCatalog(
+        repository=repo,
+        registry=CatalogAdapterRegistry({"ollama": _OllamaCatalog()}),
+        resolve_api_key=lambda _p: None,
+    )
+    use_case.execute("ollama")
+    assert repo.applied[0][2] == OLLAMA_CATALOG_POLICY
+
+
+def test_catalog_snapshot_error_marks_unavailable_without_apply() -> None:
+    class _EmptyCatalog:
+        def fetch_snapshot(self, *, provider_id, base_url, api_key):
+            raise CatalogSnapshotError("empty")
+
+    repo = _FakeRepo(
+        card=_card(),
+        fingerprint=ConnectionRefreshFingerprint(
+            provider_id="openrouter",
+            status="active",
+            base_url="https://openrouter.ai/api/v1",
+            active_credential_id="cred_1",
+        ),
+    )
+    use_case = RefreshProviderModelCatalog(
+        repository=repo,
+        registry=CatalogAdapterRegistry({"openrouter": _EmptyCatalog()}),
+        resolve_api_key=lambda _p: "test-api-key",
+    )
+    result = use_case.execute("openrouter")
+    assert repo.applied == []
+    assert repo.health_marks == [("openrouter", "unavailable")]
+    assert result.card.catalog_refresh_health == "unavailable"
+
+
+def test_unexpected_adapter_failure_marks_stale_without_apply() -> None:
+    class _BoomCatalog:
+        def fetch_snapshot(self, *, provider_id, base_url, api_key):
+            raise RuntimeError("boom")
+
+    repo = _FakeRepo(
+        card=_card(),
+        fingerprint=ConnectionRefreshFingerprint(
+            provider_id="openrouter",
+            status="active",
+            base_url="https://openrouter.ai/api/v1",
+            active_credential_id="cred_1",
+        ),
+    )
+    use_case = RefreshProviderModelCatalog(
+        repository=repo,
+        registry=CatalogAdapterRegistry({"openrouter": _BoomCatalog()}),
+        resolve_api_key=lambda _p: "test-api-key",
+    )
+    result = use_case.execute("openrouter")
+    assert repo.applied == []
+    assert repo.health_marks == [("openrouter", "stale")]
+    assert result.card.catalog_refresh_health == "stale"

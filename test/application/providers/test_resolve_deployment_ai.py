@@ -128,9 +128,6 @@ class FakeProvidersRepository:
     def rotate_provider_key(self, provider: str, **kwargs):  # pragma: no cover
         raise NotImplementedError
 
-    def add_model(self, provider: str, **kwargs):  # pragma: no cover
-        raise NotImplementedError
-
     def set_model_enabled(self, provider: str, model_id: str, *, enabled: bool):  # pragma: no cover
         raise NotImplementedError
 
@@ -574,8 +571,8 @@ def test_refresh_marks_unavailable_fails_closed_with_sql_registry(
     from infrastructure.providers.sql_system_ai_providers import (
         SqlSystemAiProvidersRepository,
     )
-    from test.infrastructure.providers.system_ai_providers_contract import (
-        _verify_models,
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
     )
 
     catalog = Path(tmp_path) / "catalog.sqlite"
@@ -588,15 +585,14 @@ def test_refresh_marks_unavailable_fails_closed_with_sql_registry(
         api_key="sk-test-refresh-unavailable",
         actor_user_id="usr_admin",
     )
-    providers.add_model("openrouter", model_id="openai/chat-a", display_name=None)
-    providers.add_model("openrouter", model_id="openai/embed-a", display_name=None)
-    _verify_models(
+    seed_catalog_models(
         providers,
         "openrouter",
         [
             ("openai/chat-a", frozenset({ModelCapability.CHAT})),
             ("openai/embed-a", frozenset({ModelCapability.EMBEDDING})),
         ],
+        enabled=True,
     )
     providers.save_defaults(
         chat_provider="openrouter",
@@ -607,10 +603,11 @@ def test_refresh_marks_unavailable_fails_closed_with_sql_registry(
     assert providers.get_defaults().configuration_requires_attention is False
 
     # Catalog refresh drops both defaults from the snapshot.
-    _verify_models(
+    seed_catalog_models(
         providers,
         "openrouter",
         [("openai/chat-b", frozenset({ModelCapability.CHAT}))],
+        enabled=False,
     )
     assert providers.get_defaults().configuration_requires_attention is True
 

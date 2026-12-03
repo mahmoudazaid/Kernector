@@ -12,6 +12,7 @@ from composition.providers.system_ai_providers_wiring import (
     build_system_ai_providers_repository,
 )
 from infrastructure.config import Settings
+from infrastructure.providers.ollama_model_catalog import OllamaModelCatalog
 from infrastructure.providers.openrouter_model_catalog import OpenRouterModelCatalog
 from infrastructure.providers.sql_deployment_reveal import (
     SqlDeploymentCredentialSecretReveal,
@@ -20,10 +21,11 @@ from infrastructure.providers.sql_deployment_store import SqlDeploymentCredentia
 
 
 def build_catalog_adapter_registry() -> CatalogAdapterRegistry:
-    """Register catalog adapters by provider_id (OpenRouter reference only)."""
+    """Register catalog adapters by provider_id."""
     return CatalogAdapterRegistry(
         {
             "openrouter": OpenRouterModelCatalog(),
+            "ollama": OllamaModelCatalog(),
         }
     )
 
@@ -49,7 +51,4 @@ def build_refresh_provider_model_catalog(
         repository=repository,
         registry=build_catalog_adapter_registry(),
         resolve_api_key=resolve_api_key,
-        # Temporary Ollama path: none registered → UnknownCatalogAdapterError
-        # until the Ollama catalog adapter ticket lands.
-        legacy_fallback=None,
     )

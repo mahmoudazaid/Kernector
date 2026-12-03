@@ -16,6 +16,7 @@ from domain.providers.promotion import (
     PromotionSettingsDefaults,
 )
 from domain.providers.system_ai import SystemAiConfiguration, SystemAiSettingsView
+from domain.providers.catalog_policy import CatalogReconcilePolicy
 from domain.providers.model_capabilities import (
     CatalogRefreshHealth,
     ProviderModelDescriptor,
@@ -332,17 +333,6 @@ class SystemAiProvidersRepository(Protocol):
         """Return the active plaintext secret for rediscovery probes, or None."""
         ...
 
-    def add_model(
-        self,
-        provider: str,
-        *,
-        model_id: str,
-        display_name: str | None,
-        discovery: dict[str, bool] | None = None,
-    ) -> ProviderModelView:
-        """Allowlist a model (insert, or enable an existing disabled row)."""
-        ...
-
     def set_model_enabled(
         self, provider: str, model_id: str, *, enabled: bool
     ) -> ProviderModelView:
@@ -381,8 +371,9 @@ class SystemAiProvidersRepository(Protocol):
         snapshot: Sequence[ProviderModelDescriptor],
         verified_at: str,
         expected: ConnectionRefreshFingerprint,
+        policy: CatalogReconcilePolicy,
     ) -> SystemAiDefaults:
-        """Atomically upsert a complete snapshot; mark missing models unavailable."""
+        """Atomically upsert a complete snapshot using *policy* knobs."""
         ...
 
     def mark_catalog_refresh_health(

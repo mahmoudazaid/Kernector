@@ -12,7 +12,7 @@ from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 from infrastructure.providers.secret_crypto import SecretCrypto
 from infrastructure.providers.sql_deployment_store import SqlDeploymentCredentialStore
 from infrastructure.providers.sql_system_ai_providers import SqlSystemAiProvidersRepository
-from test.infrastructure.providers.system_ai_providers_contract import _verify_models
+from test.infrastructure.providers.catalog_refresh_fixture import seed_catalog_models
 
 
 def _crypto() -> SecretCrypto:
@@ -31,15 +31,7 @@ def test_shared_ai_resolution_with_isolated_catalogs(tmp_path: Path) -> None:
         api_key="shared-deployment-secret-xx",
         actor_user_id="usr_admin",
     )
-    providers.add_model(
-        "openrouter", model_id="openai/gpt-4o-mini", display_name=None
-    )
-    providers.add_model(
-        "openrouter",
-        model_id="openai/text-embedding-3-small",
-        display_name=None,
-    )
-    _verify_models(
+    seed_catalog_models(
         providers,
         "openrouter",
         [
@@ -49,6 +41,7 @@ def test_shared_ai_resolution_with_isolated_catalogs(tmp_path: Path) -> None:
                 frozenset({ModelCapability.EMBEDDING}),
             ),
         ],
+        enabled=True,
     )
     providers.save_defaults(
         chat_provider="openrouter",

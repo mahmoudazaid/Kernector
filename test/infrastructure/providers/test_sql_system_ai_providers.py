@@ -92,9 +92,6 @@ def test_disable_then_enable_restores_active_status(tmp_path: Path) -> None:
 
 def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
     from domain.providers.model_capabilities import ModelCapability
-    from test.infrastructure.providers.system_ai_providers_contract import (
-        _verify_models,
-    )
 
     repo = _repo(tmp_path / "catalog.sqlite")
     repo.upsert_openrouter(
@@ -103,17 +100,11 @@ def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
         api_key="test-openrouter-secret",
         actor_user_id="usr_admin",
     )
-    repo.add_model(
-        "openrouter",
-        model_id="openai/gpt-4o-mini",
-        display_name=None,
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
     )
-    repo.add_model(
-        "openrouter",
-        model_id="openai/text-embedding-3-small",
-        display_name=None,
-    )
-    _verify_models(
+
+    seed_catalog_models(
         repo,
         "openrouter",
         [
@@ -123,6 +114,7 @@ def test_disable_blocked_when_used_by_defaults(tmp_path: Path) -> None:
                 frozenset({ModelCapability.EMBEDDING}),
             ),
         ],
+        enabled=True,
     )
     repo.save_defaults(
         chat_provider="openrouter",
@@ -178,8 +170,8 @@ def test_revoke_after_disable_revokes_openrouter_credential(tmp_path: Path) -> N
 
 def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
     from domain.providers.model_capabilities import ModelCapability
-    from test.infrastructure.providers.system_ai_providers_contract import (
-        _verify_models,
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
     )
 
     repo = _repo(tmp_path / "catalog.sqlite")
@@ -189,34 +181,7 @@ def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
         api_key="test-openrouter-secret",
         actor_user_id="usr_admin",
     )
-    model = repo.add_model(
-        "openrouter",
-        model_id="anthropic/claude-sonnet-4.5",
-        display_name="Claude Sonnet 4.5",
-    )
-    assert model.via_label == "via OpenRouter"
-    assert model.model_id == "anthropic/claude-sonnet-4.5"
-    assert model.supports_chat is False
-    assert model.supports_embedding is False
-    assert model.capability_status == "unverified"
-    assert model.enabled is True
-    assert model.updated_at
-    listed = repo.list_models("openrouter")
-    assert len(listed) == 1
-
-    embed = repo.add_model(
-        "openrouter",
-        model_id="openai/text-embedding-3-small",
-        display_name=None,
-    )
-    assert embed.capability_status == "unverified"
-    second = repo.add_model(
-        "openrouter",
-        model_id="openai/text-embedding-3-large",
-        display_name=None,
-    )
-    assert second.capability_status == "unverified"
-    _verify_models(
+    seeded = seed_catalog_models(
         repo,
         "openrouter",
         [
@@ -230,7 +195,21 @@ def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
                 frozenset({ModelCapability.EMBEDDING}),
             ),
         ],
+        enabled=True,
+        display_names={"anthropic/claude-sonnet-4.5": "Claude Sonnet 4.5"},
     )
+    by_id = {m.model_id: m for m in seeded}
+    model = by_id["anthropic/claude-sonnet-4.5"]
+    assert model.via_label == "via OpenRouter"
+    assert model.model_id == "anthropic/claude-sonnet-4.5"
+    assert model.supports_chat is True
+    assert model.supports_embedding is False
+    assert model.capability_status == "verified"
+    assert model.enabled is True
+    assert model.updated_at
+    assert len(repo.list_models("openrouter")) == 3
+    assert by_id["openai/text-embedding-3-small"].capability_status == "verified"
+    assert by_id["openai/text-embedding-3-large"].capability_status == "verified"
     with pytest.raises(ProfileValidationError, match="embedding"):
         repo.save_defaults(
             chat_provider=None,

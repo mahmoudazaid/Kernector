@@ -1,7 +1,7 @@
-"""Production ``add_model`` calls must stay on Ollama discovery (#548).
+"""Production code must not call ``add_model`` (#549).
 
-Public HTTP / application use cases must not invent caller-supplied model IDs.
-Only ``detect_ai_connection._discover_into`` may call ``repository.add_model``.
+Catalog seeding goes through ``apply_catalog_refresh`` only.
+Administrative ``remove_model`` remains for explicit admin deletes.
 """
 
 from __future__ import annotations
@@ -18,13 +18,6 @@ _SCAN_ROOTS = (
     "domain",
     "composition",
 )
-
-_ALLOWED = {
-    (
-        "application/providers/detect_ai_connection.py",
-        "_discover_into",
-    )
-}
 
 
 def _function_stack(ancestors: list[ast.AST]) -> str | None:
@@ -59,7 +52,7 @@ def _add_model_calls(path: Path) -> list[tuple[str, str | None, int]]:
     return hits
 
 
-def test_production_add_model_calls_only_from_ollama_discovery() -> None:
+def test_production_has_zero_add_model_callers() -> None:
     forbidden: list[str] = []
     for root_name in _SCAN_ROOTS:
         root = REPO_ROOT / root_name
@@ -69,11 +62,8 @@ def test_production_add_model_calls_only_from_ollama_discovery() -> None:
             if any(part in {"migrations", "generated"} for part in path.parts):
                 continue
             for relative, function_name, lineno in _add_model_calls(path):
-                key = (relative, function_name or "")
-                if key not in _ALLOWED:
-                    forbidden.append(f"{relative}:{lineno} in {function_name!r}")
+                forbidden.append(f"{relative}:{lineno} in {function_name!r}")
     assert forbidden == [], (
-        "repository.add_model may only be called from "
-        "detect_ai_connection._discover_into; found:\n"
+        "repository.add_model must have zero production callers; found:\n"
         + "\n".join(forbidden)
     )

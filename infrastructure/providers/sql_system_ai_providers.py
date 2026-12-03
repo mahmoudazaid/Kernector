@@ -18,11 +18,11 @@ from domain.providers.errors import (
     ProfileCredentialError,
     ProfileValidationError,
 )
+from domain.providers.catalog_policy import CatalogReconcilePolicy
 from domain.providers.model_capabilities import (
     CatalogRefreshHealth,
     ModelCapability,
     ProviderModelDescriptor,
-    resolve_model_capabilities,
 )
 from domain.providers.profiles import validate_base_url
 from domain.providers.system_ai_providers import (
@@ -424,93 +424,6 @@ class SqlSystemAiProvidersRepository:
                 provider=row["provider"],
             )
 
-    def add_model(
-        self,
-        provider: str,
-        *,
-        model_id: str,
-        display_name: str | None,
-        discovery: dict[str, bool] | None = None,
-    ) -> ProviderModelView:
-        """Allowlist a model.
-
-        New rows are unverified. Re-adding a catalog-discovered disabled row
-        enables it without wiping provider-sourced capability evidence.
-        """
-        known = _require_provider_id(provider)
-        mid = normalize_model_id(model_id)
-        with self._connect(write=True) as connection:
-            row = connection.execute(
-                "SELECT status FROM deployment_ai_provider_connections WHERE provider = ?",
-                (known,),
-            ).fetchone()
-            if row is None:
-                raise ProfileValidationError("provider is not configured")
-            now = now_iso()
-            existing = connection.execute(
-                "SELECT * FROM deployment_ai_provider_models "
-                "WHERE provider = ? AND model_id = ?",
-                (known, mid),
-            ).fetchone()
-            if existing is not None:
-                if int(existing["enabled"]) == 1:
-                    raise ProfileValidationError("model already allowed")
-                name_update = (display_name or "").strip()
-                if name_update:
-                    connection.execute(
-                        "UPDATE deployment_ai_provider_models SET "
-                        "enabled = 1, display_name = ?, updated_at = ? "
-                        "WHERE provider = ? AND model_id = ?",
-                        (name_update, now, known, mid),
-                    )
-                else:
-                    connection.execute(
-                        "UPDATE deployment_ai_provider_models SET "
-                        "enabled = 1, updated_at = ? "
-                        "WHERE provider = ? AND model_id = ?",
-                        (now, known, mid),
-                    )
-            else:
-                name = (display_name or "").strip() or humanize_model_id(mid)
-                resolved = resolve_model_capabilities(
-                    known, mid, discovery=discovery
-                )
-                source = (
-                    "ollama:discover"
-                    if known == "ollama"
-                    and resolved.capability_status == "verified"
-                    else None
-                )
-                verified_at = (
-                    now if resolved.capability_status == "verified" else None
-                )
-                connection.execute(
-                    "INSERT INTO deployment_ai_provider_models ("
-                    "provider, model_id, display_name, supports_chat, "
-                    "supports_embedding, capability_status, capability_source, "
-                    "verified_at, availability, enabled, created_at, updated_at"
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available', 1, ?, ?)",
-                    (
-                        known,
-                        mid,
-                        name,
-                        1 if resolved.supports_chat else 0,
-                        1 if resolved.supports_embedding else 0,
-                        resolved.capability_status,
-                        source,
-                        verified_at,
-                        now,
-                        now,
-                    ),
-                )
-            stored = connection.execute(
-                "SELECT * FROM deployment_ai_provider_models "
-                "WHERE provider = ? AND model_id = ?",
-                (known, mid),
-            ).fetchone()
-            assert stored is not None
-            return _model_view_from_row(stored)
-
     def set_model_enabled(
         self, provider: str, model_id: str, *, enabled: bool
     ) -> ProviderModelView:
@@ -673,19 +586,17 @@ class SqlSystemAiProvidersRepository:
                 "provider is used by AI defaults; change defaults before disabling"
             )
 
-    def _reject_if_model_used_by_defaults(
+    def _model_used_by_defaults(
         self,
         connection: sqlite3.Connection,
         provider: str,
         model_id: str,
-        *,
-        action: str,
-    ) -> None:
+    ) -> bool:
         defaults = connection.execute(
             "SELECT chat_provider, chat_model, embedding_provider, embedding_model "
             "FROM system_ai_defaults WHERE id = 1"
         ).fetchone()
-        if defaults is not None and (
+        return defaults is not None and (
             (
                 defaults["chat_provider"] == provider
                 and defaults["chat_model"] == model_id
@@ -694,7 +605,17 @@ class SqlSystemAiProvidersRepository:
                 defaults["embedding_provider"] == provider
                 and defaults["embedding_model"] == model_id
             )
-        ):
+        )
+
+    def _reject_if_model_used_by_defaults(
+        self,
+        connection: sqlite3.Connection,
+        provider: str,
+        model_id: str,
+        *,
+        action: str,
+    ) -> None:
+        if self._model_used_by_defaults(connection, provider, model_id):
             raise ProfileConflictError(
                 f"model is used by AI defaults; change defaults before {action}"
             )
@@ -838,6 +759,7 @@ class SqlSystemAiProvidersRepository:
         snapshot: Sequence[ProviderModelDescriptor],
         verified_at: str,
         expected: ConnectionRefreshFingerprint,
+        policy: CatalogReconcilePolicy,
     ) -> SystemAiDefaults:
         known = _require_provider_id(provider_id)
         with self._connect(write=True) as connection:
@@ -867,10 +789,32 @@ class SqlSystemAiProvidersRepository:
                     "provider connection changed during catalog refresh"
                 )
             now = now_iso()
-            seen: set[str] = set()
+            seen: set[str] = {
+                normalize_model_id(descriptor.model_id) for descriptor in snapshot
+            }
+            existing_rows = connection.execute(
+                "SELECT model_id FROM deployment_ai_provider_models WHERE provider = ?",
+                (known,),
+            ).fetchall()
+            missing_ids = [
+                existing_row["model_id"]
+                for existing_row in existing_rows
+                if existing_row["model_id"] not in seen
+            ]
+            protected_missing: list[str] = []
+            deletable_missing: list[str] = []
+            if policy.missing_models == "hard_delete":
+                for mid in missing_ids:
+                    if self._model_used_by_defaults(connection, known, mid):
+                        protected_missing.append(mid)
+                    else:
+                        deletable_missing.append(mid)
+            else:
+                protected_missing = list(missing_ids)
+
+            new_enabled = 1 if policy.new_models_enabled else 0
             for descriptor in snapshot:
                 mid = normalize_model_id(descriptor.model_id)
-                seen.add(mid)
                 supports_chat = ModelCapability.CHAT in descriptor.capabilities
                 supports_embedding = (
                     ModelCapability.EMBEDDING in descriptor.capabilities
@@ -882,13 +826,12 @@ class SqlSystemAiProvidersRepository:
                     (known, mid),
                 ).fetchone()
                 if existing is None:
-                    # Catalog discovery must not auto-allowlist; admin enables explicitly.
                     connection.execute(
                         "INSERT INTO deployment_ai_provider_models ("
                         "provider, model_id, display_name, supports_chat, "
                         "supports_embedding, capability_status, capability_source, "
                         "verified_at, availability, enabled, created_at, updated_at"
-                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available', 0, ?, ?)",
+                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available', ?, ?, ?)",
                         (
                             known,
                             mid,
@@ -898,6 +841,7 @@ class SqlSystemAiProvidersRepository:
                             descriptor.capability_status,
                             descriptor.source,
                             verified_at,
+                            new_enabled,
                             now,
                             now,
                         ),
@@ -923,18 +867,20 @@ class SqlSystemAiProvidersRepository:
                             mid,
                         ),
                     )
-            existing_rows = connection.execute(
-                "SELECT model_id FROM deployment_ai_provider_models WHERE provider = ?",
-                (known,),
-            ).fetchall()
-            for existing_row in existing_rows:
-                if existing_row["model_id"] not in seen:
-                    connection.execute(
-                        "UPDATE deployment_ai_provider_models SET "
-                        "availability = 'unavailable', updated_at = ? "
-                        "WHERE provider = ? AND model_id = ?",
-                        (now, known, existing_row["model_id"]),
-                    )
+
+            for mid in deletable_missing:
+                connection.execute(
+                    "DELETE FROM deployment_ai_provider_models "
+                    "WHERE provider = ? AND model_id = ?",
+                    (known, mid),
+                )
+            for mid in protected_missing:
+                connection.execute(
+                    "UPDATE deployment_ai_provider_models SET "
+                    "availability = 'unavailable', updated_at = ? "
+                    "WHERE provider = ? AND model_id = ?",
+                    (now, known, mid),
+                )
             connection.execute(
                 "UPDATE deployment_ai_provider_connections SET "
                 "catalog_refresh_health = 'ok', "
