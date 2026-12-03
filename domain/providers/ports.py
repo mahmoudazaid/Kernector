@@ -18,7 +18,9 @@ from domain.providers.promotion import (
 from domain.providers.system_ai import SystemAiConfiguration, SystemAiSettingsView
 from domain.providers.catalog_policy import CatalogReconcilePolicy
 from domain.providers.model_capabilities import (
+    CapabilityStatus,
     CatalogRefreshHealth,
+    ModelAvailability,
     ProviderModelDescriptor,
 )
 from domain.providers.system_ai_providers import (
@@ -327,6 +329,26 @@ class SystemAiProvidersRepository(Protocol):
 
     def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
         """Return allowlisted models for a provider (metadata only)."""
+        ...
+
+    def ensure_model_row(
+        self,
+        provider: str,
+        model_id: str,
+        *,
+        enabled: bool = True,
+        supports_chat: bool = False,
+        supports_embedding: bool = False,
+        capability_status: CapabilityStatus = "unverified",
+        availability: ModelAvailability = "available",
+        capability_source: str | None = None,
+        verified_at: str | None = None,
+    ) -> ProviderModelView:
+        """Insert a model row if missing; never overwrite existing evidence.
+
+        Migration-only seam (#466). Single production caller:
+        ``MigrateEnvAiToDeployment``.
+        """
         ...
 
     def reveal_active_secret(self, provider: str) -> str | None:
