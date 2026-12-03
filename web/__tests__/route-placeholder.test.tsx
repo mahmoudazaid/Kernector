@@ -10,6 +10,7 @@ const PLACEHOLDER_ITEMS = NAV_ITEMS.filter(
     item.href !== "/documents" &&
     item.href !== "/login" &&
     item.href !== "/settings/mcp" &&
+    item.href !== "/users" &&
     item.href !== "/admin/users",
 );
 

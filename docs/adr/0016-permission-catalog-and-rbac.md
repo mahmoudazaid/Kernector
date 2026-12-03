@@ -121,7 +121,7 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 - HTTP/MCP consume the shared policy; endpoint-local role forks for covered
   actions are absent.
 - Operators bootstrap System Admin via CLI; #446 membership CLI still defaults
-  to `member`. Hub Admin `/admin/users` (#454) manages local users and
+  to `member`. Hub **Users** `/users` (#454) manages local users and
   system-scoped custom roles/grants for principals with
   `system.users.manage`.
 - Does not claim multi-instance readiness or MCP tool allowlists (#324).

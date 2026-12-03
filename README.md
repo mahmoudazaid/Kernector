@@ -101,7 +101,7 @@ retired.
 
 Bootstrap the first accounts with the CLI (no public HTTP register, no
 `--password` flag). After sign-in, operators with `system.users.manage` manage
-local users from Hub **Admin** at `/admin/users` (#454): create, disable,
+local users from Hub **User Management** (`/users`, nav **Users**) (#454): create, disable,
 reactivate, password reset, and system-scoped roles/grants. The CLI writes to
 whatever `AUTH_SQL_PATH` the process sees — host `.venv` and Docker Compose do
 **not** share a database.

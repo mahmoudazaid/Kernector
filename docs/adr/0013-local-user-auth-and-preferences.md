@@ -26,7 +26,7 @@ Permission catalog and RBAC evaluation are
    (`presentation.cli.create_user`): `--username` plus a hidden interactive
    password prompt (no `--password` flag). Ongoing create / disable /
    reactivate / password reset for operators with `system.users.manage` is
-   Hub Admin at `/admin/users` via `/api/v1/admin/users` (#454). No public
+   Hub **Users** at `/users` via `/api/v1/admin/users` (#454). No public
    HTTP register.
 
 2. **Password hashing** — Stdlib `hashlib.scrypt` with explicit `maxmem`.
@@ -97,8 +97,8 @@ Permission catalog and RBAC evaluation are
     any write so failures leave no partial membership/grant state.
     Single-host SQLite only; multi-instance persistence remains #271 / #270.
 
-12. **Admin local users (#454)** — Standalone Hub Admin (`/admin/users`,
-    sidebar **Admin**) is gated by `system.users.manage` (not Settings /
+12. **Admin local users (#454)** — Hub **User Management** (`/users`,
+    sidebar **Users**) is gated by `system.users.manage` (not Settings /
     SettingsSubnav). Lifecycle is create, list, disable, reactivate, and
     password reset — no hard delete. Disable commits AuthStore
     `disable_user_and_revoke_sessions` first (last-admin check in the same

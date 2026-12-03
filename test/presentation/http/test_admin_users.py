@@ -144,16 +144,13 @@ def test_self_disable_is_409(auth_env) -> None:
         headers={CSRF_HEADER: csrf},
     )
     assert response.status_code == 409
+    body = response.json()
+    assert body["detail"] == "cannot_disable_self"
+    assert store.get_user(admin.user_id).status == "active"
 
 
 def test_disable_last_admin_is_409(auth_env) -> None:
     store, admin, _ = _admin_and_member()
-    client = _client()
-    csrf = _login(client, "admin")
-    response = client.post(
-        f"{_USERS}/{admin.user_id}/disable",
-        headers={CSRF_HEADER: csrf},
-    )
     # Self-disable also 409; use a users.manage-only actor against sole admin
     from application.auth.rbac_mutations import RbacMutations
     from composition.auth import build_authorization_policy
@@ -178,8 +175,8 @@ def test_disable_last_admin_is_409(auth_env) -> None:
         headers={CSRF_HEADER: op_csrf},
     )
     assert last.status_code == 409
+    assert last.json()["detail"] == "last_system_admin"
     assert store.get_user(admin.user_id).status == "active"
-    assert response.status_code == 409
 
 
 def test_create_empty_password_is_422(auth_env) -> None:

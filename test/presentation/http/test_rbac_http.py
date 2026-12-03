@@ -99,6 +99,14 @@ def test_system_custom_role_crud_grant_and_effective_permissions(auth_env) -> No
     )
     assert assigned.status_code == 204
 
+    assignments = client.get(f"{_SYSTEM}/custom-roles/{role_id}/assignments")
+    assert assignments.status_code == 200, assignments.text
+    assignment_rows = assignments.json()
+    assert len(assignment_rows) == 1
+    assert assignment_rows[0]["user_id"] == target.user_id
+    assert assignment_rows[0]["username"] == "target"
+    assert "assigned_at" in assignment_rows[0]
+
     granted = client.post(
         f"{_SYSTEM}/permission-grants",
         json={"user_id": target.user_id, "permission": "system.users.manage"},

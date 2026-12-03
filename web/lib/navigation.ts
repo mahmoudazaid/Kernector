@@ -8,18 +8,21 @@ export type NavItem = {
 export const PRODUCT_LABEL = "Multi-source knowledge hub";
 
 /** Static destinations (auth entry is rendered separately when signed out). */
-export const NAV_ITEMS: readonly NavItem[] = [
+export const NAV_ENTRIES: readonly NavItem[] = [
   { label: "Dashboard", href: "/" },
   { label: "Knowledge Hub", href: "/documents" },
   { label: "Chat", href: "/chat" },
   { label: "Settings", href: "/settings" },
   { label: "MCP Access", href: "/settings/mcp" },
   {
-    label: "Admin",
+    label: "Users",
     href: "/admin/users",
     requiresPermission: "system.users.manage",
   },
 ] as const;
+
+/** Flat list of leaf destinations (for active-path matching and placeholders). */
+export const NAV_ITEMS: readonly NavItem[] = NAV_ENTRIES;
 
 function pathMatchesHref(pathname: string, href: string): boolean {
   if (href === "/") {

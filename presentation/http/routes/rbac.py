@@ -92,6 +92,12 @@ class EffectivePermissionResponse(BaseModel):
     sources: list[PermissionSourceResponse]
 
 
+class RoleAssignmentResponse(BaseModel):
+    user_id: str
+    username: str
+    assigned_at: str
+
+
 def _role_response(role: CustomRole) -> CustomRoleResponse:
     return CustomRoleResponse(
         role_id=role.role_id,
@@ -234,6 +240,33 @@ def delete_system_custom_role(
     except Exception as error:
         raise _map_error(error) from error
     return Response(status_code=204)
+
+
+@system_router.get(
+    "/custom-roles/{role_id}/assignments",
+    response_model=list[RoleAssignmentResponse],
+    responses=problem_responses(401, 403, 404, 500),
+)
+def list_system_custom_role_assignments(
+    role_id: str,
+    session: AuthenticatedSessionDep,
+    response: Response,
+) -> list[RoleAssignmentResponse]:
+    with_no_store(response)
+    try:
+        rows = _uc().list_role_assignment_principals(
+            actor_user_id=session.principal.user_id,
+            role_id=role_id,
+            expected_scope=AssignmentScope.system(),
+        )
+    except Exception as error:
+        raise _map_error(error) from error
+    return [
+        RoleAssignmentResponse(
+            user_id=user_id, username=username, assigned_at=assigned_at
+        )
+        for user_id, username, assigned_at in rows
+    ]
 
 
 @system_router.post(
@@ -474,6 +507,34 @@ def delete_workspace_custom_role(
     except Exception as error:
         raise _map_error(error) from error
     return Response(status_code=204)
+
+
+@workspace_router.get(
+    "/custom-roles/{role_id}/assignments",
+    response_model=list[RoleAssignmentResponse],
+    responses=problem_responses(401, 403, 404, 500),
+)
+def list_workspace_custom_role_assignments(
+    role_id: str,
+    session: AuthenticatedSessionDep,
+    caller: TrustedCallerDep,
+    response: Response,
+) -> list[RoleAssignmentResponse]:
+    with_no_store(response)
+    try:
+        rows = _uc().list_role_assignment_principals(
+            actor_user_id=session.principal.user_id,
+            role_id=role_id,
+            expected_scope=_workspace_scope(caller),
+        )
+    except Exception as error:
+        raise _map_error(error) from error
+    return [
+        RoleAssignmentResponse(
+            user_id=user_id, username=username, assigned_at=assigned_at
+        )
+        for user_id, username, assigned_at in rows
+    ]
 
 
 @workspace_router.post(

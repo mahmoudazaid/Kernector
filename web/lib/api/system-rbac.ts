@@ -85,6 +85,61 @@ export async function createSystemCustomRole(
   } satisfies ApiRequestOptions);
 }
 
+export async function updateSystemCustomRole(
+  csrfToken: string,
+  roleId: string,
+  body: { name?: string; permissions?: string[] },
+  options: SystemRbacApiOptions,
+): Promise<SystemCustomRole> {
+  const request = options.request ?? apiRequest;
+  return request<SystemCustomRole>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/rbac/custom-roles/${encodeURIComponent(roleId)}`,
+    method: "PATCH",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+    body,
+  } satisfies ApiRequestOptions);
+}
+
+export async function deleteSystemCustomRole(
+  csrfToken: string,
+  roleId: string,
+  options: SystemRbacApiOptions,
+): Promise<void> {
+  const request = options.request ?? apiRequest;
+  await request<void>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/rbac/custom-roles/${encodeURIComponent(roleId)}`,
+    method: "DELETE",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: csrfHeaders(csrfToken),
+  } satisfies ApiRequestOptions);
+}
+
+export type SystemRoleAssignment = {
+  user_id: string;
+  username: string;
+  assigned_at: string;
+};
+
+export async function listSystemCustomRoleAssignments(
+  roleId: string,
+  options: SystemRbacApiOptions,
+): Promise<SystemRoleAssignment[]> {
+  const request = options.request ?? apiRequest;
+  return request<SystemRoleAssignment[]>({
+    baseUrl: options.baseUrl,
+    path: `/api/v1/system/rbac/custom-roles/${encodeURIComponent(roleId)}/assignments`,
+    method: "GET",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    headers: { "Cache-Control": "no-store" },
+  } satisfies ApiRequestOptions);
+}
+
 export async function assignSystemCustomRole(
   csrfToken: string,
   roleId: string,

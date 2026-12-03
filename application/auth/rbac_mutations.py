@@ -361,6 +361,22 @@ class RbacMutations:
             assert_may_manage_grants(self.policy, actor, scope)
             return uow.list_custom_roles(scope)
 
+    def list_role_assignment_principals(
+        self,
+        *,
+        actor_user_id: str,
+        role_id: str,
+        expected_scope: AssignmentScope,
+    ) -> tuple[tuple[str, str, str], ...]:
+        with self._read_uow() as uow:
+            actor = uow.load_assignments(actor_user_id)
+            assert_may_manage_grants(self.policy, actor, expected_scope)
+            role = _require_role_in_scope(
+                uow.get_custom_role(role_id), expected_scope
+            )
+            _ = role
+            return uow.list_role_assignment_principals(role_id)
+
     def effective_permissions(
         self,
         *,
