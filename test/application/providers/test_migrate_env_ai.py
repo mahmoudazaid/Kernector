@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from application.providers.embedding_identity import processing_embedding_model_field
+from application.providers.embedding_identity import (
+    equivalent_embedding_model_identities,
+    processing_embedding_model_field,
+)
 from application.providers.migrate_env_ai import (
     EnvAiMigrationInput,
     MigrateEnvAiToDeployment,
@@ -888,7 +891,10 @@ def test_migrate_keeps_embedding_fingerprint_when_base_url_was_unset() -> None:
     ).execute("embedding")
     assert after.source == "sql"
     assert after.base_url == "https://openrouter.ai/api/v1"
-    assert processing_embedding_model_field(after) == before_fp
+    after_fp = processing_embedding_model_field(after)
+    assert after_fp != before_fp
+    assert before_fp in equivalent_embedding_model_identities(after_fp)
+    assert after_fp in equivalent_embedding_model_identities(before_fp)
 
 
 def test_preflight_skipped_openai_still_resolves_from_env_fallback() -> None:

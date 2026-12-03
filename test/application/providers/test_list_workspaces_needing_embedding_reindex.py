@@ -63,14 +63,17 @@ def _doc(
 class FakeInventory:
     by_workspace: dict[str, list[CatalogDocument]] = field(default_factory=dict)
 
-    def workspace_ids_needing_reindex(self, current_fingerprint: str) -> tuple[str, ...]:
+    def workspace_ids_needing_reindex(
+        self, acceptable_fingerprints: tuple[str, ...] | set[str] | frozenset[str]
+    ) -> tuple[str, ...]:
+        acceptable = frozenset(acceptable_fingerprints)
         needed: list[str] = []
         for workspace_id, docs in sorted(self.by_workspace.items()):
             for doc in docs:
                 if doc.status is not CatalogStatus.READY:
                     continue
                 stored = doc.processing_fingerprint
-                if stored is None or stored != current_fingerprint:
+                if stored is None or stored not in acceptable:
                     needed.append(workspace_id)
                     break
         return tuple(needed)

@@ -544,14 +544,24 @@ def build_ingest_knowledge(
     profile = build_processing_profile(
         settings, workspace_id=workspace_id, ai_runtime=ai_runtime
     )
+    from application.providers.embedding_identity import (
+        equivalent_embedding_model_identities,
+    )
     from domain.knowledge import fingerprint_embedding_model
 
+    write_profile = fingerprint_embedding_model(profile.embedding_model)
+    reuse_profiles = tuple(
+        fingerprint_embedding_model(identity)
+        for identity in equivalent_embedding_model_identities(profile.embedding_model)
+        if fingerprint_embedding_model(identity) != write_profile
+    )
     return IngestKnowledge(
         embedding_model,
         vector_store,
         chunk_size=settings.chunking.chunk_size,
         chunk_overlap=settings.chunking.chunk_overlap,
-        embedding_profile=fingerprint_embedding_model(profile.embedding_model),
+        embedding_profile=write_profile,
+        reuse_embedding_profiles=reuse_profiles,
     )
 
 
