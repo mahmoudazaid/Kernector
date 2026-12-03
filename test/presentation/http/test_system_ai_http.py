@@ -487,7 +487,7 @@ def _patch_ollama_connect(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         def detect(self, *, base_url: str, api_key: str | None) -> str | None:
             return "ollama"
 
-    class _Resp:
+    class _TagsResp:
         status_code = 200
         headers: dict[str, str] = {}
         text = ""
@@ -498,12 +498,30 @@ def _patch_ollama_connect(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         def json(self) -> dict:
             return {"models": [{"name": "llama3.2"}]}
 
+    class _ShowResp:
+        status_code = 200
+        headers: dict[str, str] = {}
+        text = ""
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {"capabilities": ["completion"]}
+
     def _http_get(url: str, **kwargs):  # noqa: ANN001
         _ = kwargs
         assert url.rstrip("/").endswith("/api/tags")
-        return _Resp()
+        return _TagsResp()
 
-    catalog = OllamaModelCatalog(http_get=_http_get, timeout=1.0)
+    def _http_post(url: str, **kwargs):  # noqa: ANN001
+        _ = kwargs
+        assert url.rstrip("/").endswith("/api/show")
+        return _ShowResp()
+
+    catalog = OllamaModelCatalog(
+        http_get=_http_get, http_post=_http_post, timeout=1.0
+    )
 
     def _registry() -> CatalogAdapterRegistry:
         return CatalogAdapterRegistry({"ollama": catalog})

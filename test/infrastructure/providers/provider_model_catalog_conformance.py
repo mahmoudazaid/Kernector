@@ -38,7 +38,11 @@ class CatalogFixture(Protocol):
 
 
 def assert_provider_model_catalog_conformance(fixture: CatalogFixture) -> None:
-    """Run the reusable adapter conformance checks against *fixture*."""
+    """Run the reusable adapter conformance checks against *fixture*.
+
+    Fixtures may optionally expose ``expect_all_verified() -> bool``. When
+    false (Ollama #551), a valid snapshot may include unverified descriptors.
+    """
     fixture.configure_valid_snapshot()
     catalog = fixture.catalog()
     snapshot = catalog.fetch_snapshot(
@@ -49,7 +53,9 @@ def assert_provider_model_catalog_conformance(fixture: CatalogFixture) -> None:
     _assert_normalized_descriptors(snapshot, provider_id=fixture.provider_id())
     ids = {item.model_id for item in snapshot}
     assert ids == set(fixture.expected_exact_ids())
-    assert all(item.capability_status == "verified" for item in snapshot)
+    expect_all_verified = getattr(fixture, "expect_all_verified", lambda: True)()
+    if expect_all_verified:
+        assert all(item.capability_status == "verified" for item in snapshot)
     assert all(item.verified_at is None for item in snapshot)
     assert "sk-" not in repr(catalog)
     assert fixture.api_key() not in repr(catalog)
