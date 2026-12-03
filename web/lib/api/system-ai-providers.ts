@@ -320,30 +320,6 @@ export async function listEligibleProviderModels(
   } satisfies ApiRequestOptions);
 }
 
-export async function addProviderModel(
-  csrfToken: string,
-  provider: SystemAiProviderId,
-  body: {
-    model_id: string;
-    display_name?: string | null;
-  },
-  options: SystemAiProvidersApiOptions,
-): Promise<ProviderModel> {
-  const request = options.request ?? apiRequest;
-  return request<ProviderModel>({
-    baseUrl: options.baseUrl,
-    path: `/api/v1/system/ai/providers/${provider}/models`,
-    method: "POST",
-    signal: options.signal,
-    timeoutMs: options.timeoutMs,
-    headers: csrfHeaders(csrfToken),
-    body: {
-      model_id: body.model_id,
-      display_name: body.display_name ?? null,
-    },
-  } satisfies ApiRequestOptions);
-}
-
 export async function setProviderModelEnabled(
   csrfToken: string,
   provider: SystemAiProviderId,

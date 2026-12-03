@@ -1286,8 +1286,7 @@ export interface paths {
      */
     get: operations["list_models_api_v1_system_ai_providers__provider__models_get"];
     put?: never;
-    /** Add Model */
-    post: operations["add_model_api_v1_system_ai_providers__provider__models_post"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1557,13 +1556,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /** AddModelBody */
-    AddModelBody: {
-      /** Display Name */
-      display_name?: string | null;
-      /** Model Id */
-      model_id: string;
-    };
     /**
      * AssociateSourceBody
      * @description Explicitly associate a scope with a project as ``confirmed``.
@@ -8331,88 +8323,6 @@ export interface operations {
       };
       /** @description Error */
       403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  add_model_api_v1_system_ai_providers__provider__models_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        "X-CSRF-Token"?: string | null;
-      };
-      path: {
-        provider: "openrouter" | "ollama";
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AddModelBody"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProviderModelResponse"];
-        };
-      };
-      /** @description Error */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Error */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
         headers: {
           [name: string]: unknown;
         };
