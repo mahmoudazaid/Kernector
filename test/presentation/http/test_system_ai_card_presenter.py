@@ -1,9 +1,12 @@
-"""HTTP ProviderCardResponse derives models_discovery_status from catalog health (#549)."""
+"""HTTP ProviderCardResponse exposes catalog_refresh_health only (#552)."""
 
 from __future__ import annotations
 
+import pytest
+
 from domain.providers.system_ai_providers import ProviderCardView
-from presentation.http.routes.system_ai import _card
+from presentation.cli.export_openapi import export_openapi_document
+from presentation.http.routes.system_ai import ProviderCardResponse, _card
 
 
 def _view(**overrides) -> ProviderCardView:  # noqa: ANN003
@@ -19,30 +22,28 @@ def _view(**overrides) -> ProviderCardView:  # noqa: ANN003
         available_model_count=0,
         allowed_model_count=0,
         supports_embeddings=True,
-        models_discovery_status=None,
         catalog_refresh_health=None,
     )
     base.update(overrides)
     return ProviderCardView(**base)  # type: ignore[arg-type]
 
 
-def test_ok_catalog_health_maps_to_ok_discovery_status() -> None:
-    response = _card(_view(catalog_refresh_health="ok", models_discovery_status=None))
-    assert response.models_discovery_status == "ok"
-    assert response.catalog_refresh_health == "ok"
+@pytest.mark.parametrize(
+    "health",
+    ["ok", "stale", "unavailable", None],
+)
+def test_card_passes_through_catalog_refresh_health(
+    health: str | None,
+) -> None:
+    response = _card(_view(catalog_refresh_health=health))
+    assert response.catalog_refresh_health == health
+    assert "models_discovery_status" not in response.model_dump()
+    assert "models_discovery_status" not in ProviderCardResponse.model_fields
 
 
-def test_stale_catalog_health_maps_to_unavailable_discovery_status() -> None:
-    response = _card(_view(catalog_refresh_health="stale"))
-    assert response.models_discovery_status == "unavailable"
-
-
-def test_unavailable_catalog_health_maps_to_unavailable_discovery_status() -> None:
-    response = _card(_view(catalog_refresh_health="unavailable"))
-    assert response.models_discovery_status == "unavailable"
-
-
-def test_missing_catalog_health_leaves_discovery_status_null() -> None:
-    response = _card(_view(catalog_refresh_health=None, models_discovery_status="ok"))
-    assert response.models_discovery_status is None
-    assert response.catalog_refresh_health is None
+def test_openapi_provider_card_has_no_models_discovery_status() -> None:
+    document = export_openapi_document()
+    schemas = document["components"]["schemas"]  # type: ignore[index]
+    properties = schemas["ProviderCardResponse"]["properties"]
+    assert "models_discovery_status" not in properties
+    assert "catalog_refresh_health" in properties

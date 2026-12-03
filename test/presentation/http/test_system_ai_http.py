@@ -340,6 +340,7 @@ def test_ollama_catalog_refresh_is_supported(auth_env, monkeypatch: pytest.Monke
     assert refreshed.status_code == 200, refreshed.text
     body = refreshed.json()
     assert body["catalog_refresh_health"] == "ok"
+    assert "models_discovery_status" not in body
     assert body["allowed_model_count"] == 1
     assert "temporarily unavailable" not in refreshed.text
 
