@@ -4,7 +4,7 @@ import pytest
 
 from application.citations import build_citations
 from application.contracts import Citation
-from application.cross_workspace_retrieve import stamp_workspace_id
+from application.cross_workspace.retrieve import stamp_workspace_id
 from application.errors import ApplicationValidationError
 from domain.knowledge import (
     DocumentChunk,

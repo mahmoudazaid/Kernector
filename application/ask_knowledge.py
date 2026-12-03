@@ -12,7 +12,7 @@ from application.contracts import (
     RetrieveRequest,
     RunMeta,
 )
-from application.cross_workspace_retrieve import CrossWorkspaceRewriteAndRetrieve
+from application.cross_workspace.retrieve import CrossWorkspaceRewriteAndRetrieve
 from application.errors import ApplicationValidationError, InputRejectedError
 from application.grounded_rag_policy import (
     INSUFFICIENT_KNOWLEDGE_ANSWER,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from application.cross_workspace_eligibility import (
+from application.cross_workspace.eligibility import (
     EligibleWorkspace,
     filter_hits_by_readable_projects,
     list_eligible_workspaces,

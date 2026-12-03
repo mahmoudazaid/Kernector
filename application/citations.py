@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 
 from application.contracts import Citation
-from application.cross_workspace_retrieve import workspace_id_from_hit
+from application.cross_workspace.retrieve import workspace_id_from_hit
 from application.errors import ApplicationValidationError
 from domain.knowledge import ScoredChunk
 

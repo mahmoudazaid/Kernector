@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from application.contracts import RetrieveRequest, RewriteRetrieveResponse
-from application.cross_workspace_eligibility import (
+from application.cross_workspace.eligibility import (
     EligibleWorkspace,
     PolicyFactory,
     filter_hits_by_readable_projects,

@@ -358,7 +358,7 @@ def get_ask_factory(
 ) -> AskFactory:
     """Return a factory that builds ask from the trusted workspace AI profile."""
 
-    from application.cross_workspace_retrieve import CrossWorkspaceRewriteAndRetrieve
+    from application.cross_workspace.retrieve import CrossWorkspaceRewriteAndRetrieve
     from composition.auth import build_project_access_policy
     from composition.container import (
         build_retrieve_knowledge,

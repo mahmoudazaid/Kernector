@@ -7,8 +7,8 @@ from dataclasses import dataclass
 import pytest
 
 from application.contracts import RetrieveRequest
-from application.cross_workspace_eligibility import EligibleWorkspace
-from application.cross_workspace_retrieve import (
+from application.cross_workspace.eligibility import EligibleWorkspace
+from application.cross_workspace.retrieve import (
     CrossWorkspaceRetrievalError,
     CrossWorkspaceRewriteAndRetrieve,
     stamp_workspace_id,
