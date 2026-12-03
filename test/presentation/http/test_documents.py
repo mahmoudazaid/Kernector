@@ -31,11 +31,19 @@ from domain.knowledge import (
 from presentation.http import deps as http_deps
 from presentation.http.app import create_app
 from application.manage_documents import CreateResult, OnDuplicate
-from presentation.http.deps import DocumentOperations, get_document_operations
+from presentation.http.deps import (
+    DocumentOperations,
+    get_document_operations,
+    get_trusted_caller,
+)
 from presentation.failure_messages import OPERATIONAL_FAILURE_MESSAGE
 
 _SUFFIXES = frozenset({".markdown", ".md", ".pdf", ".txt"})
 _MAX_BYTES = 5_242_880
+_TEST_CALLER = ProjectAccessCaller(
+    principal=Principal(user_id="user_docs_test", username="docs-tester"),
+    workspace_id="ws_docs_test",
+)
 
 
 def _document(
@@ -157,6 +165,7 @@ def client_factory():
     def _make(ops: DocumentOperations) -> TestClient:
         app = create_app(cors_origins=("http://localhost:3000",))
         app.dependency_overrides[get_document_operations] = lambda: ops
+        app.dependency_overrides[get_trusted_caller] = lambda: _TEST_CALLER
         return TestClient(app)
 
     return _make

@@ -330,6 +330,8 @@ def grant_workspace_access(
     )
 
 
+from composition.auth.audit_store import build_audit_event_store
+
 __all__ = [
     "Login",
     "LoginFailedError",
@@ -342,6 +344,7 @@ __all__ = [
     "auth_settings",
     "bootstrap_workspace_id_from_settings",
     "process_bound_workspace_id_from_settings",
+    "build_audit_event_store",
     "build_auth_store",
     "build_login",
     "bootstrap_or_grant_system_admin",

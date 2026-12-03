@@ -39,13 +39,27 @@ def test_unregistered_key_denied_even_when_injected_into_assignments() -> None:
 
 
 def test_newly_registered_key_not_auto_granted_by_fixed_roles() -> None:
-    new_permission: Permission = "system.audit.read"  # type: ignore[assignment]
+    new_permission: Permission = "system.future.permission"  # type: ignore[assignment]
     policy = CatalogAuthorizationPolicy(
         role_permissions=ROLE_PERMISSIONS,
         catalog=PERMISSION_CATALOG + (new_permission,),
     )
     assignments = RoleAssignments(system_roles=("system_admin",))
     assert policy.allows(assignments, new_permission, AuthScope.system()) is False
+
+
+def test_system_audit_read_via_direct_grant_without_system_admin() -> None:
+    """ADR 0016 §10: system-scoped grants may confer audit.read (#450)."""
+    policy = CatalogAuthorizationPolicy()
+    assignments = RoleAssignments(
+        direct_grants=(
+            DirectGrantHolding(
+                permission="system.audit.read",
+                scope=_system(),
+            ),
+        ),
+    )
+    assert policy.allows(assignments, "system.audit.read", AuthScope.system()) is True
 
 
 def test_explicit_direct_grant_of_registered_key_allowed_when_scope_compatible() -> None:
