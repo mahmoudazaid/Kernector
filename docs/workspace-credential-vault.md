@@ -146,13 +146,15 @@ enabled states, defaults, or capability evidence. OpenRouter/Ollama cards and
 `OPENROUTER_*` / `OLLAMA_*` defaults are gap-filled when representable;
 `openai` / `anthropic` / `gemini` as `LLM_PROVIDER` skip with no writes so env
 fallback keeps working. Requires the vault master key when inserting an
-OpenRouter API key; without it, OpenRouter-as-chat migrations skip (exit 0)
-so Compose oneshot stays non-fatal while vault remains optional. Ollama
-connections are created only when `OLLAMA_BASE_URL` is set or
-`LLM_PROVIDER=ollama` with `OLLAMA_MODEL`. Embedding migration uses an
-explicitly set `OPENROUTER_EMBEDDING_MODEL` only (not Settings' hard-coded
-runtime default); missing OpenRouter credentials omit embedding writes without
-blocking Ollama chat migration.
+OpenRouter API key; without it, any install that still uses that key for
+embedding (or OpenRouter chat) skips exit 0 so Compose oneshot stays non-fatal
+and env fallback is not turned off by a chat-only SQL write. Ollama connections
+are created only when `OLLAMA_BASE_URL` is set or `LLM_PROVIDER=ollama` with
+`OLLAMA_MODEL`; non-loopback plain-HTTP Ollama URLs soft-skip (same rule as
+System AI store). When OpenRouter is representable, embedding migrates the
+effective Settings value (including the hard-coded
+`OPENROUTER_EMBEDDING_MODEL` default). Without an OpenRouter key, that default
+does not block Ollama chat migration (embedding is omitted).
 
 **Known behavior change:** Env Rewrite with `LLM_PROVIDER=ollama` used OpenRouter
 (`OPENROUTER_REWRITE_MODEL` or `OPENROUTER_MODEL`). After migration, Rewrite

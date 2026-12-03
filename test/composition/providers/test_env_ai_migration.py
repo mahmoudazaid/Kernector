@@ -16,7 +16,8 @@ def _settings(**overrides: object) -> SimpleNamespace:
             timeout=120.0,
             models=("openai/gpt-4o-mini",),
             model="openai/gpt-4o-mini",
-            # Runtime Settings default — must NOT leak into migration input.
+            # Runtime Settings value — migration uses the effective model so SQL
+            # matches what env embedding resolved to when OpenRouter is storable.
             embedding_model="qwen/qwen3-embedding-8b",
         ),
         ollama=SimpleNamespace(
@@ -34,19 +35,21 @@ def _settings(**overrides: object) -> SimpleNamespace:
     return base
 
 
-def test_input_ignores_settings_hardcoded_embedding_default(monkeypatch) -> None:
-    monkeypatch.delenv("OPENROUTER_EMBEDDING_MODEL", raising=False)
+def test_input_uses_effective_settings_embedding_model() -> None:
     request = env_ai_migration._input_from_settings(_settings())  # type: ignore[arg-type]
-    assert request.openrouter_embedding_model is None
+    assert request.openrouter_embedding_model == "qwen/qwen3-embedding-8b"
 
 
-def test_input_uses_explicit_openrouter_embedding_env(monkeypatch) -> None:
-    monkeypatch.setenv("OPENROUTER_EMBEDDING_MODEL", "openai/text-embedding-3-small")
-    request = env_ai_migration._input_from_settings(_settings())  # type: ignore[arg-type]
+def test_input_passes_through_custom_embedding_model() -> None:
+    settings = _settings(
+        openrouter=SimpleNamespace(
+            api_key="sk-test",
+            base_url="https://openrouter.ai/api/v1",
+            timeout=120.0,
+            models=("openai/gpt-4o-mini",),
+            model="openai/gpt-4o-mini",
+            embedding_model="openai/text-embedding-3-small",
+        )
+    )
+    request = env_ai_migration._input_from_settings(settings)  # type: ignore[arg-type]
     assert request.openrouter_embedding_model == "openai/text-embedding-3-small"
-
-
-def test_input_blank_openrouter_embedding_env_is_none(monkeypatch) -> None:
-    monkeypatch.setenv("OPENROUTER_EMBEDDING_MODEL", "  ")
-    request = env_ai_migration._input_from_settings(_settings())  # type: ignore[arg-type]
-    assert request.openrouter_embedding_model is None

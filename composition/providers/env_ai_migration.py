@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import os
-
 from application.providers.migrate_env_ai import (
     EnvAiMigrationInput,
     MigrateEnvAiResult,
@@ -15,15 +13,6 @@ from composition.providers.system_ai_providers_wiring import (
     build_system_ai_providers_repository_readonly,
 )
 from infrastructure.config import Settings
-
-
-def _explicit_openrouter_embedding_model() -> str | None:
-    """Migration-only: ignore Settings' hard-coded OPENROUTER_EMBEDDING_MODEL default."""
-    raw = os.getenv("OPENROUTER_EMBEDDING_MODEL")
-    if raw is None:
-        return None
-    stripped = raw.strip()
-    return stripped or None
 
 
 def _input_from_settings(settings: Settings) -> EnvAiMigrationInput:
@@ -39,7 +28,9 @@ def _input_from_settings(settings: Settings) -> EnvAiMigrationInput:
         openrouter_timeout=float(settings.openrouter.timeout),
         openrouter_models=tuple(settings.openrouter.models),
         openrouter_model=settings.openrouter.model,
-        openrouter_embedding_model=_explicit_openrouter_embedding_model(),
+        # Effective Settings value (includes hard-coded default) so SQL matches
+        # what env embedding resolved to when OpenRouter is representable.
+        openrouter_embedding_model=settings.openrouter.embedding_model,
         ollama_base_url=settings.ollama.base_url,
         ollama_timeout=ollama_timeout,
         # No dedicated probe setting yet — reuse ollama timeout (documented).

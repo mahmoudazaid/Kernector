@@ -21,6 +21,7 @@ from application.providers.migrate_env_ai import (
 )
 from composition import load_runtime_settings
 from composition.providers.env_ai_migration import migrate_env_ai_from_settings
+from domain.providers.errors import ProfileValidationError
 
 
 def main(
@@ -52,6 +53,11 @@ def main(
     except MigrateEnvAiError as error:
         print(f"migrate failed: {error}", file=sys.stderr)
         return 2
+    except ProfileValidationError as error:
+        # Defense in depth for Compose oneshot: invalid env shape (e.g. non-
+        # loopback HTTP Ollama URL) must soft-skip exit 0, never crash migrate.
+        print(f"skipped: {error}")
+        return 0
 
     if result.skipped:
         print(result.skip_reason or "skipped: env not fully representable")

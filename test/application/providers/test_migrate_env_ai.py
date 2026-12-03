@@ -603,7 +603,8 @@ def test_missing_vault_with_openrouter_env_key_skips_nonfatal() -> None:
     assert repo.ensure_model_calls == []
 
 
-def test_ollama_migrates_when_openrouter_key_present_without_vault() -> None:
+def test_ollama_skips_when_openrouter_key_present_without_vault() -> None:
+    """Do not write chat-only SQL when env embedding still works via OR key."""
     result, repo, creds = _migrate(
         _input(
             vault_configured=False,
@@ -611,16 +612,50 @@ def test_ollama_migrates_when_openrouter_key_present_without_vault() -> None:
             openrouter_api_key="sk-openrouter-secret",
             openrouter_model=None,
             openrouter_models=(),
-            openrouter_embedding_model=None,
+            openrouter_embedding_model="openai/text-embedding-3-small",
             ollama_base_url="http://localhost:11434",
             ollama_model="llama3.2",
         )
     )
-    assert result.skipped is False
-    assert result.openrouter_credential_inserted is False
-    assert result.ollama_connection_created is True
+    assert result.skipped is True
+    assert result.skip_reason is not None
+    assert "vault master key" in result.skip_reason
+    assert repo.cards == {}
     assert creds.insert_calls == []
-    assert ("ollama", "llama3.2") in repo.models
+    assert repo.ensure_model_calls == []
+
+
+def test_openrouter_migrates_settings_default_embedding_with_vault() -> None:
+    """Effective Settings embedding (incl. hard-coded default) must land in SQL."""
+    result, repo, _ = _migrate(
+        _input(openrouter_embedding_model="qwen/qwen3-embedding-8b")
+    )
+    assert result.skipped is False
+    assert result.defaults_written is True
+    assert ("openrouter", "qwen/qwen3-embedding-8b") in repo.models
+    assert repo.defaults.embedding_provider == "openrouter"
+    assert repo.defaults.embedding_model == "qwen/qwen3-embedding-8b"
+
+
+def test_invalid_ollama_base_url_skips_nonfatal() -> None:
+    """Non-loopback plain HTTP cannot be stored; soft-skip instead of crashing."""
+    result, repo, creds = _migrate(
+        _input(
+            llm_provider="ollama",
+            openrouter_api_key=None,
+            openrouter_model=None,
+            openrouter_models=(),
+            openrouter_embedding_model=None,
+            ollama_base_url="http://ollama:11434",
+            ollama_model="llama3.2",
+        )
+    )
+    assert result.skipped is True
+    assert result.skip_reason is not None
+    assert "not fully representable" in result.skip_reason
+    assert repo.cards == {}
+    assert creds.insert_calls == []
+    assert repo.upsert_ollama_calls == []
 
 
 def test_env_coverage_skips_unrepresentable_openai_chat() -> None:

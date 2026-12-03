@@ -11,6 +11,7 @@ from application.providers.migrate_env_ai import (
     MigrateEnvAiError,
     MigrateEnvAiResult,
 )
+from domain.providers.errors import ProfileValidationError
 from presentation.cli.migrate_env_ai import main
 
 _SECRET = "sk-openrouter-never-print-this-secret"
@@ -72,3 +73,15 @@ def test_failure_stderr_never_contains_api_key() -> None:
     assert "migrate failed:" in text
     assert _SECRET not in text
     assert "sk-" not in text
+
+
+def test_profile_validation_soft_skips_exit_zero() -> None:
+    def migrate(_settings):
+        raise ProfileValidationError("base_url must use https")
+
+    stdout = io.StringIO()
+    with redirect_stdout(stdout):
+        code = main([], load_settings=lambda: object(), migrate=migrate)
+    assert code == 0
+    assert "skipped: base_url must use https" in stdout.getvalue()
+    assert _SECRET not in stdout.getvalue()

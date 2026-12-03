@@ -9,8 +9,13 @@ from datetime import UTC, datetime
 from application.providers.profiles import EnvAiFallbackView, map_env_fallback_profile
 from domain.providers.capabilities import Purpose
 from domain.providers.credentials import key_hint_for_secret, new_credential_id
-from domain.providers.errors import ProfileActivationError, ProfileNotFoundError
+from domain.providers.errors import (
+    ProfileActivationError,
+    ProfileNotFoundError,
+    ProfileValidationError,
+)
 from domain.providers.ports import DeploymentCredentialStore, SystemAiProvidersRepository
+from domain.providers.profiles import validate_base_url
 from domain.providers.system_ai_providers import (
     DEFAULT_OLLAMA_PROBE_TIMEOUT,
     SystemAiDefaults,
@@ -97,6 +102,20 @@ class MigrateEnvAiToDeployment:
             if skip is not None:
                 return MigrateEnvAiResult(skipped=True, skip_reason=skip)
 
+        try:
+            return self._execute_writes(request)
+        except ProfileValidationError as error:
+            # Empty registry: invalid env (e.g. non-loopback HTTP Ollama URL) must
+            # soft-skip so Compose oneshot stays exit 0. Gap-fill on an already
+            # configured registry stays fail-closed.
+            if not configured:
+                return MigrateEnvAiResult(
+                    skipped=True,
+                    skip_reason=f"skipped: {error}",
+                )
+            raise
+
+    def _execute_writes(self, request: EnvAiMigrationInput) -> MigrateEnvAiResult:
         openrouter_card = self._providers.get_provider_card("openrouter")
         openrouter_blocked = openrouter_card is not None and openrouter_card.status in {
             "disabled",
@@ -258,15 +277,19 @@ class MigrateEnvAiToDeployment:
             if not _pair_eligible(
                 self._providers, emb_provider, emb_model, "embedding"
             ):
-                # Omit embedding rather than aborting chat gap-fill when OpenRouter
-                # is unavailable; only fail closed if nothing else can be written.
+                # Env embedding that still works (API key present) must not be
+                # turned off by chat-only SQL defaults. Preflight skips empty
+                # registries in that case; refuse here as defense in depth.
+                if (request.openrouter_api_key or "").strip():
+                    return False
+                # No key → env embedding cannot resolve; omit embedding and
+                # continue with chat gap-fill (Ollama-only installs).
                 emb_provider, emb_model = None, None
                 filling_emb = False
         else:
             emb_provider, emb_model = None, None
 
         if not filling_chat and not filling_emb:
-            # Embedding was desired but ineligible (and chat already set / absent).
             return False
 
         # save_defaults writes both pairs; require pass-through side to stay valid
@@ -333,13 +356,17 @@ def _env_resolves(purpose: Purpose, request: EnvAiMigrationInput) -> bool:
 def _env_coverage_skip_reason(
     request: EnvAiMigrationInput, credentials: DeploymentCredentialStore
 ) -> str | None:
-    """Return skip reason when chat cannot be represented in SQL.
+    """Return skip reason when env cannot be fully represented in SQL.
 
-    Embedding that needs OpenRouter without a credential does not block the
-    whole migration: gap-fill simply omits embedding writes while Ollama/chat
-    can still proceed. Callers must not pass Settings' hard-coded embedding
-    default as if it were an explicit env value.
+    Never write a partial registry on an empty install when that would turn off
+    env fallback for a purpose that still works from env (e.g. embedding via
+    OPENROUTER_API_KEY). Settings' embedding default is migrated when OpenRouter
+    is representable; it alone does not block Ollama-only migration when no
+    OpenRouter key is present.
     """
+    if _env_requests_ollama(request) and not _ollama_base_url_storable(request):
+        return "skipped: env not fully representable"
+
     chat_resolves = _env_resolves("chat", request)
 
     if chat_resolves:
@@ -349,6 +376,13 @@ def _env_coverage_skip_reason(
         if provider == "openrouter" and not _can_provide_openrouter_credential(
             request, credentials
         ):
+            if _openrouter_env_key_needs_vault(request, credentials):
+                return (
+                    "skipped: credential vault master key required to migrate "
+                    "OpenRouter API key"
+                )
+            return "skipped: env not fully representable"
+        if _env_embedding_unrepresentable_but_usable(request, credentials):
             if _openrouter_env_key_needs_vault(request, credentials):
                 return (
                     "skipped: credential vault master key required to migrate "
@@ -379,6 +413,30 @@ def _env_requests_ollama(request: EnvAiMigrationInput) -> bool:
     if request.llm_provider.strip().casefold() != "ollama":
         return False
     return bool((request.ollama_model or "").strip())
+
+
+def _ollama_base_url_storable(request: EnvAiMigrationInput) -> bool:
+    """False when OLLAMA_BASE_URL cannot be stored (non-loopback plain HTTP)."""
+    raw = (request.ollama_base_url or "").strip() or None
+    if raw is None:
+        return True
+    try:
+        validate_base_url("ollama", raw)
+    except ProfileValidationError:
+        return False
+    return True
+
+
+def _env_embedding_unrepresentable_but_usable(
+    request: EnvAiMigrationInput, credentials: DeploymentCredentialStore
+) -> bool:
+    """True when env embedding works today but cannot be moved into SQL."""
+    if not _env_resolves("embedding", request):
+        return False
+    if _can_provide_openrouter_credential(request, credentials):
+        return False
+    # Reveal needs OPENROUTER_API_KEY; Settings default alone is not usable.
+    return bool((request.openrouter_api_key or "").strip())
 
 
 def _openrouter_env_key_needs_vault(
