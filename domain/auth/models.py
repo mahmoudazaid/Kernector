@@ -153,3 +153,7 @@ class RbacAuditEvent:
     scope_kind: RbacScopeKind
     workspace_id: str | None
     snapshot_json: str
+
+
+# Workspace security audit (`AuditEvent`) lives in ``domain.auth.audit`` (#450).
+# It is intentionally separate from ``RbacAuditEvent`` / ``auth_rbac_audit``.

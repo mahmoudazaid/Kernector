@@ -116,6 +116,28 @@ def test_openapi_project_routes_declare_problem_errors() -> None:
     assert "workspace_id" not in project
 
 
+def test_openapi_workspace_audit_routes_declare_problem_errors() -> None:
+    schema = TestClient(create_app()).get("/openapi.json").json()
+    path = "/api/v1/workspace/audit/events"
+    responses = schema["paths"][path]["get"]["responses"]
+    for status in ("401", "403", "500"):
+        content = responses[status]["content"]
+        assert list(content) == [_PROBLEM], f"{path} get {status}"
+    props = schema["components"]["schemas"]["AuditEventResponse"]["properties"]
+    assert "payload" not in props
+    assert "metadata" not in props
+    assert set(props) >= {
+        "event_id",
+        "actor_user_id",
+        "workspace_id",
+        "action",
+        "resource_kind",
+        "resource_id",
+        "outcome",
+        "occurred_at",
+    }
+
+
 def test_openapi_admin_mcp_routes_declare_problem_errors() -> None:
     schema = TestClient(create_app()).get("/openapi.json").json()
 

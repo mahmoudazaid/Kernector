@@ -1,6 +1,6 @@
 """Canonical permission catalog and role → permission matrix (#456).
 
-``system_admin`` lists the eight initial grants explicitly — it is not a
+``system_admin`` lists the nine catalog grants explicitly — it is not a
 wildcard. Newly added catalog keys do not attach to any role until listed.
 """
 
@@ -12,6 +12,7 @@ Permission = Literal[
     "system.users.manage",
     "system.workspaces.manage",
     "system.settings.manage",
+    "system.audit.read",
     "workspace.memberships.manage",
     "workspace.projects.manage",
     "workspace.ai_settings.manage",
@@ -32,6 +33,7 @@ PERMISSION_CATALOG: tuple[Permission, ...] = (
     "system.users.manage",
     "system.workspaces.manage",
     "system.settings.manage",
+    "system.audit.read",
     "workspace.memberships.manage",
     "workspace.projects.manage",
     "workspace.ai_settings.manage",
@@ -43,6 +45,7 @@ SYSTEM_ADMIN_PERMISSIONS: tuple[Permission, ...] = (
     "system.users.manage",
     "system.workspaces.manage",
     "system.settings.manage",
+    "system.audit.read",
     "workspace.memberships.manage",
     "workspace.projects.manage",
     "workspace.ai_settings.manage",

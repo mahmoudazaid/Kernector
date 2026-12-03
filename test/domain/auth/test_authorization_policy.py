@@ -16,11 +16,12 @@ from domain.auth.permissions import (
 )
 
 
-def test_system_admin_grants_exactly_the_eight_catalog_permissions() -> None:
+def test_system_admin_grants_exactly_the_nine_catalog_permissions() -> None:
     expected = (
         "system.users.manage",
         "system.workspaces.manage",
         "system.settings.manage",
+        "system.audit.read",
         "workspace.memberships.manage",
         "workspace.projects.manage",
         "workspace.ai_settings.manage",
@@ -45,7 +46,7 @@ def test_role_matrix_literals_match_locked_grants() -> None:
 
 
 def test_newly_registered_permission_denied_for_every_role_until_granted() -> None:
-    new_permission: Permission = "system.audit.read"  # type: ignore[assignment]
+    new_permission: Permission = "system.future.permission"  # type: ignore[assignment]
     policy = CatalogAuthorizationPolicy(
         role_permissions=ROLE_PERMISSIONS,
         catalog=PERMISSION_CATALOG + (new_permission,),
@@ -59,6 +60,24 @@ def test_newly_registered_permission_denied_for_every_role_until_granted() -> No
             else {"ws_a": role},  # type: ignore[dict-item]
         )
         assert policy.allows(assignments, new_permission, scope) is False
+
+
+def test_system_audit_read_granted_only_to_system_admin_among_fixed_roles() -> None:
+    policy = CatalogAuthorizationPolicy()
+    scope = AuthScope.system()
+    assert (
+        policy.allows(
+            RoleAssignments(system_roles=("system_admin",)),
+            "system.audit.read",
+            scope,
+        )
+        is True
+    )
+    for role in ("workspace_admin", "member", "viewer"):
+        assignments = RoleAssignments(
+            workspace_roles={"ws_a": role},  # type: ignore[dict-item]
+        )
+        assert policy.allows(assignments, "system.audit.read", scope) is False
 
 
 def test_empty_assignments_default_deny() -> None:

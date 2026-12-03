@@ -92,6 +92,10 @@ from domain.knowledge import (
 )
 from domain.ports import DocumentCatalog, PromptRepository, VectorStore
 from domain.project.access import ProjectAccessCaller
+from presentation.http.audit_bridge import (
+    emit_oauth_callback_audit,
+    emit_workspace_audit,
+)
 from presentation.http.schemas import ChatRuntimeRequest
 
 
@@ -182,6 +186,15 @@ def require_process_bound_workspace(
     """
     bound = process_bound_workspace_id_from_settings(settings)
     if bound is None or caller.workspace_id != bound:
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="authz.deny",
+            resource_kind="workspace",
+            resource_id=caller.workspace_id,
+            outcome="denied",
+            resource_in_trusted_workspace=True,
+        )
         raise HTTPException(
             status_code=403,
             detail="Workspace is not available on this service.",
@@ -571,11 +584,21 @@ def get_google_drive_oauth_start(
     require_process_bound_workspace(caller, settings)
 
     def start() -> str:
-        return start_google_drive_oauth(
+        url = start_google_drive_oauth(
             settings,
             user_id=caller.principal.user_id,
             workspace_id=caller.workspace_id,
         )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.oauth.start",
+            resource_kind="connector",
+            resource_id="google_drive",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
+        return url
 
     return start
 
@@ -587,11 +610,21 @@ def get_github_oauth_start(
     """Return a callable that issues CSRF state and builds GitHub's auth URL."""
 
     def start() -> str:
-        return start_github_oauth(
+        url = start_github_oauth(
             settings,
             user_id=caller.principal.user_id,
             workspace_id=caller.workspace_id,
         )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.oauth.start",
+            resource_kind="connector",
+            resource_id="github",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
+        return url
 
     return start
 
@@ -606,7 +639,7 @@ def get_google_drive_oauth_callback(
     def complete(
         state: str | None, code: str | None, error: str | None
     ) -> str:
-        return complete_google_drive_oauth(
+        url = complete_google_drive_oauth(
             settings,
             state=state,
             code=code,
@@ -614,6 +647,14 @@ def get_google_drive_oauth_callback(
             user_id=caller.principal.user_id,
             workspace_id=caller.workspace_id,
         )
+        emit_oauth_callback_audit(
+            settings,
+            caller,
+            connector_id="google_drive",
+            hub_param="drive",
+            redirect_url=url,
+        )
+        return url
 
     return complete
 
@@ -627,7 +668,7 @@ def get_github_oauth_callback(
     def complete(
         state: str | None, code: str | None, error: str | None
     ) -> str:
-        return complete_github_oauth(
+        url = complete_github_oauth(
             settings,
             state=state,
             code=code,
@@ -635,6 +676,14 @@ def get_github_oauth_callback(
             user_id=caller.principal.user_id,
             workspace_id=caller.workspace_id,
         )
+        emit_oauth_callback_audit(
+            settings,
+            caller,
+            connector_id="github",
+            hub_param="github",
+            redirect_url=url,
+        )
+        return url
 
     return complete
 
@@ -648,6 +697,15 @@ def get_google_drive_disconnect(
 
     def disconnect() -> None:
         disconnect_google_drive_oauth(settings)
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.disconnect",
+            resource_kind="connector",
+            resource_id="google_drive",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
 
     return disconnect
 
@@ -665,6 +723,15 @@ def get_github_disconnect(
             workspace_id=workspace_id,
             catalog_factory=lambda: get_document_catalog_for(workspace_id),
             vector_store_factory=lambda: get_vector_store_for(workspace_id),
+        )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.disconnect",
+            resource_kind="connector",
+            resource_id="github",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
         )
 
     return disconnect
@@ -896,11 +963,21 @@ def get_jira_oauth_start(
     """Return a callable that issues CSRF state and builds the provider auth URL."""
 
     def start() -> str:
-        return start_jira_oauth(
+        url = start_jira_oauth(
             settings,
             user_id=caller.principal.user_id,
             workspace_id=caller.workspace_id,
         )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.oauth.start",
+            resource_kind="connector",
+            resource_id="jira",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
+        return url
 
     return start
 
@@ -913,7 +990,7 @@ def get_jira_oauth_callback(
     workspace_id = caller.workspace_id
 
     def complete(state: str | None, code: str | None, error: str | None) -> str:
-        return complete_jira_oauth(
+        url = complete_jira_oauth(
             settings,
             state=state,
             code=code,
@@ -923,6 +1000,14 @@ def get_jira_oauth_callback(
             catalog_factory=lambda: get_document_catalog_for(workspace_id),
             vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
+        emit_oauth_callback_audit(
+            settings,
+            caller,
+            connector_id="jira",
+            hub_param="jira",
+            redirect_url=url,
+        )
+        return url
 
     return complete
 
@@ -949,6 +1034,15 @@ def get_jira_pat_submit(
             catalog_factory=lambda: get_document_catalog_for(workspace_id),
             vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.pat.submit",
+            resource_kind="connector",
+            resource_id="jira",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
         return jira_status(
             settings,
             workspace_id=workspace_id,
@@ -971,6 +1065,15 @@ def get_jira_disconnect(
             workspace_id=workspace_id,
             catalog_factory=lambda: get_document_catalog_for(workspace_id),
             vector_store_factory=lambda: get_vector_store_for(workspace_id),
+        )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.disconnect",
+            resource_kind="connector",
+            resource_id="jira",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
         )
 
     return disconnect
@@ -997,13 +1100,23 @@ def get_jira_site_write(
     workspace_id = caller.workspace_id
 
     def save(*, cloud_id: str) -> JiraSelection:
-        return put_jira_site(
+        selection = put_jira_site(
             settings,
             workspace_id=workspace_id,
             cloud_id=cloud_id,
             catalog_factory=lambda: get_document_catalog_for(workspace_id),
             vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.site.select",
+            resource_kind="connector",
+            resource_id="jira",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
+        return selection
 
     return save
 
@@ -1042,13 +1155,23 @@ def get_jira_selection_write(
     workspace_id = caller.workspace_id
 
     def save(*, project_keys: list[str]) -> JiraSelection:
-        return put_jira_selection(
+        selection = put_jira_selection(
             settings,
             workspace_id=workspace_id,
             project_keys=project_keys,
             catalog_factory=lambda: get_document_catalog_for(workspace_id),
             vector_store_factory=lambda: get_vector_store_for(workspace_id),
         )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.project.select",
+            resource_kind="connector",
+            resource_id="jira",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
+        return selection
 
     return save
 

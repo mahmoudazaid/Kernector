@@ -83,11 +83,14 @@ personalisation only. It explicitly excludes full organisation RBAC and is
 - Accepting this ADR unblocks only
   [#131](https://github.com/mahmoudazaid/Kernector/issues/131)’s scoped SQL
   catalog.
-- Shared or multi-user deployment stays blocked until
-  [#257](https://github.com/mahmoudazaid/Kernector/issues/257) delivers
-  authorization-before-retrieval, membership, HTTP workspace selection,
-  Chroma/vector/lexical scoping, cross-workspace leakage tests, and safe audit
-  events.
+- [#257](https://github.com/mahmoudazaid/Kernector/issues/257) / [#450](https://github.com/mahmoudazaid/Kernector/issues/450)
+  deliver membership, trusted context, retrieval isolation, connector grants,
+  cross-workspace leakage tests, and safe audit events for **single-instance
+  multi-workspace** readiness — see
+  [multi-workspace-security.md](../multi-workspace-security.md).
+  Multi-instance / multi-replica shared persistence remains
+  [#271](https://github.com/mahmoudazaid/Kernector/issues/271) +
+  [#270](https://github.com/mahmoudazaid/Kernector/issues/270).
 - `DOCUMENT_CATALOG_WORKSPACE_ID` is not part of the current JSON runtime.
   `load_settings()` must not require it while JSON is the wired catalog, but
   validates it whenever it is present. It becomes required only when SQL is
@@ -111,3 +114,7 @@ personalisation only. It explicitly excludes full organisation RBAC and is
   catalog, unblocked by this ADR
 - [#182](https://github.com/mahmoudazaid/Kernector/issues/182) — sign-in and
   personalisation; not this model
+- [multi-workspace-security.md](../multi-workspace-security.md) — single-instance
+  claim vs multi-instance deferral (#450)
+- [#450](https://github.com/mahmoudazaid/Kernector/issues/450) — leakage suite
+  and safe audit events

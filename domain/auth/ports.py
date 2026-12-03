@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal, Protocol
 
+from domain.auth.audit import AuditEvent
 from domain.auth.models import (
     LoginAttemptState,
     ProjectGrant,
@@ -173,6 +174,27 @@ class LocalAuthStore(
     AuthStore, MembershipStore, ProjectGrantStore, SystemRoleStore, Protocol
 ):
     """SQL-backed auth facade: users/sessions, membership, grants, system roles."""
+
+
+class AuditEventStore(Protocol):
+    """Append-only workspace security audit persistence (#450).
+
+    Orthogonal to RBAC mutation audit (``RbacAuditEvent`` / ``auth_rbac_audit``).
+    Listing is always workspace-scoped — there is no cross-workspace list API.
+    """
+
+    def append(self, event: AuditEvent) -> None:
+        """Persist one closed-field audit event."""
+        ...
+
+    def list_for_workspace(
+        self, workspace_id: str, *, limit: int = 50
+    ) -> tuple[AuditEvent, ...]:
+        """Return newest-first events for *workspace_id* only.
+
+        Ordering: ``occurred_at DESC``, then insertion order DESC.
+        """
+        ...
 
 
 # RBAC unit-of-work port lives in ``domain.auth.rbac_uow.RbacUnitOfWork`` (#538).

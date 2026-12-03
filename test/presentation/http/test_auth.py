@@ -83,6 +83,7 @@ def test_login_and_me_expose_sorted_system_permissions_for_admin(auth_env) -> No
     )
     assert login.status_code == 200, login.text
     expected = [
+        "system.audit.read",
         "system.settings.manage",
         "system.users.manage",
         "system.workspaces.manage",

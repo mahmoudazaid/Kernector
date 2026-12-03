@@ -1637,6 +1637,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/workspace/audit/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Workspace Audit Events */
+    get: operations["list_workspace_audit_events_api_v1_workspace_audit_events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/workspace/rbac/custom-roles": {
     parameters: {
       query?: never;
@@ -1789,6 +1806,33 @@ export interface components {
       scope_kind: string;
       /** Scope Value */
       scope_value: string;
+    };
+    /** AuditEventListResponse */
+    AuditEventListResponse: {
+      /** Events */
+      events?: components["schemas"]["AuditEventResponse"][];
+    };
+    /** AuditEventResponse */
+    AuditEventResponse: {
+      /** Action */
+      action: string;
+      /** Actor User Id */
+      actor_user_id: string;
+      /** Event Id */
+      event_id: string;
+      /** Occurred At */
+      occurred_at: string;
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: "allowed" | "denied" | "error";
+      /** Resource Id */
+      resource_id: string | null;
+      /** Resource Kind */
+      resource_kind: string;
+      /** Workspace Id */
+      workspace_id: string;
     };
     /** Body_create_document_api_v1_documents_post */
     Body_create_document_api_v1_documents_post: {
@@ -10302,6 +10346,64 @@ export interface operations {
       };
       /** @description Provider error */
       502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_workspace_audit_events_api_v1_workspace_audit_events_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditEventListResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Server error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
