@@ -28,13 +28,14 @@ def _desc(
     *caps: ModelCapability,
     provider_id: str = "openrouter",
     source: str = "openrouter:models",
+    capability_status: str = "verified",
 ) -> ProviderModelDescriptor:
     return ProviderModelDescriptor(
         provider_id=provider_id,
         model_id=model_id,
         display_name=model_id,
         capabilities=frozenset(caps),
-        capability_status="verified",
+        capability_status=capability_status,  # type: ignore[arg-type]
         source=source,
     )
 
@@ -429,12 +430,24 @@ def test_set_model_enabled_toggles_allowlist_without_wiping_evidence(
     )
 
 
-def _ollama_desc(model_id: str) -> ProviderModelDescriptor:
+def _ollama_desc(
+    model_id: str,
+    *caps: ModelCapability,
+    capability_status: str = "verified",
+    source: str | None = None,
+) -> ProviderModelDescriptor:
+    resolved_caps = caps or (ModelCapability.CHAT,)
+    if capability_status == "unverified":
+        resolved_caps = ()
+    resolved_source = source or (
+        "ollama:tags" if capability_status == "unverified" else "ollama:show"
+    )
     return _desc(
         model_id,
-        ModelCapability.CHAT,
+        *resolved_caps,
         provider_id="ollama",
-        source="ollama:tags",
+        source=resolved_source,
+        capability_status=capability_status,
     )
 
 
@@ -470,8 +483,127 @@ def test_ollama_policy_inserts_enabled_and_hard_deletes_missing(
     assert "gone" not in models
     assert models["keep"].enabled is False
     assert models["new"].enabled is True
-    assert models["new"].capability_source == "ollama:tags"
+    assert models["new"].capability_source == "ollama:show"
     assert models["new"].capability_status == "verified"
+
+
+def test_unverified_ollama_rows_persist_empty_caps_and_null_verified_at(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_ollama(
+        display_name="Ollama",
+        base_url="http://127.0.0.1:11434",
+        request_timeout=60,
+        probe_timeout=5,
+    )
+    _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(
+            _ollama_desc("chatty", ModelCapability.CHAT),
+            _ollama_desc(
+                "mystery",
+                capability_status="unverified",
+                source="ollama:show",
+            ),
+            _ollama_desc(
+                "inventory-only",
+                capability_status="unverified",
+                source="ollama:tags",
+            ),
+        ),
+        verified_at="2026-01-02T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    models = {m.model_id: m for m in repo.list_models("ollama")}
+    assert models["chatty"].capability_status == "verified"
+    assert models["chatty"].supports_chat is True
+    assert models["chatty"].verified_at == "2026-01-02T00:00:00+00:00"
+    assert models["chatty"].capability_source == "ollama:show"
+    for mid in ("mystery", "inventory-only"):
+        assert models[mid].capability_status == "unverified"
+        assert models[mid].supports_chat is False
+        assert models[mid].supports_embedding is False
+        assert models[mid].verified_at is None
+    assert models["mystery"].capability_source == "ollama:show"
+    assert models["inventory-only"].capability_source == "ollama:tags"
+
+
+def test_verified_to_unverified_transition_clears_caps_and_verified_at(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_ollama(
+        display_name="Ollama",
+        base_url="http://127.0.0.1:11434",
+        request_timeout=60,
+        probe_timeout=5,
+    )
+    _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(_ollama_desc("flip", ModelCapability.CHAT, ModelCapability.EMBEDDING),),
+        verified_at="2026-01-02T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    before = {m.model_id: m for m in repo.list_models("ollama")}["flip"]
+    assert before.verified_at == "2026-01-02T00:00:00+00:00"
+    assert before.supports_chat is True
+    assert before.supports_embedding is True
+    _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(
+            _ollama_desc(
+                "flip",
+                capability_status="unverified",
+                source="ollama:tags",
+            ),
+        ),
+        verified_at="2026-01-03T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    after = {m.model_id: m for m in repo.list_models("ollama")}["flip"]
+    assert after.capability_status == "unverified"
+    assert after.supports_chat is False
+    assert after.supports_embedding is False
+    assert after.verified_at is None
+    assert after.capability_source == "ollama:tags"
+
+
+def test_ollama_embedding_descriptor_persists_under_unchanged_policy(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_ollama(
+        display_name="Ollama",
+        base_url="http://127.0.0.1:11434",
+        request_timeout=60,
+        probe_timeout=5,
+    )
+    assert OLLAMA_CATALOG_POLICY.new_models_enabled is True
+    assert OLLAMA_CATALOG_POLICY.missing_models == "hard_delete"
+    _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(
+            _ollama_desc("nomic-embed", ModelCapability.EMBEDDING),
+            _ollama_desc("llama3.2", ModelCapability.CHAT),
+        ),
+        verified_at="2026-01-02T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    models = {m.model_id: m for m in repo.list_models("ollama")}
+    embed = models["nomic-embed"]
+    assert embed.supports_embedding is True
+    assert embed.supports_chat is False
+    assert embed.capability_status == "verified"
+    assert embed.capability_source == "ollama:show"
+    assert embed.verified_at == "2026-01-02T00:00:00+00:00"
+    assert embed.enabled is True
+    assert models["llama3.2"].supports_chat is True
+    assert models["llama3.2"].supports_embedding is False
 
 
 def test_ollama_hard_delete_keeps_defaults_referenced_missing_as_unavailable(

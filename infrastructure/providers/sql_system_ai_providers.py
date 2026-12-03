@@ -815,10 +815,17 @@ class SqlSystemAiProvidersRepository:
             new_enabled = 1 if policy.new_models_enabled else 0
             for descriptor in snapshot:
                 mid = normalize_model_id(descriptor.model_id)
-                supports_chat = ModelCapability.CHAT in descriptor.capabilities
-                supports_embedding = (
-                    ModelCapability.EMBEDDING in descriptor.capabilities
-                )
+                if descriptor.capability_status == "unverified":
+                    # Inventory-only / unattested rows never stamp evidence (#551).
+                    supports_chat = False
+                    supports_embedding = False
+                    row_verified_at: str | None = None
+                else:
+                    supports_chat = ModelCapability.CHAT in descriptor.capabilities
+                    supports_embedding = (
+                        ModelCapability.EMBEDDING in descriptor.capabilities
+                    )
+                    row_verified_at = verified_at
                 name = descriptor.display_name.strip() or humanize_model_id(mid)
                 existing = connection.execute(
                     "SELECT * FROM deployment_ai_provider_models "
@@ -840,7 +847,7 @@ class SqlSystemAiProvidersRepository:
                             1 if supports_embedding else 0,
                             descriptor.capability_status,
                             descriptor.source,
-                            verified_at,
+                            row_verified_at,
                             new_enabled,
                             now,
                             now,
@@ -861,7 +868,7 @@ class SqlSystemAiProvidersRepository:
                             1 if supports_embedding else 0,
                             descriptor.capability_status,
                             descriptor.source,
-                            verified_at,
+                            row_verified_at,
                             now,
                             known,
                             mid,
