@@ -324,7 +324,8 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     assert enabled.json()["credential_status"] == "active"
 
 
-def test_ollama_catalog_refresh_returns_422_not_503(auth_env) -> None:
+def test_ollama_catalog_refresh_is_supported(auth_env, monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_ollama_connect(monkeypatch)
     client, csrf = _admin(auth_env)
     created = client.put(
         "/api/v1/system/ai/providers/ollama",
@@ -336,9 +337,11 @@ def test_ollama_catalog_refresh_returns_422_not_503(auth_env) -> None:
         "/api/v1/system/ai/providers/ollama/models/refresh",
         headers={"X-CSRF-Token": csrf},
     )
-    assert refreshed.status_code == 422, refreshed.text
-    assert "catalog refresh is not supported" in refreshed.json()["detail"]
-    assert "temporarily unavailable" not in refreshed.json()["detail"]
+    assert refreshed.status_code == 200, refreshed.text
+    body = refreshed.json()
+    assert body["catalog_refresh_health"] == "ok"
+    assert body["allowed_model_count"] == 1
+    assert "temporarily unavailable" not in refreshed.text
 
 
 @pytest.mark.parametrize("role", ["workspace_admin", "member", "viewer"])
@@ -391,7 +394,6 @@ def _patch_openrouter_connect(
     monkeypatch: pytest.MonkeyPatch,
     *,
     catalog_mode: str = "ok",
-    discover_should_fail: bool = True,
 ) -> list[str]:
     """Deterministic OpenRouter connect: detector + catalog fixtures, no live HTTP."""
     import json
@@ -409,14 +411,6 @@ def _patch_openrouter_connect(
         def detect(self, *, base_url: str, api_key: str | None) -> str | None:
             assert api_key == _SECRET or api_key is None or isinstance(api_key, str)
             return "openrouter"
-
-    class _Discoverer:
-        def discover(
-            self, *, provider: str, base_url: str, api_key: str | None
-        ) -> list[str]:
-            if discover_should_fail:
-                raise AssertionError("OpenRouter must not use ID-only discoverer")
-            return []
 
     def _dispatch(request: httpx.Request) -> httpx.Response:
         if catalog_mode == "unavailable":
@@ -473,7 +467,61 @@ def _patch_openrouter_connect(
         return use_case
 
     monkeypatch.setattr(probes, "AiConnectionDetector", _Detector)
-    monkeypatch.setattr(probes, "AiConnectionDiscoverer", _Discoverer)
+    monkeypatch.setattr(catalog_wiring, "build_catalog_adapter_registry", _registry)
+    monkeypatch.setattr(
+        catalog_wiring, "build_refresh_provider_model_catalog", _build_refresh
+    )
+    return refresh_calls
+
+
+def _patch_ollama_connect(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Deterministic Ollama connect via catalog adapter (no legacy discoverer)."""
+    from composition.providers.catalog_registry import CatalogAdapterRegistry
+    from infrastructure.providers.ollama_model_catalog import OllamaModelCatalog
+    import composition.providers.catalog_wiring as catalog_wiring
+    import infrastructure.llm.ai_connection_probes as probes
+
+    refresh_calls: list[str] = []
+
+    class _Detector:
+        def detect(self, *, base_url: str, api_key: str | None) -> str | None:
+            return "ollama"
+
+    class _Resp:
+        status_code = 200
+        headers: dict[str, str] = {}
+        text = ""
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {"models": [{"name": "llama3.2"}]}
+
+    def _http_get(url: str, **kwargs):  # noqa: ANN001
+        _ = kwargs
+        assert url.rstrip("/").endswith("/api/tags")
+        return _Resp()
+
+    catalog = OllamaModelCatalog(http_get=_http_get, timeout=1.0)
+
+    def _registry() -> CatalogAdapterRegistry:
+        return CatalogAdapterRegistry({"ollama": catalog})
+
+    original_build = catalog_wiring.build_refresh_provider_model_catalog
+
+    def _build_refresh(settings):  # noqa: ANN001
+        use_case = original_build(settings)
+        inner = use_case.execute
+
+        def execute(provider_id: str):
+            refresh_calls.append(provider_id)
+            return inner(provider_id)
+
+        use_case.execute = execute  # type: ignore[method-assign]
+        return use_case
+
+    monkeypatch.setattr(probes, "AiConnectionDetector", _Detector)
     monkeypatch.setattr(catalog_wiring, "build_catalog_adapter_registry", _registry)
     monkeypatch.setattr(
         catalog_wiring, "build_refresh_provider_model_catalog", _build_refresh
@@ -683,26 +731,10 @@ def test_refresh_preserves_last_known_good_on_failure(
     assert len(refresh_calls) >= 1
 
 
-def test_ollama_connect_does_not_use_openrouter_catalog_adapter(
+def test_ollama_connect_uses_ollama_catalog_refresh(
     auth_env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    refresh_calls = _patch_openrouter_connect(monkeypatch, discover_should_fail=False)
-
-    class _Detector:
-        def detect(self, *, base_url: str, api_key: str | None) -> str | None:
-            return "ollama"
-
-    class _Discoverer:
-        def discover(
-            self, *, provider: str, base_url: str, api_key: str | None
-        ) -> list[str]:
-            assert provider == "ollama"
-            return ["llama3.2"]
-
-    import infrastructure.llm.ai_connection_probes as probes
-
-    monkeypatch.setattr(probes, "AiConnectionDetector", _Detector)
-    monkeypatch.setattr(probes, "AiConnectionDiscoverer", _Discoverer)
+    refresh_calls = _patch_ollama_connect(monkeypatch)
 
     client, csrf = _admin(auth_env)
     response = client.post(
@@ -713,24 +745,12 @@ def test_ollama_connect_does_not_use_openrouter_catalog_adapter(
     assert response.status_code == 200, response.text
     assert response.json()["provider"] == "ollama"
     assert response.json()["allowed_model_count"] == 1
-    assert refresh_calls == []
+    assert response.json()["catalog_refresh_health"] == "ok"
+    assert refresh_calls == ["ollama"]
 
 
 def test_connect_ollama_without_key(auth_env, monkeypatch: pytest.MonkeyPatch) -> None:
-    class _Detector:
-        def detect(self, *, base_url: str, api_key: str | None) -> str | None:
-            return "ollama"
-
-    class _Discoverer:
-        def discover(
-            self, *, provider: str, base_url: str, api_key: str | None
-        ) -> list[str]:
-            return ["llama3.2"]
-
-    import infrastructure.llm.ai_connection_probes as probes
-
-    monkeypatch.setattr(probes, "AiConnectionDetector", _Detector)
-    monkeypatch.setattr(probes, "AiConnectionDiscoverer", _Discoverer)
+    refresh_calls = _patch_ollama_connect(monkeypatch)
 
     client, csrf = _admin(auth_env)
     response = client.post(
@@ -741,6 +761,7 @@ def test_connect_ollama_without_key(auth_env, monkeypatch: pytest.MonkeyPatch) -
     assert response.status_code == 200, response.text
     assert response.json()["provider"] == "ollama"
     assert response.json()["allowed_model_count"] == 1
+    assert refresh_calls == ["ollama"]
 
 
 def test_connect_unsupported_service_is_sanitized(
@@ -750,16 +771,9 @@ def test_connect_unsupported_service_is_sanitized(
         def detect(self, *, base_url: str, api_key: str | None) -> str | None:
             return None
 
-    class _Discoverer:
-        def discover(
-            self, *, provider: str, base_url: str, api_key: str | None
-        ) -> list[str]:
-            return []
-
     import infrastructure.llm.ai_connection_probes as probes
 
     monkeypatch.setattr(probes, "AiConnectionDetector", _Detector)
-    monkeypatch.setattr(probes, "AiConnectionDiscoverer", _Discoverer)
 
     client, csrf = _admin(auth_env)
     response = client.post(
@@ -775,6 +789,36 @@ def test_connect_unsupported_service_is_sanitized(
     assert _SECRET not in response.text
     listed = client.get("/api/v1/system/ai/providers")
     assert listed.json() == []
+
+
+def test_rediscover_and_refresh_invoke_same_catalog_use_case(
+    auth_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refresh_calls = _patch_openrouter_connect(monkeypatch)
+    client, csrf = _admin(auth_env)
+    assert (
+        client.post(
+            "/api/v1/system/ai/providers/connections",
+            json={"base_url": "https://openrouter.ai/api/v1", "api_key": _SECRET},
+            headers={"X-CSRF-Token": csrf},
+        ).status_code
+        == 200
+    )
+    refresh_calls.clear()
+
+    refreshed = client.post(
+        "/api/v1/system/ai/providers/openrouter/models/refresh",
+        headers={"X-CSRF-Token": csrf},
+    )
+    rediscovered = client.post(
+        "/api/v1/system/ai/providers/openrouter/models/rediscover",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert refreshed.status_code == 200, refreshed.text
+    assert rediscovered.status_code == 200, rediscovered.text
+    assert refresh_calls == ["openrouter", "openrouter"]
+    assert refreshed.json()["catalog_refresh_health"] == "ok"
+    assert rediscovered.json()["catalog_refresh_health"] == "ok"
 
 
 def test_set_model_enabled_allowlists_slash_ids_and_gates_eligible(

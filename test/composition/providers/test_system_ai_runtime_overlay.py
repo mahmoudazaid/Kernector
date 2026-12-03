@@ -41,27 +41,18 @@ def test_build_runtime_settings_overrides_env_from_provider_sql(
         actor_user_id="usr_admin",
     )
     from domain.providers.model_capabilities import ModelCapability
-    from test.infrastructure.providers.system_ai_providers_contract import (
-        _verify_models,
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
     )
 
-    repo.add_model(
-        "openrouter",
-        model_id="openai/sql-default",
-        display_name=None,
-    )
-    repo.add_model(
-        "openrouter",
-        model_id="openai/sql-alt",
-        display_name=None,
-    )
-    _verify_models(
+    seed_catalog_models(
         repo,
         "openrouter",
         [
             ("openai/sql-default", frozenset({ModelCapability.CHAT})),
             ("openai/sql-alt", frozenset({ModelCapability.CHAT})),
         ],
+        enabled=True,
     )
     repo.save_defaults(
         chat_provider="openrouter",
@@ -117,19 +108,18 @@ def test_overlay_skips_defaults_when_configuration_requires_attention(
         actor_user_id="usr_admin",
     )
     from domain.providers.model_capabilities import ModelCapability
-    from test.infrastructure.providers.system_ai_providers_contract import (
-        _verify_models,
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
     )
 
-    repo.add_model("openrouter", model_id="openai/sql-default", display_name=None)
-    repo.add_model("openrouter", model_id="openai/sql-alt", display_name=None)
-    _verify_models(
+    seed_catalog_models(
         repo,
         "openrouter",
         [
             ("openai/sql-default", frozenset({ModelCapability.CHAT})),
             ("openai/sql-alt", frozenset({ModelCapability.CHAT})),
         ],
+        enabled=True,
     )
     repo.save_defaults(
         chat_provider="openrouter",
@@ -137,12 +127,26 @@ def test_overlay_skips_defaults_when_configuration_requires_attention(
         embedding_provider=None,
         embedding_model=None,
     )
+    from domain.providers.catalog_policy import OPENROUTER_CATALOG_POLICY
+    from domain.providers.model_capabilities import ProviderModelDescriptor
+
     fingerprint = repo.get_connection_fingerprint("openrouter")
     assert fingerprint is not None
-    _verify_models(
-        repo,
-        "openrouter",
-        [("openai/sql-alt", frozenset({ModelCapability.CHAT}))],
+    repo.apply_catalog_refresh(
+        provider_id="openrouter",
+        snapshot=(
+            ProviderModelDescriptor(
+                provider_id="openrouter",
+                model_id="openai/sql-alt",
+                display_name="openai/sql-alt",
+                capabilities=frozenset({ModelCapability.CHAT}),
+                capability_status="verified",
+                source="openrouter:models",
+            ),
+        ),
+        verified_at="2026-03-20T00:00:00+00:00",
+        expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     assert repo.get_defaults().configuration_requires_attention is True
 

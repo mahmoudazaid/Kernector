@@ -1,4 +1,4 @@
-"""Composition wiring for AI connection detect / update / rediscover (#465)."""
+"""Composition wiring for AI connection detect / update / rediscover (#465/#549)."""
 
 from __future__ import annotations
 
@@ -36,15 +36,11 @@ def _catalog_refresh(settings: Settings):
 def build_detect_and_create_ai_connection(
     settings: Settings,
 ) -> DetectAndCreateAiConnection:
-    from infrastructure.llm.ai_connection_probes import (
-        AiConnectionDetector,
-        AiConnectionDiscoverer,
-    )
+    from infrastructure.llm.ai_connection_probes import AiConnectionDetector
 
     return DetectAndCreateAiConnection(
         repository=build_system_ai_providers_repository(settings),
         detector=AiConnectionDetector(),
-        discoverer=AiConnectionDiscoverer(),
         catalog_refresh=_catalog_refresh(settings),
     )
 
@@ -52,26 +48,17 @@ def build_detect_and_create_ai_connection(
 def build_detect_and_update_ai_connection(
     settings: Settings,
 ) -> DetectAndUpdateAiConnection:
-    from infrastructure.llm.ai_connection_probes import (
-        AiConnectionDetector,
-        AiConnectionDiscoverer,
-    )
+    from infrastructure.llm.ai_connection_probes import AiConnectionDetector
 
     return DetectAndUpdateAiConnection(
         repository=build_system_ai_providers_repository(settings),
         detector=AiConnectionDetector(),
-        discoverer=AiConnectionDiscoverer(),
         resolve_api_key=_resolve_api_key(settings),
         catalog_refresh=_catalog_refresh(settings),
     )
 
 
 def build_rediscover_provider_models(settings: Settings) -> RediscoverProviderModels:
-    from infrastructure.llm.ai_connection_probes import AiConnectionDiscoverer
-
     return RediscoverProviderModels(
-        repository=build_system_ai_providers_repository(settings),
-        discoverer=AiConnectionDiscoverer(),
-        resolve_api_key=_resolve_api_key(settings),
         catalog_refresh=_catalog_refresh(settings),
     )

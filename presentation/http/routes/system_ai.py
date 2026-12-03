@@ -204,6 +204,17 @@ def _map_error(error: Exception, *, secret: str | None = None) -> HTTPException:
     return HTTPException(status_code=status, detail=detail)
 
 
+def _derive_models_discovery_status(
+    catalog_refresh_health: CatalogRefreshHealthLiteral | None,
+) -> Literal["ok", "unavailable"] | None:
+    """Legacy field derived only for HTTP compatibility; not persisted (#549)."""
+    if catalog_refresh_health == "ok":
+        return "ok"
+    if catalog_refresh_health in {"stale", "unavailable"}:
+        return "unavailable"
+    return None
+
+
 def _card(view: ProviderCardView) -> ProviderCardResponse:
     return ProviderCardResponse(
         provider=view.provider,
@@ -217,7 +228,9 @@ def _card(view: ProviderCardView) -> ProviderCardResponse:
         available_model_count=view.available_model_count,
         allowed_model_count=view.allowed_model_count,
         supports_embeddings=view.supports_embeddings,
-        models_discovery_status=view.models_discovery_status,
+        models_discovery_status=_derive_models_discovery_status(
+            view.catalog_refresh_health
+        ),
         catalog_refresh_health=view.catalog_refresh_health,
         catalog_refresh_attempted_at=view.catalog_refresh_attempted_at,
         catalog_refresh_succeeded_at=view.catalog_refresh_succeeded_at,

@@ -82,47 +82,10 @@ class _FakeRepo:
         self.cards["ollama"] = card
         return card
 
-    def list_models(self, provider: str) -> tuple[ProviderModelView, ...]:
-        return tuple(self.models.get(provider, []))
-
-    def remove_model(self, provider: str, model_id: str) -> None:
-        self.models[provider] = [
-            m for m in self.models.get(provider, []) if m.model_id != model_id
-        ]
-
     def reveal_active_secret(self, provider: str) -> str | None:
         if provider == "openrouter" and self.persisted_keys:
             return self.persisted_keys[-1]
         return None
-
-    def add_model(
-        self,
-        provider: str,
-        *,
-        model_id: str,
-        display_name: str | None,
-        discovery: dict[str, bool] | None = None,
-    ) -> ProviderModelView:
-        _ = discovery
-        view = ProviderModelView(
-            provider=provider,  # type: ignore[arg-type]
-            model_id=model_id,
-            display_name=display_name or model_id,
-            via_label=f"via {display_name_for(provider)}",
-            supports_chat=True,
-            supports_embedding=False,
-            capability_status="verified",
-            enabled=True,
-            updated_at="2020-01-01T00:00:00+00:00",
-        )
-        self.models.setdefault(provider, []).append(view)
-        card = self.cards[provider]
-        self.cards[provider] = replace(
-            card,
-            available_model_count=len(self.models[provider]),
-            allowed_model_count=len(self.models[provider]),
-        )
-        return view
 
 
 @dataclass
@@ -132,31 +95,14 @@ class _FakeDetector:
 
     def detect(self, *, base_url: str, api_key: str | None) -> str | None:
         self.seen.append({"base_url": base_url, "api_key": api_key})
-        # Never classify by key prefix — callers assert this.
         return self.result
-
-
-@dataclass
-class _FakeDiscoverer:
-    models: dict[str, list[str]]
-    fail_for: set[str] = field(default_factory=set)
-    calls: list[dict] = field(default_factory=list)
-
-    def discover(
-        self, *, provider: str, base_url: str, api_key: str | None
-    ) -> list[str]:
-        self.calls.append(
-            {"provider": provider, "base_url": base_url, "api_key": api_key}
-        )
-        if provider in self.fail_for:
-            raise RuntimeError("discovery unavailable")
-        return list(self.models.get(provider, []))
 
 
 @dataclass
 class _FakeCatalogRefresh:
     repo: _FakeRepo
     fail: bool = False
+    model_count: int = 2
     calls: list[str] = field(default_factory=list)
 
     def execute(self, provider_id: str) -> RefreshProviderModelCatalogResult:
@@ -179,12 +125,29 @@ class _FakeCatalogRefresh:
                 ),
                 model_count=0,
             )
+        if self.model_count and provider_id not in self.repo.models:
+            self.repo.models[provider_id] = [
+                ProviderModelView(
+                    provider=provider_id,  # type: ignore[arg-type]
+                    model_id=f"model-{i}",
+                    display_name=f"model-{i}",
+                    via_label=f"via {display_name_for(provider_id)}",
+                    supports_chat=True,
+                    supports_embedding=False,
+                    capability_status="verified",
+                    enabled=True,
+                    updated_at="2020-01-01T00:00:00+00:00",
+                )
+                for i in range(self.model_count)
+            ]
         card = replace(
             card,
             catalog_refresh_health="ok",
             catalog_refresh_attempted_at="2026-03-01T00:00:00+00:00",
             catalog_refresh_succeeded_at="2026-03-01T00:00:00+00:00",
             status="active",
+            available_model_count=len(self.repo.models.get(provider_id, [])),
+            allowed_model_count=len(self.repo.models.get(provider_id, [])),
         )
         self.repo.cards[provider_id] = card
         return RefreshProviderModelCatalogResult(
@@ -195,20 +158,18 @@ class _FakeCatalogRefresh:
                 embedding_provider=None,
                 embedding_model=None,
             ),
-            model_count=2,
+            model_count=self.model_count,
         )
 
 
 def test_detect_create_openrouter_persists_then_refreshes_catalog_once() -> None:
     repo = _FakeRepo()
     detector = _FakeDetector(result="openrouter")
-    discoverer = _FakeDiscoverer(models={"openrouter": ["should-not-run"]})
     refresh = _FakeCatalogRefresh(repo=repo)
     secret = "test-openrouter-key"
     result = DetectAndCreateAiConnection(
         repository=repo,
         detector=detector,
-        discoverer=discoverer,
         catalog_refresh=refresh,
     ).execute(
         DetectAndCreateAiConnectionRequest(
@@ -223,7 +184,6 @@ def test_detect_create_openrouter_persists_then_refreshes_catalog_once() -> None
     assert secret not in repr(result)
     assert secret not in str(result.card)
     assert detector.seen[0]["api_key"] == secret
-    assert discoverer.calls == []
     assert refresh.calls == ["openrouter"]
     assert repo.persisted_keys == [secret]
     assert len(repo.upsert_calls) == 1
@@ -235,7 +195,6 @@ def test_detect_create_openrouter_refresh_failure_keeps_connection() -> None:
     result = DetectAndCreateAiConnection(
         repository=repo,
         detector=_FakeDetector(result="openrouter"),
-        discoverer=_FakeDiscoverer(models={}),
         catalog_refresh=refresh,
     ).execute(
         DetectAndCreateAiConnectionRequest(
@@ -257,12 +216,10 @@ def test_detect_update_openrouter_refreshes_catalog_once() -> None:
         api_key="test-existing-key",
         actor_user_id="usr_admin",
     )
-    discoverer = _FakeDiscoverer(models={"openrouter": ["should-not-run"]})
     refresh = _FakeCatalogRefresh(repo=repo)
     result = DetectAndUpdateAiConnection(
         repository=repo,
         detector=_FakeDetector(result="openrouter"),
-        discoverer=discoverer,
         resolve_api_key=lambda _provider: "test-existing-key",
         catalog_refresh=refresh,
     ).execute(
@@ -274,16 +231,16 @@ def test_detect_update_openrouter_refreshes_catalog_once() -> None:
         )
     )
     assert result.card.catalog_refresh_health == "ok"
-    assert discoverer.calls == []
     assert refresh.calls == ["openrouter"]
 
 
 def test_detect_create_ollama_without_api_key() -> None:
     repo = _FakeRepo()
+    refresh = _FakeCatalogRefresh(repo=repo, model_count=1)
     result = DetectAndCreateAiConnection(
         repository=repo,
         detector=_FakeDetector(result="ollama"),
-        discoverer=_FakeDiscoverer(models={"ollama": ["llama3.2"]}),
+        catalog_refresh=refresh,
     ).execute(
         DetectAndCreateAiConnectionRequest(
             base_url="http://localhost:11434",
@@ -293,6 +250,8 @@ def test_detect_create_ollama_without_api_key() -> None:
     )
     assert result.card.provider == "ollama"
     assert result.card.allowed_model_count == 1
+    assert result.card.catalog_refresh_health == "ok"
+    assert refresh.calls == ["ollama"]
     assert repo.upsert_calls[0][0] == "ollama"
 
 
@@ -302,7 +261,7 @@ def test_openrouter_requires_key_after_detection_and_does_not_persist() -> None:
         DetectAndCreateAiConnection(
             repository=repo,
             detector=_FakeDetector(result="openrouter"),
-            discoverer=_FakeDiscoverer(models={}),
+            catalog_refresh=_FakeCatalogRefresh(repo=repo),
         ).execute(
             DetectAndCreateAiConnectionRequest(
                 base_url="https://openrouter.ai/api/v1",
@@ -320,7 +279,7 @@ def test_unsupported_or_ambiguous_service_fails_safely() -> None:
         DetectAndCreateAiConnection(
             repository=repo,
             detector=_FakeDetector(result=None),
-            discoverer=_FakeDiscoverer(models={}),
+            catalog_refresh=_FakeCatalogRefresh(repo=repo),
         ).execute(
             DetectAndCreateAiConnectionRequest(
                 base_url="https://example.com/v1",
@@ -338,7 +297,7 @@ def test_detection_ignores_api_key_prefix() -> None:
     DetectAndCreateAiConnection(
         repository=repo,
         detector=detector,
-        discoverer=_FakeDiscoverer(models={"ollama": []}),
+        catalog_refresh=_FakeCatalogRefresh(repo=repo, model_count=0),
     ).execute(
         DetectAndCreateAiConnectionRequest(
             base_url="http://127.0.0.1:11434",
@@ -352,10 +311,11 @@ def test_detection_ignores_api_key_prefix() -> None:
 
 def test_discovery_failure_keeps_valid_connection() -> None:
     repo = _FakeRepo()
+    refresh = _FakeCatalogRefresh(repo=repo, fail=True)
     result = DetectAndCreateAiConnection(
         repository=repo,
         detector=_FakeDetector(result="ollama"),
-        discoverer=_FakeDiscoverer(models={}, fail_for={"ollama"}),
+        catalog_refresh=refresh,
     ).execute(
         DetectAndCreateAiConnectionRequest(
             base_url="http://localhost:11434",
@@ -364,7 +324,7 @@ def test_discovery_failure_keeps_valid_connection() -> None:
         )
     )
     assert "ollama" in repo.cards
-    assert result.card.models_discovery_status == "unavailable"
+    assert result.card.catalog_refresh_health == "unavailable"
     assert result.card.allowed_model_count == 0
 
 
@@ -380,8 +340,8 @@ def test_update_must_match_expected_provider() -> None:
         DetectAndUpdateAiConnection(
             repository=repo,
             detector=_FakeDetector(result="ollama"),
-            discoverer=_FakeDiscoverer(models={}),
             resolve_api_key=lambda _provider: "test-existing-key",
+            catalog_refresh=_FakeCatalogRefresh(repo=repo),
         ).execute(
             DetectAndUpdateAiConnectionRequest(
                 provider="openrouter",
@@ -392,49 +352,29 @@ def test_update_must_match_expected_provider() -> None:
         )
 
 
-def test_rediscover_runs_through_detected_adapter() -> None:
+def test_rediscover_is_thin_alias_of_catalog_refresh() -> None:
     repo = _FakeRepo()
     repo.upsert_ollama(
         base_url="http://localhost:11434",
         request_timeout=60.0,
         probe_timeout=5.0,
     )
-    discoverer = _FakeDiscoverer(models={"ollama": ["llama3.2"]})
-    result = RediscoverProviderModels(
-        repository=repo,
-        discoverer=discoverer,
-        resolve_api_key=lambda _provider: None,
-    ).execute("ollama")
+    refresh = _FakeCatalogRefresh(repo=repo, model_count=1)
+    result = RediscoverProviderModels(catalog_refresh=refresh).execute("ollama")
+    assert refresh.calls == ["ollama"]
+    assert result.card.catalog_refresh_health == "ok"
     assert result.card.allowed_model_count == 1
-    assert discoverer.calls[0]["provider"] == "ollama"
-    assert result.card.models_discovery_status == "ok"
 
 
-def test_ollama_rediscover_preserves_disabled_models_and_reconciles() -> None:
+def test_rediscover_openrouter_uses_same_catalog_refresh() -> None:
     repo = _FakeRepo()
-    repo.upsert_ollama(
-        base_url="http://localhost:11434",
+    repo.upsert_openrouter(
+        base_url="https://openrouter.ai/api/v1",
         request_timeout=60.0,
-        probe_timeout=5.0,
+        api_key="test-key",
+        actor_user_id="usr_admin",
     )
-    repo.add_model("ollama", model_id="llama3.2", display_name=None)
-    repo.add_model("ollama", model_id="qwen2:7b", display_name=None)
-    repo.add_model("ollama", model_id="gone:1", display_name=None)
-    repo.models["ollama"] = [
-        replace(model, enabled=False) if model.model_id == "qwen2:7b" else model
-        for model in repo.models["ollama"]
-    ]
-    discoverer = _FakeDiscoverer(
-        models={"ollama": ["llama3.2", "qwen2:7b", "mistral"]}
-    )
-    result = RediscoverProviderModels(
-        repository=repo,
-        discoverer=discoverer,
-        resolve_api_key=lambda _provider: None,
-    ).execute("ollama")
-    by_id = {model.model_id: model for model in repo.list_models("ollama")}
-    assert set(by_id) == {"llama3.2", "qwen2:7b", "mistral"}
-    assert by_id["qwen2:7b"].enabled is False
-    assert by_id["llama3.2"].enabled is True
-    assert by_id["mistral"].enabled is True
-    assert result.card.models_discovery_status == "ok"
+    refresh = _FakeCatalogRefresh(repo=repo)
+    result = RediscoverProviderModels(catalog_refresh=refresh).execute("openrouter")
+    assert refresh.calls == ["openrouter"]
+    assert result.card.catalog_refresh_health == "ok"

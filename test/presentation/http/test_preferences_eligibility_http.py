@@ -16,9 +16,7 @@ from infrastructure.providers.sql_system_ai_providers import (
 )
 from presentation.http.app import create_app
 from presentation.http.deps import get_settings
-from test.infrastructure.providers.system_ai_providers_contract import (
-    _verify_models,
-)
+from test.infrastructure.providers.catalog_refresh_fixture import seed_catalog_models
 
 _ORIGIN = "http://localhost:3000"
 
@@ -83,13 +81,12 @@ def _seed_openrouter_chat(model_id: str = "openai/sql-chat") -> None:
         api_key="sk-prefs-eligibility",
         actor_user_id="usr_admin",
     )
-    repo.add_model("openrouter", model_id=model_id, display_name=None)
-    _verify_models(
+    seed_catalog_models(
         repo,
         "openrouter",
         [(model_id, frozenset({ModelCapability.CHAT}))],
+        enabled=True,
     )
-    repo.set_model_enabled("openrouter", model_id, enabled=True)
 
 
 def _seed_ollama_chat(model_id: str = "llama3.2") -> None:
@@ -99,13 +96,12 @@ def _seed_ollama_chat(model_id: str = "llama3.2") -> None:
         request_timeout=30.0,
         probe_timeout=5.0,
     )
-    repo.add_model("ollama", model_id=model_id, display_name=None)
-    _verify_models(
+    seed_catalog_models(
         repo,
         "ollama",
         [(model_id, frozenset({ModelCapability.CHAT}))],
+        enabled=True,
     )
-    repo.set_model_enabled("ollama", model_id, enabled=True)
 
 
 def test_authenticated_user_without_membership_can_put_eligible_pair(
@@ -184,20 +180,22 @@ def test_embedding_only_and_unverified_rejected(auth_env) -> None:
         api_key="sk-prefs-eligibility",
         actor_user_id="usr_admin",
     )
-    repo.add_model(
-        "openrouter", model_id="openai/embed-only", display_name=None
-    )
-    _verify_models(
+    seed_catalog_models(
         repo,
         "openrouter",
-        [("openai/embed-only", frozenset({ModelCapability.EMBEDDING}))],
+        [
+            ("openai/embed-only", frozenset({ModelCapability.EMBEDDING})),
+            ("vendor/unverified", frozenset({ModelCapability.CHAT})),
+        ],
+        enabled=True,
     )
-    repo.set_model_enabled("openrouter", "openai/embed-only", enabled=True)
-    repo.add_model(
-        "openrouter", model_id="vendor/unverified", display_name=None
-    )
-    # leave unverified (add_model default)
-    repo.set_model_enabled("openrouter", "vendor/unverified", enabled=True)
+    with repo._connect(write=True) as connection:  # noqa: SLF001
+        connection.execute(
+            "UPDATE deployment_ai_provider_models SET capability_status = 'unverified', "
+            "supports_chat = 0, supports_embedding = 0, capability_source = NULL, "
+            "verified_at = NULL WHERE provider = ? AND model_id = ?",
+            ("openrouter", "vendor/unverified"),
+        )
 
     client, csrf = _login()
     embed = client.put(

@@ -1,4 +1,4 @@
-"""Catalog refresh persistence — LKG, availability, attention (#533)."""
+"""Catalog refresh persistence — LKG, availability, attention (#533/#549)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from domain.providers.catalog_policy import (
+    OLLAMA_CATALOG_POLICY,
+    OPENROUTER_CATALOG_POLICY,
+    CatalogReconcilePolicy,
+)
 from domain.providers.errors import ProfileConflictError, ProfileValidationError
 from domain.providers.model_capabilities import ModelCapability, ProviderModelDescriptor
 from infrastructure.providers.secret_crypto import SecretCrypto
@@ -19,15 +24,37 @@ def _repo(path: Path) -> SqlSystemAiProvidersRepository:
 
 
 def _desc(
-    model_id: str, *caps: ModelCapability
+    model_id: str,
+    *caps: ModelCapability,
+    provider_id: str = "openrouter",
+    source: str = "openrouter:models",
 ) -> ProviderModelDescriptor:
     return ProviderModelDescriptor(
-        provider_id="openrouter",
+        provider_id=provider_id,
         model_id=model_id,
         display_name=model_id,
         capabilities=frozenset(caps),
         capability_status="verified",
-        source="openrouter:models",
+        source=source,
+    )
+
+
+def _apply(
+    repo: SqlSystemAiProvidersRepository,
+    *,
+    provider_id: str,
+    snapshot: tuple[ProviderModelDescriptor, ...],
+    verified_at: str,
+    policy: CatalogReconcilePolicy,
+):
+    fingerprint = repo.get_connection_fingerprint(provider_id)
+    assert fingerprint is not None
+    return repo.apply_catalog_refresh(
+        provider_id=provider_id,
+        snapshot=snapshot,
+        verified_at=verified_at,
+        expected=fingerprint,
+        policy=policy,
     )
 
 
@@ -41,8 +68,19 @@ def test_complete_success_marks_missing_unavailable_and_preserves_enabled(
         api_key="sk-test",
         actor_user_id="u1",
     )
-    repo.add_model("openrouter", model_id="keep/model", display_name=None)
-    repo.add_model("openrouter", model_id="gone/model", display_name=None)
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
+    )
+
+    seed_catalog_models(
+        repo,
+        "openrouter",
+        [
+            ("keep/model", frozenset({ModelCapability.CHAT})),
+            ("gone/model", frozenset({ModelCapability.CHAT})),
+        ],
+        enabled=True,
+    )
     repo.set_model_enabled("openrouter", "keep/model", enabled=False)
     fingerprint = repo.get_connection_fingerprint("openrouter")
     assert fingerprint is not None
@@ -51,13 +89,14 @@ def test_complete_success_marks_missing_unavailable_and_preserves_enabled(
         snapshot=(_desc("keep/model", ModelCapability.CHAT),),
         verified_at="2026-01-02T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     models = {m.model_id: m for m in repo.list_models("openrouter")}
     assert models["keep/model"].availability == "available"
     assert models["keep/model"].enabled is False
     assert models["keep/model"].capability_status == "verified"
     assert models["gone/model"].availability == "unavailable"
-    assert models["gone/model"].capability_status == "unverified"
+    assert models["gone/model"].capability_status == "verified"
 
 
 def test_catalog_discovery_inserts_disabled_and_does_not_reallowlist_removed(
@@ -80,6 +119,7 @@ def test_catalog_discovery_inserts_disabled_and_does_not_reallowlist_removed(
         snapshot=snapshot,
         verified_at="2026-01-02T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     models = {m.model_id: m for m in repo.list_models("openrouter")}
     assert len(models) == 5
@@ -102,6 +142,7 @@ def test_catalog_discovery_inserts_disabled_and_does_not_reallowlist_removed(
         snapshot=snapshot,
         verified_at="2026-01-03T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     models = {m.model_id: m for m in repo.list_models("openrouter")}
     assert models["v/m0"].enabled is True
@@ -126,6 +167,7 @@ def test_mark_health_preserves_model_evidence(tmp_path: Path) -> None:
         snapshot=(_desc("openai/gpt-4o", ModelCapability.CHAT),),
         verified_at="2026-01-02T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     before = repo.list_models("openrouter")[0]
     card = repo.mark_catalog_refresh_health(
@@ -157,6 +199,7 @@ def test_stale_fingerprint_rejects_apply(tmp_path: Path) -> None:
             snapshot=(_desc("openai/gpt-4o", ModelCapability.CHAT),),
             verified_at="2026-01-02T00:00:00+00:00",
             expected=fingerprint,
+            policy=OPENROUTER_CATALOG_POLICY,
         )
 
 
@@ -180,6 +223,7 @@ def test_successful_refresh_sets_attention_when_default_unfit(
         ),
         verified_at="2026-01-02T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     repo.set_model_enabled("openrouter", "chat/model", enabled=True)
     repo.set_model_enabled("openrouter", "embed/model", enabled=True)
@@ -196,6 +240,7 @@ def test_successful_refresh_sets_attention_when_default_unfit(
         snapshot=(_desc("other/chat", ModelCapability.CHAT),),
         verified_at="2026-01-03T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     assert defaults.configuration_requires_attention is True
     assert repo.get_defaults().chat_model == "chat/model"
@@ -210,6 +255,7 @@ def test_successful_refresh_sets_attention_when_default_unfit(
         ),
         verified_at="2026-01-04T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     repo.set_model_enabled("openrouter", "other/chat", enabled=True)
     repo.set_model_enabled("openrouter", "embed/model", enabled=True)
@@ -242,6 +288,7 @@ def test_refresh_then_set_model_enabled_allowlists_discovered_for_eligible(
         ),
         verified_at="2026-01-02T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     models = {m.model_id: m for m in repo.list_models("openrouter")}
     assert models["openai/gpt-4o"].enabled is False
@@ -304,6 +351,7 @@ def test_set_model_enabled_toggles_allowlist_without_wiping_evidence(
         ),
         verified_at="2026-01-02T00:00:00+00:00",
         expected=fingerprint,
+        policy=OPENROUTER_CATALOG_POLICY,
     )
     # Force one row unavailable + one manually unverified for eligibility gates.
     with repo._connect(write=True) as connection:  # noqa: SLF001
@@ -381,7 +429,133 @@ def test_set_model_enabled_toggles_allowlist_without_wiping_evidence(
     )
 
 
-def test_manual_model_stays_unverified(tmp_path: Path) -> None:
+def _ollama_desc(model_id: str) -> ProviderModelDescriptor:
+    return _desc(
+        model_id,
+        ModelCapability.CHAT,
+        provider_id="ollama",
+        source="ollama:tags",
+    )
+
+
+def test_ollama_policy_inserts_enabled_and_hard_deletes_missing(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_ollama(
+        display_name="Ollama",
+        base_url="http://127.0.0.1:11434",
+        request_timeout=60,
+        probe_timeout=5,
+    )
+    _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(_ollama_desc("keep"), _ollama_desc("gone")),
+        verified_at="2026-01-02T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    models = {m.model_id: m for m in repo.list_models("ollama")}
+    assert models["keep"].enabled is True
+    assert models["gone"].enabled is True
+    repo.set_model_enabled("ollama", "keep", enabled=False)
+    _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(_ollama_desc("keep"), _ollama_desc("new")),
+        verified_at="2026-01-03T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    models = {m.model_id: m for m in repo.list_models("ollama")}
+    assert "gone" not in models
+    assert models["keep"].enabled is False
+    assert models["new"].enabled is True
+    assert models["new"].capability_source == "ollama:tags"
+    assert models["new"].capability_status == "verified"
+
+
+def test_ollama_hard_delete_keeps_defaults_referenced_missing_as_unavailable(
+    tmp_path: Path,
+) -> None:
+    """Match main `_discover_into`: swallow remove conflicts for defaults.
+
+    Missing non-default rows are hard-deleted; defaults-protected missing rows
+    stay and are soft-marked unavailable so attention can fire, while new
+    snapshot models are still inserted and catalog health stamps success.
+    """
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_ollama(
+        display_name="Ollama",
+        base_url="http://127.0.0.1:11434",
+        request_timeout=60,
+        probe_timeout=5,
+    )
+    _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(
+            _ollama_desc("default-model"),
+            _ollama_desc("other"),
+            _ollama_desc("orphan"),
+        ),
+        verified_at="2026-01-02T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    repo.save_defaults(
+        chat_provider="ollama",
+        chat_model="default-model",
+        embedding_provider=None,
+        embedding_model=None,
+    )
+    defaults = _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(_ollama_desc("other"), _ollama_desc("brand-new")),
+        verified_at="2026-01-03T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    models = {m.model_id: m for m in repo.list_models("ollama")}
+    assert "orphan" not in models
+    assert models["default-model"].availability == "unavailable"
+    assert models["other"].availability == "available"
+    assert models["brand-new"].enabled is True
+    assert models["brand-new"].availability == "available"
+    assert defaults.chat_model == "default-model"
+    assert defaults.configuration_requires_attention is True
+    card = repo.get_provider_card("ollama")
+    assert card is not None
+    assert card.catalog_refresh_health == "ok"
+    assert card.catalog_refresh_succeeded_at == "2026-01-03T00:00:00+00:00"
+
+
+def test_ollama_no_key_fingerprint_allows_apply(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "c.sqlite")
+    repo.upsert_ollama(
+        display_name="Ollama",
+        base_url="http://127.0.0.1:11434",
+        request_timeout=60,
+        probe_timeout=5,
+    )
+    fingerprint = repo.get_connection_fingerprint("ollama")
+    assert fingerprint is not None
+    assert fingerprint.active_credential_id is None
+    defaults = repo.apply_catalog_refresh(
+        provider_id="ollama",
+        snapshot=(_ollama_desc("llama3.2"),),
+        verified_at="2026-01-02T00:00:00+00:00",
+        expected=fingerprint,
+        policy=OLLAMA_CATALOG_POLICY,
+    )
+    assert defaults.chat_model is None
+    models = repo.list_models("ollama")
+    assert len(models) == 1
+    assert models[0].enabled is True
+
+
+def test_sql_apply_uses_policy_knobs_not_provider_id_branching(
+    tmp_path: Path,
+) -> None:
+    """OpenRouter provider with Ollama knobs must follow the knobs."""
     repo = _repo(tmp_path / "c.sqlite")
     repo.upsert_openrouter(
         base_url="https://openrouter.ai/api/v1",
@@ -389,16 +563,22 @@ def test_manual_model_stays_unverified(tmp_path: Path) -> None:
         api_key="sk-test",
         actor_user_id="u1",
     )
-    model = repo.add_model(
-        "openrouter", model_id="manual/model", display_name="Manual"
+    custom = CatalogReconcilePolicy(
+        new_models_enabled=True, missing_models="hard_delete"
     )
-    assert model.capability_status == "unverified"
-    assert model.supports_chat is False
-    assert model.capability_source is None
-    with pytest.raises(ProfileValidationError, match="unverified"):
-        repo.save_defaults(
-            chat_provider="openrouter",
-            chat_model="manual/model",
-            embedding_provider=None,
-            embedding_model=None,
-        )
+    _apply(
+        repo,
+        provider_id="openrouter",
+        snapshot=(_desc("a/model", ModelCapability.CHAT), _desc("b/model", ModelCapability.CHAT)),
+        verified_at="2026-01-02T00:00:00+00:00",
+        policy=custom,
+    )
+    assert all(m.enabled for m in repo.list_models("openrouter"))
+    _apply(
+        repo,
+        provider_id="openrouter",
+        snapshot=(_desc("a/model", ModelCapability.CHAT),),
+        verified_at="2026-01-03T00:00:00+00:00",
+        policy=custom,
+    )
+    assert {m.model_id for m in repo.list_models("openrouter")} == {"a/model"}
