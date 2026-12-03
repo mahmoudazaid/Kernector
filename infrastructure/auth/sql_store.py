@@ -7,7 +7,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from infrastructure.auth.sql_rbac_uow import SqlRbacUnitOfWork
 
 from domain.auth.models import (
     MEMBER_ROLE,
@@ -897,6 +900,14 @@ class SqlAuthStore:
                     f"could not delete user at {self._path}"
                 ) from error
             return cursor.rowcount > 0
+
+    @contextmanager
+    def rbac_unit_of_work(self) -> Iterator[SqlRbacUnitOfWork]:
+        """Open a ``BEGIN IMMEDIATE`` transaction for RBAC authorize-and-mutate."""
+        from infrastructure.auth.sql_rbac_uow import SqlRbacUnitOfWork
+
+        with self._connect(write=True) as connection:
+            yield SqlRbacUnitOfWork(connection)
 
     @contextmanager
     def _connect(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:

@@ -22,7 +22,15 @@ def load_role_assignments(
     store: MembershipStore | SystemRoleStore | LocalAuthStore,
     user_id: str,
 ) -> RoleAssignments:
-    """Load enabled system roles and active workspace membership roles."""
+    """Load system/workspace roles plus active custom roles and direct grants.
+
+    Workspace-scoped custom roles and direct grants are omitted when membership
+    is inactive, revoked, or foreign to the grant's workspace (#538).
+    """
+    if hasattr(store, "rbac_unit_of_work"):
+        with store.rbac_unit_of_work() as uow:  # type: ignore[union-attr]
+            return uow.load_assignments(user_id)
+
     system_roles: list[Role] = []
     if hasattr(store, "get_system_role"):
         role = store.get_system_role(user_id)  # type: ignore[union-attr]
