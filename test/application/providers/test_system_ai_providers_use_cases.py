@@ -146,27 +146,6 @@ class FakeSystemAiProvidersRepository:
             m for (p, _), m in sorted(self.models.items()) if p == provider
         )
 
-    def add_model(
-        self,
-        provider: str,
-        *,
-        model_id: str,
-        display_name: str | None,
-    ) -> ProviderModelView:
-        view = ProviderModelView(
-            provider=provider,  # type: ignore[arg-type]
-            model_id=model_id,
-            display_name=display_name or model_id,
-            via_label=f"via {provider}",
-            supports_chat=True,
-            supports_embedding=False,
-            capability_status="unverified",
-            enabled=True,
-            updated_at="2020-01-01T00:00:00+00:00",
-        )
-        self.models[(provider, model_id)] = view
-        return view
-
     def get_defaults(self) -> SystemAiDefaults:
         return self.defaults
 
@@ -222,10 +201,16 @@ def test_use_cases_delegate_through_port() -> None:
             probe_timeout=5,
         )
     )
-    repo.add_model(
-        "openrouter",
+    repo.models[("openrouter", "openai/gpt-4o-mini")] = ProviderModelView(
+        provider="openrouter",
         model_id="openai/gpt-4o-mini",
-        display_name=None,
+        display_name="openai/gpt-4o-mini",
+        via_label="via openrouter",
+        supports_chat=True,
+        supports_embedding=False,
+        capability_status="verified",
+        enabled=True,
+        updated_at="2020-01-01T00:00:00+00:00",
     )
     SaveSystemAiDefaults(repository=repo).execute(
         SaveSystemAiDefaultsRequest(
