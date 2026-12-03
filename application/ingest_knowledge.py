@@ -76,12 +76,21 @@ class IngestKnowledge:
         chunk_size: int,
         chunk_overlap: int,
         embedding_profile: str,
+        reuse_embedding_profiles: Sequence[str] = (),
     ) -> None:
         self._embedding_model = embedding_model
         self._vector_store = vector_store
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
         self._embedding_profile = embedding_profile
+        # Alternate digests for the same endpoint (e.g. null ↔ default base_url).
+        self._reuse_embedding_profiles = tuple(
+            profile
+            for profile in dict.fromkeys(
+                (embedding_profile, *reuse_embedding_profiles)
+            )
+            if isinstance(profile, str) and profile.strip() and profile != embedding_profile
+        )
 
     def execute(self, request: IngestRequest) -> IngestResponse:
         """Chunk, embed, and store every document in `request`.
@@ -244,17 +253,25 @@ class IngestKnowledge:
     def _lookup_cached(
         self, unique_hashes: Sequence[str], profile: str
     ) -> Mapping[str, Vector]:
-        try:
-            return self._vector_store.find_embeddings(unique_hashes, profile)
-        except Exception as error:
-            log_operation(
-                logger,
-                operation="ingest",
-                outcome="embedding_reuse_unavailable",
-                level=logging.WARNING,
-                error_type=type(error).__name__,
-            )
-            return {}
+        found: dict[str, Vector] = {}
+        remaining = list(unique_hashes)
+        for candidate in (profile, *self._reuse_embedding_profiles):
+            if not remaining:
+                break
+            try:
+                hits = self._vector_store.find_embeddings(remaining, candidate)
+            except Exception as error:
+                log_operation(
+                    logger,
+                    operation="ingest",
+                    outcome="embedding_reuse_unavailable",
+                    level=logging.WARNING,
+                    error_type=type(error).__name__,
+                )
+                return found
+            found.update(hits)
+            remaining = [digest for digest in remaining if digest not in found]
+        return found
 
     def _embed_hashes(
         self,

@@ -424,6 +424,69 @@ class SqlSystemAiProvidersRepository:
                 provider=row["provider"],
             )
 
+    def ensure_model_row(
+        self,
+        provider: str,
+        model_id: str,
+        *,
+        enabled: bool = True,
+        supports_chat: bool = False,
+        supports_embedding: bool = False,
+        capability_status: str = "unverified",
+        availability: str = "available",
+        capability_source: str | None = None,
+        verified_at: str | None = None,
+    ) -> ProviderModelView:
+        """Insert-if-missing model row; never overwrite existing evidence (#466)."""
+        known = _require_provider_id(provider)
+        mid = normalize_model_id(model_id)
+        if capability_status not in {"verified", "unverified"}:
+            raise ProfileValidationError("capability_status is invalid")
+        if availability not in {"available", "unavailable"}:
+            raise ProfileValidationError("availability is invalid")
+        if capability_status == "unverified" and (supports_chat or supports_embedding):
+            raise ProfileValidationError(
+                "unverified models must not invent capabilities"
+            )
+        name = humanize_model_id(mid)
+        with self._connect(write=True) as connection:
+            existing = connection.execute(
+                "SELECT * FROM deployment_ai_provider_models "
+                "WHERE provider = ? AND model_id = ?",
+                (known, mid),
+            ).fetchone()
+            if existing is not None:
+                return _model_view_from_row(existing)
+            now = now_iso()
+            connection.execute(
+                "INSERT INTO deployment_ai_provider_models ("
+                "provider, model_id, display_name, supports_chat, "
+                "supports_embedding, capability_status, capability_source, "
+                "verified_at, availability, enabled, created_at, updated_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    known,
+                    mid,
+                    name,
+                    1 if supports_chat else 0,
+                    1 if supports_embedding else 0,
+                    capability_status,
+                    capability_source,
+                    verified_at,
+                    availability,
+                    1 if enabled else 0,
+                    now,
+                    now,
+                ),
+            )
+            stored = connection.execute(
+                "SELECT * FROM deployment_ai_provider_models "
+                "WHERE provider = ? AND model_id = ?",
+                (known, mid),
+            ).fetchone()
+            assert stored is not None
+            return _model_view_from_row(stored)
+
     def set_model_enabled(
         self, provider: str, model_id: str, *, enabled: bool
     ) -> ProviderModelView:

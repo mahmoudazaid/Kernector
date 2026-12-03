@@ -12,7 +12,8 @@ Otherwise run each process in its **own terminal** from the **repository root**
 (unless noted). Copy `.env.example` → `.env` and `web/.env.example` →
 `web/.env.local` first if you have not already.
 
-Workspace AI credential vault master key (when using the SQLite vault): see
+Workspace AI credential vault and deployment Provider registry (SQL primary
+after `#466` env migration; env is temporary bootstrap/fallback): see
 [workspace-credential-vault.md](workspace-credential-vault.md).
 
 Document upload duplicates, replace, and keep-separate: see

@@ -50,9 +50,9 @@ python -c "import base64,os; k=base64.b64decode(os.environ['WORKSPACE_CREDENTIAL
 * **Master-key migration / re-encryption is outside #461.** Captured ciphertext
   remains decryptable offline while the unchanged master key is known; durability
   depends on key secrecy, not ciphertext erasure alone.
-* Provider env keys (`OPENROUTER_API_KEY`, etc.) remain an explicit temporary
-  bootstrap path for AI resolution when no deployment configuration exists
-  (see Env bootstrap below).
+* Provider env keys (`OPENROUTER_API_KEY`, etc.) remain a temporary bootstrap /
+  fallback path when the deployment Provider registry has no connections or AI
+  defaults (see Env bootstrap / #466 below). After migration, **SQL is primary**.
 
 ## Deployment AI promotion (#520)
 
@@ -60,7 +60,7 @@ Self-hosted v1 stores **deployment-scoped** credentials and one general
 `SystemAiConfiguration`. Historical `workspace_ai_*` tables remain for recovery.
 
 Promote offline after SQLite DDL (Compose `presentation.cli.migrate` runs this
-between SQLite and Chroma):
+after SQLite and before env AI migration / Chroma):
 
 ```bash
 uv run python -m presentation.cli.migrate_deployment_ai --from-workspace <workspace_id>
@@ -132,6 +132,35 @@ to list Workspaces whose READY indexes are NULL or mismatched; per-Workspace
 retrieval still fails closed via `require_ready_processing_fingerprint` so old
 and new embeddings cannot mix.
 
+### Env → deployment migration (#466)
+
+Compose oneshot `presentation.cli.migrate` runs env AI migration **after**
+successful `#520` and **before** Chroma:
+
+```bash
+uv run python -m presentation.cli.migrate_env_ai
+```
+
+Fill-gaps only (SQL wins): never overwrite existing connections, credentials,
+enabled states, defaults, or capability evidence. OpenRouter/Ollama cards and
+`OPENROUTER_*` / `OLLAMA_*` defaults are gap-filled when representable;
+`openai` / `anthropic` / `gemini` as `LLM_PROVIDER` skip with no writes so env
+fallback keeps working. Requires the vault master key when inserting an
+OpenRouter API key; without it, any install that still uses that key for
+embedding (or OpenRouter chat) skips exit 0 so Compose oneshot stays non-fatal
+and env fallback is not turned off by a chat-only SQL write. Ollama connections
+are created only when `OLLAMA_BASE_URL` is set or `LLM_PROVIDER=ollama` with
+`OLLAMA_MODEL`; non-loopback plain-HTTP Ollama URLs soft-skip (same rule as
+System AI store). When OpenRouter is representable, embedding migrates the
+effective Settings value (including the hard-coded
+`OPENROUTER_EMBEDDING_MODEL` default). Without an OpenRouter key, that default
+does not block Ollama chat migration (embedding is omitted).
+
+**Known behavior change:** Env Rewrite with `LLM_PROVIDER=ollama` used OpenRouter
+(`OPENROUTER_REWRITE_MODEL` or `OPENROUTER_MODEL`). After migration, Rewrite
+inherits the Chat default (Ollama). `OPENROUTER_REWRITE_MODEL` is not migrated
+as a separate default.
+
 ### Env bootstrap (temporary)
 
 Env fallback applies **only when all** of the following hold:
@@ -144,12 +173,14 @@ Env fallback applies **only when all** of the following hold:
 
 Incomplete promotion blocks both SQL resolution and env fallback. When any
 registry connection or AI default exists, env is never consulted — including
-when only one purpose (chat or embedding) is configured.
+when only one purpose (chat or embedding) is configured. Prefer running
+`migrate_env_ai` so SQL becomes the primary source of truth.
 
 ## Related
 
 * Template comments: [`.env.example`](../.env.example)
 * Issue: [#461](https://github.com/mahmoudazaid/Kernector/issues/461)
+* Issue: [#466](https://github.com/mahmoudazaid/Kernector/issues/466)
 * Issue: [#520](https://github.com/mahmoudazaid/Kernector/issues/520)
 * Issue: [#521](https://github.com/mahmoudazaid/Kernector/issues/521)
 * Issue: [#527](https://github.com/mahmoudazaid/Kernector/issues/527)

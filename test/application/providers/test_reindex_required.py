@@ -83,6 +83,20 @@ def test_matching_ready_docs_pass() -> None:
     require_ready_processing_fingerprint(catalog, profile)
 
 
+def test_equivalent_openrouter_base_url_forms_pass() -> None:
+    unset = _profile(
+        '{"base_url":null,"model_id":"qwen/qwen3-embedding-8b",'
+        '"parameters":{},"provider":"openrouter"}'
+    )
+    default = _profile(
+        '{"base_url":"https://openrouter.ai/api/v1",'
+        '"model_id":"qwen/qwen3-embedding-8b",'
+        '"parameters":{},"provider":"openrouter"}'
+    )
+    catalog = FakeCatalog(docs=[_doc(processing_fingerprint=unset.fingerprint)])
+    require_ready_processing_fingerprint(catalog, default)
+
+
 def test_mismatch_ready_doc_raises_reindex_required() -> None:
     profile = _profile("id-a")
     other = _profile("id-b")

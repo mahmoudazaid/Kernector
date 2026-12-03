@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from application.providers.embedding_identity import equivalent_processing_fingerprints
 from domain.knowledge import CatalogStatus, ProcessingProfile
 from domain.ports import DocumentCatalog
 
@@ -19,13 +20,17 @@ def require_ready_processing_fingerprint(
 
     Legacy NULL fingerprints are treated as not matching so retrieval cannot
     silently mix vectors built under an unknown profile.
+
+    Unset and provider-default OpenRouter/Ollama base URLs are treated as the
+    same embedding endpoint, so env→SQL migration (#466) does not force reindex
+    when vectors are otherwise identical.
     """
-    current = profile.fingerprint
+    acceptable = equivalent_processing_fingerprints(profile)
     for document in catalog.all():
         if document.status is not CatalogStatus.READY:
             continue
         stored = document.processing_fingerprint
-        if stored is None or stored != current:
+        if stored is None or stored not in acceptable:
             raise ReindexRequired(
                 "workspace documents require reindex before retrieval"
             )
