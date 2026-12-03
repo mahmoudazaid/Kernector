@@ -222,7 +222,7 @@ def test_successful_refresh_sets_attention_when_default_unfit(
     assert saved.configuration_requires_attention is False
 
 
-def test_refresh_then_add_model_allowlists_discovered_for_eligible(
+def test_refresh_then_set_model_enabled_allowlists_discovered_for_eligible(
     tmp_path: Path,
 ) -> None:
     repo = _repo(tmp_path / "c.sqlite")
@@ -255,13 +255,11 @@ def test_refresh_then_add_model_allowlists_discovered_for_eligible(
         == ()
     )
 
-    chat = repo.add_model(
-        "openrouter", model_id="openai/gpt-4o", display_name=None
+    chat = repo.set_model_enabled(
+        "openrouter", "openai/gpt-4o", enabled=True
     )
-    embed = repo.add_model(
-        "openrouter",
-        model_id="openai/text-embedding-3-small",
-        display_name=None,
+    embed = repo.set_model_enabled(
+        "openrouter", "openai/text-embedding-3-small", enabled=True
     )
     assert chat.enabled is True
     assert chat.capability_status == "verified"
@@ -279,8 +277,10 @@ def test_refresh_then_add_model_allowlists_discovered_for_eligible(
             "openrouter", purpose="embedding"
         )
     } == {"openai/text-embedding-3-small"}
-    with pytest.raises(ProfileValidationError, match="already allowed"):
-        repo.add_model("openrouter", model_id="openai/gpt-4o", display_name=None)
+    already = repo.set_model_enabled(
+        "openrouter", "openai/gpt-4o", enabled=True
+    )
+    assert already.enabled is True
 
 
 def test_set_model_enabled_toggles_allowlist_without_wiping_evidence(

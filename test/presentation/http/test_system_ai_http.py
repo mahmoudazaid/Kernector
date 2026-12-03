@@ -125,12 +125,66 @@ def test_empty_providers_then_openrouter_and_ollama_independent(auth_env) -> Non
     assert {item["provider"] for item in listed.json()} == {"openrouter", "ollama"}
 
 
-def test_models_defaults_and_disable_guard(auth_env, tmp_path: Path) -> None:
-    from domain.providers.model_capabilities import ModelCapability
+def test_manual_add_model_post_is_method_not_allowed(auth_env) -> None:
+    """Public POST must not create caller-supplied model IDs (#548)."""
+    client, csrf = _admin(auth_env)
+    assert (
+        client.put(
+            "/api/v1/system/ai/providers/openrouter",
+            json={"api_key": _SECRET, "request_timeout": 60},
+            headers={"X-CSRF-Token": csrf},
+        ).status_code
+        == 200
+    )
+    response = client.post(
+        "/api/v1/system/ai/providers/openrouter/models",
+        json={"model_id": "openai/gpt-4o-mini", "display_name": "GPT-4o mini"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 405
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["status"] == 405
+    assert body["code"] == "http_405"
+    assert body["type"] == "https://kernector.dev/problems/http_405"
+    assert body["title"] == "HTTP error"
+    allow = response.headers.get("allow", "")
+    assert "GET" in allow.upper()
+
+    schema = client.get("/openapi.json").json()
+    models_path = schema["paths"]["/api/v1/system/ai/providers/{provider}/models"]
+    assert "post" not in models_path
+    assert "get" in models_path
+    assert "AddModelBody" not in schema["components"]["schemas"]
+
+
+def _catalog_repo():
     from infrastructure.providers.secret_crypto import SecretCrypto
     from infrastructure.providers.sql_system_ai_providers import (
         SqlSystemAiProvidersRepository,
     )
+
+    settings = get_settings()
+    return SqlSystemAiProvidersRepository(
+        settings.document_catalog.sql_path,
+        crypto=SecretCrypto(
+            master_key=settings.credential_vault.master_key,
+            key_version=settings.credential_vault.key_version,
+        ),
+    )
+
+
+def _enable_model(client: TestClient, csrf: str, provider: str, model_id: str) -> None:
+    response = client.patch(
+        f"/api/v1/system/ai/providers/{provider}/models/enabled",
+        json={"model_id": model_id, "enabled": True},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 200, response.text
+
+
+def test_models_defaults_and_disable_guard(auth_env) -> None:
+    from domain.providers.model_capabilities import ModelCapability
     from test.infrastructure.providers.system_ai_providers_contract import (
         _verify_models,
     )
@@ -144,52 +198,7 @@ def test_models_defaults_and_disable_guard(auth_env, tmp_path: Path) -> None:
         ).status_code
         == 200
     )
-    chat = client.post(
-        "/api/v1/system/ai/providers/openrouter/models",
-        json={
-            "model_id": "openai/gpt-4o-mini",
-            "display_name": "GPT-4o mini",
-        },
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert chat.status_code == 200, chat.text
-    assert chat.json()["via_label"] == "via OpenRouter"
-    assert chat.json()["model_id"] == "openai/gpt-4o-mini"
-    assert chat.json()["supports_chat"] is False
-    assert chat.json()["supports_embedding"] is False
-    assert chat.json()["capability_status"] == "unverified"
-
-    rejected_caps = client.post(
-        "/api/v1/system/ai/providers/openrouter/models",
-        json={
-            "model_id": "anthropic/claude-sonnet-4.5",
-            "supports_chat": True,
-            "supports_embedding": True,
-        },
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert rejected_caps.status_code == 422
-
-    embed = client.post(
-        "/api/v1/system/ai/providers/openrouter/models",
-        json={"model_id": "openai/text-embedding-3-small"},
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert embed.status_code == 200, embed.text
-    assert embed.json()["capability_status"] == "unverified"
-
-    chat_only = client.post(
-        "/api/v1/system/ai/providers/openrouter/models",
-        json={"model_id": "anthropic/claude-sonnet-4.5"},
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert chat_only.status_code == 200, chat_only.text
-    assert chat_only.json()["capability_status"] == "unverified"
-
-    catalog = Path(tmp_path / "catalog.sqlite")
-    repo = SqlSystemAiProvidersRepository(
-        catalog, crypto=SecretCrypto(master_key=b"\x55" * 32, key_version=1)
-    )
+    repo = _catalog_repo()
     _verify_models(
         repo,
         "openrouter",
@@ -202,6 +211,12 @@ def test_models_defaults_and_disable_guard(auth_env, tmp_path: Path) -> None:
             ),
         ],
     )
+    for model_id in (
+        "openai/gpt-4o-mini",
+        "anthropic/claude-sonnet-4.5",
+        "openai/text-embedding-3-small",
+    ):
+        _enable_model(client, csrf, "openrouter", model_id)
 
     models = client.get("/api/v1/system/ai/providers/openrouter/models")
     assert models.status_code == 200
@@ -326,43 +341,6 @@ def test_ollama_catalog_refresh_returns_422_not_503(auth_env) -> None:
     assert "temporarily unavailable" not in refreshed.json()["detail"]
 
 
-def test_unverified_model_stays_in_allowlist_but_not_embedding_default(
-    auth_env,
-) -> None:
-    client, csrf = _admin(auth_env)
-    assert (
-        client.put(
-            "/api/v1/system/ai/providers/openrouter",
-            json={"api_key": _SECRET, "request_timeout": 60},
-            headers={"X-CSRF-Token": csrf},
-        ).status_code
-        == 200
-    )
-    unknown = client.post(
-        "/api/v1/system/ai/providers/openrouter/models",
-        json={"model_id": "vendor/unknown-manual-model"},
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert unknown.status_code == 200, unknown.text
-    assert unknown.json()["capability_status"] == "unverified"
-    assert unknown.json()["supports_embedding"] is False
-    listed = client.get("/api/v1/system/ai/providers/openrouter/models")
-    assert any(
-        item["model_id"] == "vendor/unknown-manual-model" for item in listed.json()
-    )
-    rejected = client.put(
-        "/api/v1/system/ai/defaults",
-        json={
-            "chat_provider": None,
-            "chat_model": None,
-            "embedding_provider": "openrouter",
-            "embedding_model": "vendor/unknown-manual-model",
-        },
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert rejected.status_code == 422
-
-
 @pytest.mark.parametrize("role", ["workspace_admin", "member", "viewer"])
 def test_workspace_roles_denied_even_with_csrf(auth_env, role: str) -> None:
     store = build_auth_store(get_settings())
@@ -400,9 +378,10 @@ def test_openapi_marks_openrouter_key_write_only(auth_env) -> None:
     assert "api_key" not in schema["components"]["schemas"]["OllamaProviderBody"][
         "properties"
     ]
-    add_model = schema["components"]["schemas"]["AddModelBody"]
-    assert "supports_chat" not in add_model["properties"]
-    assert "supports_embedding" not in add_model["properties"]
+    models_path = schema["paths"]["/api/v1/system/ai/providers/{provider}/models"]
+    assert "post" not in models_path
+    assert "get" in models_path
+    assert "AddModelBody" not in schema["components"]["schemas"]
     model_response = schema["components"]["schemas"]["ProviderModelResponse"]
     assert "capability_status" in model_response["properties"]
     assert "supports_chat" in model_response["properties"]
@@ -589,10 +568,14 @@ def test_connect_openrouter_refresh_failure_keeps_connection(
 def test_update_openrouter_verifies_existing_enabled_models_for_defaults(
     auth_env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from domain.providers.model_capabilities import ModelCapability
+    from test.infrastructure.providers.system_ai_providers_contract import (
+        _verify_models,
+    )
+
     refresh_calls = _patch_openrouter_connect(monkeypatch)
     client, csrf = _admin(auth_env)
 
-    # Seed connection + enabled unverified models via legacy upsert/add (no refresh).
     assert (
         client.put(
             "/api/v1/system/ai/providers/openrouter",
@@ -601,24 +584,20 @@ def test_update_openrouter_verifies_existing_enabled_models_for_defaults(
         ).status_code
         == 200
     )
-    chat = client.post(
-        "/api/v1/system/ai/providers/openrouter/models",
-        json={"model_id": "openai/gpt-4o"},
-        headers={"X-CSRF-Token": csrf},
+    _verify_models(
+        _catalog_repo(),
+        "openrouter",
+        [
+            ("openai/gpt-4o", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
     )
-    embed = client.post(
-        "/api/v1/system/ai/providers/openrouter/models",
-        json={"model_id": "openai/text-embedding-3-small"},
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert chat.status_code == 200
-    assert chat.json()["capability_status"] == "unverified"
-    assert embed.json()["capability_status"] == "unverified"
-    assert (
-        client.get(
-            "/api/v1/system/ai/providers/openrouter/models/eligible?purpose=chat"
-        ).json()
-        == []
+    _enable_model(client, csrf, "openrouter", "openai/gpt-4o")
+    _enable_model(
+        client, csrf, "openrouter", "openai/text-embedding-3-small"
     )
 
     updated = client.put(
@@ -672,20 +651,14 @@ def test_refresh_preserves_last_known_good_on_failure(
         ).status_code
         == 200
     )
-    assert (
-        client.post(
-            "/api/v1/system/ai/providers/openrouter/models",
-            json={"model_id": "openai/gpt-4o"},
-            headers={"X-CSRF-Token": csrf},
-        ).status_code
-        == 200
-    )
+    _enable_model(client, csrf, "openrouter", "openai/gpt-4o")
     before = {
         m["model_id"]: m
         for m in client.get("/api/v1/system/ai/providers/openrouter/models").json()
     }
     assert before["openai/gpt-4o"]["capability_status"] == "verified"
     assert before["openai/gpt-4o"]["supports_chat"] is True
+    assert before["openai/gpt-4o"]["enabled"] is True
 
     # Flip catalog fixture to unavailable and refresh again.
     _patch_openrouter_connect(monkeypatch, catalog_mode="unavailable")

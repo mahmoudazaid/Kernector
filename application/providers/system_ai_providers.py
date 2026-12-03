@@ -12,7 +12,6 @@ from domain.providers.system_ai_providers import (
 )
 
 __all__ = [
-    "AddProviderModel",
     "DisableSystemAiProvider",
     "EnableSystemAiProvider",
     "GetSystemAiDefaults",
@@ -42,12 +41,6 @@ class UpsertOllamaProviderRequest:
     base_url: str | None
     request_timeout: float
     probe_timeout: float | None
-    display_name: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class AddProviderModelRequest:
-    model_id: str
     display_name: str | None = None
 
 
@@ -136,20 +129,6 @@ class ListProviderModels:
 
     def execute(self, provider: str) -> tuple[ProviderModelView, ...]:
         return self._repository.list_models(provider)
-
-
-class AddProviderModel:
-    def __init__(self, *, repository: SystemAiProvidersRepository) -> None:
-        self._repository = repository
-
-    def execute(
-        self, provider: str, request: AddProviderModelRequest
-    ) -> ProviderModelView:
-        return self._repository.add_model(
-            provider,
-            model_id=request.model_id,
-            display_name=request.display_name,
-        )
 
 
 class SetProviderModelEnabled:

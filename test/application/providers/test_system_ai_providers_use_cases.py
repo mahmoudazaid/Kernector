@@ -8,8 +8,6 @@ from pathlib import Path
 import pytest
 
 from application.providers.system_ai_providers import (
-    AddProviderModel,
-    AddProviderModelRequest,
     DisableSystemAiProvider,
     ListSystemAiProviders,
     RevokeSystemAiProvider,
@@ -169,17 +167,6 @@ class FakeSystemAiProvidersRepository:
         self.models[(provider, model_id)] = view
         return view
 
-    def set_model_enabled(
-        self, provider: str, model_id: str, *, enabled: bool
-    ) -> ProviderModelView:
-        view = self.models[(provider, model_id)]
-        updated = ProviderModelView(**{**view.__dict__, "enabled": enabled})
-        self.models[(provider, model_id)] = updated
-        return updated
-
-    def remove_model(self, provider: str, model_id: str) -> None:
-        del self.models[(provider, model_id)]
-
     def get_defaults(self) -> SystemAiDefaults:
         return self.defaults
 
@@ -235,9 +222,10 @@ def test_use_cases_delegate_through_port() -> None:
             probe_timeout=5,
         )
     )
-    AddProviderModel(repository=repo).execute(
+    repo.add_model(
         "openrouter",
-        AddProviderModelRequest(model_id="openai/gpt-4o-mini"),
+        model_id="openai/gpt-4o-mini",
+        display_name=None,
     )
     SaveSystemAiDefaults(repository=repo).execute(
         SaveSystemAiDefaultsRequest(

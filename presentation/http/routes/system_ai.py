@@ -12,7 +12,6 @@ from application.providers.refresh_provider_model_catalog import (
     UnknownCatalogAdapterError,
 )
 from application.providers.system_ai_providers import (
-    AddProviderModelRequest,
     SaveSystemAiDefaultsRequest,
     UpsertOllamaProviderRequest,
     UpsertOpenRouterProviderRequest,
@@ -128,13 +127,6 @@ class RotateKeyBody(BaseModel):
     api_key: SecretStr = Field(
         json_schema_extra={"writeOnly": True, "format": "password"}
     )
-
-
-class AddModelBody(BaseModel):
-    model_config = {"extra": "forbid"}
-
-    model_id: str = Field(min_length=1)
-    display_name: str | None = None
 
 
 class RemoveModelBody(BaseModel):
@@ -576,36 +568,6 @@ def refresh_provider_models(
             provider
         )
         return _card(result.card)
-    except Exception as error:
-        raise _map_error(error) from error
-
-
-@router.post(
-    "/providers/{provider}/models",
-    response_model=ProviderModelResponse,
-    responses=problem_responses(400, 401, 403, 409, 422, 503),
-)
-def add_model(
-    provider: ProviderIdLiteral,
-    body: AddModelBody,
-    session: AuthenticatedSessionDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> ProviderModelResponse:
-    _require_manage(session)
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        from application.providers.system_ai_providers import AddProviderModel
-
-        view = AddProviderModel(repository=_repo()).execute(
-            provider,
-            AddProviderModelRequest(
-                model_id=body.model_id,
-                display_name=body.display_name,
-            ),
-        )
-        return _model(view)
     except Exception as error:
         raise _map_error(error) from error
 
