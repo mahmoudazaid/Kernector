@@ -10,7 +10,6 @@ import pytest
 
 from application.providers.migrate_env_ai import (
     EnvAiMigrationInput,
-    MigrateEnvAiError,
     MigrateEnvAiToDeployment,
 )
 from application.providers.profiles import EnvAiFallbackView
@@ -593,9 +592,35 @@ def test_existing_ollama_card_is_not_upserted() -> None:
     assert repo.upsert_ollama_calls == []
 
 
-def test_missing_vault_with_env_key_fails_closed() -> None:
-    with pytest.raises(MigrateEnvAiError, match="vault"):
-        _migrate(_input(vault_configured=False))
+def test_missing_vault_with_openrouter_env_key_skips_nonfatal() -> None:
+    """Compose keeps vault optional: skip exit-0 instead of hard-failing oneshot."""
+    result, repo, creds = _migrate(_input(vault_configured=False))
+    assert result.skipped is True
+    assert result.skip_reason is not None
+    assert "vault master key" in result.skip_reason
+    assert repo.cards == {}
+    assert creds.insert_calls == []
+    assert repo.ensure_model_calls == []
+
+
+def test_ollama_migrates_when_openrouter_key_present_without_vault() -> None:
+    result, repo, creds = _migrate(
+        _input(
+            vault_configured=False,
+            llm_provider="ollama",
+            openrouter_api_key="sk-openrouter-secret",
+            openrouter_model=None,
+            openrouter_models=(),
+            openrouter_embedding_model=None,
+            ollama_base_url="http://localhost:11434",
+            ollama_model="llama3.2",
+        )
+    )
+    assert result.skipped is False
+    assert result.openrouter_credential_inserted is False
+    assert result.ollama_connection_created is True
+    assert creds.insert_calls == []
+    assert ("ollama", "llama3.2") in repo.models
 
 
 def test_env_coverage_skips_unrepresentable_openai_chat() -> None:

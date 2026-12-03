@@ -164,9 +164,9 @@ class MigrateEnvAiToDeployment:
         if secret is None:
             return False
         if not request.vault_configured:
-            raise MigrateEnvAiError(
-                "credential vault master key is required to migrate OpenRouter API key"
-            )
+            # Soft-skip: Compose oneshot must stay exit 0 when vault is optional.
+            # OpenRouter-as-chat without a storable key is handled by preflight.
+            return False
         self._credentials.insert_active(
             credential_id=self._new_id(),
             provider="openrouter",
@@ -349,6 +349,11 @@ def _env_coverage_skip_reason(
         if provider == "openrouter" and not _can_provide_openrouter_credential(
             request, credentials
         ):
+            if _openrouter_env_key_needs_vault(request, credentials):
+                return (
+                    "skipped: credential vault master key required to migrate "
+                    "OpenRouter API key"
+                )
             return "skipped: env not fully representable"
         return None
 
@@ -357,6 +362,11 @@ def _env_coverage_skip_reason(
     if _env_resolves("embedding", request) and not _can_provide_openrouter_credential(
         request, credentials
     ):
+        if _openrouter_env_key_needs_vault(request, credentials):
+            return (
+                "skipped: credential vault master key required to migrate "
+                "OpenRouter API key"
+            )
         return "skipped: env not fully representable"
 
     return None
@@ -371,6 +381,17 @@ def _env_requests_ollama(request: EnvAiMigrationInput) -> bool:
     return bool((request.ollama_model or "").strip())
 
 
+def _openrouter_env_key_needs_vault(
+    request: EnvAiMigrationInput, credentials: DeploymentCredentialStore
+) -> bool:
+    """True when env has an OpenRouter key that cannot be stored without the vault."""
+    if credentials.get_active("openrouter") is not None:
+        return False
+    if not (request.openrouter_api_key or "").strip():
+        return False
+    return not request.vault_configured
+
+
 def _can_provide_openrouter_credential(
     request: EnvAiMigrationInput, credentials: DeploymentCredentialStore
 ) -> bool:
@@ -379,8 +400,7 @@ def _can_provide_openrouter_credential(
     secret = (request.openrouter_api_key or "").strip()
     if not secret:
         return False
-    # Key present: representable only when vault can store it (else fail closed later)
-    return True
+    return request.vault_configured
 
 
 def _openrouter_model_specs(request: EnvAiMigrationInput) -> dict[str, _ModelSpec]:
