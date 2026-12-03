@@ -5,10 +5,10 @@ from __future__ import annotations
 from urllib.parse import parse_qs, urlparse
 
 from application.auth.audit_emit import record_workspace_audit
+from composition import Settings
 from composition.auth import build_audit_event_store
 from domain.auth.audit import AuditAction, AuditOutcome, AuditResourceKind
 from domain.project.access import ProjectAccessCaller
-from infrastructure.config import Settings
 
 
 def emit_workspace_audit(
@@ -23,7 +23,7 @@ def emit_workspace_audit(
 ) -> None:
     """Emit a trusted-workspace audit event for the authenticated caller."""
     record_workspace_audit(
-        build_audit_event_store(settings),
+        lambda: build_audit_event_store(settings),
         actor_user_id=caller.principal.user_id,
         workspace_id=caller.workspace_id,
         action=action,

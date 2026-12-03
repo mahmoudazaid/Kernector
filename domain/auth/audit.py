@@ -90,11 +90,11 @@ def make_audit_event(
     if not workspace_id or not workspace_id.strip():
         raise AuditEventError("workspace_id must be non-empty")
     if action not in _AUDIT_ACTIONS:
-        raise AuditEventError(f"unknown action: {action!r}")
+        raise AuditEventError("unknown action")
     if resource_kind not in _AUDIT_RESOURCE_KINDS:
-        raise AuditEventError(f"unknown resource_kind: {resource_kind!r}")
+        raise AuditEventError("unknown resource_kind")
     if outcome not in _AUDIT_OUTCOMES:
-        raise AuditEventError(f"unknown outcome: {outcome!r}")
+        raise AuditEventError("unknown outcome")
     if not occurred_at or not occurred_at.strip():
         raise AuditEventError("occurred_at must be non-empty")
     if resource_id is not None:

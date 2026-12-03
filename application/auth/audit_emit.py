@@ -7,6 +7,7 @@ foreign ``resource_id``. Events require a trusted workspace id.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import datetime, timezone
 
 from domain.auth.audit import (
@@ -21,7 +22,7 @@ _LOG = logging.getLogger(__name__)
 
 
 def record_workspace_audit(
-    store: AuditEventStore,
+    store: AuditEventStore | Callable[[], AuditEventStore],
     *,
     actor_user_id: str,
     workspace_id: str | None,
@@ -35,7 +36,9 @@ def record_workspace_audit(
     """Append a closed-field audit event; never raise to the caller.
 
     Args:
-        store: Audit event store port.
+        store: Audit event store port, or a zero-arg factory that returns one.
+            Factory construction runs inside the never-raise guard so store
+            wiring failures cannot change the caller outcome.
         actor_user_id: Authenticated principal id.
         workspace_id: Trusted workspace id, or ``None`` to skip emission.
         action: Closed audit action.
@@ -62,6 +65,9 @@ def record_workspace_audit(
             outcome=outcome,
             occurred_at=stamp,
         )
-        store.append(event)
+        # Factories have no ``append``; concrete stores do. Resolve inside the
+        # guard so ``build_audit_event_store`` failures cannot escape.
+        resolved = store if hasattr(store, "append") else store()
+        resolved.append(event)  # type: ignore[union-attr]
     except Exception:
         _LOG.warning("audit append failed for action=%s", action)

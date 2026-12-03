@@ -109,6 +109,27 @@ def test_append_failure_is_swallowed_and_logs_action_only(
     assert "google_drive" not in caplog.text
 
 
+def test_store_factory_failure_is_swallowed(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def boom_factory() -> AuditEventStore:
+        raise AttributeError("'types.SimpleNamespace' object has no attribute 'auth'")
+
+    with caplog.at_level(logging.WARNING):
+        record_workspace_audit(
+            boom_factory,
+            actor_user_id="user_a",
+            workspace_id="ws_a",
+            action="connector.oauth.start",
+            resource_kind="connector",
+            resource_id="github",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+            occurred_at="2026-12-03T12:00:00+00:00",
+        )
+    assert "connector.oauth.start" in caplog.text
+
+
 def test_connector_success_appends_allowed() -> None:
     store = _RecordingStore()
     record_workspace_audit(
