@@ -474,9 +474,15 @@ def test_ollama_policy_inserts_enabled_and_hard_deletes_missing(
     assert models["new"].capability_status == "verified"
 
 
-def test_ollama_hard_delete_defaults_conflict_rolls_back_entire_apply(
+def test_ollama_hard_delete_keeps_defaults_referenced_missing_as_unavailable(
     tmp_path: Path,
 ) -> None:
+    """Match main `_discover_into`: swallow remove conflicts for defaults.
+
+    Missing non-default rows are hard-deleted; defaults-protected missing rows
+    stay and are soft-marked unavailable so attention can fire, while new
+    snapshot models are still inserted and catalog health stamps success.
+    """
     repo = _repo(tmp_path / "c.sqlite")
     repo.upsert_ollama(
         display_name="Ollama",
@@ -487,7 +493,11 @@ def test_ollama_hard_delete_defaults_conflict_rolls_back_entire_apply(
     _apply(
         repo,
         provider_id="ollama",
-        snapshot=(_ollama_desc("default-model"), _ollama_desc("other")),
+        snapshot=(
+            _ollama_desc("default-model"),
+            _ollama_desc("other"),
+            _ollama_desc("orphan"),
+        ),
         verified_at="2026-01-02T00:00:00+00:00",
         policy=OLLAMA_CATALOG_POLICY,
     )
@@ -497,29 +507,25 @@ def test_ollama_hard_delete_defaults_conflict_rolls_back_entire_apply(
         embedding_provider=None,
         embedding_model=None,
     )
-    card_before = repo.get_provider_card("ollama")
-    assert card_before is not None
-    models_before = {m.model_id: m for m in repo.list_models("ollama")}
-    fingerprint = repo.get_connection_fingerprint("ollama")
-    assert fingerprint is not None
-    with pytest.raises(ProfileConflictError, match="AI defaults"):
-        repo.apply_catalog_refresh(
-            provider_id="ollama",
-            snapshot=(_ollama_desc("other"), _ollama_desc("brand-new")),
-            verified_at="2026-01-03T00:00:00+00:00",
-            expected=fingerprint,
-            policy=OLLAMA_CATALOG_POLICY,
-        )
-    models_after = {m.model_id: m for m in repo.list_models("ollama")}
-    assert set(models_after) == set(models_before)
-    assert "brand-new" not in models_after
-    card_after = repo.get_provider_card("ollama")
-    assert card_after is not None
-    assert card_after.catalog_refresh_health == card_before.catalog_refresh_health
-    assert card_after.catalog_refresh_succeeded_at == (
-        card_before.catalog_refresh_succeeded_at
+    defaults = _apply(
+        repo,
+        provider_id="ollama",
+        snapshot=(_ollama_desc("other"), _ollama_desc("brand-new")),
+        verified_at="2026-01-03T00:00:00+00:00",
+        policy=OLLAMA_CATALOG_POLICY,
     )
-    assert repo.get_defaults().chat_model == "default-model"
+    models = {m.model_id: m for m in repo.list_models("ollama")}
+    assert "orphan" not in models
+    assert models["default-model"].availability == "unavailable"
+    assert models["other"].availability == "available"
+    assert models["brand-new"].enabled is True
+    assert models["brand-new"].availability == "available"
+    assert defaults.chat_model == "default-model"
+    assert defaults.configuration_requires_attention is True
+    card = repo.get_provider_card("ollama")
+    assert card is not None
+    assert card.catalog_refresh_health == "ok"
+    assert card.catalog_refresh_succeeded_at == "2026-01-03T00:00:00+00:00"
 
 
 def test_ollama_no_key_fingerprint_allows_apply(tmp_path: Path) -> None:

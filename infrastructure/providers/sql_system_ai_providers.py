@@ -586,19 +586,17 @@ class SqlSystemAiProvidersRepository:
                 "provider is used by AI defaults; change defaults before disabling"
             )
 
-    def _reject_if_model_used_by_defaults(
+    def _model_used_by_defaults(
         self,
         connection: sqlite3.Connection,
         provider: str,
         model_id: str,
-        *,
-        action: str,
-    ) -> None:
+    ) -> bool:
         defaults = connection.execute(
             "SELECT chat_provider, chat_model, embedding_provider, embedding_model "
             "FROM system_ai_defaults WHERE id = 1"
         ).fetchone()
-        if defaults is not None and (
+        return defaults is not None and (
             (
                 defaults["chat_provider"] == provider
                 and defaults["chat_model"] == model_id
@@ -607,7 +605,17 @@ class SqlSystemAiProvidersRepository:
                 defaults["embedding_provider"] == provider
                 and defaults["embedding_model"] == model_id
             )
-        ):
+        )
+
+    def _reject_if_model_used_by_defaults(
+        self,
+        connection: sqlite3.Connection,
+        provider: str,
+        model_id: str,
+        *,
+        action: str,
+    ) -> None:
+        if self._model_used_by_defaults(connection, provider, model_id):
             raise ProfileConflictError(
                 f"model is used by AI defaults; change defaults before {action}"
             )
@@ -793,11 +801,16 @@ class SqlSystemAiProvidersRepository:
                 for existing_row in existing_rows
                 if existing_row["model_id"] not in seen
             ]
+            protected_missing: list[str] = []
+            deletable_missing: list[str] = []
             if policy.missing_models == "hard_delete":
                 for mid in missing_ids:
-                    self._reject_if_model_used_by_defaults(
-                        connection, known, mid, action="removing"
-                    )
+                    if self._model_used_by_defaults(connection, known, mid):
+                        protected_missing.append(mid)
+                    else:
+                        deletable_missing.append(mid)
+            else:
+                protected_missing = list(missing_ids)
 
             new_enabled = 1 if policy.new_models_enabled else 0
             for descriptor in snapshot:
@@ -855,21 +868,19 @@ class SqlSystemAiProvidersRepository:
                         ),
                     )
 
-            if policy.missing_models == "hard_delete":
-                for mid in missing_ids:
-                    connection.execute(
-                        "DELETE FROM deployment_ai_provider_models "
-                        "WHERE provider = ? AND model_id = ?",
-                        (known, mid),
-                    )
-            else:
-                for mid in missing_ids:
-                    connection.execute(
-                        "UPDATE deployment_ai_provider_models SET "
-                        "availability = 'unavailable', updated_at = ? "
-                        "WHERE provider = ? AND model_id = ?",
-                        (now, known, mid),
-                    )
+            for mid in deletable_missing:
+                connection.execute(
+                    "DELETE FROM deployment_ai_provider_models "
+                    "WHERE provider = ? AND model_id = ?",
+                    (known, mid),
+                )
+            for mid in protected_missing:
+                connection.execute(
+                    "UPDATE deployment_ai_provider_models SET "
+                    "availability = 'unavailable', updated_at = ? "
+                    "WHERE provider = ? AND model_id = ?",
+                    (now, known, mid),
+                )
             connection.execute(
                 "UPDATE deployment_ai_provider_connections SET "
                 "catalog_refresh_health = 'ok', "
