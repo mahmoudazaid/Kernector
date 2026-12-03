@@ -90,3 +90,66 @@ class LoginAttemptState:
     failure_count: int
     locked_until: str | None
     updated_at: str
+
+
+RbacScopeKind = Literal["system", "workspace"]
+RbacAuditAction = Literal[
+    "custom_role.create",
+    "custom_role.update",
+    "custom_role.delete",
+    "custom_role.assign",
+    "custom_role.unassign",
+    "permission.grant",
+    "permission.revoke",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class CustomRole:
+    """Named permission set bound to system or one workspace (#538)."""
+
+    role_id: str
+    name: str
+    scope_kind: RbacScopeKind
+    workspace_id: str | None
+    permissions: tuple[str, ...]
+    created_at: str
+    updated_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class CustomRoleAssignment:
+    """Principal assignment to a custom role (#538)."""
+
+    role_id: str
+    principal_id: str
+    scope_kind: RbacScopeKind
+    workspace_id: str | None
+    assigned_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class PermissionGrant:
+    """Direct permission grant to a principal (#538)."""
+
+    principal_id: str
+    permission: str
+    scope_kind: RbacScopeKind
+    workspace_id: str | None
+    granted_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class RbacAuditEvent:
+    """Append-only RBAC mutation audit row (#538)."""
+
+    event_id: str
+    occurred_at: str
+    actor_principal_id: str
+    action: str
+    resource_type: str
+    resource_id: str
+    target_principal_id: str | None
+    scope_kind: RbacScopeKind
+    workspace_id: str | None
+    snapshot_json: str
