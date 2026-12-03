@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Protocol
 
+from application.providers.embedding_identity import equivalent_processing_fingerprints
 from domain.knowledge import ProcessingProfile
 
 __all__ = [
@@ -16,7 +18,7 @@ class WorkspaceFingerprintInventory(Protocol):
     """Catalog seam: workspaces with READY rows needing rebuild for a fingerprint."""
 
     def workspace_ids_needing_reindex(
-        self, current_fingerprint: str
+        self, acceptable_fingerprints: Collection[str]
     ) -> tuple[str, ...]:
         """Return sorted workspace ids with READY NULL/mismatched fingerprints."""
         ...
@@ -30,4 +32,6 @@ class ListWorkspacesNeedingEmbeddingReindex:
 
     def execute(self, profile: ProcessingProfile) -> tuple[str, ...]:
         """Return workspace ids whose READY indexes do not match *profile*."""
-        return self._inventory.workspace_ids_needing_reindex(profile.fingerprint)
+        return self._inventory.workspace_ids_needing_reindex(
+            equivalent_processing_fingerprints(profile)
+        )
