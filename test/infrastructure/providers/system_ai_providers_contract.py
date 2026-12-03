@@ -60,27 +60,6 @@ def assert_system_ai_providers_contract(
     assert "sk-openrouter-secret" not in repr(openrouter)
     assert ollama.credential_key_hint is None
 
-    model = repo.add_model(
-        "openrouter",
-        model_id="openai/gpt-4o-mini",
-        display_name=None,
-    )
-    assert model.via_label == "via OpenRouter"
-    assert model.model_id == "openai/gpt-4o-mini"
-    assert model.enabled is True
-    assert model.updated_at
-    assert model.capability_status == "unverified"
-    assert model.supports_chat is False
-    assert model.supports_embedding is False
-
-    embed = repo.add_model(
-        "openrouter",
-        model_id="openai/text-embedding-3-small",
-        display_name=None,
-    )
-    assert embed.capability_status == "unverified"
-    assert embed.supports_embedding is False
-
     _verify_models(
         repo,
         "openrouter",
@@ -92,13 +71,22 @@ def assert_system_ai_providers_contract(
             ),
         ],
     )
-    verified_embed = next(
-        m
-        for m in repo.list_models("openrouter")
-        if m.model_id == "openai/text-embedding-3-small"
+    model = repo.set_model_enabled(
+        "openrouter", "openai/gpt-4o-mini", enabled=True
     )
-    assert verified_embed.supports_embedding is True
-    assert verified_embed.capability_status == "verified"
+    assert model.via_label == "via OpenRouter"
+    assert model.model_id == "openai/gpt-4o-mini"
+    assert model.enabled is True
+    assert model.updated_at
+    assert model.capability_status == "verified"
+    assert model.supports_chat is True
+    assert model.supports_embedding is False
+
+    embed = repo.set_model_enabled(
+        "openrouter", "openai/text-embedding-3-small", enabled=True
+    )
+    assert embed.capability_status == "verified"
+    assert embed.supports_embedding is True
 
     defaults = repo.save_defaults(
         chat_provider="openrouter",
@@ -131,11 +119,16 @@ def assert_system_ai_providers_contract(
         )
     assert repo.get_defaults() == prior
 
-    repo.add_model(
+    ollama_model = repo.add_model(
         "ollama",
         model_id="llama3",
         display_name=None,
+        discovery={"supports_chat": True, "supports_embedding": False},
     )
+    assert ollama_model.enabled is True
+    assert ollama_model.capability_status == "verified"
+    assert ollama_model.supports_chat is True
+    assert ollama_model.supports_embedding is False
     _verify_models(
         repo,
         "ollama",

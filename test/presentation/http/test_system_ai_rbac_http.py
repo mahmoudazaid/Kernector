@@ -279,15 +279,6 @@ def _stub_enable(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     )
 
 
-def _stub_add_model(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    return _stub_use_case(
-        monkeypatch,
-        module="application.providers.system_ai_providers",
-        class_name="AddProviderModel",
-        result=_FAKE_MODEL,
-    )
-
-
 def _stub_set_enabled(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     return _stub_use_case(
         monkeypatch,
@@ -442,15 +433,6 @@ _ROUTES: tuple[_Route, ...] = (
         200,
     ),
     _Route(
-        "add_model",
-        "POST",
-        "/api/v1/system/ai/providers/openrouter/models",
-        {"model_id": "vendor/chat-a"},
-        True,
-        _stub_add_model,
-        200,
-    ),
-    _Route(
         "set_enabled",
         "PATCH",
         "/api/v1/system/ai/providers/openrouter/models/enabled",
@@ -543,10 +525,19 @@ def test_with_system_settings_manage_invokes_handler(
         invoked.assert_called()
 
 
+def _route(name: str) -> _Route:
+    return next(route for route in _ROUTES if route.name == name)
+
+
 @pytest.mark.parametrize("role", ["workspace_admin", "member", "viewer"])
 @pytest.mark.parametrize(
     "route",
-    [_ROUTES[0], _ROUTES[7], _ROUTES[10], _ROUTES[16]],
+    [
+        _route("list_providers"),
+        _route("put_openrouter"),
+        _route("disable"),
+        _route("put_defaults"),
+    ],
     ids=lambda r: r.name,
 )
 def test_workspace_roles_lack_system_settings_manage(
