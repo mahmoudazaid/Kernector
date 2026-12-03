@@ -569,6 +569,7 @@ class ChatAskRequest(BaseModel):
     runtime: ChatRuntimeRequest | None = None
     conversation_id: str | None = None
     source_locator: SourceLocatorRequest | None = None
+    scope: Literal["active_workspace", "all_accessible_workspaces"] | None = None
 
 
 class CitationResponse(BaseModel):
@@ -578,6 +579,8 @@ class CitationResponse(BaseModel):
     source_type: str
     quote: str | None = None
     chunk_index: int | None = None
+    workspace_id: str | None = None
+    workspace_name: str | None = None
 
 
 class ToolUsedResponse(BaseModel):
@@ -1003,6 +1006,8 @@ def citation_response(citation: Citation) -> CitationResponse:
         source_type=citation.reference.source_type,
         quote=citation.quote,
         chunk_index=citation.chunk_index,
+        workspace_id=citation.workspace_id,
+        workspace_name=citation.workspace_name,
     )
 
 

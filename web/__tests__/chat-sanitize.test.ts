@@ -249,6 +249,44 @@ describe("sanitizeStoredChatMessage", () => {
     expect(sanitized?.toolRun).not.toHaveProperty("drive_file_id");
   });
 
+  it("keeps citation workspace_id/name strings and drops bad types", () => {
+    const sanitized = sanitizeStoredChatMessage({
+      id: "a-1",
+      role: "assistant",
+      content: "answer",
+      citations: [
+        {
+          source_id: "ok",
+          source_type: "pdf",
+          workspace_id: "ws-1",
+          workspace_name: null,
+        },
+        {
+          source_id: "named",
+          source_type: "md",
+          workspace_id: "ws-2",
+          workspace_name: "Alpha",
+        },
+        { source_id: "bad", workspace_id: { nested: true } },
+      ],
+    });
+
+    expect(sanitized?.citations).toEqual([
+      {
+        source_id: "ok",
+        source_type: "pdf",
+        workspace_id: "ws-1",
+        workspace_name: null,
+      },
+      {
+        source_id: "named",
+        source_type: "md",
+        workspace_id: "ws-2",
+        workspace_name: "Alpha",
+      },
+    ]);
+  });
+
   it("drops a malformed projection without taking the message", () => {
     const sanitized = sanitizeStoredChatMessage({
       id: "a-1",

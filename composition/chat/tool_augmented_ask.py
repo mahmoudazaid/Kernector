@@ -16,7 +16,14 @@ from dataclasses import dataclass, replace
 import logging
 from typing import Protocol
 
-from application.contracts import AskRequest, AskResponse, Citation, InvokeToolResponse, RunMeta
+from application.contracts import (
+    AskRequest,
+    AskResponse,
+    Citation,
+    InvokeToolResponse,
+    RetrievalScope,
+    RunMeta,
+)
 from application.errors import InsufficientEvidenceError
 from application.grounded_rag_policy import INSUFFICIENT_KNOWLEDGE_ANSWER
 from application.observability import current_request_id, log_operation
@@ -377,7 +384,19 @@ class ToolAugmentedAsk:
         request: AskRequest,
         settings: Mapping[str, object] | None,
     ) -> AskResponse:
-        grounded = self._grounded_ask if self._grounded_ask is not None else self._ask
+        # All-accessible fan-out must stay non-agentic: agent retrieve tools
+        # are active-workspace-bound (#497).
+        if (
+            request.retrieval_scope
+            == RetrievalScope.ALL_ACCESSIBLE_WORKSPACES
+        ):
+            grounded = self._ask
+        else:
+            grounded = (
+                self._grounded_ask
+                if self._grounded_ask is not None
+                else self._ask
+            )
         response = grounded.execute(request, settings)
         log_operation(
             logger, operation="ask_turn", outcome="delegated", path="rag"

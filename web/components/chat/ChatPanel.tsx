@@ -70,6 +70,13 @@ const RESPONSE_STYLE_OPTIONS = [
   "Concise",
 ] as const;
 
+const RETRIEVAL_SCOPE_OPTIONS = [
+  "This workspace",
+  "All accessible",
+] as const;
+
+type RetrievalScopeWire = NonNullable<AskChatOptions["body"]["scope"]>;
+
 const STYLE_ICON = (
   <svg
     className="kern-chat-style-icon"
@@ -96,9 +103,25 @@ function styleLabel(value: ConversationResponseStyle): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function parseStyleLabel(label: string): ConversationResponseStyle {
-  const lower = label.trim().toLowerCase();
+function scopeLabel(value: RetrievalScopeWire): string {
+  return value === "all_accessible_workspaces"
+    ? "All accessible"
+    : "This workspace";
+}
+
+function parseScopeLabel(label: string): RetrievalScopeWire {
+  const normalized = label.trim().toLowerCase();
   if (
+    normalized === "all accessible" ||
+    normalized === "all_accessible_workspaces"
+  ) {
+    return "all_accessible_workspaces";
+  }
+  return "active_workspace";
+}
+
+function parseStyleLabel(label: string): ConversationResponseStyle {
+  const lower = label.trim().toLowerCase();  if (
     lower === "formal" ||
     lower === "friendly" ||
     lower === "concise" ||
@@ -157,6 +180,21 @@ type CloseHandoffNotice = {
   message: string;
 };
 
+function citationWorkspaceLabel(citation: Citation): string | null {
+  const name =
+    typeof citation.workspace_name === "string"
+      ? citation.workspace_name.trim()
+      : "";
+  if (name) {
+    return name;
+  }
+  const id =
+    typeof citation.workspace_id === "string"
+      ? citation.workspace_id.trim()
+      : "";
+  return id || null;
+}
+
 function CitationsBlock({ citations }: { citations: Citation[] }) {
   if (!Array.isArray(citations) || citations.length === 0) {
     return null;
@@ -165,17 +203,21 @@ function CitationsBlock({ citations }: { citations: Citation[] }) {
     <details className="kern-chat-details">
       <summary>Citations ({citations.length})</summary>
       <ol className="kern-chat-list">
-        {citations.map((citation, index) => (
-          <li key={`${citation.source_id}-${index}`}>
-            <code>{citation.source_id}</code> ({citation.source_type})
-            {citation.chunk_index != null
-              ? ` · chunk ${citation.chunk_index}`
-              : ""}
-            {citation.quote ? (
-              <p className="kern-chat-quote">{citation.quote}</p>
-            ) : null}
-          </li>
-        ))}
+        {citations.map((citation, index) => {
+          const workspaceLabel = citationWorkspaceLabel(citation);
+          return (
+            <li key={`${citation.source_id}-${index}`}>
+              <code>{citation.source_id}</code> ({citation.source_type})
+              {citation.chunk_index != null
+                ? ` · chunk ${citation.chunk_index}`
+                : ""}
+              {workspaceLabel ? ` · ${workspaceLabel}` : ""}
+              {citation.quote ? (
+                <p className="kern-chat-quote">{citation.quote}</p>
+              ) : null}
+            </li>
+          );
+        })}
       </ol>
     </details>
   );
@@ -634,6 +676,8 @@ export function ChatPanel({
   const [sending, setSending] = useState(boot.sending);
   const [responseStyle, setResponseStyle] =
     useState<ConversationResponseStyle>("default");
+  const [retrievalScope, setRetrievalScope] =
+    useState<RetrievalScopeWire>("active_workspace");
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const {
@@ -1008,6 +1052,10 @@ export function ChatPanel({
     }
   }
 
+  function handleRetrievalScopeChange(label: string): void {
+    setRetrievalScope(parseScopeLabel(label));
+  }
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = draft.trim();
@@ -1018,9 +1066,10 @@ export function ChatPanel({
     composerTouchedRef.current = true;
     setUnavailable(false);
     setDraft("");
-    // Snapshot style for this submit — later SoftSelect changes do not rewrite
-    // an in-flight ask body.
+    // Snapshot style/scope for this submit — later SoftSelect changes do not
+    // rewrite an in-flight ask body.
     const styleSnapshot = responseStyle;
+    const scopeSnapshot = retrievalScope;
     const runtime = runtimeFromSettings(styleSnapshot);
 
     if (isLanding) {
@@ -1046,6 +1095,7 @@ export function ChatPanel({
         baseUrl: apiBaseUrl,
         ask,
         runtime,
+        scope: scopeSnapshot,
       });
       onCreatedRef.current?.(created.id);
       const result = await runPromise;
@@ -1078,6 +1128,7 @@ export function ChatPanel({
       baseUrl: apiBaseUrl,
       ask,
       runtime,
+      scope: scopeSnapshot,
     });
     await applyConversationRunResult(id, query, result);
   }
@@ -1281,6 +1332,17 @@ export function ChatPanel({
                 value={styleLabel(responseStyle)}
                 options={[...RESPONSE_STYLE_OPTIONS]}
                 onChange={handleResponseStyleChange}
+                menuPlacement="top"
+                menuStrategy="fixed"
+              />
+            </div>
+            <div className="kern-chat-style">
+              <SoftSelect
+                id="chat-retrieval-scope"
+                label="Scope"
+                value={scopeLabel(retrievalScope)}
+                options={[...RETRIEVAL_SCOPE_OPTIONS]}
+                onChange={handleRetrievalScopeChange}
                 menuPlacement="top"
                 menuStrategy="fixed"
               />

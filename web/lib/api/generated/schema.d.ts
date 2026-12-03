@@ -1894,6 +1894,8 @@ export interface components {
       /** Query */
       query: string;
       runtime?: components["schemas"]["ChatRuntimeRequest"] | null;
+      /** Scope */
+      scope?: ("active_workspace" | "all_accessible_workspaces") | null;
       source_locator?: components["schemas"]["SourceLocatorRequest"] | null;
     };
     /**
@@ -1997,6 +1999,10 @@ export interface components {
       source_id: string;
       /** Source Type */
       source_type: string;
+      /** Workspace Id */
+      workspace_id?: string | null;
+      /** Workspace Name */
+      workspace_name?: string | null;
     };
     /**
      * ConfirmAssociationBody

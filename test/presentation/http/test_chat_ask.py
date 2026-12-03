@@ -137,6 +137,8 @@ def test_chat_ask_returns_answer_citations_and_run() -> None:
             "source_type": "pdf",
             "quote": "supporting quote",
             "chunk_index": 2,
+            "workspace_id": None,
+            "workspace_name": None,
         }
     ]
     assert body["run"] == {
@@ -197,6 +199,41 @@ def test_chat_ask_forwards_response_style_onto_ask_request() -> None:
     assert ask.last_request is not None
     assert ask.last_request.response_style is ResponseStyle.FRIENDLY
     assert response.json()["run"]["response_style"] == "friendly"
+
+
+def test_chat_ask_forwards_retrieval_scope_onto_ask_request() -> None:
+    from application.contracts import RetrievalScope
+
+    ask = _StubAsk(AskResponse(answer="ok"))
+    client = _client_with_ask(ask)
+
+    response = client.post(
+        "/api/v1/chat/ask",
+        json={
+            "query": "What is the policy?",
+            "scope": "all_accessible_workspaces",
+        },
+    )
+
+    assert response.status_code == 200
+    assert ask.last_request is not None
+    assert (
+        ask.last_request.retrieval_scope
+        is RetrievalScope.ALL_ACCESSIBLE_WORKSPACES
+    )
+
+
+def test_chat_ask_defaults_retrieval_scope_to_active_workspace() -> None:
+    from application.contracts import RetrievalScope
+
+    ask = _StubAsk(AskResponse(answer="ok"))
+    client = _client_with_ask(ask)
+
+    response = client.post("/api/v1/chat/ask", json={"query": "What is the policy?"})
+
+    assert response.status_code == 200
+    assert ask.last_request is not None
+    assert ask.last_request.retrieval_scope is RetrievalScope.ACTIVE_WORKSPACE
 
 
 def test_chat_ask_omitted_response_style_preserves_none() -> None:

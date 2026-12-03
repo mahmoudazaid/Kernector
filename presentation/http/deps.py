@@ -358,6 +358,12 @@ def get_ask_factory(
 ) -> AskFactory:
     """Return a factory that builds ask from the trusted workspace AI profile."""
 
+    from application.cross_workspace_retrieve import CrossWorkspaceRewriteAndRetrieve
+    from composition.auth import build_project_access_policy
+    from composition.container import (
+        build_retrieve_knowledge,
+        build_rewrite_and_retrieve_knowledge,
+    )
     from composition.providers.runtime import build_workspace_ai_runtime
 
     def factory(
@@ -373,6 +379,30 @@ def get_ask_factory(
         )
         chat_model = ai_runtime.chat_model()
         resolved = ai_runtime.resolved("chat")
+        # Active-workspace rewrite stack supplies the shared rewriter for
+        # cross-workspace fan-out (#497): rewrite once, then retrieve per ws.
+        rewrite = build_rewrite_and_retrieve_knowledge(
+            settings,
+            vector_store=vector_store,
+            workspace_id=caller.workspace_id,
+            ai_runtime=ai_runtime,
+        )
+        cross_workspace = CrossWorkspaceRewriteAndRetrieve(
+            rewrite.query_rewriter,
+            memberships=build_auth_store(settings),
+            principal=caller.principal,
+            policy_for_workspace=lambda ws: build_project_access_policy(
+                settings, workspace_id=ws
+            ),
+            retrieve_for_workspace=lambda ws: build_retrieve_knowledge(
+                settings,
+                vector_store=get_vector_store_for(ws),
+                workspace_id=ws,
+            ),
+            hybrid_alpha=settings.retrieval.hybrid_alpha,
+            hybrid_enabled=settings.retrieval.hybrid_enabled,
+            max_input_length=settings.max_input_length,
+        )
         return build_tool_augmented_ask(
             settings,
             chat_model=chat_model,
@@ -386,6 +416,7 @@ def get_ask_factory(
             clarification_context_store=clarification_context_store,
             workspace_id=caller.workspace_id,
             ai_runtime=ai_runtime,
+            cross_workspace=cross_workspace,
         )
 
     return factory

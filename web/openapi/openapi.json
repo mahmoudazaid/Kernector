@@ -298,6 +298,18 @@
               }
             ]
           },
+          "scope": {
+            "anyOf": [
+              {
+                "enum": ["active_workspace", "all_accessible_workspaces"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
           "source_locator": {
             "anyOf": [
               {
@@ -576,6 +588,28 @@
           "source_type": {
             "title": "Source Type",
             "type": "string"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Id"
+          },
+          "workspace_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Name"
           }
         },
         "required": ["source_id", "source_type"],

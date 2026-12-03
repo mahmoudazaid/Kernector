@@ -1574,6 +1574,67 @@ describe("ChatPanel", () => {
     expect(created?.responseStyle).toBe("default");
   });
 
+  it("defaults Scope SoftSelect to This workspace and forwards all_accessible", async () => {
+    const user = userEvent.setup();
+    const ask = vi.fn().mockResolvedValue(SUCCESS);
+
+    render(
+      <ChatPanel
+        apiBaseUrl="http://127.0.0.1:8000"
+        variant="landing"
+        ask={ask}
+        loadSettings={stubSettings}
+      />,
+    );
+
+    expect(screen.getByLabelText(/^scope$/i)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /^scope$/i })).toHaveTextContent(
+      "This workspace",
+    );
+
+    await user.click(screen.getByRole("combobox", { name: /^scope$/i }));
+    await user.click(
+      await screen.findByRole("option", { name: "All accessible" }),
+    );
+
+    await user.type(
+      await screen.findByLabelText(/message/i),
+      "What is the policy?",
+    );
+    await user.click(screen.getByRole("button", { name: /send/i }));
+
+    await waitFor(() => expect(ask).toHaveBeenCalled());
+    expect(ask.mock.calls[0]?.[0]?.body.scope).toBe(
+      "all_accessible_workspaces",
+    );
+  });
+
+  it("falls back citation workspace_name to workspace_id", async () => {
+    const ask = vi.fn().mockResolvedValue({
+      ...SUCCESS,
+      citations: [
+        {
+          source_id: "doc-ws",
+          source_type: "pdf",
+          quote: "cross-ws quote",
+          chunk_index: 0,
+          workspace_id: "ws-alpha",
+          workspace_name: null,
+        },
+      ],
+    });
+    renderOpenConversation({ ask });
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText(/message/i),
+      "What is the policy?",
+    );
+    await user.click(screen.getByRole("button", { name: /send/i }));
+    await screen.findByText("Grounded answer from the corpus.");
+    await user.click(screen.getByText(/Citations \(1\)/));
+    expect(screen.getByText(/ws-alpha/)).toBeInTheDocument();
+  });
+
   it("forwards conversation Style on ask and keeps an in-flight snapshot", async () => {
     const user = userEvent.setup();
     const pending: {
