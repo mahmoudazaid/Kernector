@@ -1,0 +1,18 @@
+{
+  "include": [
+    "application",
+    "composition",
+    "domain",
+    "infrastructure",
+    "presentation",
+    "test"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "executionEnvironments": [
+    {
+      "root": "."
+    }
+  ]
+}

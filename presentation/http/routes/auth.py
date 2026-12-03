@@ -54,12 +54,19 @@ def _settings() -> Settings:
 
 
 def _system_permissions_for(user_id: str) -> list[str]:
+    """Fixed-role system permissions only — custom roles/grants use RBAC endpoints (#538)."""
+    from domain.auth.authorization import RoleAssignments
+
     settings = _settings()
     assignments = load_role_assignments(build_auth_store(settings), user_id)
+    fixed_only = RoleAssignments(
+        system_roles=assignments.system_roles,
+        workspace_roles=assignments.workspace_roles,
+    )
     return list(
         effective_system_permissions(
             authz_policy=build_authorization_policy(),
-            assignments=assignments,
+            assignments=fixed_only,
         )
     )
 

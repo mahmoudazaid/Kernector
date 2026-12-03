@@ -81,6 +81,31 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
    Generation knobs (temperature / max_tokens / top_p) remain client-local and
    are never System Admin operations.
 
+10. **Custom roles and direct grants (additive, [#538](https://github.com/mahmoudazaid/Kernector/issues/538))** —
+    Named custom roles and per-principal direct grants extend assignments
+    without changing the #456 catalog, fixed-role matrix, resource-scope
+    rules, or #446 project isolation. Assignment/grant storage scope is only
+    `system | workspace` (with `workspace_id` when workspace). Resource
+    `AuthScope` remains `system | workspace | project`. Custom roles expand
+    at evaluation time (no materialized per-permission rows for membership).
+    Workspace-scoped roles/grants may contain only `workspace.*` and
+    `project.*`; system-scoped roles/grants may contain any registered
+    catalog key. System-scoped `workspace.*` / `project.*` never succeed at
+    `AuthScope.system()`. Evaluation stays on the shared
+    `AuthorizationPolicy.allows` / canonical provenance evaluator.
+    Mutations require `system.users.manage` (system target) or
+    `workspace.memberships.manage` (trusted workspace target), with
+    delegation dominance, active user/membership prerequisites,
+    self-escalation only when adding capability, and `409 role_in_use` when
+    deleting an assigned role. Audit rows append only on successful state
+    transitions inside a `BEGIN IMMEDIATE` RBAC unit of work.
+    `GET /api/v1/auth/me` remains **fixed-role system permissions only**;
+    workspace/system effective permissions with typed provenance use
+    `/api/v1/system/rbac/...` and `/api/v1/workspace/rbac/...`.
+    Custom roles/grants never affect `count_enabled_system_admins` or
+    last-admin bootstrap. No project-scoped RBAC grant rows and no new
+    Project entity are introduced.
+
 ## Consequences
 
 - HTTP/MCP consume the shared policy; endpoint-local role forks for covered
@@ -91,6 +116,8 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
   (#324).
 - System AI Settings RBAC and personal-preference allowlist boundaries are
   enforced server-side (#36); #465/#527 own storage and Admin Settings UX.
+- #454/#457 may consume custom-role and grant APIs without owning persistence
+  or evaluation (#538).
 
 ## Related docs
 
@@ -101,3 +128,4 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 - [#447](https://github.com/mahmoudazaid/Kernector/issues/447)
 - [#36](https://github.com/mahmoudazaid/Kernector/issues/36)
 - [#465](https://github.com/mahmoudazaid/Kernector/issues/465)
+- [#538](https://github.com/mahmoudazaid/Kernector/issues/538)

@@ -173,3 +173,8 @@ class LocalAuthStore(
     AuthStore, MembershipStore, ProjectGrantStore, SystemRoleStore, Protocol
 ):
     """SQL-backed auth facade: users/sessions, membership, grants, system roles."""
+
+
+# RBAC unit-of-work port lives in ``domain.auth.rbac_uow.RbacUnitOfWork`` (#538).
+# SqlAuthStore.rbac_unit_of_work() opens BEGIN IMMEDIATE for authorize-and-mutate.
+# SqlAuthStore.rbac_read_session() loads assignments without the write lock.
