@@ -1,7 +1,11 @@
 """Unit tests for assembling Citation values from ScoredChunk hits."""
 
+import pytest
+
 from application.citations import build_citations
 from application.contracts import Citation
+from application.cross_workspace.retrieve import stamp_workspace_id
+from application.errors import ApplicationValidationError
 from domain.knowledge import (
     DocumentChunk,
     ScoredChunk,
@@ -89,3 +93,15 @@ def test_duplicate_hits_produce_separate_citations() -> None:
     )
     assert citations == (expected, expected)
     assert len(citations) == 2
+
+
+def test_workspace_name_always_none_even_when_stamped() -> None:
+    hit = stamp_workspace_id(_hit(source_id="doc-1"), "ws_a")
+    citations = build_citations((hit,), require_workspace_id=True)
+    assert citations[0].workspace_id == "ws_a"
+    assert citations[0].workspace_name is None
+
+
+def test_require_workspace_id_rejects_unstamped_hits() -> None:
+    with pytest.raises(ApplicationValidationError, match="workspace_id"):
+        build_citations((_hit(),), require_workspace_id=True)

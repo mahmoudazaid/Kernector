@@ -6,9 +6,14 @@
 host multiple workspaces with membership isolation, trusted workspace context,
 workspace-scoped catalog/vector/lexical stores, connector grants, chat and
 project-aware paths, and MCP profiles. Cross-workspace reads, mutations,
-callbacks, disconnects, purges, and retrieval results are denied with sanitized
-HTTP/MCP outcomes. Security-relevant outcomes append closed-field audit events
-(`auth_audit_events`, `GET /api/v1/workspace/audit/events` with
+callbacks, disconnects, and purges are denied with sanitized HTTP/MCP outcomes.
+**Ask / retrieve** may fan out automatically across workspaces where the caller
+has an active membership and at least one readable project (#497); clients do
+not choose a retrieval scope or send workspace-ID lists. Evidence and citations
+stamp `workspace_id` per hit. Empty evidence uses a generic insufficient-
+knowledge message (no existence leakage for other workspaces). Mutations remain
+bound to the active workspace. Security-relevant outcomes append closed-field
+audit events (`auth_audit_events`, `GET /api/v1/workspace/audit/events` with
 `system.audit.read`) that never store tokens, provider payloads, or retrieved
 content. RBAC custom-role/grant mutations continue to use the separate
 `auth_rbac_audit` table (#538).
@@ -31,3 +36,4 @@ membership admin HTTP surface
 - [ADR 0015](adr/0015-workspace-scoped-vector-lexical.md)
 - [ADR 0016](adr/0016-permission-catalog-and-rbac.md)
 - [#450](https://github.com/mahmoudazaid/Kernector/issues/450)
+- [#497](https://github.com/mahmoudazaid/Kernector/issues/497)

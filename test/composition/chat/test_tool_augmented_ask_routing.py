@@ -141,6 +141,27 @@ def test_bare_yes_history_does_not_run_tools() -> None:
     assert response.run.path in {"rag", "clarification", "general_answer"}
 
 
+def test_grounded_always_uses_non_agentic_ask() -> None:
+    """Eligibility fan-out is server-side; grounded stays on AskKnowledge (#497)."""
+    ask = _RecordingAsk(answer="cross-ws")
+    agent = _RecordingAsk(answer="agent-path")
+    wrapper = ToolAugmentedAsk(
+        ask,
+        runner=_ExplodingRunner(),
+        signals=(),
+        ask_general=_RecordingAsk(answer="general"),
+        grounded_ask=agent,
+    )
+    response = wrapper.execute(
+        AskRequest(query="What is the deploy runbook?")
+    )
+    assert ask.calls == [AskRequest(query="What is the deploy runbook?")]
+    assert agent.calls == []
+    assert response.answer == "cross-ws"
+    assert response.run is not None
+    assert response.run.path == "rag"
+
+
 def test_store_persists_clarify_and_clears_on_ready_follow_up() -> None:
     from composition.chat.clarification_context import InMemoryClarificationContextStore
     from composition.chat.workflow_signals import build_test_design_workflow_signal

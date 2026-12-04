@@ -1321,6 +1321,7 @@ def build_ask_knowledge(
     vector_store: VectorStore | None = None,
     prompt_repository: PromptRepository | None = None,
     workspace_id: str | None = None,
+    cross_workspace=None,
 ) -> AskKnowledge:
     """Wire grounded ask from rewrite/retrieve, the ask service, and prompts.
 
@@ -1355,6 +1356,7 @@ def build_ask_knowledge(
         relevance_threshold=settings.retrieval.relevance_threshold,
         max_input_length=settings.max_input_length,
         keep_retrieved_hits=settings.retrieval.hybrid_enabled,
+        cross_workspace=cross_workspace,
     )
 
 
@@ -1555,6 +1557,7 @@ def build_tool_augmented_ask(
     clarification_context_store: ClarificationContextStore | None = None,
     workspace_id: str | None = None,
     ai_runtime=None,
+    cross_workspace=None,
 ) -> GroundedAsk:
     """Wire grounded ask with TurnRouter, AskGeneral, and pack workflow signals.
 
@@ -1625,6 +1628,7 @@ def build_tool_augmented_ask(
         "chat_model": chat_model,
         "vector_store": vector_store,
         "prompt_repository": prompt_repository,
+        "cross_workspace": cross_workspace,
     }
     if workspace_id is not None:
         ask_kwargs["workspace_id"] = workspace_id
