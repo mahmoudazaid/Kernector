@@ -429,6 +429,53 @@ def test_appium_alone_does_not_invent_selenium() -> None:
     assert _ids(profile.components[0]) == {"appium"}
 
 
+def test_playwright_plus_cucumber_copresence_detected() -> None:
+    """Same-component Playwright execution + Cucumber BDD must stay detected (#431)."""
+    from packs.software_delivery.project_profile.detectors.cucumber import (
+        CucumberDetector,
+    )
+    from packs.software_delivery.project_profile.detectors.node_package import (
+        NodePackageDetector,
+    )
+
+    evidence = ingest_profile_evidence(
+        [
+            {
+                "component": "e2e",
+                "files": [
+                    {
+                        "path": "package.json",
+                        "content": (
+                            '{"devDependencies":{'
+                            '"@playwright/test":"1.48.0",'
+                            '"@cucumber/cucumber":"10.0.0"'
+                            "}}\n"
+                        ),
+                    }
+                ],
+            }
+        ]
+    )
+    profile = aggregate_profile(evidence, default_detector_registry())
+    component = profile.components[0]
+    assert _ids(component) == {"playwright", "cucumber"}
+    assert component.facet_status["test_frameworks"] == "detected"
+
+    pkg = evidence.components[0].files[0]
+    pw_roles = {
+        e.role
+        for e in NodePackageDetector().detect("e2e", (pkg,))
+        if e.fact and e.fact.framework_id == "playwright"
+    }
+    cuk_roles = {
+        e.role
+        for e in CucumberDetector().detect("e2e", (pkg,))
+        if e.fact and e.fact.framework_id == "cucumber"
+    }
+    assert pw_roles == {"framework"}
+    assert cuk_roles == {"bdd_framework"}
+
+
 def test_cucumber_plus_junit_detected_gherkin_separate() -> None:
     evidence = ingest_profile_evidence(
         [
@@ -471,6 +518,17 @@ def test_cucumber_plus_junit_detected_gherkin_separate() -> None:
     assert "cucumber" in _ids(component)
     assert "junit" in _ids(component)
     assert component.facet_status["test_frameworks"] == "detected"
+    from packs.software_delivery.project_profile.detectors.cucumber import (
+        CucumberDetector,
+    )
+
+    pom = next(f for f in evidence.components[0].files if f.path == "pom.xml")
+    cuk_roles = {
+        e.role
+        for e in CucumberDetector().detect("bdd", (pom,))
+        if e.fact and e.fact.framework_id == "cucumber"
+    }
+    assert cuk_roles == {"bdd_framework"}
     assert any(
         f.facet == "specification_syntaxes" and f.value == "gherkin"
         for f in component.facts
