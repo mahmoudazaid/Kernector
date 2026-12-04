@@ -57,9 +57,21 @@ def test_project_configured_connectors_still_keys_off_process_env() -> None:
     path = COMPOSITION / "project" / "connectors.py"
     source = path.read_text(encoding="utf-8")
     assert "settings.jira_data_center" in source
+    assert "bound_env_hub_credential_store" in source
+    assert "bound_hub_credential_store" not in source.replace(
+        "bound_env_hub_credential_store", ""
+    )
     assert "resolve_workspace_jira_edition" not in source
     assert "hub_jira_adapter_kind" not in source
     assert not _imports_hub_edition(path)
+
+
+def test_test_design_hub_project_keys_use_env_bound_store() -> None:
+    path = COMPOSITION / "container.py"
+    source = path.read_text(encoding="utf-8")
+    assert "bound_env_hub_credential_store" in source
+    bare = source.replace("bound_env_hub_credential_store", "")
+    assert "bound_hub_credential_store" not in bare
 
 
 def test_load_settings_xor_constraint_remains_for_bc_process_mode(

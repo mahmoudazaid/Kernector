@@ -1232,10 +1232,7 @@ def get_jira_pat_submit(
             raise JiraDataCenterModeError(
                 "Personal Access Token connect is only available for Jira Data Center."
             )
-        if settings.jira_data_center is None:
-            raise JiraDataCenterModeError(
-                "Personal Access Token connect is only available for Jira Data Center."
-            )
+        # Workspace edition alone gates PAT; env JIRA_DC_* is not required (#567).
         submit_hub_pat(
             settings,
             workspace_id=workspace_id,

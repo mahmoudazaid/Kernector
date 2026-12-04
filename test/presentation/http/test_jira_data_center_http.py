@@ -335,3 +335,64 @@ def test_cloud_pat_endpoint_is_409(
     response = client.post(f"{BASE}/pat", json={"pat": TOKEN})
     assert response.status_code == 409
     assert response.json()["code"] == "jira_data_center_mode"
+
+
+def test_pat_connect_works_without_env_jira_dc_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hub PAT uses persisted workspace URL; env JIRA_DC_* is not required (#567)."""
+    settings = replace(
+        load_settings(),
+        jira_data_center=None,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id=HTTP_WORKSPACE_ID,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id=HTTP_WORKSPACE_ID,
+        ),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=HTTP_WORKSPACE_ID,
+        base_url=JIRA_URL,
+        url_provenance="hub_admin",
+    )
+    server = FakeJiraServer()
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    real_client = data_center.HttpJiraDataCenterClient
+    monkeypatch.setattr(
+        data_center,
+        "HttpJiraDataCenterClient",
+        lambda base_url, token: real_client(
+            base_url, token, transport=httpx.MockTransport(server)
+        ),
+    )
+    monkeypatch.setattr(deps, "get_document_catalog", lambda: catalog)
+    monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
+    monkeypatch.setattr(deps, "get_vector_store", lambda: store)
+    monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
+    app = create_app()
+    app.dependency_overrides[deps.get_settings] = lambda: settings
+    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
+        principal=Principal(user_id="usr_test", username="test"),
+        workspace_id=HTTP_WORKSPACE_ID,
+    )
+    client = TestClient(app)
+
+    status = client.get(BASE).json()
+    assert status["mode"] == "data_center"
+    assert status["pat_connect_available"] is True
+
+    connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert connect.status_code == 200
+    assert connect.json()["connected"] is True
+    assert connect.json()["account_name"] == "Ada Lovelace"
+    assert TOKEN not in connect.text
