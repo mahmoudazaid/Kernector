@@ -795,7 +795,7 @@
             "writeOnly": true
           },
           "username": {
-            "maxLength": 128,
+            "maxLength": 64,
             "minLength": 1,
             "title": "Username",
             "type": "string"
