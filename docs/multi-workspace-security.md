@@ -15,8 +15,10 @@ knowledge message (no existence leakage for other workspaces). Mutations remain
 bound to the active workspace. Security-relevant outcomes append closed-field
 audit events (`auth_audit_events`, `GET /api/v1/workspace/audit/events` with
 `system.audit.read`) that never store tokens, provider payloads, or retrieved
-content. RBAC custom-role/grant mutations continue to use the separate
-`auth_rbac_audit` table (#538).
+content. RBAC direct-grant mutations continue to use the separate
+`auth_rbac_audit` table (#538 / #563). Workspace membership permissions come
+from the workspace’s active permission scheme plus direct grants; custom roles
+were removed and expanded to grants by #563.
 
 ## Not claimed
 

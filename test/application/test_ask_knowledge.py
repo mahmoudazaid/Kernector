@@ -615,7 +615,7 @@ def test_no_hits_states_insufficient_knowledge() -> None:
         AskRequest(prompt_key=None, query="What is the secret formula?")
     )
 
-    assert "insufficient" in response.answer.lower()
+    assert response.answer == INSUFFICIENT_KNOWLEDGE_ANSWER
     assert response.citations == ()
     assert response.run is not None
     assert response.run.outcome == "insufficient"
@@ -635,7 +635,7 @@ def test_hits_below_threshold_state_insufficient_knowledge() -> None:
         AskRequest(prompt_key=None, query="What is the secret formula?")
     )
 
-    assert "insufficient" in response.answer.lower()
+    assert response.answer == INSUFFICIENT_KNOWLEDGE_ANSWER
     assert response.citations == ()
     assert response.run is not None
     assert response.run.outcome == "insufficient"

@@ -1,4 +1,4 @@
-"""Custom role and direct grant mutation guards (#538) — S2."""
+"""Direct-grant mutation guards (#538 / #563)."""
 
 from __future__ import annotations
 
@@ -7,21 +7,16 @@ import pytest
 from domain.auth.authorization import (
     AssignmentScope,
     CatalogAuthorizationPolicy,
-    CustomRoleHolding,
     DirectGrantHolding,
     RoleAssignments,
 )
 from domain.auth.grant_mutations import (
     GrantMutationDenied,
-    RoleInUse,
-    assert_can_assign_custom_role,
-    assert_can_create_custom_role,
-    assert_can_delete_custom_role,
+    actor_holds_for_delegation,
     assert_can_direct_grant,
     assert_can_direct_revoke,
-    assert_can_unassign_custom_role,
-    assert_can_update_custom_role,
 )
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
 
 
 def _sys() -> AssignmentScope:
@@ -32,72 +27,11 @@ def _ws(workspace_id: str = "ws_a") -> AssignmentScope:
     return AssignmentScope.workspace(workspace_id)
 
 
-def test_system_mutation_requires_system_users_manage() -> None:
-    policy = CatalogAuthorizationPolicy()
-    actor = RoleAssignments(workspace_roles={"ws_a": "workspace_admin"})
-    with pytest.raises(GrantMutationDenied):
-        assert_can_create_custom_role(
-            policy,
-            actor,
-            actor_user_id="usr_wa",
-            scope=_sys(),
-            permissions=("system.settings.manage",),
-        )
-
-
-def test_workspace_mutation_requires_memberships_manage() -> None:
-    policy = CatalogAuthorizationPolicy()
-    actor = RoleAssignments(workspace_roles={"ws_a": "member"})
-    with pytest.raises(GrantMutationDenied):
-        assert_can_create_custom_role(
-            policy,
-            actor,
-            actor_user_id="usr_m",
-            scope=_ws(),
-            permissions=("project.read",),
-        )
-
-
-def test_workspace_role_cannot_include_system_permission() -> None:
-    policy = CatalogAuthorizationPolicy()
-    actor = RoleAssignments(system_roles=("system_admin",))
-    with pytest.raises(GrantMutationDenied):
-        assert_can_create_custom_role(
-            policy,
-            actor,
-            actor_user_id="usr_admin",
-            scope=_ws(),
-            permissions=("system.users.manage",),
-        )
-
-
-def test_system_target_delegation_requires_system_scoped_holding() -> None:
-    policy = CatalogAuthorizationPolicy()
-    # Actor has workspace-scoped system.users.manage via impossible bag — simulate
-    # only workspace-scoped custom role that somehow held workspace permission;
-    # for system.users.manage they only have it via workspace bag (invalid) fails.
-    actor = RoleAssignments(
-        custom_roles=(
-            CustomRoleHolding(
-                role_id="r1",
-                role_name="LocalManagers",
-                permissions=("workspace.memberships.manage",),
-                scope=_ws(),
-            ),
-        ),
-        # No system.users.manage from system scope
+def _ws_admin(workspace_id: str = "ws_a") -> RoleAssignments:
+    return RoleAssignments(
+        workspace_roles={workspace_id: "workspace_admin"},
+        workspace_schemes={workspace_id: DEFAULT_PERMISSION_SCHEME},
     )
-    with pytest.raises(GrantMutationDenied):
-        assert_can_direct_grant(
-            policy,
-            actor,
-            actor_user_id="usr_a",
-            target_user_id="usr_b",
-            target_user_active=True,
-            permission="system.settings.manage",
-            scope=_sys(),
-            membership_active=None,
-        )
 
 
 def test_system_admin_may_grant_system_permission() -> None:
@@ -128,7 +62,7 @@ def test_workspace_target_accepts_system_or_exact_workspace_holding() -> None:
         scope=_ws(),
         membership_active=True,
     )
-    actor_ws = RoleAssignments(workspace_roles={"ws_a": "workspace_admin"})
+    actor_ws = _ws_admin()
     assert_can_direct_grant(
         policy,
         actor_ws,
@@ -138,6 +72,32 @@ def test_workspace_target_accepts_system_or_exact_workspace_holding() -> None:
         permission="project.read",
         scope=_ws(),
         membership_active=True,
+    )
+
+
+def test_workspace_admin_delegates_via_scheme_not_role_permissions() -> None:
+    """Delegation for workspace roles is scheme-derived (#563 S1)."""
+    policy = CatalogAuthorizationPolicy()
+    actor = _ws_admin()
+    assert (
+        actor_holds_for_delegation(
+            policy, actor, "project.read", target_scope=_ws()
+        )
+        is True
+    )
+    assert (
+        actor_holds_for_delegation(
+            policy, actor, "workspace.projects.manage", target_scope=_ws()
+        )
+        is True
+    )
+    # Without an active scheme, workspace_admin holds nothing to delegate.
+    bare = RoleAssignments(workspace_roles={"ws_a": "workspace_admin"})
+    assert (
+        actor_holds_for_delegation(
+            policy, bare, "project.read", target_scope=_ws()
+        )
+        is False
     )
 
 
@@ -220,66 +180,3 @@ def test_cannot_grant_permission_actor_does_not_hold() -> None:
             scope=_sys(),
             membership_active=None,
         )
-
-
-def test_delete_role_still_assigned_raises_role_in_use() -> None:
-    policy = CatalogAuthorizationPolicy()
-    actor = RoleAssignments(system_roles=("system_admin",))
-    with pytest.raises(RoleInUse):
-        assert_can_delete_custom_role(
-            policy,
-            actor,
-            actor_user_id="usr_admin",
-            scope=_sys(),
-            assignment_count=2,
-        )
-
-
-def test_assign_scope_must_equal_role_scope() -> None:
-    policy = CatalogAuthorizationPolicy()
-    actor = RoleAssignments(system_roles=("system_admin",))
-    with pytest.raises(GrantMutationDenied):
-        assert_can_assign_custom_role(
-            policy,
-            actor,
-            actor_user_id="usr_admin",
-            target_user_id="usr_b",
-            target_user_active=True,
-            role_scope=_sys(),
-            assignment_scope=_ws(),
-            role_permissions=("system.settings.manage",),
-            membership_active=True,
-        )
-
-
-def test_update_custom_role_allowed_for_system_admin() -> None:
-    policy = CatalogAuthorizationPolicy()
-    actor = RoleAssignments(system_roles=("system_admin",))
-    assert_can_update_custom_role(
-        policy,
-        actor,
-        actor_user_id="usr_admin",
-        scope=_sys(),
-        permissions=("system.settings.manage",),
-    )
-
-
-def test_unassign_self_allowed() -> None:
-    policy = CatalogAuthorizationPolicy()
-    actor = RoleAssignments(
-        custom_roles=(
-            CustomRoleHolding(
-                role_id="r1",
-                role_name="Managers",
-                permissions=("system.users.manage",),
-                scope=_sys(),
-            ),
-        ),
-    )
-    assert_can_unassign_custom_role(
-        policy,
-        actor,
-        actor_user_id="usr_a",
-        target_user_id="usr_a",
-        role_scope=_sys(),
-    )

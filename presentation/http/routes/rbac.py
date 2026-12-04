@@ -1,4 +1,4 @@
-"""Custom roles and scoped permission grant HTTP foundation (#538)."""
+"""Permission schemes and scoped permission grant HTTP (#563)."""
 
 from __future__ import annotations
 
@@ -9,13 +9,9 @@ from pydantic import BaseModel, Field
 
 from composition.auth import build_auth_store, require_csrf
 from composition.auth.rbac_mutations import build_rbac_mutations
-from domain.auth.authorization import AssignmentScope, AuthScope
-from domain.auth.grant_mutations import (
-    GrantMutationDenied,
-    RbacConflictError,
-    RoleInUse,
-)
-from domain.auth.models import CustomRole, PermissionGrant
+from domain.auth.authorization import AssignmentScope, AuthScope, PermissionScheme
+from domain.auth.grant_mutations import GrantMutationDenied
+from domain.auth.models import PermissionGrant
 from presentation.http.auth_session import CSRF_HEADER, with_no_store
 from presentation.http.deps import (
     AuthenticatedSessionDep,
@@ -26,26 +22,6 @@ from presentation.http.errors import problem_responses
 
 system_router = APIRouter(prefix="/api/v1/system/rbac", tags=["system-rbac"])
 workspace_router = APIRouter(prefix="/api/v1/workspace/rbac", tags=["workspace-rbac"])
-
-
-class CustomRoleBody(BaseModel):
-    model_config = {"extra": "forbid"}
-
-    name: str = Field(min_length=1, max_length=128)
-    permissions: list[str] = Field(min_length=1)
-
-
-class UpdateCustomRoleBody(BaseModel):
-    model_config = {"extra": "forbid"}
-
-    name: str | None = Field(default=None, min_length=1, max_length=128)
-    permissions: list[str] | None = Field(default=None, min_length=1)
-
-
-class AssignCustomRoleBody(BaseModel):
-    model_config = {"extra": "forbid"}
-
-    user_id: str = Field(min_length=1)
 
 
 class PermissionGrantBody(BaseModel):
@@ -62,14 +38,15 @@ class PermissionGrantDeleteBody(BaseModel):
     permission: str = Field(min_length=1)
 
 
-class CustomRoleResponse(BaseModel):
-    role_id: str
-    name: str
-    scope_kind: Literal["system", "workspace"]
-    workspace_id: str | None = None
+class SchemeBindingResponse(BaseModel):
+    role_key: str
     permissions: list[str]
-    created_at: str
-    updated_at: str
+
+
+class PermissionSchemeResponse(BaseModel):
+    scheme_id: str
+    name: str
+    bindings: list[SchemeBindingResponse]
 
 
 class PermissionGrantResponse(BaseModel):
@@ -81,7 +58,7 @@ class PermissionGrantResponse(BaseModel):
 
 
 class PermissionSourceResponse(BaseModel):
-    type: Literal["fixed_role", "custom_role", "direct_grant"]
+    type: Literal["fixed_role", "permission_scheme", "direct_grant"]
     id: str
     name: str | None = None
     scope: dict[str, object]
@@ -92,21 +69,17 @@ class EffectivePermissionResponse(BaseModel):
     sources: list[PermissionSourceResponse]
 
 
-class RoleAssignmentResponse(BaseModel):
-    user_id: str
-    username: str
-    assigned_at: str
-
-
-def _role_response(role: CustomRole) -> CustomRoleResponse:
-    return CustomRoleResponse(
-        role_id=role.role_id,
-        name=role.name,
-        scope_kind=role.scope_kind,
-        workspace_id=role.workspace_id,
-        permissions=list(role.permissions),
-        created_at=role.created_at,
-        updated_at=role.updated_at,
+def _scheme_response(scheme: PermissionScheme) -> PermissionSchemeResponse:
+    return PermissionSchemeResponse(
+        scheme_id=scheme.scheme_id,
+        name=scheme.name,
+        bindings=[
+            SchemeBindingResponse(
+                role_key=binding.role_key,
+                permissions=list(binding.permissions),
+            )
+            for binding in scheme.bindings
+        ],
     )
 
 
@@ -128,10 +101,6 @@ def _require_csrf(session, token: str | None) -> None:
 def _map_error(error: Exception) -> HTTPException:
     if isinstance(error, GrantMutationDenied):
         return HTTPException(status_code=403, detail="Forbidden.")
-    if isinstance(error, RoleInUse):
-        return HTTPException(status_code=409, detail="role_in_use")
-    if isinstance(error, RbacConflictError):
-        return HTTPException(status_code=409, detail="conflict")
     if isinstance(error, LookupError):
         return HTTPException(status_code=404, detail="Not found.")
     return HTTPException(status_code=500, detail="Operational error.")
@@ -146,179 +115,43 @@ def _uc():
 
 
 @system_router.get(
-    "/custom-roles",
-    response_model=list[CustomRoleResponse],
+    "/permission-schemes",
+    response_model=list[PermissionSchemeResponse],
     responses=problem_responses(401, 403, 500),
 )
-def list_system_custom_roles(
+def list_permission_schemes(
     session: AuthenticatedSessionDep,
     response: Response,
-) -> list[CustomRoleResponse]:
+) -> list[PermissionSchemeResponse]:
     with_no_store(response)
     try:
-        roles = _uc().list_custom_roles(
+        schemes = _uc().list_permission_schemes(
             actor_user_id=session.principal.user_id,
-            scope=AssignmentScope.system(),
         )
     except Exception as error:
         raise _map_error(error) from error
-    return [_role_response(role) for role in roles]
-
-
-@system_router.post(
-    "/custom-roles",
-    response_model=CustomRoleResponse,
-    status_code=201,
-    responses=problem_responses(401, 403, 409, 422, 500),
-)
-def create_system_custom_role(
-    body: CustomRoleBody,
-    session: AuthenticatedSessionDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> CustomRoleResponse:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        role = _uc().create_custom_role(
-            actor_user_id=session.principal.user_id,
-            scope=AssignmentScope.system(),
-            name=body.name,
-            permissions=tuple(body.permissions),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return _role_response(role)
-
-
-@system_router.patch(
-    "/custom-roles/{role_id}",
-    response_model=CustomRoleResponse,
-    responses=problem_responses(401, 403, 404, 409, 422, 500),
-)
-def update_system_custom_role(
-    role_id: str,
-    body: UpdateCustomRoleBody,
-    session: AuthenticatedSessionDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> CustomRoleResponse:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        role = _uc().update_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            name=body.name,
-            permissions=tuple(body.permissions) if body.permissions is not None else None,
-            expected_scope=AssignmentScope.system(),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return _role_response(role)
-
-
-@system_router.delete(
-    "/custom-roles/{role_id}",
-    status_code=204,
-    responses=problem_responses(401, 403, 404, 409, 500),
-)
-def delete_system_custom_role(
-    role_id: str,
-    session: AuthenticatedSessionDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> Response:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        _uc().delete_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            expected_scope=AssignmentScope.system(),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return Response(status_code=204)
+    return [_scheme_response(scheme) for scheme in schemes]
 
 
 @system_router.get(
-    "/custom-roles/{role_id}/assignments",
-    response_model=list[RoleAssignmentResponse],
+    "/permission-schemes/{scheme_id}",
+    response_model=PermissionSchemeResponse,
     responses=problem_responses(401, 403, 404, 500),
 )
-def list_system_custom_role_assignments(
-    role_id: str,
+def get_permission_scheme(
+    scheme_id: str,
     session: AuthenticatedSessionDep,
     response: Response,
-) -> list[RoleAssignmentResponse]:
+) -> PermissionSchemeResponse:
     with_no_store(response)
     try:
-        rows = _uc().list_role_assignment_principals(
+        scheme = _uc().get_permission_scheme(
             actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            expected_scope=AssignmentScope.system(),
+            scheme_id=scheme_id,
         )
     except Exception as error:
         raise _map_error(error) from error
-    return [
-        RoleAssignmentResponse(
-            user_id=user_id, username=username, assigned_at=assigned_at
-        )
-        for user_id, username, assigned_at in rows
-    ]
-
-
-@system_router.post(
-    "/custom-roles/{role_id}/assignments",
-    status_code=204,
-    responses=problem_responses(401, 403, 404, 422, 500),
-)
-def assign_system_custom_role(
-    role_id: str,
-    body: AssignCustomRoleBody,
-    session: AuthenticatedSessionDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> Response:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        _uc().assign_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            target_user_id=body.user_id,
-            expected_scope=AssignmentScope.system(),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return Response(status_code=204)
-
-
-@system_router.delete(
-    "/custom-roles/{role_id}/assignments/{user_id}",
-    status_code=204,
-    responses=problem_responses(401, 403, 404, 500),
-)
-def unassign_system_custom_role(
-    role_id: str,
-    user_id: str,
-    session: AuthenticatedSessionDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> Response:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        _uc().unassign_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            target_user_id=user_id,
-            expected_scope=AssignmentScope.system(),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return Response(status_code=204)
+    return _scheme_response(scheme)
 
 
 @system_router.post(
@@ -409,186 +242,24 @@ def _workspace_scope(caller) -> AssignmentScope:
 
 
 @workspace_router.get(
-    "/custom-roles",
-    response_model=list[CustomRoleResponse],
-    responses=problem_responses(401, 403, 500),
-)
-def list_workspace_custom_roles(
-    session: AuthenticatedSessionDep,
-    caller: TrustedCallerDep,
-    response: Response,
-) -> list[CustomRoleResponse]:
-    with_no_store(response)
-    try:
-        roles = _uc().list_custom_roles(
-            actor_user_id=session.principal.user_id,
-            scope=_workspace_scope(caller),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return [_role_response(role) for role in roles]
-
-
-@workspace_router.post(
-    "/custom-roles",
-    response_model=CustomRoleResponse,
-    status_code=201,
-    responses=problem_responses(401, 403, 409, 422, 500),
-)
-def create_workspace_custom_role(
-    body: CustomRoleBody,
-    session: AuthenticatedSessionDep,
-    caller: TrustedCallerDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> CustomRoleResponse:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        role = _uc().create_custom_role(
-            actor_user_id=session.principal.user_id,
-            scope=_workspace_scope(caller),
-            name=body.name,
-            permissions=tuple(body.permissions),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return _role_response(role)
-
-
-@workspace_router.patch(
-    "/custom-roles/{role_id}",
-    response_model=CustomRoleResponse,
-    responses=problem_responses(401, 403, 404, 409, 422, 500),
-)
-def update_workspace_custom_role(
-    role_id: str,
-    body: UpdateCustomRoleBody,
-    session: AuthenticatedSessionDep,
-    caller: TrustedCallerDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> CustomRoleResponse:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        role = _uc().update_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            name=body.name,
-            permissions=tuple(body.permissions) if body.permissions is not None else None,
-            expected_scope=_workspace_scope(caller),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return _role_response(role)
-
-
-@workspace_router.delete(
-    "/custom-roles/{role_id}",
-    status_code=204,
-    responses=problem_responses(401, 403, 404, 409, 500),
-)
-def delete_workspace_custom_role(
-    role_id: str,
-    session: AuthenticatedSessionDep,
-    caller: TrustedCallerDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> Response:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        _uc().delete_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            expected_scope=_workspace_scope(caller),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return Response(status_code=204)
-
-
-@workspace_router.get(
-    "/custom-roles/{role_id}/assignments",
-    response_model=list[RoleAssignmentResponse],
+    "/permission-scheme",
+    response_model=PermissionSchemeResponse,
     responses=problem_responses(401, 403, 404, 500),
 )
-def list_workspace_custom_role_assignments(
-    role_id: str,
+def get_workspace_active_permission_scheme(
     session: AuthenticatedSessionDep,
     caller: TrustedCallerDep,
     response: Response,
-) -> list[RoleAssignmentResponse]:
+) -> PermissionSchemeResponse:
     with_no_store(response)
     try:
-        rows = _uc().list_role_assignment_principals(
+        scheme = _uc().get_workspace_active_scheme(
             actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            expected_scope=_workspace_scope(caller),
+            workspace_id=caller.workspace_id,
         )
     except Exception as error:
         raise _map_error(error) from error
-    return [
-        RoleAssignmentResponse(
-            user_id=user_id, username=username, assigned_at=assigned_at
-        )
-        for user_id, username, assigned_at in rows
-    ]
-
-
-@workspace_router.post(
-    "/custom-roles/{role_id}/assignments",
-    status_code=204,
-    responses=problem_responses(401, 403, 404, 422, 500),
-)
-def assign_workspace_custom_role(
-    role_id: str,
-    body: AssignCustomRoleBody,
-    session: AuthenticatedSessionDep,
-    caller: TrustedCallerDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> Response:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        _uc().assign_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            target_user_id=body.user_id,
-            expected_scope=_workspace_scope(caller),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return Response(status_code=204)
-
-
-@workspace_router.delete(
-    "/custom-roles/{role_id}/assignments/{user_id}",
-    status_code=204,
-    responses=problem_responses(401, 403, 404, 500),
-)
-def unassign_workspace_custom_role(
-    role_id: str,
-    user_id: str,
-    session: AuthenticatedSessionDep,
-    caller: TrustedCallerDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> Response:
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        _uc().unassign_custom_role(
-            actor_user_id=session.principal.user_id,
-            role_id=role_id,
-            target_user_id=user_id,
-            expected_scope=_workspace_scope(caller),
-        )
-    except Exception as error:
-        raise _map_error(error) from error
-    return Response(status_code=204)
+    return _scheme_response(scheme)
 
 
 @workspace_router.post(
@@ -666,7 +337,6 @@ def workspace_effective_permissions(
             scope=scope,
             resource_scope=AuthScope.workspace(caller.workspace_id),
         )
-        # project.* holdings only contribute under AuthScope.project (#456/#538)
         project_views = uc.effective_permissions(
             actor_user_id=session.principal.user_id,
             target_user_id=user_id,

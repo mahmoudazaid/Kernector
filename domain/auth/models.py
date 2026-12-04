@@ -1,4 +1,4 @@
-"""Persisted auth record shapes (#182, #446)."""
+"""Persisted auth record shapes (#182, #446, #563)."""
 
 from __future__ import annotations
 
@@ -94,43 +94,14 @@ class LoginAttemptState:
 
 RbacScopeKind = Literal["system", "workspace"]
 RbacAuditAction = Literal[
-    "custom_role.create",
-    "custom_role.update",
-    "custom_role.delete",
-    "custom_role.assign",
-    "custom_role.unassign",
     "permission.grant",
     "permission.revoke",
 ]
 
 
 @dataclass(frozen=True, slots=True)
-class CustomRole:
-    """Named permission set bound to system or one workspace (#538)."""
-
-    role_id: str
-    name: str
-    scope_kind: RbacScopeKind
-    workspace_id: str | None
-    permissions: tuple[str, ...]
-    created_at: str
-    updated_at: str
-
-
-@dataclass(frozen=True, slots=True)
-class CustomRoleAssignment:
-    """Principal assignment to a custom role (#538)."""
-
-    role_id: str
-    principal_id: str
-    scope_kind: RbacScopeKind
-    workspace_id: str | None
-    assigned_at: str
-
-
-@dataclass(frozen=True, slots=True)
 class PermissionGrant:
-    """Direct permission grant to a principal (#538)."""
+    """Direct permission grant to a principal (#538 / #563)."""
 
     principal_id: str
     permission: str

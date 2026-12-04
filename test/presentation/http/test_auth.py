@@ -95,10 +95,10 @@ def test_login_and_me_expose_sorted_system_permissions_for_admin(auth_env) -> No
     assert "workspace.projects.manage" not in me.json()["permissions"]
 
 
-def test_login_and_me_include_permissions_from_custom_role_and_direct_grant(
+def test_login_and_me_include_permissions_from_direct_grants(
     auth_env,
 ) -> None:
-    """#454: /me permissions use full assignments (catalog + custom roles/grants)."""
+    """#563: /me permissions use system_admin matrix + direct grants (no custom roles)."""
     from application.auth.rbac_mutations import RbacMutations
     from composition.auth import build_authorization_policy
     from domain.auth.authorization import AssignmentScope
@@ -112,16 +112,11 @@ def test_login_and_me_include_permissions_from_custom_role_and_direct_grant(
         open_read_uow=store.rbac_read_session,
         policy=build_authorization_policy(),
     )
-    role = uc.create_custom_role(
+    uc.grant_permission(
         actor_user_id=admin.user_id,
-        scope=AssignmentScope.system(),
-        name="SettingsManagers",
-        permissions=("system.settings.manage",),
-    )
-    uc.assign_custom_role(
-        actor_user_id=admin.user_id,
-        role_id=role.role_id,
         target_user_id=user.user_id,
+        permission="system.settings.manage",
+        scope=AssignmentScope.system(),
     )
     uc.grant_permission(
         actor_user_id=admin.user_id,

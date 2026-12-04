@@ -27,6 +27,7 @@ from infrastructure.artifact.sql_index import SqlArtifactIndex
 from infrastructure.relationship.sql_store import SqlRelationshipStore
 from presentation.http.app import create_app
 from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
 from presentation.http.deps import (
     get_authorization_policy,
     get_list_artifact_relationships,
@@ -89,7 +90,8 @@ def _client(
         lambda: CatalogAuthorizationPolicy()
     )
     app.dependency_overrides[get_role_assignments] = lambda: RoleAssignments(
-        workspace_roles={"test-workspace": "member"}
+        workspace_roles={"test-workspace": "member"},
+        workspace_schemes={"test-workspace": DEFAULT_PERMISSION_SCHEME},
     )
     app.dependency_overrides[get_list_artifact_relationships] = lambda: use_case
     return TestClient(app, raise_server_exceptions=False), store, index

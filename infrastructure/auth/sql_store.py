@@ -23,6 +23,7 @@ from domain.auth.models import (
     SystemRole,
     WorkspaceMembership,
 )
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME_ID
 from domain.auth.password_policy import (
     PASSWORD_MAX_LEN,
     PasswordPolicyError,
@@ -507,6 +508,11 @@ class SqlAuthStore:
                     "updated_at = excluded.updated_at",
                     (principal_id, workspace_id, role, now, now),
                 )
+                connection.execute(
+                    "INSERT OR IGNORE INTO auth_workspace_active_schemes "
+                    "(workspace_id, scheme_id) VALUES (?, ?)",
+                    (workspace_id, DEFAULT_PERMISSION_SCHEME_ID),
+                )
             except sqlite3.Error as error:
                 raise AuthStoreError(
                     f"could not grant membership at {self._path}"
@@ -629,6 +635,11 @@ class SqlAuthStore:
                     "role = excluded.role, status = 'active', "
                     "updated_at = excluded.updated_at",
                     (principal_id, workspace_id, role, now, now),
+                )
+                connection.execute(
+                    "INSERT OR IGNORE INTO auth_workspace_active_schemes "
+                    "(workspace_id, scheme_id) VALUES (?, ?)",
+                    (workspace_id, DEFAULT_PERMISSION_SCHEME_ID),
                 )
                 for project_id in cleaned:
                     connection.execute(
@@ -975,11 +986,6 @@ class SqlAuthStore:
             try:
                 connection.execute(
                     "DELETE FROM auth_system_roles WHERE user_id = ?",
-                    (user_id,),
-                )
-                connection.execute(
-                    "DELETE FROM auth_custom_role_assignments "
-                    "WHERE principal_id = ?",
                     (user_id,),
                 )
                 connection.execute(

@@ -9,7 +9,15 @@ import pytest
 from composition.auth.membership_mutations import mutate_workspace_membership
 from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
 from domain.auth.membership_mutations import MembershipMutationDenied
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
 from infrastructure.auth.sql_store import SqlAuthStore
+
+
+def _ws_admin() -> RoleAssignments:
+    return RoleAssignments(
+        workspace_roles={"ws_a": "workspace_admin"},
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+    )
 
 
 def test_workspace_admin_sets_member_role(tmp_path: Path) -> None:
@@ -19,7 +27,7 @@ def test_workspace_admin_sets_member_role(tmp_path: Path) -> None:
     store.grant_membership(admin.user_id, "ws_a", role="workspace_admin")
     store.grant_membership(target.user_id, "ws_a", role="member")
     policy = CatalogAuthorizationPolicy()
-    assignments = RoleAssignments(workspace_roles={"ws_a": "workspace_admin"})
+    assignments = _ws_admin()
     result = mutate_workspace_membership(
         store=store,
         policy=policy,
@@ -43,7 +51,7 @@ def test_workspace_admin_cannot_regrant_workspace_admin(tmp_path: Path) -> None:
         mutate_workspace_membership(
             store=store,
             policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_a": "workspace_admin"}),
+            assignments=_ws_admin(),
             trusted_workspace_id="ws_a",
             actor_user_id=admin.user_id,
             target_user_id=target.user_id,
@@ -65,7 +73,7 @@ def test_workspace_admin_cannot_demote_another_workspace_admin_via_set(
         mutate_workspace_membership(
             store=store,
             policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_a": "workspace_admin"}),
+            assignments=_ws_admin(),
             trusted_workspace_id="ws_a",
             actor_user_id=admin.user_id,
             target_user_id=peer.user_id,
