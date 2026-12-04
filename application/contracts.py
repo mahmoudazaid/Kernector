@@ -201,11 +201,16 @@ class Citation:
         reference (SourceReference): Domain source the citation points at.
         quote (str | None): Optional excerpt shown alongside the citation.
         chunk_index (int | None): Optional non-negative chunk index.
+        workspace_id (str | None): Stamped on cross-workspace citations (#497).
+        workspace_name (str | None): Server never trusts a caller-supplied name;
+            cross-workspace path emits ``None`` (UI falls back to id).
     """
 
     reference: SourceReference
     quote: str | None = None
     chunk_index: int | None = None
+    workspace_id: str | None = None
+    workspace_name: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
@@ -216,6 +221,10 @@ class Citation:
         if self.quote is not None:
             _require_text(self.quote, "quote")
         _require_chunk_index(self.chunk_index)
+        if self.workspace_id is not None:
+            _require_text(self.workspace_id, "workspace_id")
+        if self.workspace_name is not None:
+            _require_text(self.workspace_name, "workspace_name")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

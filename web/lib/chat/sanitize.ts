@@ -53,6 +53,20 @@ function sanitizeCitations(value: unknown): unknown[] | undefined {
     ) {
       return [];
     }
+    if (
+      entry.workspace_id !== undefined &&
+      entry.workspace_id !== null &&
+      typeof entry.workspace_id !== "string"
+    ) {
+      return [];
+    }
+    if (
+      entry.workspace_name !== undefined &&
+      entry.workspace_name !== null &&
+      typeof entry.workspace_name !== "string"
+    ) {
+      return [];
+    }
     return [entry];
   });
   return rows;

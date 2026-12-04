@@ -126,6 +126,7 @@ describe("conversation run coordinator", () => {
       expect.objectContaining({
         body: expect.not.objectContaining({
           source_locator: expect.anything(),
+          scope: expect.anything(),
         }),
       }),
     );

@@ -2084,6 +2084,10 @@ export interface components {
       source_id: string;
       /** Source Type */
       source_type: string;
+      /** Workspace Id */
+      workspace_id?: string | null;
+      /** Workspace Name */
+      workspace_name?: string | null;
     };
     /**
      * ConfirmAssociationBody

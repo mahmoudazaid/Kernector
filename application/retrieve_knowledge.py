@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from application.artifact.lookup import LookupArtifacts
 from application.contracts import RetrieveRequest, RetrieveResponse
@@ -18,6 +19,20 @@ _EXACT_PIN_STUB_FLAG = "exact_pin_stub"
 
 ProjectIdsForSource = Callable[[SourceReference], tuple[str, ...]]
 DescriptorForSource = Callable[[SourceReference], ArtifactDescriptor | None]
+
+
+@dataclass(frozen=True, slots=True)
+class RawRetrieveCandidates:
+    """Authorized exact / vector / lexical channel hits before fusion (#497).
+
+    Used by single-workspace ``execute`` and by the cross-workspace orchestrator.
+    Channel scores are pre-normalization; fusion happens once after pooling.
+    """
+
+    exact: tuple[ScoredChunk, ...]
+    vector: tuple[ScoredChunk, ...]
+    lexical: tuple[ScoredChunk, ...]
+    workspace_id: str
 
 
 def _chunk_key(chunk: ScoredChunk) -> tuple[str, str, int]:
@@ -127,6 +142,11 @@ class RetrieveKnowledge:
         self._descriptor_for = descriptor_for
         self._pre_retrieve = pre_retrieve
 
+    @property
+    def project_ids_for(self) -> ProjectIdsForSource | None:
+        """Project-id resolver for ACL filtering (#497); ``None`` = fail-closed."""
+        return self._project_ids_for
+
     def execute(self, request: RetrieveRequest) -> RetrieveResponse:
         """Return ranked chunks, with exact identifier hits merged first."""
         if self._pre_retrieve is not None:
@@ -143,6 +163,76 @@ class RetrieveKnowledge:
         return RetrieveResponse(
             hits=self._merge(exact, hybrid, request.retrieval_limit)
         )
+
+    def raw_retrieve_candidates(
+        self,
+        request: RetrieveRequest,
+        *,
+        workspace_id: str,
+    ) -> RawRetrieveCandidates:
+        """Return pre-fusion channel hits for *workspace_id* (#497).
+
+        Runs the same pre-retrieve / length guards as ``execute``. Exact hits
+        and raw vector/lexical channels are returned without hybrid fusion or
+        project/context filtering so the orchestrator can ACL-filter then fuse
+        once across workspaces.
+        """
+        if self._pre_retrieve is not None:
+            self._pre_retrieve()
+        if len(request.query) > self._max_input_length:
+            raise ApplicationValidationError(
+                f"query must be at most {self._max_input_length} characters, "
+                f"got {len(request.query)}"
+            )
+        exact = self._exact_hits(request)
+        if not request.query:
+            return RawRetrieveCandidates(
+                exact=exact,
+                vector=(),
+                lexical=(),
+                workspace_id=workspace_id,
+            )
+        vector, lexical = self._raw_semantic_channels(request)
+        return RawRetrieveCandidates(
+            exact=exact,
+            vector=vector,
+            lexical=lexical,
+            workspace_id=workspace_id,
+        )
+
+    def _raw_semantic_channels(
+        self, request: RetrieveRequest
+    ) -> tuple[tuple[ScoredChunk, ...], tuple[ScoredChunk, ...]]:
+        """Return (vector, lexical) channel hits before fusion or ACL filter."""
+        over_fetch = request.retrieval_limit
+        if request.project_id is not None or request.contexts:
+            over_fetch = _candidate_limit(request.retrieval_limit) * 4
+        widened = RetrieveRequest(
+            query=request.query,
+            retrieval_limit=over_fetch,
+            metadata_filters=request.metadata_filters,
+            project_id=request.project_id,
+            contexts=request.contexts,
+            identifiers=(),
+        )
+        if not self._hybrid_enabled:
+            return (self._vector_search(widened), ())
+        if self._hybrid_alpha == 0.0:
+            return (
+                self._eligible_vector_hits(self._vector_search(widened)),
+                (),
+            )
+        if self._hybrid_alpha == 1.0:
+            return (
+                (),
+                self._lexical_search(widened, limit=widened.retrieval_limit),
+            )
+        candidate_limit = _candidate_limit(widened.retrieval_limit)
+        vector = self._eligible_vector_hits(
+            self._vector_search(widened, limit=candidate_limit)
+        )
+        lexical = self._lexical_search(widened, limit=candidate_limit)
+        return (vector, lexical)
 
     def _exact_hits(self, request: RetrieveRequest) -> tuple[ScoredChunk, ...]:
         if self._artifact_lookup is None:
@@ -198,30 +288,55 @@ class RetrieveKnowledge:
         return (ScoredChunk(chunk=chunk, score=_EXACT_HIT_SCORE),)
 
     def _semantic_hits(self, request: RetrieveRequest) -> tuple[ScoredChunk, ...]:
+        # Single-workspace: fuse/normalize channels then filter (existing semantics).
+        vector, lexical = self._raw_semantic_channels(request)
         over_fetch = request.retrieval_limit
         if request.project_id is not None or request.contexts:
             over_fetch = _candidate_limit(request.retrieval_limit) * 4
-        widened = RetrieveRequest(
-            query=request.query,
-            retrieval_limit=over_fetch,
-            metadata_filters=request.metadata_filters,
-            project_id=request.project_id,
-            contexts=request.contexts,
-            identifiers=(),
-        )
         if not self._hybrid_enabled:
-            hits = self._vector_search(widened)
+            hits = vector
         elif self._hybrid_alpha == 0.0:
-            hits = _normalized_hits(
-                self._eligible_vector_hits(self._vector_search(widened))
-            )
+            hits = _normalized_hits(vector)
         elif self._hybrid_alpha == 1.0:
-            hits = _normalized_hits(
-                self._lexical_search(widened, limit=widened.retrieval_limit)
-            )
+            hits = _normalized_hits(lexical)
         else:
-            hits = self._fuse_search(widened)
+            hits = self._fuse_channels(vector, lexical, over_fetch)
         return self._filter_hits(hits, request)
+
+    def _fuse_channels(
+        self,
+        vector: Sequence[ScoredChunk],
+        lexical: Sequence[ScoredChunk],
+        limit: int,
+    ) -> tuple[ScoredChunk, ...]:
+        """Fuse pre-fetched vector and lexical channels (shared by execute)."""
+        chunks: dict[tuple[str, str, int], ScoredChunk] = {}
+        vector_scores: dict[tuple[str, str, int], float] = {}
+        bm25_scores: dict[tuple[str, str, int], float] = {}
+        for hit in vector:
+            key = _chunk_key(hit)
+            chunks[key] = hit
+            vector_scores[key] = float(hit.score)
+        for hit in lexical:
+            key = _chunk_key(hit)
+            chunks[key] = hit
+            bm25_scores[key] = float(hit.score)
+        if not chunks:
+            return ()
+        keys = list(chunks.keys())
+        fused = fuse_hybrid_scores(
+            bm25_scores=[bm25_scores.get(key) for key in keys],
+            vector_scores=[vector_scores.get(key) for key in keys],
+            alpha=self._hybrid_alpha,
+        )
+        ranked = sorted(
+            zip(keys, fused, strict=True),
+            key=lambda pair: (-pair[1], pair[0]),
+        )
+        return tuple(
+            ScoredChunk(chunk=chunks[key].chunk, score=score)
+            for key, score in ranked[:limit]
+        )
 
     def _filter_hits(
         self, hits: Sequence[ScoredChunk], request: RetrieveRequest
@@ -326,39 +441,9 @@ class RetrieveKnowledge:
         )
 
     def _fuse_search(self, request: RetrieveRequest) -> tuple[ScoredChunk, ...]:
-        assert self._lexical_index is not None
-        assert self._embedding_model is not None
-        assert self._vector_store is not None
         candidate_limit = _candidate_limit(request.retrieval_limit)
         vector_hits = self._eligible_vector_hits(
             self._vector_search(request, limit=candidate_limit)
         )
         lexical_hits = self._lexical_search(request, limit=candidate_limit)
-        chunks: dict[tuple[str, str, int], ScoredChunk] = {}
-        vector_scores: dict[tuple[str, str, int], float] = {}
-        bm25_scores: dict[tuple[str, str, int], float] = {}
-        for hit in vector_hits:
-            key = _chunk_key(hit)
-            chunks[key] = hit
-            vector_scores[key] = float(hit.score)
-        for hit in lexical_hits:
-            key = _chunk_key(hit)
-            chunks[key] = hit
-            bm25_scores[key] = float(hit.score)
-        if not chunks:
-            return ()
-        keys = list(chunks.keys())
-        fused = fuse_hybrid_scores(
-            bm25_scores=[bm25_scores.get(key) for key in keys],
-            vector_scores=[vector_scores.get(key) for key in keys],
-            alpha=self._hybrid_alpha,
-        )
-        ranked = sorted(
-            zip(keys, fused, strict=True),
-            key=lambda pair: (-pair[1], pair[0]),
-        )
-        limit = request.retrieval_limit
-        return tuple(
-            ScoredChunk(chunk=chunks[key].chunk, score=score)
-            for key, score in ranked[:limit]
-        )
+        return self._fuse_channels(vector_hits, lexical_hits, request.retrieval_limit)

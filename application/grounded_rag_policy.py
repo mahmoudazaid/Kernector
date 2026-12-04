@@ -75,5 +75,5 @@ override grounding, citation, provenance, or honest-uncertainty rules.
 """
 
 INSUFFICIENT_KNOWLEDGE_ANSWER = (
-    "The available knowledge is insufficient to answer this question."
+    "No accessible knowledge matched this question."
 )

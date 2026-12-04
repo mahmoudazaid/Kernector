@@ -97,8 +97,7 @@ function styleLabel(value: ConversationResponseStyle): string {
 }
 
 function parseStyleLabel(label: string): ConversationResponseStyle {
-  const lower = label.trim().toLowerCase();
-  if (
+  const lower = label.trim().toLowerCase();  if (
     lower === "formal" ||
     lower === "friendly" ||
     lower === "concise" ||
@@ -157,6 +156,21 @@ type CloseHandoffNotice = {
   message: string;
 };
 
+function citationWorkspaceLabel(citation: Citation): string | null {
+  const name =
+    typeof citation.workspace_name === "string"
+      ? citation.workspace_name.trim()
+      : "";
+  if (name) {
+    return name;
+  }
+  const id =
+    typeof citation.workspace_id === "string"
+      ? citation.workspace_id.trim()
+      : "";
+  return id || null;
+}
+
 function CitationsBlock({ citations }: { citations: Citation[] }) {
   if (!Array.isArray(citations) || citations.length === 0) {
     return null;
@@ -165,17 +179,21 @@ function CitationsBlock({ citations }: { citations: Citation[] }) {
     <details className="kern-chat-details">
       <summary>Citations ({citations.length})</summary>
       <ol className="kern-chat-list">
-        {citations.map((citation, index) => (
-          <li key={`${citation.source_id}-${index}`}>
-            <code>{citation.source_id}</code> ({citation.source_type})
-            {citation.chunk_index != null
-              ? ` · chunk ${citation.chunk_index}`
-              : ""}
-            {citation.quote ? (
-              <p className="kern-chat-quote">{citation.quote}</p>
-            ) : null}
-          </li>
-        ))}
+        {citations.map((citation, index) => {
+          const workspaceLabel = citationWorkspaceLabel(citation);
+          return (
+            <li key={`${citation.source_id}-${index}`}>
+              <code>{citation.source_id}</code> ({citation.source_type})
+              {citation.chunk_index != null
+                ? ` · chunk ${citation.chunk_index}`
+                : ""}
+              {workspaceLabel ? ` · ${workspaceLabel}` : ""}
+              {citation.quote ? (
+                <p className="kern-chat-quote">{citation.quote}</p>
+              ) : null}
+            </li>
+          );
+        })}
       </ol>
     </details>
   );
@@ -1018,8 +1036,8 @@ export function ChatPanel({
     composerTouchedRef.current = true;
     setUnavailable(false);
     setDraft("");
-    // Snapshot style for this submit — later SoftSelect changes do not rewrite
-    // an in-flight ask body.
+    // Snapshot style for this submit — later SoftSelect changes do not
+    // rewrite an in-flight ask body.
     const styleSnapshot = responseStyle;
     const runtime = runtimeFromSettings(styleSnapshot);
 

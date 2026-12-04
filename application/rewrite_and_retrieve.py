@@ -63,6 +63,11 @@ class RewriteAndRetrieveKnowledge:
         self._retrieve = retrieve
         self._max_input_length = max_input_length
 
+    @property
+    def query_rewriter(self) -> QueryRewriter:
+        """Expose the rewriter for composition reuse (#497 cross-workspace)."""
+        return self._query_rewriter
+
     def execute(self, request: RetrieveRequest) -> RewriteRetrieveResponse:
         """Rewrite ``request.query``, retrieve with the rewritten string.
 

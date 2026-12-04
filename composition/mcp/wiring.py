@@ -122,6 +122,7 @@ def _search_knowledge_tool(
     # caching may keep this tool instance, but retrieve must not pin secrets.
     return SearchKnowledgeTool(
         retrieve,
+        settings=settings,
         project_ids_for=project_ids_for,
         descriptor_for=descriptor_for,
     )

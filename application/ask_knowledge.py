@@ -5,7 +5,13 @@ import logging
 
 from application.ask_service import AskService
 from application.citations import build_citations
-from application.contracts import AskRequest, AskResponse, RetrieveRequest, RunMeta
+from application.contracts import (
+    AskRequest,
+    AskResponse,
+    RetrieveRequest,
+    RunMeta,
+)
+from application.cross_workspace.retrieve import CrossWorkspaceRewriteAndRetrieve
 from application.errors import ApplicationValidationError, InputRejectedError
 from application.grounded_rag_policy import (
     INSUFFICIENT_KNOWLEDGE_ANSWER,
@@ -77,6 +83,7 @@ class AskKnowledge:
         relevance_threshold: float,
         max_input_length: int,
         keep_retrieved_hits: bool = False,
+        cross_workspace: CrossWorkspaceRewriteAndRetrieve | None = None,
     ) -> None:
         self._rewrite_and_retrieve = rewrite_and_retrieve
         self._ask_service = ask_service
@@ -85,6 +92,7 @@ class AskKnowledge:
         self._relevance_threshold = relevance_threshold
         self._max_input_length = max_input_length
         self._keep_retrieved_hits = keep_retrieved_hits
+        self._cross_workspace = cross_workspace
 
     def execute(
         self,
@@ -167,9 +175,17 @@ class AskKnowledge:
         for message in request.history:
             reject_unsafe_query(message.content, extra_patterns=extras)
         limit = request.retrieval_limit or self._default_retrieval_limit
-        retrieved = self._rewrite_and_retrieve.execute(
-            RetrieveRequest(query=request.query, retrieval_limit=limit)
+        retrieve_request = RetrieveRequest(
+            query=request.query, retrieval_limit=limit
         )
+        # Authorization-driven fan-out (#497): when wired, always retrieve
+        # across membership ∩ readable_projects. Unit tests without the
+        # cross-workspace collaborator keep the single-workspace rewrite path.
+        used_cross_workspace = self._cross_workspace is not None
+        if used_cross_workspace:
+            retrieved = self._cross_workspace.execute(retrieve_request)
+        else:
+            retrieved = self._rewrite_and_retrieve.execute(retrieve_request)
 
         hits = self._relevant(retrieved.hits)
         if not hits:
@@ -210,7 +226,9 @@ class AskKnowledge:
             history=prelude,
         )
         source_type = _source_types(hits)
-        citations = build_citations(hits)
+        citations = build_citations(
+            hits, require_workspace_id=used_cross_workspace
+        )
         run = RunMeta(
             model=result.model,
             latency_ms=result.latency_ms,
