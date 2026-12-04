@@ -1,4 +1,4 @@
-"""Custom roles and direct grants evaluation (#538) — S1 shared evaluator."""
+"""Direct grants evaluation (#538 / #563) — shared evaluator."""
 
 from __future__ import annotations
 
@@ -6,13 +6,17 @@ from domain.auth.authorization import (
     AssignmentScope,
     AuthScope,
     CatalogAuthorizationPolicy,
-    CustomRoleHolding,
     DirectGrantHolding,
     PermissionSource,
     RoleAssignments,
     evaluate_effective_permissions,
 )
-from domain.auth.permissions import PERMISSION_CATALOG, ROLE_PERMISSIONS, Permission
+from domain.auth.permissions import (
+    DEFAULT_PERMISSION_SCHEME,
+    PERMISSION_CATALOG,
+    ROLE_PERMISSIONS,
+    Permission,
+)
 
 
 def _system() -> AssignmentScope:
@@ -164,40 +168,11 @@ def test_workspace_scoped_grant_does_not_cross_workspaces() -> None:
     )
 
 
-def test_custom_role_expands_during_evaluation_without_materialized_grants() -> None:
-    policy = CatalogAuthorizationPolicy()
-    assignments = RoleAssignments(
-        custom_roles=(
-            CustomRoleHolding(
-                role_id="role_1",
-                role_name="Readers",
-                permissions=("project.read",),
-                scope=_workspace("ws_a"),
-            ),
-        ),
-    )
-    assert (
-        policy.allows(assignments, "project.read", AuthScope.project("ws_a", "p1"))
-        is True
-    )
-    assert (
-        policy.allows(assignments, "project.write", AuthScope.project("ws_a", "p1"))
-        is False
-    )
-
-
-def test_provenance_dedupes_permission_and_retains_all_typed_sources() -> None:
+def test_provenance_dedupes_permission_and_retains_scheme_and_grant_sources() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(
         workspace_roles={"ws_a": "viewer"},
-        custom_roles=(
-            CustomRoleHolding(
-                role_id="role_1",
-                role_name="Readers",
-                permissions=("project.read",),
-                scope=_workspace("ws_a"),
-            ),
-        ),
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
         direct_grants=(
             DirectGrantHolding(
                 permission="project.read",
@@ -210,17 +185,11 @@ def test_provenance_dedupes_permission_and_retains_all_typed_sources() -> None:
     )
     sources = effective["project.read"]
     types = {source.type for source in sources}
-    assert types == {"fixed_role", "custom_role", "direct_grant"}
+    assert types == {"permission_scheme", "direct_grant"}
     assert PermissionSource(
-        type="fixed_role",
-        id="viewer",
+        type="permission_scheme",
+        id=DEFAULT_PERMISSION_SCHEME.scheme_id,
         name="viewer",
-        scope=_workspace("ws_a"),
-    ) in sources
-    assert PermissionSource(
-        type="custom_role",
-        id="role_1",
-        name="Readers",
         scope=_workspace("ws_a"),
     ) in sources
     assert PermissionSource(
@@ -234,11 +203,9 @@ def test_provenance_dedupes_permission_and_retains_all_typed_sources() -> None:
 def test_allows_matches_shared_evaluator() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(
-        custom_roles=(
-            CustomRoleHolding(
-                role_id="role_sys",
-                role_name="UserManagers",
-                permissions=("system.users.manage",),
+        direct_grants=(
+            DirectGrantHolding(
+                permission="system.users.manage",
                 scope=_system(),
             ),
         ),

@@ -1,4 +1,4 @@
-"""Composition wiring for RoleAssignments and AuthorizationPolicy (#456)."""
+"""Composition wiring for RoleAssignments and AuthorizationPolicy (#456, #563)."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ def load_role_assignments(
 
     Workspace-scoped custom roles and direct grants are omitted when membership
     is inactive, revoked, or foreign to the grant's workspace (#538).
+    Non-UoW fallbacks omit workspace_schemes (fail-closed for workspace perms).
     """
     # Prefer a read session so authorization never takes BEGIN IMMEDIATE.
     if hasattr(store, "rbac_read_session"):

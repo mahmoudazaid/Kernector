@@ -254,7 +254,11 @@ describe("Primary navigation", () => {
     expect(existsSync(path.join(webRoot, "app/admin/users/page.tsx"))).toBe(
       true,
     );
-    expect(typeof systemRbac.listSystemCustomRoles).toBe("function");
+    expect(
+      "listSystemCustomRoles" in systemRbac ||
+        typeof (systemRbac as { listSystemCustomRoles?: unknown })
+          .listSystemCustomRoles === "function",
+    ).toBe(false);
     expect(typeof systemRbac.listSystemEffectivePermissions).toBe("function");
     expect(typeof systemRbac.grantSystemPermission).toBe("function");
   });

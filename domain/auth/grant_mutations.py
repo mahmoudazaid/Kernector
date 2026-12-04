@@ -1,4 +1,4 @@
-"""Authorize custom-role and direct-grant mutations (#538)."""
+"""Authorize direct-grant mutations (#538 / #563)."""
 
 from __future__ import annotations
 
@@ -15,15 +15,7 @@ from domain.auth.authorization import (
 
 
 class GrantMutationDenied(PermissionError):
-    """Actor may not perform the custom-role or grant mutation."""
-
-
-class RoleInUse(Exception):
-    """Custom role still has assignments and cannot be deleted."""
-
-
-class RbacConflictError(Exception):
-    """RBAC write conflict (e.g. duplicate custom-role name in scope)."""
+    """Actor may not perform the grant mutation."""
 
 
 def _manage_permission_for(scope: AssignmentScope) -> str:
@@ -103,27 +95,19 @@ def _project_permission_sources(
                     scope=AssignmentScope.system(),
                 )
             )
+    # Workspace roles resolve through active schemes (#563), not ROLE_PERMISSIONS.
     for workspace_id, workspace_role in assignments.workspace_roles.items():
-        if permission in role_permissions.get(workspace_role, ()):
-            sources.append(
-                PermissionSource(
-                    type="fixed_role",
-                    id=workspace_role,
-                    name=workspace_role,
-                    scope=AssignmentScope.workspace(workspace_id),
-                )
-            )
-    for holding in assignments.custom_roles:
-        if permission not in holding.permissions:
+        scheme = assignments.workspace_schemes.get(workspace_id)
+        if scheme is None:
             continue
-        if not assignment_scope_compatible(permission, holding.scope):
+        if permission not in scheme.permissions_for(workspace_role):
             continue
         sources.append(
             PermissionSource(
-                type="custom_role",
-                id=holding.role_id,
-                name=holding.role_name,
-                scope=holding.scope,
+                type="permission_scheme",
+                id=scheme.scheme_id,
+                name=workspace_role,
+                scope=AssignmentScope.workspace(workspace_id),
             )
         )
     for grant in assignments.direct_grants:
@@ -194,93 +178,6 @@ def _assert_can_delegate_all(
             raise GrantMutationDenied(
                 f"cannot delegate permission {permission}"
             )
-
-
-def assert_can_create_custom_role(
-    policy: AuthorizationPolicy,
-    assignments: RoleAssignments,
-    *,
-    actor_user_id: str,
-    scope: AssignmentScope,
-    permissions: tuple[str, ...],
-) -> None:
-    del actor_user_id
-    _assert_may_manage(policy, assignments, scope)
-    _assert_permissions_compatible(scope, permissions)
-    _assert_can_delegate_all(
-        policy, assignments, scope=scope, permissions=permissions
-    )
-
-
-def assert_can_update_custom_role(
-    policy: AuthorizationPolicy,
-    assignments: RoleAssignments,
-    *,
-    actor_user_id: str,
-    scope: AssignmentScope,
-    permissions: tuple[str, ...],
-) -> None:
-    assert_can_create_custom_role(
-        policy,
-        assignments,
-        actor_user_id=actor_user_id,
-        scope=scope,
-        permissions=permissions,
-    )
-
-
-def assert_can_delete_custom_role(
-    policy: AuthorizationPolicy,
-    assignments: RoleAssignments,
-    *,
-    actor_user_id: str,
-    scope: AssignmentScope,
-    assignment_count: int,
-) -> None:
-    del actor_user_id
-    _assert_may_manage(policy, assignments, scope)
-    if assignment_count > 0:
-        raise RoleInUse("role_in_use")
-
-
-def assert_can_assign_custom_role(
-    policy: AuthorizationPolicy,
-    assignments: RoleAssignments,
-    *,
-    actor_user_id: str,
-    target_user_id: str,
-    target_user_active: bool,
-    role_scope: AssignmentScope,
-    assignment_scope: AssignmentScope,
-    role_permissions: tuple[str, ...],
-    membership_active: bool | None,
-) -> None:
-    _assert_may_manage(policy, assignments, assignment_scope)
-    if role_scope != assignment_scope:
-        raise GrantMutationDenied("assignment scope must equal role scope")
-    if not target_user_active:
-        raise GrantMutationDenied("target user must be active")
-    if assignment_scope.kind == "workspace" and membership_active is not True:
-        raise GrantMutationDenied("target membership must be active")
-    _assert_can_delegate_all(
-        policy, assignments, scope=assignment_scope, permissions=role_permissions
-    )
-    if actor_user_id == target_user_id:
-        # Adding a custom role to self is an escalation if it adds capability.
-        raise GrantMutationDenied("cannot escalate own capabilities")
-
-
-def assert_can_unassign_custom_role(
-    policy: AuthorizationPolicy,
-    assignments: RoleAssignments,
-    *,
-    actor_user_id: str,
-    target_user_id: str,
-    role_scope: AssignmentScope,
-) -> None:
-    del actor_user_id, target_user_id
-    # Self-unassign and manager unassign both allowed when manage held.
-    _assert_may_manage(policy, assignments, role_scope)
 
 
 def assert_can_direct_grant(
