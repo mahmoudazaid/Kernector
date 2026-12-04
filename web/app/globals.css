@@ -3297,6 +3297,197 @@ a.kern-btn {
   min-width: 0;
 }
 
+.kern-dialog.kern-jira-wizard {
+  width: min(calc(100vw - 2rem), 56rem);
+  height: min(85vh, 42rem);
+  max-height: min(85vh, 42rem);
+}
+
+.kern-jira-wizard-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--kern-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kern-jira-wizard-step {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--kern-radius-pill);
+  border: 1px solid transparent;
+  color: var(--kern-muted);
+  font-size: var(--kern-text-xs);
+  font-weight: 500;
+  text-align: center;
+}
+
+.kern-jira-wizard-step.is-current {
+  border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
+  color: var(--kern-ink);
+  background:
+    var(--kern-control-sheen),
+    var(--kern-accent-soft);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-jira-wizard-step.is-done {
+  color: var(--kern-ink);
+}
+
+.kern-jira-wizard-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kern-space-3);
+}
+
+.kern-jira-wizard-body > .kern-settings-fieldset {
+  min-height: 0;
+}
+
+.kern-jira-wizard-options {
+  display: grid;
+  gap: var(--kern-space-2);
+}
+
+.kern-jira-wizard-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--kern-space-3);
+  align-items: start;
+  margin: 0;
+  padding: var(--kern-space-3);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: var(--kern-muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--kern-duration) var(--kern-ease),
+    border-color var(--kern-duration) var(--kern-ease),
+    box-shadow var(--kern-duration-emphasis) var(--kern-ease-out),
+    color var(--kern-duration) var(--kern-ease);
+}
+
+.kern-jira-wizard-option:hover {
+  color: var(--kern-ink);
+  border-color: color-mix(in srgb, var(--kern-line) 80%, transparent);
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-jira-wizard-option.is-selected {
+  color: var(--kern-ink);
+  border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
+  background:
+    var(--kern-control-sheen),
+    var(--kern-accent-soft);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-jira-wizard-option input {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  border: 1.5px solid color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
+  border-radius: 50%;
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: inset 0 1px 1px var(--kern-control-highlight);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.kern-jira-wizard-option input:checked {
+  border-color: var(--kern-accent);
+  background:
+    radial-gradient(
+      circle at center,
+      var(--kern-accent) 0 38%,
+      transparent 42%
+    ),
+    var(--kern-control-sheen),
+    var(--kern-surface);
+}
+
+.kern-jira-wizard-option input:focus-visible {
+  outline: 2px solid var(--kern-accent);
+  outline-offset: 2px;
+}
+
+.kern-jira-wizard-option-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.kern-jira-wizard-option-copy strong {
+  color: inherit;
+  font-size: var(--kern-text-md);
+  font-weight: 500;
+}
+
+.kern-jira-wizard-option-copy span {
+  color: var(--kern-muted);
+  font-size: var(--kern-text-sm);
+  font-weight: 400;
+}
+
+.kern-jira-wizard-configure {
+  display: grid;
+  gap: var(--kern-space-3);
+}
+
+.kern-jira-wizard-review {
+  display: grid;
+  gap: var(--kern-space-3);
+  margin: 0;
+  padding: var(--kern-space-4) var(--kern-space-3);
+  border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
+  border-radius: 20px;
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-jira-wizard-review .kern-sync-heading {
+  display: grid;
+  gap: 2px;
+}
+
+.kern-jira-wizard-review dt {
+  margin: 0;
+  color: var(--kern-muted);
+  font-size: var(--kern-text-sm);
+  font-weight: 500;
+}
+
+.kern-jira-wizard-review dd {
+  margin: 0;
+  color: var(--kern-ink);
+  font-size: var(--kern-text-md);
+}
+
+.kern-jira-pat-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kern-space-2);
+}
+
+.kern-jira-pat-form .kern-settings-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .kern-planned {
   display: inline-flex;
   align-items: center;

@@ -108,7 +108,8 @@ describe("http boundary", () => {
     expect(text).toContain('from "@/lib/csp"');
     expect(text).toContain("buildDocumentCsp");
     expect(text).toContain("API_ORIGIN");
-    expect(text).toContain("scriptSrc: `'self' 'nonce-${nonce}'`");
+    expect(text).toContain("scriptSrc: documentScriptSrc(nonce)");
+    expect(text).toContain("documentScriptSrc");
     expect(text).toContain('requestHeaders.set("content-security-policy", csp)');
     expect(text).toContain("x-nonce");
     expect(text).toContain("Content-Security-Policy");

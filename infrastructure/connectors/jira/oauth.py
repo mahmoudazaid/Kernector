@@ -139,7 +139,12 @@ class HttpJiraOAuthGateway:
 
         self._settings = settings
         self._httpx = httpx
-        self._client = httpx.Client(timeout=timeout, transport=transport)
+        # Ignore HTTP(S)_PROXY from the process env. Local agent shells often
+        # inject a MITM proxy that returns 403 on CONNECT to Atlassian, which
+        # surfaces as a generic "authorization failed" after a successful login.
+        self._client = httpx.Client(
+            timeout=timeout, transport=transport, trust_env=False
+        )
 
     def exchange_code(self, code: str) -> JiraOAuthGrant:
         settings = self._settings
@@ -214,8 +219,11 @@ class HttpJiraOAuthGateway:
             response = self._client.post(
                 _TOKEN_ENDPOINT, json=body, headers={"Accept": "application/json"}
             )
-        except self._httpx.HTTPError:
-            _LOG.info("Atlassian OAuth transport error")
+        except self._httpx.HTTPError as exc:
+            _LOG.info(
+                "Atlassian OAuth transport error type=%s",
+                type(exc).__name__,
+            )
             raise JiraOAuthTransportError("Atlassian OAuth request failed") from None
         if response.status_code in _REJECTED_STATUSES:
             _LOG.info("Atlassian OAuth rejected status=%s", response.status_code)
