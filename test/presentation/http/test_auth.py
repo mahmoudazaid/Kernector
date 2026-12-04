@@ -95,6 +95,59 @@ def test_login_and_me_expose_sorted_system_permissions_for_admin(auth_env) -> No
     assert "workspace.projects.manage" not in me.json()["permissions"]
 
 
+def test_login_and_me_include_permissions_from_custom_role_and_direct_grant(
+    auth_env,
+) -> None:
+    """#454: /me permissions use full assignments (catalog + custom roles/grants)."""
+    from application.auth.rbac_mutations import RbacMutations
+    from composition.auth import build_authorization_policy
+    from domain.auth.authorization import AssignmentScope
+
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    user = store.create_user("operator", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    uc = RbacMutations(
+        open_uow=store.rbac_unit_of_work,
+        open_read_uow=store.rbac_read_session,
+        policy=build_authorization_policy(),
+    )
+    role = uc.create_custom_role(
+        actor_user_id=admin.user_id,
+        scope=AssignmentScope.system(),
+        name="SettingsManagers",
+        permissions=("system.settings.manage",),
+    )
+    uc.assign_custom_role(
+        actor_user_id=admin.user_id,
+        role_id=role.role_id,
+        target_user_id=user.user_id,
+    )
+    uc.grant_permission(
+        actor_user_id=admin.user_id,
+        target_user_id=user.user_id,
+        permission="system.users.manage",
+        scope=AssignmentScope.system(),
+    )
+    client = _client()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "operator", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    )
+    assert login.status_code == 200, login.text
+    assert login.json()["permissions"] == [
+        "system.settings.manage",
+        "system.users.manage",
+    ]
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["permissions"] == [
+        "system.settings.manage",
+        "system.users.manage",
+    ]
+
+
 def test_me_restores_same_csrf_without_rotation(auth_env) -> None:
     _provision()
     client = _client()

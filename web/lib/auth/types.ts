@@ -11,6 +11,10 @@ export function canManageSystemSettings(user: AuthUser | null): boolean {
   return Boolean(user?.permissions.includes("system.settings.manage"));
 }
 
+export function canManageSystemUsers(user: AuthUser | null): boolean {
+  return Boolean(user?.permissions.includes("system.users.manage"));
+}
+
 export type AuthPreferences = {
   provider: string | null;
   model: string | null;

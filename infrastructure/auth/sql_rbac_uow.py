@@ -176,6 +176,22 @@ class SqlRbacUnitOfWork:
         ).fetchone()
         return int(row["n"] if row is not None else 0)
 
+    def list_role_assignment_principals(
+        self, role_id: str
+    ) -> tuple[tuple[str, str, str], ...]:
+        rows = self._connection.execute(
+            "SELECT a.principal_id, u.username, a.assigned_at "
+            "FROM auth_custom_role_assignments a "
+            "JOIN auth_users u ON u.user_id = a.principal_id "
+            "WHERE a.role_id = ? "
+            "ORDER BY u.username COLLATE NOCASE",
+            (role_id,),
+        ).fetchall()
+        return tuple(
+            (row["principal_id"], row["username"], row["assigned_at"])
+            for row in rows
+        )
+
     def create_custom_role(
         self,
         *,

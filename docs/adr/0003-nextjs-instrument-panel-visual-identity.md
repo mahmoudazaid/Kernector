@@ -146,9 +146,13 @@ inventing a local look.
    `Intl.DateTimeFormat`) and relative-time copy (“Just now”, “Yesterday”,
    “N min ago”) in `web/lib` and `web/components` except `formatTimestamp`.
    `toLocaleString` also matches number grouping; mark those lines with
-   `// allow-locale-number`. Visual regressions on a screen are fixed by
-   applying shared recipes, not by forking tokens under a new name for one
-   page.
+   `// allow-locale-number`. `web/__tests__/page-loader-guardrail.test.ts`
+   requires every `<LoadingState` in `web/components` to sit inside
+   `.kern-content-state` (and forbids page-heading + loader without
+   `aria-busy`), and asserts `app/loading.tsx` returns `null` so route
+   shells do not stack a second full-pane brand loader (decision 10).
+   Visual regressions on a screen are fixed by applying shared recipes,
+   not by forking tokens under a new name for one page.
 
 10. **Brand loader (required wait recipe)** — Screen-level and in-panel
     waits use the blinking Kernector mark via

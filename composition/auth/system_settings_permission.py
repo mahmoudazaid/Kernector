@@ -19,6 +19,19 @@ def may_manage_system_settings(
     )
 
 
+def may_manage_system_users(
+    *,
+    authz_policy: AuthorizationPolicy,
+    assignments: RoleAssignments,
+) -> bool:
+    """Return whether the caller may manage local users (#454)."""
+    return authz_policy.allows(
+        assignments,
+        "system.users.manage",
+        AuthScope.system(),
+    )
+
+
 def effective_system_permissions(
     *,
     authz_policy: AuthorizationPolicy,

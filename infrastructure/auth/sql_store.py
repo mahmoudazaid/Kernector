@@ -23,6 +23,11 @@ from domain.auth.models import (
     SystemRole,
     WorkspaceMembership,
 )
+from domain.auth.password_policy import (
+    PASSWORD_MAX_LEN,
+    PasswordPolicyError,
+    validate_password,
+)
 from domain.auth.passwords import hash_password, verify_password
 from domain.auth.principal import Principal, new_user_id
 from domain.auth.sessions import (
@@ -35,6 +40,7 @@ from infrastructure.auth.errors import (
     DuplicateUsernameError,
     LastSystemAdminError,
     MembershipRequiredError,
+    UsernamePolicyError,
     UserNotFoundError,
 )
 from infrastructure.catalog import _connection
@@ -44,7 +50,7 @@ from infrastructure.catalog.workspace import require_workspace_id
 
 _MIGRATIONS = Path(__file__).resolve().parent / "migrations"
 _USERNAME_MAX_LEN = 64
-_PASSWORD_MAX_LEN = 1024
+_PASSWORD_MAX_LEN = PASSWORD_MAX_LEN
 _ATTEMPT_RETENTION = timedelta(days=7)
 
 # Fixed dummy hash so missing-user auth takes the same scrypt path as a hit.
@@ -78,17 +84,15 @@ class SqlAuthStore:
         """Insert a new user with a hashed password."""
         username = username.strip()
         if not username:
-            raise AuthStoreError("username is required")
+            raise UsernamePolicyError("username is required")
         if len(username) > _USERNAME_MAX_LEN:
-            raise AuthStoreError(
+            raise UsernamePolicyError(
                 f"username must be at most {_USERNAME_MAX_LEN} characters"
             )
-        if not password:
-            raise AuthStoreError("password is required")
-        if len(password) > _PASSWORD_MAX_LEN:
-            raise AuthStoreError(
-                f"password must be at most {_PASSWORD_MAX_LEN} characters"
-            )
+        try:
+            validate_password(password)
+        except PasswordPolicyError as error:
+            raise AuthStoreError(str(error)) from error
         user_id = new_user_id()
         now = _now()
         password_hash = hash_password(password)
@@ -152,6 +156,21 @@ class SqlAuthStore:
         if row is None:
             return None
         return _user_from_row(row)
+
+    def list_users(self) -> tuple[StoredUser, ...]:
+        """Return all users ordered by username (case-insensitive)."""
+        with self._connect() as connection:
+            try:
+                rows = connection.execute(
+                    "SELECT user_id, username, password_hash, created_at, updated_at, "
+                    "status "
+                    "FROM auth_users ORDER BY lower(username) ASC"
+                ).fetchall()
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not list users at {self._path}"
+                ) from error
+        return tuple(_user_from_row(row) for row in rows)
 
     def authenticate(self, username: str, password: str) -> Principal | None:
         """Return a principal when credentials match, else ``None``."""
@@ -856,6 +875,89 @@ class SqlAuthStore:
                     f"could not disable user at {self._path}"
                 ) from error
             return cursor.rowcount > 0
+
+    def disable_user_and_revoke_sessions(self, user_id: str) -> bool:
+        """Disable user and revoke all sessions in one transaction (#454)."""
+        now = _now()
+        with self._connect(write=True) as connection:
+            user = _fetch_user(connection, user_id)
+            if user is None:
+                return False
+            if user.status != "disabled":
+                role = _fetch_system_role(connection, user_id)
+                if role is not None and role.status == "active":
+                    _reject_if_last_enabled_admin(connection, user_id)
+                try:
+                    connection.execute(
+                        "UPDATE auth_users SET status = 'disabled', updated_at = ? "
+                        "WHERE user_id = ?",
+                        (now, user_id),
+                    )
+                except sqlite3.Error as error:
+                    raise AuthStoreError(
+                        f"could not disable user at {self._path}"
+                    ) from error
+            try:
+                connection.execute(
+                    "UPDATE auth_sessions SET revoked_at = ? "
+                    "WHERE user_id = ? AND revoked_at IS NULL",
+                    (now, user_id),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not revoke sessions at {self._path}"
+                ) from error
+            return True
+
+    def enable_user(self, user_id: str) -> bool:
+        """Reactivate a disabled user without restoring sessions (#454)."""
+        now = _now()
+        with self._connect(write=True) as connection:
+            user = _fetch_user(connection, user_id)
+            if user is None:
+                return False
+            if user.status == "active":
+                return True
+            try:
+                cursor = connection.execute(
+                    "UPDATE auth_users SET status = 'active', updated_at = ? "
+                    "WHERE user_id = ?",
+                    (now, user_id),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not enable user at {self._path}"
+                ) from error
+            return cursor.rowcount > 0
+
+    def set_password_and_revoke_sessions(self, user_id: str, password: str) -> bool:
+        """Update password hash and revoke sessions atomically (#454)."""
+        try:
+            validate_password(password)
+        except PasswordPolicyError as error:
+            raise AuthStoreError(str(error)) from error
+        now = _now()
+        password_hash = hash_password(password)
+        with self._connect(write=True) as connection:
+            user = _fetch_user(connection, user_id)
+            if user is None:
+                raise UserNotFoundError(f"unknown user_id {user_id!r}")
+            try:
+                connection.execute(
+                    "UPDATE auth_users SET password_hash = ?, updated_at = ? "
+                    "WHERE user_id = ?",
+                    (password_hash, now, user_id),
+                )
+                connection.execute(
+                    "UPDATE auth_sessions SET revoked_at = ? "
+                    "WHERE user_id = ? AND revoked_at IS NULL",
+                    (now, user_id),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not set password and revoke sessions at {self._path}"
+                ) from error
+            return True
 
     def delete_user(self, user_id: str) -> bool:
         """Delete the user and related rows; fail if last enabled admin."""

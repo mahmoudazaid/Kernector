@@ -99,6 +99,14 @@ def test_system_custom_role_crud_grant_and_effective_permissions(auth_env) -> No
     )
     assert assigned.status_code == 204
 
+    assignments = client.get(f"{_SYSTEM}/custom-roles/{role_id}/assignments")
+    assert assignments.status_code == 200, assignments.text
+    assignment_rows = assignments.json()
+    assert len(assignment_rows) == 1
+    assert assignment_rows[0]["user_id"] == target.user_id
+    assert assignment_rows[0]["username"] == "target"
+    assert "assigned_at" in assignment_rows[0]
+
     granted = client.post(
         f"{_SYSTEM}/permission-grants",
         json={"user_id": target.user_id, "permission": "system.users.manage"},
@@ -116,12 +124,15 @@ def test_system_custom_role_crud_grant_and_effective_permissions(auth_env) -> No
     assert "system.users.manage" in permissions
     assert any(source["type"] == "direct_grant" for source in permissions["system.users.manage"])
 
-    # /me stays fixed-role system permissions only (custom roles/grants excluded)
+    # /me reflects effective system permissions including custom roles/grants (#454)
     me_target_client = _client()
     _login(me_target_client, "target")
     me = me_target_client.get("/api/v1/auth/me")
     assert me.status_code == 200
-    assert me.json()["permissions"] == []
+    assert me.json()["permissions"] == [
+        "system.settings.manage",
+        "system.users.manage",
+    ]
 
     in_use = client.delete(f"{_SYSTEM}/custom-roles/{role_id}", headers=headers)
     assert in_use.status_code == 409

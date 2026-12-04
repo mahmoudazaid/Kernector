@@ -9,6 +9,10 @@ class DuplicateUsernameError(AuthStoreError):
     """A user with the same username already exists."""
 
 
+class UsernamePolicyError(AuthStoreError):
+    """Username failed local auth store rules (blank or too long)."""
+
+
 class UserNotFoundError(AuthStoreError):
     """No user matched the lookup."""
 

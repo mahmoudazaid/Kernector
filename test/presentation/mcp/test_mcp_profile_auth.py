@@ -114,6 +114,51 @@ def test_legacy_mcp_auth_token_does_not_authenticate(
     assert response.status_code == 401
 
 
+def test_disabled_user_profile_token_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    catalog_path: Path,
+    mcp_hosts: None,
+) -> None:
+    """#454: MCP bearer auth rejects non-active users even if profile is valid."""
+    from composition.auth import build_auth_store, clear_auth_store_cache
+    from presentation.http.deps import get_settings
+
+    token = _seed_profile(catalog_path)
+    clear_auth_store_cache()
+    get_settings.cache_clear()
+    auth = build_auth_store(get_settings())
+    user = auth.get_user_by_username("mcp-alice")
+    assert user is not None
+    auth.disable_user(user.user_id)
+
+    app = create_mcp_app(
+        mcp_settings=require_mcp_settings_from_env(),
+        registry=McpToolRegistry(contributions=(), enabled_packs=()),
+        workspace_id="ws-a",
+    )
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    with TestClient(app) as client:
+        denied = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-03-26",
+                    "capabilities": {},
+                    "clientInfo": {"name": "test", "version": "0"},
+                },
+            },
+            headers=headers,
+        )
+    assert denied.status_code == 401
+
+
 def test_profile_token_authenticates_and_revocation_closes_session(
     monkeypatch: pytest.MonkeyPatch,
     catalog_path: Path,
