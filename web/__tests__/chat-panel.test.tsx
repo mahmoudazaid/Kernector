@@ -1574,7 +1574,7 @@ describe("ChatPanel", () => {
     expect(created?.responseStyle).toBe("default");
   });
 
-  it("defaults Scope SoftSelect to This workspace and forwards all_accessible", async () => {
+  it("does not render Scope SoftSelect and omits scope from ask body", async () => {
     const user = userEvent.setup();
     const ask = vi.fn().mockResolvedValue(SUCCESS);
 
@@ -1587,15 +1587,7 @@ describe("ChatPanel", () => {
       />,
     );
 
-    expect(screen.getByLabelText(/^scope$/i)).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: /^scope$/i })).toHaveTextContent(
-      "This workspace",
-    );
-
-    await user.click(screen.getByRole("combobox", { name: /^scope$/i }));
-    await user.click(
-      await screen.findByRole("option", { name: "All accessible" }),
-    );
+    expect(screen.queryByLabelText(/^scope$/i)).not.toBeInTheDocument();
 
     await user.type(
       await screen.findByLabelText(/message/i),
@@ -1604,9 +1596,7 @@ describe("ChatPanel", () => {
     await user.click(screen.getByRole("button", { name: /send/i }));
 
     await waitFor(() => expect(ask).toHaveBeenCalled());
-    expect(ask.mock.calls[0]?.[0]?.body.scope).toBe(
-      "all_accessible_workspaces",
-    );
+    expect(ask.mock.calls[0]?.[0]?.body.scope).toBeUndefined();
   });
 
   it("falls back citation workspace_name to workspace_id", async () => {

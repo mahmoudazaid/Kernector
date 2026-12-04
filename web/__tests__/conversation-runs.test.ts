@@ -120,13 +120,13 @@ describe("conversation run coordinator", () => {
       history: [],
       baseUrl: "http://127.0.0.1:8000",
       ask,
-      scope: "all_accessible_workspaces",
     });
 
     expect(ask).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.not.objectContaining({
           source_locator: expect.anything(),
+          scope: expect.anything(),
         }),
       }),
     );
@@ -134,7 +134,6 @@ describe("conversation run coordinator", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           query: "Design tests for mahmoudazaid/Kernector#293",
-          scope: "all_accessible_workspaces",
         }),
       }),
     );

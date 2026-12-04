@@ -1894,8 +1894,6 @@ export interface components {
       /** Query */
       query: string;
       runtime?: components["schemas"]["ChatRuntimeRequest"] | null;
-      /** Scope */
-      scope?: ("active_workspace" | "all_accessible_workspaces") | null;
       source_locator?: components["schemas"]["SourceLocatorRequest"] | null;
     };
     /**

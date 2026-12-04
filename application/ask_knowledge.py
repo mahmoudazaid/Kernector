@@ -8,7 +8,6 @@ from application.citations import build_citations
 from application.contracts import (
     AskRequest,
     AskResponse,
-    RetrievalScope,
     RetrieveRequest,
     RunMeta,
 )
@@ -179,15 +178,11 @@ class AskKnowledge:
         retrieve_request = RetrieveRequest(
             query=request.query, retrieval_limit=limit
         )
-        all_accessible = (
-            request.retrieval_scope
-            == RetrievalScope.ALL_ACCESSIBLE_WORKSPACES
-        )
-        if all_accessible:
-            if self._cross_workspace is None:
-                raise ApplicationValidationError(
-                    "cross-workspace retrieval is not configured"
-                )
+        # Authorization-driven fan-out (#497): when wired, always retrieve
+        # across membership ∩ readable_projects. Unit tests without the
+        # cross-workspace collaborator keep the single-workspace rewrite path.
+        used_cross_workspace = self._cross_workspace is not None
+        if used_cross_workspace:
             retrieved = self._cross_workspace.execute(retrieve_request)
         else:
             retrieved = self._rewrite_and_retrieve.execute(retrieve_request)
@@ -232,7 +227,7 @@ class AskKnowledge:
         )
         source_type = _source_types(hits)
         citations = build_citations(
-            hits, require_workspace_id=all_accessible
+            hits, require_workspace_id=used_cross_workspace
         )
         run = RunMeta(
             model=result.model,

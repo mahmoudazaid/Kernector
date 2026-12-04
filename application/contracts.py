@@ -193,13 +193,6 @@ def _require_chunk_count_field(value: object, field_name: str) -> None:
         )
 
 
-class RetrievalScope(StrEnum):
-    """Grounded retrieval workspace scope for ``POST /chat/ask`` (#497)."""
-
-    ACTIVE_WORKSPACE = "active_workspace"
-    ALL_ACCESSIBLE_WORKSPACES = "all_accessible_workspaces"
-
-
 @dataclass(frozen=True, slots=True)
 class Citation:
     """A provenance pointer suitable for RAG answers.
@@ -208,9 +201,9 @@ class Citation:
         reference (SourceReference): Domain source the citation points at.
         quote (str | None): Optional excerpt shown alongside the citation.
         chunk_index (int | None): Optional non-negative chunk index.
-        workspace_id (str | None): Required on all-accessible citations (#497).
+        workspace_id (str | None): Stamped on cross-workspace citations (#497).
         workspace_name (str | None): Server never trusts a caller-supplied name;
-            all-accessible path emits ``None`` (UI falls back to id).
+            cross-workspace path emits ``None`` (UI falls back to id).
     """
 
     reference: SourceReference
@@ -259,8 +252,6 @@ class AskRequest:
         response_style: Optional allowlisted response-style preset
             (``formal`` / ``friendly`` / ``concise``). ``None`` means Default
             (no style instruction). Affects wording/length only.
-        retrieval_scope (RetrievalScope): Grounded retrieval scope (#497).
-            Defaults to the active trusted workspace.
     """
 
     query: str
@@ -270,7 +261,6 @@ class AskRequest:
     retrieval_limit: int | None = None
     conversation_id: str | None = None
     response_style: ResponseStyle | None = None
-    retrieval_scope: RetrievalScope = RetrievalScope.ACTIVE_WORKSPACE
 
     def __post_init__(self) -> None:
         if self.prompt_key is not None:
@@ -309,11 +299,6 @@ class AskRequest:
             raise ApplicationValidationError(
                 "response_style must be a ResponseStyle, "
                 f"got {type(self.response_style).__name__}"
-            )
-        if not isinstance(self.retrieval_scope, RetrievalScope):
-            raise ApplicationValidationError(
-                "retrieval_scope must be a RetrievalScope, "
-                f"got {type(self.retrieval_scope).__name__}"
             )
 
 

@@ -47,8 +47,6 @@ export type StartConversationRunOptions = {
   ask?: (options: AskChatOptions) => Promise<ChatAskResponse>;
   /** Optional runtime body forwarded to askChat. */
   runtime?: AskChatOptions["body"]["runtime"];
-  /** Retrieval fan-out scope (#497); default active workspace. */
-  scope?: AskChatOptions["body"]["scope"];
 };
 
 function toChatMessages(
@@ -180,7 +178,6 @@ export async function startConversationRun(
     baseUrl,
     ask = askChat,
     runtime = null,
-    scope,
   } = options;
 
   const existing = getConversation(conversationId);
@@ -206,7 +203,6 @@ export async function startConversationRun(
         history,
         runtime,
         conversation_id: conversationId,
-        ...(scope ? { scope } : {}),
       },
     });
     const conversation = getConversation(conversationId);

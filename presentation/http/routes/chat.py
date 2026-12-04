@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Response, status
 
-from application.contracts import AskRequest, RetrievalScope
+from application.contracts import AskRequest
 from application.decide_tool_approval import DecideToolApprovalRequest
 from application.response_style_policy import ResponseStyle
 from composition.test_design.facade import (
@@ -64,9 +64,6 @@ def chat_ask(
     style = None
     if runtime is not None and runtime.response_style is not None:
         style = ResponseStyle(runtime.response_style)
-    scope = RetrievalScope.ACTIVE_WORKSPACE
-    if body.scope == "all_accessible_workspaces":
-        scope = RetrievalScope.ALL_ACCESSIBLE_WORKSPACES
     request = AskRequest(
         query=body.query,
         history=tuple(
@@ -74,7 +71,6 @@ def chat_ask(
         ),
         conversation_id=body.conversation_id,
         response_style=style,
-        retrieval_scope=scope,
     )
     ask_settings = None if runtime is None else dict(runtime.settings)
     response = ask.execute(request, ask_settings)

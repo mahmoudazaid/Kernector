@@ -21,7 +21,6 @@ from application.contracts import (
     AskResponse,
     Citation,
     InvokeToolResponse,
-    RetrievalScope,
     RunMeta,
 )
 from application.errors import InsufficientEvidenceError
@@ -384,20 +383,10 @@ class ToolAugmentedAsk:
         request: AskRequest,
         settings: Mapping[str, object] | None,
     ) -> AskResponse:
-        # All-accessible fan-out must stay non-agentic: agent retrieve tools
-        # are active-workspace-bound (#497).
-        if (
-            request.retrieval_scope
-            == RetrievalScope.ALL_ACCESSIBLE_WORKSPACES
-        ):
-            grounded = self._ask
-        else:
-            grounded = (
-                self._grounded_ask
-                if self._grounded_ask is not None
-                else self._ask
-            )
-        response = grounded.execute(request, settings)
+        # Authorization-driven retrieval always fans out across eligible
+        # workspaces (#497). Agent retrieve tools remain active-workspace-
+        # bound, so grounded turns stay on non-agentic AskKnowledge.
+        response = self._ask.execute(request, settings)
         log_operation(
             logger, operation="ask_turn", outcome="delegated", path="rag"
         )

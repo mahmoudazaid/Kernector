@@ -201,9 +201,8 @@ def test_chat_ask_forwards_response_style_onto_ask_request() -> None:
     assert response.json()["run"]["response_style"] == "friendly"
 
 
-def test_chat_ask_forwards_retrieval_scope_onto_ask_request() -> None:
-    from application.contracts import RetrievalScope
-
+def test_chat_ask_ignores_legacy_scope_body_field() -> None:
+    """Client ``scope`` is no longer part of ChatAskRequest (#497)."""
     ask = _StubAsk(AskResponse(answer="ok"))
     client = _client_with_ask(ask)
 
@@ -217,23 +216,8 @@ def test_chat_ask_forwards_retrieval_scope_onto_ask_request() -> None:
 
     assert response.status_code == 200
     assert ask.last_request is not None
-    assert (
-        ask.last_request.retrieval_scope
-        is RetrievalScope.ALL_ACCESSIBLE_WORKSPACES
-    )
-
-
-def test_chat_ask_defaults_retrieval_scope_to_active_workspace() -> None:
-    from application.contracts import RetrievalScope
-
-    ask = _StubAsk(AskResponse(answer="ok"))
-    client = _client_with_ask(ask)
-
-    response = client.post("/api/v1/chat/ask", json={"query": "What is the policy?"})
-
-    assert response.status_code == 200
-    assert ask.last_request is not None
-    assert ask.last_request.retrieval_scope is RetrievalScope.ACTIVE_WORKSPACE
+    assert ask.last_request.query == "What is the policy?"
+    assert "retrieval_scope" not in ask.last_request.__dataclass_fields__
 
 
 def test_chat_ask_omitted_response_style_preserves_none() -> None:

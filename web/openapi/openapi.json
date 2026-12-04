@@ -298,18 +298,6 @@
               }
             ]
           },
-          "scope": {
-            "anyOf": [
-              {
-                "enum": ["active_workspace", "all_accessible_workspaces"],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scope"
-          },
           "source_locator": {
             "anyOf": [
               {

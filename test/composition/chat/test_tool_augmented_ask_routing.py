@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from application.contracts import AskRequest, AskResponse, RetrievalScope
+from application.contracts import AskRequest, AskResponse
 from application.turn_routing import WorkflowReadiness, WorkflowSignalResult
 from composition.chat.tool_augmented_ask import ToolAugmentedAsk, ToolRunOutcome
 from composition.chat.workflow_signals import TEST_DESIGN_CLARIFY_ANSWER
@@ -141,8 +141,8 @@ def test_bare_yes_history_does_not_run_tools() -> None:
     assert response.run.path in {"rag", "clarification", "general_answer"}
 
 
-def test_all_accessible_grounded_uses_non_agentic_ask() -> None:
-    """agent_loop / grounded_ask must not run for all-accessible (#497)."""
+def test_grounded_always_uses_non_agentic_ask() -> None:
+    """Eligibility fan-out is server-side; grounded stays on AskKnowledge (#497)."""
     ask = _RecordingAsk(answer="cross-ws")
     agent = _RecordingAsk(answer="agent-path")
     wrapper = ToolAugmentedAsk(
@@ -153,44 +153,13 @@ def test_all_accessible_grounded_uses_non_agentic_ask() -> None:
         grounded_ask=agent,
     )
     response = wrapper.execute(
-        AskRequest(
-            query="What is the deploy runbook?",
-            retrieval_scope=RetrievalScope.ALL_ACCESSIBLE_WORKSPACES,
-        )
+        AskRequest(query="What is the deploy runbook?")
     )
-    assert ask.calls and ask.calls[0].retrieval_scope == (
-        RetrievalScope.ALL_ACCESSIBLE_WORKSPACES
-    )
+    assert ask.calls == [AskRequest(query="What is the deploy runbook?")]
     assert agent.calls == []
     assert response.answer == "cross-ws"
     assert response.run is not None
     assert response.run.path == "rag"
-
-
-def test_active_workspace_grounded_prefers_agent_path() -> None:
-    ask = _RecordingAsk(answer="cross-ws")
-    agent = _RecordingAsk(answer="agent-path")
-    wrapper = ToolAugmentedAsk(
-        ask,
-        runner=_ExplodingRunner(),
-        signals=(),
-        ask_general=_RecordingAsk(answer="general"),
-        grounded_ask=agent,
-    )
-    response = wrapper.execute(
-        AskRequest(
-            query="What is the deploy runbook?",
-            retrieval_scope=RetrievalScope.ACTIVE_WORKSPACE,
-        )
-    )
-    assert agent.calls == [
-        AskRequest(
-            query="What is the deploy runbook?",
-            retrieval_scope=RetrievalScope.ACTIVE_WORKSPACE,
-        )
-    ]
-    assert ask.calls == []
-    assert response.answer == "agent-path"
 
 
 def test_store_persists_clarify_and_clears_on_ready_follow_up() -> None:

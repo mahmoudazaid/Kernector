@@ -569,7 +569,6 @@ class ChatAskRequest(BaseModel):
     runtime: ChatRuntimeRequest | None = None
     conversation_id: str | None = None
     source_locator: SourceLocatorRequest | None = None
-    scope: Literal["active_workspace", "all_accessible_workspaces"] | None = None
 
 
 class CitationResponse(BaseModel):

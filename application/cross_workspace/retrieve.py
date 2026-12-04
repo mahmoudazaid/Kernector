@@ -286,7 +286,11 @@ class CrossWorkspaceRewriteAndRetrieve:
                 f"got {len(request.query)}"
             )
         reject_unsafe_query(request.query)
-        rewritten = self._rewrite(request.query)
+        # Identifier-only MCP lookups may send a blank query; skip rewrite so
+        # we do not invent a retrieval string (#497).
+        rewritten = (
+            request.query if not request.query.strip() else self._rewrite(request.query)
+        )
 
         eligible = list_eligible_workspaces(
             memberships=self._memberships,
@@ -311,6 +315,9 @@ class CrossWorkspaceRewriteAndRetrieve:
             query=rewritten,
             retrieval_limit=request.retrieval_limit,
             metadata_filters=request.metadata_filters,
+            project_id=request.project_id,
+            contexts=request.contexts,
+            identifiers=request.identifiers,
         )
         channel_results = self._fan_out(eligible, retrieve_request)
 
