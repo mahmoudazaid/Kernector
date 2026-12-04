@@ -25,17 +25,21 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
    `project.write`. `system_admin` lists all nine explicitly (not a wildcard).
    New catalog keys do not attach to any role until listed in that role’s
    grant tuple. `system.audit.read` is fixed-role-granted only to
-   `system_admin`; system-scoped custom roles / direct grants may also confer
-   it (see §10).
+   `system_admin`; system-scoped direct grants may also confer it (see §10).
 
-2. **Role matrix** — `system_admin` (all nine); `workspace_admin` (workspace.*
-   + project read/write); `member` (project read/write); `viewer` (project
-   read). Evaluation is default-deny via `AuthorizationPolicy.allows`.
+2. **Role matrix** — Fixed matrix `ROLE_PERMISSIONS` holds **only**
+   `system_admin` (all nine). Workspace membership roles
+   (`workspace_admin` / `member` / `viewer`) receive workspace and project
+   permissions from the workspace’s **active permission scheme** bindings
+   (seeded default scheme mirrors the former matrix literals), plus retained
+   direct grants. Evaluation is default-deny via `AuthorizationPolicy.allows`.
+   A membership with no active-scheme row contributes no scheme permissions.
 
-3. **Assignments** — `RoleAssignments` carries enabled system roles plus
-   **active** membership roles keyed by `workspace_id`. Trusted `AuthScope`
-   comes from server resolution only; client scope/role/permission claims are
-   ignored. Inactive memberships contribute nothing.
+3. **Assignments** — `RoleAssignments` carries enabled system roles, **active**
+   membership roles keyed by `workspace_id`, and `workspace_schemes` (scheme
+   per active membership workspace). Trusted `AuthScope` comes from server
+   resolution only; client scope/role/permission claims are ignored. Inactive
+   memberships contribute nothing.
 
 4. **`auth_system_roles`** — Table keyed by `user_id` with `status`
    `active|disabled`. Enabled admin count (active role + active user) runs
@@ -88,33 +92,43 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
    Generation knobs (temperature / max_tokens / top_p) remain client-local and
    are never System Admin operations.
 
-10. **Custom roles and direct grants (additive, [#538](https://github.com/mahmoudazaid/Kernector/issues/538))** —
-    Named custom roles and per-principal direct grants extend assignments
-    without changing the #456 catalog, fixed-role matrix, resource-scope
-    rules, or #446 project isolation. Assignment/grant storage scope is only
-    `system | workspace` (with `workspace_id` when workspace). Resource
-    `AuthScope` remains `system | workspace | project`. Custom roles expand
-    at evaluation time (no materialized per-permission rows for membership).
-    Workspace-scoped roles/grants may contain only `workspace.*` and
-    `project.*`; system-scoped roles/grants may contain any registered
-    catalog key. System-scoped `workspace.*` / `project.*` never succeed at
-    `AuthScope.system()`. Evaluation stays on the shared
-    `AuthorizationPolicy.allows` / canonical provenance evaluator.
-    Mutations require `system.users.manage` (system target) or
+10. **Permission schemes and direct grants ([#563](https://github.com/mahmoudazaid/Kernector/issues/563);
+    supersedes #538 custom roles)** —
+    Jira-style **permission schemes** replace named custom roles. v1 ships one
+    seeded built-in default scheme (`scheme_default_v1`) whose bindings equal
+    the former workspace/project `ROLE_PERMISSIONS` literals for
+    `workspace_admin` / `member` / `viewer`. Every workspace id known to auth
+    has exactly one row in `auth_workspace_active_schemes`; scheme HTTP is
+    **read-only** (list/detail + workspace active scheme). Scheme CRUD,
+    binding edits, and multi-scheme assign are deferred.
+    Per-principal **direct grants** remain additive without changing the #456
+    catalog, resource-scope rules, or #446 project isolation. Grant storage
+    scope is only `system | workspace` (with `workspace_id` when workspace).
+    Resource `AuthScope` remains `system | workspace | project`.
+    Workspace-scoped grants may contain only `workspace.*` and `project.*`;
+    system-scoped grants may contain any registered catalog key.
+    System-scoped `workspace.*` / `project.*` never succeed at
+    `AuthScope.system()`, but **do** apply in every workspace (unchanged
+    `_holding_applies_to_resource` reach — system-scoped custom roles that
+    held those permissions were expanded to equivalent system grants).
+    Provenance types: `fixed_role` (system_admin matrix only),
+    `permission_scheme`, `direct_grant`. Evaluation stays on
+    `AuthorizationPolicy.allows` / the canonical provenance evaluator.
+    Grant mutations require `system.users.manage` (system target) or
     `workspace.memberships.manage` (trusted workspace target), with
-    delegation dominance, active user/membership prerequisites,
-    self-escalation only when adding capability, and `409 role_in_use` when
-    deleting an assigned role. Audit rows append only on successful state
-    transitions inside a `BEGIN IMMEDIATE` RBAC unit of work.
+    delegation dominance (scheme-derived for workspace roles), active
+    user/membership prerequisites, and self-escalation only when adding
+    capability. Audit rows append only on successful grant/revoke inside a
+    `BEGIN IMMEDIATE` RBAC unit of work (`auth_rbac_audit`).
+    Forward migration 008 expanded every custom-role assignment to
+    idempotent direct grants (membership roles unchanged; no closest-role
+    remap) then dropped custom-role tables.
     `GET /api/v1/auth/me` (and login `MeResponse`) expose **effective
-    system-scope permissions**: every catalog permission for which
-    `effective_system_permissions` succeeds given the caller's **full**
-    role assignments (fixed roles, custom roles, and direct grants).
+    system-scope permissions** from fixed roles and direct grants.
     Typed provenance for debugging/admin UIs remains on
     `/api/v1/system/rbac/...` and `/api/v1/workspace/rbac/...`.
-    Custom roles/grants never affect `count_enabled_system_admins` or
-    last-admin bootstrap. No project-scoped RBAC grant rows and no new
-    Project entity are introduced.
+    Grants never affect `count_enabled_system_admins` or last-admin
+    bootstrap. No project-scoped RBAC grant rows and no new Project entity.
 
 ## Consequences
 
@@ -122,15 +136,14 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
   actions are absent.
 - Operators bootstrap System Admin via CLI; #446 membership CLI still defaults
   to `member`. Hub **Users** `/users` (#454) manages local users and
-  system-scoped custom roles/grants for principals with
-  `system.users.manage`.
+  system-scoped direct grants for principals with `system.users.manage`.
 - Does not claim multi-instance readiness or MCP tool allowlists (#324).
   Single-instance multi-workspace readiness is claimed by #450 —
   see [multi-workspace-security.md](../multi-workspace-security.md).
 - System AI Settings RBAC and personal-preference allowlist boundaries are
   enforced server-side (#36); #465/#527 own storage and Admin Settings UX.
-- #454/#457 consume custom-role and grant APIs without owning persistence
-  or evaluation (#538).
+- #454/#457 consume membership UI and grant surfaces; scheme write APIs and
+  friendly role labels remain out of #563.
 
 ## Related docs
 
@@ -144,3 +157,4 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 - [#36](https://github.com/mahmoudazaid/Kernector/issues/36)
 - [#465](https://github.com/mahmoudazaid/Kernector/issues/465)
 - [#538](https://github.com/mahmoudazaid/Kernector/issues/538)
+- [#563](https://github.com/mahmoudazaid/Kernector/issues/563)

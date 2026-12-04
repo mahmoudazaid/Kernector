@@ -1,4 +1,4 @@
-"""Composition load_role_assignments includes custom roles and grants (#538) — S4."""
+"""Composition load_role_assignments includes schemes and grants (#563) — S4."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from composition.auth.authorization import (
     load_role_assignments,
 )
 from domain.auth.authorization import AssignmentScope, AuthScope
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME_ID
 from infrastructure.auth.sql_store import SqlAuthStore
 
 
@@ -22,23 +23,13 @@ def _mutations(store: SqlAuthStore) -> RbacMutations:
     )
 
 
-def test_load_includes_custom_role_and_direct_grant(tmp_path: Path) -> None:
+def test_load_includes_scheme_and_direct_grant(tmp_path: Path) -> None:
     store = SqlAuthStore(tmp_path / "auth.sqlite")
     admin = store.create_user("admin", "secret-a")
     target = store.create_user("target", "secret-b")
     store.grant_system_admin(admin.user_id)
+    store.grant_membership(target.user_id, "ws_a", role="member")
     uc = _mutations(store)
-    role = uc.create_custom_role(
-        actor_user_id=admin.user_id,
-        scope=AssignmentScope.system(),
-        name="SettingsManagers",
-        permissions=("system.settings.manage",),
-    )
-    uc.assign_custom_role(
-        actor_user_id=admin.user_id,
-        role_id=role.role_id,
-        target_user_id=target.user_id,
-    )
     uc.grant_permission(
         actor_user_id=admin.user_id,
         target_user_id=target.user_id,
@@ -47,20 +38,23 @@ def test_load_includes_custom_role_and_direct_grant(tmp_path: Path) -> None:
     )
 
     assignments = load_role_assignments(store, target.user_id)
-    assert len(assignments.custom_roles) == 1
-    assert assignments.custom_roles[0].role_id == role.role_id
-    assert assignments.custom_roles[0].permissions == ("system.settings.manage",)
+    assert not hasattr(assignments, "custom_roles")
     assert len(assignments.direct_grants) == 1
     assert assignments.direct_grants[0].permission == "system.users.manage"
+    assert "ws_a" in assignments.workspace_schemes
+    assert (
+        assignments.workspace_schemes["ws_a"].scheme_id
+        == DEFAULT_PERMISSION_SCHEME_ID
+    )
 
     policy = build_authorization_policy()
-    assert policy.allows(
-        assignments, "system.settings.manage", AuthScope.system()
-    )
     assert policy.allows(assignments, "system.users.manage", AuthScope.system())
+    assert policy.allows(
+        assignments, "project.read", AuthScope.project("ws_a", "p1")
+    )
 
 
-def test_inactive_membership_drops_workspace_custom_role_and_grant(
+def test_inactive_membership_drops_workspace_scheme_and_grant(
     tmp_path: Path,
 ) -> None:
     store = SqlAuthStore(tmp_path / "auth.sqlite")
@@ -69,17 +63,6 @@ def test_inactive_membership_drops_workspace_custom_role_and_grant(
     store.grant_system_admin(admin.user_id)
     store.grant_membership(member.user_id, "ws_a", role="member")
     uc = _mutations(store)
-    role = uc.create_custom_role(
-        actor_user_id=admin.user_id,
-        scope=AssignmentScope.workspace("ws_a"),
-        name="Readers",
-        permissions=("project.read",),
-    )
-    uc.assign_custom_role(
-        actor_user_id=admin.user_id,
-        role_id=role.role_id,
-        target_user_id=member.user_id,
-    )
     uc.grant_permission(
         actor_user_id=admin.user_id,
         target_user_id=member.user_id,
@@ -88,12 +71,12 @@ def test_inactive_membership_drops_workspace_custom_role_and_grant(
     )
 
     active = load_role_assignments(store, member.user_id)
-    assert len(active.custom_roles) == 1
+    assert "ws_a" in active.workspace_schemes
     assert len(active.direct_grants) == 1
 
     store.disable_membership(member.user_id, "ws_a")
     inactive = load_role_assignments(store, member.user_id)
-    assert inactive.custom_roles == ()
+    assert inactive.workspace_schemes == {}
     assert inactive.direct_grants == ()
     assert inactive.workspace_roles == {}
 
@@ -118,6 +101,7 @@ def test_foreign_workspace_grant_not_loaded_for_other_membership(
 
     assignments = load_role_assignments(store, member.user_id)
     assert "ws_b" in assignments.workspace_roles
+    assert "ws_a" not in assignments.workspace_schemes
     assert assignments.direct_grants == ()
     policy = build_authorization_policy()
     assert (

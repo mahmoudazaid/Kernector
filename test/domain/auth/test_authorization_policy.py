@@ -1,4 +1,4 @@
-"""Canonical permission catalog and authorization policy (#456)."""
+"""Canonical permission catalog and authorization policy (#456, #563)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from domain.auth.authorization import (
     RoleAssignments,
 )
 from domain.auth.permissions import (
+    DEFAULT_PERMISSION_SCHEME,
     PERMISSION_CATALOG,
     ROLE_PERMISSIONS,
     SYSTEM_ADMIN_PERMISSIONS,
     Permission,
-    Role,
 )
 
 
@@ -33,16 +33,12 @@ def test_system_admin_grants_exactly_the_nine_catalog_permissions() -> None:
     assert ROLE_PERMISSIONS["system_admin"] == expected
 
 
-def test_role_matrix_literals_match_locked_grants() -> None:
-    assert ROLE_PERMISSIONS["workspace_admin"] == (
-        "workspace.memberships.manage",
-        "workspace.projects.manage",
-        "workspace.ai_settings.manage",
-        "project.read",
-        "project.write",
-    )
-    assert ROLE_PERMISSIONS["member"] == ("project.read", "project.write")
-    assert ROLE_PERMISSIONS["viewer"] == ("project.read",)
+def test_fixed_role_matrix_is_system_admin_only() -> None:
+    """Workspace roles left ROLE_PERMISSIONS; they live on the default scheme (#563)."""
+    assert set(ROLE_PERMISSIONS) == {"system_admin"}
+    assert "workspace_admin" not in ROLE_PERMISSIONS
+    assert "member" not in ROLE_PERMISSIONS
+    assert "viewer" not in ROLE_PERMISSIONS
 
 
 def test_newly_registered_permission_denied_for_every_role_until_granted() -> None:
@@ -52,12 +48,18 @@ def test_newly_registered_permission_denied_for_every_role_until_granted() -> No
         catalog=PERMISSION_CATALOG + (new_permission,),
     )
     scope = AuthScope.system()
-    for role in ("system_admin", "workspace_admin", "member", "viewer"):
+    assert (
+        policy.allows(
+            RoleAssignments(system_roles=("system_admin",)),
+            new_permission,
+            scope,
+        )
+        is False
+    )
+    for role in ("workspace_admin", "member", "viewer"):
         assignments = RoleAssignments(
-            system_roles=("system_admin",) if role == "system_admin" else (),
-            workspace_roles={}
-            if role == "system_admin"
-            else {"ws_a": role},  # type: ignore[dict-item]
+            workspace_roles={"ws_a": role},  # type: ignore[dict-item]
+            workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
         )
         assert policy.allows(assignments, new_permission, scope) is False
 
@@ -76,6 +78,7 @@ def test_system_audit_read_granted_only_to_system_admin_among_fixed_roles() -> N
     for role in ("workspace_admin", "member", "viewer"):
         assignments = RoleAssignments(
             workspace_roles={"ws_a": role},  # type: ignore[dict-item]
+            workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
         )
         assert policy.allows(assignments, "system.audit.read", scope) is False
 
@@ -90,7 +93,10 @@ def test_empty_assignments_default_deny() -> None:
 
 def test_project_write_denied_on_workspace_only_scope() -> None:
     policy = CatalogAuthorizationPolicy()
-    assignments = RoleAssignments(workspace_roles={"ws_a": "member"})
+    assignments = RoleAssignments(
+        workspace_roles={"ws_a": "member"},
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+    )
     assert (
         policy.allows(assignments, "project.write", AuthScope.workspace("ws_a")) is False
     )
@@ -104,7 +110,10 @@ def test_project_write_denied_on_workspace_only_scope() -> None:
 
 def test_cross_workspace_membership_does_not_grant_permissions() -> None:
     policy = CatalogAuthorizationPolicy()
-    assignments = RoleAssignments(workspace_roles={"ws_other": "workspace_admin"})
+    assignments = RoleAssignments(
+        workspace_roles={"ws_other": "workspace_admin"},
+        workspace_schemes={"ws_other": DEFAULT_PERMISSION_SCHEME},
+    )
     assert (
         policy.allows(
             assignments,
@@ -137,7 +146,10 @@ def test_system_admin_allows_system_permission_on_system_scope() -> None:
 
 def test_viewer_can_read_project_in_bound_workspace() -> None:
     policy = CatalogAuthorizationPolicy()
-    assignments = RoleAssignments(workspace_roles={"ws_a": "viewer"})
+    assignments = RoleAssignments(
+        workspace_roles={"ws_a": "viewer"},
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+    )
     assert (
         policy.allows(assignments, "project.read", AuthScope.project("ws_a", "prj_1"))
         is True
@@ -152,13 +164,3 @@ def test_unknown_permission_not_in_catalog_is_denied() -> None:
     policy = CatalogAuthorizationPolicy()
     assignments = RoleAssignments(system_roles=("system_admin",))
     assert policy.allows(assignments, "not.a.real.permission", AuthScope.system()) is False
-
-
-def test_role_and_permission_literal_sets() -> None:
-    roles: tuple[Role, ...] = (
-        "system_admin",
-        "workspace_admin",
-        "member",
-        "viewer",
-    )
-    assert set(ROLE_PERMISSIONS) == set(roles)

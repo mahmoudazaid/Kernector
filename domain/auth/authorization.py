@@ -1,10 +1,12 @@
-"""Scoped RBAC authorization policy (#456, #538).
+"""Scoped RBAC authorization policy (#456, #538, #563).
 
 Evaluation is default-deny. Assignments are server-built: enabled system roles,
-active membership roles, custom-role holdings, and direct grants. Trusted
-``AuthScope`` comes from server-side resolution — never from client claims.
+active membership roles + active permission schemes, and direct grants.
+Trusted ``AuthScope`` comes from server-side resolution — never from client
+claims.
 
-Custom roles and direct grants (#538) expand through the same evaluator used by
+Workspace membership roles resolve through ``workspace_schemes`` (#563), not
+``ROLE_PERMISSIONS``. Direct grants expand through the same evaluator used by
 ``allows`` and effective-permission provenance.
 """
 
@@ -17,13 +19,17 @@ from domain.auth.permissions import (
     PERMISSION_CATALOG,
     ROLE_PERMISSIONS,
     Permission,
+    PermissionScheme,
     Role,
+    SchemeBinding,
     WorkspaceRole,
 )
 
 ScopeKind = Literal["system", "workspace", "project"]
 AssignmentScopeKind = Literal["system", "workspace"]
-PermissionSourceType = Literal["fixed_role", "custom_role", "direct_grant"]
+PermissionSourceType = Literal[
+    "fixed_role", "permission_scheme", "direct_grant"
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,27 +90,19 @@ class DirectGrantHolding:
 
 
 @dataclass(frozen=True, slots=True)
-class CustomRoleHolding:
-    """Assigned custom role expanded at evaluation time (#538)."""
-
-    role_id: str
-    role_name: str
-    permissions: tuple[str, ...]
-    scope: AssignmentScope
-
-
-@dataclass(frozen=True, slots=True)
 class RoleAssignments:
     """Server-side role and grant assignments for one principal.
 
     ``workspace_roles`` maps workspace id → active membership role only.
-    Inactive memberships must not appear here. Workspace custom roles and
-    direct grants are similarly omitted by loaders when membership is inactive.
+    ``workspace_schemes`` maps workspace id → active permission scheme for
+    that membership (populated only for active memberships). Inactive
+    memberships must not appear here. Workspace direct grants are similarly
+    omitted by loaders when membership is inactive.
     """
 
     system_roles: tuple[Role, ...] = ()
     workspace_roles: Mapping[str, WorkspaceRole] = field(default_factory=dict)
-    custom_roles: tuple[CustomRoleHolding, ...] = ()
+    workspace_schemes: Mapping[str, PermissionScheme] = field(default_factory=dict)
     direct_grants: tuple[DirectGrantHolding, ...] = ()
 
 
@@ -179,6 +177,7 @@ def _fixed_role_sources(
     resource: AuthScope,
     role_permissions: Mapping[Role, tuple[Permission, ...]],
 ) -> list[PermissionSource]:
+    """Contribute ``system_admin`` fixed-matrix sources only (#563)."""
     sources: list[PermissionSource] = []
     for role in assignments.system_roles:
         if role != "system_admin":
@@ -199,21 +198,35 @@ def _fixed_role_sources(
                 scope=AssignmentScope.system(),
             )
         )
-    if resource.workspace_id:
-        workspace_role = assignments.workspace_roles.get(resource.workspace_id)
-        if workspace_role is not None and permission in role_permissions.get(
-            workspace_role, ()
-        ):
-            if _resource_scope_allows_permission(permission, resource):
-                sources.append(
-                    PermissionSource(
-                        type="fixed_role",
-                        id=workspace_role,
-                        name=workspace_role,
-                        scope=AssignmentScope.workspace(resource.workspace_id),
-                    )
-                )
     return sources
+
+
+def _permission_scheme_sources(
+    assignments: RoleAssignments,
+    permission: str,
+    resource: AuthScope,
+) -> list[PermissionSource]:
+    """Contribute active-scheme bindings for the resource workspace (#563)."""
+    if not resource.workspace_id:
+        return []
+    if not _resource_scope_allows_permission(permission, resource):
+        return []
+    workspace_role = assignments.workspace_roles.get(resource.workspace_id)
+    if workspace_role is None:
+        return []
+    scheme = assignments.workspace_schemes.get(resource.workspace_id)
+    if scheme is None:
+        return []
+    if permission not in scheme.permissions_for(workspace_role):
+        return []
+    return [
+        PermissionSource(
+            type="permission_scheme",
+            id=scheme.scheme_id,
+            name=workspace_role,
+            scope=AssignmentScope.workspace(resource.workspace_id),
+        )
+    ]
 
 
 def _resource_scope_allows_permission(permission: str, scope: AuthScope) -> bool:
@@ -232,7 +245,7 @@ def _resource_scope_allows_permission(permission: str, scope: AuthScope) -> bool
 
 @dataclass(frozen=True, slots=True)
 class CatalogAuthorizationPolicy:
-    """Default-deny evaluator over role matrix plus #538 grants/custom roles."""
+    """Default-deny evaluator over role matrix, schemes, and direct grants."""
 
     role_permissions: Mapping[Role, tuple[Permission, ...]] = field(
         default_factory=lambda: ROLE_PERMISSIONS
@@ -271,19 +284,7 @@ def evaluate_effective_permissions(
         sources.extend(
             _fixed_role_sources(assignments, permission, scope, role_permissions)
         )
-        for holding in assignments.custom_roles:
-            if permission not in holding.permissions:
-                continue
-            if not _holding_applies_to_resource(permission, holding.scope, scope):
-                continue
-            sources.append(
-                PermissionSource(
-                    type="custom_role",
-                    id=holding.role_id,
-                    name=holding.role_name,
-                    scope=holding.scope,
-                )
-            )
+        sources.extend(_permission_scheme_sources(assignments, permission, scope))
         for grant in assignments.direct_grants:
             if grant.permission != permission:
                 continue
@@ -316,11 +317,12 @@ __all__ = [
     "AuthScope",
     "AuthorizationPolicy",
     "CatalogAuthorizationPolicy",
-    "CustomRoleHolding",
     "DirectGrantHolding",
+    "PermissionScheme",
     "PermissionSource",
     "PermissionSourceType",
     "RoleAssignments",
+    "SchemeBinding",
     "ScopeKind",
     "assignment_scope_compatible",
     "evaluate_effective_permissions",

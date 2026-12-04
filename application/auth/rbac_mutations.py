@@ -1,4 +1,4 @@
-"""Application use cases for custom roles and direct grants (#538)."""
+"""Application use cases for permission schemes and direct grants (#563)."""
 
 from __future__ import annotations
 
@@ -11,19 +11,16 @@ from domain.auth.authorization import (
     AssignmentScope,
     AuthScope,
     AuthorizationPolicy,
+    PermissionScheme,
     evaluate_effective_permissions,
 )
 from domain.auth.grant_mutations import (
-    assert_can_assign_custom_role,
-    assert_can_create_custom_role,
-    assert_can_delete_custom_role,
+    GrantMutationDenied,
     assert_can_direct_grant,
     assert_can_direct_revoke,
-    assert_can_unassign_custom_role,
-    assert_can_update_custom_role,
     assert_may_manage_grants,
 )
-from domain.auth.models import CustomRole, PermissionGrant
+from domain.auth.models import PermissionGrant
 from domain.auth.rbac_uow import RbacUnitOfWork
 
 
@@ -37,7 +34,9 @@ def _scope_snapshot(scope: AssignmentScope) -> dict[str, object]:
     return {"kind": scope.kind, "workspace_id": scope.workspace_id}
 
 
-def _membership_active(uow: RbacUnitOfWork, principal_id: str, scope: AssignmentScope) -> bool | None:
+def _membership_active(
+    uow: RbacUnitOfWork, principal_id: str, scope: AssignmentScope
+) -> bool | None:
     if scope.kind != "workspace":
         return None
     assert scope.workspace_id
@@ -45,25 +44,19 @@ def _membership_active(uow: RbacUnitOfWork, principal_id: str, scope: Assignment
     return membership is not None and membership.status == "active"
 
 
-def _scope_from_role(role: CustomRole) -> AssignmentScope:
-    if role.scope_kind == "system":
-        return AssignmentScope.system()
-    return AssignmentScope.workspace(role.workspace_id or "")
-
-
-def _require_role_in_scope(
-    role: CustomRole | None, expected_scope: AssignmentScope | None
-) -> CustomRole:
-    if role is None:
-        raise LookupError("custom_role_not_found")
-    if expected_scope is not None and _scope_from_role(role) != expected_scope:
-        raise LookupError("custom_role_not_found")
-    return role
+def _assert_may_read_system_schemes(
+    policy: AuthorizationPolicy,
+    assignments,
+) -> None:
+    if not policy.allows(
+        assignments, "system.workspaces.manage", AuthScope.system()
+    ):
+        raise GrantMutationDenied("scheme read not permitted")
 
 
 @dataclass(frozen=True, slots=True)
 class RbacMutations:
-    """Orchestrate RBAC mutations inside one unit of work."""
+    """Orchestrate RBAC reads/mutations inside one unit of work."""
 
     open_uow: Callable[[], AbstractContextManager[RbacUnitOfWork]]
     policy: AuthorizationPolicy
@@ -74,208 +67,37 @@ class RbacMutations:
             return self.open_read_uow()
         return self.open_uow()
 
-    def create_custom_role(
-        self,
-        *,
-        actor_user_id: str,
-        scope: AssignmentScope,
-        name: str,
-        permissions: tuple[str, ...],
-    ) -> CustomRole:
-        with self.open_uow() as uow:
+    def list_permission_schemes(
+        self, *, actor_user_id: str
+    ) -> tuple[PermissionScheme, ...]:
+        with self._read_uow() as uow:
             actor = uow.load_assignments(actor_user_id)
-            assert_can_create_custom_role(
-                self.policy,
-                actor,
-                actor_user_id=actor_user_id,
-                scope=scope,
-                permissions=permissions,
-            )
-            role = uow.create_custom_role(
-                name=name, scope=scope, permissions=permissions
-            )
-            uow.append_audit(
-                actor_principal_id=actor_user_id,
-                action="custom_role.create",
-                resource_type="custom_role",
-                resource_id=role.role_id,
-                target_principal_id=None,
-                scope=scope,
-                snapshot_json=json.dumps(
-                    {
-                        "name": role.name,
-                        "permissions": list(role.permissions),
-                        "scope": _scope_snapshot(scope),
-                    }
-                ),
-            )
-            return role
+            _assert_may_read_system_schemes(self.policy, actor)
+            return uow.list_permission_schemes()
 
-    def update_custom_role(
-        self,
-        *,
-        actor_user_id: str,
-        role_id: str,
-        name: str | None = None,
-        permissions: tuple[str, ...] | None = None,
-        expected_scope: AssignmentScope | None = None,
-    ) -> CustomRole:
-        with self.open_uow() as uow:
-            role = _require_role_in_scope(
-                uow.get_custom_role(role_id), expected_scope
-            )
-            scope = _scope_from_role(role)
+    def get_permission_scheme(
+        self, *, actor_user_id: str, scheme_id: str
+    ) -> PermissionScheme:
+        with self._read_uow() as uow:
             actor = uow.load_assignments(actor_user_id)
-            next_permissions = permissions if permissions is not None else role.permissions
-            assert_can_update_custom_role(
-                self.policy,
-                actor,
-                actor_user_id=actor_user_id,
-                scope=scope,
-                permissions=next_permissions,
-            )
-            updated = uow.update_custom_role(
-                role_id, name=name, permissions=permissions
-            )
-            uow.append_audit(
-                actor_principal_id=actor_user_id,
-                action="custom_role.update",
-                resource_type="custom_role",
-                resource_id=role_id,
-                target_principal_id=None,
-                scope=scope,
-                snapshot_json=json.dumps(
-                    {
-                        "name": updated.name,
-                        "permissions": list(updated.permissions),
-                        "scope": _scope_snapshot(scope),
-                    }
-                ),
-            )
-            return updated
+            _assert_may_read_system_schemes(self.policy, actor)
+            scheme = uow.get_permission_scheme(scheme_id)
+            if scheme is None:
+                raise LookupError("permission_scheme_not_found")
+            return scheme
 
-    def delete_custom_role(
-        self,
-        *,
-        actor_user_id: str,
-        role_id: str,
-        expected_scope: AssignmentScope | None = None,
-    ) -> None:
-        with self.open_uow() as uow:
-            role = _require_role_in_scope(
-                uow.get_custom_role(role_id), expected_scope
-            )
-            scope = _scope_from_role(role)
+    def get_workspace_active_scheme(
+        self, *, actor_user_id: str, workspace_id: str
+    ) -> PermissionScheme:
+        with self._read_uow() as uow:
             actor = uow.load_assignments(actor_user_id)
-            assert_can_delete_custom_role(
-                self.policy,
-                actor,
-                actor_user_id=actor_user_id,
-                scope=scope,
-                assignment_count=uow.count_role_assignments(role_id),
+            assert_may_manage_grants(
+                self.policy, actor, AssignmentScope.workspace(workspace_id)
             )
-            uow.delete_custom_role(role_id)
-            uow.append_audit(
-                actor_principal_id=actor_user_id,
-                action="custom_role.delete",
-                resource_type="custom_role",
-                resource_id=role_id,
-                target_principal_id=None,
-                scope=scope,
-                snapshot_json=json.dumps(
-                    {
-                        "name": role.name,
-                        "permissions": list(role.permissions),
-                        "scope": _scope_snapshot(scope),
-                    }
-                ),
-            )
-
-    def assign_custom_role(
-        self,
-        *,
-        actor_user_id: str,
-        role_id: str,
-        target_user_id: str,
-        expected_scope: AssignmentScope | None = None,
-    ) -> CustomRole:
-        with self.open_uow() as uow:
-            role = _require_role_in_scope(
-                uow.get_custom_role(role_id), expected_scope
-            )
-            scope = _scope_from_role(role)
-            target = uow.get_user(target_user_id)
-            if target is None:
-                raise LookupError("user_not_found")
-            actor = uow.load_assignments(actor_user_id)
-            assert_can_assign_custom_role(
-                self.policy,
-                actor,
-                actor_user_id=actor_user_id,
-                target_user_id=target_user_id,
-                target_user_active=target.status == "active",
-                role_scope=scope,
-                assignment_scope=scope,
-                role_permissions=role.permissions,
-                membership_active=_membership_active(uow, target_user_id, scope),
-            )
-            _, created = uow.assign_custom_role(role_id, target_user_id)
-            if created:
-                uow.append_audit(
-                    actor_principal_id=actor_user_id,
-                    action="custom_role.assign",
-                    resource_type="custom_role",
-                    resource_id=role_id,
-                    target_principal_id=target_user_id,
-                    scope=scope,
-                    snapshot_json=json.dumps(
-                        {
-                            "name": role.name,
-                            "permissions": list(role.permissions),
-                            "scope": _scope_snapshot(scope),
-                        }
-                    ),
-                )
-            return role
-
-    def unassign_custom_role(
-        self,
-        *,
-        actor_user_id: str,
-        role_id: str,
-        target_user_id: str,
-        expected_scope: AssignmentScope | None = None,
-    ) -> None:
-        with self.open_uow() as uow:
-            role = _require_role_in_scope(
-                uow.get_custom_role(role_id), expected_scope
-            )
-            scope = _scope_from_role(role)
-            actor = uow.load_assignments(actor_user_id)
-            assert_can_unassign_custom_role(
-                self.policy,
-                actor,
-                actor_user_id=actor_user_id,
-                target_user_id=target_user_id,
-                role_scope=scope,
-            )
-            removed = uow.unassign_custom_role(role_id, target_user_id)
-            if removed:
-                uow.append_audit(
-                    actor_principal_id=actor_user_id,
-                    action="custom_role.unassign",
-                    resource_type="custom_role",
-                    resource_id=role_id,
-                    target_principal_id=target_user_id,
-                    scope=scope,
-                    snapshot_json=json.dumps(
-                        {
-                            "name": role.name,
-                            "permissions": list(role.permissions),
-                            "scope": _scope_snapshot(scope),
-                        }
-                    ),
-                )
+            scheme = uow.get_workspace_active_scheme(workspace_id)
+            if scheme is None:
+                raise LookupError("permission_scheme_not_found")
+            return scheme
 
     def grant_permission(
         self,
@@ -352,30 +174,6 @@ class RbacMutations:
                         }
                     ),
                 )
-
-    def list_custom_roles(
-        self, *, actor_user_id: str, scope: AssignmentScope
-    ) -> tuple[CustomRole, ...]:
-        with self._read_uow() as uow:
-            actor = uow.load_assignments(actor_user_id)
-            assert_may_manage_grants(self.policy, actor, scope)
-            return uow.list_custom_roles(scope)
-
-    def list_role_assignment_principals(
-        self,
-        *,
-        actor_user_id: str,
-        role_id: str,
-        expected_scope: AssignmentScope,
-    ) -> tuple[tuple[str, str, str], ...]:
-        with self._read_uow() as uow:
-            actor = uow.load_assignments(actor_user_id)
-            assert_may_manage_grants(self.policy, actor, expected_scope)
-            role = _require_role_in_scope(
-                uow.get_custom_role(role_id), expected_scope
-            )
-            _ = role
-            return uow.list_role_assignment_principals(role_id)
 
     def effective_permissions(
         self,

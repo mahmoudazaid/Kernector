@@ -1,12 +1,8 @@
-"""Opaque ids for custom roles and RBAC audit events (#538)."""
+"""Opaque ids for RBAC audit events (#538 / #563)."""
 
 from __future__ import annotations
 
 import uuid
-
-
-def new_custom_role_id() -> str:
-    return f"crole_{uuid.uuid4().hex}"
 
 
 def new_rbac_audit_event_id() -> str:

@@ -7,8 +7,16 @@ from composition.auth.project_permission import (
     may_manage_workspace_projects,
 )
 from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
+
+
+def _ws_role(role: str) -> RoleAssignments:
+    return RoleAssignments(
+        workspace_roles={"ws_a": role},
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+    )
 
 
 class _AllowAllAccess:
@@ -35,7 +43,7 @@ def _caller() -> ProjectAccessCaller:
 
 
 def test_viewer_may_read_but_not_write_when_access_granted() -> None:
-    assignments = RoleAssignments(workspace_roles={"ws_a": "viewer"})
+    assignments = _ws_role("viewer")
     policy = CatalogAuthorizationPolicy()
     caller = _caller()
     assert (
@@ -63,7 +71,7 @@ def test_viewer_may_read_but_not_write_when_access_granted() -> None:
 
 
 def test_grant_without_permission_still_denied() -> None:
-    assignments = RoleAssignments(workspace_roles={"ws_a": "viewer"})
+    assignments = _ws_role("viewer")
     assert (
         may_access_project(
             access_policy=_AllowAllAccess(),
@@ -78,7 +86,7 @@ def test_grant_without_permission_still_denied() -> None:
 
 
 def test_permission_without_project_access_denied() -> None:
-    assignments = RoleAssignments(workspace_roles={"ws_a": "member"})
+    assignments = _ws_role("member")
     assert (
         may_access_project(
             access_policy=_DenyAccess(),
@@ -96,7 +104,7 @@ def test_member_cannot_manage_workspace_projects() -> None:
     assert (
         may_manage_workspace_projects(
             authz_policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_a": "member"}),
+            assignments=_ws_role("member"),
             workspace_id="ws_a",
         )
         is False
@@ -107,7 +115,7 @@ def test_workspace_admin_may_manage_workspace_projects() -> None:
     assert (
         may_manage_workspace_projects(
             authz_policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_a": "workspace_admin"}),
+            assignments=_ws_role("workspace_admin"),
             workspace_id="ws_a",
         )
         is True
