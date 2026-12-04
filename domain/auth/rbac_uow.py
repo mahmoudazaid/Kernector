@@ -34,6 +34,12 @@ class RbacUnitOfWork(Protocol):
 
     def count_role_assignments(self, role_id: str) -> int: ...
 
+    def list_role_assignment_principals(
+        self, role_id: str
+    ) -> tuple[tuple[str, str, str], ...]:
+        """Return (principal_id, username, assigned_at) for a role."""
+        ...
+
     def create_custom_role(
         self,
         *,

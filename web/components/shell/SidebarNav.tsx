@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { NAV_ITEMS, isActivePath } from "@/lib/navigation";
+import { useState, useSyncExternalStore } from "react";
+import { NAV_ENTRIES, isActivePath } from "@/lib/navigation";
+import {
+  getAuthSession,
+  subscribeAuthSession,
+} from "@/lib/auth/session-store";
 import { useAuthOptional } from "@/lib/auth/use-auth";
 
 type SidebarNavProps = {
@@ -11,12 +15,28 @@ type SidebarNavProps = {
   onNavigate?: () => void;
 };
 
+function canSee(
+  requiresPermission: string | undefined,
+  permissions: readonly string[] | undefined,
+): boolean {
+  if (!requiresPermission) {
+    return true;
+  }
+  return Boolean(permissions?.includes(requiresPermission));
+}
+
 export function SidebarNav({ open, onNavigate }: SidebarNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const auth = useAuthOptional();
+  const session = useSyncExternalStore(
+    subscribeAuthSession,
+    getAuthSession,
+    getAuthSession,
+  );
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const permissions = session.user?.permissions;
 
   async function handleSignOut(): Promise<void> {
     if (!auth) {
@@ -41,7 +61,9 @@ export function SidebarNav({ open, onNavigate }: SidebarNavProps) {
       aria-label="Primary navigation"
     >
       <div className="kern-sidebar-links">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ENTRIES.filter((item) =>
+          canSee(item.requiresPermission, permissions),
+        ).map((item) => {
           const active = isActivePath(pathname, item.href);
           return (
             <Link

@@ -42,8 +42,10 @@ export function ConfirmDialog({
       open={open}
       titleId={titleId}
       descriptionId={descriptionId}
+      elevated
       initialFocusRef={cancelRef}
       restoreFocusRef={restoreFocusRef}
+      dismissDisabled={busy}
       onDismiss={onCancel}
     >
       <h2 id={titleId} className="kern-dialog-title">
@@ -53,7 +55,12 @@ export function ConfirmDialog({
         {description}
       </p>
       <div className="kern-dialog-actions">
-        <Button ref={cancelRef} variant="secondary" onClick={onCancel}>
+        <Button
+          ref={cancelRef}
+          variant="secondary"
+          disabled={busy}
+          onClick={onCancel}
+        >
           {cancelLabel}
         </Button>
         {secondaryLabel && onSecondary ? (
@@ -64,6 +71,7 @@ export function ConfirmDialog({
         <Button
           variant={tone === "danger" ? "danger" : "default"}
           disabled={busy}
+          aria-busy={busy || undefined}
           onClick={onConfirm}
         >
           {confirmLabel}

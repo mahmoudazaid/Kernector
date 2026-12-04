@@ -113,8 +113,28 @@ class AuthStore(Protocol):
 
     def get_user(self, user_id: str) -> StoredUser | None: ...
 
+    def list_users(self) -> tuple[StoredUser, ...]:
+        """Return all users ordered by username (case-insensitive)."""
+        ...
+
     def disable_user(self, user_id: str) -> bool:
         """Mark the user disabled. Fails if last enabled system admin."""
+        ...
+
+    def disable_user_and_revoke_sessions(self, user_id: str) -> bool:
+        """Disable user and revoke all sessions in one AuthStore transaction (#454).
+
+        Last-admin check runs inside the same transaction. Idempotent when already
+        disabled. Fails if last enabled system admin.
+        """
+        ...
+
+    def enable_user(self, user_id: str) -> bool:
+        """Mark a disabled user active again. Does not restore sessions (#454)."""
+        ...
+
+    def set_password_and_revoke_sessions(self, user_id: str, password: str) -> bool:
+        """Apply shared password policy, update hash, revoke sessions atomically (#454)."""
         ...
 
     def delete_user(self, user_id: str) -> bool:

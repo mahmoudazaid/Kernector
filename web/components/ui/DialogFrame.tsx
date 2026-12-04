@@ -36,6 +36,8 @@ export type DialogFrameProps = {
   titleId: string;
   descriptionId?: string;
   panelClassName?: string;
+  /** Stack above another open dialog (e.g. confirm over a management modal). */
+  elevated?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** When set, prefer this target on close if it is still focusable. */
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -109,6 +111,7 @@ export function DialogFrame({
   titleId,
   descriptionId,
   panelClassName,
+  elevated = false,
   initialFocusRef,
   restoreFocusRef,
   dismissDisabled = false,
@@ -284,7 +287,12 @@ export function DialogFrame({
           key="kern-dialog-backdrop"
           type="button"
           ref={backdropRef}
-          className="kern-dialog-backdrop"
+          className={[
+            "kern-dialog-backdrop",
+            elevated ? "kern-dialog-backdrop--elevated" : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
           aria-label="Dismiss dialog"
           disabled={dismissDisabled}
           initial={{ opacity: 0 }}
@@ -301,7 +309,12 @@ export function DialogFrame({
       {open ? (
         <motion.div
           key="kern-dialog-panel"
-          className="kern-dialog-root"
+          className={[
+            "kern-dialog-root",
+            elevated ? "kern-dialog-root--elevated" : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
           animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}

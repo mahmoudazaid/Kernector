@@ -122,7 +122,7 @@ def resolve_session(
     if row is None:
         return None
     user = store.get_user(row.user_id)
-    if user is None:
+    if user is None or user.status != "active":
         return None
     return ResolvedSession(
         session_id=session_id,

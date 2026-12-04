@@ -99,9 +99,12 @@ retired.
 
 ### Local user auth (#182) and workspace access (#446)
 
-Provision accounts with the CLI only (no HTTP register, no `--password` flag).
-The CLI writes to whatever `AUTH_SQL_PATH` the process sees — host `.venv`
-and Docker Compose do **not** share a database.
+Bootstrap the first accounts with the CLI (no public HTTP register, no
+`--password` flag). After sign-in, operators with `system.users.manage` manage
+local users from Hub **User Management** (`/users`, nav **Users**) (#454): create, disable,
+reactivate, password reset, and system-scoped roles/grants. The CLI writes to
+whatever `AUTH_SQL_PATH` the process sees — host `.venv` and Docker Compose do
+**not** share a database.
 
 **Local `uv` / API on the host** (reads `AUTH_SQL_PATH` from `.env`, default
 `data/auth/auth.sqlite`):
