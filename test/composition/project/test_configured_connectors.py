@@ -156,7 +156,7 @@ def test_data_center_hub_connector_id_is_configured(
     from infrastructure.config import CredentialVaultSettings
     from composition.jira.data_center_hub import submit_hub_pat
     from infrastructure.providers.secret_crypto import SecretCrypto
-    from test.composition.jira.jira_fakes import FakeDataCenterClient
+    from test.composition.jira.jira_fakes import FakeDataCenterClient, seed_workspace_edition
 
     monkeypatch.setattr(
         "infrastructure.connectors.jira.data_center.HttpJiraDataCenterClient",
@@ -182,6 +182,13 @@ def test_data_center_hub_connector_id_is_configured(
             token=None,
             state_path=state_path,
         ),
+    )
+    seed_workspace_edition(
+        data_center,
+        edition="data_center",
+        workspace_id="ws_a",
+        base_url="https://jira.example.com",
+        url_provenance="hub_admin",
     )
     client = FakeDataCenterClient()
     view = submit_hub_pat(
