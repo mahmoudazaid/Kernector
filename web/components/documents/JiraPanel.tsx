@@ -572,11 +572,7 @@ export function JiraPanel({
           </p>
         ) : null}
         {canOpenConnect ? (
-          <Button
-            type="button"
-            disabled={view.kind === "loading"}
-            onClick={() => openWizard()}
-          >
+          <Button type="button" disabled={busy} onClick={() => openWizard()}>
             Connect
           </Button>
         ) : null}
