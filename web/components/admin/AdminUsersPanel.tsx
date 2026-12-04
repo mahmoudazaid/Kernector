@@ -1236,6 +1236,7 @@ export function AdminUsersPanel({
                   type="text"
                   name="username"
                   autoComplete="off"
+                  maxLength={64}
                   value={newUsername}
                   onChange={(event) => setNewUsername(event.target.value)}
                   required

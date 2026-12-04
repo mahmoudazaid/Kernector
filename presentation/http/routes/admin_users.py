@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, HTTPException, Response
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 
 from application.auth.user_admin import (
     CannotDisableSelfError,
@@ -14,6 +14,7 @@ from application.auth.user_admin import (
     UsernameTakenError,
     UserSummary,
 )
+from application.errors import InputRejectedError
 from composition.auth import (
     build_authorization_policy,
     build_auth_store,
@@ -29,6 +30,8 @@ from presentation.http.errors import problem_responses
 
 router = APIRouter(prefix="/api/v1/admin/users", tags=["admin-users"])
 
+_USERNAME_MAX_LEN = 64
+
 
 class AdminUserResponse(BaseModel):
     user_id: str
@@ -41,10 +44,18 @@ class AdminUserResponse(BaseModel):
 class CreateAdminUserBody(BaseModel):
     model_config = {"extra": "forbid"}
 
-    username: str = Field(min_length=1, max_length=128)
+    username: str = Field(min_length=1, max_length=_USERNAME_MAX_LEN)
     password: SecretStr = Field(
         json_schema_extra={"writeOnly": True, "format": "password"},
     )
+
+    @field_validator("username")
+    @classmethod
+    def username_stripped_nonempty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("username is required")
+        return cleaned
 
 
 class ResetAdminUserPasswordBody(BaseModel):
@@ -99,7 +110,7 @@ def _map_error(error: Exception) -> HTTPException:
         return HTTPException(status_code=409, detail="username_taken")
     if isinstance(error, UserAdminNotFoundError):
         return HTTPException(status_code=404, detail="Not found.")
-    if isinstance(error, PasswordPolicyError):
+    if isinstance(error, (PasswordPolicyError, InputRejectedError)):
         return HTTPException(status_code=422, detail=str(error))
     return HTTPException(status_code=500, detail="Operational error.")
 

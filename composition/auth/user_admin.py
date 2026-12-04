@@ -14,9 +14,13 @@ from application.auth.user_admin import (
     ResetUserPassword,
     UsernameTakenError,
 )
-from application.errors import ConfigurationError
+from application.errors import ConfigurationError, InputRejectedError
 from composition.auth import build_auth_store
-from infrastructure.auth.errors import DuplicateUsernameError, LastSystemAdminError
+from infrastructure.auth.errors import (
+    DuplicateUsernameError,
+    LastSystemAdminError,
+    UsernamePolicyError,
+)
 from infrastructure.config import Settings
 from infrastructure.mcp_access.catalog_revoke import SqlMcpAccessCatalogStore
 
@@ -39,6 +43,8 @@ class _TranslatingUserAdminAuthStore:
     def create_user(self, username: str, password: str):
         try:
             return self._inner.create_user(username, password)
+        except UsernamePolicyError as error:
+            raise InputRejectedError(str(error)) from error
         except DuplicateUsernameError as error:
             raise UsernameTakenError("username taken") from error
 

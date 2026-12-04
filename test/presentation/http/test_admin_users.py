@@ -191,6 +191,30 @@ def test_create_empty_password_is_422(auth_env) -> None:
     assert response.status_code == 422
 
 
+def test_create_whitespace_username_is_422(auth_env) -> None:
+    _admin_and_member()
+    client = _client()
+    csrf = _login(client, "admin")
+    response = client.post(
+        _USERS,
+        json={"username": "   ", "password": "valid-password-ok"},
+        headers={CSRF_HEADER: csrf},
+    )
+    assert response.status_code == 422
+
+
+def test_create_username_over_max_length_is_422(auth_env) -> None:
+    _admin_and_member()
+    client = _client()
+    csrf = _login(client, "admin")
+    response = client.post(
+        _USERS,
+        json={"username": "u" * 65, "password": "valid-password-ok"},
+        headers={CSRF_HEADER: csrf},
+    )
+    assert response.status_code == 422
+
+
 def test_unknown_user_disable_is_404(auth_env) -> None:
     _admin_and_member()
     client = _client()
@@ -229,3 +253,12 @@ def test_auth_store_operational_error_is_500_without_path_leak() -> None:
     assert mapped.detail == "Operational error."
     assert "/srv" not in str(mapped.detail)
     assert "sqlite" not in str(mapped.detail).lower()
+
+
+def test_input_rejected_username_policy_is_422() -> None:
+    from application.errors import InputRejectedError
+    from presentation.http.routes.admin_users import _map_error
+
+    mapped = _map_error(InputRejectedError("username is required"))
+    assert mapped.status_code == 422
+    assert mapped.detail == "username is required"

@@ -5,9 +5,23 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from application.errors import InputRejectedError
 from domain.auth.models import StoredUser, UserStatus
 from domain.auth.password_policy import validate_password
 from domain.mcp_access.ports import McpAccessCatalogStore
+
+_USERNAME_MAX_LEN = 64
+
+
+def _require_username(username: str) -> str:
+    cleaned = username.strip()
+    if not cleaned:
+        raise InputRejectedError("username is required")
+    if len(cleaned) > _USERNAME_MAX_LEN:
+        raise InputRejectedError(
+            f"username must be at most {_USERNAME_MAX_LEN} characters"
+        )
+    return cleaned
 
 
 class UserAdminNotFoundError(LookupError):
@@ -71,8 +85,9 @@ class CreateUser:
     mcp: McpAccessCatalogStore
 
     def execute(self, username: str, password: str) -> UserSummary:
+        cleaned = _require_username(username)
         validate_password(password)
-        user = self.auth.create_user(username, password)
+        user = self.auth.create_user(cleaned, password)
         return _summary(user)
 
 

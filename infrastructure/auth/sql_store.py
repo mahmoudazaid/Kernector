@@ -40,6 +40,7 @@ from infrastructure.auth.errors import (
     DuplicateUsernameError,
     LastSystemAdminError,
     MembershipRequiredError,
+    UsernamePolicyError,
     UserNotFoundError,
 )
 from infrastructure.catalog import _connection
@@ -83,9 +84,9 @@ class SqlAuthStore:
         """Insert a new user with a hashed password."""
         username = username.strip()
         if not username:
-            raise AuthStoreError("username is required")
+            raise UsernamePolicyError("username is required")
         if len(username) > _USERNAME_MAX_LEN:
-            raise AuthStoreError(
+            raise UsernamePolicyError(
                 f"username must be at most {_USERNAME_MAX_LEN} characters"
             )
         try:
