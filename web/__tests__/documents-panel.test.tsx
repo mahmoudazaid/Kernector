@@ -1507,10 +1507,25 @@ describe("DocumentsPanel", () => {
     }).parentElement?.nextElementSibling;
     expect(available?.textContent).toMatch(/google drive/i);
     expect(available?.textContent).toMatch(/github/i);
-    const jiraConnect = connectLinks.find((link) =>
-      link.getAttribute("href")?.includes("/api/v1/connectors/jira/oauth/start"),
-    );
-    expect(jiraConnect).toBeDefined();
+    expect(available?.textContent).toMatch(/jira/i);
+    // Jira Connect opens the Hub wizard (button), not a direct OAuth link.
+    expect(
+      connectLinks.find((link) =>
+        link
+          .getAttribute("href")
+          ?.includes("/api/v1/connectors/jira/oauth/start"),
+      ),
+    ).toBeUndefined();
+    const jiraHeading = await screen.findByRole("heading", { name: "Jira" });
+    const jiraCard = jiraHeading.closest("article");
+    expect(jiraCard).not.toBeNull();
+    await waitFor(() => {
+      expect(
+        within(jiraCard as HTMLElement).getByRole("button", {
+          name: /^connect$/i,
+        }),
+      ).toBeInTheDocument();
+    });
     expect(available?.textContent).not.toMatch(/issues and stories/i);
     expect(
       screen.queryByRole("button", { name: /Sync/i }),
