@@ -106,6 +106,10 @@ export type DocumentsPanelProps = {
   getJiraStatus?: JiraPanelProps["getStatus"];
   syncJira?: JiraPanelProps["syncNow"];
   disconnectJira?: JiraPanelProps["disconnect"];
+  /** Workspace ``workspace.connectors.manage``; forwarded to JiraPanel. */
+  canManageConnectors?: JiraPanelProps["canManageConnectors"];
+  getJiraConfiguration?: JiraPanelProps["getConfiguration"];
+  putJiraConfiguration?: JiraPanelProps["putConfiguration"];
 };
 
 const GOOGLE_DRIVE_SOURCE = "google_drive";
@@ -410,6 +414,9 @@ export function DocumentsPanel({
   getJiraStatus,
   syncJira: syncJiraNow,
   disconnectJira: disconnectJiraNow,
+  canManageConnectors,
+  getJiraConfiguration,
+  putJiraConfiguration,
 }: DocumentsPanelProps) {
   const {
     catalog: runtimeCatalog,
@@ -1347,7 +1354,10 @@ export function DocumentsPanel({
           {jiraConnected ? (
             <JiraPanel
               apiBaseUrl={apiBaseUrl}
+              canManageConnectors={canManageConnectors}
               getStatus={getJiraStatus}
+              getConfiguration={getJiraConfiguration}
+              putConfiguration={putJiraConfiguration}
               syncNow={syncJiraNow}
               disconnect={disconnectJiraNow}
               onConnectionChange={setJiraConnected}
@@ -1408,7 +1418,10 @@ export function DocumentsPanel({
           {!jiraConnected ? (
             <JiraPanel
               apiBaseUrl={apiBaseUrl}
+              canManageConnectors={canManageConnectors}
               getStatus={getJiraStatus}
+              getConfiguration={getJiraConfiguration}
+              putConfiguration={putJiraConfiguration}
               syncNow={syncJiraNow}
               disconnect={disconnectJiraNow}
               onConnectionChange={setJiraConnected}

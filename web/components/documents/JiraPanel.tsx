@@ -7,22 +7,27 @@ import { JiraPicker } from "@/components/documents/JiraPicker";
 import { Loader } from "@/components/ui/Loader";
 import {
   disconnectJira,
+  getJiraConfiguration,
   getJiraStatus,
   jiraOAuthStartUrl,
   listJiraProjects,
   listJiraSites,
+  putJiraConfiguration,
   putJiraSelection,
   putJiraSite,
   submitJiraPat,
   syncJira,
   type DisconnectJiraOptions,
+  type GetJiraConfigurationOptions,
   type GetJiraStatusOptions,
+  type JiraConfigurationResponse,
   type JiraProjectPageResponse,
   type JiraSelectionResponse,
   type JiraSiteListResponse,
   type JiraStatusResponse,
   type ListJiraProjectsOptions,
   type ListJiraSitesOptions,
+  type PutJiraConfigurationOptions,
   type PutJiraSelectionOptions,
   type PutJiraSiteOptions,
   type SubmitJiraPatOptions,
@@ -35,7 +40,15 @@ import { consumeJiraCallback } from "@/lib/documents/jira-callback";
 export type JiraPanelProps = {
   apiBaseUrl: string;
   oauthCallback?: string | null;
+  /** Workspace ``workspace.connectors.manage``; false ⇒ read-only config. */
+  canManageConnectors?: boolean;
   getStatus?: (options: GetJiraStatusOptions) => Promise<JiraStatusResponse>;
+  getConfiguration?: (
+    options: GetJiraConfigurationOptions,
+  ) => Promise<JiraConfigurationResponse>;
+  putConfiguration?: (
+    options: PutJiraConfigurationOptions,
+  ) => Promise<JiraConfigurationResponse>;
   listSites?: (options: ListJiraSitesOptions) => Promise<JiraSiteListResponse>;
   selectSite?: (options: PutJiraSiteOptions) => Promise<JiraSelectionResponse>;
   listProjects?: (
@@ -79,12 +92,34 @@ const DC_REJECTED_COPY =
   "Jira Data Center rejected the workspace credential. Reconnect with OAuth or a Personal Access Token.";
 const DC_UNAVAILABLE_HINT =
   "Jira Data Center Hub connect is not configured on this server.";
+const DISCONNECT_BEFORE_CONFIG_COPY =
+  "Disconnect before changing edition or URL.";
+const GRANDFATHER_HTTP_COPY =
+  "This workspace uses an HTTP base URL that is grandfathered until Story D. Prefer HTTPS for new configuration.";
+const NOT_CONFIGURED_HINT =
+  "Choose a Jira edition for this workspace before connecting.";
+
+const EMPTY_CONFIG: JiraConfigurationResponse = {
+  edition: null,
+  base_url: null,
+  version: 0,
+  url_provenance: null,
+  http_grandfather_warning: false,
+};
 
 function actionErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     return error.detail;
   }
   return "The request failed. Please try again later.";
+}
+
+function statusHasGrandfatherWarning(status: JiraStatusResponse | null): boolean {
+  return Boolean(status?.http_grandfather_warning);
+}
+
+function statusIsNotConfigured(status: JiraStatusResponse | null): boolean {
+  return status?.connection_state === "not_configured";
 }
 
 function purgeProjectsDescription(dropped: string[]): string {
@@ -106,7 +141,10 @@ export function JiraIcon() {
 
 export function JiraPanel({
   apiBaseUrl,
+  canManageConnectors = true,
   getStatus = getJiraStatus,
+  getConfiguration = getJiraConfiguration,
+  putConfiguration = putJiraConfiguration,
   listSites = listJiraSites,
   selectSite = putJiraSite,
   listProjects = listJiraProjects,
@@ -121,6 +159,12 @@ export function JiraPanel({
   onOAuthCallbackConsumed,
 }: JiraPanelProps) {
   const [view, setView] = useState<StatusView>({ kind: "loading" });
+  const [configuration, setConfiguration] =
+    useState<JiraConfigurationResponse | null>(null);
+  const [editionDraft, setEditionDraft] = useState<"cloud" | "data_center">(
+    "cloud",
+  );
+  const [baseUrlDraft, setBaseUrlDraft] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
@@ -148,15 +192,64 @@ export function JiraPanel({
     };
   }, []);
 
+  function applyConfiguration(next: JiraConfigurationResponse) {
+    setConfiguration(next);
+    if (next.edition === "cloud" || next.edition === "data_center") {
+      setEditionDraft(next.edition);
+    } else {
+      setEditionDraft("cloud");
+    }
+    setBaseUrlDraft(next.base_url ?? "");
+  }
+
+  async function loadConfiguration(): Promise<JiraConfigurationResponse> {
+    try {
+      const next = await getConfiguration({ baseUrl: apiBaseUrl });
+      applyConfiguration(next);
+      return next;
+    } catch {
+      applyConfiguration(EMPTY_CONFIG);
+      return EMPTY_CONFIG;
+    }
+  }
+
   async function loadStatus(): Promise<JiraStatusResponse | null> {
     try {
-      const status = await getStatus({ baseUrl: apiBaseUrl });
+      const [status] = await Promise.all([
+        getStatus({ baseUrl: apiBaseUrl }),
+        loadConfiguration(),
+      ]);
       setView({ kind: "ready", status });
       return status;
     } catch (error) {
       setView({ kind: "error", message: actionErrorMessage(error) });
       return null;
     }
+  }
+
+  async function onSaveConfiguration() {
+    const expectedVersion = configuration?.version ?? 0;
+    void runBusy(async () => {
+      try {
+        const next = await putConfiguration({
+          baseUrl: apiBaseUrl,
+          edition: editionDraft,
+          jiraBaseUrl:
+            editionDraft === "data_center" ? baseUrlDraft.trim() || null : null,
+          expectedVersion,
+        });
+        applyConfiguration(next);
+        await loadStatus();
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.code === "stale_configuration_version"
+        ) {
+          await loadConfiguration();
+        }
+        throw error;
+      }
+    });
   }
 
   useEffect(() => {
@@ -193,6 +286,18 @@ export function JiraPanel({
   const connected = Boolean(status?.connected);
   const documentCount = status?.document_count ?? 0;
   const currentKeys = status?.project_keys ?? NO_KEYS;
+  const notConfigured = statusIsNotConfigured(status);
+  const configLocked = connected;
+  const configEditable = canManageConnectors && !configLocked;
+  const showGrandfatherWarning =
+    statusHasGrandfatherWarning(status) ||
+    Boolean(configuration?.http_grandfather_warning);
+  const editionLabel =
+    configuration?.edition === "data_center"
+      ? "Data Center"
+      : configuration?.edition === "cloud"
+        ? "Cloud"
+        : "Not set";
 
   useEffect(() => {
     if (view.kind === "loading") {
@@ -396,6 +501,87 @@ export function JiraPanel({
   const title = dataCenter ? "Jira Data Center" : "Jira";
   const showHubConnect = oauthReady || patConnectAvailable;
 
+  const configurationSection = (
+    <section className="kern-jira-configuration">
+      {showGrandfatherWarning ? (
+        <div
+          className="kern-settings-callout kern-settings-callout--warn"
+          role="status"
+        >
+          <p>{GRANDFATHER_HTTP_COPY}</p>
+        </div>
+      ) : null}
+      {configLocked && canManageConnectors ? (
+        <p className="kern-source-kind">{DISCONNECT_BEFORE_CONFIG_COPY}</p>
+      ) : null}
+      {canManageConnectors ? (
+        <fieldset
+          className="kern-field"
+          disabled={!configEditable || busy}
+        >
+          <legend>Jira edition</legend>
+          <label>
+            <input
+              type="radio"
+              name="jira-edition"
+              value="cloud"
+              checked={editionDraft === "cloud"}
+              disabled={!configEditable || busy}
+              onChange={() => setEditionDraft("cloud")}
+            />{" "}
+            Cloud
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="jira-edition"
+              value="data_center"
+              checked={editionDraft === "data_center"}
+              disabled={!configEditable || busy}
+              onChange={() => setEditionDraft("data_center")}
+            />{" "}
+            Data Center
+          </label>
+        </fieldset>
+      ) : (
+        <div className="kern-sync-heading">
+          <h3>Edition</h3>
+          <span className="kern-sync-time">{editionLabel}</span>
+        </div>
+      )}
+      {canManageConnectors && editionDraft === "data_center" ? (
+        <label className="kern-field">
+          <span>Base URL</span>
+          <input
+            type="url"
+            name="jira-base-url"
+            value={baseUrlDraft}
+            disabled={!configEditable || busy}
+            placeholder="https://jira.example.com"
+            onChange={(event) => setBaseUrlDraft(event.target.value)}
+          />
+        </label>
+      ) : null}
+      {!canManageConnectors && configuration?.base_url ? (
+        <div className="kern-sync-heading">
+          <h3>Base URL</h3>
+          <span className="kern-sync-time">{configuration.base_url}</span>
+        </div>
+      ) : null}
+      {canManageConnectors ? (
+        <Button
+          type="button"
+          disabled={!configEditable || busy}
+          onClick={() => {
+            void onSaveConfiguration();
+          }}
+        >
+          Save configuration
+        </Button>
+      ) : null}
+    </section>
+  );
+
   if (!connected) {
     return (
       <div className="kern-drive-available">
@@ -414,11 +600,13 @@ export function JiraPanel({
           <div className="kern-available-copy">
             <h3>{title}</h3>
             <p className="kern-source-kind">
-              {dataCenter
-                ? showHubConnect
-                  ? DC_SETUP_HINT
-                  : DC_UNAVAILABLE_HINT
-                : "Sign in with your Atlassian account"}
+              {notConfigured
+                ? NOT_CONFIGURED_HINT
+                : dataCenter
+                  ? showHubConnect
+                    ? DC_SETUP_HINT
+                    : DC_UNAVAILABLE_HINT
+                  : "Sign in with your Atlassian account"}
             </p>
           </div>
           {view.kind === "loading" ? (
@@ -426,6 +614,7 @@ export function JiraPanel({
               Loading Jira…
             </p>
           ) : null}
+          {view.kind !== "loading" ? configurationSection : null}
           <div className="kern-action-group">
             {connectControl}
             {patForm}
@@ -468,6 +657,8 @@ export function JiraPanel({
           <p>{alertMessage}</p>
         </div>
       ) : null}
+
+      {configurationSection}
 
       {setupRequired && !reauth ? (
         <div

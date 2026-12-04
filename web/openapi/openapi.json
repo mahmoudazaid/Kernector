@@ -2335,6 +2335,91 @@
         "title": "HubSourceType",
         "type": "string"
       },
+      "JiraConfigurationPutRequest": {
+        "description": "CAS write for Hub Jira edition/URL. HTTPS only until Story D.",
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "edition": {
+            "enum": ["cloud", "data_center"],
+            "title": "Edition",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 0.0,
+            "title": "Expected Version",
+            "type": "integer"
+          }
+        },
+        "required": ["edition", "expected_version"],
+        "title": "JiraConfigurationPutRequest",
+        "type": "object"
+      },
+      "JiraConfigurationResponse": {
+        "description": "Safe Hub Jira workspace configuration (no secrets).",
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "enum": ["cloud", "data_center"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "http_grandfather_warning": {
+            "default": false,
+            "title": "Http Grandfather Warning",
+            "type": "boolean"
+          },
+          "url_provenance": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hub_admin",
+                  "env_backfill",
+                  "legacy_http_grandfathered"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Provenance"
+          },
+          "version": {
+            "default": 0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "title": "JiraConfigurationResponse",
+        "type": "object"
+      },
       "JiraLastSyncResponse": {
         "description": "Last Jira sync summary. Counts are honest; no secrets.",
         "properties": {
@@ -2562,6 +2647,7 @@
           "connection_state": {
             "default": "disconnected",
             "enum": [
+              "not_configured",
               "disconnected",
               "site_selection_required",
               "setup_required",
@@ -2576,6 +2662,23 @@
             "title": "Document Count",
             "type": "integer"
           },
+          "edition": {
+            "anyOf": [
+              {
+                "enum": ["cloud", "data_center"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "http_grandfather_warning": {
+            "default": false,
+            "title": "Http Grandfather Warning",
+            "type": "boolean"
+          },
           "last_sync": {
             "anyOf": [
               {
@@ -2587,10 +2690,16 @@
             ]
           },
           "mode": {
-            "default": "cloud",
-            "enum": ["cloud", "data_center"],
-            "title": "Mode",
-            "type": "string"
+            "anyOf": [
+              {
+                "enum": ["cloud", "data_center"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
           },
           "oauth_ready": {
             "title": "Oauth Ready",
@@ -8405,6 +8514,16 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
           "405": {
             "content": {
               "application/problem+json": {
@@ -8427,6 +8546,134 @@
           }
         },
         "summary": "Jira Connector Status",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/v1/connectors/jira/configuration": {
+      "get": {
+        "description": "Return Hub Jira edition/URL for this workspace (absent \u21d2 nulls, version 0).",
+        "operationId": "jira_connector_get_configuration_api_v1_connectors_jira_configuration_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraConfigurationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Method not allowed"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Jira Connector Get Configuration",
+        "tags": ["connectors"]
+      },
+      "put": {
+        "description": "Persist Hub Jira edition/URL with CAS; disconnect required when changing live config.",
+        "operationId": "jira_connector_put_configuration_api_v1_connectors_jira_configuration_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JiraConfigurationPutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraConfigurationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Method not allowed"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Jira Connector Put Configuration",
         "tags": ["connectors"]
       }
     },

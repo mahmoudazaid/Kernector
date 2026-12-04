@@ -2,7 +2,11 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { JiraPanel } from "@/components/documents/JiraPanel";
-import type { JiraStatusResponse } from "@/lib/api/connectors";
+import { ApiError } from "@/lib/api/errors";
+import type {
+  JiraConfigurationResponse,
+  JiraStatusResponse,
+} from "@/lib/api/connectors";
 
 const ACME = {
   instance_id: "cloud-acme",
@@ -21,6 +25,22 @@ const DC_SERVER = {
   cloud_id: "SRV-1",
   name: "Example Jira",
   url: "https://jira.example.com",
+};
+
+const emptyConfig: JiraConfigurationResponse = {
+  edition: null,
+  base_url: null,
+  version: 0,
+  url_provenance: null,
+  http_grandfather_warning: false,
+};
+
+const cloudConfig: JiraConfigurationResponse = {
+  edition: "cloud",
+  base_url: null,
+  version: 1,
+  url_provenance: "hub_admin",
+  http_grandfather_warning: false,
 };
 
 const disconnected: JiraStatusResponse = {
@@ -51,10 +71,26 @@ const ready: JiraStatusResponse = {
   sync_scope: "Acme · ENG, OPS",
 };
 
-function panelProps(status: JiraStatusResponse) {
+const notConfigured: JiraStatusResponse = {
+  ...disconnected,
+  mode: null,
+  oauth_ready: false,
+  connection_state: "not_configured" as JiraStatusResponse["connection_state"],
+};
+
+function panelProps(
+  status: JiraStatusResponse,
+  config: JiraConfigurationResponse = emptyConfig,
+) {
   return {
     apiBaseUrl: "http://api",
+    canManageConnectors: true,
     getStatus: vi.fn().mockResolvedValue(status),
+    getConfiguration: vi.fn().mockResolvedValue(config),
+    putConfiguration: vi.fn().mockResolvedValue({
+      ...config,
+      version: (config.version ?? 0) + 1,
+    }),
     listSites: vi.fn().mockResolvedValue({ items: [ACME, BETA] }),
     selectSite: vi.fn().mockResolvedValue({ site: BETA, project_keys: [] }),
     listProjects: vi.fn().mockResolvedValue({
@@ -349,6 +385,138 @@ describe("JiraPanel", () => {
       await user.click(within(dialog).getByRole("button", { name: "Disconnect" }));
 
       await waitFor(() => expect(props.disconnect).toHaveBeenCalledTimes(1));
+    });
+  });
+
+  describe("workspace configuration", () => {
+    it("lets an admin set edition and Data Center URL when not configured", async () => {
+      const user = userEvent.setup();
+      const putConfiguration = vi.fn().mockResolvedValue({
+        edition: "data_center",
+        base_url: "https://jira.example.com",
+        version: 1,
+        url_provenance: "hub_admin",
+        http_grandfather_warning: false,
+      });
+      const props = {
+        ...panelProps(notConfigured, emptyConfig),
+        putConfiguration,
+      };
+      render(<JiraPanel {...props} />);
+
+      expect(
+        await screen.findByRole("group", { name: /jira edition/i }),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("radio", { name: /data center/i }));
+      const url = screen.getByRole("textbox", { name: /base url/i });
+      await user.clear(url);
+      await user.type(url, "https://jira.example.com");
+      await user.click(screen.getByRole("button", { name: /save configuration/i }));
+
+      await waitFor(() =>
+        expect(putConfiguration).toHaveBeenCalledWith(
+          expect.objectContaining({
+            edition: "data_center",
+            jiraBaseUrl: "https://jira.example.com",
+            expectedVersion: 0,
+          }),
+        ),
+      );
+    });
+
+    it("shows read-only configuration for members without manage", async () => {
+      render(
+        <JiraPanel
+          {...panelProps(disconnected, cloudConfig)}
+          canManageConnectors={false}
+        />,
+      );
+
+      expect(await screen.findByText(/edition/i)).toBeInTheDocument();
+      expect(screen.getByText(/cloud/i)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /save configuration/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: /cloud/i })).not.toBeInTheDocument();
+    });
+
+    it("disables edition and URL while connected and explains disconnect is required", async () => {
+      render(<JiraPanel {...panelProps(ready, cloudConfig)} />);
+
+      expect(
+        await screen.findByText(/disconnect before changing edition or url/i),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: /cloud/i })).toBeDisabled();
+      expect(screen.getByRole("radio", { name: /data center/i })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: /save configuration/i }),
+      ).toBeDisabled();
+    });
+
+    it("shows a grandfather warning when the status flag is set", async () => {
+      render(
+        <JiraPanel
+          {...panelProps(
+            {
+              ...ready,
+              mode: "data_center",
+              http_grandfather_warning: true,
+            } as JiraStatusResponse,
+            {
+              edition: "data_center",
+              base_url: "http://jira.internal",
+              version: 2,
+              url_provenance: "legacy_http_grandfathered",
+              http_grandfather_warning: true,
+            },
+          )}
+        />,
+      );
+
+      expect(
+        await screen.findByText(/HTTP base URL that is grandfathered/i),
+      ).toBeInTheDocument();
+    });
+
+    it("refetches configuration on stale_configuration_version", async () => {
+      const user = userEvent.setup();
+      const getConfiguration = vi
+        .fn()
+        .mockResolvedValueOnce(cloudConfig)
+        .mockResolvedValueOnce({
+          ...cloudConfig,
+          version: 3,
+        });
+      const putConfiguration = vi.fn().mockRejectedValue(
+        new ApiError({
+          status: 409,
+          title: "Conflict",
+          detail: "Configuration was updated elsewhere. Reload and try again.",
+          code: "stale_configuration_version",
+        }),
+      );
+      const props = {
+        ...panelProps(disconnected, cloudConfig),
+        getConfiguration,
+        putConfiguration,
+      };
+      render(<JiraPanel {...props} />);
+
+      await screen.findByRole("radio", { name: /cloud/i });
+      await user.click(screen.getByRole("radio", { name: /data center/i }));
+      const url = screen.getByRole("textbox", { name: /base url/i });
+      await user.type(url, "https://jira.example.com");
+      await user.click(screen.getByRole("button", { name: /save configuration/i }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /updated elsewhere|stale|reload/i,
+      );
+      await waitFor(() => expect(getConfiguration).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(putConfiguration).toHaveBeenCalledWith(
+          expect.objectContaining({ expectedVersion: 1 }),
+        ),
+      );
     });
   });
 });

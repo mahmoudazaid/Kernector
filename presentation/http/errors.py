@@ -21,11 +21,14 @@ from application.errors import (
     InsufficientEvidenceError,
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterModeError,
+    JiraDisconnectRequiredError,
+    JiraEditionNotSelectedError,
     JiraNotConnectedError,
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
     JiraSetupRequiredError,
     JiraSiteSelectionRequiredError,
+    JiraStaleConfigurationVersionError,
     MissingProviderCredentialsError,
     OllamaNotConfiguredError,
     SourceItemNotFoundError,
@@ -730,6 +733,36 @@ def problem_from_exception(
             status=409,
             detail=(
                 "Jira runs in Data Center mode; OAuth and site selection are unavailable."
+            ),
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraEditionNotSelectedError):
+        return _problem(
+            code="jira_edition_not_selected",
+            title="Jira edition not selected",
+            status=409,
+            detail="Select a Jira edition for this workspace before continuing.",
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraStaleConfigurationVersionError):
+        return _problem(
+            code="stale_configuration_version",
+            title="Stale configuration version",
+            status=409,
+            detail="Jira configuration was updated elsewhere; refresh and retry.",
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraDisconnectRequiredError):
+        return _problem(
+            code="jira_disconnect_required",
+            title="Jira disconnect required",
+            status=409,
+            detail=(
+                "Disconnect the current Jira connection before changing edition "
+                "or Data Center URL."
             ),
             instance=instance,
             request_id=request_id,

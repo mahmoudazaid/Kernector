@@ -955,12 +955,97 @@ def get_github_selection_write(
     return save
 
 
+def _role_assignments_for(settings: Settings, caller: ProjectAccessCaller):
+    from composition.auth.authorization import load_role_assignments
+
+    return load_role_assignments(
+        build_auth_store(settings), caller.principal.user_id
+    )
+
+
+def _require_safe_jira_status_read(
+    settings: Settings, caller: ProjectAccessCaller
+) -> None:
+    from composition.auth.authorization import build_authorization_policy
+    from composition.auth.connector_permission import may_read_safe_workspace_jira_status
+
+    if may_read_safe_workspace_jira_status(
+        authz_policy=build_authorization_policy(),
+        assignments=_role_assignments_for(settings, caller),
+        workspace_id=caller.workspace_id,
+    ):
+        return
+    emit_workspace_audit(
+        settings,
+        caller,
+        action="authz.deny",
+        resource_kind="connector",
+        resource_id="jira",
+        outcome="denied",
+        resource_in_trusted_workspace=True,
+    )
+    raise HTTPException(status_code=403, detail="Forbidden.")
+
+
+def _require_workspace_connectors_manage(
+    settings: Settings, caller: ProjectAccessCaller
+) -> None:
+    from composition.auth.authorization import build_authorization_policy
+    from composition.auth.connector_permission import may_manage_workspace_connectors
+
+    if may_manage_workspace_connectors(
+        authz_policy=build_authorization_policy(),
+        assignments=_role_assignments_for(settings, caller),
+        workspace_id=caller.workspace_id,
+    ):
+        return
+    emit_workspace_audit(
+        settings,
+        caller,
+        action="authz.deny",
+        resource_kind="connector",
+        resource_id="jira",
+        outcome="denied",
+        resource_in_trusted_workspace=True,
+    )
+    raise HTTPException(status_code=403, detail="Forbidden.")
+
+
+class _HubJiraConnectionProbe:
+    """Read-only Cloud grant / DC credential presence for disconnect-required."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def has_cloud_grant(self, workspace_id: str) -> bool:
+        from composition.jira.cloud import _bound_jira_grant_store
+
+        return (
+            _bound_jira_grant_store(
+                self._settings, workspace_id=workspace_id
+            ).load()
+            is not None
+        )
+
+    def has_dc_credential(self, workspace_id: str) -> bool:
+        from composition.jira.data_center_hub import hub_credential_store
+
+        try:
+            store = hub_credential_store(self._settings)
+        except Exception:
+            return False
+        try:
+            return store.load(workspace_id) is not None
+        except Exception:
+            return False
+
+
 def get_jira_status(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian."""
-    # Hub Data Center uses trusted workspace_id; process-bound retained for env paths.
+    _require_safe_jira_status_read(settings, caller)
     workspace_id = caller.workspace_id
     return jira_status(
         settings,
@@ -969,11 +1054,93 @@ def get_jira_status(
     )
 
 
+def get_jira_configuration_get(
+    settings: Annotated[Settings, Depends(get_settings)],
+    caller: TrustedCallerDep,
+) -> Callable[[], object]:
+    """Return a callable that loads safe Hub Jira configuration for the workspace."""
+    from application.jira.workspace_config import GetWorkspaceJiraConfig
+    from composition.auth.authorization import build_authorization_policy
+    from composition.auth.connector_permission import may_manage_workspace_connectors
+    from composition.jira.edition import _default_config_store
+
+    _require_safe_jira_status_read(settings, caller)
+    workspace_id = caller.workspace_id
+    include_sensitive = may_manage_workspace_connectors(
+        authz_policy=build_authorization_policy(),
+        assignments=_role_assignments_for(settings, caller),
+        workspace_id=workspace_id,
+    )
+    use_case = GetWorkspaceJiraConfig(
+        config_store=_default_config_store(settings)
+    )
+
+    def load():
+        return use_case.execute(
+            workspace_id, include_sensitive=include_sensitive
+        )
+
+    return load
+
+
+def get_jira_configuration_put(
+    settings: Annotated[Settings, Depends(get_settings)],
+    caller: TrustedCallerDep,
+) -> Callable[..., object]:
+    """Return a callable that CAS-writes Hub Jira configuration (manage required)."""
+    from application.jira.workspace_config import (
+        PutWorkspaceJiraConfig,
+        PutWorkspaceJiraConfigRequest,
+    )
+    from composition.jira.edition import _default_config_store
+
+    _require_workspace_connectors_manage(settings, caller)
+    workspace_id = caller.workspace_id
+    use_case = PutWorkspaceJiraConfig(
+        config_store=_default_config_store(settings),
+        connection_probe=_HubJiraConnectionProbe(settings),
+    )
+
+    def save(
+        *,
+        edition: str,
+        base_url: str | None,
+        expected_version: int,
+    ):
+        from domain.jira.workspace_config import JiraEdition
+
+        if edition not in ("cloud", "data_center"):
+            raise HTTPException(status_code=422, detail="Invalid Jira edition.")
+        typed_edition: JiraEdition = edition  # type: ignore[assignment]
+        view = use_case.execute(
+            PutWorkspaceJiraConfigRequest(
+                workspace_id=workspace_id,
+                edition=typed_edition,
+                base_url=base_url,
+                expected_version=expected_version,
+            ),
+            include_sensitive=True,
+        )
+        emit_workspace_audit(
+            settings,
+            caller,
+            action="connector.configuration.put",
+            resource_kind="connector",
+            resource_id="jira",
+            outcome="allowed",
+            resource_in_trusted_workspace=True,
+        )
+        return view
+
+    return save
+
+
 def get_jira_sync(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> Callable[[], ConnectorSyncResponse]:
     """Return a Jira sync callable that builds the vector store lazily."""
+    _require_workspace_connectors_manage(settings, caller)
     workspace_id = caller.workspace_id
 
     def sync() -> ConnectorSyncResponse:
@@ -992,6 +1159,7 @@ def get_jira_oauth_start(
     caller: TrustedCallerDep,
 ) -> Callable[[], str]:
     """Return a callable that issues CSRF state and builds the provider auth URL."""
+    _require_workspace_connectors_manage(settings, caller)
 
     def start() -> str:
         url = start_jira_oauth(
@@ -1051,9 +1219,19 @@ def get_jira_pat_submit(
     from application.errors import JiraDataCenterModeError
     from composition.jira.data_center_hub import submit_hub_pat
 
+    _require_workspace_connectors_manage(settings, caller)
     workspace_id = caller.workspace_id
 
     def submit(pat: str) -> JiraStatus:
+        from composition.jira.edition import require_workspace_jira_edition
+
+        edition = require_workspace_jira_edition(
+            settings, workspace_id=workspace_id
+        )
+        if edition != "data_center":
+            raise JiraDataCenterModeError(
+                "Personal Access Token connect is only available for Jira Data Center."
+            )
         if settings.jira_data_center is None:
             raise JiraDataCenterModeError(
                 "Personal Access Token connect is only available for Jira Data Center."
@@ -1088,6 +1266,7 @@ def get_jira_disconnect(
     caller: TrustedCallerDep,
 ) -> Callable[[], None]:
     """Return a callable that deletes the grant and purges Jira documents."""
+    _require_workspace_connectors_manage(settings, caller)
     workspace_id = caller.workspace_id
 
     def disconnect() -> None:
@@ -1128,6 +1307,7 @@ def get_jira_site_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that selects a Jira site (Cloud only; DC rejects)."""
+    _require_workspace_connectors_manage(settings, caller)
     workspace_id = caller.workspace_id
 
     def save(*, cloud_id: str) -> JiraSelection:
@@ -1183,6 +1363,7 @@ def get_jira_selection_write(
     caller: TrustedCallerDep,
 ) -> Callable[..., JiraSelection]:
     """Return a callable that validates and replaces the Jira project selection."""
+    _require_workspace_connectors_manage(settings, caller)
     workspace_id = caller.workspace_id
 
     def save(*, project_keys: list[str]) -> JiraSelection:
@@ -1273,6 +1454,12 @@ GitHubSelectionWriteDep = Annotated[
     Callable[..., GitHubSelection], Depends(get_github_selection_write)
 ]
 JiraStatusDep = Annotated[JiraStatus, Depends(get_jira_status)]
+JiraConfigurationGetDep = Annotated[
+    Callable[[], object], Depends(get_jira_configuration_get)
+]
+JiraConfigurationPutDep = Annotated[
+    Callable[..., object], Depends(get_jira_configuration_put)
+]
 JiraSyncDep = Annotated[Callable[[], ConnectorSyncResponse], Depends(get_jira_sync)]
 JiraOAuthStartDep = Annotated[Callable[[], str], Depends(get_jira_oauth_start)]
 JiraOAuthCallbackDep = Annotated[

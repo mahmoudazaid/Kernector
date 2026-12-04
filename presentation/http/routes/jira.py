@@ -7,7 +7,10 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from composition import JiraSelection, JiraSiteItem, JiraStatus
+from domain.jira.workspace_config import SafeWorkspaceJiraConfigView
 from presentation.http.deps import (
+    JiraConfigurationGetDep,
+    JiraConfigurationPutDep,
     JiraDisconnectDep,
     JiraOAuthCallbackDep,
     JiraOAuthStartDep,
@@ -22,6 +25,8 @@ from presentation.http.deps import (
 )
 from presentation.http.errors import problem_responses
 from presentation.http.schemas import (
+    JiraConfigurationPutRequest,
+    JiraConfigurationResponse,
     JiraLastSyncResponse,
     JiraProjectItemResponse,
     JiraProjectPageResponse,
@@ -82,8 +87,11 @@ def _selection_response(selection: JiraSelection) -> JiraSelectionResponse:
 
 
 def _status_response(status: JiraStatus) -> JiraStatusResponse:
+    mode = status.mode if status.mode in {"cloud", "data_center"} else None
+    edition = status.edition if status.edition in {"cloud", "data_center"} else mode
     return JiraStatusResponse(
-        mode="data_center" if status.mode == "data_center" else "cloud",
+        mode=mode,
+        edition=edition,
         available=status.available,
         oauth_ready=status.oauth_ready,
         pat_connect_available=status.pat_connect_available,
@@ -97,13 +105,55 @@ def _status_response(status: JiraStatus) -> JiraStatusResponse:
         setup_required=status.setup_required,
         connection_state=status.connection_state,
         sync_scope=status.sync_scope,
+        http_grandfather_warning=status.http_grandfather_warning,
     )
 
 
-@router.get("", responses=problem_responses(405, 500))
+def _configuration_response(
+    view: SafeWorkspaceJiraConfigView,
+) -> JiraConfigurationResponse:
+    return JiraConfigurationResponse(
+        edition=view.edition,
+        base_url=view.base_url,
+        version=view.version,
+        url_provenance=view.url_provenance,
+        http_grandfather_warning=view.http_grandfather_warning,
+    )
+
+
+@router.get("", responses=problem_responses(403, 405, 500))
 def jira_connector_status(status: JiraStatusDep) -> JiraStatusResponse:
     """Return the presentation-safe Jira connection, site, and projects."""
     return _status_response(status)
+
+
+@router.get(
+    "/configuration",
+    responses=problem_responses(403, 405, 500),
+)
+def jira_connector_get_configuration(
+    load: JiraConfigurationGetDep,
+) -> JiraConfigurationResponse:
+    """Return Hub Jira edition/URL for this workspace (absent ⇒ nulls, version 0)."""
+    return _configuration_response(load())
+
+
+@router.put(
+    "/configuration",
+    responses=problem_responses(403, 405, 409, 422, 500),
+)
+def jira_connector_put_configuration(
+    body: JiraConfigurationPutRequest,
+    save: JiraConfigurationPutDep,
+) -> JiraConfigurationResponse:
+    """Persist Hub Jira edition/URL with CAS; disconnect required when changing live config."""
+    return _configuration_response(
+        save(
+            edition=body.edition,
+            base_url=body.base_url,
+            expected_version=body.expected_version,
+        )
+    )
 
 
 @router.get("/last-sync", responses=problem_responses(405, 500))

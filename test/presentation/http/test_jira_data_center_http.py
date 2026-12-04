@@ -12,19 +12,28 @@ from fastapi.testclient import TestClient
 
 from application.contracts import IngestRequest, IngestResponse
 from composition import container as composition_container
+from domain.auth.authorization import RoleAssignments
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import CredentialVaultSettings, load_settings
 from infrastructure.connectors.jira import data_center
 from presentation.http import deps
 from presentation.http.app import create_app
-from test.composition.jira.jira_fakes import dc_settings
+from test.composition.jira.jira_fakes import dc_settings, seed_workspace_edition
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
+
+
+def _admin_assignments_for(_settings, caller: ProjectAccessCaller) -> RoleAssignments:
+    """Hub HTTP tests exercise connector flows, not RBAC denial paths."""
+    return RoleAssignments(
+        workspace_roles={caller.workspace_id: "workspace_admin"}
+    )
 
 BASE = "/api/v1/connectors/jira"
 TOKEN = "dc-e2e-personal-access-token-7f3a9b"
 JIRA_URL = "https://jira.example.com/jira"
+HTTP_WORKSPACE_ID = "test-workspace"
 
 
 class FakeJiraServer:
@@ -94,7 +103,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     settings = replace(
         dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=None),
         workspace_ai_env_fallback=True,
-        workspace_ai_env_fallback_workspace_id="test-workspace",
+        workspace_ai_env_fallback_workspace_id=HTTP_WORKSPACE_ID,
         credential_vault=CredentialVaultSettings(
             master_key=b"\x42" * 32,
             key_version=1,
@@ -102,8 +111,15 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         document_catalog=replace(
             load_settings().document_catalog,
             sql_path=tmp_path / "catalog.sqlite",
-            workspace_id="test-workspace",
+            workspace_id=HTTP_WORKSPACE_ID,
         ),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=HTTP_WORKSPACE_ID,
+        base_url=JIRA_URL,
+        url_provenance="hub_admin",
     )
     server = FakeJiraServer()
     catalog = InMemoryDocumentCatalog()
@@ -121,6 +137,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
     monkeypatch.setattr(deps, "get_vector_store", lambda: store)
     monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
@@ -130,7 +147,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     app.dependency_overrides[deps.get_settings] = lambda: settings
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
         principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
+        workspace_id=HTTP_WORKSPACE_ID,
     )
     client = TestClient(app, follow_redirects=False)
     return settings, server, catalog, ingest, client
@@ -216,8 +233,12 @@ def test_hub_routes_are_workspace_isolated(world) -> None:
     )
     foreign = client.get(BASE).json()
     assert foreign["connected"] is False
-    assert foreign["connection_state"] == "setup_required"
-    assert client.get(f"{BASE}/projects").status_code == 409
+    # Foreign workspace has no Hub edition row → fail-closed, not A's DC Hub grant.
+    assert foreign["connection_state"] == "not_configured"
+    assert foreign.get("mode") in (None, "not_configured")
+    projects = client.get(f"{BASE}/projects")
+    assert projects.status_code == 409
+    assert projects.json()["code"] == "jira_edition_not_selected"
 
 
 def test_cloud_only_site_routes_are_409_in_data_center_mode(world) -> None:
@@ -248,18 +269,26 @@ def test_unconfigured_data_center_requires_setup(
         document_catalog=replace(
             load_settings().document_catalog,
             sql_path=tmp_path / "catalog.sqlite",
-            workspace_id="test-workspace",
+            workspace_id=HTTP_WORKSPACE_ID,
         ),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=HTTP_WORKSPACE_ID,
+        base_url=JIRA_URL,
+        url_provenance="hub_admin",
     )
     monkeypatch.setattr(deps, "get_document_catalog", InMemoryDocumentCatalog)
     monkeypatch.setattr(
         deps, "get_document_catalog_for", lambda _ws: InMemoryDocumentCatalog()
     )
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
     app = create_app()
     app.dependency_overrides[deps.get_settings] = lambda: settings
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
         principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
+        workspace_id=HTTP_WORKSPACE_ID,
     )
     client = TestClient(app)
 
@@ -278,13 +307,27 @@ def test_unconfigured_data_center_requires_setup(
     }
 
 
-def test_cloud_pat_endpoint_is_409(tmp_path: Path) -> None:
-    settings = replace(load_settings(), jira_data_center=None)
+def test_cloud_pat_endpoint_is_409(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = replace(
+        load_settings(),
+        jira_data_center=None,
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id=HTTP_WORKSPACE_ID,
+        ),
+    )
+    seed_workspace_edition(
+        settings, edition="cloud", workspace_id=HTTP_WORKSPACE_ID
+    )
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
     app = create_app()
     app.dependency_overrides[deps.get_settings] = lambda: settings
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
         principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
+        workspace_id=HTTP_WORKSPACE_ID,
     )
     client = TestClient(app)
     response = client.post(f"{BASE}/pat", json={"pat": TOKEN})
