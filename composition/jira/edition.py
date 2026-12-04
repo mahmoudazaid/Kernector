@@ -8,6 +8,7 @@ must not import this module.
 from __future__ import annotations
 
 from application.errors import JiraEditionNotSelectedError
+from domain.jira.ports import WorkspaceJiraConfigStore
 from domain.jira.workspace_config import JiraEdition
 from infrastructure.config import Settings
 from infrastructure.connectors.jira.sql_workspace_config import SqlWorkspaceJiraConfigStore
@@ -29,7 +30,7 @@ def resolve_workspace_jira_edition(
     settings: Settings,
     *,
     workspace_id: str,
-    config_store: SqlWorkspaceJiraConfigStore | None = None,
+    config_store: WorkspaceJiraConfigStore | None = None,
 ) -> JiraEdition | None:
     """Return the Hub edition for ``workspace_id``, or ``None`` when unset/absent."""
     store = config_store if config_store is not None else _default_config_store(settings)
@@ -39,11 +40,25 @@ def resolve_workspace_jira_edition(
     return config.edition
 
 
+def resolve_workspace_jira_base_url(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    config_store: WorkspaceJiraConfigStore | None = None,
+) -> str | None:
+    """Return the Hub Data Center base URL for ``workspace_id``, or ``None``."""
+    store = config_store if config_store is not None else _default_config_store(settings)
+    config = store.get(workspace_id)
+    if config is None or config.edition != "data_center":
+        return None
+    return config.base_url
+
+
 def require_workspace_jira_edition(
     settings: Settings,
     *,
     workspace_id: str,
-    config_store: SqlWorkspaceJiraConfigStore | None = None,
+    config_store: WorkspaceJiraConfigStore | None = None,
 ) -> JiraEdition:
     """Return the Hub edition or raise ``JiraEditionNotSelectedError`` (fail-closed)."""
     edition = resolve_workspace_jira_edition(
@@ -60,7 +75,7 @@ def hub_jira_adapter_kind(
     settings: Settings,
     *,
     workspace_id: str,
-    config_store: SqlWorkspaceJiraConfigStore | None = None,
+    config_store: WorkspaceJiraConfigStore | None = None,
 ) -> JiraEdition:
     """Factory selector for Hub Jira adapters: ``cloud`` or ``data_center``."""
     return require_workspace_jira_edition(

@@ -7,17 +7,25 @@ from composition.auth.connector_permission import (
     may_read_safe_workspace_jira_status,
 )
 from domain.auth.authorization import CatalogAuthorizationPolicy, RoleAssignments
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
 from domain.jira.workspace_config import (
     WorkspaceJiraConfig,
     safe_workspace_jira_config_view,
 )
 
 
+def _ws_a(role: str) -> RoleAssignments:
+    return RoleAssignments(
+        workspace_roles={"ws_a": role},
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+    )
+
+
 def test_member_cannot_manage_workspace_connectors() -> None:
     assert (
         may_manage_workspace_connectors(
             authz_policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_a": "member"}),
+            assignments=_ws_a("member"),
             workspace_id="ws_a",
         )
         is False
@@ -28,7 +36,7 @@ def test_viewer_cannot_manage_workspace_connectors() -> None:
     assert (
         may_manage_workspace_connectors(
             authz_policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_a": "viewer"}),
+            assignments=_ws_a("viewer"),
             workspace_id="ws_a",
         )
         is False
@@ -39,7 +47,7 @@ def test_workspace_admin_may_manage_workspace_connectors() -> None:
     assert (
         may_manage_workspace_connectors(
             authz_policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_a": "workspace_admin"}),
+            assignments=_ws_a("workspace_admin"),
             workspace_id="ws_a",
         )
         is True
@@ -62,7 +70,8 @@ def test_cross_workspace_admin_cannot_manage_other_workspace_connectors() -> Non
         may_manage_workspace_connectors(
             authz_policy=CatalogAuthorizationPolicy(),
             assignments=RoleAssignments(
-                workspace_roles={"ws_other": "workspace_admin"}
+                workspace_roles={"ws_other": "workspace_admin"},
+                workspace_schemes={"ws_other": DEFAULT_PERMISSION_SCHEME},
             ),
             workspace_id="ws_a",
         )
@@ -76,7 +85,7 @@ def test_member_and_viewer_may_read_safe_jira_status() -> None:
         assert (
             may_read_safe_workspace_jira_status(
                 authz_policy=policy,
-                assignments=RoleAssignments(workspace_roles={"ws_a": role}),
+                assignments=_ws_a(role),
                 workspace_id="ws_a",
             )
             is True
@@ -87,7 +96,10 @@ def test_outsider_cannot_read_safe_jira_status() -> None:
     assert (
         may_read_safe_workspace_jira_status(
             authz_policy=CatalogAuthorizationPolicy(),
-            assignments=RoleAssignments(workspace_roles={"ws_other": "member"}),
+            assignments=RoleAssignments(
+                workspace_roles={"ws_other": "member"},
+                workspace_schemes={"ws_other": DEFAULT_PERMISSION_SCHEME},
+            ),
             workspace_id="ws_a",
         )
         is False
@@ -97,7 +109,7 @@ def test_outsider_cannot_read_safe_jira_status() -> None:
 def test_put_and_mutations_require_connectors_manage_not_read() -> None:
     """GET/status is open to members; PUT/mutations need connectors.manage."""
     policy = CatalogAuthorizationPolicy()
-    member = RoleAssignments(workspace_roles={"ws_a": "member"})
+    member = _ws_a("member")
     assert may_read_safe_workspace_jira_status(
         authz_policy=policy, assignments=member, workspace_id="ws_a"
     )

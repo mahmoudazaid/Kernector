@@ -60,13 +60,15 @@ logger = logging.getLogger(__name__)
 _T = TypeVar("_T")
 
 _REQUEST_MESSAGE = "The Jira request failed."
-_SETUP_MESSAGE = "Set JIRA_DC_BASE_URL to a reachable Jira Data Center for Hub connect."
+_SETUP_MESSAGE = (
+    "Configure a Data Center base URL for this workspace before Hub connect."
+)
 _NOT_JIRA_MESSAGE = "The configured Jira Data Center URL is not a Jira REST API."
 _REJECTED_MESSAGE = "Jira Data Center rejected the Hub credential. Reconnect from the Hub."
 _SYNC_MESSAGE = "The Jira connector sync failed."
 _ISSUE_LIMIT_MESSAGE = "The selected Jira projects exceed the configured issue limit."
 _REBIND_MESSAGE = (
-    "JIRA_DC_BASE_URL changed. Purge the Hub credential and reconnect "
+    "Workspace Data Center base URL changed. Purge the Hub credential and reconnect "
     "for this workspace."
 )
 _REAUTH_MESSAGE = "Reconnect Jira Data Center from the Hub."
@@ -92,11 +94,18 @@ class JiraDataCenterOAuthGrant:
     account_name: str | None = None
 
 
-def _require_hub_instance(settings: Settings) -> str:
-    dc = settings.jira_data_center
-    if dc is None or not dc.base_url:
+def _hub_base_url(settings: Settings, *, workspace_id: str) -> str:
+    """Return the persisted workspace Data Center base URL (not process env)."""
+    from composition.jira.edition import resolve_workspace_jira_base_url
+
+    base_url = resolve_workspace_jira_base_url(settings, workspace_id=workspace_id)
+    if not base_url:
         raise JiraSetupRequiredError(_SETUP_MESSAGE)
-    return configured_instance_id(dc.base_url)
+    return base_url
+
+
+def _require_hub_instance(settings: Settings, *, workspace_id: str) -> str:
+    return configured_instance_id(_hub_base_url(settings, workspace_id=workspace_id))
 
 
 def _catalog_sqlite_path(settings: Settings):
@@ -230,7 +239,7 @@ def bound_hub_credential_store(
     credential_store=None,
     crypto=None,
 ) -> WorkspaceBoundJiraDataCenterCredentialStore:
-    instance = _require_hub_instance(settings)
+    instance = _require_hub_instance(settings, workspace_id=workspace_id)
     store = (
         credential_store
         if credential_store is not None
@@ -255,14 +264,15 @@ def _expires_at(expires_in: float | None) -> float | None:
     return time.time() + float(expires_in)
 
 
-def _hub_client(settings: Settings, token: str, client_factory):
-    dc = settings.jira_data_center
-    assert dc is not None and dc.base_url is not None
+def _hub_client(
+    settings: Settings, token: str, client_factory, *, workspace_id: str
+):
+    base_url = _hub_base_url(settings, workspace_id=workspace_id)
     if client_factory is not None:
-        return client_factory(dc.base_url, token)
+        return client_factory(base_url, token)
     from infrastructure.connectors.jira import data_center
 
-    return data_center.HttpJiraDataCenterClient(dc.base_url, token)
+    return data_center.HttpJiraDataCenterClient(base_url, token)
 
 
 def _bearer_from_secrets(
@@ -336,9 +346,11 @@ def _refresh_hub_oauth(
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
     refresh_token = secrets.refresh_token
     dc = settings.jira_data_center
-    assert dc is not None and dc.base_url is not None and dc.oauth is not None
+    if dc is None or dc.oauth is None:
+        raise JiraSetupRequiredError(_SETUP_MESSAGE)
+    base_url = _hub_base_url(settings, workspace_id=store.workspace_id)
     gateway = oauth_gateway or JiraDataCenterOAuthGateway(
-        base_url=dc.base_url, oauth=dc.oauth
+        base_url=base_url, oauth=dc.oauth
     )
     try:
         grant = gateway.refresh(refresh_token)
@@ -428,7 +440,9 @@ def with_hub_bearer(
         bearer = _bearer_from_secrets(view, secrets)
 
     def _run(token: str) -> _T:
-        client = _hub_client(settings, token, client_factory)
+        client = _hub_client(
+            settings, token, client_factory, workspace_id=store.workspace_id
+        )
         return operation(client)
 
     try:
@@ -570,7 +584,8 @@ def start_hub_oauth(
     """Issue OAuth state bound to workspace + configured instance + connector."""
     from infrastructure.connectors.jira.oauth import new_jira_connector_id
 
-    instance = _require_hub_instance(settings)
+    base_url = _hub_base_url(settings, workspace_id=workspace_id)
+    instance = configured_instance_id(base_url)
     tokens = bound_hub_credential_store(
         settings,
         workspace_id=workspace_id,
@@ -596,7 +611,6 @@ def start_hub_oauth(
         else hub_oauth_state_store(settings, crypto=crypto)
     )
     dc = settings.jira_data_center
-    assert dc is not None and dc.base_url is not None
     code_verifier, code_challenge = generate_pkce_pair()
     nonce = states.issue(
         user_id=user_id,
@@ -605,11 +619,11 @@ def start_hub_oauth(
         connector_id=connector,
         code_verifier=code_verifier,
     )
-    if dc.oauth is None:
-        authorize = f"{dc.base_url.rstrip('/')}/rest/oauth2/latest/authorize"
+    if dc is None or dc.oauth is None:
+        authorize = f"{base_url.rstrip('/')}/rest/oauth2/latest/authorize"
     else:
         authorize = authorization_url(
-            base_url=dc.base_url,
+            base_url=base_url,
             oauth=dc.oauth,
             state=nonce,
             code_challenge=code_challenge,
@@ -645,7 +659,7 @@ def complete_hub_oauth(
     ``connector_id`` is recovered from the consumed transaction when omitted;
     callers must not trust a client-supplied connector id over the state row.
     """
-    instance = _require_hub_instance(settings)
+    instance = _require_hub_instance(settings, workspace_id=workspace_id)
     states = (
         state_store
         if state_store is not None
@@ -675,7 +689,12 @@ def complete_hub_oauth(
     except JiraDataCenterInstanceRebindRequiredError:
         raise
 
-    client = _hub_client(settings, grant.access_token, client_factory)
+    client = _hub_client(
+        settings,
+        grant.access_token,
+        client_factory,
+        workspace_id=workspace_id,
+    )
     account_name = grant.account_name or _probe_candidate_myself(client)
     live = _probe_candidate_server_info(client)
     live_site, project_keys = _apply_live_site_on_connect(
@@ -724,7 +743,7 @@ def submit_hub_pat(
     """Validate PAT via ``/myself`` then ``serverInfo``; never persist on failure."""
     from infrastructure.connectors.jira.oauth import new_jira_connector_id
 
-    instance = _require_hub_instance(settings)
+    instance = _require_hub_instance(settings, workspace_id=workspace_id)
     if not isinstance(pat, str) or not pat.strip():
         raise InputRejectedError("Personal Access Token is required.")
     token = pat.strip()
@@ -740,7 +759,12 @@ def submit_hub_pat(
         if previous is not None and previous.connector_id
         else new_jira_connector_id()
     )
-    client = _hub_client(settings, token, client_factory)
+    client = _hub_client(
+        settings,
+        token,
+        client_factory,
+        workspace_id=workspace_id,
+    )
     account_name = _probe_candidate_myself(client)
     live = _probe_candidate_server_info(client)
     live_site = JiraDataCenterSite(
@@ -826,7 +850,9 @@ def hub_status(
 
     available = importlib.util.find_spec("httpx") is not None
     dc = settings.jira_data_center
-    if dc is None or not dc.base_url:
+    try:
+        _hub_base_url(settings, workspace_id=workspace_id)
+    except InputRejectedError:
         return JiraStatus(
             available=available,
             oauth_ready=False,
@@ -835,7 +861,7 @@ def hub_status(
             connection_state="setup_required",
             mode="data_center",
         )
-    oauth_ready = dc.oauth is not None
+    oauth_ready = dc is not None and dc.oauth is not None
     pat_connect_available = True
     tokens = bound_hub_credential_store(
         settings,

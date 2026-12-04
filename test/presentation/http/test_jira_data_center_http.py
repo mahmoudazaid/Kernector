@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from application.contracts import IngestRequest, IngestResponse
 from composition import container as composition_container
 from domain.auth.authorization import RoleAssignments
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import CredentialVaultSettings, load_settings
@@ -27,7 +28,8 @@ from test.doubles import InMemoryVectorStore
 def _admin_assignments_for(_settings, caller: ProjectAccessCaller) -> RoleAssignments:
     """Hub HTTP tests exercise connector flows, not RBAC denial paths."""
     return RoleAssignments(
-        workspace_roles={caller.workspace_id: "workspace_admin"}
+        workspace_roles={caller.workspace_id: "workspace_admin"},
+        workspace_schemes={caller.workspace_id: DEFAULT_PERMISSION_SCHEME},
     )
 
 BASE = "/api/v1/connectors/jira"

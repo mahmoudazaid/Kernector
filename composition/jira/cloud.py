@@ -280,6 +280,7 @@ def _complete_data_center_hub_oauth(
     from application.errors import InputRejectedError
     from composition.jira import data_center_hub as hub
     from composition.jira.data_center_hub import JiraDataCenterOAuthGrant as HubGrant
+    from composition.jira.edition import resolve_workspace_jira_base_url
     from infrastructure.connectors.jira.data_center import configured_instance_id
     from infrastructure.connectors.jira.data_center_oauth import (
         JiraDataCenterOAuthError,
@@ -287,9 +288,15 @@ def _complete_data_center_hub_oauth(
     )
 
     dc = settings.jira_data_center
-    if dc is None or not dc.base_url or dc.oauth is None:
+    if dc is None or dc.oauth is None:
         return _hub_redirect(settings, result="unconfigured")
-    instance = configured_instance_id(dc.base_url)
+    try:
+        base_url = resolve_workspace_jira_base_url(
+            settings, workspace_id=workspace_id
+        )
+    except InputRejectedError:
+        return _hub_redirect(settings, result="unconfigured")
+    instance = configured_instance_id(base_url)
     states = (
         state_store
         if state_store is not None
@@ -308,7 +315,7 @@ def _complete_data_center_hub_oauth(
     if error or not code:
         return _hub_redirect(settings, result="error")
     oauth_gateway = gateway or JiraDataCenterOAuthGateway(
-        base_url=dc.base_url, oauth=dc.oauth
+        base_url=base_url, oauth=dc.oauth
     )
     try:
         tokens = oauth_gateway.exchange_code(
@@ -366,10 +373,16 @@ def start_jira_oauth(
 ) -> str:
     """Issue CSRF state and return the provider authorization URL (Cloud or DC Hub)."""
     if _require_workspace_edition(settings, workspace_id) == "data_center":
+        from application.errors import InputRejectedError
         from composition.jira import data_center_hub as hub
+        from composition.jira.edition import resolve_workspace_jira_base_url
 
         dc = settings.jira_data_center
-        if dc is None or dc.oauth is None or not dc.base_url:
+        if dc is None or dc.oauth is None:
+            return _hub_redirect(settings, result="unconfigured")
+        try:
+            resolve_workspace_jira_base_url(settings, workspace_id=workspace_id)
+        except InputRejectedError:
             return _hub_redirect(settings, result="unconfigured")
         start = hub.start_hub_oauth(
             settings,

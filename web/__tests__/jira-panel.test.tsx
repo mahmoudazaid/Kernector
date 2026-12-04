@@ -58,6 +58,7 @@ const disconnected: JiraStatusResponse = {
   setup_required: false,
   connection_state: "disconnected",
   sync_scope: null,
+  http_grandfather_warning: false,
 };
 
 const ready: JiraStatusResponse = {

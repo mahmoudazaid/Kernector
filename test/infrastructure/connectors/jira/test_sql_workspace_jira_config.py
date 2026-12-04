@@ -9,9 +9,9 @@ import pytest
 
 from domain.jira.workspace_config import WorkspaceJiraConfig
 from infrastructure.catalog._connection import BUSY_TIMEOUT_MS, set_journal_mode
+from domain.jira.ports import WorkspaceJiraConfigVersionConflictError
 from infrastructure.connectors.jira.sql_workspace_config import (
     SqlWorkspaceJiraConfigStore,
-    WorkspaceJiraConfigVersionConflictError,
 )
 
 

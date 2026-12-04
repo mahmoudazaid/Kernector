@@ -9,15 +9,15 @@ from application.errors import (
     JiraDisconnectRequiredError,
     JiraStaleConfigurationVersionError,
 )
+from domain.jira.ports import (
+    WorkspaceJiraConfigStore,
+    WorkspaceJiraConfigVersionConflictError,
+)
 from domain.jira.workspace_config import (
     JiraEdition,
     SafeWorkspaceJiraConfigView,
     WorkspaceJiraConfig,
     safe_workspace_jira_config_view,
-)
-from infrastructure.connectors.jira.sql_workspace_config import (
-    SqlWorkspaceJiraConfigStore,
-    WorkspaceJiraConfigVersionConflictError,
 )
 
 __all__ = [
@@ -49,7 +49,7 @@ class PutWorkspaceJiraConfigRequest:
 class GetWorkspaceJiraConfig:
     """Return the safe Hub configuration view; absent rows are not written."""
 
-    def __init__(self, *, config_store: SqlWorkspaceJiraConfigStore) -> None:
+    def __init__(self, *, config_store: WorkspaceJiraConfigStore) -> None:
         self._config_store = config_store
 
     def execute(
@@ -79,7 +79,7 @@ class PutWorkspaceJiraConfig:
     def __init__(
         self,
         *,
-        config_store: SqlWorkspaceJiraConfigStore,
+        config_store: WorkspaceJiraConfigStore,
         connection_probe: WorkspaceJiraConnectionProbe,
     ) -> None:
         self._config_store = config_store

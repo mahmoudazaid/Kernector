@@ -4,9 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Literal
-from urllib.parse import urlparse
 
 from domain.errors import DomainValidationError
+from domain.providers.connection_url import (
+    ConnectionUrlError,
+    _join_http_url,
+    _split_absolute_http_url,
+)
 
 JiraEdition = Literal["cloud", "data_center"]
 JiraUrlProvenance = Literal["hub_admin", "env_backfill", "legacy_http_grandfathered"]
@@ -20,21 +24,18 @@ def _require_workspace_id(value: object) -> str:
 
 def _normalize_base_url(raw: str, *, allow_http: bool) -> str:
     """Accept absolute https (or http when allowed); strip trailing slash."""
-    parsed = urlparse(raw)
+    allowed = "an absolute https URL" + (" (or http)" if allow_http else "")
+    message = (
+        f"base_url must be {allowed} without credentials, query, or fragment"
+    )
+    try:
+        scheme, host, port, path = _split_absolute_http_url(raw.strip())
+    except ConnectionUrlError as error:
+        raise DomainValidationError(message) from error
     schemes = {"https", "http"} if allow_http else {"https"}
-    if (
-        parsed.scheme not in schemes
-        or not parsed.hostname
-        or parsed.username is not None
-        or parsed.password is not None
-        or "?" in raw
-        or "#" in raw
-    ):
-        allowed = "an absolute https URL" + (" (or http)" if allow_http else "")
-        raise DomainValidationError(
-            f"base_url must be {allowed} without credentials, query, or fragment"
-        )
-    return raw.rstrip("/")
+    if scheme not in schemes or not host:
+        raise DomainValidationError(message)
+    return _join_http_url(scheme, host, port, path).rstrip("/")
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,7 +71,7 @@ class WorkspaceJiraConfig:
 
         if self.edition != "data_center":
             raise DomainValidationError(
-                f"edition must be cloud, data_center, or null, got {self.edition!r}"
+                "edition must be cloud, data_center, or null"
             )
 
         if self.base_url is None or not isinstance(self.base_url, str) or not self.base_url.strip():
@@ -83,9 +84,7 @@ class WorkspaceJiraConfig:
             "env_backfill",
             "legacy_http_grandfathered",
         }:
-            raise DomainValidationError(
-                f"url_provenance is invalid: {self.url_provenance!r}"
-            )
+            raise DomainValidationError("url_provenance is invalid")
         normalized = _normalize_base_url(self.base_url.strip(), allow_http=allow_http)
         if (
             self.url_provenance == "legacy_http_grandfathered"

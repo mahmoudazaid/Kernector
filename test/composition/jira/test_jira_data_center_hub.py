@@ -46,6 +46,7 @@ from test.composition.jira.jira_fakes import (
     FakeDataCenterClient,
     dc_settings,
     dc_store,
+    seed_workspace_edition,
 )
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
@@ -59,6 +60,16 @@ _USER = "usr_1"
 
 def _crypto(key: bytes | None = None) -> SecretCrypto:
     return SecretCrypto(master_key=key or (b"\x42" * 32), key_version=1)
+
+
+def _seed_dc(settings, *, workspace_id: str, base_url: str = DC_BASE_URL) -> None:
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=workspace_id,
+        base_url=base_url,
+        url_provenance="hub_admin",
+    )
 
 
 def _hub_settings(tmp_path: Path, **kwargs):
@@ -148,18 +159,13 @@ def test_configured_instance_mismatch_requires_rebind(settings, tmp_path: Path) 
         crypto=_crypto(),
         client_factory=client.factory,
     )
-    other = replace(
-        settings,
-        jira_data_center=replace(
-            settings.jira_data_center,  # type: ignore[arg-type]
-            base_url="https://other.example.com/jira",
-        ),
-    )
-    bound = bound_hub_credential_store(other, workspace_id=_WS_A, crypto=_crypto())
+    # Rebind is keyed to the persisted workspace base_url, not process env.
+    _seed_dc(settings, workspace_id=_WS_A, base_url="https://other.example.com/jira")
+    bound = bound_hub_credential_store(settings, workspace_id=_WS_A, crypto=_crypto())
     with pytest.raises(JiraDataCenterInstanceRebindRequiredError):
         bound.load()
     rebind_purge_hub(
-        other,
+        settings,
         workspace_id=_WS_A,
         crypto=_crypto(),
         catalog=InMemoryDocumentCatalog(),
@@ -173,6 +179,7 @@ def test_configured_instance_mismatch_requires_rebind(settings, tmp_path: Path) 
 
 def test_workspace_isolation_on_disconnect(settings, tmp_path: Path) -> None:
     client = FakeDataCenterClient()
+    _seed_dc(settings, workspace_id=_WS_B)
     submit_hub_pat(
         settings,
         workspace_id=_WS_A,
@@ -280,6 +287,7 @@ def test_complete_hub_oauth_persists_encrypted_grant(settings, tmp_path: Path) -
 def test_rejected_credential_affects_only_owner(settings, tmp_path: Path) -> None:
     good = FakeDataCenterClient()
     bad = FakeDataCenterClient(reject=True)
+    _seed_dc(settings, workspace_id=_WS_B)
     submit_hub_pat(
         settings,
         workspace_id=_WS_A,
@@ -631,16 +639,11 @@ def test_hub_reconnect_raises_rebind_when_base_url_changes(
         crypto=_crypto(),
         client_factory=client.factory,
     )
-    other = replace(
-        settings,
-        jira_data_center=replace(
-            settings.jira_data_center,  # type: ignore[arg-type]
-            base_url="https://other.example.com/jira",
-        ),
-    )
+    _seed_dc(settings, workspace_id=_WS_A, base_url="https://other.example.com/jira")
     with pytest.raises(JiraDataCenterInstanceRebindRequiredError):
-        hub_reconnect(other, workspace_id=_WS_A, crypto=_crypto())
+        hub_reconnect(settings, workspace_id=_WS_A, crypto=_crypto())
     # Original instance credential remains usable after reverting the URL.
+    _seed_dc(settings, workspace_id=_WS_A, base_url=DC_BASE_URL)
     view = validate_hub_credential(
         settings,
         workspace_id=_WS_A,

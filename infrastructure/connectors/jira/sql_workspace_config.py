@@ -10,15 +10,17 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
+from domain.jira.ports import WorkspaceJiraConfigVersionConflictError
 from domain.jira.workspace_config import WorkspaceJiraConfig
 from infrastructure.catalog._connection import BUSY_TIMEOUT_MS, set_journal_mode
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.catalog.sql_schema import apply_migrations
 from infrastructure.catalog.workspace import require_workspace_id
 
-
-class WorkspaceJiraConfigVersionConflictError(RuntimeError):
-    """Compare-and-swap saw a stale expected_version."""
+__all__ = [
+    "SqlWorkspaceJiraConfigStore",
+    "WorkspaceJiraConfigVersionConflictError",
+]
 
 
 def _ensure_migrations(path: Path) -> None:

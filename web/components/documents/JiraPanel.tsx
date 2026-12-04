@@ -141,7 +141,7 @@ export function JiraIcon() {
 
 export function JiraPanel({
   apiBaseUrl,
-  canManageConnectors = true,
+  canManageConnectors = false,
   getStatus = getJiraStatus,
   getConfiguration = getJiraConfiguration,
   putConfiguration = putJiraConfiguration,

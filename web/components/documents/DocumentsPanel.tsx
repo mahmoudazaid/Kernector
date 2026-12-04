@@ -82,6 +82,11 @@ import {
   useRuntimeCatalog,
   type RuntimeCatalogLoader,
 } from "@/lib/settings/use-runtime-catalog";
+import { useAuthOptional } from "@/lib/auth/use-auth";
+import {
+  hasWorkspacePermission,
+  listWorkspaceEffectivePermissions,
+} from "@/lib/api/workspace-rbac";
 
 export type DocumentsPanelProps = {
   apiBaseUrl: string;
@@ -418,12 +423,49 @@ export function DocumentsPanel({
   getJiraConfiguration,
   putJiraConfiguration,
 }: DocumentsPanelProps) {
+  const auth = useAuthOptional();
+  const [resolvedCanManageConnectors, setResolvedCanManageConnectors] =
+    useState(false);
   const {
     catalog: runtimeCatalog,
     error: settingsError,
     loading: settingsLoading,
     reload: reloadSettings,
   } = useRuntimeCatalog(apiBaseUrl, loadSettings);
+
+  useEffect(() => {
+    if (canManageConnectors !== undefined) {
+      return;
+    }
+    const userId = auth?.user?.user_id;
+    if (!userId) {
+      setResolvedCanManageConnectors(false);
+      return;
+    }
+    let cancelled = false;
+    void listWorkspaceEffectivePermissions(userId, { baseUrl: apiBaseUrl })
+      .then((effective) => {
+        if (cancelled) {
+          return;
+        }
+        setResolvedCanManageConnectors(
+          hasWorkspacePermission(effective, "workspace.connectors.manage"),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setResolvedCanManageConnectors(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBaseUrl, auth?.user?.user_id, canManageConnectors]);
+
+  const manageConnectors =
+    canManageConnectors !== undefined
+      ? canManageConnectors
+      : resolvedCanManageConnectors;
   const constraints = runtimeCatalog?.constraints ?? null;
   const [catalog, setCatalog] = useState<CatalogView>({ kind: "loading" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1354,7 +1396,7 @@ export function DocumentsPanel({
           {jiraConnected ? (
             <JiraPanel
               apiBaseUrl={apiBaseUrl}
-              canManageConnectors={canManageConnectors}
+              canManageConnectors={manageConnectors}
               getStatus={getJiraStatus}
               getConfiguration={getJiraConfiguration}
               putConfiguration={putJiraConfiguration}
@@ -1418,7 +1460,7 @@ export function DocumentsPanel({
           {!jiraConnected ? (
             <JiraPanel
               apiBaseUrl={apiBaseUrl}
-              canManageConnectors={canManageConnectors}
+              canManageConnectors={manageConnectors}
               getStatus={getJiraStatus}
               getConfiguration={getJiraConfiguration}
               putConfiguration={putJiraConfiguration}
