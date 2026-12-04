@@ -989,11 +989,13 @@ the agents; Kernector supplies evidence and allowlisted tools.
   owns schemas and the workspace-bound binding
   (`composition/mcp/project_profile.py`). Detectors cover Python/Node
   manifests, Playwright, Pytest, Cypress, Selenium, JUnit, TestNG, Appium,
-  Cucumber (framework only), Robot Framework, Gherkin specification syntax,
-  and delivery via stdlib only — no model calls, no YAML libraries, no MCP
-  schema change when adding detectors. Framework-neutral aggregation uses
-  pack-internal emission roles (`library` / `framework` / `runner`) and
-  suite-ownership keys. Access is allowlist-only; no human approval (ADR 0010).
+  Cucumber (complementary `bdd_framework`, does not compete with execution
+  frameworks such as Playwright/Cypress), Robot Framework, Gherkin
+  specification syntax, and delivery via stdlib only — no model calls, no
+  YAML libraries, no MCP schema change when adding detectors. Framework-neutral
+  aggregation uses pack-internal emission roles (`library` / `framework` /
+  `runner` / `bdd_framework`) and suite-ownership keys. Access is
+  allowlist-only; no human approval (ADR 0010).
 - Test file preview (#396): `software_delivery.preview_test_file_scenarios`
   is contributed whenever `software-delivery` is enabled, with composition
   (`composition/xray_export/test_file_preview.py`) owning the strict schemas

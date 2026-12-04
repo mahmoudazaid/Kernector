@@ -186,3 +186,44 @@ def test_a0_cancel_spec_extracted_as_test_spec() -> None:
     specs = [c for c in components if c.kind == "test_spec"]
     assert any(c.path.endswith("cancel-order.spec.ts") for c in specs)
     assert not any(c.kind == "page_object" for c in components)
+
+
+def test_e2e_cucumber_steps_not_page_object_genuine_po_still_extracts() -> None:
+    """Path under e2e/ alone must not invent page_object; real Page class still does (#431)."""
+    evidence = ingest_profile_evidence(
+        [
+            {
+                "component": "e2e",
+                "files": [
+                    {
+                        "path": "e2e/login.steps.ts",
+                        "content": (
+                            "import { Given, When } from '@cucumber/cucumber';\n"
+                            "Given('I open login', async function () {});\n"
+                            "When('I submit', async function () {});\n"
+                        ),
+                    },
+                    {
+                        "path": "e2e/pages/login.page.ts",
+                        "content": (
+                            "import type { Page } from '@playwright/test';\n"
+                            "export class LoginPage {\n"
+                            "  constructor(private readonly page: Page) {}\n"
+                            "  async open() { await this.page.goto('/login'); }\n"
+                            "}\n"
+                        ),
+                    },
+                ],
+            }
+        ]
+    )
+    components = collect_reusable_components(
+        evidence, extractors=(PlaywrightSpecExtractor(),)
+    )
+    assert not any(
+        c.kind == "page_object" and c.path == "e2e/login.steps.ts" for c in components
+    )
+    page_objects = [c for c in components if c.kind == "page_object"]
+    assert len(page_objects) == 1
+    assert page_objects[0].path == "e2e/pages/login.page.ts"
+    assert page_objects[0].signature == "LoginPage"

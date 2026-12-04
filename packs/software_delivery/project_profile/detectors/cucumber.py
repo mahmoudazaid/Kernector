@@ -138,7 +138,7 @@ def _cucumber_fact(component: str, file: EvidenceFile) -> DetectorEmission:
             confidence="high",
             evidence_refs=(ref_for(component, file),),
         ),
-        role="framework",
+        role="bdd_framework",
     )
 
 
