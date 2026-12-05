@@ -3517,17 +3517,6 @@ a.kern-btn {
   font-weight: 500;
 }
 
-.kern-doc-id {
-  display: block;
-  max-width: min(28rem, 52vw);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--kern-muted);
-  font-size: var(--kern-text-sm);
-  white-space: nowrap;
-  margin-top: 3px;
-}
-
 .kern-source-cell {
   display: inline-flex;
   align-items: center;

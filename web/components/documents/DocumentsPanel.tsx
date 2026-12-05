@@ -278,7 +278,10 @@ function sourceLabel(sourceType: string): string {
   return "File upload";
 }
 
-/** Split GitHub ``owner/repo:path`` into repo + path for display. */
+/**
+ * Split GitHub ``owner/repo:path`` into repo + path for delete copy.
+ * Rejects opaque ids such as ``issue:<node_id>`` (no ``/`` in the left side).
+ */
 function githubRepoAndPath(
   sourceId: string,
 ): { repo: string; path: string } | null {
@@ -286,27 +289,14 @@ function githubRepoAndPath(
   if (colon <= 0 || colon >= sourceId.length - 1) {
     return null;
   }
-  return {
-    repo: sourceId.slice(0, colon),
-    path: sourceId.slice(colon + 1),
-  };
-}
-
-/**
- * Secondary row line under the file name.
- * Hide opaque upload UUIDs; keep human GitHub repo/path locators.
- */
-function documentLocator(doc: CatalogDocumentResponse): string | null {
-  if (isGitHubDocument(doc)) {
-    const parts = githubRepoAndPath(doc.source_id);
-    if (parts) {
-      return `${parts.repo} · ${parts.path}`;
-    }
-  }
-  if (isUploadDocument(doc)) {
+  const repo = sourceId.slice(0, colon);
+  if (!repo.includes("/")) {
     return null;
   }
-  return null;
+  return {
+    repo,
+    path: sourceId.slice(colon + 1),
+  };
 }
 
 /** Confirm copy matches conversation delete: quoted name, no opaque id dump. */
@@ -1543,7 +1533,6 @@ export function DocumentsPanel({
                     const inspectable = canInspectChunks(doc);
                     const previewable =
                       isUploadDocument(doc) && Boolean(doc.has_stored_content);
-                    const locator = documentLocator(doc);
                     return (
                       <tr
                         key={doc.source_id}
@@ -1588,9 +1577,6 @@ export function DocumentsPanel({
                             }}
                           >
                             <span className="kern-doc-name">{doc.file_name}</span>
-                            {locator ? (
-                              <span className="kern-doc-id">{locator}</span>
-                            ) : null}
                           </button>
                         </td>
                         <td>

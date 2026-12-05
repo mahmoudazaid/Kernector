@@ -664,11 +664,12 @@ describe("DocumentsPanel", () => {
     );
 
     await openDocumentsTab(user);
+    expect(await screen.findByText("dependencies.md")).toBeInTheDocument();
     expect(
-      await screen.findByText(
+      screen.queryByText(
         "mahmoudazaid/Kernector · .agents/skills/fastapi/references/dependencies.md",
       ),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: /delete dependencies\.md/i }),
     );
@@ -679,6 +680,94 @@ describe("DocumentsPanel", () => {
       /Delete “dependencies\.md” from mahmoudazaid\/Kernector \(\.agents\/skills\/fastapi\/references\/dependencies\.md\)\?/,
     );
     expect(dialog).not.toHaveTextContent(/Kernector:\.agents/);
+  });
+
+  it("shows GitHub document title and Source without opaque node id subtitle", async () => {
+    const user = userEvent.setup();
+    const nodeId = "I_kwDOSmbiXM8AAAABKc3jmg";
+    const remove = vi.fn().mockResolvedValue(undefined);
+    render(
+      <DocumentsPanel
+        apiBaseUrl="http://api.test"
+        list={vi.fn().mockResolvedValue(
+          listResponse([
+            doc({
+              source_id: `issue:${nodeId}`,
+              source_type: "github",
+              file_name: "Fix login timeout",
+              title: "Fix login timeout",
+            }),
+          ]),
+        )}
+        remove={remove}
+        loadSettings={loadSettings}
+      />,
+    );
+
+    await openDocumentsTab(user);
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Fix login timeout")).toBeInTheDocument();
+    expect(within(table).getByText("GitHub")).toBeInTheDocument();
+    expect(within(table).queryByText(nodeId)).not.toBeInTheDocument();
+    expect(
+      within(table).queryByText(`issue · ${nodeId}`),
+    ).not.toBeInTheDocument();
+    expect(
+      within(table).queryByText(`issue:${nodeId}`),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(nodeId)).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /delete Fix login timeout/i }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: /delete document/i,
+    });
+    expect(dialog).toHaveTextContent(/Delete “Fix login timeout”\?/i);
+    expect(dialog).not.toHaveTextContent(nodeId);
+    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+    expect(remove).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceId: `issue:${nodeId}` }),
+    );
+  });
+
+  it("does not render UUID-based uploaded document ids in the Document cell", async () => {
+    const user = userEvent.setup();
+    const uploadId = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+    const remove = vi.fn().mockResolvedValue(undefined);
+    render(
+      <DocumentsPanel
+        apiBaseUrl="http://api.test"
+        list={vi.fn().mockResolvedValue(
+          listResponse([
+            doc({
+              source_id: uploadId,
+              source_type: "knowledge_document",
+              file_name: "notes.md",
+            }),
+          ]),
+        )}
+        remove={remove}
+        loadSettings={loadSettings}
+      />,
+    );
+
+    await openDocumentsTab(user);
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("notes.md")).toBeInTheDocument();
+    expect(within(table).getByText("File upload")).toBeInTheDocument();
+    expect(within(table).queryByText(uploadId)).not.toBeInTheDocument();
+    expect(screen.queryByText(uploadId)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /delete notes\.md/i }));
+    const dialog = await screen.findByRole("dialog", {
+      name: /delete document/i,
+    });
+    expect(dialog).not.toHaveTextContent(uploadId);
+    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+    expect(remove).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceId: uploadId }),
+    );
   });
 
   it("does not delete when row confirmation is cancelled", async () => {
