@@ -327,7 +327,7 @@ export function JiraConnectWizard({
         <div className="kern-jira-connect-content" aria-live="polite">
           {cloudSelected ? (
             <p className="kern-settings-help">
-              Continue with Atlassian to authorize Kernector for Jira Cloud. You
+              Connect with Atlassian to authorize Kernector for Jira Cloud. You
               will choose projects after the connection is established.
             </p>
           ) : null}
@@ -387,7 +387,7 @@ export function JiraConnectWizard({
             disabled={primaryDisabled}
             onClick={() => void startCloudOAuth()}
           >
-            {redirecting ? "Redirecting…" : "Continue with Atlassian"}
+            {redirecting ? "Redirecting…" : "Connect"}
           </Button>
         ) : null}
         {dcSelected ? (

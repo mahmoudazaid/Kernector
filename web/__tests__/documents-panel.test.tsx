@@ -2462,7 +2462,7 @@ describe("DocumentsPanel", () => {
     await openDocumentsTab(user);
     await screen.findByText("spec.md");
     await user.click(
-      screen.getByRole("button", { name: /spec\.md/i }),
+      screen.getByRole("button", { name: /spec\.md\s*src-1/i }),
     );
 
     expect(
@@ -2544,7 +2544,7 @@ describe("DocumentsPanel", () => {
       screen.queryByRole("button", { name: /^preview spec\.md$/i }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /spec\.md/i }));
+    await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
 
     expect(await screen.findByText("# preview")).toBeInTheDocument();
     expect(getContent).toHaveBeenCalledWith(
@@ -2621,7 +2621,7 @@ describe("DocumentsPanel", () => {
     );
 
     await openDocumentsTab(user);
-    await user.click(screen.getByRole("button", { name: /spec\.md/i }));
+    await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
     expect(await screen.findByText("# preview")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^preview spec\.md$/i }),

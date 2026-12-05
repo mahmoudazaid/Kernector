@@ -942,7 +942,20 @@ export function DocumentsPanel({
   );
 
   function closeChunksSheet() {
+    const restore = chunksSheetRestoreRef.current;
     setChunksSheetOpen(false);
+    // Preview can mount a Download control under the sheet; restore the row
+    // after DialogFrame's dismiss path so Escape focus stays on the opener.
+    void Promise.resolve().then(() => {
+      if (
+        restore &&
+        restore.isConnected &&
+        !restore.hasAttribute("disabled") &&
+        restore.getAttribute("aria-disabled") !== "true"
+      ) {
+        restore.focus();
+      }
+    });
   }
 
   function openChunksSheet(

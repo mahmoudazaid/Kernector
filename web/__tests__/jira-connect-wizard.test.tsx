@@ -116,7 +116,7 @@ describe("JiraConnectWizard", () => {
     ).not.toBeChecked();
   });
 
-  it("shows Cloud OAuth explanation and Continue with Atlassian only", async () => {
+  it("shows Cloud OAuth explanation and Connect only", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
     const putConfiguration = vi.fn().mockResolvedValue({
@@ -134,17 +134,17 @@ describe("JiraConnectWizard", () => {
       screen.getByText(/sign in with Atlassian/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Continue with Atlassian" }),
+      screen.getByRole("button", { name: "Connect" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /base url/i })).not.toBeInTheDocument();
     expect(
       screen.queryByPlaceholderText("Personal Access Token"),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Continue$/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /continue with atlassian/i }),
+    ).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", { name: "Continue with Atlassian" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
       expect(putConfiguration).toHaveBeenCalledWith(

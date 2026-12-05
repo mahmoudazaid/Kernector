@@ -489,9 +489,8 @@ describe("JiraPanel", () => {
 
       const dialog = screen.getByRole("dialog", { name: /connect jira/i });
       expect(within(dialog).getByRole("radiogroup", { name: /jira edition/i })).toBeInTheDocument();
-      expect(within(dialog).queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
       expect(
-        within(dialog).queryByRole("button", { name: "Continue with Atlassian" }),
+        within(dialog).queryByRole("button", { name: "Connect" }),
       ).not.toBeInTheDocument();
 
       await selectDataCenter(user);
@@ -537,11 +536,10 @@ describe("JiraPanel", () => {
       );
       const user = await openConnectModal();
 
+      const dialog = screen.getByRole("dialog", { name: /connect jira/i });
       await user.click(screen.getByRole("radio", { name: /jira cloud/i }));
       expect(screen.queryByPlaceholderText("Personal Access Token")).not.toBeInTheDocument();
-      await user.click(
-        screen.getByRole("button", { name: "Continue with Atlassian" }),
-      );
+      await user.click(within(dialog).getByRole("button", { name: "Connect" }));
 
       await waitFor(() =>
         expect(putConfiguration).toHaveBeenCalledWith(
@@ -567,9 +565,10 @@ describe("JiraPanel", () => {
       );
       const user = await openConnectModal();
 
+      const dialog = screen.getByRole("dialog", { name: /connect jira/i });
       expect(screen.getByRole("radio", { name: /jira cloud/i })).not.toBeChecked();
       expect(
-        screen.queryByRole("button", { name: "Continue with Atlassian" }),
+        within(dialog).queryByRole("button", { name: "Connect" }),
       ).not.toBeInTheDocument();
       await selectDataCenter(user);
       expect(screen.getByRole("textbox", { name: /base url/i })).toBeInTheDocument();
@@ -764,11 +763,10 @@ describe("JiraPanel", () => {
       );
       const user = await openConnectModal();
 
+      const dialog = screen.getByRole("dialog", { name: /connect jira/i });
       expect(screen.getByRole("radio", { name: /jira cloud/i })).not.toBeChecked();
       await user.click(screen.getByRole("radio", { name: /jira cloud/i }));
-      await user.click(
-        screen.getByRole("button", { name: "Continue with Atlassian" }),
-      );
+      await user.click(within(dialog).getByRole("button", { name: "Connect" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         /updated elsewhere|stale|reload/i,
