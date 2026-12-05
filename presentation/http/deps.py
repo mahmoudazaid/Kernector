@@ -67,7 +67,7 @@ from composition import (
     load_runtime_settings,
     put_github_selection,
     put_google_drive_selection,
-    replace_uploaded_document,
+    update_document_version,
     start_github_oauth,
     start_google_drive_oauth,
     sync_github_oauth,
@@ -451,7 +451,9 @@ class DocumentOperations:
     list: Callable[[], tuple[CatalogDocument, ...]]
     list_chunks: ListDocumentChunks
     create: Callable[[UploadPayload, OnDuplicate], CreateResult]
-    replace: Callable[[SourceReference, UploadPayload], CatalogDocument]
+    update_document_version: Callable[
+        [SourceReference, UploadPayload], CatalogDocument
+    ]
     delete: Callable[[SourceReference], None]
     get_content: Callable[[str], tuple[CatalogDocument, UploadPayload]]
     supported_suffixes: frozenset[str]
@@ -462,7 +464,7 @@ def get_document_operations(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> DocumentOperations:
-    """Bind list/create/replace/delete to the trusted caller workspace (#448).
+    """Bind list/create/version-update/delete to the trusted caller workspace (#448).
 
     The store is not built here — catalog ``list`` must work without embedding
     credentials. Mutating operations and ``list_chunks`` resolve the
@@ -483,10 +485,10 @@ def get_document_operations(
             workspace_id=workspace_id,
         )
 
-    def replace(
+    def update_version(
         reference: SourceReference, payload: UploadPayload
     ) -> CatalogDocument:
-        return replace_uploaded_document(
+        return update_document_version(
             settings,
             reference,
             payload,
@@ -534,7 +536,7 @@ def get_document_operations(
         ),
         list_chunks=list_chunks,
         create=create,
-        replace=replace,
+        update_document_version=update_version,
         delete=delete,
         get_content=content,
         supported_suffixes=SUPPORTED_UPLOAD_SUFFIXES,

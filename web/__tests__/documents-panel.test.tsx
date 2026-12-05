@@ -124,7 +124,6 @@ function createdDoc(
 ): CreatedDocumentResponse {
   return {
     ...doc(),
-    possible_versions_of: [],
     ...overrides,
   };
 }
@@ -206,10 +205,12 @@ describe("DocumentsPanel", () => {
     expect(
       screen.getByText("spec.md").closest("tr")?.querySelector("time"),
     ).toHaveAttribute("dateTime", "2026-09-05T09:12:44+00:00");
+    expect(screen.getByTestId("documents-detail")).toBeInTheDocument();
+    expect(screen.getByTestId("document-timestamps")).toBeInTheDocument();
     expect(
-      screen.getByText(/file name is ignored for identity/i),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^replace$/i })).toBeInTheDocument();
+      screen.queryByRole("button", { name: /^replace$/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/replacement file/i)).not.toBeInTheDocument();
   });
 
   it("shows created and updated timestamps when a document is selected", async () => {
@@ -231,7 +232,7 @@ describe("DocumentsPanel", () => {
 
     const user = userEvent.setup();
     await openDocumentsTab(user);
-    await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
+    await user.click(screen.getByRole("button", { name: /^spec\.md$/i }));
 
     const timestamps = await screen.findByTestId("document-timestamps");
     expect(timestamps.querySelector('time[dateTime="2026-09-05T09:12:44+00:00"]')).toBeTruthy();
@@ -483,10 +484,7 @@ describe("DocumentsPanel", () => {
       dialog.querySelector(".kern-documents-duplicate-selected"),
     ).toHaveTextContent("spec.md");
     expect(
-      within(dialog).getByRole("button", { name: /^replace spec\.md$/i }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("button", { name: /replace.*drive/i }),
+      within(dialog).queryByRole("button", { name: /replace/i }),
     ).toBeNull();
     expect(
       within(dialog).getAllByRole("button", { name: /open existing/i }),
@@ -496,7 +494,7 @@ describe("DocumentsPanel", () => {
 
     await user.click(
       within(dialog).getByRole("button", {
-        name: /^keep separate$/i,
+        name: /keep as separate document/i,
       }),
     );
 
@@ -546,26 +544,51 @@ describe("DocumentsPanel", () => {
     expect(screen.queryByText(/document operation failed/i)).toBeNull();
   });
 
-  it("replaces only the selected document's source id", async () => {
+  it("routes confirmed version replacement through updateVersion", async () => {
     const user = userEvent.setup();
-    const list = vi.fn().mockResolvedValue(listResponse([doc()]));
-    const replace = vi.fn().mockResolvedValue(doc({ file_name: "v2.md" }));
+    const file = new File(["# v2"], "spec.md", { type: "text/markdown" });
+    const upload = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 409,
+        title: "Possible document version",
+        detail:
+          "A document with the same file name already exists. Choose replace existing version, keep as separate, or cancel.",
+        code: "version_candidates",
+        candidates: [
+          {
+            source_id: "src-1",
+            source_type: "knowledge_document",
+            file_name: "spec.md",
+            updated_at: "2026-08-28T12:00:00+00:00",
+          },
+        ],
+      }),
+    );
+    const updateVersion = vi
+      .fn()
+      .mockResolvedValue(doc({ file_name: "spec.md", source_id: "src-1" }));
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
-        list={list}
-        replace={replace}
+        list={vi.fn().mockResolvedValue(listResponse([doc()]))}
+        upload={upload}
+        updateVersion={updateVersion}
         loadSettings={loadSettings}
       />,
     );
 
-    await openDocumentsTab(user);
-    await screen.findByText("spec.md");
-    const file = new File(["# v2"], "v2.md", { type: "text/markdown" });
-    await user.upload(screen.getByLabelText(/replacement file/i), file);
-    await user.click(screen.getByRole("button", { name: /^replace$/i }));
+    await openUploadModal(user);
+    await user.upload(screen.getByLabelText(/document file/i), file);
+    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
 
-    expect(replace).toHaveBeenCalledWith(
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: /replace existing version spec\.md/i,
+      }),
+    );
+
+    expect(updateVersion).toHaveBeenCalledWith(
       expect.objectContaining({
         sourceId: "src-1",
         file,
@@ -939,24 +962,22 @@ describe("DocumentsPanel", () => {
 
     const table = await screen.findByRole("table");
     expect(within(table).getAllByText("dup.md")).toHaveLength(2);
-    expect(within(table).getByText("id-a")).toBeInTheDocument();
-    expect(within(table).getByText("id-b")).toBeInTheDocument();
+    expect(within(table).queryByText("id-a")).not.toBeInTheDocument();
+    expect(within(table).queryByText("id-b")).not.toBeInTheDocument();
   });
 
-  it("surfaces a settings-fetch failure, disables replace, and recovers on retry", async () => {
+  it("surfaces a settings-fetch failure, disables upload, and recovers on retry", async () => {
     const user = userEvent.setup();
     const list = vi.fn().mockResolvedValue(listResponse([doc()]));
     const failingLoadSettings = vi
       .fn()
       .mockRejectedValueOnce(new Error("settings down"))
       .mockResolvedValueOnce(SETTINGS);
-    const replace = vi.fn();
 
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
         list={list}
-        replace={replace}
         loadSettings={failingLoadSettings}
       />,
     );
@@ -968,9 +989,7 @@ describe("DocumentsPanel", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add files/i })).toBeDisabled();
     await openDocumentsTab(user);
-    expect(screen.getByLabelText(/replacement file/i)).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^replace$/i })).toBeDisabled();
-    expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/replacement file/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^retry$/i }));
 
@@ -981,8 +1000,6 @@ describe("DocumentsPanel", () => {
     expect(
       screen.queryByText(/settings catalog unavailable/i),
     ).not.toBeInTheDocument();
-    await openDocumentsTab(user);
-    expect(screen.getByLabelText(/replacement file/i)).toBeEnabled();
     expect(failingLoadSettings).toHaveBeenCalledTimes(2);
     expect(list).toHaveBeenCalledTimes(1);
   });
@@ -1307,7 +1324,7 @@ describe("DocumentsPanel", () => {
     expect(screen.queryByText("spec.md")).not.toBeInTheDocument();
     await user.click(
       within(table).getByRole("button", {
-        name: /mieterselbtstauskunft\s*drive-1/i,
+        name: /^mieterselbtstauskunft$/i,
       }),
     );
     const sheet = await screen.findByRole("dialog");
@@ -1346,7 +1363,7 @@ describe("DocumentsPanel", () => {
     await user.click(screen.getByRole("combobox", { name: /^source$/i }));
     await user.click(screen.getByRole("option", { name: "Google Drive" }));
     expect(
-      screen.getByText(/select a document to see details or replace it/i),
+      screen.getByText(/select a document to view details/i),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^replace$/i }),
@@ -1650,7 +1667,7 @@ describe("DocumentsPanel", () => {
     await screen.findByText("spec.md");
     expect(listChunks).not.toHaveBeenCalled();
 
-    const dialog = await openChunkSheet(user, /ready\.md\s*src-ready/i);
+    const dialog = await openChunkSheet(user, /^ready\.md$/i);
 
     await waitFor(() => {
       expect(listChunks).toHaveBeenCalledWith(
@@ -1696,11 +1713,11 @@ describe("DocumentsPanel", () => {
     const user = userEvent.setup();
     await openDocumentsTab(user);
     await user.click(
-      screen.getByRole("button", { name: /failed\.md\s*src-failed/i }),
+      screen.getByRole("button", { name: /^failed\.md$/i }),
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: /empty\.md\s*src-empty/i }),
+      screen.getByRole("button", { name: /^empty\.md$/i }),
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(listChunks).not.toHaveBeenCalled();
@@ -1767,14 +1784,14 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    const row = await openChunkSheet(user, /spec\.md\s*src-1/i);
+    const row = await openChunkSheet(user, /^spec\.md$/i);
     expect(row).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: /spec\.md\s*src-1/i }),
+      screen.getByRole("button", { name: /^spec\.md$/i }),
     );
   });
 
@@ -1813,7 +1830,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(await screen.findByText(/showing 2 chunks/i)).toBeInTheDocument();
     expect(screen.getByText(/page 1/i)).toBeInTheDocument();
 
@@ -1860,13 +1877,16 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(await screen.findByText("04")).toBeInTheDocument();
     expect(screen.queryByText(/chunk id · 3/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /04/i }));
     expect(await screen.findByText(/chunk id · 3/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^copy$/i })).toBeInTheDocument();
+    const sheet = screen.getByRole("dialog");
+    expect(
+      within(sheet).getByRole("button", { name: /^copy$/i }),
+    ).toBeInTheDocument();
   });
 
   it("shows empty chunk state for a ready document with no stored chunks", async () => {
@@ -1880,7 +1900,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(
       await screen.findByText(/no stored chunks for this document/i),
     ).toBeInTheDocument();
@@ -1916,7 +1936,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(
       await screen.findByText(/document was not found in the catalog/i),
     ).toBeInTheDocument();
@@ -1947,7 +1967,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(await screen.findByText("chunks boom")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^retry$/i }),
@@ -1996,7 +2016,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     await waitFor(() => expect(listChunks).toHaveBeenCalled());
     await user.keyboard("{Escape}");
     await waitFor(() => {
@@ -2005,13 +2025,13 @@ describe("DocumentsPanel", () => {
     await waitFor(() => {
       expect(firstSignal.current?.aborted).toBe(true);
     });
-    await user.click(screen.getByRole("button", { name: /other\.md\s*src-2/i }));
+    await user.click(screen.getByRole("button", { name: /^other\.md$/i }));
     expect(await screen.findByText("second doc chunk")).toBeInTheDocument();
     resolveFirst?.({ chunks: [], has_more: false });
     expect(screen.queryByText("first body")).not.toBeInTheDocument();
   });
 
-  it("refetches chunks after replace when the sheet is reopened", async () => {
+  it("refetches chunks after confirmed version update when the sheet is reopened", async () => {
     const listChunks = vi.fn().mockResolvedValue({ chunks: [], has_more: false });
     const list = vi
       .fn()
@@ -2028,15 +2048,31 @@ describe("DocumentsPanel", () => {
         listResponse([
           doc({
             chunk_count: 1,
-            created_at: "2026-09-10T12:00:00+00:00",
+            created_at: "2026-09-05T09:12:44+00:00",
             updated_at: "2026-09-10T12:00:00+00:00",
           }),
         ]),
       );
-    const replace = vi.fn().mockResolvedValue(
+    const upload = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 409,
+        title: "Possible document version",
+        detail: "A document with the same file name already exists.",
+        code: "version_candidates",
+        candidates: [
+          {
+            source_id: "src-1",
+            source_type: "knowledge_document",
+            file_name: "spec.md",
+            updated_at: "2026-09-05T09:12:44+00:00",
+          },
+        ],
+      }),
+    );
+    const updateVersion = vi.fn().mockResolvedValue(
       doc({
         chunk_count: 1,
-        created_at: "2026-09-10T12:00:00+00:00",
+        created_at: "2026-09-05T09:12:44+00:00",
         updated_at: "2026-09-10T12:00:00+00:00",
       }),
     );
@@ -2045,25 +2081,33 @@ describe("DocumentsPanel", () => {
         apiBaseUrl="http://api.test"
         list={list}
         listChunks={listChunks}
-        replace={replace}
+        upload={upload}
+        updateVersion={updateVersion}
         loadSettings={loadSettings}
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     await waitFor(() => expect(listChunks).toHaveBeenCalledTimes(1));
     await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    const file = new File(["# v2"], "v2.md", { type: "text/markdown" });
-    const input = screen.getByLabelText(/replacement file/i);
-    await user.upload(input, file);
-    await user.click(screen.getByRole("button", { name: /^replace$/i }));
+    await user.click(screen.getByRole("tab", { name: /sources/i }));
+    await openUploadModal(user);
+    const file = new File(["# v2"], "spec.md", { type: "text/markdown" });
+    await user.upload(screen.getByLabelText(/document file/i), file);
+    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: /replace existing version spec\.md/i,
+      }),
+    );
 
-    await waitFor(() => expect(replace).toHaveBeenCalled());
-    await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
+    await waitFor(() => expect(updateVersion).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: /^spec\.md$/i }));
     await waitFor(() => expect(listChunks).toHaveBeenCalledTimes(2));
     expect(listChunks.mock.calls[1][0]).toEqual(
       expect.objectContaining({
@@ -2107,7 +2151,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(await screen.findByText("body-0")).toBeInTheDocument();
     expect(screen.getByText(/showing 50 chunks \(more available\)/i)).toBeInTheDocument();
 
@@ -2145,7 +2189,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(await screen.findByText("exact-0")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /load more chunks/i }),
@@ -2208,7 +2252,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /a\.md\s*src-1/i);
+    await openChunkSheet(user, /^a\.md$/i);
     expect(await screen.findByText("a-0")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /load more chunks/i }));
     await waitFor(() => expect(resolveMore).toBeDefined());
@@ -2217,7 +2261,7 @@ describe("DocumentsPanel", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
-    await user.click(screen.getByRole("button", { name: /b\.md\s*src-2/i }));
+    await user.click(screen.getByRole("button", { name: /^b\.md$/i }));
     expect(await screen.findByText("b-only")).toBeInTheDocument();
 
     resolveMore?.({
@@ -2265,7 +2309,7 @@ describe("DocumentsPanel", () => {
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     expect(await screen.findByText("keep-0")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /load more chunks/i }));
     expect(
@@ -2297,7 +2341,23 @@ describe("DocumentsPanel", () => {
           }),
         ]),
       );
-    const replace = vi.fn().mockResolvedValue(
+    const upload = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 409,
+        title: "Possible document version",
+        detail: "A document with the same file name already exists.",
+        code: "version_candidates",
+        candidates: [
+          {
+            source_id: "src-1",
+            source_type: "knowledge_document",
+            file_name: "spec.md",
+            updated_at: "2026-09-05T09:12:44+00:00",
+          },
+        ],
+      }),
+    );
+    const updateVersion = vi.fn().mockResolvedValue(
       doc({
         chunk_count: 2,
         created_at: "2026-09-05T09:12:44+00:00",
@@ -2309,25 +2369,33 @@ describe("DocumentsPanel", () => {
         apiBaseUrl="http://api.test"
         list={list}
         listChunks={listChunks}
-        replace={replace}
+        upload={upload}
+        updateVersion={updateVersion}
         loadSettings={loadSettings}
       />,
     );
     const user = userEvent.setup();
-    await openChunkSheet(user, /spec\.md\s*src-1/i);
+    await openChunkSheet(user, /^spec\.md$/i);
     await waitFor(() => expect(listChunks).toHaveBeenCalledTimes(1));
     await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    const file = new File(["# v2"], "v2.md", { type: "text/markdown" });
-    const input = screen.getByLabelText(/replacement file/i);
-    await user.upload(input, file);
-    await user.click(screen.getByRole("button", { name: /^replace$/i }));
+    await user.click(screen.getByRole("tab", { name: /sources/i }));
+    await openUploadModal(user);
+    const file = new File(["# v2"], "spec.md", { type: "text/markdown" });
+    await user.upload(screen.getByLabelText(/document file/i), file);
+    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: /replace existing version spec\.md/i,
+      }),
+    );
 
-    await waitFor(() => expect(replace).toHaveBeenCalled());
-    await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
+    await waitFor(() => expect(updateVersion).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: /^spec\.md$/i }));
     await waitFor(() => expect(listChunks).toHaveBeenCalledTimes(2));
   });
 
@@ -2377,17 +2445,15 @@ describe("DocumentsPanel", () => {
     expect(screen.queryByText("hidden-body")).not.toBeInTheDocument();
   });
 
-  it("does not fetch content on mount or after upload, replace, or delete without Preview", async () => {
+  it("does not fetch content on mount or after upload or delete without row activation", async () => {
     const user = userEvent.setup();
     const getContent = vi.fn();
     const list = vi
       .fn()
       .mockResolvedValueOnce(listResponse([doc()]))
       .mockResolvedValueOnce(listResponse([doc({ source_id: "new-id" })]))
-      .mockResolvedValueOnce(listResponse([doc({ source_id: "new-id" })]))
       .mockResolvedValueOnce(listResponse([]));
     const upload = vi.fn().mockResolvedValue(doc({ source_id: "new-id" }));
-    const replace = vi.fn().mockResolvedValue(doc({ source_id: "new-id" }));
     const remove = vi.fn().mockResolvedValue(undefined);
 
     render(
@@ -2395,7 +2461,6 @@ describe("DocumentsPanel", () => {
         apiBaseUrl="http://api.test"
         list={list}
         upload={upload}
-        replace={replace}
         remove={remove}
         getContent={getContent}
         loadSettings={loadSettings}
@@ -2417,16 +2482,6 @@ describe("DocumentsPanel", () => {
     expect(getContent).not.toHaveBeenCalled();
 
     await openDocumentsTab(user);
-    await user.upload(
-      screen.getByLabelText(/replacement file/i),
-      new File(["# v2"], "spec.md", { type: "text/markdown" }),
-    );
-    await user.click(screen.getByRole("button", { name: /^replace$/i }));
-    expect(
-      await screen.findByText(/source id unchanged: new-id/i),
-    ).toBeInTheDocument();
-    expect(getContent).not.toHaveBeenCalled();
-
     await user.click(screen.getByRole("button", { name: /delete spec\.md/i }));
     const dialog = await screen.findByRole("dialog", {
       name: /delete document/i,
@@ -2462,7 +2517,7 @@ describe("DocumentsPanel", () => {
     await openDocumentsTab(user);
     await screen.findByText("spec.md");
     await user.click(
-      screen.getByRole("button", { name: /spec\.md\s*src-1/i }),
+      screen.getByRole("button", { name: /^spec\.md$/i }),
     );
 
     expect(
@@ -2544,7 +2599,7 @@ describe("DocumentsPanel", () => {
       screen.queryByRole("button", { name: /^preview spec\.md$/i }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
+    await user.click(screen.getByRole("button", { name: /^spec\.md$/i }));
 
     expect(await screen.findByText("# preview")).toBeInTheDocument();
     expect(getContent).toHaveBeenCalledWith(
@@ -2621,7 +2676,7 @@ describe("DocumentsPanel", () => {
     );
 
     await openDocumentsTab(user);
-    await user.click(screen.getByRole("button", { name: /spec\.md\s*src-1/i }));
+    await user.click(screen.getByRole("button", { name: /^spec\.md$/i }));
     expect(await screen.findByText("# preview")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^preview spec\.md$/i }),
@@ -2652,14 +2707,28 @@ describe("DocumentsPanel", () => {
 
     await openDocumentsTab(user);
     const results = await screen.findByTestId("documents-results");
+    const detail = screen.getByTestId("documents-detail");
     expect(results).toBeInTheDocument();
+    expect(detail).toBeInTheDocument();
     expect(within(results).getByText("alpha.md")).toBeInTheDocument();
+    expect(
+      within(detail).getByTestId("document-timestamps"),
+    ).toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText(/search documents/i), "zzz");
     expect(
       within(results).getByText(/no matching documents/i),
     ).toBeInTheDocument();
     expect(screen.getByTestId("documents-results")).toBe(results);
+    expect(screen.getByTestId("documents-detail")).toBe(detail);
+    expect(
+      within(detail).getByTestId("documents-detail-empty"),
+    ).toBeInTheDocument();
+    expect(
+      within(detail).getByRole("heading", {
+        name: /select a document to view details/i,
+      }),
+    ).toBeInTheDocument();
 
     await user.clear(screen.getByPlaceholderText(/search documents/i));
     expect(within(results).getByText("alpha.md")).toBeInTheDocument();
@@ -2669,6 +2738,52 @@ describe("DocumentsPanel", () => {
     expect(within(results).getByText("drive-note.md")).toBeInTheDocument();
     expect(within(results).queryByText("alpha.md")).not.toBeInTheDocument();
     expect(screen.getByTestId("documents-results")).toBe(results);
+    expect(screen.getByTestId("documents-detail")).toBe(detail);
+  });
+
+  it("preserves selection while searching and clears it when filtered out", async () => {
+    const user = userEvent.setup();
+    render(
+      <DocumentsPanel
+        apiBaseUrl="http://api.test"
+        list={vi.fn().mockResolvedValue(
+          listResponse([
+            doc({ source_id: "src-1", file_name: "alpha.md" }),
+            doc({ source_id: "src-2", file_name: "beta.md" }),
+          ]),
+        )}
+        loadSettings={loadSettings}
+      />,
+    );
+
+    await openDocumentsTab(user);
+    await user.click(screen.getByRole("button", { name: /^alpha\.md$/i }));
+    const detail = screen.getByTestId("documents-detail");
+    expect(
+      within(detail).getByTestId("document-timestamps"),
+    ).toBeInTheDocument();
+    expect(within(detail).getByText("src-1")).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/search documents/i), "alp");
+    expect(
+      within(detail).getByTestId("document-timestamps"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^alpha\.md$/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.clear(screen.getByPlaceholderText(/search documents/i));
+    await user.type(screen.getByPlaceholderText(/search documents/i), "zzz");
+    expect(
+      within(detail).getByTestId("documents-detail-empty"),
+    ).toBeInTheDocument();
+    expect(
+      within(detail).getByRole("heading", {
+        name: /select a document to view details/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("documents-detail")).toBe(detail);
   });
 
   it("does not show upload preview controls for Google Drive rows", async () => {

@@ -90,7 +90,7 @@ uv run uvicorn presentation.http.app:app --reload
 - Unversioned ops: `GET /health`
 - Runtime contract: `GET /api/v1/settings` (providers, enabled packs, shared constraints)
 - Grounded chat: `POST /api/v1/chat/ask`
-- Documents: `GET/POST /api/v1/documents`, `PUT/DELETE /api/v1/documents/{source_id}`
+- Documents: `GET/POST /api/v1/documents`, `POST /api/v1/documents/{source_id}/version`, `DELETE /api/v1/documents/{source_id}`
 - OpenAPI: `GET /openapi.json` (also `/docs`)
 
 See [ADR 0005](docs/adr/0005-consolidate-runtime-contract-on-settings.md) for

@@ -19,7 +19,6 @@ from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
     DocumentChunk,
-    SourceReference,
     SourceType,
 )
 
@@ -1177,9 +1176,7 @@ class CatalogDocumentResponse(BaseModel):
 
 
 class CreatedDocumentResponse(CatalogDocumentResponse):
-    """POST /documents body: catalog fields plus same-name version hints."""
-
-    possible_versions_of: list[str] = []
+    """POST /documents body: newly created catalog document."""
 
 
 class DocumentListResponse(BaseModel):
@@ -1254,15 +1251,10 @@ def catalog_document_response(document: CatalogDocument) -> CatalogDocumentRespo
 
 def created_document_response(
     document: CatalogDocument,
-    *,
-    possible_versions_of: tuple[SourceReference, ...] = (),
 ) -> CreatedDocumentResponse:
-    """Project a create result, including same-name upload hints as source ids."""
+    """Project a create result as the documents UI create response."""
     base = catalog_document_response(document)
-    return CreatedDocumentResponse(
-        **base.model_dump(),
-        possible_versions_of=[ref.source_id for ref in possible_versions_of],
-    )
+    return CreatedDocumentResponse(**base.model_dump())
 
 
 def document_chunk_response(chunk: DocumentChunk) -> DocumentChunkResponse:

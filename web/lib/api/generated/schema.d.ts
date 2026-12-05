@@ -936,11 +936,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Replace Document
-     * @description Replace document content under the same source ID.
-     */
-    put: operations["replace_document_api_v1_documents__source_id__put"];
+    put?: never;
     post?: never;
     /**
      * Delete Document
@@ -1009,6 +1005,26 @@ export interface paths {
     get: operations["download_document_api_v1_documents__source_id__download_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{source_id}/version": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Update Document Version
+     * @description Apply a confirmed content version under the same source ID.
+     */
+    post: operations["update_document_version_api_v1_documents__source_id__version_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1856,8 +1872,8 @@ export interface components {
       /** On Duplicate */
       on_duplicate?: ("reject" | "keep_separate") | null;
     };
-    /** Body_replace_document_api_v1_documents__source_id__put */
-    Body_replace_document_api_v1_documents__source_id__put: {
+    /** Body_update_document_version_api_v1_documents__source_id__version_post */
+    Body_update_document_version_api_v1_documents__source_id__version_post: {
       /** File */
       file?: string | null;
     };
@@ -2135,7 +2151,7 @@ export interface components {
     };
     /**
      * CreatedDocumentResponse
-     * @description POST /documents body: catalog fields plus same-name version hints.
+     * @description POST /documents body: newly created catalog document.
      */
     CreatedDocumentResponse: {
       /** Chunk Count */
@@ -2155,11 +2171,6 @@ export interface components {
        * @default true
        */
       has_stored_content: boolean;
-      /**
-       * Possible Versions Of
-       * @default []
-       */
-      possible_versions_of: string[];
       /** Source Id */
       source_id: string;
       /** Source Type */
@@ -7273,86 +7284,6 @@ export interface operations {
       };
     };
   };
-  replace_document_api_v1_documents__source_id__put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        source_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_replace_document_api_v1_documents__source_id__put"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CatalogDocumentResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Payload too large */
-      413: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
   delete_document_api_v1_documents__source_id__delete: {
     parameters: {
       query?: never;
@@ -7563,6 +7494,86 @@ export interface operations {
       };
       /** @description Method not allowed */
       405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  update_document_version_api_v1_documents__source_id__version_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_update_document_version_api_v1_documents__source_id__version_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogDocumentResponse"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method not allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Payload too large */
+      413: {
         headers: {
           [name: string]: unknown;
         };

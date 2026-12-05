@@ -55,7 +55,7 @@ import {
   DOCUMENT_CHUNKS_PAGE_SIZE,
   listDocumentChunks,
   listDocuments,
-  replaceDocument,
+  updateDocumentVersion,
   uploadDocument,
   type CatalogDocumentResponse,
   type CreatedDocumentResponse,
@@ -67,7 +67,7 @@ import {
   type HubSourceType,
   type ListDocumentChunksOptions,
   type ListDocumentsOptions,
-  type ReplaceDocumentOptions,
+  type UpdateDocumentVersionOptions,
   type UploadDocumentOptions,
 } from "@/lib/api/documents";
 import type { ApiBlobResult } from "@/lib/api/client";
@@ -95,8 +95,8 @@ export type DocumentsPanelProps = {
     options: ListDocumentChunksOptions,
   ) => Promise<DocumentChunkListResponse>;
   upload?: (options: UploadDocumentOptions) => Promise<CreatedDocumentResponse>;
-  replace?: (
-    options: ReplaceDocumentOptions,
+  updateVersion?: (
+    options: UpdateDocumentVersionOptions,
   ) => Promise<CatalogDocumentResponse>;
   remove?: (options: DeleteDocumentOptions) => Promise<void>;
   getContent?: (options: DocumentBlobOptions) => Promise<ApiBlobResult>;
@@ -292,15 +292,21 @@ function githubRepoAndPath(
   };
 }
 
-/** Secondary row line under the file name (avoid raw ``repo:path`` colon jam). */
-function documentLocator(doc: CatalogDocumentResponse): string {
+/**
+ * Secondary row line under the file name.
+ * Hide opaque upload UUIDs; keep human GitHub repo/path locators.
+ */
+function documentLocator(doc: CatalogDocumentResponse): string | null {
   if (isGitHubDocument(doc)) {
     const parts = githubRepoAndPath(doc.source_id);
     if (parts) {
       return `${parts.repo} · ${parts.path}`;
     }
   }
-  return doc.source_id;
+  if (isUploadDocument(doc)) {
+    return null;
+  }
+  return null;
 }
 
 /** Confirm copy matches conversation delete: quoted name, no opaque id dump. */
@@ -405,7 +411,7 @@ export function DocumentsPanel({
   list = listDocuments,
   listChunks = listDocumentChunks,
   upload = uploadDocument,
-  replace = replaceDocument,
+  updateVersion = updateDocumentVersion,
   remove = deleteDocument,
   getContent = getDocumentContent,
   download = downloadDocument,
@@ -473,12 +479,11 @@ export function DocumentsPanel({
   const [chunksView, setChunksView] = useState<ChunksView>({ kind: "idle" });
   const [chunksRetryToken, setChunksRetryToken] = useState(0);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [uploadInputKey, setUploadInputKey] = useState(0);
-  const [replaceInputKey, setReplaceInputKey] = useState(0);
-  const [uploadDuplicates, setUploadDuplicates] = useState<
-    DuplicateContentCandidate[] | null
-  >(null);
+  const [uploadConflict, setUploadConflict] = useState<{
+    kind: "duplicate_content" | "version_candidates";
+    candidates: DuplicateContentCandidate[];
+  } | null>(null);
   const [pendingDelete, setPendingDelete] =
     useState<CatalogDocumentResponse | null>(null);
   const [hubTab, setHubTab] = useState<"sources" | "documents">("sources");
@@ -696,9 +701,11 @@ export function DocumentsPanel({
   const selectedUpdatedAt = selected?.updated_at;
 
   useEffect(() => {
-    setReplaceFile(null);
-    setReplaceInputKey((key) => key + 1);
-  }, [selectedSourceId]);
+    if (selectedId !== null && selected === null) {
+      setSelectedId(null);
+      setPreviewSourceId(null);
+    }
+  }, [selectedId, selected]);
 
   useEffect(() => {
     if (hubTab !== "documents" && chunksSheetOpen) {
@@ -915,20 +922,7 @@ export function DocumentsPanel({
   function clearUploadInput() {
     setUploadFile(null);
     setUploadInputKey((key) => key + 1);
-    setUploadDuplicates(null);
-  }
-
-  function clearReplaceInput() {
-    setReplaceFile(null);
-    setReplaceInputKey((key) => key + 1);
-  }
-
-  function selectDocument(sourceId: string) {
-    if (sourceId === selectedId) {
-      return;
-    }
-    setSelectedId(sourceId);
-    setPreviewSourceId(null);
+    setUploadConflict(null);
   }
 
   const setActionError = useCallback(
@@ -1010,15 +1004,10 @@ export function DocumentsPanel({
         file,
         onDuplicate,
       });
-      const hints = document.possible_versions_of ?? [];
       clearUploadInput();
-      const hintText =
-        hints.length > 0
-          ? ` Possible earlier versions: ${hints.join(", ")}.`
-          : "";
       announce({
         kind: "success",
-        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)). Source ID: ${document.source_id}.${hintText}`,
+        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)). Source ID: ${document.source_id}.`,
       });
       setHubTab("documents");
       await refresh();
@@ -1026,16 +1015,20 @@ export function DocumentsPanel({
     } catch (error) {
       if (
         error instanceof ApiError &&
-        error.code === "duplicate_content" &&
+        (error.code === "duplicate_content" ||
+          error.code === "version_candidates") &&
         error.candidates &&
         error.candidates.length > 0
       ) {
-        setUploadDuplicates(error.candidates);
+        setUploadConflict({
+          kind: error.code,
+          candidates: error.candidates,
+        });
         announceUploadError(error.detail);
         setUploadOpen(true);
         return;
       }
-      setUploadDuplicates(null);
+      setUploadConflict(null);
       announceUploadError(actionErrorText(error));
       setUploadOpen(true);
     } finally {
@@ -1051,7 +1044,7 @@ export function DocumentsPanel({
     }
     const file = uploadFile;
     setUploadError(null);
-    setUploadDuplicates(null);
+    setUploadConflict(null);
     const validated = validateUpload(file, constraints);
     if (!validated.ok) {
       announceUploadError(validated.message);
@@ -1068,7 +1061,7 @@ export function DocumentsPanel({
     await completeUpload(uploadFile, "keep_separate");
   }
 
-  async function onReplaceDuplicate(candidate: DuplicateContentCandidate) {
+  async function onReplaceExistingVersion(candidate: DuplicateContentCandidate) {
     if (!constraints || !uploadFile) {
       return;
     }
@@ -1082,7 +1075,7 @@ export function DocumentsPanel({
     setBusy(true);
     clearFeedback();
     try {
-      const document = await replace({
+      const document = await updateVersion({
         baseUrl: apiBaseUrl,
         sourceId: candidate.source_id,
         file: uploadFile,
@@ -1090,11 +1083,12 @@ export function DocumentsPanel({
       clearUploadInput();
       announce({
         kind: "success",
-        message: `Replaced ${document.file_name} (${document.chunk_count} chunk(s)). Source ID unchanged: ${document.source_id}`,
+        message: `Updated ${document.file_name} (${document.chunk_count} chunk(s)). Source ID unchanged: ${document.source_id}`,
       });
       setHubTab("documents");
       await refresh();
       setSelectedId(document.source_id);
+      setPreviewRefreshToken((token) => token + 1);
     } catch (error) {
       announceUploadError(actionErrorText(error));
       setUploadOpen(true);
@@ -1112,35 +1106,12 @@ export function DocumentsPanel({
     setSelectedId(candidate.source_id);
   }
 
-  async function onReplace(event: FormEvent) {
-    event.preventDefault();
-    if (!constraints || !selected) {
-      return;
-    }
-    const validated = validateUpload(replaceFile, constraints);
-    if (!validated.ok) {
-      announce({ kind: "error", message: validated.message });
-      return;
-    }
-    setBusy(true);
-    clearFeedback();
+  async function copySourceId(sourceId: string) {
     try {
-      const document = await replace({
-        baseUrl: apiBaseUrl,
-        sourceId: selected.source_id,
-        file: replaceFile!,
-      });
-      announce({
-        kind: "success",
-        message: `Replaced ${document.file_name} (${document.chunk_count} chunk(s)). Source ID unchanged: ${document.source_id}`,
-      });
-      clearReplaceInput();
-      setPreviewRefreshToken((token) => token + 1);
-      await refresh();
-    } catch (error) {
-      setActionError(error);
-    } finally {
-      setBusy(false);
+      await navigator.clipboard.writeText(sourceId);
+      announce({ kind: "success", message: "Source ID copied." });
+    } catch {
+      announce({ kind: "error", message: "Could not copy source ID." });
     }
   }
 
@@ -1580,6 +1551,7 @@ export function DocumentsPanel({
                     const inspectable = canInspectChunks(doc);
                     const previewable =
                       isUploadDocument(doc) && Boolean(doc.has_stored_content);
+                    const locator = documentLocator(doc);
                     return (
                       <tr
                         key={doc.source_id}
@@ -1624,9 +1596,9 @@ export function DocumentsPanel({
                             }}
                           >
                             <span className="kern-doc-name">{doc.file_name}</span>
-                            <span className="kern-doc-id">
-                              {documentLocator(doc)}
-                            </span>
+                            {locator ? (
+                              <span className="kern-doc-id">{locator}</span>
+                            ) : null}
                           </button>
                         </td>
                         <td>
@@ -1694,90 +1666,93 @@ export function DocumentsPanel({
           )}
         </div>
 
-        {selected ? (
-          <div className="kern-documents-detail">
-            <div className="kern-documents-detail-meta" data-testid="document-timestamps">
-              <p>
-                <span className="kern-metric-label">Created</span>{" "}
-                <time dateTime={selected.created_at}>
-                  {formatTimestamp(selected.created_at)}
-                </time>
-              </p>
-              <p>
-                <span className="kern-metric-label">Updated</span>{" "}
-                <time dateTime={selected.updated_at}>
-                  {formatTimestamp(selected.updated_at)}
-                </time>
-              </p>
-            </div>
-            {isUploadDocument(selected) && !selected.has_stored_content ? (
-              <p className="kern-settings-hint" role="status">
-                {selected.status === "pending"
-                  ? "This document is still pending. If that does not change, delete it and upload again."
-                  : "Original file is unavailable for preview or download."}
-              </p>
-            ) : null}
-            {selected.error_summary ? (
+        <aside
+          className="kern-documents-detail"
+          data-testid="documents-detail"
+          aria-label="Document details"
+        >
+          {selected ? (
+            <>
               <div
-                className="kern-settings-callout kern-settings-callout--warn"
-                role="status"
+                className="kern-documents-detail-meta"
+                data-testid="document-timestamps"
               >
-                <p>{selected.error_summary}</p>
+                <p>
+                  <span className="kern-metric-label">Created</span>{" "}
+                  <time dateTime={selected.created_at}>
+                    {formatTimestamp(selected.created_at)}
+                  </time>
+                </p>
+                <p>
+                  <span className="kern-metric-label">Updated</span>{" "}
+                  <time dateTime={selected.updated_at}>
+                    {formatTimestamp(selected.updated_at)}
+                  </time>
+                </p>
               </div>
-            ) : null}
-            {previewSourceId === selected.source_id &&
-            isUploadDocument(selected) &&
-            selected.has_stored_content ? (
-              <DocumentViewer
-                sourceId={selected.source_id}
-                fileName={selected.file_name}
-                contentFormat={selected.content_format ?? ""}
-                baseUrl={apiBaseUrl}
-                refreshToken={previewRefreshToken}
-                getContent={getContent}
-                downloadPending={downloadPendingId === selected.source_id}
-                onDownload={() => {
-                  void onDownloadDocument(selected);
-                }}
-                onError={setActionError}
-              />
-            ) : null}
-          </div>
-        ) : visibleDocuments.length > 0 ? (
-          <p className="kern-settings-hint">
-            Select a document to see details or replace it
-          </p>
-        ) : null}
-
-        {selected && isUploadDocument(selected) ? (
-          <form className="kern-documents-form" onSubmit={onReplace}>
-            <fieldset
-              className="kern-settings-fieldset"
-              disabled={busy || dialogOpen || !constraints}
-            >
-              <legend>Replace</legend>
-              <p className="kern-settings-help">
-                Keeps source ID {selected.source_id} and replaces stored chunks.
-                File name is ignored for identity.
-              </p>
-              <label className="kern-settings-field">
-                <span>Replacement file</span>
-                <input
-                  key={replaceInputKey}
-                  type="file"
-                  accept={accept}
-                  className="kern-settings-input"
-                  onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                    setReplaceFile(event.target.files?.[0] ?? null);
+              <div className="kern-documents-detail-technical">
+                <p className="kern-metric-label">Source ID</p>
+                <div className="kern-documents-source-id-row">
+                  <code className="kern-documents-source-id">
+                    {selected.source_id}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={busy || dialogOpen}
+                    onClick={() => {
+                      void copySourceId(selected.source_id);
+                    }}
+                  >
+                    Copy
+                  </Button>
+                </div>
+              </div>
+              {isUploadDocument(selected) && !selected.has_stored_content ? (
+                <p className="kern-settings-hint" role="status">
+                  {selected.status === "pending"
+                    ? "This document is still pending. If that does not change, delete it and upload again."
+                    : "Original file is unavailable for preview or download."}
+                </p>
+              ) : null}
+              {selected.error_summary ? (
+                <div
+                  className="kern-settings-callout kern-settings-callout--warn"
+                  role="status"
+                >
+                  <p>{selected.error_summary}</p>
+                </div>
+              ) : null}
+              {previewSourceId === selected.source_id &&
+              isUploadDocument(selected) &&
+              selected.has_stored_content ? (
+                <DocumentViewer
+                  sourceId={selected.source_id}
+                  fileName={selected.file_name}
+                  contentFormat={selected.content_format ?? ""}
+                  baseUrl={apiBaseUrl}
+                  refreshToken={previewRefreshToken}
+                  getContent={getContent}
+                  downloadPending={downloadPendingId === selected.source_id}
+                  onDownload={() => {
+                    void onDownloadDocument(selected);
                   }}
+                  onError={setActionError}
                 />
-              </label>
-              <Button type="submit" disabled={busy || !replaceFile}>
-                Replace
-              </Button>
-            </fieldset>
-          </form>
-        ) : null}
+              ) : null}
+            </>
+          ) : (
+            <div
+              className="kern-documents-detail-empty"
+              data-testid="documents-detail-empty"
+            >
+              <EmptyState
+                title="Select a document to view details"
+                description="Choose a row in the list to see timestamps and technical details."
+              />
+            </div>
+          )}
+        </aside>
       </section>
 
       <DocumentChunksSheet
@@ -1823,11 +1798,15 @@ export function DocumentsPanel({
             <p>{uploadError}</p>
           </div>
         ) : null}
-        {uploadDuplicates ? (
+        {uploadConflict ? (
           <div
             className="kern-documents-form"
             role="group"
-            aria-label="Duplicate document choices"
+            aria-label={
+              uploadConflict.kind === "version_candidates"
+                ? "Version conflict choices"
+                : "Duplicate document choices"
+            }
           >
             <p className="kern-settings-hint">
               {uploadFile ? (
@@ -1839,14 +1818,17 @@ export function DocumentsPanel({
                   >
                     {uploadFile.name}
                   </span>
-                  . Choose how to handle the match.
+                  .{" "}
+                  {uploadConflict.kind === "version_candidates"
+                    ? "Choose replace existing version, keep as separate, or cancel."
+                    : "Choose how to handle the exact match."}
                 </>
               ) : (
                 "Choose how to handle the match."
               )}
             </p>
             <ul className="kern-documents-duplicate-list">
-              {uploadDuplicates.map((candidate) => (
+              {uploadConflict.candidates.map((candidate) => (
                 <li
                   key={`${candidate.source_type}:${candidate.source_id}`}
                   className="kern-documents-duplicate-item"
@@ -1870,16 +1852,17 @@ export function DocumentsPanel({
                     >
                       Open
                     </Button>
-                    {candidate.source_type === "knowledge_document" ? (
+                    {uploadConflict.kind === "version_candidates" &&
+                    candidate.source_type === "knowledge_document" ? (
                       <Button
                         variant="secondary"
                         disabled={busy || !uploadFile}
-                        aria-label={`Replace ${candidate.file_name}`}
+                        aria-label={`Replace existing version ${candidate.file_name}`}
                         onClick={() => {
-                          void onReplaceDuplicate(candidate);
+                          void onReplaceExistingVersion(candidate);
                         }}
                       >
-                        Replace
+                        Replace existing version
                       </Button>
                     ) : null}
                   </div>
@@ -1904,7 +1887,7 @@ export function DocumentsPanel({
                   void onKeepSeparateDuplicate();
                 }}
               >
-                Keep separate
+                Keep as separate document
               </Button>
             </div>
           </div>

@@ -355,7 +355,10 @@ def test_document_upload_error_still_maps_to_500() -> None:
     ("operation", "detail"),
     [
         ("create", DOCUMENT_PARTIAL_DETAILS["create"]),
-        ("replace", DOCUMENT_PARTIAL_DETAILS["replace"]),
+        (
+            "update_document_version",
+            DOCUMENT_PARTIAL_DETAILS["update_document_version"],
+        ),
         ("delete", DOCUMENT_PARTIAL_DETAILS["delete"]),
     ],
 )

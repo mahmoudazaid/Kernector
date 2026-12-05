@@ -1,4 +1,4 @@
-"""Uploaded-document HTTP routes (list / create / replace / delete / chunks)."""
+"""Uploaded-document HTTP routes (list / create / version / delete / chunks)."""
 
 from __future__ import annotations
 
@@ -229,10 +229,7 @@ def create_document(
         supported_suffixes=ops.supported_suffixes,
     )
     result = ops.create(payload, on_duplicate or "reject")
-    return created_document_response(
-        result.document,
-        possible_versions_of=result.possible_versions_of,
-    )
+    return created_document_response(result.document)
 
 
 @router.get(
@@ -312,23 +309,23 @@ def list_document_chunks(
     )
 
 
-@router.put(
-    "/documents/{source_id:path}",
+@router.post(
+    "/documents/{source_id:path}/version",
     responses=problem_responses(404, 405, 409, 413, 422, 500),
 )
-def replace_document(
+def update_document_version(
     source_id: str,
     ops: DocumentOperationsDep,
     file: UploadFile | None = File(default=None),
 ) -> CatalogDocumentResponse:
-    """Replace document content under the same source ID."""
+    """Apply a confirmed content version under the same source ID."""
     source_id = _require_source_id(source_id)
     payload = _read_upload(
         file,
         max_upload_bytes=ops.max_upload_bytes,
         supported_suffixes=ops.supported_suffixes,
     )
-    document = ops.replace(
+    document = ops.update_document_version(
         SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT),
         payload,
     )
