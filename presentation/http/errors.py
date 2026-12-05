@@ -21,11 +21,14 @@ from application.errors import (
     InsufficientEvidenceError,
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterModeError,
+    JiraDisconnectRequiredError,
+    JiraEditionNotSelectedError,
     JiraNotConnectedError,
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
     JiraSetupRequiredError,
     JiraSiteSelectionRequiredError,
+    JiraStaleConfigurationVersionError,
     MissingProviderCredentialsError,
     OllamaNotConfiguredError,
     SourceItemNotFoundError,
@@ -35,7 +38,11 @@ from application.errors import (
     ToolApprovalNotFoundError,
     UploadTooLargeError,
 )
-from application.manage_documents import DuplicateContentError, PartialCreateFailure
+from application.manage_documents import (
+    DuplicateContentError,
+    PartialCreateFailure,
+    VersionCandidateError,
+)
 from application.providers.reindex_guard import ReindexRequired
 from application.submit_response_feedback import FeedbackNotFoundError
 from composition.errors import (
@@ -238,7 +245,9 @@ DOCUMENT_UNREADABLE_DETAIL = (
 MISSING_UPLOAD_FILE_DETAIL = "Choose a document to upload before submitting."
 DOCUMENT_PARTIAL_DETAILS = {
     "create": PartialCreateFailure.MESSAGE,
-    "replace": "Replacement did not complete; retry Replace or Delete.",
+    "update_document_version": (
+        "Version update did not complete; retry the confirmed update or Delete."
+    ),
     "delete": "Retry Delete to finish removing the catalog row.",
 }
 
@@ -368,6 +377,27 @@ def problem_from_exception(
             title="Duplicate content",
             status=409,
             detail="This file matches an existing document in the workspace.",
+            instance=instance,
+            request_id=request_id,
+            candidates=[
+                DuplicateContentCandidate(
+                    source_id=candidate.reference.source_id,
+                    source_type=candidate.reference.source_type,
+                    file_name=candidate.file_name,
+                    updated_at=candidate.updated_at.isoformat(),
+                )
+                for candidate in exc.candidates
+            ],
+        )
+    if isinstance(exc, VersionCandidateError):
+        return _problem(
+            code="version_candidates",
+            title="Possible document version",
+            status=409,
+            detail=(
+                "A document with the same file name already exists. "
+                "Choose replace existing version, keep as separate, or cancel."
+            ),
             instance=instance,
             request_id=request_id,
             candidates=[
@@ -730,6 +760,36 @@ def problem_from_exception(
             status=409,
             detail=(
                 "Jira runs in Data Center mode; OAuth and site selection are unavailable."
+            ),
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraEditionNotSelectedError):
+        return _problem(
+            code="jira_edition_not_selected",
+            title="Jira edition not selected",
+            status=409,
+            detail="Select a Jira edition for this workspace before continuing.",
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraStaleConfigurationVersionError):
+        return _problem(
+            code="stale_configuration_version",
+            title="Stale configuration version",
+            status=409,
+            detail="Jira configuration was updated elsewhere; refresh and retry.",
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraDisconnectRequiredError):
+        return _problem(
+            code="jira_disconnect_required",
+            title="Jira disconnect required",
+            status=409,
+            detail=(
+                "Disconnect the current Jira connection before changing edition "
+                "or Data Center URL."
             ),
             instance=instance,
             request_id=request_id,

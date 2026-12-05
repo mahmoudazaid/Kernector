@@ -1,4 +1,4 @@
-"""Cycle 6: explicit replace policies."""
+"""Explicit update_document_version policies."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def test_replace_rejects_unknown_id(caplog: pytest.LogCaptureFixture) -> None:
     )
     with caplog.at_level(logging.ERROR, logger="application.manage_documents"):
         with pytest.raises(UnknownDocumentError) as raised:
-            use_case.replace(
+            use_case.update_document_version(
                 _reference(sentinel),
                 UploadPayload(file_name="other.md", content=b"x"),
             )
@@ -157,7 +157,7 @@ def test_replace_rejects_unknown_id(caplog: pytest.LogCaptureFixture) -> None:
     assert message == "unknown document"
     assert raised.value.source_id == sentinel
     assert raised.value.source_type == SourceType.KNOWLEDGE_DOCUMENT
-    records = operation_records(caplog.records, operation="replace")
+    records = operation_records(caplog.records, operation="update_document_version")
     assert len(records) == 1
     payload = operation_payload(records[0])
     assert payload["outcome"] == "error"
@@ -186,7 +186,7 @@ def test_replace_preserves_source_id_and_updates_metadata() -> None:
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    replaced = use_case.replace(
+    replaced = use_case.update_document_version(
         original.reference,
         UploadPayload(file_name="guide-v2.md", content=b"v2"),
     )
@@ -227,7 +227,7 @@ def test_replace_preserves_created_at_and_bumps_updated_at_on_catalog_and_chunks
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    replaced = use_case.replace(
+    replaced = use_case.update_document_version(
         original.reference,
         UploadPayload(file_name="guide-v2.md", content=b"v2"),
     )
@@ -264,7 +264,7 @@ def test_replace_failure_before_vector_mutation_leaves_previous_blob_and_previou
         processing_profile_factory=upload_profile,
     )
     with pytest.raises(IngestFailure) as raised:
-        use_case.replace(
+        use_case.update_document_version(
             original.reference,
             UploadPayload(file_name="guide-v2.md", content=b"v2"),
         )
@@ -304,7 +304,7 @@ def test_replace_validation_failure_leaves_previous_blob() -> None:
         processing_profile_factory=upload_profile,
     )
     with pytest.raises(ApplicationValidationError):
-        use_case.replace(
+        use_case.update_document_version(
             original.reference,
             UploadPayload(file_name="guide-v2.md", content=b"v2"),
         )
@@ -355,7 +355,7 @@ def test_degraded_replace_stores_new_blob() -> None:
         processing_profile_factory=upload_profile,
     )
     with pytest.raises(IngestFailure) as raised:
-        use_case.replace(
+        use_case.update_document_version(
             reference,
             UploadPayload(file_name="guide-v2.md", content=b"v2"),
         )
@@ -393,7 +393,7 @@ def test_replace_unknown_document_wins_over_oversize() -> None:
     missing = SourceReference("missing", SourceType.KNOWLEDGE_DOCUMENT)
 
     with pytest.raises(UnknownDocumentError):
-        use_case.replace(
+        use_case.update_document_version(
             missing,
             UploadPayload(file_name="big.md", content=b"x" * 17),
         )
@@ -423,7 +423,7 @@ def test_oversized_replace_is_rejected_before_extract() -> None:
     )
 
     with pytest.raises(UploadTooLargeError, match="at most 16 bytes") as raised:
-        use_case.replace(
+        use_case.update_document_version(
             original.reference,
             UploadPayload(file_name="big.md", content=b"x" * (limit + 1)),
         )
@@ -463,7 +463,7 @@ def test_replace_blob_put_failure_keeps_ready_with_missing_blob_note() -> None:
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    replaced = use_case.replace(
+    replaced = use_case.update_document_version(
         original.reference,
         UploadPayload(file_name="guide-v2.md", content=b"v2"),
     )
@@ -515,7 +515,7 @@ def test_degraded_replace_keeps_prior_blob_when_put_fails() -> None:
         processing_profile_factory=upload_profile,
     )
     with pytest.raises(IngestFailure):
-        use_case.replace(
+        use_case.update_document_version(
             reference,
             UploadPayload(file_name="report.pdf", content=b"%PDF"),
         )
@@ -563,7 +563,7 @@ def test_replace_ready_row_stores_new_fingerprints() -> None:
 
     replaced = _replacing_use_case(
         catalog, store, embedding_model=StubEmbeddingModel()
-    ).replace(
+    ).update_document_version(
         original.reference, UploadPayload(file_name="guide-v2.md", content=b"v2")
     )
 
@@ -581,7 +581,7 @@ def test_failed_replace_keeps_previous_fingerprints() -> None:
     with pytest.raises(IngestFailure):
         _replacing_use_case(
             catalog, store, embedding_model=StubEmbeddingModel()
-        ).replace(
+        ).update_document_version(
             original.reference,
             UploadPayload(file_name="guide-v2.md", content=b"v2"),
         )
@@ -625,7 +625,7 @@ def test_replace_identical_text_is_metadata_only_with_zero_embeds() -> None:
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    replaced = use_case.replace(
+    replaced = use_case.update_document_version(
         original.reference,
         UploadPayload(file_name="guide-renamed.md", content=b"same-bytes-new-name"),
     )
@@ -702,7 +702,7 @@ def test_replace_identical_text_with_changed_content_format_reingests() -> None:
         now=FixedClock(datetime(2026, 8, 28, 13, 0, tzinfo=UTC)),
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
-    ).replace(
+    ).update_document_version(
         original.reference,
         UploadPayload(file_name="notes.md", content=body.encode()),
     )
@@ -753,7 +753,7 @@ def test_replace_identical_text_same_raw_hash_skips_blob_put() -> None:
         max_upload_bytes=_MAX_UPLOAD_BYTES,
         processing_profile_factory=upload_profile,
     )
-    replaced = use_case.replace(original.reference, original_payload)
+    replaced = use_case.update_document_version(original.reference, original_payload)
 
     assert replaced.status is CatalogStatus.READY
     assert replaced.error is None

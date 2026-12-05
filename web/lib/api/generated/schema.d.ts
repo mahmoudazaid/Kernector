@@ -696,6 +696,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/connectors/jira/configuration": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Jira Connector Get Configuration
+     * @description Return Hub Jira edition/URL for this workspace (absent ⇒ nulls, version 0).
+     */
+    get: operations["jira_connector_get_configuration_api_v1_connectors_jira_configuration_get"];
+    /**
+     * Jira Connector Put Configuration
+     * @description Persist Hub Jira edition/URL with CAS; disconnect required when changing live config.
+     */
+    put: operations["jira_connector_put_configuration_api_v1_connectors_jira_configuration_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/connectors/jira/last-sync": {
     parameters: {
       query?: never;
@@ -912,11 +936,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Replace Document
-     * @description Replace document content under the same source ID.
-     */
-    put: operations["replace_document_api_v1_documents__source_id__put"];
+    put?: never;
     post?: never;
     /**
      * Delete Document
@@ -985,6 +1005,26 @@ export interface paths {
     get: operations["download_document_api_v1_documents__source_id__download_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{source_id}/version": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Update Document Version
+     * @description Apply a confirmed content version under the same source ID.
+     */
+    post: operations["update_document_version_api_v1_documents__source_id__version_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1832,8 +1872,8 @@ export interface components {
       /** On Duplicate */
       on_duplicate?: ("reject" | "keep_separate") | null;
     };
-    /** Body_replace_document_api_v1_documents__source_id__put */
-    Body_replace_document_api_v1_documents__source_id__put: {
+    /** Body_update_document_version_api_v1_documents__source_id__version_post */
+    Body_update_document_version_api_v1_documents__source_id__version_post: {
       /** File */
       file?: string | null;
     };
@@ -2111,7 +2151,7 @@ export interface components {
     };
     /**
      * CreatedDocumentResponse
-     * @description POST /documents body: catalog fields plus same-name version hints.
+     * @description POST /documents body: newly created catalog document.
      */
     CreatedDocumentResponse: {
       /** Chunk Count */
@@ -2131,11 +2171,6 @@ export interface components {
        * @default true
        */
       has_stored_content: boolean;
-      /**
-       * Possible Versions Of
-       * @default []
-       */
-      possible_versions_of: string[];
       /** Source Id */
       source_id: string;
       /** Source Type */
@@ -2778,6 +2813,44 @@ export interface components {
      */
     HubSourceType: "knowledge_document" | "google_drive" | "github" | "jira";
     /**
+     * JiraConfigurationPutRequest
+     * @description CAS write for Hub Jira edition/URL. HTTPS only until Story D.
+     */
+    JiraConfigurationPutRequest: {
+      /** Base Url */
+      base_url?: string | null;
+      /**
+       * Edition
+       * @enum {string}
+       */
+      edition: "cloud" | "data_center";
+      /** Expected Version */
+      expected_version: number;
+    };
+    /**
+     * JiraConfigurationResponse
+     * @description Safe Hub Jira workspace configuration (no secrets).
+     */
+    JiraConfigurationResponse: {
+      /** Base Url */
+      base_url?: string | null;
+      /** Edition */
+      edition?: ("cloud" | "data_center") | null;
+      /**
+       * Http Grandfather Warning
+       * @default false
+       */
+      http_grandfather_warning: boolean;
+      /** Url Provenance */
+      url_provenance?:
+        ("hub_admin" | "env_backfill" | "legacy_http_grandfathered") | null;
+      /**
+       * Version
+       * @default 0
+       */
+      version: number;
+    };
+    /**
      * JiraLastSyncResponse
      * @description Last Jira sync summary. Counts are honest; no secrets.
      */
@@ -2895,6 +2968,7 @@ export interface components {
        * @enum {string}
        */
       connection_state:
+        | "not_configured"
         | "disconnected"
         | "site_selection_required"
         | "setup_required"
@@ -2905,13 +2979,16 @@ export interface components {
        * @default 0
        */
       document_count: number;
-      last_sync?: components["schemas"]["JiraLastSyncResponse"] | null;
+      /** Edition */
+      edition?: ("cloud" | "data_center") | null;
       /**
-       * Mode
-       * @default cloud
-       * @enum {string}
+       * Http Grandfather Warning
+       * @default false
        */
-      mode: "cloud" | "data_center";
+      http_grandfather_warning: boolean;
+      last_sync?: components["schemas"]["JiraLastSyncResponse"] | null;
+      /** Mode */
+      mode?: ("cloud" | "data_center") | null;
       /** Oauth Ready */
       oauth_ready: boolean;
       /**
@@ -6331,6 +6408,15 @@ export interface operations {
           "application/json": components["schemas"]["JiraStatusResponse"];
         };
       };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
       /** @description Method not allowed */
       405: {
         headers: {
@@ -6378,6 +6464,122 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  jira_connector_get_configuration_api_v1_connectors_jira_configuration_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraConfigurationResponse"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method not allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  jira_connector_put_configuration_api_v1_connectors_jira_configuration_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["JiraConfigurationPutRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraConfigurationResponse"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method not allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -7082,86 +7284,6 @@ export interface operations {
       };
     };
   };
-  replace_document_api_v1_documents__source_id__put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        source_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_replace_document_api_v1_documents__source_id__put"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CatalogDocumentResponse"];
-        };
-      };
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Method not allowed */
-      405: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Payload too large */
-      413: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
   delete_document_api_v1_documents__source_id__delete: {
     parameters: {
       query?: never;
@@ -7372,6 +7494,86 @@ export interface operations {
       };
       /** @description Method not allowed */
       405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  update_document_version_api_v1_documents__source_id__version_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_update_document_version_api_v1_documents__source_id__version_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogDocumentResponse"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method not allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Payload too large */
+      413: {
         headers: {
           [name: string]: unknown;
         };

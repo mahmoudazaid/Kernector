@@ -82,28 +82,34 @@ cannot expose PAT or OAuth tokens.
 - Secrets must not appear in logs, HTTP responses, exceptions, document
   metadata, audit payloads, frontend code, or chat history.
 
-## Hub HTTP and status flags (#348)
+## Hub HTTP and status flags (#348 / #567)
 
-When `JIRA_DC_BASE_URL` is set, product routes use Hub composition with the
-trusted caller `workspace_id` (process-bound workspace gate removed from those
-deps only). Test Design / env AI paths still call
+Hub product routes use workspace SQL configuration plus the trusted caller
+`workspace_id`. Runtime Hub connect does **not** require `JIRA_DC_BASE_URL` or
+`JIRA_DC_TOKEN` (those remain for Test Design / env AI and oneshot backfill).
+Test Design / env AI paths still call
 `require_process_bound_jira_when_data_center` / process-bound workspace checks.
 
 | Flag | Meaning |
 | --- | --- |
-| `oauth_ready` | Complete `JIRA_DC_OAUTH_CLIENT_ID` + `CLIENT_SECRET` + `REDIRECT_URI` (and `BASE_URL`) |
-| `pat_connect_available` | `JIRA_DC_BASE_URL` allows Hub PAT connect (Cloud always `false`) |
+| `oauth_ready` | Complete Hub OAuth client settings (`JIRA_DC_OAUTH_*` / Cloud OAuth as applicable) |
+| `pat_connect_available` | Hub Data Center PAT connect is available for this workspace (Cloud always `false`). Not gated on process env. |
 
-UI: OAuth Connect ⇔ `oauth_ready`; PAT form ⇔ `pat_connect_available`. Reconnect
-reuses the same controls. Disconnect clears Hub credentials for the owning
-workspace (label is Disconnect, not Remove).
+UI (#567): Connect modal always shows Data Center Base URL + PAT when that
+edition is selected; it does not hide fields behind `pat_connect_available`.
+Reconnect may still surface a PAT control when `pat_connect_available` is true.
+Disconnect clears Hub credentials for the owning workspace (label is Disconnect,
+not Remove).
 
+- **Configuration** — `PUT .../configuration` persists `edition` and HTTPS
+  Data Center `base_url` for the workspace before PAT/OAuth.
 - **OAuth** — `GET .../oauth/start` and callback; unconfigured OAuth redirects to
   Hub `jira=unconfigured` (not `409`). Frontend redirect reuses Cloud
   `JIRA_OAUTH_FRONTEND_REDIRECT` (no `JIRA_DC_OAUTH_FRONTEND_REDIRECT`).
 - **PAT** — write-only `POST .../pat` with `{ "pat": "..." }` → `JiraStatusResponse`.
-  Validate via `/rest/api/2/myself` then `serverInfo` before persist; never echo
-  the secret. Cloud mode returns `409` `jira_data_center_mode`.
+  Requires workspace `edition=data_center` and saved base URL; probes `/myself`
+  then `serverInfo` before persist; never echoes the secret or falls back to
+  `JIRA_DC_TOKEN`. Cloud mode returns `409` `jira_data_center_mode`.
 - **Sites** — `/sites` and `PUT /site` stay Cloud-only (`409` in DC).
 
 ## OAuth state and PKCE

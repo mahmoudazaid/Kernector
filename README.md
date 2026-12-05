@@ -90,7 +90,7 @@ uv run uvicorn presentation.http.app:app --reload
 - Unversioned ops: `GET /health`
 - Runtime contract: `GET /api/v1/settings` (providers, enabled packs, shared constraints)
 - Grounded chat: `POST /api/v1/chat/ask`
-- Documents: `GET/POST /api/v1/documents`, `PUT/DELETE /api/v1/documents/{source_id}`
+- Documents: `GET/POST /api/v1/documents`, `POST /api/v1/documents/{source_id}/version`, `DELETE /api/v1/documents/{source_id}`
 - OpenAPI: `GET /openapi.json` (also `/docs`)
 
 See [ADR 0005](docs/adr/0005-consolidate-runtime-contract-on-settings.md) for
@@ -358,8 +358,8 @@ same-host processes on a local filesystem. Upload blobs
 per-path lock and are safe for same-host writers.
 
 1. Start the FastAPI + Next stack above and open **Documents**.
-2. Under **Upload new**, choose one supported file: `.txt`, `.md`, `.markdown`, or `.pdf`.
-3. Submit **Upload new**. The app assigns a system-managed UUID source ID (never derived from the file name). Matching filenames create separate documents.
+2. Under **Upload**, choose one supported file: `.txt`, `.md`, `.markdown`, or `.pdf`.
+3. Submit **Upload**. The app assigns a system-managed UUID source ID (never derived from the file name). Matching filenames create separate documents.
 4. Under **Uploaded documents**, select a row to inspect status, chunk count, and the diagnostic source ID.
 5. Use **Preview** for an inline viewer of the original upload bytes, or **Download** to save them.
 6. To overwrite content for a selected document, choose a replacement file and submit **Replace** (same source ID; old chunks are replaced). Filenames never trigger replacement by themselves.

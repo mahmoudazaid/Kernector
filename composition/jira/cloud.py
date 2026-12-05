@@ -72,12 +72,20 @@ class JiraSelection:
     connector_id: str | None = None
 
 
-def _data_center(settings: Settings) -> bool:
-    return settings.jira_data_center is not None
+def _workspace_edition(settings: Settings, workspace_id: str):
+    from composition.jira.edition import resolve_workspace_jira_edition
+
+    return resolve_workspace_jira_edition(settings, workspace_id=workspace_id)
 
 
-def _reject_in_data_center(settings: Settings) -> None:
-    if _data_center(settings):
+def _require_workspace_edition(settings: Settings, workspace_id: str):
+    from composition.jira.edition import require_workspace_jira_edition
+
+    return require_workspace_jira_edition(settings, workspace_id=workspace_id)
+
+
+def _reject_cloud_only_in_data_center(settings: Settings, workspace_id: str) -> None:
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
         raise JiraDataCenterModeError(_DATA_CENTER_MODE_MESSAGE)
 
 
@@ -272,6 +280,7 @@ def _complete_data_center_hub_oauth(
     from application.errors import InputRejectedError
     from composition.jira import data_center_hub as hub
     from composition.jira.data_center_hub import JiraDataCenterOAuthGrant as HubGrant
+    from composition.jira.edition import resolve_workspace_jira_base_url
     from infrastructure.connectors.jira.data_center import configured_instance_id
     from infrastructure.connectors.jira.data_center_oauth import (
         JiraDataCenterOAuthError,
@@ -279,9 +288,15 @@ def _complete_data_center_hub_oauth(
     )
 
     dc = settings.jira_data_center
-    if dc is None or not dc.base_url or dc.oauth is None:
+    if dc is None or dc.oauth is None:
         return _hub_redirect(settings, result="unconfigured")
-    instance = configured_instance_id(dc.base_url)
+    try:
+        base_url = resolve_workspace_jira_base_url(
+            settings, workspace_id=workspace_id
+        )
+    except InputRejectedError:
+        return _hub_redirect(settings, result="unconfigured")
+    instance = configured_instance_id(base_url)
     states = (
         state_store
         if state_store is not None
@@ -300,7 +315,7 @@ def _complete_data_center_hub_oauth(
     if error or not code:
         return _hub_redirect(settings, result="error")
     oauth_gateway = gateway or JiraDataCenterOAuthGateway(
-        base_url=dc.base_url, oauth=dc.oauth
+        base_url=base_url, oauth=dc.oauth
     )
     try:
         tokens = oauth_gateway.exchange_code(
@@ -357,12 +372,17 @@ def start_jira_oauth(
     crypto=None,
 ) -> str:
     """Issue CSRF state and return the provider authorization URL (Cloud or DC Hub)."""
-    if _data_center(settings):
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
+        from application.errors import InputRejectedError
         from composition.jira import data_center_hub as hub
+        from composition.jira.edition import resolve_workspace_jira_base_url
 
         dc = settings.jira_data_center
-        assert dc is not None
-        if dc.oauth is None or not dc.base_url:
+        if dc is None or dc.oauth is None:
+            return _hub_redirect(settings, result="unconfigured")
+        try:
+            resolve_workspace_jira_base_url(settings, workspace_id=workspace_id)
+        except InputRejectedError:
             return _hub_redirect(settings, result="unconfigured")
         start = hub.start_hub_oauth(
             settings,
@@ -408,7 +428,7 @@ def complete_jira_oauth(
     Cloud: resolve sites as before. Data Center Hub: consume PKCE transaction,
     exchange code, validate identity/server, persist via ``complete_hub_oauth``.
     """
-    if _data_center(settings):
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
         return _complete_data_center_hub_oauth(
             settings,
             state=state,
@@ -664,7 +684,7 @@ def list_jira_sites(
     gateway=None,
 ) -> tuple[JiraSiteItem, ...]:
     """List Jira sites the stored grant can read, for the Hub site step."""
-    _reject_in_data_center(settings)
+    _reject_cloud_only_in_data_center(settings, workspace_id)
     tokens, connection = _require_grant(
         settings, workspace_id=workspace_id, connection_store=connection_store
     )
@@ -688,7 +708,7 @@ def put_jira_site(
     vector_store_factory: Callable[[], VectorStore] | None = None,
 ) -> JiraSelection:
     """Select one accessible site. Switching sites purges docs and clears projects."""
-    _reject_in_data_center(settings)
+    _reject_cloud_only_in_data_center(settings, workspace_id)
     wanted = cloud_id.strip() if isinstance(cloud_id, str) else ""
     if not wanted:
         raise InputRejectedError("A Jira site is required.")
@@ -774,7 +794,7 @@ def list_jira_projects(
     client_factory=None,
 ) -> JiraProjectPage:
     """List projects on the selected site (Cloud) or the configured server (Data Center)."""
-    if _data_center(settings):
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
         from composition.jira import data_center_hub as hub
 
         return hub.hub_list_projects(
@@ -811,7 +831,7 @@ def get_jira_selection(
     settings: Settings, *, workspace_id: str, connection_store=None
 ) -> JiraSelection:
     """Return the saved site and project keys."""
-    if _data_center(settings):
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
         from composition.jira import data_center_hub as hub
 
         return hub.hub_get_selection(
@@ -852,7 +872,7 @@ def put_jira_selection(
     vector_store_factory: Callable[[], VectorStore] | None = None,
 ) -> JiraSelection:
     """Validate project access, save the selection, and purge deselected projects."""
-    if _data_center(settings):
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
         from composition.jira import data_center_hub as hub
 
         return hub.hub_put_selection(
@@ -945,8 +965,10 @@ class JiraStatus:
     setup_required: bool = False
     connection_state: str = "disconnected"
     sync_scope: str | None = None
-    mode: str = "cloud"
+    mode: str | None = "cloud"
+    edition: str | None = None
     pat_connect_available: bool = False
+    http_grandfather_warning: bool = False
 
 
 def _last_sync(connection) -> JiraLastSync | None:
@@ -1012,20 +1034,50 @@ def jira_status(
     catalog_factory: Callable[[], DocumentCatalog] | None = None,
 ) -> JiraStatus:
     """Report the Jira connection without calling Atlassian or the Data Center server."""
-    if settings.jira_data_center is not None:
+    from composition.jira.edition import _default_config_store
+
+    config = _default_config_store(settings).get(workspace_id)
+    edition = config.edition if config is not None else None
+    grandfather = (
+        config is not None
+        and config.url_provenance == "legacy_http_grandfathered"
+    )
+    available = importlib.util.find_spec("httpx") is not None
+    if edition is None:
+        return JiraStatus(
+            available=available,
+            oauth_ready=False,
+            setup_required=True,
+            connection_state="not_configured",
+            mode=None,
+            edition=None,
+            http_grandfather_warning=False,
+        )
+    if edition == "data_center":
         from composition.jira import data_center_hub as hub
 
-        return hub.hub_status(
+        status = hub.hub_status(
             settings,
             workspace_id=workspace_id,
             catalog=catalog,
             catalog_factory=catalog_factory,
         )
+        return replace(
+            status,
+            edition="data_center",
+            mode="data_center",
+            http_grandfather_warning=grandfather,
+        )
     connection = _bound_jira_grant_store(settings, workspace_id=workspace_id).load()
-    available = importlib.util.find_spec("httpx") is not None
     oauth_ready = _jira_oauth_ready(settings)
     if connection is None:
-        return JiraStatus(available=available, oauth_ready=oauth_ready)
+        return JiraStatus(
+            available=available,
+            oauth_ready=oauth_ready,
+            mode="cloud",
+            edition="cloud",
+            http_grandfather_warning=grandfather,
+        )
     state = _connection_state(connection)
     site = _site_item(connection.site)
     scope = None
@@ -1046,6 +1098,9 @@ def jira_status(
         setup_required=state in {"site_selection_required", "setup_required"},
         connection_state=state,
         sync_scope=scope,
+        mode="cloud",
+        edition="cloud",
+        http_grandfather_warning=grandfather,
     )
 
 
@@ -1082,7 +1137,7 @@ def sync_jira_oauth(
     The site must still be accessible to the grant. Listing is complete before
     any write, so issue-limit and pagination failures leave the catalog unchanged.
     """
-    if _data_center(settings):
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
         from composition.jira import data_center_hub as hub
 
         return hub.hub_sync(
@@ -1220,7 +1275,7 @@ def disconnect_jira_oauth(
     Atlassian has no public 3LO revoke endpoint; the user can remove app
     access from their Atlassian account settings.
     """
-    if _data_center(settings):
+    if _require_workspace_edition(settings, workspace_id) == "data_center":
         from composition.jira import data_center_hub as hub
 
         hub.hub_disconnect(

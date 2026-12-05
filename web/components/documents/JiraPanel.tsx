@@ -1,28 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  JiraConnectWizard,
+  type JiraEdition,
+} from "@/components/documents/JiraConnectWizard";
 import { JiraPicker } from "@/components/documents/JiraPicker";
 import { Loader } from "@/components/ui/Loader";
 import {
   disconnectJira,
+  getJiraConfiguration,
   getJiraStatus,
   jiraOAuthStartUrl,
   listJiraProjects,
   listJiraSites,
+  putJiraConfiguration,
   putJiraSelection,
   putJiraSite,
   submitJiraPat,
   syncJira,
   type DisconnectJiraOptions,
+  type GetJiraConfigurationOptions,
   type GetJiraStatusOptions,
+  type JiraConfigurationResponse,
   type JiraProjectPageResponse,
   type JiraSelectionResponse,
   type JiraSiteListResponse,
   type JiraStatusResponse,
   type ListJiraProjectsOptions,
   type ListJiraSitesOptions,
+  type PutJiraConfigurationOptions,
   type PutJiraSelectionOptions,
   type PutJiraSiteOptions,
   type SubmitJiraPatOptions,
@@ -35,7 +44,15 @@ import { consumeJiraCallback } from "@/lib/documents/jira-callback";
 export type JiraPanelProps = {
   apiBaseUrl: string;
   oauthCallback?: string | null;
+  /** Workspace ``workspace.connectors.manage``; false ⇒ read-only config. */
+  canManageConnectors?: boolean;
   getStatus?: (options: GetJiraStatusOptions) => Promise<JiraStatusResponse>;
+  getConfiguration?: (
+    options: GetJiraConfigurationOptions,
+  ) => Promise<JiraConfigurationResponse>;
+  putConfiguration?: (
+    options: PutJiraConfigurationOptions,
+  ) => Promise<JiraConfigurationResponse>;
   listSites?: (options: ListJiraSitesOptions) => Promise<JiraSiteListResponse>;
   selectSite?: (options: PutJiraSiteOptions) => Promise<JiraSelectionResponse>;
   listProjects?: (
@@ -73,18 +90,43 @@ const CALLBACK_ERRORS: Record<string, string> = {
     "This Atlassian account has no Jira Cloud site this app can read. Check site access, then connect again.",
 };
 
-const DC_SETUP_HINT =
-  "Connect with OAuth or a Personal Access Token for this workspace.";
 const DC_REJECTED_COPY =
   "Jira Data Center rejected the workspace credential. Reconnect with OAuth or a Personal Access Token.";
-const DC_UNAVAILABLE_HINT =
-  "Jira Data Center Hub connect is not configured on this server.";
+const GRANDFATHER_HTTP_COPY =
+  "This workspace uses an HTTP base URL that is grandfathered until Story D. Prefer HTTPS for new configuration.";
+const NOT_CONFIGURED_HINT =
+  "Choose a Jira edition for this workspace before connecting.";
+const NOT_CONFIGURED_MEMBER_HINT =
+  "Ask a workspace admin to configure Jira before connecting.";
+const AVAILABLE_HINT = "Sync issues from Jira Cloud or Data Center";
+
+const EMPTY_CONFIG: JiraConfigurationResponse = {
+  edition: null,
+  base_url: null,
+  version: 0,
+  url_provenance: null,
+  http_grandfather_warning: false,
+};
 
 function actionErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     return error.detail;
   }
   return "The request failed. Please try again later.";
+}
+
+function statusHasGrandfatherWarning(status: JiraStatusResponse | null): boolean {
+  return Boolean(status?.http_grandfather_warning);
+}
+
+function statusIsNotConfigured(status: JiraStatusResponse | null): boolean {
+  return status?.connection_state === "not_configured";
+}
+
+function asEdition(
+  value: JiraConfigurationResponse["edition"] | JiraStatusResponse["mode"],
+): JiraEdition | null {
+  return value === "cloud" || value === "data_center" ? value : null;
 }
 
 function purgeProjectsDescription(dropped: string[]): string {
@@ -106,7 +148,10 @@ export function JiraIcon() {
 
 export function JiraPanel({
   apiBaseUrl,
+  canManageConnectors = false,
   getStatus = getJiraStatus,
+  getConfiguration = getJiraConfiguration,
+  putConfiguration = putJiraConfiguration,
   listSites = listJiraSites,
   selectSite = putJiraSite,
   listProjects = listJiraProjects,
@@ -121,9 +166,12 @@ export function JiraPanel({
   onOAuthCallbackConsumed,
 }: JiraPanelProps) {
   const [view, setView] = useState<StatusView>({ kind: "loading" });
+  const [configuration, setConfiguration] =
+    useState<JiraConfigurationResponse | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerNotice, setPickerNotice] = useState<string | null>(null);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
@@ -148,9 +196,27 @@ export function JiraPanel({
     };
   }, []);
 
+  function applyConfiguration(next: JiraConfigurationResponse) {
+    setConfiguration(next);
+  }
+
+  async function loadConfiguration(): Promise<JiraConfigurationResponse> {
+    try {
+      const next = await getConfiguration({ baseUrl: apiBaseUrl });
+      applyConfiguration(next);
+      return next;
+    } catch {
+      applyConfiguration(EMPTY_CONFIG);
+      return EMPTY_CONFIG;
+    }
+  }
+
   async function loadStatus(): Promise<JiraStatusResponse | null> {
     try {
-      const status = await getStatus({ baseUrl: apiBaseUrl });
+      const [status] = await Promise.all([
+        getStatus({ baseUrl: apiBaseUrl }),
+        loadConfiguration(),
+      ]);
       setView({ kind: "ready", status });
       return status;
     } catch (error) {
@@ -172,7 +238,7 @@ export function JiraPanel({
     consumeJiraCallback();
     onOAuthCallbackConsumedRef.current?.();
     if (jira === "connected") {
-      setPickerOpen(true);
+      setWizardOpen(false);
       void loadStatus();
     } else {
       setActionError(CALLBACK_ERRORS[jira] ?? CALLBACK_ERRORS.error);
@@ -193,6 +259,18 @@ export function JiraPanel({
   const connected = Boolean(status?.connected);
   const documentCount = status?.document_count ?? 0;
   const currentKeys = status?.project_keys ?? NO_KEYS;
+  const notConfigured = statusIsNotConfigured(status);
+  const showGrandfatherWarning =
+    statusHasGrandfatherWarning(status) ||
+    Boolean(configuration?.http_grandfather_warning);
+  const savedEdition =
+    asEdition(configuration?.edition) ?? asEdition(status?.mode);
+  const editionBadge =
+    savedEdition === "data_center"
+      ? "Data Center"
+      : savedEdition === "cloud"
+        ? "Cloud"
+        : null;
 
   useEffect(() => {
     if (view.kind === "loading") {
@@ -226,7 +304,6 @@ export function JiraPanel({
 
   function onSync() {
     if (status?.setup_required || currentKeys.length === 0) {
-      setPickerOpen(true);
       return;
     }
     void runBusy(async () => {
@@ -290,6 +367,7 @@ export function JiraPanel({
       await disconnect({ baseUrl: apiBaseUrl });
       setDisconnectOpen(false);
       setPickerOpen(false);
+      setWizardOpen(false);
       await loadStatus();
       onCatalogChangeRef.current?.();
     });
@@ -307,13 +385,20 @@ export function JiraPanel({
         ? "Unavailable"
         : reauth
           ? "Reconnect required"
-          : siteRequired
-            ? "Choose a site"
-            : setupRequired
-              ? "Choose projects"
-              : connected
-                ? "Connected"
-                : "Available";
+          : setupRequired || siteRequired
+            ? "Choose sources"
+            : connected
+              ? "Connected"
+              : "Available";
+  const statusPillClass =
+    reauth || view.kind === "error"
+      ? "kern-source-status is-muted"
+      : setupRequired || siteRequired
+        ? "kern-source-status is-setup"
+        : "kern-source-status";
+  const kindLine = editionBadge
+    ? `${editionBadge} · Project issues`
+    : "Project issues";
 
   const lastSync = status?.last_sync ?? null;
   const failedCount = lastSync?.failed_count ?? 0;
@@ -327,13 +412,13 @@ export function JiraPanel({
             : "Jira authorization was revoked. Connect again."
           : null));
 
-  function onConnectClick(event: MouseEvent<HTMLAnchorElement>) {
+  function onReconnectOAuth() {
     if (status !== null && !status.oauth_ready) {
-      event.preventDefault();
       setActionError(CALLBACK_ERRORS.unconfigured);
       return;
     }
     setRedirecting(true);
+    window.location.assign(jiraOAuthStartUrl(apiBaseUrl));
   }
 
   function onSubmitPat() {
@@ -348,24 +433,30 @@ export function JiraPanel({
     });
   }
 
-  // Keep Connect visible while status is still loading/unknown. Hide only after
-  // a definitive status payload reports oauth is not ready.
-  const connectControl =
-    oauthReady || status === null ? (
-      <a
-        className="kern-btn"
-        href={jiraOAuthStartUrl(apiBaseUrl)}
-        onClick={onConnectClick}
-      >
-        {redirecting
-          ? dataCenter
-            ? "Redirecting…"
-            : "Redirecting to Atlassian…"
-          : reauth
-            ? "Reconnect"
-            : "Connect"}
-      </a>
-    ) : null;
+  function openWizard() {
+    setActionError(null);
+    setWizardOpen(true);
+  }
+
+  function closeWizard() {
+    setWizardOpen(false);
+  }
+
+  const syncDisabled =
+    busy || reauth || setupRequired || siteRequired || currentKeys.length === 0;
+
+  const canOpenConnect =
+    view.kind !== "loading" && canManageConnectors;
+
+  const reconnectControl = oauthReady ? (
+    <Button type="button" disabled={busy || redirecting} onClick={onReconnectOAuth}>
+      {redirecting
+        ? dataCenter
+          ? "Redirecting…"
+          : "Redirecting to Atlassian…"
+        : "Reconnect"}
+    </Button>
+  ) : null;
 
   const patForm = patConnectAvailable ? (
     <form
@@ -375,9 +466,10 @@ export function JiraPanel({
         onSubmitPat();
       }}
     >
-      <label className="kern-field">
+      <label className="kern-settings-field">
         <span className="visually-hidden">Personal Access Token</span>
         <input
+          className="kern-settings-input"
           type="password"
           name="jira-dc-pat"
           autoComplete="off"
@@ -387,58 +479,90 @@ export function JiraPanel({
           onChange={(event) => setPatValue(event.target.value)}
         />
       </label>
-      <Button type="submit" disabled={busy || patValue.trim().length === 0}>
-        {reauth ? "Reconnect with PAT" : "Connect with PAT"}
+      <Button
+        type="submit"
+        disabled={busy || patValue.trim().length === 0}
+        aria-label={
+          reauth
+            ? "Reconnect with Personal Access Token"
+            : "Connect with Personal Access Token"
+        }
+      >
+        Reconnect
       </Button>
     </form>
   ) : null;
 
-  const title = dataCenter ? "Jira Data Center" : "Jira";
-  const showHubConnect = oauthReady || patConnectAvailable;
+  const wizard = (
+    <JiraConnectWizard
+      open={wizardOpen}
+      apiBaseUrl={apiBaseUrl}
+      savedEdition={savedEdition}
+      canChangeEdition={canManageConnectors}
+      configurationVersion={configuration?.version ?? 0}
+      configurationBaseUrl={configuration?.base_url ?? null}
+      patConnectAvailable={patConnectAvailable}
+      notConfigured={notConfigured}
+      busy={busy}
+      putConfiguration={putConfiguration}
+      submitPat={submitPat}
+      onConfigurationSaved={(next) => {
+        applyConfiguration(next);
+      }}
+      onAuthenticated={(next) => {
+        setView({ kind: "ready", status: next });
+        closeWizard();
+        onCatalogChangeRef.current?.();
+      }}
+      onDismiss={() => {
+        closeWizard();
+        void loadStatus();
+      }}
+    />
+  );
 
-  if (!connected) {
-    return (
-      <div className="kern-drive-available">
-        {alertMessage ? (
-          <div
-            className="kern-settings-callout kern-settings-callout--error kern-drive-available-alert"
-            role="alert"
-          >
-            <p>{alertMessage}</p>
-          </div>
+  const availableCard = (
+    <div className="kern-drive-available">
+      {alertMessage ? (
+        <div
+          className="kern-settings-callout kern-settings-callout--error kern-drive-available-alert"
+          role="alert"
+        >
+          <p>{alertMessage}</p>
+        </div>
+      ) : null}
+      <article className="kern-available-card">
+        <span className="kern-source-icon">
+          <JiraIcon />
+        </span>
+        <div className="kern-available-copy">
+          <h3>Jira</h3>
+          <p className="kern-source-kind">
+            {notConfigured
+              ? canManageConnectors
+                ? NOT_CONFIGURED_HINT
+                : NOT_CONFIGURED_MEMBER_HINT
+              : AVAILABLE_HINT}
+          </p>
+        </div>
+        {view.kind === "loading" ? (
+          <p className="visually-hidden" role="status">
+            Loading Jira…
+          </p>
         ) : null}
-        <article className="kern-available-card">
-          <span className="kern-source-icon">
-            <JiraIcon />
-          </span>
-          <div className="kern-available-copy">
-            <h3>{title}</h3>
-            <p className="kern-source-kind">
-              {dataCenter
-                ? showHubConnect
-                  ? DC_SETUP_HINT
-                  : DC_UNAVAILABLE_HINT
-                : "Sign in with your Atlassian account"}
-            </p>
-          </div>
-          {view.kind === "loading" ? (
-            <p className="visually-hidden" role="status">
-              Loading Jira…
-            </p>
-          ) : null}
-          <div className="kern-action-group">
-            {connectControl}
-            {patForm}
-          </div>
-        </article>
-      </div>
-    );
-  }
+        {canOpenConnect ? (
+          <Button type="button" disabled={busy} onClick={() => openWizard()}>
+            Connect
+          </Button>
+        ) : null}
+      </article>
+    </div>
+  );
 
-  const cardBusy = busy && !pickerOpen;
+  const cardBusy = busy && !pickerOpen && !wizardOpen;
   const pendingSiteName = status?.site?.name ?? "the current site";
 
-  return (
+  const connectedCard = (
     <article className="kern-source-card" aria-busy={cardBusy}>
       {cardBusy ? (
         <div className="kern-source-busy-overlay">
@@ -451,13 +575,11 @@ export function JiraPanel({
             <JiraIcon />
           </span>
           <div>
-            <h3>{title}</h3>
-            <p className="kern-source-kind">Project issues</p>
+            <h3>Jira</h3>
+            <p className="kern-source-kind">{kindLine}</p>
           </div>
         </div>
-        <span className={`kern-source-status${reauth ? " is-muted" : ""}`}>
-          {statusLabel}
-        </span>
+        <span className={statusPillClass}>{statusLabel}</span>
       </div>
 
       {alertMessage ? (
@@ -469,6 +591,15 @@ export function JiraPanel({
         </div>
       ) : null}
 
+      {showGrandfatherWarning ? (
+        <div
+          className="kern-settings-callout kern-settings-callout--warn"
+          role="status"
+        >
+          <p>{GRANDFATHER_HTTP_COPY}</p>
+        </div>
+      ) : null}
+
       {setupRequired && !reauth ? (
         <div
           className="kern-settings-callout kern-settings-callout--warn"
@@ -476,28 +607,19 @@ export function JiraPanel({
         >
           <p>
             {siteRequired
-              ? "Choose a Jira site, then pick projects to sync."
+              ? "Choose a Jira site and projects to sync before indexing."
               : "Choose Jira projects to sync before indexing."}
           </p>
         </div>
       ) : null}
 
       <div className="kern-source-metrics">
-        {dataCenter ? (
-          <div>
-            <span className="kern-metric-label">Server</span>
-            <span className="kern-metric-value">
-              {status?.site?.name ?? "Not verified"}
-            </span>
-          </div>
-        ) : (
-          <div>
-            <span className="kern-metric-label">Account</span>
-            <span className="kern-metric-value">
-              {status?.account_name ?? "Connected account"}
-            </span>
-          </div>
-        )}
+        <div>
+          <span className="kern-metric-label">Account</span>
+          <span className="kern-metric-value">
+            {status?.account_name ?? "Connected account"}
+          </span>
+        </div>
         <div>
           <span className="kern-metric-label">Indexed</span>
           <span className="kern-metric-value">{documentCount}</span>
@@ -505,14 +627,14 @@ export function JiraPanel({
       </div>
 
       <div className="kern-sync-section" role="status">
-        {dataCenter ? null : (
-          <div className="kern-sync-heading">
-            <h3>Site</h3>
-            <span className="kern-sync-time">
-              {status?.site?.name ?? "Not selected"}
-            </span>
-          </div>
-        )}
+        <div className="kern-sync-heading">
+          <h3>{dataCenter ? "Server" : "Site"}</h3>
+          <span className="kern-sync-time">
+            {status?.site?.name ??
+              configuration?.base_url ??
+              (dataCenter ? "Not verified" : "Not selected")}
+          </span>
+        </div>
         <div className="kern-sync-heading">
           <h3>Projects</h3>
           <span className="kern-sync-time">
@@ -537,42 +659,44 @@ export function JiraPanel({
         </div>
       ) : null}
 
-      <div className="kern-source-actions is-split">
-        <div className="kern-action-group">
-          {reauth ? (
-            <>
-              {connectControl}
-              {patForm}
-            </>
-          ) : (
-            <>
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => setPickerOpen(true)}
-              >
-                Browse
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={busy}
-                onClick={onSync}
-              >
-                Sync
-              </Button>
-            </>
-          )}
+      {canManageConnectors ? (
+        <div className="kern-source-actions is-split">
+          <div className="kern-action-group">
+            {reauth ? (
+              <>
+                {reconnectControl}
+                {patForm}
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setPickerOpen(true)}
+                >
+                  Browse
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={syncDisabled}
+                  onClick={onSync}
+                >
+                  Sync
+                </Button>
+              </>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="danger"
+            disabled={busy}
+            onClick={() => setDisconnectOpen(true)}
+          >
+            Disconnect
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="danger"
-          disabled={busy}
-          onClick={() => setDisconnectOpen(true)}
-        >
-          Disconnect
-        </Button>
-      </div>
+      ) : null}
 
       {pickerOpen && !reauth ? (
         <JiraPicker
@@ -649,5 +773,12 @@ export function JiraPanel({
         onConfirm={onDisconnect}
       />
     </article>
+  );
+
+  return (
+    <>
+      {connected ? connectedCard : availableCard}
+      {wizard}
+    </>
   );
 }
