@@ -498,9 +498,12 @@ invent direct usage); reusable kinds require static content evidence (path or
 directory presence alone is insufficient); Appium never invents
 platform/device facts; same-role runners without separable suite ownership
 (e.g. JUnit+TestNG deps only) are `ambiguous`; compatible different roles
-(e.g. Selenium+Pytest, Cucumber+JUnit) stay `detected`. No model calls, no
-project code execution, no YAML libraries. Evidence is untrusted;
-secret-bearing and excluded files are dropped with sanitized diagnostics.
+(e.g. Selenium+Pytest, Cucumber+JUnit, Playwright+Cucumber) stay `detected`.
+Cucumber is a complementary `bdd_framework` on `test_frameworks`, analogous to
+JUnit’s non-competing `runner`—not the same pattern as execution frameworks
+such as Playwright or Cypress. No model calls, no project code execution, no
+YAML libraries. Evidence is untrusted; secret-bearing and excluded files are
+dropped with sanitized diagnostics.
 
 Composition wiring: [`composition/mcp/project_profile.py`](../../composition/mcp/project_profile.py).
 Grant `software_delivery.project_profile` on the profile allowlist (Admin UI
