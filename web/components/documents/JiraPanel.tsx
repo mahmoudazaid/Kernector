@@ -501,6 +501,7 @@ export function JiraPanel({
       canChangeEdition={canManageConnectors}
       configurationVersion={configuration?.version ?? 0}
       configurationBaseUrl={configuration?.base_url ?? null}
+      oauthReady={oauthReady}
       patConnectAvailable={patConnectAvailable}
       notConfigured={notConfigured}
       busy={busy}

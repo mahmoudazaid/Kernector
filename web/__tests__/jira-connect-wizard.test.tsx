@@ -256,6 +256,55 @@ describe("JiraConnectWizard", () => {
     resolvePat(connectedStatus);
     await waitFor(() => expect(submitPat).toHaveBeenCalled());
   });
+
+  it("offers Connect with OAuth for Data Center when oauthReady", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const putConfiguration = vi.fn().mockResolvedValue({
+      ...emptyConfig,
+      edition: "data_center",
+      base_url: "https://jira.example.com",
+      version: 1,
+      url_provenance: "hub_admin" as const,
+    });
+    render(
+      <JiraConnectWizard
+        {...wizardProps({ putConfiguration, oauthReady: true })}
+      />,
+    );
+    const user = userEvent.setup();
+    await selectEdition(user, /jira data center/i);
+
+    expect(
+      screen.getByText(/oauth or a personal access token/i),
+    ).toBeInTheDocument();
+    const oauth = screen.getByRole("button", { name: /connect with oauth/i });
+    expect(oauth).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Connect" })).toBeDisabled();
+
+    await user.type(
+      screen.getByRole("textbox", { name: /base url/i }),
+      "https://jira.example.com",
+    );
+    expect(oauth).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Connect" })).toBeDisabled();
+
+    await user.click(oauth);
+    await waitFor(() =>
+      expect(putConfiguration).toHaveBeenCalledWith(
+        expect.objectContaining({
+          edition: "data_center",
+          jiraBaseUrl: "https://jira.example.com",
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        "http://api/api/v1/connectors/jira/oauth/start",
+      ),
+    );
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("Jira connect modal layout regression", () => {

@@ -14,13 +14,17 @@ from application.contracts import IngestRequest, IngestResponse
 from composition import container as composition_container
 from domain.auth.authorization import RoleAssignments
 from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
-from domain.jira.data_center_credentials import JiraDataCenterCredential
 from domain.auth.principal import Principal
+from domain.jira.data_center_credentials import JiraDataCenterCredential
+from domain.jira.workspace_config import WorkspaceJiraConfig
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import CredentialVaultSettings, load_settings
 from infrastructure.connectors.jira import data_center
 from infrastructure.connectors.jira.sql_data_center_credentials import (
     SqlJiraDataCenterCredentialStore,
+)
+from infrastructure.connectors.jira.sql_workspace_config import (
+    SqlWorkspaceJiraConfigStore,
 )
 from infrastructure.providers.secret_crypto import SecretCrypto
 from presentation.http import deps
@@ -591,3 +595,44 @@ def test_configuration_rejects_non_https_base_url_without_env(
     )
     assert response.status_code == 422
     assert "http://jira.example.com" not in response.text or "https" in response.text.lower()
+
+
+def test_grandfathered_http_configuration_put_then_pat_connect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Re-PUT of an unchanged grandfathered http URL must not block Hub connect."""
+    http_url = "http://jira.internal.example:8080/jira"
+    client, _ = _hub_client_without_env(tmp_path, monkeypatch)
+    seeded = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite").save(
+        WorkspaceJiraConfig(
+            workspace_id=HTTP_WORKSPACE_ID,
+            edition="data_center",
+            base_url=http_url,
+            url_provenance="legacy_http_grandfathered",
+            version=0,
+        ),
+        expected_version=0,
+    )
+
+    status = client.get(BASE).json()
+    assert status["pat_connect_available"] is True
+    assert status["http_grandfather_warning"] is True
+
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": http_url,
+            "expected_version": seeded.version,
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    body = saved.json()
+    assert body["base_url"] == http_url
+    assert body["url_provenance"] == "legacy_http_grandfathered"
+    assert body["http_grandfather_warning"] is True
+
+    connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert connect.status_code == 200, connect.text
+    assert connect.json()["connected"] is True
+    assert TOKEN not in connect.text

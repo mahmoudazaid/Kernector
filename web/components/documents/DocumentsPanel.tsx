@@ -700,9 +700,6 @@ export function DocumentsPanel({
   const selectedStatus = selected?.status;
   const selectedChunkCount = selected?.chunk_count;
   const selectedUpdatedAt = selected?.updated_at;
-  const uploadReplaceTarget =
-    uploadConflict?.candidates.find(isReplaceableUploadCandidate) ?? null;
-
   useEffect(() => {
     if (selectedId !== null && selected === null) {
       setSelectedId(null);
@@ -1772,8 +1769,8 @@ export function DocumentsPanel({
                     {uploadFile.name}
                   </span>
                   .{" "}
-                  {uploadReplaceTarget
-                    ? "Choose Cancel, Replace, or Keep Both."
+                  {uploadConflict.kind === "version_candidates"
+                    ? "Choose Cancel, Replace on a row, or Keep Both."
                     : "Choose how to handle the exact match."}
                 </>
               ) : (
@@ -1781,33 +1778,50 @@ export function DocumentsPanel({
               )}
             </p>
             <ul className="kern-documents-duplicate-list">
-              {uploadConflict.candidates.map((candidate) => (
-                <li
-                  key={`${candidate.source_type}:${candidate.source_id}`}
-                  className="kern-documents-duplicate-item"
-                >
-                  <div className="kern-drive-item-copy">
-                    <strong title={candidate.file_name}>
-                      {candidate.file_name}
-                    </strong>
-                    <span className="kern-drive-item-meta">
-                      {sourceLabel(candidate.source_type)}
-                      {" · "}
-                      {formatTimestamp(candidate.updated_at)}
-                    </span>
-                  </div>
-                  <div className="kern-documents-duplicate-actions">
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      aria-label={`Open existing ${candidate.file_name}`}
-                      onClick={() => onOpenDuplicate(candidate)}
-                    >
-                      Open
-                    </Button>
-                  </div>
-                </li>
-              ))}
+              {uploadConflict.candidates.map((candidate) => {
+                const canReplace =
+                  uploadConflict.kind === "version_candidates" &&
+                  isReplaceableUploadCandidate(candidate);
+                return (
+                  <li
+                    key={`${candidate.source_type}:${candidate.source_id}`}
+                    className="kern-documents-duplicate-item"
+                  >
+                    <div className="kern-drive-item-copy">
+                      <strong title={candidate.file_name}>
+                        {candidate.file_name}
+                      </strong>
+                      <span className="kern-drive-item-meta">
+                        {sourceLabel(candidate.source_type)}
+                        {" · "}
+                        {formatTimestamp(candidate.updated_at)}
+                      </span>
+                    </div>
+                    <div className="kern-documents-duplicate-actions">
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        aria-label={`Open existing ${candidate.file_name}`}
+                        onClick={() => onOpenDuplicate(candidate)}
+                      >
+                        Open
+                      </Button>
+                      {canReplace ? (
+                        <Button
+                          variant="secondary"
+                          disabled={busy || !uploadFile}
+                          aria-label={`Replace existing ${candidate.file_name}`}
+                          onClick={() => {
+                            void onReplaceExistingVersion(candidate);
+                          }}
+                        >
+                          Replace
+                        </Button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             <div className="kern-dialog-actions">
               <Button
@@ -1822,17 +1836,6 @@ export function DocumentsPanel({
               >
                 Cancel
               </Button>
-              {uploadReplaceTarget ? (
-                <Button
-                  variant="secondary"
-                  disabled={busy || !uploadFile}
-                  onClick={() => {
-                    void onReplaceExistingVersion(uploadReplaceTarget);
-                  }}
-                >
-                  Replace
-                </Button>
-              ) : null}
               <Button
                 disabled={busy || !uploadFile}
                 onClick={() => {

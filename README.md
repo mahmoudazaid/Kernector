@@ -359,10 +359,10 @@ per-path lock and are safe for same-host writers.
 
 1. Start the FastAPI + Next stack above and open **Documents**.
 2. Under **Upload**, choose one supported file: `.txt`, `.md`, `.markdown`, or `.pdf`.
-3. Submit **Upload**. The app assigns a system-managed UUID source ID (never derived from the file name). Matching filenames create separate documents.
+3. Submit **Upload**. The app assigns a system-managed UUID source ID (never derived from the file name). An exact content match returns a `duplicate_content` conflict (Cancel or Keep Both). A matching file name with different content returns `version_candidates` (Cancel, per-row Replace, or Keep Both).
 4. Under **Uploaded documents**, select a row to inspect status, chunk count, and the diagnostic source ID.
 5. Use **Preview** for an inline viewer of the original upload bytes, or **Download** to save them.
-6. To overwrite content for a selected document, choose a replacement file and submit **Replace** (same source ID; old chunks are replaced). Filenames never trigger replacement by themselves.
+6. To overwrite an existing upload, re-upload a file with the same name and confirm **Replace** on that row in the version-conflict dialog (same `source_id`; old chunks are replaced). Filenames never trigger replacement by themselves.
 7. To remove a document, confirm and click **Delete** (vector chunks first, then the upload blob, then the catalog row).
 
 Upload catalog metadata uses SQLite at `data/catalog/catalog.sqlite` by default

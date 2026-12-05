@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from application.errors import (
     InputRejectedError,
@@ -95,7 +95,7 @@ class PutWorkspaceJiraConfig:
     ) -> SafeWorkspaceJiraConfigView:
         current = self._config_store.get(request.workspace_id)
         try:
-            desired = _desired_config(request)
+            desired = _desired_config(request, current=current)
         except DomainValidationError as error:
             raise InputRejectedError(str(error)) from error
         _require_disconnect_cleared(
@@ -116,7 +116,11 @@ class PutWorkspaceJiraConfig:
         )
 
 
-def _desired_config(request: PutWorkspaceJiraConfigRequest) -> WorkspaceJiraConfig:
+def _desired_config(
+    request: PutWorkspaceJiraConfigRequest,
+    *,
+    current: WorkspaceJiraConfig | None,
+) -> WorkspaceJiraConfig:
     if request.edition == "cloud":
         return WorkspaceJiraConfig(
             workspace_id=request.workspace_id,
@@ -125,11 +129,38 @@ def _desired_config(request: PutWorkspaceJiraConfigRequest) -> WorkspaceJiraConf
             url_provenance=None,
             version=0,
         )
+    provenance: Literal["hub_admin", "env_backfill", "legacy_http_grandfathered"] = (
+        "hub_admin"
+    )
+    if (
+        current is not None
+        and current.edition == "data_center"
+        and current.base_url is not None
+        and current.url_provenance is not None
+        and request.base_url is not None
+    ):
+        # Same normalized URL keeps the stored provenance so grandfathered
+        # http:// rows can be re-PUT before PAT/OAuth without Story D HTTPS.
+        try:
+            with_current_provenance = WorkspaceJiraConfig(
+                workspace_id=request.workspace_id,
+                edition="data_center",
+                base_url=request.base_url,
+                url_provenance=current.url_provenance,
+                version=0,
+            )
+        except DomainValidationError:
+            with_current_provenance = None
+        if (
+            with_current_provenance is not None
+            and with_current_provenance.base_url == current.base_url
+        ):
+            provenance = current.url_provenance
     return WorkspaceJiraConfig(
         workspace_id=request.workspace_id,
         edition="data_center",
         base_url=request.base_url,
-        url_provenance="hub_admin",
+        url_provenance=provenance,
         version=0,
     )
 

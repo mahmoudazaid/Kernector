@@ -350,3 +350,63 @@ def test_get_surfaces_grandfather_warning_without_credentials(tmp_path) -> None:
     assert view.http_grandfather_warning is True
     assert view.url_provenance is None
     assert view.base_url == "http://jira.internal.example"
+
+
+def test_put_keeps_grandfathered_http_url_unchanged(tmp_path) -> None:
+    store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
+    seeded = store.save(
+        WorkspaceJiraConfig(
+            workspace_id="ws_a",
+            edition="data_center",
+            base_url="http://jira.internal.example:8080/jira",
+            url_provenance="legacy_http_grandfathered",
+            version=0,
+        ),
+        expected_version=0,
+    )
+
+    view = _put(store).execute(
+        PutWorkspaceJiraConfigRequest(
+            workspace_id="ws_a",
+            edition="data_center",
+            base_url="http://jira.internal.example:8080/jira",
+            expected_version=seeded.version,
+        ),
+        include_sensitive=True,
+    )
+
+    assert view.edition == "data_center"
+    assert view.base_url == "http://jira.internal.example:8080/jira"
+    assert view.url_provenance == "legacy_http_grandfathered"
+    assert view.http_grandfather_warning is True
+    assert view.version == seeded.version + 1
+    stored = store.get("ws_a")
+    assert stored is not None
+    assert stored.url_provenance == "legacy_http_grandfathered"
+
+
+def test_put_rejects_changed_http_url_even_when_row_was_grandfathered(
+    tmp_path,
+) -> None:
+    store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
+    seeded = store.save(
+        WorkspaceJiraConfig(
+            workspace_id="ws_a",
+            edition="data_center",
+            base_url="http://jira.internal.example",
+            url_provenance="legacy_http_grandfathered",
+            version=0,
+        ),
+        expected_version=0,
+    )
+
+    with pytest.raises(InputRejectedError, match="https"):
+        _put(store).execute(
+            PutWorkspaceJiraConfigRequest(
+                workspace_id="ws_a",
+                edition="data_center",
+                base_url="http://jira.other.example",
+                expected_version=seeded.version,
+            ),
+            include_sensitive=True,
+        )

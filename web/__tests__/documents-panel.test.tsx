@@ -444,7 +444,7 @@ describe("DocumentsPanel", () => {
     expect(screen.getByRole("button", { name: /^Upload$/i })).toBeEnabled();
   });
 
-  it("keeps the selected file and offers Cancel / Replace / Keep Both on duplicate_content", async () => {
+  it("keeps the selected file and offers Cancel / Keep Both on duplicate_content without Replace", async () => {
     const user = userEvent.setup();
     const upload = vi
       .fn()
@@ -498,8 +498,8 @@ describe("DocumentsPanel", () => {
       within(dialog).getByRole("button", { name: /^cancel$/i }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: /^replace$/i }),
-    ).toBeInTheDocument();
+      within(dialog).queryByRole("button", { name: /^replace$/i }),
+    ).not.toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: /^keep both$/i }),
     ).toBeInTheDocument();
@@ -689,7 +689,7 @@ describe("DocumentsPanel", () => {
     ).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", {
-        name: /^replace$/i,
+        name: /replace existing spec\.md/i,
       }),
     );
 
@@ -702,6 +702,63 @@ describe("DocumentsPanel", () => {
     expect(
       await screen.findByText(/updated spec\.md/i),
     ).toBeInTheDocument();
+  });
+
+  it("targets the chosen row when version_candidates lists multiple uploads", async () => {
+    const user = userEvent.setup();
+    const file = new File(["# v3"], "spec.md", { type: "text/markdown" });
+    const upload = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 409,
+        title: "Possible document version",
+        detail: "A document with the same file name already exists.",
+        code: "version_candidates",
+        candidates: [
+          {
+            source_id: "src-1",
+            source_type: "knowledge_document",
+            file_name: "spec.md",
+            updated_at: "2026-08-28T12:00:00+00:00",
+          },
+          {
+            source_id: "src-2",
+            source_type: "knowledge_document",
+            file_name: "spec.md",
+            updated_at: "2026-08-29T12:00:00+00:00",
+          },
+        ],
+      }),
+    );
+    const updateVersion = vi
+      .fn()
+      .mockResolvedValue(doc({ file_name: "spec.md", source_id: "src-2" }));
+    render(
+      <DocumentsPanel
+        apiBaseUrl="http://api.test"
+        list={vi.fn().mockResolvedValue(listResponse([]))}
+        upload={upload}
+        updateVersion={updateVersion}
+        loadSettings={loadSettings}
+      />,
+    );
+
+    await openUploadModal(user);
+    await user.upload(screen.getByLabelText(/document file/i), file);
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    const replaceButtons = within(dialog).getAllByRole("button", {
+      name: /replace existing spec\.md/i,
+    });
+    expect(replaceButtons).toHaveLength(2);
+    await user.click(replaceButtons[1]!);
+
+    expect(updateVersion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceId: "src-2",
+        file,
+      }),
+    );
   });
 
   it("deletes from a row action after confirmation", async () => {
@@ -2310,7 +2367,7 @@ describe("DocumentsPanel", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: /^replace$/i,
+        name: /replace existing spec\.md/i,
       }),
     );
 
@@ -2598,7 +2655,7 @@ describe("DocumentsPanel", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: /^replace$/i,
+        name: /replace existing spec\.md/i,
       }),
     );
 

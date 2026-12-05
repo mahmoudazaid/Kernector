@@ -23,6 +23,8 @@ export type JiraConnectWizardProps = {
   canChangeEdition?: boolean;
   configurationVersion: number;
   configurationBaseUrl: string | null;
+  /** When true, Data Center can start OAuth after saving configuration. */
+  oauthReady?: boolean;
   /** @deprecated UI always shows DC fields; retained for call-site compatibility. */
   patConnectAvailable?: boolean;
   /** @deprecated UI always shows DC fields; retained for call-site compatibility. */
@@ -110,6 +112,7 @@ export function JiraConnectWizard({
   canChangeEdition = true,
   configurationVersion,
   configurationBaseUrl,
+  oauthReady = false,
   busy = false,
   putConfiguration,
   submitPat,
@@ -175,11 +178,15 @@ export function JiraConnectWizard({
     return next;
   }
 
-  async function startCloudOAuth() {
+  async function startOAuth(nextEdition: JiraEdition) {
+    if (nextEdition === "data_center" && baseUrl.trim().length === 0) {
+      setError("Enter the Jira Data Center base URL.");
+      return;
+    }
     setLocalBusy(true);
     setError(null);
     try {
-      await persistConfiguration("cloud");
+      await persistConfiguration(nextEdition);
       setRedirecting(true);
       window.location.assign(jiraOAuthStartUrl(apiBaseUrl));
     } catch (err) {
@@ -219,11 +226,16 @@ export function JiraConnectWizard({
 
   const cloudSelected = edition === "cloud";
   const dcSelected = edition === "data_center";
-  const primaryDisabled =
+  const dcOAuthAvailable = dcSelected && oauthReady;
+  const patConnectDisabled =
+    isBusy ||
+    !dcSelected ||
+    baseUrl.trim().length === 0 ||
+    patValue.trim().length === 0;
+  const oauthConnectDisabled =
     isBusy ||
     edition === null ||
-    (dcSelected &&
-      (baseUrl.trim().length === 0 || patValue.trim().length === 0));
+    (dcSelected && baseUrl.trim().length === 0);
 
   return (
     <DialogFrame
@@ -318,7 +330,9 @@ export function JiraConnectWizard({
             <span className="kern-jira-wizard-option-copy">
               <strong>Jira Data Center</strong>
               <span>
-                Connect a self-managed Jira server with a Personal Access Token.
+                {oauthReady
+                  ? "Connect a self-managed Jira server with OAuth or a Personal Access Token."
+                  : "Connect a self-managed Jira server with a Personal Access Token."}
               </span>
             </span>
           </label>
@@ -384,15 +398,24 @@ export function JiraConnectWizard({
         </Button>
         {cloudSelected ? (
           <Button
-            disabled={primaryDisabled}
-            onClick={() => void startCloudOAuth()}
+            disabled={oauthConnectDisabled}
+            onClick={() => void startOAuth("cloud")}
           >
             {redirecting ? "Redirecting…" : "Connect"}
           </Button>
         ) : null}
+        {dcOAuthAvailable ? (
+          <Button
+            variant="secondary"
+            disabled={oauthConnectDisabled}
+            onClick={() => void startOAuth("data_center")}
+          >
+            {redirecting ? "Redirecting…" : "Connect with OAuth"}
+          </Button>
+        ) : null}
         {dcSelected ? (
           <Button
-            disabled={primaryDisabled}
+            disabled={patConnectDisabled}
             onClick={() => void connectWithPat()}
           >
             Connect
