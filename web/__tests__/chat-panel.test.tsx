@@ -279,6 +279,29 @@ describe("ChatPanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends knobs only and omits stale provider/model from ask runtime", async () => {
+    const user = userEvent.setup();
+    const ask = vi.fn().mockResolvedValue(SUCCESS);
+    saveRuntimeSettings({
+      provider: "ollama",
+      model: "stale-local-model",
+      settings: { temperature: 0.7, max_tokens: 500, top_p: 0.4 },
+    });
+
+    renderOpenConversation({ ask });
+
+    await user.type(await screen.findByLabelText(/message/i), "knobs only");
+    await user.click(screen.getByRole("button", { name: /send/i }));
+
+    await waitFor(() => expect(ask).toHaveBeenCalled());
+    const runtime = ask.mock.calls[0][0].body.runtime;
+    expect(runtime).toEqual({
+      settings: { temperature: 0.7, max_tokens: 500, top_p: 0.4 },
+    });
+    expect(screen.queryByRole("radio", { name: /Ollama/i })).toBeNull();
+    expect(screen.queryByLabelText(/OpenRouter model/i)).toBeNull();
+  });
+
   it("renders the happy path with citations, tools, projected results, and run details", async () => {
     const user = userEvent.setup();
     const ask = vi.fn().mockResolvedValue(SUCCESS);
@@ -313,12 +336,17 @@ describe("ChatPanel", () => {
         body: expect.objectContaining({
           query: "What is the policy?",
           runtime: expect.objectContaining({
-            provider: "openrouter",
-            model: "openai/gpt-4o-mini",
+            settings: expect.objectContaining({
+              temperature: 0.3,
+              max_tokens: 1000,
+            }),
           }),
         }),
       }),
     );
+    const runtime = ask.mock.calls[0][0].body.runtime;
+    expect(runtime).not.toHaveProperty("provider");
+    expect(runtime).not.toHaveProperty("model");
     await waitFor(() => {
       expect(
         getConversation(id)?.messages.some((m) => m.role === "assistant"),

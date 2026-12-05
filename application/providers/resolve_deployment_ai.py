@@ -1,10 +1,9 @@
-"""Resolve effective AI configuration from the deployment provider registry (#521/#527)."""
+"""Resolve effective AI configuration from the deployment provider registry (#521/#527/#531)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from application.providers.profiles import EnvAiFallbackView, map_env_fallback_profile
 from domain.errors import UnsupportedProviderPurposeError, UnknownProviderError
 from domain.providers.capabilities import Purpose
 from domain.providers.credentials import CredentialStatus
@@ -40,14 +39,10 @@ class ResolveDeploymentAiPurpose:
         *,
         providers: SystemAiProvidersRepository,
         credential_store: DeploymentCredentialStore,
-        env_fallback_enabled: bool = False,
-        env_fallback: EnvAiFallbackView | None = None,
         ensure_promotion_ready: Callable[[], None] | None = None,
     ) -> None:
         self._providers = providers
         self._credentials = credential_store
-        self._env_fallback_enabled = env_fallback_enabled
-        self._env_fallback = env_fallback
         self._ensure_promotion_ready = ensure_promotion_ready
 
     def execute(
@@ -66,22 +61,17 @@ class ResolveDeploymentAiPurpose:
             raise ProfileActivationError(
                 "System AI configuration requires attention"
             )
-        configured = _deployment_ai_configured(self._providers, defaults)
         if known in {"chat", "rewrite"}:
             if defaults.chat_provider and defaults.chat_model:
                 return self._resolve_chat_from_registry(
                     defaults, known, preferred_chat_model=preferred_chat_model
                 )
-            # Partial registry config must fail closed — never mix SQL + env.
-            if configured:
-                raise ProfileNotFoundError("profile not found")
-            return self._resolve_from_env(known)
+            # #531: System AI Defaults are the sole source — no env fallback.
+            raise ProfileNotFoundError("profile not found")
         if known == "embedding":
             if defaults.embedding_provider and defaults.embedding_model:
                 return self._resolve_embedding_from_registry(defaults)
-            if configured:
-                raise ProfileNotFoundError("profile not found")
-            return self._resolve_from_env(known)
+            raise ProfileNotFoundError("profile not found")
         raise JudgePurposeUnavailableError(
             "judge purpose is unavailable until purpose overrides are enabled"
         )
@@ -190,23 +180,6 @@ class ResolveDeploymentAiPurpose:
             source="sql",
         )
 
-    def _resolve_from_env(self, purpose: Purpose) -> ResolvedAiProfile:
-        if not self._env_fallback_enabled or self._env_fallback is None:
-            raise ProfileNotFoundError("profile not found")
-        # v1: rewrite inherits chat env selection (not a separate rewrite profile).
-        if purpose == "rewrite":
-            chat = map_env_fallback_profile(self._env_fallback, "chat")
-            return ResolvedAiProfile(
-                purpose="rewrite",
-                provider=chat.provider,
-                model_id=chat.model_id,
-                base_url=chat.base_url,
-                credential_id=chat.credential_id,
-                parameters=dict(chat.parameters),
-                source=chat.source,
-            )
-        return map_env_fallback_profile(self._env_fallback, purpose)
-
 
 def _eligible_model_ids(
     providers: SystemAiProvidersRepository,
@@ -219,20 +192,6 @@ def _eligible_model_ids(
         m.model_id
         for m in providers.list_eligible_default_models(provider, purpose=purpose)
     )
-
-
-def _deployment_ai_configured(
-    providers: SystemAiProvidersRepository, defaults: SystemAiDefaults
-) -> bool:
-    """True when any registry connection or AI default is present."""
-    if (
-        defaults.chat_provider
-        or defaults.chat_model
-        or defaults.embedding_provider
-        or defaults.embedding_model
-    ):
-        return True
-    return bool(providers.list_provider_cards())
 
 
 def _require_nonblank(raw: object, *, field: str) -> str:

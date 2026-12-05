@@ -484,9 +484,12 @@ def test_ingested_rows_carry_the_settings_processing_profile(
 
     stored = catalog.get(listed.reference)
     assert stored is not None
+    workspace_id = settings.document_catalog.workspace_id
     assert (
         stored.processing_fingerprint
-        == composition_container.build_processing_profile(settings).fingerprint
+        == composition_container.build_processing_profile(
+            settings, workspace_id=workspace_id
+        ).fingerprint
     )
 
 
@@ -508,7 +511,7 @@ def test_drive_sync_without_reconcile_rewrites_metadata_in_place(
             content_fingerprint=fingerprint_text(old_source.content),
             metadata_fingerprint=fingerprint_metadata(old_source.metadata),
             processing_fingerprint=composition_container.build_processing_profile(
-                settings
+                settings, workspace_id=settings.document_catalog.workspace_id
             ).fingerprint,
         )
     )

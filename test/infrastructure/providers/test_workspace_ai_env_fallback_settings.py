@@ -1,4 +1,4 @@
-"""WORKSPACE_AI_ENV_FALLBACK settings parsing (#463)."""
+"""WORKSPACE_AI_ENV_FALLBACK is ignored after #531 cutover (stale env is safe)."""
 
 from __future__ import annotations
 
@@ -7,51 +7,37 @@ import pytest
 from infrastructure.config import load_settings
 
 
-@pytest.mark.parametrize("raw", [None, "0", "false", "FALSE", "False"])
-def test_fallback_disabled_values(
+@pytest.mark.parametrize(
+    "raw",
+    [None, "0", "false", "1", "true", "TRUE", "yes", "maybe"],
+)
+def test_stale_fallback_flag_is_ignored(
     monkeypatch: pytest.MonkeyPatch, raw: str | None
 ) -> None:
     monkeypatch.delenv("WORKSPACE_AI_ENV_FALLBACK", raising=False)
     monkeypatch.delenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", raising=False)
     if raw is not None:
         monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", raw)
+        monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", "ws-dev")
     settings = load_settings()
     assert settings.workspace_ai_env_fallback is False
     assert settings.workspace_ai_env_fallback_workspace_id is None
 
 
-@pytest.mark.parametrize("raw", ["1", "true", "TRUE", "True"])
-def test_fallback_enabled_requires_workspace_id(
-    monkeypatch: pytest.MonkeyPatch, raw: str
-) -> None:
-    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", raw)
-    monkeypatch.delenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", raising=False)
-    with pytest.raises(ValueError, match="WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID"):
-        load_settings()
+def test_enabled_style_legacy_env_still_boots(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Existing .env with fallback=1 must not block upgrades (#531)."""
+    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
     monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", "ws-dev")
     settings = load_settings()
-    assert settings.workspace_ai_env_fallback is True
-    assert settings.workspace_ai_env_fallback_workspace_id == "ws-dev"
+    assert settings.workspace_ai_env_fallback is False
+    assert settings.workspace_ai_env_fallback_workspace_id is None
 
 
-def test_fallback_rejects_unsupported_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", "yes")
-    with pytest.raises(ValueError, match="WORKSPACE_AI_ENV_FALLBACK"):
-        load_settings()
-
-
-def test_fallback_workspace_id_validated(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
-    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", "bad id")
-    with pytest.raises(ValueError, match="workspace_id"):
-        load_settings()
-
-
-def test_fallback_workspace_id_stripped_when_disabled_present(
+def test_invalid_fallback_workspace_id_is_ignored(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", "0")
-    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", "  ws-trim  ")
+    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
+    monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID", "bad id")
     settings = load_settings()
     assert settings.workspace_ai_env_fallback is False
-    assert settings.workspace_ai_env_fallback_workspace_id == "ws-trim"
+    assert settings.workspace_ai_env_fallback_workspace_id is None

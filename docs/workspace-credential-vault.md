@@ -144,15 +144,13 @@ uv run python -m presentation.cli.migrate_env_ai
 Fill-gaps only (SQL wins): never overwrite existing connections, credentials,
 enabled states, defaults, or capability evidence. OpenRouter/Ollama cards and
 `OPENROUTER_*` / `OLLAMA_*` defaults are gap-filled when representable;
-`openai` / `anthropic` / `gemini` as `LLM_PROVIDER` skip with no writes so env
-fallback keeps working. Requires the vault master key when inserting an
-OpenRouter API key; without it, any install that still uses that key for
-embedding (or OpenRouter chat) skips exit 0 so Compose oneshot stays non-fatal
-and env fallback is not turned off by a chat-only SQL write. Ollama connections
-are created only when `OLLAMA_BASE_URL` is set or `LLM_PROVIDER=ollama` with
-`OLLAMA_MODEL`; non-loopback plain-HTTP Ollama URLs soft-skip (same rule as
-System AI store). When OpenRouter is representable, embedding migrates the
-effective Settings value (including the hard-coded
+`openai` / `anthropic` / `gemini` as `LLM_PROVIDER` skip with no writes.
+Requires the vault master key when inserting an OpenRouter API key; without it,
+OpenRouter key insert soft-skips (exit 0) so Compose oneshot stays non-fatal.
+Ollama connections are created only when `OLLAMA_BASE_URL` is set or
+`LLM_PROVIDER=ollama` with `OLLAMA_MODEL`; non-loopback plain-HTTP Ollama URLs
+soft-skip (same rule as System AI store). When OpenRouter is representable,
+embedding migrates the effective Settings value (including the hard-coded
 `OPENROUTER_EMBEDDING_MODEL` default). Without an OpenRouter key, that default
 does not block Ollama chat migration (embedding is omitted).
 
@@ -161,20 +159,14 @@ does not block Ollama chat migration (embedding is omitted).
 inherits the Chat default (Ollama). `OPENROUTER_REWRITE_MODEL` is not migrated
 as a separate default.
 
-### Env bootstrap (temporary)
+### Runtime after cutover (#531)
 
-Env fallback applies **only when all** of the following hold:
-
-1. The provider registry has no connections and no AI defaults
-   (`deployment_ai_provider_connections` / `system_ai_defaults`).
-2. `WORKSPACE_AI_ENV_FALLBACK` is explicitly enabled.
-3. Deployment promotion readiness passes (no legacy AI rows, or promotion
-   completed).
-
-Incomplete promotion blocks both SQL resolution and env fallback. When any
-registry connection or AI default exists, env is never consulted — including
-when only one purpose (chat or embedding) is configured. Prefer running
-`migrate_env_ai` so SQL becomes the primary source of truth.
+System AI Providers + Defaults are the **sole** runtime source for chat,
+rewrite, and embedding. Missing defaults fail closed
+(`ProfileNotFoundError: profile not found`). `WORKSPACE_AI_ENV_FALLBACK*` env
+vars are ignored leftovers — safe to delete; they do not enable env AI.
+Configure providers in **AI Providers** / **AI Defaults**; Generation
+parameters keeps only temperature, max tokens, and top_p.
 
 ## Related
 
@@ -184,3 +176,4 @@ when only one purpose (chat or embedding) is configured. Prefer running
 * Issue: [#520](https://github.com/mahmoudazaid/Kernector/issues/520)
 * Issue: [#521](https://github.com/mahmoudazaid/Kernector/issues/521)
 * Issue: [#527](https://github.com/mahmoudazaid/Kernector/issues/527)
+* Issue: [#531](https://github.com/mahmoudazaid/Kernector/issues/531)

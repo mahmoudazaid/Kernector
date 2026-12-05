@@ -283,24 +283,11 @@ def build_workspace_ai_runtime(
 
         ensure_promotion_ready = _ensure_ready
 
-    env_enabled = bool(settings.workspace_ai_env_fallback)
-    env_secrets = None
-    if env_enabled:
-        # Deployment-wide env bootstrap: any workspace may use env secrets.
-        env_secrets = EnvAiSecretSource(
-            workspace_id=workspace_id,
-            allowed_workspace_id=None,
-            openrouter_api_key=settings.openrouter.api_key,
-            openai_api_key=settings.openai.api_key,
-            anthropic_api_key=settings.anthropic.api_key,
-            gemini_api_key=settings.gemini.api_key,
-        )
-
+    # #531: System AI Providers + Defaults are the sole runtime source.
+    # Env LLM vars / WORKSPACE_AI_ENV_FALLBACK are not consulted here.
     resolve = ResolveDeploymentAiPurpose(
         providers=providers,
         credential_store=deployment_credential_store,
-        env_fallback_enabled=env_enabled,
-        env_fallback=(build_env_ai_fallback_view(settings) if env_enabled else None),
         ensure_promotion_ready=ensure_promotion_ready,
     )
     bound: AiPurposeResolve = _PreferredChatResolve(
@@ -310,7 +297,7 @@ def build_workspace_ai_runtime(
         workspace_id=workspace_id,
         resolve=bound,
         reveal=reveal,
-        env_secrets=env_secrets,
+        env_secrets=None,
         materialize_chat=MaterializeChatModel(build_chat_adapter),
         materialize_embedding=MaterializeEmbeddingModel(build_embedding_adapter),
     )
