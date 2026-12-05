@@ -689,7 +689,7 @@ describe("DocumentsPanel", () => {
     ).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", {
-        name: /replace existing spec\.md/i,
+        name: /replace existing spec\.md updated/i,
       }),
     );
 
@@ -748,9 +748,14 @@ describe("DocumentsPanel", () => {
 
     const dialog = await screen.findByRole("dialog");
     const replaceButtons = within(dialog).getAllByRole("button", {
-      name: /replace existing spec\.md/i,
+      name: /replace existing spec\.md updated/i,
     });
     expect(replaceButtons).toHaveLength(2);
+    const label0 = replaceButtons[0]!.getAttribute("aria-label");
+    const label1 = replaceButtons[1]!.getAttribute("aria-label");
+    expect(label0).toMatch(/Replace existing spec\.md updated /);
+    expect(label1).toMatch(/Replace existing spec\.md updated /);
+    expect(label0).not.toEqual(label1);
     await user.click(replaceButtons[1]!);
 
     expect(updateVersion).toHaveBeenCalledWith(
@@ -2367,7 +2372,7 @@ describe("DocumentsPanel", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: /replace existing spec\.md/i,
+        name: /replace existing spec\.md updated/i,
       }),
     );
 
@@ -2655,7 +2660,7 @@ describe("DocumentsPanel", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: /replace existing spec\.md/i,
+        name: /replace existing spec\.md updated/i,
       }),
     );
 

@@ -67,6 +67,7 @@ const disconnected: JiraStatusResponse = {
   connection_state: "disconnected",
   sync_scope: null,
   http_grandfather_warning: false,
+  dc_oauth_ready: false,
 };
 
 const ready: JiraStatusResponse = {
@@ -330,11 +331,60 @@ describe("JiraPanel", () => {
       expect(screen.getByRole("textbox", { name: /base url/i })).toBeInTheDocument();
     });
 
-    it("still shows only PAT fields when oauth is also ready", async () => {
-      render(<JiraPanel {...panelProps(dcBoth, dcConfig)} />);
+    it("offers Connect with OAuth when dc_oauth_ready without Cloud oauth_ready", async () => {
+      render(
+        <JiraPanel
+          {...panelProps(
+            {
+              ...notConfigured,
+              dc_oauth_ready: true,
+              oauth_ready: false,
+            },
+            emptyConfig,
+          )}
+        />,
+      );
+      const user = await openConnectModal();
+      await selectDataCenter(user);
+      expect(
+        screen.getByRole("button", { name: /connect with oauth/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Personal Access Token")).toBeInTheDocument();
+    });
+
+    it("hides Connect with OAuth for a Cloud-saved workspace even when oauth_ready", async () => {
+      render(
+        <JiraPanel
+          {...panelProps(
+            {
+              ...disconnected,
+              oauth_ready: true,
+              dc_oauth_ready: false,
+            },
+            cloudConfig,
+          )}
+        />,
+      );
+      const user = await openConnectModal();
+      await selectDataCenter(user);
+      expect(
+        screen.queryByRole("button", { name: /connect with oauth/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Personal Access Token")).toBeInTheDocument();
+    });
+
+    it("still shows PAT fields when dc_oauth_ready is also true", async () => {
+      render(
+        <JiraPanel
+          {...panelProps({ ...dcBoth, dc_oauth_ready: true }, dcConfig)}
+        />,
+      );
       const user = await openConnectModal();
       await selectDataCenter(user);
       expect(screen.queryByRole("radio", { name: /^OAuth$/i })).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /connect with oauth/i }),
+      ).toBeInTheDocument();
       expect(screen.getByPlaceholderText("Personal Access Token")).toBeInTheDocument();
     });
 

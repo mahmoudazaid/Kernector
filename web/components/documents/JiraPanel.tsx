@@ -377,6 +377,7 @@ export function JiraPanel({
   const siteRequired = status?.connection_state === "site_selection_required";
   const setupRequired = Boolean(status?.setup_required);
   const oauthReady = Boolean(status?.oauth_ready);
+  const dcOauthReady = Boolean(status?.dc_oauth_ready);
   const patConnectAvailable = Boolean(status?.pat_connect_available);
   const statusLabel =
     view.kind === "loading"
@@ -501,7 +502,7 @@ export function JiraPanel({
       canChangeEdition={canManageConnectors}
       configurationVersion={configuration?.version ?? 0}
       configurationBaseUrl={configuration?.base_url ?? null}
-      oauthReady={oauthReady}
+      dcOauthReady={dcOauthReady}
       patConnectAvailable={patConnectAvailable}
       notConfigured={notConfigured}
       busy={busy}

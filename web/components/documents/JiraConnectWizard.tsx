@@ -23,8 +23,11 @@ export type JiraConnectWizardProps = {
   canChangeEdition?: boolean;
   configurationVersion: number;
   configurationBaseUrl: string | null;
-  /** When true, Data Center can start OAuth after saving configuration. */
-  oauthReady?: boolean;
+  /**
+   * When true, Data Center OAuth env is configured (independent of saved edition).
+   * Do not reuse Cloud ``oauth_ready`` here.
+   */
+  dcOauthReady?: boolean;
   /** @deprecated UI always shows DC fields; retained for call-site compatibility. */
   patConnectAvailable?: boolean;
   /** @deprecated UI always shows DC fields; retained for call-site compatibility. */
@@ -112,7 +115,7 @@ export function JiraConnectWizard({
   canChangeEdition = true,
   configurationVersion,
   configurationBaseUrl,
-  oauthReady = false,
+  dcOauthReady = false,
   busy = false,
   putConfiguration,
   submitPat,
@@ -226,7 +229,7 @@ export function JiraConnectWizard({
 
   const cloudSelected = edition === "cloud";
   const dcSelected = edition === "data_center";
-  const dcOAuthAvailable = dcSelected && oauthReady;
+  const dcOAuthAvailable = dcSelected && dcOauthReady;
   const patConnectDisabled =
     isBusy ||
     !dcSelected ||
@@ -330,7 +333,7 @@ export function JiraConnectWizard({
             <span className="kern-jira-wizard-option-copy">
               <strong>Jira Data Center</strong>
               <span>
-                {oauthReady
+                {dcOauthReady
                   ? "Connect a self-managed Jira server with OAuth or a Personal Access Token."
                   : "Connect a self-managed Jira server with a Personal Access Token."}
               </span>

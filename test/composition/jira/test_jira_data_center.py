@@ -239,6 +239,60 @@ def test_status_without_workspace_edition_is_not_configured(tmp_path: Path) -> N
     assert status.connection_state == "not_configured"
     assert status.mode is None
     assert status.edition is None
+    assert status.oauth_ready is False
+    assert status.dc_oauth_ready is False
+
+
+def test_unset_edition_reports_dc_oauth_ready_from_env(tmp_path: Path) -> None:
+    from dataclasses import replace as dc_replace
+
+    from infrastructure.config import (
+        JiraDataCenterOAuthSettings,
+        JiraDataCenterSettings,
+    )
+    from test.composition.jira.jira_fakes import dc_settings
+
+    settings = dc_settings(load_settings(), tmp_path)
+    catalog = settings.document_catalog
+    assert catalog.sql_path is not None
+    settings = dc_replace(
+        settings,
+        document_catalog=dc_replace(
+            catalog, sql_path=tmp_path / "unset-edition.sqlite"
+        ),
+        jira_data_center=JiraDataCenterSettings(
+            base_url="https://jira.example.com",
+            oauth=JiraDataCenterOAuthSettings(
+                client_id="dc-client",
+                client_secret="dc-secret",
+                redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+            ),
+        ),
+    )
+    status = jira_status(
+        settings,
+        workspace_id=DEFAULT_WORKSPACE_ID,
+        catalog=InMemoryDocumentCatalog(),
+    )
+
+    assert status.connection_state == "not_configured"
+    assert status.oauth_ready is False
+    assert status.dc_oauth_ready is True
+
+
+def test_cloud_saved_status_does_not_imply_dc_oauth_ready(tmp_path: Path) -> None:
+    from test.composition.jira.jira_fakes import jira_settings
+
+    settings = jira_settings(load_settings(), tmp_path)
+    status = jira_status(
+        settings,
+        workspace_id=DEFAULT_WORKSPACE_ID,
+        catalog=InMemoryDocumentCatalog(),
+    )
+
+    assert status.edition == "cloud" or status.mode == "cloud"
+    assert status.oauth_ready is True
+    assert status.dc_oauth_ready is False
 
 
 # --- Cloud-only operations and setup -----------------------------------------

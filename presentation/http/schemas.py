@@ -331,6 +331,7 @@ class JiraStatusResponse(BaseModel):
     sync_scope: str | None = None
     pat_connect_available: bool = False
     http_grandfather_warning: bool = False
+    dc_oauth_ready: bool = False
 
 
 class JiraConfigurationResponse(BaseModel):

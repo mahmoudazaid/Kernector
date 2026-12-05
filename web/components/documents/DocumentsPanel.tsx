@@ -1810,7 +1810,7 @@ export function DocumentsPanel({
                         <Button
                           variant="secondary"
                           disabled={busy || !uploadFile}
-                          aria-label={`Replace existing ${candidate.file_name}`}
+                          aria-label={`Replace existing ${candidate.file_name} updated ${formatTimestamp(candidate.updated_at)}`}
                           onClick={() => {
                             void onReplaceExistingVersion(candidate);
                           }}

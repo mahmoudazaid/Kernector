@@ -2975,6 +2975,11 @@ export interface components {
         | "ready"
         | "reauthorization_required";
       /**
+       * Dc Oauth Ready
+       * @default false
+       */
+      dc_oauth_ready: boolean;
+      /**
        * Document Count
        * @default 0
        */

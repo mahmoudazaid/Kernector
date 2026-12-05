@@ -67,6 +67,7 @@ def test_status_is_presentation_safe() -> None:
         last_sync=JiraLastSync("2026-09-01T00:00:00+00:00", 1, 0, 2, 0, 0),
         connection_state="ready",
         sync_scope="Acme · ENG",
+        dc_oauth_ready=False,
     )
     client = _client(get_jira_status=lambda: status)
 
@@ -82,6 +83,7 @@ def test_status_is_presentation_safe() -> None:
     assert body["project_keys"] == ["ENG"]
     assert body["connection_state"] == "ready"
     assert body["last_sync"]["unchanged_count"] == 2
+    assert body["dc_oauth_ready"] is False
     assert not {"access_token", "refresh_token", "token"} & set(body)
     last = client.get(f"{BASE}/last-sync").json()
     assert last["new_count"] == 1

@@ -95,6 +95,7 @@ def _status_response(status: JiraStatus) -> JiraStatusResponse:
         available=status.available,
         oauth_ready=status.oauth_ready,
         pat_connect_available=status.pat_connect_available,
+        dc_oauth_ready=status.dc_oauth_ready,
         connected=status.connected,
         account_name=status.account_name,
         site=_site_response(status.site),

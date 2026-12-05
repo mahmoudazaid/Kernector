@@ -94,6 +94,12 @@ def _jira_oauth_ready(settings: Settings) -> bool:
     return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
 
 
+def _dc_oauth_ready(settings: Settings) -> bool:
+    """Whether Hub Data Center OAuth env is configured (ignores saved edition)."""
+    dc = settings.jira_data_center
+    return dc is not None and dc.oauth is not None
+
+
 def _catalog_sqlite_path(settings: Settings) -> Path:
     path = settings.document_catalog.sql_path
     if path is None:
@@ -969,6 +975,8 @@ class JiraStatus:
     edition: str | None = None
     pat_connect_available: bool = False
     http_grandfather_warning: bool = False
+    # Independent of saved edition: whether JIRA_DC_OAUTH_* is configured.
+    dc_oauth_ready: bool = False
 
 
 def _last_sync(connection) -> JiraLastSync | None:
@@ -1043,6 +1051,7 @@ def jira_status(
         and config.url_provenance == "legacy_http_grandfathered"
     )
     available = importlib.util.find_spec("httpx") is not None
+    dc_oauth_ready = _dc_oauth_ready(settings)
     if edition is None:
         return JiraStatus(
             available=available,
@@ -1052,6 +1061,7 @@ def jira_status(
             mode=None,
             edition=None,
             http_grandfather_warning=False,
+            dc_oauth_ready=dc_oauth_ready,
         )
     if edition == "data_center":
         from composition.jira import data_center_hub as hub
@@ -1067,6 +1077,7 @@ def jira_status(
             edition="data_center",
             mode="data_center",
             http_grandfather_warning=grandfather,
+            dc_oauth_ready=dc_oauth_ready,
         )
     connection = _bound_jira_grant_store(settings, workspace_id=workspace_id).load()
     oauth_ready = _jira_oauth_ready(settings)
@@ -1077,6 +1088,7 @@ def jira_status(
             mode="cloud",
             edition="cloud",
             http_grandfather_warning=grandfather,
+            dc_oauth_ready=dc_oauth_ready,
         )
     state = _connection_state(connection)
     site = _site_item(connection.site)
@@ -1101,6 +1113,7 @@ def jira_status(
         mode="cloud",
         edition="cloud",
         http_grandfather_warning=grandfather,
+        dc_oauth_ready=dc_oauth_ready,
     )
 
 

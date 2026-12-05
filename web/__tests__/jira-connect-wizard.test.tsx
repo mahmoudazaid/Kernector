@@ -40,6 +40,7 @@ const connectedStatus: JiraStatusResponse = {
   connection_state: "setup_required",
   sync_scope: null,
   http_grandfather_warning: false,
+  dc_oauth_ready: false,
 };
 
 function wizardProps(
@@ -257,7 +258,7 @@ describe("JiraConnectWizard", () => {
     await waitFor(() => expect(submitPat).toHaveBeenCalled());
   });
 
-  it("offers Connect with OAuth for Data Center when oauthReady", async () => {
+  it("offers Connect with OAuth for Data Center when dcOauthReady", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
     const putConfiguration = vi.fn().mockResolvedValue({
@@ -269,7 +270,7 @@ describe("JiraConnectWizard", () => {
     });
     render(
       <JiraConnectWizard
-        {...wizardProps({ putConfiguration, oauthReady: true })}
+        {...wizardProps({ putConfiguration, dcOauthReady: true })}
       />,
     );
     const user = userEvent.setup();

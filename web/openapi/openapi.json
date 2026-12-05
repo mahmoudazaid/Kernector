@@ -2649,6 +2649,11 @@
             "title": "Connection State",
             "type": "string"
           },
+          "dc_oauth_ready": {
+            "default": false,
+            "title": "Dc Oauth Ready",
+            "type": "boolean"
+          },
           "document_count": {
             "default": 0,
             "title": "Document Count",
