@@ -131,6 +131,44 @@ def test_append_failure_does_not_change_project_deny_response(
     assert "disk full" not in response.text
 
 
+def test_jira_configuration_put_emits_allowed(auth_env, monkeypatch, tmp_path) -> None:
+    store, user = _provision_member(role="workspace_admin")
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
+    get_settings.cache_clear()
+    from presentation.http import deps as http_deps
+
+    monkeypatch.setattr(
+        http_deps._HubJiraConnectionProbe,
+        "has_cloud_grant",
+        lambda self, workspace_id: False,
+    )
+    monkeypatch.setattr(
+        http_deps._HubJiraConnectionProbe,
+        "has_dc_credential",
+        lambda self, workspace_id: False,
+    )
+    client = _client()
+    _login(client, "alice")
+    response = client.put(
+        "/api/v1/connectors/jira/configuration",
+        json={"edition": "cloud", "expected_version": 0},
+        headers={"Origin": _ORIGIN},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["version"] == 1
+    events = build_audit_event_store(get_settings()).list_for_workspace(
+        "ws_a", limit=10
+    )
+    assert any(
+        event.action == "connector.configuration.put"
+        and event.outcome == "allowed"
+        and event.resource_id == "jira"
+        and event.actor_user_id == user.user_id
+        for event in events
+    )
+    _ = store
+
+
 def test_oauth_start_emits_allowed_for_trusted_workspace(auth_env, monkeypatch) -> None:
     store, user = _provision_member()
     from presentation.http import deps as http_deps
@@ -181,7 +219,9 @@ def test_unknown_document_content_emits_catalog_deny_without_resource_id(
             UnknownUploadedDocumentError("missing")
         ),
         create=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
-        replace=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
+        update_document_version=lambda *a, **k: (_ for _ in ()).throw(
+            RuntimeError("unused")
+        ),
         delete=lambda *a, **k: None,
         get_content=boom_content,
         supported_suffixes=frozenset({".md"}),
@@ -219,7 +259,9 @@ def test_unknown_document_chunks_emits_retrieval_deny_without_resource_id(
         list=lambda: (),
         list_chunks=boom_chunks,
         create=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
-        replace=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
+        update_document_version=lambda *a, **k: (_ for _ in ()).throw(
+            RuntimeError("unused")
+        ),
         delete=lambda *a, **k: None,
         get_content=lambda *_a: (_ for _ in ()).throw(
             UnknownUploadedDocumentError("missing")

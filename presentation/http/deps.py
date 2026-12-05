@@ -1032,14 +1032,11 @@ class _HubJiraConnectionProbe:
     def has_dc_credential(self, workspace_id: str) -> bool:
         from composition.jira.data_center_hub import hub_credential_store
 
-        try:
-            store = hub_credential_store(self._settings)
-        except Exception:
-            return False
-        try:
-            return store.load(workspace_id) is not None
-        except Exception:
-            return False
+        # Fail closed: propagate store/vault errors so edition/URL changes are
+        # not unlocked when credential presence cannot be verified (#571 review).
+        return (
+            hub_credential_store(self._settings).load(workspace_id) is not None
+        )
 
 
 def get_jira_status(

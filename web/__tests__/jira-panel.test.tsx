@@ -711,6 +711,31 @@ describe("JiraPanel", () => {
       expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
     });
 
+    it("hides Connect for members when configured but disconnected", async () => {
+      render(
+        <JiraPanel
+          {...panelProps(disconnected, cloudConfig)}
+          canManageConnectors={false}
+        />,
+      );
+
+      expect(await screen.findByText(/Sync issues from Jira/i)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+    });
+
+    it("hides Browse Sync Disconnect for members on the connected card", async () => {
+      render(
+        <JiraPanel {...panelProps(ready, cloudConfig)} canManageConnectors={false} />,
+      );
+
+      expect(await screen.findByText(/Cloud · Project issues/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Browse" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Disconnect" }),
+      ).not.toBeInTheDocument();
+    });
+
     it("shows edition on the connected card kind line without save controls", async () => {
       render(<JiraPanel {...panelProps(ready, cloudConfig)} />);
 

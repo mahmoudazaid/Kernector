@@ -59,7 +59,7 @@ def test_save_then_get_returns_cloud_configuration(tmp_path: Path) -> None:
     saved = store.save(_cloud(), expected_version=0)
     loaded = store.get("ws_a")
     assert saved.edition == "cloud"
-    assert saved.version == 0
+    assert saved.version == 1
     assert loaded == saved
 
 
@@ -70,7 +70,7 @@ def test_save_then_get_returns_data_center_configuration(tmp_path: Path) -> None
     assert saved.edition == "data_center"
     assert saved.base_url == "https://jira.example.com"
     assert saved.url_provenance == "hub_admin"
-    assert saved.version == 0
+    assert saved.version == 1
     assert loaded == saved
 
 
@@ -78,8 +78,8 @@ def test_configurations_are_isolated_per_workspace(tmp_path: Path) -> None:
     store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
     store.save(_cloud("ws_a"), expected_version=0)
     store.save(_dc("ws_b"), expected_version=0)
-    assert store.get("ws_a") == _cloud("ws_a", version=0)
-    assert store.get("ws_b") == _dc("ws_b", version=0)
+    assert store.get("ws_a") == _cloud("ws_a", version=1)
+    assert store.get("ws_b") == _dc("ws_b", version=1)
 
 
 def test_create_rejects_non_zero_expected_version_when_absent(tmp_path: Path) -> None:
@@ -91,23 +91,37 @@ def test_create_rejects_non_zero_expected_version_when_absent(tmp_path: Path) ->
 
 def test_update_increments_version_on_matching_cas(tmp_path: Path) -> None:
     store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
-    store.save(_cloud(), expected_version=0)
-    updated = store.save(_dc(), expected_version=0)
+    created = store.save(_cloud(), expected_version=0)
+    assert created.version == 1
+    updated = store.save(_dc(), expected_version=1)
     assert updated.edition == "data_center"
-    assert updated.version == 1
+    assert updated.version == 2
     assert store.get("ws_a") == updated
+
+
+def test_second_create_with_expected_version_zero_conflicts(tmp_path: Path) -> None:
+    """Version 0 means absent; a created row starts at 1 so races cannot overwrite."""
+    store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
+    first = store.save(_cloud(), expected_version=0)
+    assert first.version == 1
+    with pytest.raises(WorkspaceJiraConfigVersionConflictError, match="found 1"):
+        store.save(_dc(), expected_version=0)
+    loaded = store.get("ws_a")
+    assert loaded is not None
+    assert loaded.edition == "cloud"
+    assert loaded.version == 1
 
 
 def test_update_rejects_stale_expected_version(tmp_path: Path) -> None:
     store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
     store.save(_cloud(), expected_version=0)
-    store.save(_dc(), expected_version=0)
-    with pytest.raises(WorkspaceJiraConfigVersionConflictError, match="found 1"):
+    store.save(_dc(), expected_version=1)
+    with pytest.raises(WorkspaceJiraConfigVersionConflictError, match="found 2"):
         store.save(_cloud(version=99), expected_version=0)
     loaded = store.get("ws_a")
     assert loaded is not None
     assert loaded.edition == "data_center"
-    assert loaded.version == 1
+    assert loaded.version == 2
 
 
 def test_delete_removes_configuration(tmp_path: Path) -> None:
@@ -235,6 +249,8 @@ def test_seed_configs_marks_complete_and_skips_existing(tmp_path: Path) -> None:
     assert seeded is not None
     assert seeded.edition == "data_center"
     assert seeded.url_provenance == "env_backfill"
+    assert seeded.version == 1
+    assert existing.version == 1
 
 
 def test_seed_after_completion_is_noop(tmp_path: Path) -> None:

@@ -96,8 +96,8 @@ class SqlWorkspaceJiraConfigStore:
         """Create or CAS-update the workspace configuration.
 
         Absent rows are created when ``expected_version == 0`` and initialize
-        ``version=0``. Existing rows require ``expected_version`` to match and
-        increment ``version`` by 1 on success.
+        ``version=1`` so ``0`` always means absent on GET. Existing rows require
+        ``expected_version`` to match and increment ``version`` by 1 on success.
 
         Raises:
             WorkspaceJiraConfigVersionConflictError: Stale ``expected_version``.
@@ -127,7 +127,7 @@ class SqlWorkspaceJiraConfigStore:
                     "INSERT INTO workspace_jira_configuration ("
                     "workspace_id, edition, base_url, url_provenance, version, "
                     "created_at, updated_at"
-                    ") VALUES (?, ?, ?, ?, 0, ?, ?)",
+                    ") VALUES (?, ?, ?, ?, 1, ?, ?)",
                     (
                         workspace_id,
                         config.edition,
@@ -137,7 +137,7 @@ class SqlWorkspaceJiraConfigStore:
                         now,
                     ),
                 )
-                new_version = 0
+                new_version = 1
             else:
                 found = int(current["version"])
                 if found != expected_version:
@@ -284,7 +284,7 @@ class SqlWorkspaceJiraConfigStore:
                     "INSERT INTO workspace_jira_configuration ("
                     "workspace_id, edition, base_url, url_provenance, version, "
                     "created_at, updated_at"
-                    ") VALUES (?, ?, ?, ?, 0, ?, ?)",
+                    ") VALUES (?, ?, ?, ?, 1, ?, ?)",
                     (
                         workspace_id,
                         config.edition,

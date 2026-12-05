@@ -7,14 +7,26 @@ from application.jira.backfill_workspace_config import (
     BackfillWorkspaceJiraConfigResult,
     JiraEnvBackfillInput,
 )
+from infrastructure.auth.sql_store import SqlAuthStore
 from infrastructure.config import Settings
 from infrastructure.connectors.jira.sql_workspace_config import SqlWorkspaceJiraConfigStore
 
 
+def _extra_workspace_ids_from_settings(settings: Settings) -> tuple[str, ...]:
+    """Catalog owner plus every workspace that already has auth memberships."""
+    extras: set[str] = set()
+    owner = settings.document_catalog.workspace_id
+    if owner and str(owner).strip():
+        extras.add(str(owner).strip())
+    auth_path = settings.auth.sql_path
+    if auth_path is not None:
+        extras.update(SqlAuthStore(auth_path).list_membership_workspace_ids())
+    return tuple(sorted(extras))
+
+
 def jira_env_backfill_input_from_settings(settings: Settings) -> JiraEnvBackfillInput:
     """Map runtime Settings into oneshot seed inputs (Cloud XOR Data Center)."""
-    owner = settings.document_catalog.workspace_id
-    extra: tuple[str, ...] = (owner,) if owner and str(owner).strip() else ()
+    extra = _extra_workspace_ids_from_settings(settings)
 
     dc = settings.jira_data_center
     if dc is not None and dc.base_url:

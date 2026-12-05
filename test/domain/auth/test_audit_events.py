@@ -47,6 +47,19 @@ def test_make_audit_event_allows_null_resource_id() -> None:
     assert event.resource_id is None
 
 
+def test_make_audit_event_allows_connector_configuration_put() -> None:
+    event = make_audit_event(
+        actor_user_id="user_a",
+        workspace_id="ws_a",
+        action="connector.configuration.put",
+        resource_kind="connector",
+        resource_id="jira",
+        outcome="allowed",
+        occurred_at="2026-12-03T12:00:00+00:00",
+    )
+    assert event.action == "connector.configuration.put"
+
+
 def test_make_audit_event_rejects_unknown_action() -> None:
     with pytest.raises(AuditEventError, match="action"):
         make_audit_event(

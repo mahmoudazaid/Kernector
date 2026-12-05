@@ -81,7 +81,7 @@ def test_put_creates_cloud_at_expected_version_zero(tmp_path) -> None:
 
     assert view.edition == "cloud"
     assert view.base_url is None
-    assert view.version == 0
+    assert view.version == 1
     assert store.get("ws_a") is not None
 
 
@@ -99,7 +99,7 @@ def test_put_creates_data_center_with_https_hub_admin(tmp_path) -> None:
 
     assert view.edition == "data_center"
     assert view.base_url == "https://jira.example.com"
-    assert view.version == 0
+    assert view.version == 1
     assert view.url_provenance == "hub_admin"
 
 
@@ -145,6 +145,33 @@ def test_put_cas_conflict_raises_stale_configuration_version(tmp_path) -> None:
 def test_put_increments_version_on_success(tmp_path) -> None:
     store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
     put = _put(store)
+    first = put.execute(
+        PutWorkspaceJiraConfigRequest(
+            workspace_id="ws_a",
+            edition="cloud",
+            base_url=None,
+            expected_version=0,
+        ),
+        include_sensitive=False,
+    )
+    assert first.version == 1
+    view = put.execute(
+        PutWorkspaceJiraConfigRequest(
+            workspace_id="ws_a",
+            edition="data_center",
+            base_url="https://jira.example.com",
+            expected_version=1,
+        ),
+        include_sensitive=False,
+    )
+
+    assert view.edition == "data_center"
+    assert view.version == 2
+
+
+def test_put_rejects_stale_create_after_first_write(tmp_path) -> None:
+    store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
+    put = _put(store)
     put.execute(
         PutWorkspaceJiraConfigRequest(
             workspace_id="ws_a",
@@ -154,18 +181,18 @@ def test_put_increments_version_on_success(tmp_path) -> None:
         ),
         include_sensitive=False,
     )
-    view = put.execute(
-        PutWorkspaceJiraConfigRequest(
-            workspace_id="ws_a",
-            edition="data_center",
-            base_url="https://jira.example.com",
-            expected_version=0,
-        ),
-        include_sensitive=False,
-    )
-
-    assert view.edition == "data_center"
-    assert view.version == 1
+    with pytest.raises(JiraStaleConfigurationVersionError):
+        put.execute(
+            PutWorkspaceJiraConfigRequest(
+                workspace_id="ws_a",
+                edition="data_center",
+                base_url="https://jira-b.example.com",
+                expected_version=0,
+            ),
+            include_sensitive=False,
+        )
+    assert store.get("ws_a") is not None
+    assert store.get("ws_a").edition == "cloud"
 
 
 def test_disconnect_required_blocks_cloud_to_dc_with_cloud_grant(tmp_path) -> None:
@@ -188,7 +215,7 @@ def test_disconnect_required_blocks_cloud_to_dc_with_cloud_grant(tmp_path) -> No
                 workspace_id="ws_a",
                 edition="data_center",
                 base_url="https://jira.example.com",
-                expected_version=0,
+                expected_version=1,
             ),
             include_sensitive=False,
         )
@@ -214,7 +241,7 @@ def test_disconnect_required_blocks_dc_to_cloud_with_dc_credential(tmp_path) -> 
                 workspace_id="ws_a",
                 edition="cloud",
                 base_url=None,
-                expected_version=0,
+                expected_version=1,
             ),
             include_sensitive=False,
         )
@@ -240,7 +267,7 @@ def test_disconnect_required_blocks_dc_url_change_with_dc_credential(tmp_path) -
                 workspace_id="ws_a",
                 edition="data_center",
                 base_url="https://other.example.com",
-                expected_version=0,
+                expected_version=1,
             ),
             include_sensitive=False,
         )
@@ -265,13 +292,45 @@ def test_put_allows_same_edition_when_connected(tmp_path) -> None:
             workspace_id="ws_a",
             edition="cloud",
             base_url=None,
-            expected_version=0,
+            expected_version=1,
         ),
         include_sensitive=False,
     )
 
     assert view.edition == "cloud"
-    assert view.version == 1
+    assert view.version == 2
+
+
+def test_dc_probe_errors_propagate_and_block_put(tmp_path) -> None:
+    store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
+    store.save(
+        WorkspaceJiraConfig(
+            workspace_id="ws_a",
+            edition="data_center",
+            base_url="https://jira.example.com",
+            url_provenance="hub_admin",
+            version=0,
+        ),
+        expected_version=0,
+    )
+
+    class BoomProbe:
+        def has_cloud_grant(self, workspace_id: str) -> bool:
+            return False
+
+        def has_dc_credential(self, workspace_id: str) -> bool:
+            raise RuntimeError("vault broken")
+
+    with pytest.raises(RuntimeError, match="vault broken"):
+        _put(store, BoomProbe()).execute(  # type: ignore[arg-type]
+            PutWorkspaceJiraConfigRequest(
+                workspace_id="ws_a",
+                edition="cloud",
+                base_url=None,
+                expected_version=1,
+            ),
+            include_sensitive=False,
+        )
 
 
 def test_get_surfaces_grandfather_warning_without_credentials(tmp_path) -> None:

@@ -60,7 +60,7 @@ def _build_seed_config(
             edition="cloud",
             base_url=None,
             url_provenance=None,
-            version=0,
+            version=1,
         )
     if source.base_url is None or not str(source.base_url).strip():
         raise ValueError("data_center backfill requires base_url")
@@ -80,7 +80,7 @@ def _build_seed_config(
         edition="data_center",
         base_url=raw,
         url_provenance=provenance,
-        version=0,
+        version=1,
     )
 
 

@@ -446,8 +446,7 @@ export function JiraPanel({
     busy || reauth || setupRequired || siteRequired || currentKeys.length === 0;
 
   const canOpenConnect =
-    view.kind !== "loading" &&
-    (canManageConnectors || !notConfigured);
+    view.kind !== "loading" && canManageConnectors;
 
   const reconnectControl = oauthReady ? (
     <Button type="button" disabled={busy || redirecting} onClick={onReconnectOAuth}>
@@ -660,42 +659,44 @@ export function JiraPanel({
         </div>
       ) : null}
 
-      <div className="kern-source-actions is-split">
-        <div className="kern-action-group">
-          {reauth ? (
-            <>
-              {reconnectControl}
-              {patForm}
-            </>
-          ) : (
-            <>
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => setPickerOpen(true)}
-              >
-                Browse
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={syncDisabled}
-                onClick={onSync}
-              >
-                Sync
-              </Button>
-            </>
-          )}
+      {canManageConnectors ? (
+        <div className="kern-source-actions is-split">
+          <div className="kern-action-group">
+            {reauth ? (
+              <>
+                {reconnectControl}
+                {patForm}
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setPickerOpen(true)}
+                >
+                  Browse
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={syncDisabled}
+                  onClick={onSync}
+                >
+                  Sync
+                </Button>
+              </>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="danger"
+            disabled={busy}
+            onClick={() => setDisconnectOpen(true)}
+          >
+            Disconnect
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="danger"
-          disabled={busy}
-          onClick={() => setDisconnectOpen(true)}
-        >
-          Disconnect
-        </Button>
-      </div>
+      ) : null}
 
       {pickerOpen && !reauth ? (
         <JiraPicker
