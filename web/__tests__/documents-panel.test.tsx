@@ -1678,6 +1678,7 @@ describe("DocumentsPanel", () => {
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
+        canManageConnectors
         list={vi.fn().mockResolvedValue(listResponse([]))}
         loadSettings={loadSettings}
         getDriveStatus={async () => ({
