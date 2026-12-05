@@ -6,7 +6,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   JiraConnectWizard,
   type JiraEdition,
-  type JiraWizardStep,
 } from "@/components/documents/JiraConnectWizard";
 import { JiraPicker } from "@/components/documents/JiraPicker";
 import { Loader } from "@/components/ui/Loader";
@@ -173,9 +172,6 @@ export function JiraPanel({
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardInitialStep, setWizardInitialStep] = useState<
-    JiraWizardStep | undefined
-  >(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerNotice, setPickerNotice] = useState<string | null>(null);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
@@ -242,8 +238,7 @@ export function JiraPanel({
     consumeJiraCallback();
     onOAuthCallbackConsumedRef.current?.();
     if (jira === "connected") {
-      setWizardInitialStep("projects");
-      setWizardOpen(true);
+      setWizardOpen(false);
       void loadStatus();
     } else {
       setActionError(CALLBACK_ERRORS[jira] ?? CALLBACK_ERRORS.error);
@@ -309,7 +304,6 @@ export function JiraPanel({
 
   function onSync() {
     if (status?.setup_required || currentKeys.length === 0) {
-      setPickerOpen(true);
       return;
     }
     void runBusy(async () => {
@@ -391,17 +385,15 @@ export function JiraPanel({
         ? "Unavailable"
         : reauth
           ? "Reconnect required"
-          : siteRequired
-            ? "Choose a site"
-            : setupRequired
-              ? "Choose projects"
-              : connected
-                ? "Connected"
-                : "Available";
+          : setupRequired || siteRequired
+            ? "Choose sources"
+            : connected
+              ? "Connected"
+              : "Available";
   const statusPillClass =
     reauth || view.kind === "error"
       ? "kern-source-status is-muted"
-      : siteRequired || setupRequired
+      : setupRequired || siteRequired
         ? "kern-source-status is-setup"
         : "kern-source-status";
   const kindLine = editionBadge
@@ -441,16 +433,17 @@ export function JiraPanel({
     });
   }
 
-  function openWizard(step?: JiraWizardStep) {
+  function openWizard() {
     setActionError(null);
-    setWizardInitialStep(step);
     setWizardOpen(true);
   }
 
   function closeWizard() {
     setWizardOpen(false);
-    setWizardInitialStep(undefined);
   }
+
+  const syncDisabled =
+    busy || reauth || setupRequired || siteRequired || currentKeys.length === 0;
 
   const canOpenConnect =
     view.kind !== "loading" &&
@@ -509,31 +502,18 @@ export function JiraPanel({
       canChangeEdition={canManageConnectors}
       configurationVersion={configuration?.version ?? 0}
       configurationBaseUrl={configuration?.base_url ?? null}
-      oauthReady={oauthReady}
       patConnectAvailable={patConnectAvailable}
       notConfigured={notConfigured}
-      site={status?.site ?? null}
-      initialStep={wizardInitialStep}
       busy={busy}
       putConfiguration={putConfiguration}
       submitPat={submitPat}
-      selectSite={selectSite}
-      listSites={listSites}
-      listProjects={listProjects}
-      saveSelection={saveSelection}
-      syncNow={syncNow}
       onConfigurationSaved={(next) => {
         applyConfiguration(next);
       }}
       onAuthenticated={(next) => {
         setView({ kind: "ready", status: next });
-      }}
-      onComplete={() => {
         closeWizard();
-        void runBusy(async () => {
-          await loadStatus();
-          onCatalogChangeRef.current?.();
-        });
+        onCatalogChangeRef.current?.();
       }}
       onDismiss={() => {
         closeWizard();
@@ -628,7 +608,7 @@ export function JiraPanel({
         >
           <p>
             {siteRequired
-              ? "Choose a Jira site, then pick projects to sync."
+              ? "Choose a Jira site and projects to sync before indexing."
               : "Choose Jira projects to sync before indexing."}
           </p>
         </div>
@@ -699,7 +679,7 @@ export function JiraPanel({
               <Button
                 type="button"
                 variant="secondary"
-                disabled={busy}
+                disabled={syncDisabled}
                 onClick={onSync}
               >
                 Sync

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from application.errors import (
+    InputRejectedError,
     JiraDisconnectRequiredError,
     JiraStaleConfigurationVersionError,
 )
@@ -15,7 +16,6 @@ from application.jira.workspace_config import (
     PutWorkspaceJiraConfig,
     PutWorkspaceJiraConfigRequest,
 )
-from domain.errors import DomainValidationError
 from domain.jira.workspace_config import WorkspaceJiraConfig
 from infrastructure.connectors.jira.sql_workspace_config import (
     SqlWorkspaceJiraConfigStore,
@@ -105,7 +105,7 @@ def test_put_creates_data_center_with_https_hub_admin(tmp_path) -> None:
 
 def test_put_rejects_http_base_url_until_story_d(tmp_path) -> None:
     store = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite")
-    with pytest.raises(DomainValidationError):
+    with pytest.raises(InputRejectedError, match="https"):
         _put(store).execute(
             PutWorkspaceJiraConfigRequest(
                 workspace_id="ws_a",

@@ -6,9 +6,11 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from application.errors import (
+    InputRejectedError,
     JiraDisconnectRequiredError,
     JiraStaleConfigurationVersionError,
 )
+from domain.errors import DomainValidationError
 from domain.jira.ports import (
     WorkspaceJiraConfigStore,
     WorkspaceJiraConfigVersionConflictError,
@@ -92,7 +94,10 @@ class PutWorkspaceJiraConfig:
         include_sensitive: bool,
     ) -> SafeWorkspaceJiraConfigView:
         current = self._config_store.get(request.workspace_id)
-        desired = _desired_config(request)
+        try:
+            desired = _desired_config(request)
+        except DomainValidationError as error:
+            raise InputRejectedError(str(error)) from error
         _require_disconnect_cleared(
             current,
             desired,

@@ -108,6 +108,7 @@ a {
   height: 32px;
   margin-right: -4px;
   flex-shrink: 0;
+  overflow: visible;
 }
 
 .kern-brand-mark-body {
@@ -1316,6 +1317,7 @@ a {
   border: 1px solid transparent;
   border-radius: var(--kern-radius-pill);
   color: var(--kern-muted);
+  overflow: visible;
   cursor: pointer;
   transition:
     background-color var(--kern-duration) var(--kern-ease),
@@ -1345,6 +1347,9 @@ a {
 
 .kern-settings-radio input {
   appearance: none;
+  /* content-box: border sits outside the 16px face so the circle is not
+     clipped by border-box + subpixel rounding (flat top/bottom). */
+  box-sizing: content-box;
   width: 16px;
   height: 16px;
   margin: 0;
@@ -1355,6 +1360,7 @@ a {
     var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   flex-shrink: 0;
+  overflow: visible;
   cursor: pointer;
 }
 
@@ -3109,6 +3115,7 @@ a.kern-btn {
 .kern-drive-item-select input[type="radio"],
 .kern-drive-item-select input[type="checkbox"] {
   appearance: none;
+  box-sizing: content-box;
   width: 16px;
   height: 16px;
   margin: 0;
@@ -3118,6 +3125,7 @@ a.kern-btn {
     var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   flex-shrink: 0;
+  overflow: visible;
   cursor: pointer;
 }
 
@@ -3297,56 +3305,43 @@ a.kern-btn {
   min-width: 0;
 }
 
-.kern-dialog.kern-jira-wizard {
-  width: min(calc(100vw - 2rem), 56rem);
-  height: min(85vh, 42rem);
-  max-height: min(85vh, 42rem);
-}
-
-.kern-jira-wizard-steps {
+.kern-dialog.kern-jira-connect {
+  width: min(calc(100vw - 2rem), 640px);
+  height: min(calc(100vh - 2rem), 560px);
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--kern-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-rows: auto 1fr auto;
+  gap: 0;
+  overflow: hidden;
 }
 
-.kern-jira-wizard-step {
-  margin: 0;
-  padding: 6px 8px;
-  border-radius: var(--kern-radius-pill);
-  border: 1px solid transparent;
-  color: var(--kern-muted);
-  font-size: var(--kern-text-xs);
-  font-weight: 500;
-  text-align: center;
+.kern-jira-connect-header {
+  flex-shrink: 0;
+  padding-bottom: var(--kern-space-3);
 }
 
-.kern-jira-wizard-step.is-current {
-  border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
-  color: var(--kern-ink);
-  background:
-    var(--kern-control-sheen),
-    var(--kern-accent-soft);
-  box-shadow: var(--kern-control-emboss);
-}
-
-.kern-jira-wizard-step.is-done {
-  color: var(--kern-ink);
-}
-
-.kern-jira-wizard-body {
-  flex: 1;
+.kern-jira-connect-body {
   min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--kern-space-3);
+  padding-right: 2px;
+}
+
+.kern-jira-connect-content {
+  min-height: 10.5rem;
+  display: grid;
+  align-content: start;
   gap: var(--kern-space-3);
 }
 
-.kern-jira-wizard-body > .kern-settings-fieldset {
-  min-height: 0;
+.kern-jira-connect-footer {
+  flex-shrink: 0;
+  margin-top: var(--kern-space-3);
+  padding-top: var(--kern-space-3);
+  border-top: 1px solid color-mix(in srgb, var(--kern-line) 70%, transparent);
 }
 
 .kern-jira-wizard-options {
@@ -3393,6 +3388,7 @@ a.kern-btn {
 
 .kern-jira-wizard-option input {
   appearance: none;
+  box-sizing: content-box;
   width: 16px;
   height: 16px;
   margin: 2px 0 0;
@@ -3403,6 +3399,7 @@ a.kern-btn {
     var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   flex-shrink: 0;
+  overflow: visible;
   cursor: pointer;
 }
 
@@ -3445,37 +3442,6 @@ a.kern-btn {
   gap: var(--kern-space-3);
 }
 
-.kern-jira-wizard-review {
-  display: grid;
-  gap: var(--kern-space-3);
-  margin: 0;
-  padding: var(--kern-space-4) var(--kern-space-3);
-  border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
-  border-radius: 20px;
-  background:
-    var(--kern-control-sheen),
-    var(--kern-surface);
-  box-shadow: var(--kern-control-emboss);
-}
-
-.kern-jira-wizard-review .kern-sync-heading {
-  display: grid;
-  gap: 2px;
-}
-
-.kern-jira-wizard-review dt {
-  margin: 0;
-  color: var(--kern-muted);
-  font-size: var(--kern-text-sm);
-  font-weight: 500;
-}
-
-.kern-jira-wizard-review dd {
-  margin: 0;
-  color: var(--kern-ink);
-  font-size: var(--kern-text-md);
-}
-
 .kern-jira-pat-form {
   display: flex;
   flex-wrap: wrap;
@@ -3509,6 +3475,32 @@ a.kern-btn {
   align-items: flex-end;
   gap: var(--kern-space-3);
   margin-bottom: var(--kern-space-3);
+  flex-shrink: 0;
+}
+
+.kern-documents-results {
+  flex: 1 1 auto;
+  min-height: 16rem;
+  height: min(28rem, max(16rem, 42vh));
+  max-height: min(28rem, max(16rem, 42vh));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
+  border-radius: 20px;
+  background: var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-documents-results-empty {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: var(--kern-space-5) var(--kern-space-4);
+  overflow: auto;
 }
 
 .kern-hub-search-field {
@@ -3723,11 +3715,9 @@ a.kern-btn {
 }
 
 .kern-documents-table-wrap {
-  overflow-x: auto;
-  border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
-  border-radius: 20px;
-  background: var(--kern-surface);
-  box-shadow: var(--kern-control-emboss);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .kern-documents-table {
@@ -3744,9 +3734,14 @@ a.kern-btn {
   vertical-align: top;
 }
 
-.kern-documents-table th {
+.kern-documents-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--kern-surface);
   color: var(--kern-muted);
   font-weight: 500;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--kern-line) 70%, transparent);
 }
 
 .kern-documents-table tr:last-child td {
@@ -3901,6 +3896,7 @@ a.kern-btn {
 .kern-documents-form {
   display: grid;
   gap: var(--kern-space-3);
+  flex-shrink: 0;
 }
 
 .kern-documents-detail-meta {

@@ -121,24 +121,19 @@ function panelProps(
   };
 }
 
-async function openConnectWizard() {
+async function openConnectModal() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Connect" }));
   expect(
-    await screen.findByRole("dialog", { name: /choose jira edition|configure connection/i }),
+    await screen.findByRole("dialog", { name: /connect jira/i }),
   ).toBeInTheDocument();
   return user;
 }
 
-async function continueToConfigure(
-  user: Awaited<ReturnType<typeof openConnectWizard>>,
+async function selectDataCenter(
+  user: Awaited<ReturnType<typeof openConnectModal>>,
 ) {
-  if (screen.queryByRole("dialog", { name: /choose jira edition/i })) {
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-  }
-  expect(
-    await screen.findByRole("dialog", { name: /configure connection/i }),
-  ).toBeInTheDocument();
+  await user.click(screen.getByRole("radio", { name: /jira data center/i }));
 }
 
 describe("JiraPanel", () => {
@@ -245,7 +240,7 @@ describe("JiraPanel", () => {
     expect(screen.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
   });
 
-  it("opens the connect wizard project step after OAuth callback", async () => {
+  it("refreshes the connected card after OAuth callback without opening projects", async () => {
     render(
       <JiraPanel
         {...panelProps(
@@ -262,10 +257,10 @@ describe("JiraPanel", () => {
       />,
     );
 
-    expect(
-      await screen.findByRole("dialog", { name: /choose a jira site|select projects/i }),
-    ).toBeInTheDocument();
-    expect(await screen.findByRole("radio", { name: /Acme/ })).toBeInTheDocument();
+    expect(await screen.findByText("Choose sources")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Browse" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sync" })).toBeDisabled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   describe("Data Center mode", () => {
@@ -308,46 +303,42 @@ describe("JiraPanel", () => {
       connection_state: "reauthorization_required",
     };
 
-    it("shows unavailable auth copy in the wizard when neither flag is set", async () => {
-      const user = userEvent.setup();
+    it("always shows Data Center fields when Hub env connect flags are false", async () => {
       render(<JiraPanel {...panelProps(dcUnconfigured, dcConfig)} />);
-
-      expect(await screen.findByRole("heading", { name: "Jira" })).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Connect" }));
-      await continueToConfigure(user);
+      const user = await openConnectModal();
+      await selectDataCenter(user);
       expect(
-        await screen.findByText(/Hub connect is not configured/),
-      ).toBeInTheDocument();
-      expect(screen.queryByPlaceholderText("Personal Access Token")).not.toBeInTheDocument();
+        screen.queryByText(/Hub connect is not configured/),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: /base url/i })).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Personal Access Token")).toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: /authentication/i })).not.toBeInTheDocument();
     });
 
-    it("shows PAT form in the wizard when pat_connect_available", async () => {
-      const user = userEvent.setup();
+    it("shows Base URL and PAT directly with no authentication selector", async () => {
       render(<JiraPanel {...panelProps(dcPatOnly, dcConfig)} />);
-
-      await user.click(await screen.findByRole("button", { name: "Connect" }));
-      await continueToConfigure(user);
-      await user.click(screen.getByRole("radio", { name: /personal access token/i }));
+      const user = await openConnectModal();
+      await selectDataCenter(user);
+      expect(screen.queryByRole("group", { name: /authentication/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: /^OAuth$/i })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/^personal access token$/i)).toBeInTheDocument();
       expect(screen.getByPlaceholderText("Personal Access Token")).toHaveAttribute(
         "type",
         "password",
       );
+      expect(screen.getByRole("button", { name: "Show password" })).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: /base url/i })).toBeInTheDocument();
     });
 
-    it("shows OAuth and PAT options in the wizard when both flags are true", async () => {
-      const user = userEvent.setup();
+    it("still shows only PAT fields when oauth is also ready", async () => {
       render(<JiraPanel {...panelProps(dcBoth, dcConfig)} />);
-
-      await user.click(await screen.findByRole("button", { name: "Connect" }));
-      await continueToConfigure(user);
-      expect(await screen.findByRole("radio", { name: /^OAuth$/i })).toBeInTheDocument();
-      expect(
-        screen.getByRole("radio", { name: /personal access token/i }),
-      ).toBeInTheDocument();
+      const user = await openConnectModal();
+      await selectDataCenter(user);
+      expect(screen.queryByRole("radio", { name: /^OAuth$/i })).not.toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Personal Access Token")).toBeInTheDocument();
     });
 
-    it("submits PAT once from the wizard and clears the password field", async () => {
-      const user = userEvent.setup();
+    it("submits PAT once from the modal and shows the connected card", async () => {
       const submitPat = vi.fn().mockResolvedValue({
         ...dcNoProjects,
         connected: true,
@@ -356,15 +347,11 @@ describe("JiraPanel", () => {
       });
       const props = { ...panelProps(dcPatOnly, dcConfig), submitPat };
       render(<JiraPanel {...props} />);
-
-      await user.click(await screen.findByRole("button", { name: "Connect" }));
-      await continueToConfigure(user);
-      await user.click(
-        await screen.findByRole("radio", { name: /personal access token/i }),
-      );
-      const input = screen.getByPlaceholderText("Personal Access Token");
-      await user.type(input, "secret-pat-value");
-      await user.click(screen.getByRole("button", { name: "Continue" }));
+      const user = await openConnectModal();
+      await selectDataCenter(user);
+      const dialog = screen.getByRole("dialog", { name: /connect jira/i });
+      await user.type(screen.getByPlaceholderText("Personal Access Token"), "secret-pat-value");
+      await user.click(within(dialog).getByRole("button", { name: "Connect" }));
 
       await waitFor(() =>
         expect(submitPat).toHaveBeenCalledWith(
@@ -374,9 +361,10 @@ describe("JiraPanel", () => {
       expect(submitPat).toHaveBeenCalledTimes(1);
       expect(screen.queryByDisplayValue("secret-pat-value")).not.toBeInTheDocument();
       expect(screen.queryByText("secret-pat-value")).not.toBeInTheDocument();
-      expect(
-        await screen.findByRole("dialog", { name: /select projects/i }),
-      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(await screen.findByText("Choose sources")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Browse" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sync" })).toBeDisabled();
     });
 
     it("opens the project picker without a site step", async () => {
@@ -458,8 +446,21 @@ describe("JiraPanel", () => {
     });
   });
 
-  describe("connect wizard", () => {
-    it("lets an admin choose Data Center, set URL, and persist on continue", async () => {
+  describe("connect modal", () => {
+    it("has no Projects or Review step", async () => {
+      render(<JiraPanel {...panelProps(notConfigured, emptyConfig)} />);
+      const user = await openConnectModal();
+
+      expect(screen.queryByLabelText(/setup steps/i)).not.toBeInTheDocument();
+      expect(screen.queryByText("Projects")).not.toBeInTheDocument();
+      expect(screen.queryByText("Review")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+      await selectDataCenter(user);
+      expect(screen.queryByText("Projects")).not.toBeInTheDocument();
+      expect(screen.queryByText("Review")).not.toBeInTheDocument();
+    });
+
+    it("lets an admin choose Data Center, set URL, and Connect with PAT", async () => {
       const putConfiguration = vi.fn().mockResolvedValue({
         edition: "data_center",
         base_url: "https://jira.example.com",
@@ -484,22 +485,17 @@ describe("JiraPanel", () => {
         submitPat,
       };
       render(<JiraPanel {...props} />);
-      const user = await openConnectWizard();
+      const user = await openConnectModal();
 
+      const dialog = screen.getByRole("dialog", { name: /connect jira/i });
+      expect(within(dialog).getByRole("radiogroup", { name: /jira edition/i })).toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
       expect(
-        screen.getByRole("radiogroup", { name: /jira edition/i }),
-      ).toBeInTheDocument();
-      expect(screen.getByRole("radio", { name: /jira cloud/i })).not.toBeChecked();
-      expect(
-        screen.getByRole("radio", { name: /jira data center/i }),
-      ).not.toBeChecked();
-      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+        within(dialog).queryByRole("button", { name: "Continue with Atlassian" }),
+      ).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("radio", { name: /jira data center/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-
-      // From not_configured, DC OAuth is not offered (needs Hub OAuth settings).
-      expect(screen.queryByRole("radio", { name: /^OAuth$/i })).not.toBeInTheDocument();
+      await selectDataCenter(user);
+      expect(screen.queryByRole("group", { name: /authentication/i })).not.toBeInTheDocument();
       const url = await screen.findByRole("textbox", { name: /base url/i });
       await user.clear(url);
       await user.type(url, "https://jira.example.com");
@@ -507,7 +503,7 @@ describe("JiraPanel", () => {
         screen.getByPlaceholderText("Personal Access Token"),
         "dc-pat-secret",
       );
-      await user.click(screen.getByRole("button", { name: "Continue" }));
+      await user.click(within(dialog).getByRole("button", { name: "Connect" }));
 
       await waitFor(() =>
         expect(putConfiguration).toHaveBeenCalledWith(
@@ -523,23 +519,13 @@ describe("JiraPanel", () => {
           expect.objectContaining({ pat: "dc-pat-secret" }),
         ),
       );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(await screen.findByText("Choose sources")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Browse" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sync" })).toBeDisabled();
     });
 
-    it("preserves edition when navigating back from configure", async () => {
-      render(<JiraPanel {...panelProps(notConfigured, emptyConfig)} />);
-      const user = await openConnectWizard();
-
-      await user.click(screen.getByRole("radio", { name: /jira cloud/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-      expect(
-        await screen.findByRole("dialog", { name: /configure connection/i }),
-      ).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Back" }));
-      expect(screen.getByRole("radio", { name: /jira cloud/i })).toBeChecked();
-      expect(screen.getByRole("radio", { name: /jira data center/i })).not.toBeChecked();
-    });
-
-    it("does not ask for a PAT after switching from Data Center to Cloud", async () => {
+    it("starts Cloud OAuth directly from the modal", async () => {
       const assign = vi.fn();
       vi.stubGlobal("location", { ...window.location, assign });
       const putConfiguration = vi.fn().mockResolvedValue(cloudConfig);
@@ -549,24 +535,19 @@ describe("JiraPanel", () => {
           putConfiguration={putConfiguration}
         />,
       );
-      const user = await openConnectWizard();
+      const user = await openConnectModal();
 
-      await user.click(screen.getByRole("radio", { name: /jira data center/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-      await user.click(screen.getByRole("button", { name: "Back" }));
       await user.click(screen.getByRole("radio", { name: /jira cloud/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
+      expect(screen.queryByPlaceholderText("Personal Access Token")).not.toBeInTheDocument();
+      await user.click(
+        screen.getByRole("button", { name: "Continue with Atlassian" }),
+      );
 
-      expect(
-        await screen.findByText(/redirected to Atlassian/i),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByPlaceholderText("Personal Access Token"),
-      ).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-
-      await waitFor(() => expect(putConfiguration).toHaveBeenCalled());
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(putConfiguration).toHaveBeenCalledWith(
+          expect.objectContaining({ edition: "cloud" }),
+        ),
+      );
       await waitFor(() =>
         expect(assign).toHaveBeenCalledWith(
           "http://api/api/v1/connectors/jira/oauth/start",
@@ -575,31 +556,32 @@ describe("JiraPanel", () => {
       vi.unstubAllGlobals();
     });
 
-    it("starts at edition when Cloud was saved without finishing OAuth", async () => {
-      const user = userEvent.setup();
-      render(<JiraPanel {...panelProps(disconnected, cloudConfig)} />);
+    it("does not preselect edition when Cloud was saved without finishing OAuth", async () => {
+      render(
+        <JiraPanel
+          {...panelProps(
+            { ...disconnected, pat_connect_available: true },
+            cloudConfig,
+          )}
+        />,
+      );
+      const user = await openConnectModal();
 
-      await user.click(await screen.findByRole("button", { name: "Connect" }));
+      expect(screen.getByRole("radio", { name: /jira cloud/i })).not.toBeChecked();
       expect(
-        await screen.findByRole("dialog", { name: /choose jira edition/i }),
-      ).toBeInTheDocument();
-      expect(screen.getByRole("radio", { name: /jira cloud/i })).toBeChecked();
-
-      await user.click(screen.getByRole("radio", { name: /jira data center/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-
-      expect(
-        await screen.findByRole("textbox", { name: /base url/i }),
-      ).toBeInTheDocument();
+        screen.queryByRole("button", { name: "Continue with Atlassian" }),
+      ).not.toBeInTheDocument();
+      await selectDataCenter(user);
+      expect(screen.getByRole("textbox", { name: /base url/i })).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Personal Access Token")).toBeInTheDocument();
     });
 
-    it("does not save configuration when cancelling the wizard", async () => {
+    it("does not save configuration when cancelling", async () => {
       const props = panelProps(notConfigured, emptyConfig);
       render(<JiraPanel {...props} />);
-      const user = await openConnectWizard();
+      const user = await openConnectModal();
 
-      await user.click(screen.getByRole("radio", { name: /jira data center/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
+      await selectDataCenter(user);
       await user.type(
         await screen.findByRole("textbox", { name: /base url/i }),
         "https://jira.example.com",
@@ -610,101 +592,110 @@ describe("JiraPanel", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    it("reopens at edition after cancel mid-flow", async () => {
+    it("reopens a fresh modal after cancel", async () => {
       render(<JiraPanel {...panelProps(notConfigured, emptyConfig)} />);
-      const user = await openConnectWizard();
+      const user = await openConnectModal();
 
-      await user.click(screen.getByRole("radio", { name: /jira cloud/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-      expect(
-        await screen.findByRole("dialog", { name: /configure connection/i }),
-      ).toBeInTheDocument();
-
+      await selectDataCenter(user);
       await user.click(screen.getByRole("button", { name: "Cancel" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
       await user.click(await screen.findByRole("button", { name: "Connect" }));
       expect(
-        await screen.findByRole("dialog", { name: /choose jira edition/i }),
+        await screen.findByRole("dialog", { name: /connect jira/i }),
       ).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: /jira data center/i })).not.toBeChecked();
     });
 
-    it("validates Data Center URL before continuing", async () => {
+    it("disables Connect until Base URL and PAT are filled", async () => {
       render(<JiraPanel {...panelProps(notConfigured, emptyConfig)} />);
-      const user = await openConnectWizard();
-
-      await user.click(screen.getByRole("radio", { name: /jira data center/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+      const user = await openConnectModal();
+      await selectDataCenter(user);
+      const dialog = screen.getByRole("dialog", { name: /connect jira/i });
+      expect(within(dialog).getByRole("button", { name: "Connect" })).toBeDisabled();
     });
 
-    it("completes project selection and final connect after PAT auth", async () => {
-      const submitPat = vi.fn().mockResolvedValue({
-        ...disconnected,
-        mode: "data_center",
-        connected: true,
-        site: DC_SERVER,
-        setup_required: true,
-        connection_state: "setup_required",
-        pat_connect_available: true,
-        oauth_ready: false,
-      });
+    it("Browse lists projects and persists confirmed selection; Sync uses saved selection", async () => {
       const saveSelection = vi.fn().mockResolvedValue({
         site: DC_SERVER,
         project_keys: ["ENG"],
       });
       const syncNow = vi.fn().mockResolvedValue({});
-      const putConfiguration = vi.fn().mockResolvedValue(dcConfig);
+      const getStatus = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ...disconnected,
+          mode: "data_center",
+          connected: true,
+          site: DC_SERVER,
+          setup_required: true,
+          connection_state: "setup_required",
+          pat_connect_available: true,
+        })
+        .mockResolvedValue({
+          ...disconnected,
+          mode: "data_center",
+          connected: true,
+          site: DC_SERVER,
+          project_keys: ["ENG"],
+          setup_required: false,
+          connection_state: "ready",
+          pat_connect_available: true,
+          document_count: 1,
+        });
       render(
         <JiraPanel
-          {...panelProps(notConfigured, emptyConfig)}
-          putConfiguration={putConfiguration}
-          submitPat={submitPat}
+          {...panelProps(
+            {
+              ...disconnected,
+              mode: "data_center",
+              connected: true,
+              site: DC_SERVER,
+              setup_required: true,
+              connection_state: "setup_required",
+              pat_connect_available: true,
+            },
+            dcConfig,
+          )}
+          getStatus={getStatus}
           saveSelection={saveSelection}
           syncNow={syncNow}
-          listProjects={vi.fn().mockResolvedValue({
-            items: [
-              { key: "ENG", name: "Engineering" },
-              { key: "OPS", name: "Operations" },
-            ],
-            next_start_at: null,
-          })}
         />,
       );
-      const user = await openConnectWizard();
 
-      await user.click(screen.getByRole("radio", { name: /jira data center/i }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
-      await user.type(
-        await screen.findByRole("textbox", { name: /base url/i }),
-        "https://jira.example.com",
-      );
-      await user.click(screen.getByRole("radio", { name: /personal access token/i }));
-      await user.type(screen.getByPlaceholderText("Personal Access Token"), "pat-token");
-      await user.click(screen.getByRole("button", { name: "Continue" }));
+      expect(await screen.findByText("Choose sources")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sync" })).toBeDisabled();
 
-      await waitFor(() => expect(putConfiguration).toHaveBeenCalled());
-      await waitFor(() => expect(submitPat).toHaveBeenCalled());
-      await user.click(await screen.findByRole("checkbox", { name: /ENG/ }));
-      await user.click(screen.getByRole("button", { name: "Continue" }));
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Browse" }));
+      expect(await screen.findByRole("checkbox", { name: /ENG/ })).toBeInTheDocument();
+      await user.click(screen.getByRole("checkbox", { name: /ENG/ }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
 
-      const review = await screen.findByRole("dialog", {
-        name: /review & connect/i,
-      });
-      expect(within(review).getByText("Data Center")).toBeInTheDocument();
-      expect(
-        within(review).getByText("Personal Access Token"),
-      ).toBeInTheDocument();
-      expect(within(review).getByText("ENG")).toBeInTheDocument();
-      expect(within(review).queryByText("pat-token")).not.toBeInTheDocument();
-
-      await user.click(within(review).getByRole("button", { name: "Save" }));
       await waitFor(() =>
         expect(saveSelection).toHaveBeenCalledWith(
           expect.objectContaining({ projectKeys: ["ENG"] }),
         ),
       );
-      await waitFor(() => expect(syncNow).toHaveBeenCalled());
+      await waitFor(() => expect(syncNow).toHaveBeenCalledTimes(1));
+
+      const syncButton = await screen.findByRole("button", { name: "Sync" });
+      expect(syncButton).not.toBeDisabled();
+      await user.click(syncButton);
+      await waitFor(() => expect(syncNow).toHaveBeenCalledTimes(2));
+    });
+
+    it("cancelling Browse does not modify the previous selection", async () => {
+      const saveSelection = vi.fn();
+      render(<JiraPanel {...panelProps(ready, cloudConfig)} saveSelection={saveSelection} />);
+
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Browse" }));
+      await user.click(await screen.findByRole("checkbox", { name: /OPS/ }));
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(saveSelection).not.toHaveBeenCalled();
+      expect(screen.getByText("ENG, OPS")).toBeInTheDocument();
     });
 
     it("hides Connect for members when not configured", async () => {
@@ -719,7 +710,6 @@ describe("JiraPanel", () => {
         await screen.findByText(/ask a workspace admin to configure jira/i),
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /save configuration/i })).not.toBeInTheDocument();
     });
 
     it("shows edition on the connected card kind line without save controls", async () => {
@@ -730,9 +720,6 @@ describe("JiraPanel", () => {
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /save configuration/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("group", { name: /jira edition/i })).not.toBeInTheDocument();
-      expect(
-        screen.queryByText(/disconnect before changing edition or url/i),
-      ).not.toBeInTheDocument();
     });
 
     it("shows a grandfather warning when the status flag is set", async () => {
@@ -760,15 +747,7 @@ describe("JiraPanel", () => {
       ).toBeInTheDocument();
     });
 
-    it("surfaces stale_configuration_version from the wizard continue", async () => {
-      const user = userEvent.setup();
-      const getConfiguration = vi
-        .fn()
-        .mockResolvedValueOnce(cloudConfig)
-        .mockResolvedValueOnce({
-          ...cloudConfig,
-          version: 3,
-        });
+    it("surfaces stale_configuration_version from Cloud OAuth continue", async () => {
       const putConfiguration = vi.fn().mockRejectedValue(
         new ApiError({
           status: 409,
@@ -777,16 +756,19 @@ describe("JiraPanel", () => {
           code: "stale_configuration_version",
         }),
       );
-      const props = {
-        ...panelProps(disconnected, cloudConfig),
-        getConfiguration,
-        putConfiguration,
-      };
-      render(<JiraPanel {...props} />);
+      render(
+        <JiraPanel
+          {...panelProps(disconnected, cloudConfig)}
+          putConfiguration={putConfiguration}
+        />,
+      );
+      const user = await openConnectModal();
 
-      await user.click(await screen.findByRole("button", { name: "Connect" }));
-      await continueToConfigure(user);
-      await user.click(screen.getByRole("button", { name: "Continue" }));
+      expect(screen.getByRole("radio", { name: /jira cloud/i })).not.toBeChecked();
+      await user.click(screen.getByRole("radio", { name: /jira cloud/i }));
+      await user.click(
+        screen.getByRole("button", { name: "Continue with Atlassian" }),
+      );
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         /updated elsewhere|stale|reload/i,

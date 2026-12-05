@@ -887,11 +887,13 @@ def hub_status(
     dc = settings.jira_data_center
     try:
         _hub_base_url(settings, workspace_id=workspace_id)
-    except InputRejectedError:
+    except (InputRejectedError, JiraSetupRequiredError):
+        # Workspace URL may be absent until an admin saves configuration; Hub
+        # PAT connect remains available and never falls back to JIRA_DC_*.
         return JiraStatus(
             available=available,
-            oauth_ready=False,
-            pat_connect_available=False,
+            oauth_ready=dc is not None and dc.oauth is not None,
+            pat_connect_available=True,
             setup_required=True,
             connection_state="setup_required",
             mode="data_center",

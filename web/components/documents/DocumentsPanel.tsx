@@ -969,7 +969,13 @@ export function DocumentsPanel({
     if (pendingDelete !== null || uploadOpen || drivePickerOpen || chunksSheetOpen) {
       return;
     }
-    selectDocument(doc.source_id);
+    setSelectedId(doc.source_id);
+    if (isUploadDocument(doc) && doc.has_stored_content) {
+      setFeedback({ kind: "idle" });
+      setPreviewSourceId(doc.source_id);
+    } else if (doc.source_id !== selectedId) {
+      setPreviewSourceId(null);
+    }
     if (canInspectChunks(doc)) {
       openChunksSheet(doc, restoreTarget);
     } else {
@@ -1521,142 +1527,159 @@ export function DocumentsPanel({
           />
         </div>
 
-        {documents.length === 0 && catalog.kind === "ready" ? (
-          <div className="kern-content-state">
-            <EmptyState
-              title="No uploaded documents"
-              description={EMPTY_COPY}
-            />
-          </div>
-        ) : visibleDocuments.length === 0 ? (
-          <div className="kern-content-state">
-            <EmptyState
-              title="No matching documents"
-              description="Try another search or source filter."
-            />
-          </div>
-        ) : (
-          <div className="kern-documents-table-wrap">
-            <table className="kern-documents-table">
-              <thead>
-                <tr>
-                  <th scope="col">Document</th>
-                  <th scope="col">Source</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Chunks</th>
-                  <th scope="col">Updated</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleDocuments.map((doc) => {
-                  const selectedRow = doc.source_id === selected?.source_id;
-                  const inspectable = canInspectChunks(doc);
-                  return (
-                    <tr
-                      key={doc.source_id}
-                      className={[
-                        selectedRow ? "is-selected" : undefined,
-                        inspectable ? "kern-documents-row--inspectable" : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(" ") || undefined}
-                      onClick={(event) => {
-                        if (
-                          (event.target as Element).closest(
-                            ".kern-documents-delete",
-                          )
-                        ) {
-                          return;
-                        }
-                        const rowButton = (
-                          event.currentTarget as HTMLTableRowElement
-                        ).querySelector<HTMLElement>(
-                          ".kern-documents-row-button",
-                        );
-                        onDocumentRowActivate(doc, rowButton);
-                      }}
-                    >
-                      <td>
-                        <button
-                          type="button"
-                          className="kern-documents-row-button"
-                          aria-pressed={selectedRow}
-                          disabled={dialogOpen}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onDocumentRowActivate(doc, event.currentTarget);
-                          }}
-                        >
-                          <span className="kern-doc-name">{doc.file_name}</span>
-                          <span className="kern-doc-id">{documentLocator(doc)}</span>
-                        </button>
-                      </td>
-                      <td>
-                        <span className="kern-source-cell">
-                          <span className="kern-mini-icon">
-                            {isDriveDocument(doc) ? (
-                              <DriveIcon />
-                            ) : isGitHubDocument(doc) ? (
-                              <GitHubMiniIcon />
-                            ) : isJiraDocument(doc) ? (
-                              <JiraIcon />
-                            ) : (
-                              <UploadIcon />
-                            )}
-                          </span>
-                          {sourceLabel(doc.source_type)}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={documentStatusClass(doc.status)}>
-                          {doc.status}
-                        </span>
-                      </td>
-                      <td>{doc.chunk_count}</td>
-                      <td>
-                        <time dateTime={doc.updated_at}>
-                          {formatTimestamp(doc.updated_at)}
-                        </time>
-                      </td>
-                      <td className="kern-documents-actions">
-                        <button
-                          type="button"
-                          className="kern-documents-delete"
-                          aria-label={`Delete ${doc.file_name}`}
-                          disabled={busy || dialogOpen}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            clearFeedback();
-                            deleteRestoreRef.current = event.currentTarget;
-                            setPendingDelete(doc);
-                          }}
-                        >
-                          <svg
-                            className="kern-documents-delete-icon"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            aria-hidden="true"
+        <div
+          className="kern-documents-results"
+          aria-live="polite"
+          data-testid="documents-results"
+        >
+          {documents.length === 0 && catalog.kind === "ready" ? (
+            <div className="kern-documents-results-empty">
+              <EmptyState
+                title="No uploaded documents"
+                description={EMPTY_COPY}
+              />
+            </div>
+          ) : visibleDocuments.length === 0 ? (
+            <div className="kern-documents-results-empty">
+              <EmptyState
+                title="No matching documents"
+                description="Try another search or source filter."
+              />
+            </div>
+          ) : (
+            <div className="kern-documents-table-wrap">
+              <table className="kern-documents-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Document</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Chunks</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleDocuments.map((doc) => {
+                    const selectedRow = doc.source_id === selected?.source_id;
+                    const inspectable = canInspectChunks(doc);
+                    const previewable =
+                      isUploadDocument(doc) && Boolean(doc.has_stored_content);
+                    return (
+                      <tr
+                        key={doc.source_id}
+                        className={[
+                          selectedRow ? "is-selected" : undefined,
+                          inspectable || previewable
+                            ? "kern-documents-row--inspectable"
+                            : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(" ") || undefined}
+                        onClick={(event) => {
+                          if (
+                            (event.target as Element).closest(
+                              ".kern-documents-delete",
+                            )
+                          ) {
+                            return;
+                          }
+                          const rowButton = (
+                            event.currentTarget as HTMLTableRowElement
+                          ).querySelector<HTMLElement>(
+                            ".kern-documents-row-button",
+                          );
+                          onDocumentRowActivate(doc, rowButton);
+                        }}
+                      >
+                        <td>
+                          <button
+                            type="button"
+                            className="kern-documents-row-button"
+                            aria-pressed={selectedRow}
+                            aria-description={
+                              previewable
+                                ? "Activate to preview this file"
+                                : undefined
+                            }
+                            disabled={dialogOpen}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onDocumentRowActivate(doc, event.currentTarget);
+                            }}
                           >
-                            <path
-                              d="M7.5 4.5h5M5 6.5h10M8.25 6.5v7.25M11.75 6.5v7.25M7 6.5l.5 8.25h5l.5-8.25"
-                              stroke="currentColor"
-                              strokeWidth="1.4"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                            <span className="kern-doc-name">{doc.file_name}</span>
+                            <span className="kern-doc-id">
+                              {documentLocator(doc)}
+                            </span>
+                          </button>
+                        </td>
+                        <td>
+                          <span className="kern-source-cell">
+                            <span className="kern-mini-icon">
+                              {isDriveDocument(doc) ? (
+                                <DriveIcon />
+                              ) : isGitHubDocument(doc) ? (
+                                <GitHubMiniIcon />
+                              ) : isJiraDocument(doc) ? (
+                                <JiraIcon />
+                              ) : (
+                                <UploadIcon />
+                              )}
+                            </span>
+                            {sourceLabel(doc.source_type)}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={documentStatusClass(doc.status)}>
+                            {doc.status}
+                          </span>
+                        </td>
+                        <td>{doc.chunk_count}</td>
+                        <td>
+                          <time dateTime={doc.updated_at}>
+                            {formatTimestamp(doc.updated_at)}
+                          </time>
+                        </td>
+                        <td className="kern-documents-actions">
+                          <button
+                            type="button"
+                            className="kern-documents-delete"
+                            aria-label={`Delete ${doc.file_name}`}
+                            disabled={busy || dialogOpen}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              clearFeedback();
+                              deleteRestoreRef.current = event.currentTarget;
+                              setPendingDelete(doc);
+                            }}
+                          >
+                            <svg
+                              className="kern-documents-delete-icon"
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M7.5 4.5h5M5 6.5h10M8.25 6.5v7.25M11.75 6.5v7.25M7 6.5l.5 8.25h5l.5-8.25"
+                                stroke="currentColor"
+                                strokeWidth="1.4"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
 
         {selected ? (
           <div className="kern-documents-detail">
@@ -1674,44 +1697,12 @@ export function DocumentsPanel({
                 </time>
               </p>
             </div>
-            {isUploadDocument(selected) ? (
-              <div className="kern-documents-detail-actions">
-                {selected.has_stored_content ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      aria-label={`Preview ${selected.file_name}`}
-                      disabled={dialogOpen}
-                      onClick={() => {
-                        setFeedback({ kind: "idle" });
-                        setPreviewSourceId(selected.source_id);
-                      }}
-                    >
-                      Preview
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      aria-label={`Download ${selected.file_name}`}
-                      disabled={downloadPendingId !== null || dialogOpen}
-                      onClick={() => {
-                        void onDownloadDocument(selected);
-                      }}
-                    >
-                      {downloadPendingId === selected.source_id
-                        ? "Downloading…"
-                        : "Download"}
-                    </Button>
-                  </>
-                ) : (
-                  <p className="kern-settings-hint" role="status">
-                    {selected.status === "pending"
-                      ? "This document is still pending. If that does not change, delete it and upload again."
-                      : "Original file is unavailable for preview or download."}
-                  </p>
-                )}
-              </div>
+            {isUploadDocument(selected) && !selected.has_stored_content ? (
+              <p className="kern-settings-hint" role="status">
+                {selected.status === "pending"
+                  ? "This document is still pending. If that does not change, delete it and upload again."
+                  : "Original file is unavailable for preview or download."}
+              </p>
             ) : null}
             {selected.error_summary ? (
               <div
@@ -1731,6 +1722,10 @@ export function DocumentsPanel({
                 baseUrl={apiBaseUrl}
                 refreshToken={previewRefreshToken}
                 getContent={getContent}
+                downloadPending={downloadPendingId === selected.source_id}
+                onDownload={() => {
+                  void onDownloadDocument(selected);
+                }}
                 onError={setActionError}
               />
             ) : null}

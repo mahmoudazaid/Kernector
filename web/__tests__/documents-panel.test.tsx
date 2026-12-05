@@ -2436,7 +2436,7 @@ describe("DocumentsPanel", () => {
     expect(getContent).not.toHaveBeenCalled();
   });
 
-  it("hides Preview and Download when the original file is unavailable", async () => {
+  it("hides preview controls when the original file is unavailable", async () => {
     const user = userEvent.setup();
     const getContent = vi.fn();
     const download = vi.fn();
@@ -2461,12 +2461,15 @@ describe("DocumentsPanel", () => {
 
     await openDocumentsTab(user);
     await screen.findByText("spec.md");
+    await user.click(
+      screen.getByRole("button", { name: /spec\.md/i }),
+    );
 
     expect(
-      screen.queryByRole("button", { name: /^preview spec\.md$/i }),
+      screen.queryByRole("button", { name: /^download spec\.md$/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^download spec\.md$/i }),
+      screen.queryByRole("region", { name: /preview spec\.md/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(/original file is unavailable for preview or download/i),
@@ -2508,7 +2511,7 @@ describe("DocumentsPanel", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("loads a preview only after Preview and downloads through the injected helper", async () => {
+  it("loads a preview from the filename and downloads through the injected helper", async () => {
     const user = userEvent.setup();
     const anchorClick = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
@@ -2537,6 +2540,20 @@ describe("DocumentsPanel", () => {
     await openDocumentsTab(user);
     await screen.findByText("spec.md");
     expect(getContent).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: /^preview spec\.md$/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /spec\.md/i }));
+
+    expect(await screen.findByText("# preview")).toBeInTheDocument();
+    expect(getContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        baseUrl: "http://api.test",
+        sourceId: "src-1",
+        signal: expect.any(AbortSignal),
+      }),
+    );
 
     await user.click(
       screen.getByRole("button", { name: /^download spec\.md$/i }),
@@ -2550,17 +2567,6 @@ describe("DocumentsPanel", () => {
         }),
       );
     });
-
-    await user.click(screen.getByRole("button", { name: /^preview spec\.md$/i }));
-
-    expect(await screen.findByText("# preview")).toBeInTheDocument();
-    expect(getContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        baseUrl: "http://api.test",
-        sourceId: "src-1",
-        signal: expect.any(AbortSignal),
-      }),
-    );
     anchorClick.mockRestore();
   });
 
@@ -2615,11 +2621,54 @@ describe("DocumentsPanel", () => {
     );
 
     await openDocumentsTab(user);
-    await user.click(screen.getByRole("button", { name: /^preview spec\.md$/i }));
+    await user.click(screen.getByRole("button", { name: /spec\.md/i }));
     expect(await screen.findByText("# preview")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^preview spec\.md$/i }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /^download spec\.md$/i }),
     ).toHaveLength(1);
+  });
+
+  it("keeps the documents results container stable for empty and filtered states", async () => {
+    const user = userEvent.setup();
+    render(
+      <DocumentsPanel
+        apiBaseUrl="http://api.test"
+        list={vi.fn().mockResolvedValue(
+          listResponse([
+            doc({ source_id: "src-1", file_name: "alpha.md" }),
+            doc({
+              source_id: "drive-1",
+              source_type: "google_drive",
+              file_name: "drive-note.md",
+            }),
+          ]),
+        )}
+        loadSettings={loadSettings}
+      />,
+    );
+
+    await openDocumentsTab(user);
+    const results = await screen.findByTestId("documents-results");
+    expect(results).toBeInTheDocument();
+    expect(within(results).getByText("alpha.md")).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/search documents/i), "zzz");
+    expect(
+      within(results).getByText(/no matching documents/i),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("documents-results")).toBe(results);
+
+    await user.clear(screen.getByPlaceholderText(/search documents/i));
+    expect(within(results).getByText("alpha.md")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: /^source$/i }));
+    await user.click(screen.getByRole("option", { name: /google drive/i }));
+    expect(within(results).getByText("drive-note.md")).toBeInTheDocument();
+    expect(within(results).queryByText("alpha.md")).not.toBeInTheDocument();
+    expect(screen.getByTestId("documents-results")).toBe(results);
   });
 
   it("does not show upload preview controls for Google Drive rows", async () => {

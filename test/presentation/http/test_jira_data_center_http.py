@@ -396,3 +396,121 @@ def test_pat_connect_works_without_env_jira_dc_settings(
     assert connect.json()["connected"] is True
     assert connect.json()["account_name"] == "Ada Lovelace"
     assert TOKEN not in connect.text
+
+
+def _hub_client_without_env(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    server: FakeJiraServer | None = None,
+) -> tuple[TestClient, FakeJiraServer]:
+    """Build a Hub TestClient with ``jira_data_center=None`` (no JIRA_DC_*)."""
+    settings = replace(
+        load_settings(),
+        jira_data_center=None,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id=HTTP_WORKSPACE_ID,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id=HTTP_WORKSPACE_ID,
+        ),
+    )
+    fake = server or FakeJiraServer()
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    real_client = data_center.HttpJiraDataCenterClient
+    monkeypatch.setattr(
+        data_center,
+        "HttpJiraDataCenterClient",
+        lambda base_url, token: real_client(
+            base_url, token, transport=httpx.MockTransport(fake)
+        ),
+    )
+    monkeypatch.setattr(deps, "get_document_catalog", lambda: catalog)
+    monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
+    monkeypatch.setattr(deps, "get_vector_store", lambda: store)
+    monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
+    app = create_app()
+    app.dependency_overrides[deps.get_settings] = lambda: settings
+    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
+        principal=Principal(user_id="usr_test", username="test"),
+        workspace_id=HTTP_WORKSPACE_ID,
+    )
+    return TestClient(app), fake
+
+
+def test_admin_put_configuration_then_pat_without_env_jira_dc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Workspace admin configures DC URL via Hub API when env vars are absent."""
+    client, _server = _hub_client_without_env(tmp_path, monkeypatch)
+
+    status = client.get(BASE).json()
+    assert status["connection_state"] == "not_configured"
+    assert status["mode"] is None
+
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": JIRA_URL,
+            "expected_version": 0,
+        },
+    )
+    assert saved.status_code == 200
+    body = saved.json()
+    assert body["edition"] == "data_center"
+    assert body["base_url"] == JIRA_URL
+    assert body["url_provenance"] == "hub_admin"
+
+    connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert connect.status_code == 200
+    payload = connect.json()
+    assert payload["connected"] is True
+    assert payload["mode"] == "data_center"
+    assert payload["account_name"] == "Ada Lovelace"
+    assert TOKEN not in connect.text
+    assert TOKEN not in json.dumps(payload)
+
+
+def test_pat_rejected_without_env_returns_safe_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = FakeJiraServer()
+    server.reject = True
+    client, _ = _hub_client_without_env(tmp_path, monkeypatch, server=server)
+    client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": JIRA_URL,
+            "expected_version": 0,
+        },
+    )
+    response = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert response.status_code in {401, 409, 502}
+    assert TOKEN not in response.text
+    detail = response.json()
+    assert TOKEN not in json.dumps(detail)
+
+
+def test_configuration_rejects_non_https_base_url_without_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = _hub_client_without_env(tmp_path, monkeypatch)
+    response = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": "http://jira.example.com",
+            "expected_version": 0,
+        },
+    )
+    assert response.status_code == 422
+    assert "http://jira.example.com" not in response.text or "https" in response.text.lower()
