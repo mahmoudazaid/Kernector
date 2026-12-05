@@ -77,6 +77,14 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
       connection_state: "disconnected",
       sync_scope: null,
     }),
+    getJiraConfiguration: vi.fn().mockResolvedValue({
+      edition: "cloud",
+      base_url: null,
+      version: 1,
+      url_provenance: "hub_admin",
+      http_grandfather_warning: false,
+    }),
+    putJiraConfiguration: vi.fn(),
     syncJira: vi.fn(),
     disconnectJira: vi.fn(),
   };
@@ -1967,11 +1975,17 @@ describe("DocumentsPanel", () => {
       ],
       has_more: false,
     });
+    const getContent = vi.fn().mockResolvedValue({
+      blob: new Blob(["# Spec"], { type: "text/markdown" }),
+      fileName: "spec.md",
+      contentType: "text/markdown",
+    });
     render(
       <DocumentsPanel
         apiBaseUrl="http://api.test"
         list={vi.fn().mockResolvedValue(listResponse([doc()]))}
         listChunks={listChunks}
+        getContent={getContent}
         loadSettings={loadSettings}
       />,
     );
@@ -1982,9 +1996,11 @@ describe("DocumentsPanel", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: /^spec\.md$/i }),
-    );
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: /^spec\.md$/i }),
+      );
+    });
   });
 
   it("filters chunks locally and updates the live result count", async () => {
