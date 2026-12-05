@@ -14,10 +14,15 @@ from application.contracts import IngestRequest, IngestResponse
 from composition import container as composition_container
 from domain.auth.authorization import RoleAssignments
 from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
+from domain.jira.data_center_credentials import JiraDataCenterCredential
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import CredentialVaultSettings, load_settings
 from infrastructure.connectors.jira import data_center
+from infrastructure.connectors.jira.sql_data_center_credentials import (
+    SqlJiraDataCenterCredentialStore,
+)
+from infrastructure.providers.secret_crypto import SecretCrypto
 from presentation.http import deps
 from presentation.http.app import create_app
 from test.composition.jira.jira_fakes import dc_settings, seed_workspace_edition
@@ -398,11 +403,16 @@ def test_pat_connect_works_without_env_jira_dc_settings(
     assert TOKEN not in connect.text
 
 
+_TEST_VAULT = CredentialVaultSettings(master_key=b"\x42" * 32, key_version=1)
+_NO_VAULT = CredentialVaultSettings(master_key=None, key_version=None)
+
+
 def _hub_client_without_env(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     *,
     server: FakeJiraServer | None = None,
+    credential_vault: CredentialVaultSettings = _TEST_VAULT,
 ) -> tuple[TestClient, FakeJiraServer]:
     """Build a Hub TestClient with ``jira_data_center=None`` (no JIRA_DC_*)."""
     settings = replace(
@@ -410,10 +420,7 @@ def _hub_client_without_env(
         jira_data_center=None,
         workspace_ai_env_fallback=True,
         workspace_ai_env_fallback_workspace_id=HTTP_WORKSPACE_ID,
-        credential_vault=CredentialVaultSettings(
-            master_key=b"\x42" * 32,
-            key_version=1,
-        ),
+        credential_vault=credential_vault,
         document_catalog=replace(
             load_settings().document_catalog,
             sql_path=tmp_path / "catalog.sqlite",
@@ -477,6 +484,76 @@ def test_admin_put_configuration_then_pat_without_env_jira_dc(
     assert payload["account_name"] == "Ada Lovelace"
     assert TOKEN not in connect.text
     assert TOKEN not in json.dumps(payload)
+
+
+def test_cloud_configuration_put_works_without_credential_vault_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The vault key is optional; the disconnect probe must not require it."""
+    client, _ = _hub_client_without_env(
+        tmp_path, monkeypatch, credential_vault=_NO_VAULT
+    )
+
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={"edition": "cloud", "expected_version": 0},
+    )
+
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["edition"] == "cloud"
+    assert saved.json()["version"] == 1
+
+
+def test_disconnect_required_fails_closed_without_credential_vault_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stored DC credential still blocks an edition switch with no vault key."""
+    client, _ = _hub_client_without_env(
+        tmp_path, monkeypatch, credential_vault=_NO_VAULT
+    )
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": JIRA_URL,
+            "expected_version": 0,
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    SqlJiraDataCenterCredentialStore(
+        tmp_path / "catalog.sqlite",
+        crypto=SecretCrypto(master_key=b"\x42" * 32, key_version=1),
+    ).save(
+        HTTP_WORKSPACE_ID,
+        JiraDataCenterCredential(
+            credential_type="pat",
+            configured_instance_id="url-aaaaaaaaaaaaaaaa",
+            connector_id="jira_dc_conn_1",
+            access_token=None,
+            refresh_token=None,
+            pat=TOKEN,
+            access_token_expires_at=None,
+            account_name="Ada",
+            site=None,
+            project_keys=(),
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+        ),
+    )
+
+    switched = client.put(
+        f"{BASE}/configuration",
+        json={"edition": "cloud", "expected_version": saved.json()["version"]},
+    )
+
+    assert switched.status_code == 409, switched.text
+    assert switched.json()["code"] == "jira_disconnect_required"
+    assert TOKEN not in switched.text
 
 
 def test_pat_rejected_without_env_returns_safe_error(

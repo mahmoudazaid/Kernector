@@ -1030,13 +1030,13 @@ class _HubJiraConnectionProbe:
         )
 
     def has_dc_credential(self, workspace_id: str) -> bool:
-        from composition.jira.data_center_hub import hub_credential_store
+        from composition.jira.data_center_hub import hub_credential_present
 
-        # Fail closed: propagate store/vault errors so edition/URL changes are
-        # not unlocked when credential presence cannot be verified (#571 review).
-        return (
-            hub_credential_store(self._settings).load(workspace_id) is not None
-        )
+        # Fail closed: catalog/SQLite errors propagate so edition/URL changes
+        # are not unlocked when presence cannot be verified (#571 review).
+        # Presence reads no ciphertext, so a deployment without the optional
+        # vault key can still select an edition.
+        return hub_credential_present(self._settings, workspace_id)
 
 
 def get_jira_status(

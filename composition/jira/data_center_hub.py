@@ -151,6 +151,15 @@ def hub_credential_store(settings: Settings, *, crypto=None):
     )
 
 
+def hub_credential_present(settings: Settings, workspace_id: str) -> bool:
+    """Whether the workspace has a Hub DC credential row (vault key not needed)."""
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        jira_dc_credential_exists,
+    )
+
+    return jira_dc_credential_exists(_catalog_sqlite_path(settings), workspace_id)
+
+
 def hub_oauth_state_store(
     settings: Settings,
     *,
