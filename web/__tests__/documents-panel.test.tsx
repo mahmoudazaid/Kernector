@@ -315,7 +315,7 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# hello"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     expect(
       await screen.findByText(/something went wrong while processing/i),
@@ -345,7 +345,7 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# hello"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     expect(upload).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -377,7 +377,7 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# hello"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     expect(
       screen.queryByRole("heading", { name: /upload files/i }),
@@ -425,7 +425,7 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# hello"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     const dialog = await screen.findByRole("dialog");
     const alert = await within(dialog).findByRole("alert");
@@ -433,10 +433,10 @@ describe("DocumentsPanel", () => {
     expect(alert).toHaveTextContent(/document upload failed/i);
     expect(dialog).toHaveAttribute("aria-describedby", "hub-upload-error");
     expect(screen.getByText(/selected: spec\.md/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^upload new$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^Upload$/i })).toBeEnabled();
   });
 
-  it("keeps the selected file and offers duplicate choices on duplicate_content", async () => {
+  it("keeps the selected file and offers Cancel / Replace / Keep Both on duplicate_content", async () => {
     const user = userEvent.setup();
     const upload = vi
       .fn()
@@ -477,7 +477,7 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# hello"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -487,8 +487,14 @@ describe("DocumentsPanel", () => {
       dialog.querySelector(".kern-documents-duplicate-selected"),
     ).toHaveTextContent("spec.md");
     expect(
-      within(dialog).queryByRole("button", { name: /replace/i }),
-    ).toBeNull();
+      within(dialog).getByRole("button", { name: /^cancel$/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /^replace$/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /^keep both$/i }),
+    ).toBeInTheDocument();
     expect(
       within(dialog).getAllByRole("button", { name: /open existing/i }),
     ).toHaveLength(2);
@@ -497,7 +503,7 @@ describe("DocumentsPanel", () => {
 
     await user.click(
       within(dialog).getByRole("button", {
-        name: /keep as separate document/i,
+        name: /^keep both$/i,
       }),
     );
 
@@ -506,6 +512,88 @@ describe("DocumentsPanel", () => {
         expect.objectContaining({ onDuplicate: "keep_separate" }),
       );
     });
+  });
+
+  it("opens the existing upload in the chunks preview from the duplicate Open action", async () => {
+    const user = userEvent.setup();
+    const listChunks = vi.fn().mockResolvedValue({
+      chunks: [
+        {
+          index: 0,
+          content: "Mahmoud Abuzaid Senior QA Engineer",
+          source_id: "existing-upload",
+          source_type: "knowledge_document",
+          title: "Resume",
+          provider: "upload",
+          content_format: "pdf",
+          extra: {},
+        },
+      ],
+      has_more: false,
+    });
+    const upload = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 409,
+        title: "Duplicate content",
+        detail: "This file matches an existing document in the workspace.",
+        code: "duplicate_content",
+        candidates: [
+          {
+            source_id: "existing-upload",
+            source_type: "knowledge_document",
+            file_name: "Mahmoud_Abuzaid_Otera_Senior_QA_Engineer.pdf",
+            updated_at: "2026-12-05T12:55:00+00:00",
+          },
+        ],
+      }),
+    );
+    render(
+      <DocumentsPanel
+        apiBaseUrl="http://api.test"
+        list={vi.fn().mockResolvedValue(
+          listResponse([
+            doc({
+              source_id: "existing-upload",
+              file_name: "Mahmoud_Abuzaid_Otera_Senior_QA_Engineer.pdf",
+              content_format: "pdf",
+              chunk_count: 19,
+              has_stored_content: true,
+            }),
+          ]),
+        )}
+        listChunks={listChunks}
+        upload={upload}
+        loadSettings={loadSettings}
+      />,
+    );
+
+    await openUploadModal(user);
+    const file = new File(["%PDF"], "Mahmoud_Abuzaid_Otera_Senior_QA_Engineer.pdf", {
+      type: "application/pdf",
+    });
+    await user.upload(screen.getByLabelText(/document file/i), file);
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
+
+    const uploadDialog = await screen.findByRole("dialog");
+    await user.click(
+      within(uploadDialog).getByRole("button", {
+        name: /open existing Mahmoud_Abuzaid_Otera_Senior_QA_Engineer\.pdf/i,
+      }),
+    );
+
+    const sheet = await screen.findByRole("dialog");
+    expect(
+      within(sheet).getByText("Mahmoud_Abuzaid_Otera_Senior_QA_Engineer.pdf"),
+    ).toBeInTheDocument();
+    expect(
+      await within(sheet).findByText(/Mahmoud Abuzaid Senior QA Engineer/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/PDF preview is not shown inline/i),
+    ).not.toBeInTheDocument();
+    expect(listChunks).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceId: "existing-upload" }),
+    );
   });
 
   it("does not show unrelated feedback errors inside the upload dialog", async () => {
@@ -582,12 +670,18 @@ describe("DocumentsPanel", () => {
 
     await openUploadModal(user);
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("button", { name: /^cancel$/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /^keep both$/i }),
+    ).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", {
-        name: /replace existing version spec\.md/i,
+        name: /^replace$/i,
       }),
     );
 
@@ -1056,7 +1150,7 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["a"], "dup.md");
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     const table = await screen.findByRole("table");
     expect(within(table).getAllByText("dup.md")).toHaveLength(2);
@@ -1294,7 +1388,7 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# hello"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     expect(await screen.findByText("spec.md")).toBeInTheDocument();
     expect(
@@ -2195,11 +2289,11 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# v2"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: /replace existing version spec\.md/i,
+        name: /^replace$/i,
       }),
     );
 
@@ -2483,11 +2577,11 @@ describe("DocumentsPanel", () => {
     await openUploadModal(user);
     const file = new File(["# v2"], "spec.md", { type: "text/markdown" });
     await user.upload(screen.getByLabelText(/document file/i), file);
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: /replace existing version spec\.md/i,
+        name: /^replace$/i,
       }),
     );
 
@@ -2574,7 +2668,7 @@ describe("DocumentsPanel", () => {
       screen.getByLabelText(/document file/i),
       new File(["# hello"], "spec.md", { type: "text/markdown" }),
     );
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
     expect(await screen.findByText(/uploaded spec\.md/i)).toBeInTheDocument();
     expect(getContent).not.toHaveBeenCalled();
 
@@ -2740,7 +2834,7 @@ describe("DocumentsPanel", () => {
       screen.getByLabelText(/document file/i),
       new File(["# hello"], "spec.md", { type: "text/markdown" }),
     );
-    await user.click(screen.getByRole("button", { name: /^upload new$/i }));
+    await user.click(screen.getByRole("button", { name: /^Upload$/i }));
 
     expect(
       await screen.findByText(/cancelled or timed out/i),

@@ -256,6 +256,17 @@ function isUploadDocument(doc: CatalogDocumentResponse): boolean {
   return !isDriveDocument(doc) && !isGitHubDocument(doc) && !isJiraDocument(doc);
 }
 
+/** Uploaded catalog docs can be replaced via ``updateVersion``. */
+function isReplaceableUploadCandidate(
+  candidate: DuplicateContentCandidate,
+): boolean {
+  return (
+    candidate.source_type !== GOOGLE_DRIVE_SOURCE &&
+    candidate.source_type !== GITHUB_SOURCE &&
+    candidate.source_type !== JIRA_SOURCE
+  );
+}
+
 /** Ready documents with stored chunks may open the inspect sheet. */
 function canInspectChunks(doc: CatalogDocumentResponse): boolean {
   return (
@@ -689,6 +700,8 @@ export function DocumentsPanel({
   const selectedStatus = selected?.status;
   const selectedChunkCount = selected?.chunk_count;
   const selectedUpdatedAt = selected?.updated_at;
+  const uploadReplaceTarget =
+    uploadConflict?.candidates.find(isReplaceableUploadCandidate) ?? null;
 
   useEffect(() => {
     if (selectedId !== null && selected === null) {
@@ -1092,8 +1105,35 @@ export function DocumentsPanel({
     clearUploadInput();
     setUploadOpen(false);
     setUploadError(null);
+    setUploadConflict(null);
+    setFeedback({ kind: "idle" });
     setHubTab("documents");
     setSelectedId(candidate.source_id);
+
+    const existing =
+      documents.find((doc) => doc.source_id === candidate.source_id) ?? null;
+
+    // Prefer the chunks sheet as the readable preview. PDF DocumentViewer is
+    // download-only, so opening that strip from conflict Open is not useful.
+    // Set sheet state directly: openChunksSheet guards on uploadOpen, which is
+    // still true in this same event until the next render.
+    if (existing && canInspectChunks(existing)) {
+      setPreviewSourceId(null);
+      chunksSheetRestoreRef.current = null;
+      setChunksSheetOpen(true);
+      return;
+    }
+
+    if (existing && isUploadDocument(existing) && existing.has_stored_content) {
+      setChunksSheetOpen(false);
+      setPreviewSourceId(existing.source_id);
+      return;
+    }
+
+    setChunksSheetOpen(false);
+    if (candidate.source_id !== selectedId) {
+      setPreviewSourceId(null);
+    }
   }
 
   async function onDelete(document: CatalogDocumentResponse) {
@@ -1732,8 +1772,8 @@ export function DocumentsPanel({
                     {uploadFile.name}
                   </span>
                   .{" "}
-                  {uploadConflict.kind === "version_candidates"
-                    ? "Choose replace existing version, keep as separate, or cancel."
+                  {uploadReplaceTarget
+                    ? "Choose Cancel, Replace, or Keep Both."
                     : "Choose how to handle the exact match."}
                 </>
               ) : (
@@ -1765,19 +1805,6 @@ export function DocumentsPanel({
                     >
                       Open
                     </Button>
-                    {uploadConflict.kind === "version_candidates" &&
-                    candidate.source_type === "knowledge_document" ? (
-                      <Button
-                        variant="secondary"
-                        disabled={busy || !uploadFile}
-                        aria-label={`Replace existing version ${candidate.file_name}`}
-                        onClick={() => {
-                          void onReplaceExistingVersion(candidate);
-                        }}
-                      >
-                        Replace existing version
-                      </Button>
-                    ) : null}
                   </div>
                 </li>
               ))}
@@ -1789,18 +1816,30 @@ export function DocumentsPanel({
                 onClick={() => {
                   setUploadOpen(false);
                   setUploadError(null);
+                  setUploadConflict(null);
                   clearUploadInput();
                 }}
               >
                 Cancel
               </Button>
+              {uploadReplaceTarget ? (
+                <Button
+                  variant="secondary"
+                  disabled={busy || !uploadFile}
+                  onClick={() => {
+                    void onReplaceExistingVersion(uploadReplaceTarget);
+                  }}
+                >
+                  Replace
+                </Button>
+              ) : null}
               <Button
                 disabled={busy || !uploadFile}
                 onClick={() => {
                   void onKeepSeparateDuplicate();
                 }}
               >
-                Keep as separate document
+                Keep Both
               </Button>
             </div>
           </div>
@@ -1834,7 +1873,7 @@ export function DocumentsPanel({
                 Cancel
               </Button>
               <Button type="submit" disabled={busy || !uploadFile}>
-                Upload new
+                Upload
               </Button>
             </div>
           </form>
