@@ -202,18 +202,21 @@ describe("DocumentsPanel", () => {
     expect(screen.getByText("spec.md")).toBeInTheDocument();
     expect(screen.getByText("guide.txt")).toBeInTheDocument();
     expect(screen.getByText("failed")).toHaveClass("kern-doc-failed");
-    expect(
-      screen.getByText("spec.md").closest("tr")?.querySelector("time"),
-    ).toHaveAttribute("dateTime", "2026-09-05T09:12:44+00:00");
-    expect(screen.getByTestId("documents-detail")).toBeInTheDocument();
-    expect(screen.getByTestId("document-timestamps")).toBeInTheDocument();
+    const row = screen.getByText("spec.md").closest("tr");
+    expect(row?.querySelector('time[dateTime="2026-09-05T09:12:44+00:00"]')).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: /^created$/i })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^updated$/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("document-timestamps")).not.toBeInTheDocument();
+    expect(screen.queryByText(/source id/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^copy$/i })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^replace$/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/replacement file/i)).not.toBeInTheDocument();
   });
 
-  it("shows created and updated timestamps when a document is selected", async () => {
+  it("shows created and updated timestamps in table columns", async () => {
     const list = vi.fn().mockResolvedValue(
       listResponse([
         doc({
@@ -232,13 +235,13 @@ describe("DocumentsPanel", () => {
 
     const user = userEvent.setup();
     await openDocumentsTab(user);
-    await user.click(screen.getByRole("button", { name: /^spec\.md$/i }));
-
-    const timestamps = await screen.findByTestId("document-timestamps");
-    expect(timestamps.querySelector('time[dateTime="2026-09-05T09:12:44+00:00"]')).toBeTruthy();
-    expect(timestamps.querySelector('time[dateTime="2026-09-10T12:00:00+00:00"]')).toBeTruthy();
-    expect(timestamps).toHaveTextContent(/Created/i);
-    expect(timestamps).toHaveTextContent(/Updated/i);
+    const row = (await screen.findByText("spec.md")).closest("tr");
+    expect(row?.querySelector('time[dateTime="2026-09-05T09:12:44+00:00"]')).toBeTruthy();
+    expect(row?.querySelector('time[dateTime="2026-09-10T12:00:00+00:00"]')).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: /^created$/i })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^updated$/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^source id$/i)).not.toBeInTheDocument();
   });
 
   it("shows empty catalog copy including seed-corpus note", async () => {
@@ -350,7 +353,7 @@ describe("DocumentsPanel", () => {
         file,
       }),
     );
-    expect(await screen.findByText(/source id: new-id/i)).toBeInTheDocument();
+    expect(await screen.findByText(/uploaded spec\.md/i)).toBeInTheDocument();
   });
 
   it("dismisses the upload dialog and shows a card loader while uploading", async () => {
@@ -391,7 +394,7 @@ describe("DocumentsPanel", () => {
     expect(screen.getByRole("button", { name: /add files/i })).toBeDisabled();
 
     resolveUpload(createdDoc({ source_id: "new-id" }));
-    expect(await screen.findByText(/source id: new-id/i)).toBeInTheDocument();
+    expect(await screen.findByText(/uploaded spec\.md/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByText(/uploading files/i)).not.toBeInTheDocument();
     });
@@ -595,7 +598,7 @@ describe("DocumentsPanel", () => {
       }),
     );
     expect(
-      await screen.findByText(/source id unchanged: src-1/i),
+      await screen.findByText(/updated spec\.md/i),
     ).toBeInTheDocument();
   });
 
@@ -637,7 +640,7 @@ describe("DocumentsPanel", () => {
       expect.objectContaining({ sourceId: "src-1" }),
     );
     expect(
-      await screen.findByText(/deleted document src-1/i),
+      await screen.findByText(/deleted “spec\.md”/i),
     ).toBeInTheDocument();
   });
 
@@ -854,7 +857,8 @@ describe("DocumentsPanel", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows sanitized per-document warning from error_summary", async () => {
+  it("shows failed status in the table without a lower details card", async () => {
+    const user = userEvent.setup();
     const list = vi.fn().mockResolvedValue(
       listResponse([
         doc({
@@ -873,12 +877,16 @@ describe("DocumentsPanel", () => {
       />,
     );
 
+    await openDocumentsTab(user);
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("failed")).toHaveClass("kern-doc-failed");
     expect(
-      await screen.findByText(/ingestion failed for this document/i),
-    ).toBeInTheDocument();
+      screen.queryByText(/ingestion failed for this document/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
   });
 
-  it("shows Drive failed files with Google Drive source and sync guidance", async () => {
+  it("shows Drive failed files with Google Drive source in the table", async () => {
     const list = vi.fn().mockResolvedValue(
       listResponse([
         doc({
@@ -907,10 +915,11 @@ describe("DocumentsPanel", () => {
     expect(within(table).getByText("Google Drive")).toBeInTheDocument();
     expect(within(table).getByText("failed")).toHaveClass("kern-doc-failed");
     expect(
-      screen.getByText(
+      screen.queryByText(
         /this google drive file could not be indexed\. sync again or remove it in browse\./i,
       ),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
   });
 
   it("shows unavailable state when the backend cannot be reached", async () => {
@@ -1339,7 +1348,7 @@ describe("DocumentsPanel", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("prompts to select a document when the current row is filtered out", async () => {
+  it("keeps the results shell when the current row is filtered out", async () => {
     const user = userEvent.setup();
     render(
       <DocumentsPanel
@@ -1359,15 +1368,14 @@ describe("DocumentsPanel", () => {
     );
 
     await openDocumentsTab(user);
+    const results = await screen.findByTestId("documents-results");
     await screen.findByText("spec.md");
     await user.click(screen.getByRole("combobox", { name: /^source$/i }));
     await user.click(screen.getByRole("option", { name: "Google Drive" }));
-    expect(
-      screen.getByText(/select a document to view details/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^replace$/i }),
-    ).not.toBeInTheDocument();
+    expect(within(results).getByText("Mieterselbtstauskunft")).toBeInTheDocument();
+    expect(screen.queryByText(/select a document to (see|view) details/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
+    expect(screen.getByTestId("documents-results")).toBe(results);
   });
 
   it("deletes a Google Drive document from the catalog", async () => {
@@ -2478,7 +2486,7 @@ describe("DocumentsPanel", () => {
       new File(["# hello"], "spec.md", { type: "text/markdown" }),
     );
     await user.click(screen.getByRole("button", { name: /^upload new$/i }));
-    expect(await screen.findByText(/source id: new-id/i)).toBeInTheDocument();
+    expect(await screen.findByText(/uploaded spec\.md/i)).toBeInTheDocument();
     expect(getContent).not.toHaveBeenCalled();
 
     await openDocumentsTab(user);
@@ -2487,7 +2495,7 @@ describe("DocumentsPanel", () => {
       name: /delete document/i,
     });
     await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
-    expect(await screen.findByText(/deleted document new-id/i)).toBeInTheDocument();
+    expect(await screen.findByText(/deleted “spec\.md”/i)).toBeInTheDocument();
     expect(getContent).not.toHaveBeenCalled();
   });
 
@@ -2527,13 +2535,14 @@ describe("DocumentsPanel", () => {
       screen.queryByRole("region", { name: /preview spec\.md/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/original file is unavailable for preview or download/i),
-    ).toBeInTheDocument();
+      screen.queryByText(/original file is unavailable for preview or download/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
     expect(getContent).not.toHaveBeenCalled();
     expect(download).not.toHaveBeenCalled();
   });
 
-  it("explains stranded pending rows instead of promising preview later", async () => {
+  it("shows pending status without a lower details card", async () => {
     const user = userEvent.setup();
 
     render(
@@ -2555,14 +2564,11 @@ describe("DocumentsPanel", () => {
     await openDocumentsTab(user);
     await screen.findByText("spec.md");
 
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.queryByText(/still pending/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/still pending/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/delete it and upload again/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/original file is unavailable/i),
+      screen.queryByRole("region", { name: /preview spec\.md/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -2707,28 +2713,17 @@ describe("DocumentsPanel", () => {
 
     await openDocumentsTab(user);
     const results = await screen.findByTestId("documents-results");
-    const detail = screen.getByTestId("documents-detail");
     expect(results).toBeInTheDocument();
-    expect(detail).toBeInTheDocument();
     expect(within(results).getByText("alpha.md")).toBeInTheDocument();
-    expect(
-      within(detail).getByTestId("document-timestamps"),
-    ).toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
+    expect(screen.queryByText(/select a document to (see|view) details/i)).not.toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText(/search documents/i), "zzz");
     expect(
       within(results).getByText(/no matching documents/i),
     ).toBeInTheDocument();
     expect(screen.getByTestId("documents-results")).toBe(results);
-    expect(screen.getByTestId("documents-detail")).toBe(detail);
-    expect(
-      within(detail).getByTestId("documents-detail-empty"),
-    ).toBeInTheDocument();
-    expect(
-      within(detail).getByRole("heading", {
-        name: /select a document to view details/i,
-      }),
-    ).toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
 
     await user.clear(screen.getByPlaceholderText(/search documents/i));
     expect(within(results).getByText("alpha.md")).toBeInTheDocument();
@@ -2738,7 +2733,7 @@ describe("DocumentsPanel", () => {
     expect(within(results).getByText("drive-note.md")).toBeInTheDocument();
     expect(within(results).queryByText("alpha.md")).not.toBeInTheDocument();
     expect(screen.getByTestId("documents-results")).toBe(results);
-    expect(screen.getByTestId("documents-detail")).toBe(detail);
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
   });
 
   it("preserves selection while searching and clears it when filtered out", async () => {
@@ -2757,33 +2752,30 @@ describe("DocumentsPanel", () => {
     );
 
     await openDocumentsTab(user);
+    const results = await screen.findByTestId("documents-results");
     await user.click(screen.getByRole("button", { name: /^alpha\.md$/i }));
-    const detail = screen.getByTestId("documents-detail");
-    expect(
-      within(detail).getByTestId("document-timestamps"),
-    ).toBeInTheDocument();
-    expect(within(detail).getByText("src-1")).toBeInTheDocument();
-
-    await user.type(screen.getByPlaceholderText(/search documents/i), "alp");
-    expect(
-      within(detail).getByTestId("document-timestamps"),
-    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^alpha\.md$/i })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+    expect(screen.queryByText("src-1")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("documents-detail")).not.toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/search documents/i), "alp");
+    expect(screen.getByRole("button", { name: /^alpha\.md$/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByTestId("documents-results")).toBe(results);
 
     await user.clear(screen.getByPlaceholderText(/search documents/i));
     await user.type(screen.getByPlaceholderText(/search documents/i), "zzz");
     expect(
-      within(detail).getByTestId("documents-detail-empty"),
+      within(results).getByText(/no matching documents/i),
     ).toBeInTheDocument();
-    expect(
-      within(detail).getByRole("heading", {
-        name: /select a document to view details/i,
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("documents-detail")).toBe(detail);
+    expect(screen.queryByRole("button", { name: /^alpha\.md$/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/select a document to (see|view) details/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("documents-results")).toBe(results);
   });
 
   it("does not show upload preview controls for Google Drive rows", async () => {

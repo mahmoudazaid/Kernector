@@ -1007,7 +1007,7 @@ export function DocumentsPanel({
       clearUploadInput();
       announce({
         kind: "success",
-        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)). Source ID: ${document.source_id}.`,
+        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)).`,
       });
       setHubTab("documents");
       await refresh();
@@ -1083,7 +1083,7 @@ export function DocumentsPanel({
       clearUploadInput();
       announce({
         kind: "success",
-        message: `Updated ${document.file_name} (${document.chunk_count} chunk(s)). Source ID unchanged: ${document.source_id}`,
+        message: `Updated ${document.file_name} (${document.chunk_count} chunk(s)).`,
       });
       setHubTab("documents");
       await refresh();
@@ -1106,15 +1106,6 @@ export function DocumentsPanel({
     setSelectedId(candidate.source_id);
   }
 
-  async function copySourceId(sourceId: string) {
-    try {
-      await navigator.clipboard.writeText(sourceId);
-      announce({ kind: "success", message: "Source ID copied." });
-    } catch {
-      announce({ kind: "error", message: "Could not copy source ID." });
-    }
-  }
-
   async function onDelete(document: CatalogDocumentResponse) {
     setBusy(true);
     clearFeedback();
@@ -1126,7 +1117,7 @@ export function DocumentsPanel({
       setPendingDelete(null);
       announce({
         kind: "success",
-        message: `Deleted document ${document.source_id}.`,
+        message: `Deleted “${document.file_name}”.`,
       });
       setSelectedId((current) =>
         current === document.source_id ? null : current,
@@ -1539,6 +1530,7 @@ export function DocumentsPanel({
                     <th scope="col">Source</th>
                     <th scope="col">Status</th>
                     <th scope="col">Chunks</th>
+                    <th scope="col">Created</th>
                     <th scope="col">Updated</th>
                     <th scope="col">
                       <span className="visually-hidden">Actions</span>
@@ -1623,7 +1615,12 @@ export function DocumentsPanel({
                           </span>
                         </td>
                         <td>{doc.chunk_count}</td>
-                        <td>
+                        <td className="kern-documents-timestamp">
+                          <time dateTime={doc.created_at}>
+                            {formatTimestamp(doc.created_at)}
+                          </time>
+                        </td>
+                        <td className="kern-documents-timestamp">
                           <time dateTime={doc.updated_at}>
                             {formatTimestamp(doc.updated_at)}
                           </time>
@@ -1666,93 +1663,24 @@ export function DocumentsPanel({
           )}
         </div>
 
-        <aside
-          className="kern-documents-detail"
-          data-testid="documents-detail"
-          aria-label="Document details"
-        >
-          {selected ? (
-            <>
-              <div
-                className="kern-documents-detail-meta"
-                data-testid="document-timestamps"
-              >
-                <p>
-                  <span className="kern-metric-label">Created</span>{" "}
-                  <time dateTime={selected.created_at}>
-                    {formatTimestamp(selected.created_at)}
-                  </time>
-                </p>
-                <p>
-                  <span className="kern-metric-label">Updated</span>{" "}
-                  <time dateTime={selected.updated_at}>
-                    {formatTimestamp(selected.updated_at)}
-                  </time>
-                </p>
-              </div>
-              <div className="kern-documents-detail-technical">
-                <p className="kern-metric-label">Source ID</p>
-                <div className="kern-documents-source-id-row">
-                  <code className="kern-documents-source-id">
-                    {selected.source_id}
-                  </code>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={busy || dialogOpen}
-                    onClick={() => {
-                      void copySourceId(selected.source_id);
-                    }}
-                  >
-                    Copy
-                  </Button>
-                </div>
-              </div>
-              {isUploadDocument(selected) && !selected.has_stored_content ? (
-                <p className="kern-settings-hint" role="status">
-                  {selected.status === "pending"
-                    ? "This document is still pending. If that does not change, delete it and upload again."
-                    : "Original file is unavailable for preview or download."}
-                </p>
-              ) : null}
-              {selected.error_summary ? (
-                <div
-                  className="kern-settings-callout kern-settings-callout--warn"
-                  role="status"
-                >
-                  <p>{selected.error_summary}</p>
-                </div>
-              ) : null}
-              {previewSourceId === selected.source_id &&
-              isUploadDocument(selected) &&
-              selected.has_stored_content ? (
-                <DocumentViewer
-                  sourceId={selected.source_id}
-                  fileName={selected.file_name}
-                  contentFormat={selected.content_format ?? ""}
-                  baseUrl={apiBaseUrl}
-                  refreshToken={previewRefreshToken}
-                  getContent={getContent}
-                  downloadPending={downloadPendingId === selected.source_id}
-                  onDownload={() => {
-                    void onDownloadDocument(selected);
-                  }}
-                  onError={setActionError}
-                />
-              ) : null}
-            </>
-          ) : (
-            <div
-              className="kern-documents-detail-empty"
-              data-testid="documents-detail-empty"
-            >
-              <EmptyState
-                title="Select a document to view details"
-                description="Choose a row in the list to see timestamps and technical details."
-              />
-            </div>
-          )}
-        </aside>
+        {selected &&
+        previewSourceId === selected.source_id &&
+        isUploadDocument(selected) &&
+        selected.has_stored_content ? (
+          <DocumentViewer
+            sourceId={selected.source_id}
+            fileName={selected.file_name}
+            contentFormat={selected.content_format ?? ""}
+            baseUrl={apiBaseUrl}
+            refreshToken={previewRefreshToken}
+            getContent={getContent}
+            downloadPending={downloadPendingId === selected.source_id}
+            onDownload={() => {
+              void onDownloadDocument(selected);
+            }}
+            onError={setActionError}
+          />
+        ) : null}
       </section>
 
       <DocumentChunksSheet
@@ -1784,8 +1712,7 @@ export function DocumentsPanel({
           Upload files
         </h2>
         <p className="kern-dialog-body">
-          Files become part of the shared document catalog. A system-managed
-          source ID is assigned automatically.
+          Files become part of the shared document catalog.
         </p>
         {uploadError ? (
           <div
