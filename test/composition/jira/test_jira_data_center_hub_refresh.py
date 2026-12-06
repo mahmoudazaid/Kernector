@@ -201,10 +201,29 @@ def test_sync_refreshes_expired_access_token(
                 chunks_reused=0,
         )
 
+    from domain.knowledge import ProcessingProfile
+
+    ingest_kwargs: dict[str, object] = {}
+    profile_kwargs: dict[str, object] = {}
+
+    def _fake_ingest(_settings, **kwargs):
+        ingest_kwargs.update(kwargs)
+        return _RecordingIngest()
+
+    def _fake_profile(_settings, **kwargs):
+        profile_kwargs.update(kwargs)
+        return ProcessingProfile(
+            chunker_version="test",
+            chunk_size=10,
+            chunk_overlap=2,
+            embedding_model="openrouter:test-embed",
+        )
+
     monkeypatch.setattr(
-        composition_container,
-        "build_ingest_knowledge",
-        lambda _settings, **_kwargs: _RecordingIngest(),
+        composition_container, "build_ingest_knowledge", _fake_ingest
+    )
+    monkeypatch.setattr(
+        composition_container, "build_processing_profile", _fake_profile
     )
     client = _seed_expired_oauth(settings)
     hub_put_selection(
@@ -254,6 +273,8 @@ def test_sync_refreshes_expired_access_token(
     secrets = store.reveal()
     assert secrets is not None
     assert secrets.access_token == _ACCESS_1
+    assert ingest_kwargs.get("workspace_id") == _WS_A
+    assert profile_kwargs.get("workspace_id") == _WS_A
 
 
 def test_sync_refreshes_once_after_rejected_search(
@@ -262,6 +283,7 @@ def test_sync_refreshes_once_after_rejected_search(
     from application.contracts import IngestRequest, IngestResponse
     from composition import container as composition_container
     from domain.errors import ConnectorAuthError
+    from domain.knowledge import ProcessingProfile
 
     class _RecordingIngest:
         def execute(self, request: IngestRequest) -> IngestResponse:
@@ -276,6 +298,16 @@ def test_sync_refreshes_once_after_rejected_search(
         composition_container,
         "build_ingest_knowledge",
         lambda _settings, **_kwargs: _RecordingIngest(),
+    )
+    monkeypatch.setattr(
+        composition_container,
+        "build_processing_profile",
+        lambda _settings, **_kwargs: ProcessingProfile(
+            chunker_version="test",
+            chunk_size=10,
+            chunk_overlap=2,
+            embedding_model="openrouter:test-embed",
+        ),
     )
 
     class MidSyncClient(FakeDataCenterClient):

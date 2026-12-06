@@ -611,8 +611,8 @@ def test_missing_vault_with_openrouter_env_key_skips_nonfatal() -> None:
     assert repo.ensure_model_calls == []
 
 
-def test_ollama_skips_when_openrouter_key_present_without_vault() -> None:
-    """Do not write chat-only SQL when env embedding still works via OR key."""
+def test_ollama_migrates_chat_when_openrouter_key_present_without_vault() -> None:
+    """#531: env embedding is gone — migrate Ollama chat; leave OR for later."""
     result, repo, creds = _migrate(
         _input(
             vault_configured=False,
@@ -625,12 +625,16 @@ def test_ollama_skips_when_openrouter_key_present_without_vault() -> None:
             ollama_model="llama3.2",
         )
     )
-    assert result.skipped is True
-    assert result.skip_reason is not None
-    assert "vault master key" in result.skip_reason
-    assert repo.cards == {}
+    assert result.skipped is False
+    assert result.ollama_connection_created is True
+    assert result.openrouter_credential_inserted is False
+    assert "ollama" in repo.cards
+    assert "openrouter" not in repo.cards
     assert creds.insert_calls == []
-    assert repo.ensure_model_calls == []
+    assert repo.defaults.chat_provider == "ollama"
+    assert repo.defaults.chat_model == "llama3.2"
+    assert repo.defaults.embedding_provider is None
+    assert repo.defaults.embedding_model is None
 
 
 def test_openrouter_migrates_settings_default_embedding_with_vault() -> None:

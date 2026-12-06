@@ -14,8 +14,12 @@ _SUITE_CHAT_MODEL = "openai/gpt-4o-mini"
 _SUITE_EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
 
 
-def _seed_suite_system_ai(catalog_path: Path) -> None:
-    """Seed deployment System AI so composition sync/upload resolve without env."""
+def seed_suite_system_ai(catalog_path: Path) -> None:
+    """Seed deployment System AI so composition sync/upload resolve without env.
+
+    Opt-in only: empty-catalog / migration / credential-store tests must not
+    inherit an already-migrated registry on the shared suite path (#531 review).
+    """
     from domain.providers.model_capabilities import ModelCapability
     from infrastructure.providers.secret_crypto import SecretCrypto
     from infrastructure.providers.sql_system_ai_providers import (
@@ -50,6 +54,21 @@ def _seed_suite_system_ai(catalog_path: Path) -> None:
     )
 
 
+@pytest.fixture
+def seed_system_ai(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Opt-in System AI Providers + Defaults on the active suite catalog path."""
+    import os
+
+    raw = os.environ.get("DOCUMENT_CATALOG_SQL_PATH")
+    catalog_path = Path(raw) if raw else (tmp_path / "catalog.sqlite")
+    monkeypatch.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY", _SUITE_VAULT_KEY_B64)
+    monkeypatch.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION", "1")
+    seed_suite_system_ai(catalog_path)
+    return catalog_path
+
+
 @pytest.fixture(autouse=True)
 def _isolate_settings_from_dotenv(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -58,15 +77,14 @@ def _isolate_settings_from_dotenv(
 
     ``load_settings`` calls ``load_dotenv(override=False)``. Catalog paths are
     also pinned under ``tmp_path`` so tests never touch ``data/catalog``.
-    Seeds System AI Providers + Defaults (#531) so runtime never needs env fallback.
+    Does not seed System AI — request ``seed_system_ai`` (or call
+    ``seed_suite_system_ai``) when a test needs Providers + Defaults (#531).
     """
     monkeypatch.setattr("infrastructure.config.load_dotenv", lambda *a, **k: False)
     catalog_path = tmp_path / "catalog.sqlite"
     monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog_path))
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
     monkeypatch.setenv("DOCUMENT_UPLOAD_BLOB_PATH", str(tmp_path / "upload-blobs"))
-    monkeypatch.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY", _SUITE_VAULT_KEY_B64)
-    monkeypatch.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION", "1")
     # Stale leftover until S3 ignores these; runtime no longer consults them (#531).
     monkeypatch.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
     monkeypatch.setenv(
@@ -77,4 +95,5 @@ def _isolate_settings_from_dotenv(
     monkeypatch.delenv("JIRA_DC_BASE_URL", raising=False)
     monkeypatch.delenv("JIRA_DC_TOKEN", raising=False)
     monkeypatch.delenv("XRAY_DEPLOYMENT", raising=False)
-    _seed_suite_system_ai(catalog_path)
+    # Do not export a suite vault key or seed the catalog here: credential-store,
+    # schema-migration, and empty-registry tests share this path and expect empty.

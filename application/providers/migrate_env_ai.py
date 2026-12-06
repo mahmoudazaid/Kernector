@@ -277,13 +277,9 @@ class MigrateEnvAiToDeployment:
             if not _pair_eligible(
                 self._providers, emb_provider, emb_model, "embedding"
             ):
-                # Env embedding that still works (API key present) must not be
-                # turned off by chat-only SQL defaults. Preflight skips empty
-                # registries in that case; refuse here as defense in depth.
-                if (request.openrouter_api_key or "").strip():
-                    return False
-                # No key → env embedding cannot resolve; omit embedding and
-                # continue with chat gap-fill (Ollama-only installs).
+                # After #531 env embedding is gone. Omit embedding and continue
+                # with chat gap-fill even when an unmigratable OpenRouter key
+                # remains (vault missing); embedding waits for a later migrate.
                 emb_provider, emb_model = None, None
                 filling_emb = False
         else:
@@ -356,13 +352,11 @@ def _env_resolves(purpose: Purpose, request: EnvAiMigrationInput) -> bool:
 def _env_coverage_skip_reason(
     request: EnvAiMigrationInput, credentials: DeploymentCredentialStore
 ) -> str | None:
-    """Return skip reason when env cannot be fully represented in SQL.
+    """Return skip reason when env cannot be usefully represented in SQL.
 
-    Never write a partial registry on an empty install when that would turn off
-    env fallback for a purpose that still works from env (e.g. embedding via
-    OPENROUTER_API_KEY). Settings' embedding default is migrated when OpenRouter
-    is representable; it alone does not block Ollama-only migration when no
-    OpenRouter key is present.
+    After #531, env is not a runtime fallback. Prefer partial gap-fill when chat
+    can land without the vault (e.g. Ollama) and leave OpenRouter credential /
+    embedding for a later vault-backed migrate, rather than writing nothing.
     """
     if _env_requests_ollama(request) and not _ollama_base_url_storable(request):
         return "skipped: env not fully representable"
@@ -382,13 +376,8 @@ def _env_coverage_skip_reason(
                     "OpenRouter API key"
                 )
             return "skipped: env not fully representable"
-        if _env_embedding_unrepresentable_but_usable(request, credentials):
-            if _openrouter_env_key_needs_vault(request, credentials):
-                return (
-                    "skipped: credential vault master key required to migrate "
-                    "OpenRouter API key"
-                )
-            return "skipped: env not fully representable"
+        # Ollama chat + OpenRouter embedding key without vault: migrate Ollama;
+        # OpenRouter insert soft-skips inside _execute_writes.
         return None
 
     # No representable chat: skip when embedding alone would need OpenRouter
@@ -425,18 +414,6 @@ def _ollama_base_url_storable(request: EnvAiMigrationInput) -> bool:
     except ProfileValidationError:
         return False
     return True
-
-
-def _env_embedding_unrepresentable_but_usable(
-    request: EnvAiMigrationInput, credentials: DeploymentCredentialStore
-) -> bool:
-    """True when env embedding works today but cannot be moved into SQL."""
-    if not _env_resolves("embedding", request):
-        return False
-    if _can_provide_openrouter_credential(request, credentials):
-        return False
-    # Reveal needs OPENROUTER_API_KEY; Settings default alone is not usable.
-    return bool((request.openrouter_api_key or "").strip())
 
 
 def _openrouter_env_key_needs_vault(
