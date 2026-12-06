@@ -277,9 +277,11 @@ Public env (optional overrides in `web/.env.local`): `NEXT_PUBLIC_APP_NAME`,
 `NEXT_PUBLIC_SITE_URL` (defaults to `http://localhost:3000`; used as
 `metadataBase` for Open Graph URLs).
 
-With both processes up, open `/settings` for provider/model controls and `/chat`
-for grounded ask (history, citations, tools-used, projected tool results). Chat
-reads runtime selections from `localStorage` (`kernector:runtime-settings:v1`).
+With both processes up, configure deployment models under `/settings/providers`
+and `/settings/ai-defaults`, tune personal temperature / max tokens / top_p at
+`/settings`, and use `/chat` for grounded ask (history, citations, tools-used,
+projected tool results). Chat sends generation knobs only; provider/model come
+from System AI Defaults.
 Conversations live under `kernector:conversations:v1` (id, title, updatedAt,
 messages, draft, runStatus, requestStartedAt, runHeartbeatAt, unread);
 `kernector:active-session:v1` stores only `activeConversationId`. `/chat` is a

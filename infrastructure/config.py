@@ -12,8 +12,6 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 from pathlib import Path
 
-from infrastructure.catalog.workspace import require_workspace_id
-
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 @dataclass(frozen=True, slots=True)
@@ -633,7 +631,8 @@ def load_settings() -> Settings:
             "are mutually exclusive (v1 deployment constraint): configure Jira Cloud or "
             "Jira Data Center, not both"
         )
-    workspace_ai_env_fallback = _load_workspace_ai_env_fallback_enabled()
+    # #531: WORKSPACE_AI_ENV_FALLBACK* are ignored leftovers (safe for upgrades).
+    workspace_ai_env_fallback = False
     return Settings(
         provider=os.getenv("LLM_PROVIDER", "openrouter").lower(),
         max_input_length=max_input_length,
@@ -687,11 +686,7 @@ def load_settings() -> Settings:
         domain_tools=_load_domain_tool_settings(),
         http=_load_http_adapter_settings(),
         workspace_ai_env_fallback=workspace_ai_env_fallback,
-        workspace_ai_env_fallback_workspace_id=(
-            _load_workspace_ai_env_fallback_workspace_id(
-                enabled=workspace_ai_env_fallback
-            )
-        ),
+        workspace_ai_env_fallback_workspace_id=None,
         google_drive=_load_google_drive_settings(),
         github=_load_github_settings(),
         rag_judge=_load_rag_judge_settings(),
@@ -707,35 +702,6 @@ def load_settings() -> Settings:
 
 def _csv(value: str) -> tuple[str, ...]:
     return tuple(item.strip() for item in value.split(",") if item.strip())
-
-
-def _load_workspace_ai_env_fallback_enabled() -> bool:
-    """Parse WORKSPACE_AI_ENV_FALLBACK; reject unsupported values."""
-    raw = os.getenv("WORKSPACE_AI_ENV_FALLBACK")
-    if raw is None or not str(raw).strip():
-        return False
-    value = str(raw).strip().lower()
-    if value in {"0", "false"}:
-        return False
-    if value in {"1", "true"}:
-        return True
-    raise ValueError(
-        "WORKSPACE_AI_ENV_FALLBACK must be unset, 0, false, 1, or true, "
-        f"got {raw!r}"
-    )
-
-
-def _load_workspace_ai_env_fallback_workspace_id(*, enabled: bool) -> str | None:
-    """Parse trusted fallback workspace id; required when fallback is enabled."""
-    raw = os.getenv("WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID")
-    if raw is None or not str(raw).strip():
-        if enabled:
-            raise ValueError(
-                "WORKSPACE_AI_ENV_FALLBACK_WORKSPACE_ID is required when "
-                "WORKSPACE_AI_ENV_FALLBACK is enabled"
-            )
-        return None
-    return require_workspace_id(raw)
 
 
 def _load_credential_vault_settings() -> CredentialVaultSettings:

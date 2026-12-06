@@ -16,11 +16,15 @@ from application.providers.migrate_env_ai import (
     EnvAiMigrationInput,
     MigrateEnvAiToDeployment,
 )
-from application.providers.profiles import EnvAiFallbackView
+from application.providers.profiles import EnvAiFallbackView, map_env_fallback_profile
 from application.providers.resolve_deployment_ai import ResolveDeploymentAiPurpose
 from domain.providers.credentials import CredentialStatus, DeploymentCredential
 from domain.providers.defaults_eligibility import is_eligible_for_default
-from domain.providers.errors import ProfileCredentialError, ProfileValidationError
+from domain.providers.errors import (
+    ProfileCredentialError,
+    ProfileNotFoundError,
+    ProfileValidationError,
+)
 from domain.providers.system_ai_providers import (
     ProviderCardView,
     ProviderModelView,
@@ -607,8 +611,8 @@ def test_missing_vault_with_openrouter_env_key_skips_nonfatal() -> None:
     assert repo.ensure_model_calls == []
 
 
-def test_ollama_skips_when_openrouter_key_present_without_vault() -> None:
-    """Do not write chat-only SQL when env embedding still works via OR key."""
+def test_ollama_migrates_chat_when_openrouter_key_present_without_vault() -> None:
+    """#531: env embedding is gone — migrate Ollama chat; leave OR for later."""
     result, repo, creds = _migrate(
         _input(
             vault_configured=False,
@@ -621,12 +625,16 @@ def test_ollama_skips_when_openrouter_key_present_without_vault() -> None:
             ollama_model="llama3.2",
         )
     )
-    assert result.skipped is True
-    assert result.skip_reason is not None
-    assert "vault master key" in result.skip_reason
-    assert repo.cards == {}
+    assert result.skipped is False
+    assert result.ollama_connection_created is True
+    assert result.openrouter_credential_inserted is False
+    assert "ollama" in repo.cards
+    assert "openrouter" not in repo.cards
     assert creds.insert_calls == []
-    assert repo.ensure_model_calls == []
+    assert repo.defaults.chat_provider == "ollama"
+    assert repo.defaults.chat_model == "llama3.2"
+    assert repo.defaults.embedding_provider is None
+    assert repo.defaults.embedding_model is None
 
 
 def test_openrouter_migrates_settings_default_embedding_with_vault() -> None:
@@ -833,13 +841,6 @@ def test_after_migrate_chat_and_embedding_resolve_from_sql() -> None:
     resolve = ResolveDeploymentAiPurpose(
         providers=repo,
         credential_store=creds,
-        env_fallback_enabled=True,
-        env_fallback=EnvAiFallbackView(
-            llm_provider="openrouter",
-            openrouter_model="openai/gpt-4o-mini",
-            openrouter_base_url="https://openrouter.ai/api/v1",
-            openrouter_embedding_model="openai/text-embedding-3-small",
-        ),
     )
     chat = resolve.execute("chat")
     embedding = resolve.execute("embedding")
@@ -861,15 +862,8 @@ def test_migrate_keeps_embedding_fingerprint_when_base_url_was_unset() -> None:
         openrouter_base_url=None,
         openrouter_embedding_model="qwen/qwen3-embedding-8b",
     )
-    empty_repo = FakeSystemAiProvidersRepository(
-        credentials=FakeDeploymentCredentialStore()
-    )
-    before = ResolveDeploymentAiPurpose(
-        providers=empty_repo,
-        credential_store=empty_repo._credentials,
-        env_fallback_enabled=True,
-        env_fallback=env_fallback,
-    ).execute("embedding")
+    # Legacy env embedding identity (migration CLI still maps env; runtime does not).
+    before = map_env_fallback_profile(env_fallback, "embedding")
     assert before.source == "env"
     assert before.base_url is None
     before_fp = processing_embedding_model_field(before)
@@ -886,8 +880,6 @@ def test_migrate_keeps_embedding_fingerprint_when_base_url_was_unset() -> None:
     after = ResolveDeploymentAiPurpose(
         providers=repo,
         credential_store=creds,
-        env_fallback_enabled=True,
-        env_fallback=env_fallback,
     ).execute("embedding")
     assert after.source == "sql"
     assert after.base_url == "https://openrouter.ai/api/v1"
@@ -897,7 +889,8 @@ def test_migrate_keeps_embedding_fingerprint_when_base_url_was_unset() -> None:
     assert after_fp in equivalent_embedding_model_identities(before_fp)
 
 
-def test_preflight_skipped_openai_still_resolves_from_env_fallback() -> None:
+def test_preflight_skipped_openai_fails_closed_without_env_fallback() -> None:
+    """#531: skipped openai migrate leaves empty registry — resolve fails closed."""
     result, repo, creds = _migrate(
         _input(
             llm_provider="openai",
@@ -910,15 +903,6 @@ def test_preflight_skipped_openai_still_resolves_from_env_fallback() -> None:
     resolve = ResolveDeploymentAiPurpose(
         providers=repo,
         credential_store=creds,
-        env_fallback_enabled=True,
-        env_fallback=EnvAiFallbackView(
-            llm_provider="openai",
-            openai_model="gpt-4o-mini",
-            openrouter_embedding_model="openai/text-embedding-3-small",
-            openrouter_base_url="https://openrouter.ai/api/v1",
-        ),
     )
-    chat = resolve.execute("chat")
-    assert chat.source == "env"
-    assert chat.provider == "openai"
-    assert chat.model_id == "gpt-4o-mini"
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
+        resolve.execute("chat")

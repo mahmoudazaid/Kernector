@@ -60,7 +60,8 @@ class RecordingIngest:
 
 
 @pytest.fixture
-def settings(tmp_path: Path):
+def settings(tmp_path: Path, seed_system_ai: Path):
+    assert seed_system_ai.exists()
     return jira_settings(load_settings(), tmp_path)
 
 
@@ -288,7 +289,10 @@ def test_sync_retry_still_rejected_requires_reauth(settings, ingest) -> None:
     assert stored.access_token is None
 
 
-def test_sync_over_issue_limit_changes_nothing(tmp_path: Path, ingest) -> None:
+def test_sync_over_issue_limit_changes_nothing(
+    tmp_path: Path, ingest, seed_system_ai: Path
+) -> None:
+    assert seed_system_ai.exists()
     settings = jira_settings(load_settings(), tmp_path, max_issues=1)
     _, tokens = stores(settings)
     tokens.save(connection())
