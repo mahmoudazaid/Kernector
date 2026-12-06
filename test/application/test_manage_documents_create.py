@@ -422,7 +422,9 @@ def test_create_keep_separate_persists_new_identity_without_changing_existing() 
     assert len(catalog.all()) == 2
 
 
-def test_create_possible_versions_of_lists_same_name_upload_rows_only() -> None:
+def test_create_rejects_same_name_upload_as_version_candidates() -> None:
+    from application.manage_documents import VersionCandidateError
+
     catalog = InMemoryDocumentCatalog()
     stamp = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
     existing_upload = _use_case(
@@ -461,13 +463,61 @@ def test_create_possible_versions_of_lists_same_name_upload_rows_only() -> None:
             "completely different extracted text for versions hint",
         )
 
+    use_case = _use_case(
+        catalog,
+        ids=FixedIdFactory("new-upload"),
+        clock=FixedClock(datetime(2026, 8, 28, 12, 1, tzinfo=UTC)),
+        extractor=RecordingExtractor(document_factory=_other_content),
+    )
+    with pytest.raises(VersionCandidateError) as raised:
+        use_case.create(
+            UploadPayload(file_name="path/guide.md", content=b"changed-bytes")
+        )
+
+    assert [c.reference for c in raised.value.candidates] == [
+        existing_upload.reference
+    ]
+    assert drive.reference not in {
+        candidate.reference for candidate in raised.value.candidates
+    }
+    assert catalog.get(SourceReference("new-upload", SourceType.KNOWLEDGE_DOCUMENT)) is None
+
+
+def test_create_keep_separate_skips_version_candidates() -> None:
+    catalog = InMemoryDocumentCatalog()
+    stamp = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
+    _use_case(
+        catalog,
+        ids=FixedIdFactory("existing-upload"),
+        clock=FixedClock(stamp),
+    ).create(
+        UploadPayload(file_name="guide.md", content=b"original"),
+        on_duplicate="keep_separate",
+    )
+
+    def _other_content(
+        payload: UploadPayload, reference: SourceReference
+    ) -> SourceDocument:
+        return SourceDocument(
+            SourceMetadata(
+                reference,
+                title="guide",
+                provider="upload",
+                content_format="markdown",
+                extra={"file_name": payload.file_name},
+            ),
+            "completely different extracted text for keep separate",
+        )
+
     result = _use_case(
         catalog,
         ids=FixedIdFactory("new-upload"),
         clock=FixedClock(datetime(2026, 8, 28, 12, 1, tzinfo=UTC)),
         extractor=RecordingExtractor(document_factory=_other_content),
-    ).create(UploadPayload(file_name="path/guide.md", content=b"changed-bytes"))
+    ).create(
+        UploadPayload(file_name="guide.md", content=b"changed-bytes"),
+        on_duplicate="keep_separate",
+    )
 
     assert result.document.reference.source_id == "new-upload"
-    assert result.possible_versions_of == (existing_upload.reference,)
-    assert drive.reference not in result.possible_versions_of
+    assert len(catalog.all()) == 2

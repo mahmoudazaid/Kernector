@@ -48,11 +48,13 @@ def configured_connectors(
         if state is not None and state.connector_id:
             found[state.connector_id] = jira
         # Hub product routes persist connector_id on the SQL credential row.
+        # Bind to the env instance so a workspace URL that diverges from
+        # JIRA_DC_BASE_URL does not register as the env-routed jira connector.
         try:
             from application.errors import ConfigurationError
-            from composition.jira.data_center_hub import bound_hub_credential_store
+            from composition.jira.data_center_hub import bound_env_hub_credential_store
 
-            hub = bound_hub_credential_store(
+            hub = bound_env_hub_credential_store(
                 settings, workspace_id=workspace_id
             ).load()
         except ConfigurationError:

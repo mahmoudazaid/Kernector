@@ -16,6 +16,7 @@ from domain.jira.data_center_credentials import (
 )
 from infrastructure.connectors.jira.sql_data_center_credentials import (
     SqlJiraDataCenterCredentialStore,
+    jira_dc_credential_exists,
 )
 from infrastructure.providers.secret_crypto import SecretCrypto
 
@@ -321,3 +322,23 @@ def test_pat_round_trip_via_reveal(tmp_path: Path) -> None:
     assert not hasattr(view, "pat")
     assert store.reveal("ws_a").pat == _PAT
     _assert_no_plaintext_on_disk(path, _PAT)
+
+
+def test_credential_exists_reads_presence_without_crypto(tmp_path: Path) -> None:
+    path = tmp_path / "catalog.sqlite"
+    assert jira_dc_credential_exists(path, "ws_a") is False
+
+    SqlJiraDataCenterCredentialStore(path, crypto=_crypto()).save("ws_a", _credential())
+
+    assert jira_dc_credential_exists(path, "ws_a") is True
+    assert jira_dc_credential_exists(path, "ws_b") is False
+
+
+def test_credential_exists_fails_closed_when_store_is_unreadable(
+    tmp_path: Path,
+) -> None:
+    unreadable = tmp_path / "catalog.sqlite"
+    unreadable.mkdir()
+
+    with pytest.raises(RuntimeError):
+        jira_dc_credential_exists(unreadable, "ws_a")

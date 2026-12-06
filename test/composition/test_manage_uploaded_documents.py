@@ -150,7 +150,7 @@ def test_build_document_catalog_ignores_blank_retired_env_keys(
     assert composition_container.build_document_catalog(settings) is not None
 
 
-def test_list_create_replace_delete_round_trip(
+def test_list_create_update_version_delete_round_trip(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from test.doubles import StubEmbeddingModel
@@ -172,7 +172,7 @@ def test_list_create_replace_delete_round_trip(
     assert len(listed) == 1
     assert listed[0].reference == created.reference
 
-    replaced = composition_documents.replace_uploaded_document(
+    replaced = composition_documents.update_document_version(
         settings,
         created.reference,
         UploadPayload(file_name="guide-v2.md", content=b"# Replacement text\n" * 20),
@@ -210,7 +210,7 @@ def test_oversize_create_passes_upload_too_large_through_to_mapper(
     assert not isinstance(caught.value, DocumentUploadError)
 
 
-def test_oversize_replace_passes_upload_too_large_through(
+def test_oversize_update_version_passes_upload_too_large_through(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from test.doubles import StubEmbeddingModel
@@ -227,7 +227,7 @@ def test_oversize_replace_passes_upload_too_large_through(
     tight = replace(settings, max_upload_bytes=16)
 
     with pytest.raises(UploadTooLargeError) as caught:
-        composition_documents.replace_uploaded_document(
+        composition_documents.update_document_version(
             tight,
             created.reference,
             UploadPayload(file_name="big.md", content=b"x" * 17),
@@ -239,7 +239,7 @@ def test_oversize_replace_passes_upload_too_large_through(
     assert "big.md" not in problem.model_dump_json()
 
 
-def test_replace_unknown_becomes_document_operation_error(
+def test_update_version_unknown_becomes_document_operation_error(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from test.doubles import StubEmbeddingModel
@@ -251,7 +251,7 @@ def test_replace_unknown_becomes_document_operation_error(
     )
     missing = SourceReference("missing", SourceType.KNOWLEDGE_DOCUMENT)
     with pytest.raises(DocumentOperationError) as raised:
-        composition_documents.replace_uploaded_document(
+        composition_documents.update_document_version(
             settings,
             missing,
             UploadPayload(file_name="x.md", content=b"# x\n"),
@@ -259,7 +259,7 @@ def test_replace_unknown_becomes_document_operation_error(
     assert isinstance(raised.value.__cause__, UnknownDocumentError)
 
 
-def test_replace_google_drive_row_is_unknown(
+def test_update_version_google_drive_row_is_unknown(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from datetime import UTC, datetime
@@ -287,7 +287,7 @@ def test_replace_google_drive_row_is_unknown(
         )
     )
     with pytest.raises(DocumentOperationError) as raised:
-        composition_documents.replace_uploaded_document(
+        composition_documents.update_document_version(
             settings,
             SourceReference("drive-1", SourceType.KNOWLEDGE_DOCUMENT),
             UploadPayload(file_name="x.md", content=b"# x\n" * 20),

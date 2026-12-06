@@ -91,6 +91,7 @@ def test_default_scheme_literals_match_locked_workspace_grants() -> None:
         "workspace.memberships.manage",
         "workspace.projects.manage",
         "workspace.ai_settings.manage",
+        "workspace.connectors.manage",
         "project.read",
         "project.write",
     )

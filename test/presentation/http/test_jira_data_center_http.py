@@ -12,19 +12,39 @@ from fastapi.testclient import TestClient
 
 from application.contracts import IngestRequest, IngestResponse
 from composition import container as composition_container
+from domain.auth.authorization import RoleAssignments
+from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME
 from domain.auth.principal import Principal
+from domain.jira.data_center_credentials import JiraDataCenterCredential
+from domain.jira.workspace_config import WorkspaceJiraConfig
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import CredentialVaultSettings, load_settings
 from infrastructure.connectors.jira import data_center
+from infrastructure.connectors.jira.sql_data_center_credentials import (
+    SqlJiraDataCenterCredentialStore,
+)
+from infrastructure.connectors.jira.sql_workspace_config import (
+    SqlWorkspaceJiraConfigStore,
+)
+from infrastructure.providers.secret_crypto import SecretCrypto
 from presentation.http import deps
 from presentation.http.app import create_app
-from test.composition.jira.jira_fakes import dc_settings
+from test.composition.jira.jira_fakes import dc_settings, seed_workspace_edition
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
+
+
+def _admin_assignments_for(_settings, caller: ProjectAccessCaller) -> RoleAssignments:
+    """Hub HTTP tests exercise connector flows, not RBAC denial paths."""
+    return RoleAssignments(
+        workspace_roles={caller.workspace_id: "workspace_admin"},
+        workspace_schemes={caller.workspace_id: DEFAULT_PERMISSION_SCHEME},
+    )
 
 BASE = "/api/v1/connectors/jira"
 TOKEN = "dc-e2e-personal-access-token-7f3a9b"
 JIRA_URL = "https://jira.example.com/jira"
+HTTP_WORKSPACE_ID = "test-workspace"
 
 
 class FakeJiraServer:
@@ -94,7 +114,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     settings = replace(
         dc_settings(load_settings(), tmp_path, base_url=JIRA_URL, token=None),
         workspace_ai_env_fallback=True,
-        workspace_ai_env_fallback_workspace_id="test-workspace",
+        workspace_ai_env_fallback_workspace_id=HTTP_WORKSPACE_ID,
         credential_vault=CredentialVaultSettings(
             master_key=b"\x42" * 32,
             key_version=1,
@@ -102,8 +122,15 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         document_catalog=replace(
             load_settings().document_catalog,
             sql_path=tmp_path / "catalog.sqlite",
-            workspace_id="test-workspace",
+            workspace_id=HTTP_WORKSPACE_ID,
         ),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=HTTP_WORKSPACE_ID,
+        base_url=JIRA_URL,
+        url_provenance="hub_admin",
     )
     server = FakeJiraServer()
     catalog = InMemoryDocumentCatalog()
@@ -121,6 +148,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
     monkeypatch.setattr(deps, "get_vector_store", lambda: store)
     monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
@@ -130,7 +158,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     app.dependency_overrides[deps.get_settings] = lambda: settings
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
         principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
+        workspace_id=HTTP_WORKSPACE_ID,
     )
     client = TestClient(app, follow_redirects=False)
     return settings, server, catalog, ingest, client
@@ -216,8 +244,12 @@ def test_hub_routes_are_workspace_isolated(world) -> None:
     )
     foreign = client.get(BASE).json()
     assert foreign["connected"] is False
-    assert foreign["connection_state"] == "setup_required"
-    assert client.get(f"{BASE}/projects").status_code == 409
+    # Foreign workspace has no Hub edition row → fail-closed, not A's DC Hub grant.
+    assert foreign["connection_state"] == "not_configured"
+    assert foreign.get("mode") in (None, "not_configured")
+    projects = client.get(f"{BASE}/projects")
+    assert projects.status_code == 409
+    assert projects.json()["code"] == "jira_edition_not_selected"
 
 
 def test_cloud_only_site_routes_are_409_in_data_center_mode(world) -> None:
@@ -248,18 +280,26 @@ def test_unconfigured_data_center_requires_setup(
         document_catalog=replace(
             load_settings().document_catalog,
             sql_path=tmp_path / "catalog.sqlite",
-            workspace_id="test-workspace",
+            workspace_id=HTTP_WORKSPACE_ID,
         ),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=HTTP_WORKSPACE_ID,
+        base_url=JIRA_URL,
+        url_provenance="hub_admin",
     )
     monkeypatch.setattr(deps, "get_document_catalog", InMemoryDocumentCatalog)
     monkeypatch.setattr(
         deps, "get_document_catalog_for", lambda _ws: InMemoryDocumentCatalog()
     )
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
     app = create_app()
     app.dependency_overrides[deps.get_settings] = lambda: settings
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
         principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
+        workspace_id=HTTP_WORKSPACE_ID,
     )
     client = TestClient(app)
 
@@ -278,15 +318,321 @@ def test_unconfigured_data_center_requires_setup(
     }
 
 
-def test_cloud_pat_endpoint_is_409(tmp_path: Path) -> None:
-    settings = replace(load_settings(), jira_data_center=None)
+def test_cloud_pat_endpoint_is_409(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = replace(
+        load_settings(),
+        jira_data_center=None,
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id=HTTP_WORKSPACE_ID,
+        ),
+    )
+    seed_workspace_edition(
+        settings, edition="cloud", workspace_id=HTTP_WORKSPACE_ID
+    )
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
     app = create_app()
     app.dependency_overrides[deps.get_settings] = lambda: settings
     app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
         principal=Principal(user_id="usr_test", username="test"),
-        workspace_id="test-workspace",
+        workspace_id=HTTP_WORKSPACE_ID,
     )
     client = TestClient(app)
     response = client.post(f"{BASE}/pat", json={"pat": TOKEN})
     assert response.status_code == 409
     assert response.json()["code"] == "jira_data_center_mode"
+
+
+def test_pat_connect_works_without_env_jira_dc_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hub PAT uses persisted workspace URL; env JIRA_DC_* is not required (#567)."""
+    settings = replace(
+        load_settings(),
+        jira_data_center=None,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id=HTTP_WORKSPACE_ID,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id=HTTP_WORKSPACE_ID,
+        ),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=HTTP_WORKSPACE_ID,
+        base_url=JIRA_URL,
+        url_provenance="hub_admin",
+    )
+    server = FakeJiraServer()
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    real_client = data_center.HttpJiraDataCenterClient
+    monkeypatch.setattr(
+        data_center,
+        "HttpJiraDataCenterClient",
+        lambda base_url, token: real_client(
+            base_url, token, transport=httpx.MockTransport(server)
+        ),
+    )
+    monkeypatch.setattr(deps, "get_document_catalog", lambda: catalog)
+    monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
+    monkeypatch.setattr(deps, "get_vector_store", lambda: store)
+    monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
+    app = create_app()
+    app.dependency_overrides[deps.get_settings] = lambda: settings
+    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
+        principal=Principal(user_id="usr_test", username="test"),
+        workspace_id=HTTP_WORKSPACE_ID,
+    )
+    client = TestClient(app)
+
+    status = client.get(BASE).json()
+    assert status["mode"] == "data_center"
+    assert status["pat_connect_available"] is True
+
+    connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert connect.status_code == 200
+    assert connect.json()["connected"] is True
+    assert connect.json()["account_name"] == "Ada Lovelace"
+    assert TOKEN not in connect.text
+
+
+_TEST_VAULT = CredentialVaultSettings(master_key=b"\x42" * 32, key_version=1)
+_NO_VAULT = CredentialVaultSettings(master_key=None, key_version=None)
+
+
+def _hub_client_without_env(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    server: FakeJiraServer | None = None,
+    credential_vault: CredentialVaultSettings = _TEST_VAULT,
+) -> tuple[TestClient, FakeJiraServer]:
+    """Build a Hub TestClient with ``jira_data_center=None`` (no JIRA_DC_*)."""
+    settings = replace(
+        load_settings(),
+        jira_data_center=None,
+        workspace_ai_env_fallback=True,
+        workspace_ai_env_fallback_workspace_id=HTTP_WORKSPACE_ID,
+        credential_vault=credential_vault,
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id=HTTP_WORKSPACE_ID,
+        ),
+    )
+    fake = server or FakeJiraServer()
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    real_client = data_center.HttpJiraDataCenterClient
+    monkeypatch.setattr(
+        data_center,
+        "HttpJiraDataCenterClient",
+        lambda base_url, token: real_client(
+            base_url, token, transport=httpx.MockTransport(fake)
+        ),
+    )
+    monkeypatch.setattr(deps, "get_document_catalog", lambda: catalog)
+    monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
+    monkeypatch.setattr(deps, "get_vector_store", lambda: store)
+    monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
+    monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
+    app = create_app()
+    app.dependency_overrides[deps.get_settings] = lambda: settings
+    app.dependency_overrides[deps.get_trusted_caller] = lambda: ProjectAccessCaller(
+        principal=Principal(user_id="usr_test", username="test"),
+        workspace_id=HTTP_WORKSPACE_ID,
+    )
+    return TestClient(app), fake
+
+
+def test_admin_put_configuration_then_pat_without_env_jira_dc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Workspace admin configures DC URL via Hub API when env vars are absent."""
+    client, _server = _hub_client_without_env(tmp_path, monkeypatch)
+
+    status = client.get(BASE).json()
+    assert status["connection_state"] == "not_configured"
+    assert status["mode"] is None
+
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": JIRA_URL,
+            "expected_version": 0,
+        },
+    )
+    assert saved.status_code == 200
+    body = saved.json()
+    assert body["edition"] == "data_center"
+    assert body["base_url"] == JIRA_URL
+    assert body["url_provenance"] == "hub_admin"
+
+    connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert connect.status_code == 200
+    payload = connect.json()
+    assert payload["connected"] is True
+    assert payload["mode"] == "data_center"
+    assert payload["account_name"] == "Ada Lovelace"
+    assert TOKEN not in connect.text
+    assert TOKEN not in json.dumps(payload)
+
+
+def test_cloud_configuration_put_works_without_credential_vault_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The vault key is optional; the disconnect probe must not require it."""
+    client, _ = _hub_client_without_env(
+        tmp_path, monkeypatch, credential_vault=_NO_VAULT
+    )
+
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={"edition": "cloud", "expected_version": 0},
+    )
+
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["edition"] == "cloud"
+    assert saved.json()["version"] == 1
+
+
+def test_disconnect_required_fails_closed_without_credential_vault_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stored DC credential still blocks an edition switch with no vault key."""
+    client, _ = _hub_client_without_env(
+        tmp_path, monkeypatch, credential_vault=_NO_VAULT
+    )
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": JIRA_URL,
+            "expected_version": 0,
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    SqlJiraDataCenterCredentialStore(
+        tmp_path / "catalog.sqlite",
+        crypto=SecretCrypto(master_key=b"\x42" * 32, key_version=1),
+    ).save(
+        HTTP_WORKSPACE_ID,
+        JiraDataCenterCredential(
+            credential_type="pat",
+            configured_instance_id="url-aaaaaaaaaaaaaaaa",
+            connector_id="jira_dc_conn_1",
+            access_token=None,
+            refresh_token=None,
+            pat=TOKEN,
+            access_token_expires_at=None,
+            account_name="Ada",
+            site=None,
+            project_keys=(),
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+        ),
+    )
+
+    switched = client.put(
+        f"{BASE}/configuration",
+        json={"edition": "cloud", "expected_version": saved.json()["version"]},
+    )
+
+    assert switched.status_code == 409, switched.text
+    assert switched.json()["code"] == "jira_disconnect_required"
+    assert TOKEN not in switched.text
+
+
+def test_pat_rejected_without_env_returns_safe_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = FakeJiraServer()
+    server.reject = True
+    client, _ = _hub_client_without_env(tmp_path, monkeypatch, server=server)
+    client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": JIRA_URL,
+            "expected_version": 0,
+        },
+    )
+    response = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert response.status_code in {401, 409, 502}
+    assert TOKEN not in response.text
+    detail = response.json()
+    assert TOKEN not in json.dumps(detail)
+
+
+def test_configuration_rejects_non_https_base_url_without_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = _hub_client_without_env(tmp_path, monkeypatch)
+    response = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": "http://jira.example.com",
+            "expected_version": 0,
+        },
+    )
+    assert response.status_code == 422
+    assert "http://jira.example.com" not in response.text or "https" in response.text.lower()
+
+
+def test_grandfathered_http_configuration_put_then_pat_connect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Re-PUT of an unchanged grandfathered http URL must not block Hub connect."""
+    http_url = "http://jira.internal.example:8080/jira"
+    client, _ = _hub_client_without_env(tmp_path, monkeypatch)
+    seeded = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite").save(
+        WorkspaceJiraConfig(
+            workspace_id=HTTP_WORKSPACE_ID,
+            edition="data_center",
+            base_url=http_url,
+            url_provenance="legacy_http_grandfathered",
+            version=0,
+        ),
+        expected_version=0,
+    )
+
+    status = client.get(BASE).json()
+    assert status["pat_connect_available"] is True
+    assert status["http_grandfather_warning"] is True
+
+    saved = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": http_url,
+            "expected_version": seeded.version,
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    body = saved.json()
+    assert body["base_url"] == http_url
+    assert body["url_provenance"] == "legacy_http_grandfathered"
+    assert body["http_grandfather_warning"] is True
+
+    connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+    assert connect.status_code == 200, connect.text
+    assert connect.json()["connected"] is True
+    assert TOKEN not in connect.text

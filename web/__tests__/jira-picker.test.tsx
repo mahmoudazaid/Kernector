@@ -46,7 +46,7 @@ describe("JiraPicker", () => {
     const props = renderPicker({ site: null, initialProjectKeys: [] });
 
     await user.click(await screen.findByRole("radio", { name: /Beta/ }));
-    await user.click(screen.getByRole("button", { name: "Use this site" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(props.onSelectSite).toHaveBeenCalledWith("cloud-beta");
     expect(props.listProjects).not.toHaveBeenCalled();

@@ -1,4 +1,4 @@
-"""Offline proof: create/replace/delete/restart through composition + Chroma."""
+"""Offline proof: create/version-update/delete/restart through composition + Chroma."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def manage_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     return load_settings()
 
 
-def test_create_same_filename_replace_delete_and_restart(
+def test_create_same_filename_update_version_delete_and_restart(
     manage_settings,
 ) -> None:
     first = composition_documents.create_uploaded_document(
@@ -58,6 +58,7 @@ def test_create_same_filename_replace_delete_and_restart(
     second = composition_documents.create_uploaded_document(
         manage_settings,
         UploadPayload(file_name="guide.md", content=b"# other\n" + CONTENT.encode()),
+        on_duplicate="keep_separate",
     ).document
 
     assert first.reference.source_id != second.reference.source_id
@@ -71,7 +72,7 @@ def test_create_same_filename_replace_delete_and_restart(
         second.reference.source_id,
     }
 
-    replaced = composition_documents.replace_uploaded_document(
+    replaced = composition_documents.update_document_version(
         manage_settings,
         first.reference,
         UploadPayload(file_name="guide-v2.md", content=CONTENT_V2.encode()),

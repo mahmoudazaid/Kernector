@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { Loader } from "@/components/ui/Loader";
 import type { ApiBlobResult } from "@/lib/api/client";
 import {
@@ -27,6 +28,8 @@ export type DocumentViewerProps = {
   /** Bumped by the parent after replace so the same source_id reloads. */
   refreshToken?: number;
   getContent?: DocumentBlobLoader;
+  downloadPending?: boolean;
+  onDownload?: () => void;
   onError: (error: ApiError) => void;
 };
 
@@ -53,6 +56,8 @@ export function DocumentViewer({
   baseUrl,
   refreshToken = 0,
   getContent = getDocumentContent,
+  downloadPending = false,
+  onDownload,
   onError,
 }: DocumentViewerProps) {
   const [state, setState] = useState<ViewerState>({ kind: "loading" });
@@ -109,6 +114,17 @@ export function DocumentViewer({
     <section className="kern-document-viewer" aria-label={`Preview ${fileName}`}>
       <div className="kern-document-viewer-head">
         <h3>{fileName}</h3>
+        {onDownload ? (
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label={`Download ${fileName}`}
+            disabled={downloadPending}
+            onClick={onDownload}
+          >
+            {downloadPending ? "Downloading…" : "Download"}
+          </Button>
+        ) : null}
       </div>
       {state.kind === "loading" ? (
         <div className="kern-document-viewer-loading">

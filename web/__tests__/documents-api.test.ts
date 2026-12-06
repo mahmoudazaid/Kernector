@@ -9,7 +9,7 @@ import {
   getDocumentContent,
   listDocumentChunks,
   listDocuments,
-  replaceDocument,
+  updateDocumentVersion,
   uploadDocument,
 } from "@/lib/api/documents";
 
@@ -69,7 +69,6 @@ describe("documents api wrappers", () => {
   it("uploads with FormData and a long timeout", async () => {
     const request = vi.fn().mockResolvedValue({
       source_id: "new",
-      possible_versions_of: [],
     });
     const file = new File(["# hi"], "spec.md", { type: "text/markdown" });
 
@@ -95,7 +94,6 @@ describe("documents api wrappers", () => {
   it("appends on_duplicate when keep_separate is requested", async () => {
     const request = vi.fn().mockResolvedValue({
       source_id: "new",
-      possible_versions_of: ["old"],
     });
     const file = new File(["# hi"], "spec.md", { type: "text/markdown" });
 
@@ -110,11 +108,11 @@ describe("documents api wrappers", () => {
     expect(body.get("on_duplicate")).toBe("keep_separate");
   });
 
-  it("replaces under the source id path", async () => {
+  it("updates version under the source id version path", async () => {
     const request = vi.fn().mockResolvedValue({ source_id: "keep" });
     const file = new File(["# x"], "v2.md");
 
-    await replaceDocument({
+    await updateDocumentVersion({
       baseUrl: "http://api.test",
       sourceId: "keep",
       file,
@@ -123,8 +121,8 @@ describe("documents api wrappers", () => {
 
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "/api/v1/documents/keep",
-        method: "PUT",
+        path: "/api/v1/documents/keep/version",
+        method: "POST",
         timeoutMs: DOCUMENT_MUTATION_TIMEOUT_MS,
       }),
     );

@@ -77,14 +77,14 @@ def _stub_ops(
     documents: tuple[CatalogDocument, ...] = (),
     list_error: Exception | None = None,
     create_impl: Any = None,
-    replace_impl: Any = None,
+    update_version_impl: Any = None,
     delete_impl: Any = None,
     get_content_impl: Any = None,
     list_chunks_impl: Any = None,
 ) -> tuple[DocumentOperations, dict[str, list[Any]]]:
     ledger: dict[str, list[Any]] = {
         "created": [],
-        "replaced": [],
+        "versioned": [],
         "deleted": [],
         "content": [],
         "listed_chunks": [],
@@ -106,12 +106,12 @@ def _stub_ops(
             document=_document(source_id="new-id", file_name=payload.file_name)
         )
 
-    def replace(
+    def update_document_version(
         reference: SourceReference, payload: UploadPayload
     ) -> CatalogDocument:
-        ledger["replaced"].append((reference, payload))
-        if replace_impl is not None:
-            return replace_impl(reference, payload)
+        ledger["versioned"].append((reference, payload))
+        if update_version_impl is not None:
+            return update_version_impl(reference, payload)
         return _document(
             source_id=reference.source_id, file_name=payload.file_name
         )
@@ -151,7 +151,7 @@ def _stub_ops(
         list=list_docs,
         list_chunks=list_chunks,
         create=create,
-        replace=replace,
+        update_document_version=update_document_version,
         delete=delete,
         get_content=get_content,
         supported_suffixes=_SUFFIXES,
@@ -223,10 +223,10 @@ def test_create_document_calls_create_not_replace(client_factory) -> None:
     body = response.json()
     assert body["source_id"] == "new-id"
     assert body["file_name"] == "spec.md"
-    assert body["possible_versions_of"] == []
+    assert "possible_versions_of" not in body
     assert len(ledger["created"]) == 1
     assert ledger["created"][0][1] == "reject"
-    assert len(ledger["replaced"]) == 0
+    assert len(ledger["versioned"]) == 0
 
     list_ops, _ = _stub_ops(documents=(_document(source_id="listed"),))
     listed = client_factory(list_ops).get("/api/v1/documents").json()["documents"][0]
@@ -342,7 +342,7 @@ def test_create_rejects_oversize_body(client_factory) -> None:
         list=lambda: (),
         list_chunks=lambda _r, **_kwargs: ChunkPage(chunks=(), has_more=False),
         create=lambda _p, _on_duplicate="reject": CreateResult(document=_document()),
-        replace=lambda _r, _p: _document(),
+        update_document_version=lambda _r, _p: _document(),
         delete=lambda _r: None,
         get_content=lambda _source_id: (_document(), UploadPayload("tiny.md", b"x")),
         supported_suffixes=_SUFFIXES,
@@ -380,48 +380,48 @@ def test_blank_source_id_is_422_not_500(client_factory) -> None:
     ops, ledger = _stub_ops()
     client = client_factory(ops)
 
-    put = client.put(
-        "/api/v1/documents/%20",
+    version = client.post(
+        "/api/v1/documents/%20/version",
         files={"file": ("spec.md", b"# x", "text/markdown")},
     )
     delete = client.delete("/api/v1/documents/%20")
 
-    assert put.status_code == 422
-    assert put.json()["code"] == "validation_error"
+    assert version.status_code == 422
+    assert version.json()["code"] == "validation_error"
     assert delete.status_code == 422
     assert delete.json()["code"] == "validation_error"
-    assert ledger["replaced"] == []
+    assert ledger["versioned"] == []
     assert ledger["deleted"] == []
 
 
-def test_replace_keeps_source_id_and_forces_knowledge_document(
+def test_update_version_keeps_source_id_and_forces_knowledge_document(
     client_factory,
 ) -> None:
     ops, ledger = _stub_ops(documents=(_document(source_id="keep-me"),))
     client = client_factory(ops)
 
-    response = client.put(
-        "/api/v1/documents/keep-me",
+    response = client.post(
+        "/api/v1/documents/keep-me/version",
         files={"file": ("other.md", b"# replaced", "text/markdown")},
     )
 
     assert response.status_code == 200
     assert response.json()["source_id"] == "keep-me"
-    reference, payload = ledger["replaced"][0]
+    reference, payload = ledger["versioned"][0]
     assert reference.source_id == "keep-me"
     assert reference.source_type == SourceType.KNOWLEDGE_DOCUMENT
     assert payload.file_name == "other.md"
 
 
-def test_replace_unknown_source_id_is_404(client_factory) -> None:
-    def _replace(_ref: SourceReference, _payload: UploadPayload) -> CatalogDocument:
+def test_update_version_unknown_source_id_is_404(client_factory) -> None:
+    def _update(_ref: SourceReference, _payload: UploadPayload) -> CatalogDocument:
         raise UnknownUploadedDocumentError("missing")
 
-    ops, _ledger = _stub_ops(replace_impl=_replace)
+    ops, _ledger = _stub_ops(update_version_impl=_update)
     client = client_factory(ops)
 
-    response = client.put(
-        "/api/v1/documents/missing",
+    response = client.post(
+        "/api/v1/documents/missing/version",
         files={"file": ("spec.md", b"# x", "text/markdown")},
     )
 
@@ -714,7 +714,7 @@ def test_download_exposes_content_disposition_for_cors(client_factory) -> None:
     ("method", "path", "operation"),
     [
         ("post", "/api/v1/documents", "create"),
-        ("put", "/api/v1/documents/src-1", "replace"),
+        ("post", "/api/v1/documents/src-1/version", "update_document_version"),
         ("delete", "/api/v1/documents/src-1", "delete"),
     ],
 )
@@ -726,15 +726,15 @@ def test_partial_failure_returns_409_with_retry_sentence(
     ) -> CreateResult:
         raise PartialDocumentOperationError("half", operation="create")
 
-    def _replace(_r: SourceReference, _p: UploadPayload) -> CatalogDocument:
-        raise PartialDocumentOperationError("half", operation="replace")
+    def _update(_r: SourceReference, _p: UploadPayload) -> CatalogDocument:
+        raise PartialDocumentOperationError("half", operation="update_document_version")
 
     def _delete(_r: SourceReference) -> None:
         raise PartialDocumentOperationError("half", operation="delete")
 
     ops, _ledger = _stub_ops(
         documents=(_document(),),
-        create_impl=_create, replace_impl=_replace, delete_impl=_delete
+        create_impl=_create, update_version_impl=_update, delete_impl=_delete
     )
     client = client_factory(ops)
     kwargs: dict[str, Any] = {}
@@ -801,7 +801,7 @@ def test_document_operations_reuse_the_workspace_catalog(
         http_deps, "list_uploaded_document_chunks", record("list_chunks")
     )
     monkeypatch.setattr(http_deps, "create_uploaded_document", record("create"))
-    monkeypatch.setattr(http_deps, "replace_uploaded_document", record("replace"))
+    monkeypatch.setattr(http_deps, "update_document_version", record("update_document_version"))
     monkeypatch.setattr(http_deps, "delete_uploaded_document", record("delete"))
     monkeypatch.setattr(http_deps, "get_uploaded_document_content", record("content"))
     ops = http_deps.get_document_operations(
@@ -814,14 +814,14 @@ def test_document_operations_reuse_the_workspace_catalog(
     ops.list()
     ops.list_chunks(object())
     ops.create(object())
-    ops.replace(object(), object())
+    ops.update_document_version(object(), object())
     ops.delete(object())
     ops.get_content("src-1")
     assert seen == [
         ("list", catalog),
         ("list_chunks", catalog),
         ("create", catalog),
-        ("replace", catalog),
+        ("update_document_version", catalog),
         ("delete", catalog),
         ("content", catalog),
     ]

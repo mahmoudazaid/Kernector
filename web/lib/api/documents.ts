@@ -61,7 +61,7 @@ export type UploadDocumentOptions = {
   request?: typeof apiRequest;
 };
 
-export type ReplaceDocumentOptions = UploadDocumentOptions & {
+export type UpdateDocumentVersionOptions = UploadDocumentOptions & {
   sourceId: string;
 };
 
@@ -157,10 +157,11 @@ export async function uploadDocument(
 }
 
 /**
- * Replace document content via multipart ``PUT /api/v1/documents/{source_id}``.
+ * Confirm a document version via multipart
+ * ``POST /api/v1/documents/{source_id}/version``.
  */
-export async function replaceDocument(
-  options: ReplaceDocumentOptions,
+export async function updateDocumentVersion(
+  options: UpdateDocumentVersionOptions,
 ): Promise<CatalogDocumentResponse> {
   const request = options.request ?? apiRequest;
   const form = new FormData();
@@ -170,8 +171,8 @@ export async function replaceDocument(
   form.append("file", filePart(options.file, name), name);
   return request<CatalogDocumentResponse>({
     baseUrl: options.baseUrl,
-    path: `/api/v1/documents/${encodeURIComponent(options.sourceId)}`,
-    method: "PUT",
+    path: `/api/v1/documents/${encodeURIComponent(options.sourceId)}/version`,
+    method: "POST",
     body: form,
     signal: options.signal,
     timeoutMs: options.timeoutMs ?? DOCUMENT_MUTATION_TIMEOUT_MS,

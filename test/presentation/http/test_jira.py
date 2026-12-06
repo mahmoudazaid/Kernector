@@ -11,11 +11,14 @@ from application.errors import (
     InputRejectedError,
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterModeError,
+    JiraDisconnectRequiredError,
     JiraNotConnectedError,
     JiraReauthorizationRequiredError,
     JiraSetupRequiredError,
     JiraSiteSelectionRequiredError,
+    JiraStaleConfigurationVersionError,
 )
+from domain.jira.workspace_config import SafeWorkspaceJiraConfigView
 from composition import (
     JiraIssueLimitExceededError,
     JiraLastSync,
@@ -64,6 +67,7 @@ def test_status_is_presentation_safe() -> None:
         last_sync=JiraLastSync("2026-09-01T00:00:00+00:00", 1, 0, 2, 0, 0),
         connection_state="ready",
         sync_scope="Acme · ENG",
+        dc_oauth_ready=False,
     )
     client = _client(get_jira_status=lambda: status)
 
@@ -79,6 +83,7 @@ def test_status_is_presentation_safe() -> None:
     assert body["project_keys"] == ["ENG"]
     assert body["connection_state"] == "ready"
     assert body["last_sync"]["unchanged_count"] == 2
+    assert body["dc_oauth_ready"] is False
     assert not {"access_token", "refresh_token", "token"} & set(body)
     last = client.get(f"{BASE}/last-sync").json()
     assert last["new_count"] == 1
@@ -305,3 +310,107 @@ def test_data_center_errors_map_to_fixed_problem_details() -> None:
         assert body["code"] == code
         assert hint in body["detail"]
         assert "secret" not in response.text
+
+
+def test_configuration_get_absent_returns_nulls_and_version_zero() -> None:
+    view = SafeWorkspaceJiraConfigView(
+        workspace_id="ws_1",
+        edition=None,
+        base_url=None,
+        version=0,
+        url_provenance=None,
+        http_grandfather_warning=False,
+    )
+    client = _client(get_jira_configuration_get=lambda: (lambda: view))
+
+    body = client.get(f"{BASE}/configuration").json()
+
+    assert body == {
+        "edition": None,
+        "base_url": None,
+        "version": 0,
+        "url_provenance": None,
+        "http_grandfather_warning": False,
+    }
+
+
+def test_configuration_put_returns_saved_view() -> None:
+    seen: dict[str, object] = {}
+
+    def _save(*, edition: str, base_url: str | None, expected_version: int):
+        seen.update(
+            edition=edition,
+            base_url=base_url,
+            expected_version=expected_version,
+        )
+        return SafeWorkspaceJiraConfigView(
+            workspace_id="ws_1",
+            edition="data_center",
+            base_url="https://jira.example.com",
+            version=1,
+            url_provenance="hub_admin",
+            http_grandfather_warning=False,
+        )
+
+    client = _client(get_jira_configuration_put=lambda: _save)
+
+    response = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": "https://jira.example.com",
+            "expected_version": 0,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["edition"] == "data_center"
+    assert response.json()["version"] == 1
+    assert response.json()["url_provenance"] == "hub_admin"
+    assert seen == {
+        "edition": "data_center",
+        "base_url": "https://jira.example.com",
+        "expected_version": 0,
+    }
+
+
+def test_configuration_conflicts_map_to_typed_409s() -> None:
+    cases = [
+        (
+            JiraStaleConfigurationVersionError("stale"),
+            "stale_configuration_version",
+        ),
+        (
+            JiraDisconnectRequiredError("disconnect first"),
+            "jira_disconnect_required",
+        ),
+    ]
+    for error, code in cases:
+        client = _client(get_jira_configuration_put=lambda error=error: _raise(error))
+
+        response = client.put(
+            f"{BASE}/configuration",
+            json={"edition": "cloud", "expected_version": 1},
+        )
+
+        assert response.status_code == 409, code
+        assert response.json()["code"] == code
+
+
+def test_status_not_configured_includes_edition_null() -> None:
+    status = JiraStatus(
+        available=True,
+        oauth_ready=False,
+        setup_required=True,
+        connection_state="not_configured",
+        mode=None,
+        edition=None,
+    )
+    client = _client(get_jira_status=lambda: status)
+
+    body = client.get(BASE).json()
+
+    assert body["connection_state"] == "not_configured"
+    assert body["mode"] is None
+    assert body["edition"] is None
+    assert body["http_grandfather_warning"] is False

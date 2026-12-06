@@ -33,7 +33,7 @@ _ERROR_STATUSES: dict[str, tuple[str, tuple[str, ...]]] = {
 _DOCUMENTS_ERROR_STATUSES: dict[tuple[str, str], tuple[str, ...]] = {
     ("/api/v1/documents", "get"): ("405", "500"),
     ("/api/v1/documents", "post"): ("405", "409", "413", "422", "500"),
-    ("/api/v1/documents/{source_id}", "put"): (
+    ("/api/v1/documents/{source_id}/version", "post"): (
         "404",
         "405",
         "409",

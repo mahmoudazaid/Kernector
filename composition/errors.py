@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-DocumentPartialOperation = Literal["create", "replace", "delete"]
+DocumentPartialOperation = Literal["create", "update_document_version", "delete"]
 
 
 class KnowledgeLoadError(RuntimeError):

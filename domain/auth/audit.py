@@ -21,6 +21,7 @@ AuditAction = Literal[
     "connector.pat.submit",
     "connector.site.select",
     "connector.project.select",
+    "connector.configuration.put",
     "retrieval.deny",
     "catalog.deny",
     "chat.deny",

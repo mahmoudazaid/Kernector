@@ -45,13 +45,49 @@ def resource(site: JiraSite, scopes: Sequence[str] = READ) -> AccessibleResource
     )
 
 
+def seed_workspace_edition(
+    settings: Settings,
+    *,
+    edition: str,
+    workspace_id: str | None = None,
+    base_url: str | None = None,
+    url_provenance: str | None = None,
+) -> None:
+    """Persist Hub edition so seam-3 routing does not fail closed in unit tests."""
+    from domain.jira.workspace_config import WorkspaceJiraConfig
+    from infrastructure.connectors.jira.sql_workspace_config import (
+        SqlWorkspaceJiraConfigStore,
+    )
+
+    path = settings.document_catalog.sql_path
+    assert path is not None
+    target = workspace_id or settings.document_catalog.workspace_id or DEFAULT_WORKSPACE_ID
+    store = SqlWorkspaceJiraConfigStore(path)
+    existing = store.get(target)
+    version = existing.version if existing is not None else 0
+    store.save(
+        WorkspaceJiraConfig(
+            workspace_id=target,
+            edition=edition,  # type: ignore[arg-type]
+            base_url=base_url if base_url is not None else (existing.base_url if existing else None),
+            url_provenance=(
+                url_provenance  # type: ignore[arg-type]
+                if url_provenance is not None
+                else (existing.url_provenance if existing else None)
+            ),
+            version=version,
+        ),
+        expected_version=version,
+    )
+
+
 def jira_settings(base: Settings, tmp_path: Path, **jira: object) -> Settings:
     catalog = replace(
         base.document_catalog,
         sql_path=tmp_path / "catalog.sqlite",
         workspace_id=DEFAULT_WORKSPACE_ID,
     )
-    return replace(
+    settings = replace(
         base,
         document_catalog=catalog,
         workspace_ai_env_fallback=True,
@@ -67,6 +103,8 @@ def jira_settings(base: Settings, tmp_path: Path, **jira: object) -> Settings:
             state_ttl_seconds=600,
         ),
     )
+    seed_workspace_edition(settings, edition="cloud")
+    return settings
 
 
 def stores(
@@ -226,8 +264,14 @@ def dc_settings(
     token: str | None = DC_TOKEN,
     **jira: object,
 ) -> Settings:
-    return replace(
+    catalog = replace(
+        base.document_catalog,
+        sql_path=tmp_path / "catalog.sqlite",
+        workspace_id=DEFAULT_WORKSPACE_ID,
+    )
+    settings = replace(
         base,
+        document_catalog=catalog,
         workspace_ai_env_fallback=True,
         workspace_ai_env_fallback_workspace_id=DEFAULT_WORKSPACE_ID,
         jira=JiraSettings(**jira),  # type: ignore[arg-type]
@@ -241,6 +285,14 @@ def dc_settings(
             state_path=tmp_path / "jira-dc-connection.json",
         ),
     )
+    if base_url:
+        seed_workspace_edition(
+            settings,
+            edition="data_center",
+            base_url=base_url,
+            url_provenance="hub_admin",
+        )
+    return settings
 
 
 def dc_store(settings: Settings) -> JiraDataCenterStateStore:

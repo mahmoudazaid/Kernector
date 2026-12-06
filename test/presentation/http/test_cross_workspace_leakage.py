@@ -187,7 +187,9 @@ def test_catalog_deny_before_vector_on_unknown_document(
             UnknownUploadedDocumentError("missing")
         ),
         create=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
-        replace=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
+        update_document_version=lambda *a, **k: (_ for _ in ()).throw(
+            RuntimeError("unused")
+        ),
         delete=lambda *a, **k: None,
         get_content=boom_content,
         supported_suffixes=frozenset({".md"}),
@@ -215,7 +217,9 @@ def test_retrieval_deny_before_bm25_on_unknown_chunks(leakage_env) -> None:
         list=lambda: (),
         list_chunks=boom_chunks,
         create=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
-        replace=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("unused")),
+        update_document_version=lambda *a, **k: (_ for _ in ()).throw(
+            RuntimeError("unused")
+        ),
         delete=lambda *a, **k: None,
         get_content=lambda *_a: (_ for _ in ()).throw(
             UnknownUploadedDocumentError("missing")

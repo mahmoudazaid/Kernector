@@ -156,7 +156,7 @@ def test_data_center_hub_connector_id_is_configured(
     from infrastructure.config import CredentialVaultSettings
     from composition.jira.data_center_hub import submit_hub_pat
     from infrastructure.providers.secret_crypto import SecretCrypto
-    from test.composition.jira.jira_fakes import FakeDataCenterClient
+    from test.composition.jira.jira_fakes import FakeDataCenterClient, seed_workspace_edition
 
     monkeypatch.setattr(
         "infrastructure.connectors.jira.data_center.HttpJiraDataCenterClient",
@@ -183,6 +183,13 @@ def test_data_center_hub_connector_id_is_configured(
             state_path=state_path,
         ),
     )
+    seed_workspace_edition(
+        data_center,
+        edition="data_center",
+        workspace_id="ws_a",
+        base_url="https://jira.example.com",
+        url_provenance="hub_admin",
+    )
     client = FakeDataCenterClient()
     view = submit_hub_pat(
         data_center,
@@ -196,6 +203,60 @@ def test_data_center_hub_connector_id_is_configured(
     assert configured_connectors(data_center, workspace_id="ws_a") == {
         view.connector_id: "jira"
     }
+
+
+def test_hub_connector_ignored_when_workspace_url_diverges_from_env(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """B/C configured_connectors stay on env instance; mismatched Hub URL is ignored."""
+    from infrastructure.config import CredentialVaultSettings
+    from composition.jira.data_center_hub import submit_hub_pat
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from test.composition.jira.jira_fakes import FakeDataCenterClient, seed_workspace_edition
+
+    monkeypatch.setattr(
+        "infrastructure.connectors.jira.data_center.HttpJiraDataCenterClient",
+        lambda *_a, **_k: (_ for _ in ()).throw(
+            AssertionError("tests must inject a fake Data Center client")
+        ),
+    )
+    state_path = tmp_path / "jira-dc-connection.json"
+    catalog_path = tmp_path / "catalog.sqlite"
+    data_center = replace(
+        settings,
+        document_catalog=replace(
+            settings.document_catalog,
+            sql_path=catalog_path,
+            workspace_id="ws_a",
+        ),
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32,
+            key_version=1,
+        ),
+        jira_data_center=JiraDataCenterSettings(
+            base_url="https://jira-env.example.com",
+            token=None,
+            state_path=state_path,
+        ),
+    )
+    seed_workspace_edition(
+        data_center,
+        edition="data_center",
+        workspace_id="ws_a",
+        base_url="https://jira-workspace.example.com",
+        url_provenance="hub_admin",
+    )
+    client = FakeDataCenterClient()
+    view = submit_hub_pat(
+        data_center,
+        workspace_id="ws_a",
+        pat="pat-hub-secret",
+        crypto=SecretCrypto(master_key=b"\x42" * 32, key_version=1),
+        client_factory=client.factory,
+    )
+    assert view.connector_id
+    # Env-bound lookup refuses the workspace-URL credential (rebind).
+    assert configured_connectors(data_center, workspace_id="ws_a") == {}
 
 
 def test_scope_kinds_are_keyed_by_the_connector_type(settings: Settings) -> None:

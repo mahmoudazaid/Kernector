@@ -19,7 +19,6 @@ from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,
     DocumentChunk,
-    SourceReference,
     SourceType,
 )
 
@@ -309,7 +308,8 @@ class JiraLastSyncResponse(GitHubLastSyncResponse):
 class JiraStatusResponse(BaseModel):
     """Jira connection, selected site and projects (no secrets)."""
 
-    mode: Literal["cloud", "data_center"] = "cloud"
+    mode: Literal["cloud", "data_center"] | None = None
+    edition: Literal["cloud", "data_center"] | None = None
     available: bool
     oauth_ready: bool
     connected: bool = False
@@ -321,6 +321,7 @@ class JiraStatusResponse(BaseModel):
     reauthorization_required: bool = False
     setup_required: bool = False
     connection_state: Literal[
+        "not_configured",
         "disconnected",
         "site_selection_required",
         "setup_required",
@@ -329,6 +330,28 @@ class JiraStatusResponse(BaseModel):
     ] = "disconnected"
     sync_scope: str | None = None
     pat_connect_available: bool = False
+    http_grandfather_warning: bool = False
+    dc_oauth_ready: bool = False
+
+
+class JiraConfigurationResponse(BaseModel):
+    """Safe Hub Jira workspace configuration (no secrets)."""
+
+    edition: Literal["cloud", "data_center"] | None = None
+    base_url: str | None = None
+    version: int = 0
+    url_provenance: (
+        Literal["hub_admin", "env_backfill", "legacy_http_grandfathered"] | None
+    ) = None
+    http_grandfather_warning: bool = False
+
+
+class JiraConfigurationPutRequest(BaseModel):
+    """CAS write for Hub Jira edition/URL. HTTPS only until Story D."""
+
+    edition: Literal["cloud", "data_center"]
+    base_url: str | None = None
+    expected_version: int = Field(ge=0)
 
 
 class JiraProjectItemResponse(BaseModel):
@@ -1154,9 +1177,7 @@ class CatalogDocumentResponse(BaseModel):
 
 
 class CreatedDocumentResponse(CatalogDocumentResponse):
-    """POST /documents body: catalog fields plus same-name version hints."""
-
-    possible_versions_of: list[str] = []
+    """POST /documents body: newly created catalog document."""
 
 
 class DocumentListResponse(BaseModel):
@@ -1231,15 +1252,10 @@ def catalog_document_response(document: CatalogDocument) -> CatalogDocumentRespo
 
 def created_document_response(
     document: CatalogDocument,
-    *,
-    possible_versions_of: tuple[SourceReference, ...] = (),
 ) -> CreatedDocumentResponse:
-    """Project a create result, including same-name upload hints as source ids."""
+    """Project a create result as the documents UI create response."""
     base = catalog_document_response(document)
-    return CreatedDocumentResponse(
-        **base.model_dump(),
-        possible_versions_of=[ref.source_id for ref in possible_versions_of],
-    )
+    return CreatedDocumentResponse(**base.model_dump())
 
 
 def document_chunk_response(chunk: DocumentChunk) -> DocumentChunkResponse:

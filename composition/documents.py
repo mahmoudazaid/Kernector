@@ -1,4 +1,4 @@
-"""Uploaded-document composition: ingest, list, preview, replace, delete."""
+"""Uploaded-document composition: ingest, list, preview, version update, delete."""
 
 import logging
 from pathlib import Path
@@ -24,7 +24,7 @@ from application.manage_documents import (
     OnDuplicate,
     PartialCreateFailure,
     PartialDeleteFailure,
-    PartialReplaceFailure,
+    PartialVersionUpdateFailure,
     UnknownDocumentError,
 )
 from composition import container as _container
@@ -330,7 +330,7 @@ def create_uploaded_document(
         raise DocumentUploadError(str(error)) from error
 
 
-def replace_uploaded_document(
+def update_document_version(
     settings: Settings,
     reference: SourceReference,
     payload: UploadPayload,
@@ -339,13 +339,16 @@ def replace_uploaded_document(
     vector_store: VectorStore | None = None,
     workspace_id: str | None = None,
 ) -> CatalogDocument:
-    """Replace an existing uploaded document under the same source ID.
+    """Update an existing uploaded document under the same source ID.
+
+    Intended only after an explicit upload conflict confirmation that names
+    the target source. Preserves ``created_at`` and bumps ``updated_at``.
 
     Raises:
         PartialDocumentOperationError: Chunks or the catalog row were left
-            mid-replace, so a retry is genuinely required.
+            mid-update, so a retry is genuinely required.
         UnknownUploadedDocumentError: ``reference`` is not in the catalog.
-        DocumentOperationError: The replace stopped without mutating anything.
+        DocumentOperationError: The update stopped without mutating anything.
         DocumentContentError: The replacement file has no extractable text.
         DocumentUploadError: The replacement file could not be extracted.
     """
@@ -356,7 +359,7 @@ def replace_uploaded_document(
             vector_store=vector_store,
             workspace_id=workspace_id,
         )
-        return ops.replace(reference, payload)
+        return ops.update_document_version(reference, payload)
     except UnknownDocumentError as error:
         raise UnknownUploadedDocumentError(str(error)) from error
     except UnreadableDocumentError as error:
@@ -365,16 +368,16 @@ def replace_uploaded_document(
         raise DocumentUploadError(str(error)) from error
     except DomainValidationError as error:
         raise DocumentUploadError(str(error)) from error
-    except PartialReplaceFailure as error:
+    except PartialVersionUpdateFailure as error:
         raise PartialDocumentOperationError(
-            str(error), operation="replace"
+            str(error), operation="update_document_version"
         ) from error
     except IngestFailure as error:
         # A failure before the first `delete_source` left the previous version
         # stored and its catalog row restored: nothing for the user to retry.
         if error.vector_mutation_started:
             raise PartialDocumentOperationError(
-                str(error), operation="replace"
+                str(error), operation="update_document_version"
             ) from error
         raise DocumentOperationError(str(error)) from error
     except CatalogError as error:

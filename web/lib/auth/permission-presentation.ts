@@ -49,6 +49,11 @@ export const PERMISSION_PRESENTATION: Record<string, PermissionPresentation> = {
     label: "Manage workspace AI settings",
     description: "Configure AI providers and defaults for a workspace.",
   },
+  "workspace.connectors.manage": {
+    key: "workspace.connectors.manage",
+    label: "Manage workspace connectors",
+    description: "Configure and mutate Hub connectors such as Jira for a workspace.",
+  },
   "project.read": {
     key: "project.read",
     label: "View project content",
@@ -78,6 +83,7 @@ export const PERMISSION_CATALOG_KEYS = [
   "workspace.memberships.manage",
   "workspace.projects.manage",
   "workspace.ai_settings.manage",
+  "workspace.connectors.manage",
   "project.read",
   "project.write",
 ] as const;

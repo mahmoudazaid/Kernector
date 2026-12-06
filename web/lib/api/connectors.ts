@@ -445,7 +445,12 @@ export type JiraSelectionResponse =
   components["schemas"]["JiraSelectionResponse"];
 export type JiraSyncResponse = components["schemas"]["JiraSyncResponse"];
 
+export type JiraConfigurationResponse =
+  components["schemas"]["JiraConfigurationResponse"];
+
 export const JIRA_OAUTH_START_PATH = "/api/v1/connectors/jira/oauth/start";
+export const JIRA_CONFIGURATION_PATH =
+  "/api/v1/connectors/jira/configuration";
 
 export function jiraOAuthStartUrl(baseUrl: string): string {
   return `${baseUrl.replace(/\/$/, "")}${JIRA_OAUTH_START_PATH}`;
@@ -456,6 +461,7 @@ export type ListJiraSitesOptions = GetJiraStatusOptions;
 export type GetJiraSelectionOptions = GetJiraStatusOptions;
 export type SyncJiraOptions = GetJiraStatusOptions;
 export type DisconnectJiraOptions = GetJiraStatusOptions;
+export type GetJiraConfigurationOptions = GetJiraStatusOptions;
 export type PutJiraSiteOptions = GetJiraStatusOptions & { cloudId: string };
 export type ListJiraProjectsOptions = GetJiraStatusOptions & {
   startAt?: number;
@@ -465,6 +471,12 @@ export type PutJiraSelectionOptions = GetJiraStatusOptions & {
 };
 export type SubmitJiraPatOptions = GetJiraStatusOptions & {
   pat: string;
+};
+export type PutJiraConfigurationOptions = GetJiraStatusOptions & {
+  edition: "cloud" | "data_center";
+  /** Jira Data Center base URL; null/omitted for Cloud. */
+  jiraBaseUrl?: string | null;
+  expectedVersion: number;
 };
 
 /** Load Jira connection status from ``GET /api/v1/connectors/jira``. */
@@ -595,6 +607,44 @@ export async function submitJiraPat(
     path: "/api/v1/connectors/jira/pat",
     method: "POST",
     body: { pat: options.pat },
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+  } satisfies ApiRequestOptions);
+}
+
+/**
+ * Load Hub Jira edition/URL via ``GET /api/v1/connectors/jira/configuration``.
+ */
+export async function getJiraConfiguration(
+  options: GetJiraConfigurationOptions,
+): Promise<JiraConfigurationResponse> {
+  const request = options.request ?? apiRequest;
+  return request<JiraConfigurationResponse>({
+    baseUrl: options.baseUrl,
+    path: JIRA_CONFIGURATION_PATH,
+    method: "GET",
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+  } satisfies ApiRequestOptions);
+}
+
+/**
+ * Persist Hub Jira edition/URL with CAS via
+ * ``PUT /api/v1/connectors/jira/configuration``.
+ */
+export async function putJiraConfiguration(
+  options: PutJiraConfigurationOptions,
+): Promise<JiraConfigurationResponse> {
+  const request = options.request ?? apiRequest;
+  return request<JiraConfigurationResponse>({
+    baseUrl: options.baseUrl,
+    path: JIRA_CONFIGURATION_PATH,
+    method: "PUT",
+    body: {
+      edition: options.edition,
+      base_url: options.jiraBaseUrl ?? null,
+      expected_version: options.expectedVersion,
+    },
     signal: options.signal,
     timeoutMs: options.timeoutMs,
   } satisfies ApiRequestOptions);

@@ -1,4 +1,4 @@
-"""Application use cases for uploaded-document create, replace, and delete."""
+"""Application use cases for uploaded-document create, version update, and delete."""
 
 from __future__ import annotations
 
@@ -70,10 +70,9 @@ class DuplicateCandidate:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class CreateResult:
-    """Outcome of a successful upload create, including same-name hints."""
+    """Outcome of a successful upload create."""
 
     document: CatalogDocument
-    possible_versions_of: tuple[SourceReference, ...] = ()
 
 
 class DuplicateContentError(ApplicationValidationError):
@@ -87,6 +86,23 @@ class DuplicateContentError(ApplicationValidationError):
         if not candidates:
             raise ValueError("DuplicateContentError requires at least one candidate")
         super().__init__("upload content matches an existing document")
+        self.candidates = tuple(candidates)
+
+
+class VersionCandidateError(ApplicationValidationError):
+    """Upload shares a file name with READY uploads that have different content.
+
+    Attributes:
+        candidates (tuple[DuplicateCandidate, ...]): Same-name version rows,
+            never empty. Replacement requires an explicit target source.
+    """
+
+    def __init__(self, candidates: Sequence[DuplicateCandidate]) -> None:
+        if not candidates:
+            raise ValueError("VersionCandidateError requires at least one candidate")
+        super().__init__(
+            "upload may be a new version of an existing document"
+        )
         self.candidates = tuple(candidates)
 
 
@@ -201,7 +217,7 @@ class PartialDeleteFailure(DocumentManagementError):
         self.delete_error = delete_error
 
 
-class PartialReplaceFailure(DocumentManagementError):
+class PartialVersionUpdateFailure(DocumentManagementError):
     """Replace recovery could not be persisted; catalog/vector state needs retry."""
 
 
@@ -403,6 +419,8 @@ class ManageUploadedDocuments:
                 ``max_upload_bytes``.
             DuplicateContentError: ``on_duplicate`` is ``reject`` and a READY
                 candidate already has the same raw hash or text fingerprint.
+            VersionCandidateError: ``on_duplicate`` is ``reject`` and a READY
+                upload already uses the same file name with different content.
             SourceIdCollisionError: The generated ``source_id`` is already in
                 the catalog, so the injected id factory is repeating.
             PartialCreateFailure: The ingest failed *and* its status could not
@@ -441,6 +459,14 @@ class ManageUploadedDocuments:
             )
             if text_candidates and on_duplicate == "reject":
                 raise DuplicateContentError(text_candidates)
+        if on_duplicate == "reject":
+            version_candidates = self._version_candidates(
+                file_name=Path(payload.file_name).name,
+                content_fingerprint=text_fingerprint,
+                exclude=reference,
+            )
+            if version_candidates:
+                raise VersionCandidateError(version_candidates)
         now = self._now()
         document = self._with_timestamps(document, created_at=now, updated_at=now)
         pending = self._pending_row(
@@ -461,24 +487,21 @@ class ManageUploadedDocuments:
         ready = self._ready_row(pending, document, response)
         ready = self._finalize_ready(ready, payload, operation="create")
         self._sync_artifact(document, ready)
-        return CreateResult(
-            document=ready,
-            possible_versions_of=self._possible_versions_of(
-                file_name=ready.file_name,
-                content_fingerprint=ready.content_fingerprint,
-                exclude=ready.reference,
-            ),
-        )
+        return CreateResult(document=ready)
 
-    def _possible_versions_of(
+    def _version_candidates(
         self,
         *,
         file_name: str,
         content_fingerprint: str | None,
         exclude: SourceReference,
-    ) -> tuple[SourceReference, ...]:
+    ) -> tuple[DuplicateCandidate, ...]:
         return tuple(
-            row.reference
+            DuplicateCandidate(
+                reference=row.reference,
+                file_name=row.file_name,
+                updated_at=row.updated_at,
+            )
             for row in self._catalog.all()
             if row.reference != exclude
             and row.status is CatalogStatus.READY
@@ -509,13 +532,19 @@ class ManageUploadedDocuments:
             and row.reference.source_type in source_types
         )
 
-    def replace(
+    def update_document_version(
         self, reference: SourceReference, payload: UploadPayload
     ) -> CatalogDocument:
-        """Replace content for an existing catalog source under the same ID."""
+        """Replace content for an existing catalog source under the same ID.
+
+        Preserves ``created_at`` and bumps ``updated_at``. Callers must obtain
+        an explicit confirmation and target ``source_id`` before invoking this
+        (upload conflict / version dialog). Failed ingest restores or degrades
+        without silently leaving a half-applied ready row.
+        """
         previous = self._catalog.get(reference)
         if previous is None:
-            raise self._unknown(reference, operation="replace")
+            raise self._unknown(reference, operation="update_document_version")
         self._assert_upload_size(payload)
         raw_hash = hashlib.sha256(payload.content).hexdigest()
         document = self._extractor.extract(payload, reference=reference)
@@ -571,7 +600,9 @@ class ManageUploadedDocuments:
             self._write_degraded(pending, payload, error)
             raise
         ready = self._ready_row(pending, document, response)
-        ready = self._finalize_ready(ready, payload, operation="replace")
+        ready = self._finalize_ready(
+            ready, payload, operation="update_document_version"
+        )
         self._sync_artifact(document, ready)
         return ready
 
@@ -623,7 +654,7 @@ class ManageUploadedDocuments:
         )
         if needs_blob:
             if not self._try_put_blob(
-                previous.reference, payload, operation="replace"
+                previous.reference, payload, operation="update_document_version"
             ):
                 ready = dataclasses.replace(
                     ready, error=MISSING_UPLOAD_BLOB_ERROR
@@ -745,8 +776,8 @@ class ManageUploadedDocuments:
         try:
             self._catalog.upsert(ready)
         except Exception as catalog_error:
-            if operation == "replace":
-                raise PartialReplaceFailure(
+            if operation == "update_document_version":
+                raise PartialVersionUpdateFailure(
                     "document was ingested but catalog could not record ready "
                     "status; retry or delete required"
                 ) from catalog_error
@@ -927,9 +958,9 @@ class ManageUploadedDocuments:
         try:
             self._catalog.upsert(previous)
         except Exception as catalog_error:
-            raise PartialReplaceFailure(
-                "replace failed before vector mutation and catalog restore failed; "
-                "retry or delete required"
+            raise PartialVersionUpdateFailure(
+                "version update failed before vector mutation and catalog "
+                "restore failed; retry or delete required"
             ) from catalog_error
 
     def _write_degraded(
@@ -947,7 +978,7 @@ class ManageUploadedDocuments:
         """
         summary = _safe_error_summary(error)
         if not self._try_put_blob(
-            pending.reference, payload, operation="replace"
+            pending.reference, payload, operation="update_document_version"
         ):
             summary = _with_missing_blob_note(summary)
         degraded = dataclasses.replace(
@@ -958,9 +989,9 @@ class ManageUploadedDocuments:
         try:
             self._catalog.upsert(degraded)
         except Exception as catalog_error:
-            raise PartialReplaceFailure(
-                "replace did not complete and catalog could not record degraded "
-                "status; retry or delete required"
+            raise PartialVersionUpdateFailure(
+                "version update did not complete and catalog could not record "
+                "degraded status; retry or delete required"
             ) from catalog_error
 
 
