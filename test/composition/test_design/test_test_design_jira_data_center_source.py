@@ -347,6 +347,109 @@ def test_hub_marks_reauthorization_when_upstream_rejects(env: Env) -> None:
     assert env.client.calls
 
 
+def test_expired_oauth_access_token_refreshes_without_wiping_refresh_token(
+    tmp_path: Path,
+) -> None:
+    from dataclasses import replace as dc_replace
+
+    from composition.test_design.jira_data_center_source import (
+        build_jira_data_center_test_design_source,
+    )
+    from domain.jira.data_center_credentials import JiraDataCenterCredential
+    from infrastructure.config import (
+        CredentialVaultSettings,
+        JiraDataCenterOAuthSettings,
+    )
+    from infrastructure.connectors.jira.data_center import configured_instance_id
+    from infrastructure.connectors.jira.data_center_oauth import (
+        JiraDataCenterOAuthGrant as GatewayGrant,
+    )
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
+    )
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from test.composition.jira.jira_fakes import DC_BASE_URL, dc_settings
+
+    settings = dc_settings(load_settings(), tmp_path, token=None)
+    settings = dc_replace(
+        settings,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32, key_version=1
+        ),
+        jira_data_center=dc_replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            oauth=JiraDataCenterOAuthSettings(
+                client_id="dc-client",
+                client_secret="dc-client-secret",
+                redirect_uri=(
+                    "http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback"
+                ),
+            ),
+        ),
+    )
+    workspace_id = settings.document_catalog.workspace_id or "ws_a"
+    path = settings.document_catalog.sql_path
+    assert path is not None
+    crypto = SecretCrypto(master_key=b"\x42" * 32, key_version=1)
+    store = SqlJiraDataCenterCredentialStore(path, crypto=crypto)
+    store.save(
+        workspace_id,
+        JiraDataCenterCredential(
+            credential_type="oauth",
+            configured_instance_id=configured_instance_id(DC_BASE_URL),
+            connector_id="jira_dc_conn_1",
+            access_token="dc-oauth-access-0",
+            refresh_token="dc-oauth-refresh-0",
+            pat=None,
+            access_token_expires_at=0.0,
+            account_name="Ada",
+            site=None,
+            project_keys=("ENG",),
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+        ),
+    )
+    client = FakeIssueClient()
+    refresh_calls: list[str] = []
+
+    class _Gateway:
+        def refresh(self, refresh_token: str) -> GatewayGrant:
+            refresh_calls.append(refresh_token)
+            return GatewayGrant(
+                access_token="dc-oauth-access-1",
+                refresh_token="dc-oauth-refresh-1",
+                expires_in=3600,
+            )
+
+    from composition.jira.data_center_hub import bound_hub_credential_store
+
+    source = build_jira_data_center_test_design_source(
+        settings=settings,
+        base_url=DC_BASE_URL,
+        credential_store_provider=lambda: bound_hub_credential_store(
+            settings, workspace_id=workspace_id, credential_store=store
+        ),
+        client_factory=lambda _url, _token: client,
+        oauth_gateway=_Gateway(),
+    )
+    document = source.reader().fetch(SourceLocator("jira", "ENG-7"))
+
+    assert "Login" in document.content
+    assert refresh_calls == ["dc-oauth-refresh-0"]
+    secrets = store.reveal(workspace_id)
+    assert secrets is not None
+    assert secrets.access_token == "dc-oauth-access-1"
+    assert secrets.refresh_token == "dc-oauth-refresh-1"
+    view = store.load(workspace_id)
+    assert view is not None
+    assert view.reauthorization_required is False
+    assert view.has_secret is True
+
 # Locator security
 
 

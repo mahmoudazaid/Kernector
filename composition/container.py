@@ -1142,6 +1142,7 @@ def build_test_design_sources(
 
             sources.append(
                 build_jira_data_center_test_design_source(
+                    settings=settings,
                     base_url=base_url,
                     credential_store_provider=_hub_credential_store,
                     client_factory=jira_dc_client_factory,
@@ -1809,8 +1810,13 @@ def build_tool_augmented_ask(
 
     from composition.test_design.facade import build_test_design_handoff_from_request
 
+    test_design_workspace_id = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
+    )
     test_design_sources = build_test_design_sources(
-        settings, workspace_id=_require_workspace_id(settings)
+        settings, workspace_id=test_design_workspace_id
     )
     signals = (
         build_test_design_workflow_signal(

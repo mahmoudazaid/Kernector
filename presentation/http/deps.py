@@ -1493,6 +1493,20 @@ def get_test_design_facade(
 TestDesignFacadeDep = Annotated[TestDesignFacade, Depends(get_test_design_facade)]
 
 
+def get_test_design_export_facade(
+    settings: Annotated[Settings, Depends(get_settings)],
+    caller: TrustedCallerDep,
+) -> TestDesignFacade:
+    """Test Design export facade; process-bound until Xray/Drive are workspace-scoped (#569)."""
+    require_process_bound_workspace(caller, settings)
+    return get_test_design_facade(settings, caller)
+
+
+TestDesignExportFacadeDep = Annotated[
+    TestDesignFacade, Depends(get_test_design_export_facade)
+]
+
+
 @lru_cache(maxsize=1)
 def _submit_response_feedback_cached():
     from composition.container import build_submit_response_feedback

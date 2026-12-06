@@ -12,9 +12,15 @@ from composition.test_design.facade import CreateTestDesignDraftFromContentReque
 from domain.auth.principal import Principal
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import DomainToolSettings, load_settings
+from fastapi import HTTPException
+
 from presentation.http import deps as http_deps
 from presentation.http.app import create_app
-from presentation.http.deps import get_settings, get_test_design_facade
+from presentation.http.deps import (
+    get_settings,
+    get_test_design_export_facade,
+    get_test_design_facade,
+)
 from test.composition.test_design.test_design_fakes import (
     FakeTestDesignChat,
     RecordingIssueReader,
@@ -95,3 +101,19 @@ def test_http_draft_reads_are_isolated_across_workspaces(tmp_path: Path) -> None
 
     missing = client_b.get(f"/api/v1/test-design/drafts/{created.draft_id}")
     assert missing.status_code == 404, missing.text
+
+
+def test_export_facade_stays_process_bound_until_xray_drive_are_workspace_scoped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path, catalog_workspace="ws_catalog")
+    monkeypatch.setattr(http_deps, "get_settings", lambda: settings)
+
+    with pytest.raises(HTTPException) as denied:
+        get_test_design_export_facade(settings, _caller("ws_foreign"))
+
+    assert denied.value.status_code == 403
+    assert denied.value.detail == "Workspace is not available on this service."
+
+    facade = get_test_design_export_facade(settings, _caller("ws_catalog"))
+    assert facade._workspace_id == "ws_catalog"

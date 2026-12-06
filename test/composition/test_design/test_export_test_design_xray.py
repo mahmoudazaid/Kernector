@@ -30,7 +30,7 @@ from packs.software_delivery.test_design.models import (
     TestCoverageDraft,
 )
 from presentation.http.app import create_app
-from presentation.http.deps import get_test_design_facade
+from presentation.http.deps import get_test_design_export_facade
 from test.composition.test_design.test_design_fakes import (
     github_sources,
     settings_with_pack,
@@ -256,7 +256,7 @@ def test_required_fields_failure_names_the_fields_and_records_nothing(
 
 def _client(facade: TestDesignFacade) -> TestClient:
     app = create_app(cors_origins=())
-    app.dependency_overrides[get_test_design_facade] = lambda: facade
+    app.dependency_overrides[get_test_design_export_facade] = lambda: facade
     return TestClient(app)
 
 

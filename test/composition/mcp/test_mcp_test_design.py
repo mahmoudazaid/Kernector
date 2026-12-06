@@ -238,12 +238,12 @@ def _github_and_jira(tmp_path: Path, client: _JiraIssueClient):  # noqa: ANN202
     from test.composition.jira.jira_fakes import hub_dc_test_design_source
     from test.composition.test_design.test_design_fakes import github_sources
 
-    del tmp_path
     jira = hub_dc_test_design_source(
         base_url="https://jira.example.com/jira",
         token="dc-token",
         client_factory=lambda _base_url, _token: client,
         project_keys=("ENG",),
+        tmp_path=tmp_path,
     )
     github = github_sources().resolve("github")
     return TestDesignSourceRegistry((github, jira))

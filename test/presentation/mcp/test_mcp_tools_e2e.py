@@ -527,24 +527,16 @@ class _KernectorJiraClient:
 def _github_and_kernector_jira(
     tmp_path, client: _KernectorJiraClient, *, token: str | None = "dc-token", **github
 ):
-    from composition.test_design.jira_data_center_source import (
-        JiraDataCenterTestDesignSource,
-    )
     from composition.test_design.sources import TestDesignSourceRegistry
-    from infrastructure.config import JiraDataCenterSettings
-    from infrastructure.connectors.jira.data_center_state import (
-        JiraDataCenterStateStore,
-    )
+    from test.composition.jira.jira_fakes import hub_dc_test_design_source
     from test.composition.test_design.test_design_fakes import github_sources
 
-    from test.composition.jira.jira_fakes import hub_dc_test_design_source
-
-    del token  # Hub vault double supplies the bearer
     jira = hub_dc_test_design_source(
         base_url=_KERNECTOR_JIRA,
-        token="dc-token",
+        token=token,
         client_factory=lambda _base_url, _token: client,
         project_keys=("ENG",),
+        tmp_path=tmp_path,
     )
     return TestDesignSourceRegistry((github_sources(**github).resolve("github"), jira))
 

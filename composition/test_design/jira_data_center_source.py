@@ -3,7 +3,9 @@
 Every failure leaving the reader is a freshly built provider-neutral error with
 no cause or context, so Jira diagnostics (response bodies, URLs) never reach
 responses or logged tracebacks. Auth uses the workspace Hub credential store
-only — never ``JIRA_DC_TOKEN`` or the env JSON state file.
+only — never ``JIRA_DC_TOKEN`` or the env JSON state file. Fetches go through
+``with_hub_bearer`` so expired OAuth access tokens refresh instead of wiping
+the refresh token via ``authenticated_hub_call``.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from application.errors import (
 )
 from composition.jira.data_center_hub import (
     WorkspaceBoundJiraDataCenterCredentialStore,
-    authenticated_hub_call,
+    with_hub_bearer,
 )
 from composition.test_design.errors import TestDesignValidationError
 from composition.test_design.sources import AmbiguousSourceLocatorError
@@ -35,6 +37,7 @@ from domain.errors import (
 )
 from domain.knowledge import SourceDocument, SourceLocator
 from domain.ports import LiveSourceReader
+from infrastructure.config import Settings
 from infrastructure.connectors.jira.issue_locator import (
     AmbiguousJiraIssueLocatorError,
     InvalidJiraIssueLocatorError,
@@ -76,6 +79,7 @@ class JiraDataCenterTestDesignSource:
     def __init__(
         self,
         *,
+        settings: Settings,
         base_url: str,
         credential_store_provider: Callable[
             [], WorkspaceBoundJiraDataCenterCredentialStore
@@ -83,12 +87,15 @@ class JiraDataCenterTestDesignSource:
         client_factory: Callable[[str, str], JiraDataCenterIssueClient],
         project_keys_provider: Callable[[], tuple[str, ...]] | None = None,
         acceptance_criteria_field: str | None = None,
+        oauth_gateway=None,
     ) -> None:
+        self._settings = settings
         self._base_url = base_url
         self._credential_store_provider = credential_store_provider
         self._client_factory = client_factory
         self._project_keys_provider = project_keys_provider
         self._acceptance_criteria_field = acceptance_criteria_field
+        self._oauth_gateway = oauth_gateway
         self._browse_base = JiraBrowseBase.parse(base_url)
 
     def canonicalize(self, locator: str) -> str:
@@ -127,20 +134,23 @@ class JiraDataCenterTestDesignSource:
         if not view.has_secret:
             raise SourceNotConnectedError(_NOT_CONNECTED)
         return _HubNeutralIssueReader(
+            settings=self._settings,
             store=store,
-            base_url=self._base_url,
             client_factory=self._client_factory,
             acceptance_criteria_field=self._acceptance_criteria_field,
+            oauth_gateway=self._oauth_gateway,
         )
 
 
 def build_jira_data_center_test_design_source(
     *,
+    settings: Settings,
     base_url: str,
     credential_store_provider: Callable[[], WorkspaceBoundJiraDataCenterCredentialStore],
     client_factory: Callable[[str, str], JiraDataCenterIssueClient] | None = None,
     project_keys_provider: Callable[[], tuple[str, ...]] | None = None,
     acceptance_criteria_field: str | None = None,
+    oauth_gateway=None,
 ) -> JiraDataCenterTestDesignSource:
     """Build the source over the Hub vault credential and HTTP issue client."""
 
@@ -150,11 +160,13 @@ def build_jira_data_center_test_design_source(
         return HttpJiraDataCenterClient(url, token)
 
     return JiraDataCenterTestDesignSource(
+        settings=settings,
         base_url=base_url,
         credential_store_provider=credential_store_provider,
         client_factory=client_factory if client_factory is not None else http_client,
         project_keys_provider=project_keys_provider,
         acceptance_criteria_field=acceptance_criteria_field,
+        oauth_gateway=oauth_gateway,
     )
 
 
@@ -164,19 +176,30 @@ class _HubNeutralIssueReader:
     def __init__(
         self,
         *,
+        settings: Settings,
         store: WorkspaceBoundJiraDataCenterCredentialStore,
-        base_url: str,
         client_factory: Callable[[str, str], JiraDataCenterIssueClient],
         acceptance_criteria_field: str | None,
+        oauth_gateway=None,
     ) -> None:
+        self._settings = settings
         self._store = store
-        self._base_url = base_url
         self._client_factory = client_factory
         self._acceptance_criteria_field = acceptance_criteria_field
+        self._oauth_gateway = oauth_gateway
 
     def fetch(self, locator: SourceLocator) -> SourceDocument:
         try:
-            return authenticated_hub_call(self._store, lambda: self._fetch(locator))
+            return with_hub_bearer(
+                self._store,
+                settings=self._settings,
+                client_factory=self._client_factory,
+                oauth_gateway=self._oauth_gateway,
+                operation=lambda client: JiraDataCenterIssueSourceReader(
+                    client,
+                    acceptance_criteria_field=self._acceptance_criteria_field,
+                ).fetch(locator),
+            )
         except JiraDataCenterCredentialsRejectedError:
             failure: Exception = SourceReauthorizationRequiredError(_REJECTED)
         except JiraReauthorizationRequiredError:
@@ -193,19 +216,6 @@ class _HubNeutralIssueReader:
             failure = _neutral_connector_error(error)
         # Raised outside the handler so the Jira error is not kept as __context__.
         raise failure from None
-
-    def _fetch(self, locator: SourceLocator) -> SourceDocument:
-        secrets = self._store.reveal()
-        if secrets is None:
-            raise SourceNotConnectedError(_NOT_CONNECTED)
-        token = secrets.pat or secrets.access_token
-        if not isinstance(token, str) or not token.strip():
-            raise SourceNotConnectedError(_NOT_CONNECTED)
-        client = self._client_factory(self._base_url, token.strip())
-        return JiraDataCenterIssueSourceReader(
-            client,
-            acceptance_criteria_field=self._acceptance_criteria_field,
-        ).fetch(locator)
 
 
 def _neutral_connector_error(error: ConnectorError) -> Exception:

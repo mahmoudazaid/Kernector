@@ -300,3 +300,47 @@ def test_data_center_without_base_url_raises_setup_required(tmp_path: Path) -> N
                 source_locator=SourceLocatorView(provider="jira", locator="PROJ-1"),
             )
         )
+
+
+def test_cloud_without_oauth_app_raises_setup_required_not_edition_error(
+    tmp_path: Path,
+) -> None:
+    from application.errors import JiraEditionNotSelectedError, JiraSetupRequiredError
+    from composition.test_design.facade import (
+        CreateTestDesignDraftRequest,
+        SourceLocatorView,
+    )
+    from infrastructure.config import DomainToolSettings
+
+    settings = replace(
+        load_settings(),
+        document_catalog=replace(
+            load_settings().document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id="ws_catalog",
+        ),
+        domain_tools=DomainToolSettings(enabled_packs=("software-delivery",)),
+        jira_data_center=None,
+        jira_oauth=JiraOAuthSettings(
+            token_path=tmp_path / "jira-oauth-connection.json",
+            state_path=tmp_path / "jira-oauth-state.json",
+        ),
+    )
+    seed_workspace_edition(settings, edition="cloud", workspace_id="ws_cloud")
+    registry = composition_container.build_test_design_sources(
+        settings, workspace_id="ws_cloud"
+    )
+    assert "jira" not in registry.providers
+    facade = _facade_for(
+        tmp_path, settings, workspace_id="ws_cloud", sources=registry
+    )
+
+    with pytest.raises(JiraSetupRequiredError) as caught:
+        facade.create_draft(
+            CreateTestDesignDraftRequest(
+                conversation_id="c1",
+                source_locator=SourceLocatorView(provider="jira", locator="PROJ-1"),
+            )
+        )
+    assert not isinstance(caught.value, JiraEditionNotSelectedError)
+    assert "Cloud OAuth" in str(caught.value)

@@ -1002,12 +1002,16 @@ class TestDesignFacade:
             workspace_id=self._workspace_id,
             config_store=self._jira_config_store,
         )
+        if edition is None:
+            raise JiraEditionNotSelectedError(
+                "Select a Jira edition for this workspace before continuing."
+            )
         if edition == "data_center":
             raise JiraSetupRequiredError(
                 "Configure a Data Center base URL for this workspace before continuing."
             )
-        raise JiraEditionNotSelectedError(
-            "Select a Jira edition for this workspace before continuing."
+        raise JiraSetupRequiredError(
+            "Configure Jira Cloud OAuth on this server before continuing."
         )
 
     def _evidence_for(

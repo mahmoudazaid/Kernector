@@ -12,6 +12,7 @@ from infrastructure.config import (
     JiraOAuthSettings,
     JiraSettings,
     Settings,
+    load_settings,
 )
 from infrastructure.connectors.jira.client import (
     JiraIssuePage,
@@ -343,10 +344,12 @@ def dc_store(settings: Settings) -> JiraDataCenterStateStore:
 def hub_dc_test_design_source(
     *,
     base_url: str,
-    token: str,
+    token: str | None,
     client_factory,
     project_keys: tuple[str, ...] = (),
     reauthorization_required: bool = False,
+    settings: Settings | None = None,
+    tmp_path: Path | None = None,
 ):
     """Offline Hub-vault DC Test Design source (no env PAT / JSON state)."""
     from composition.test_design.jira_data_center_source import (
@@ -358,30 +361,46 @@ def hub_dc_test_design_source(
     )
     from infrastructure.connectors.jira.data_center import configured_instance_id
 
+    if settings is None:
+        if tmp_path is None:
+            raise TypeError("hub_dc_test_design_source requires settings or tmp_path")
+        settings = dc_settings(
+            load_settings(), tmp_path, base_url=base_url, token=None
+        )
+
     instance = configured_instance_id(base_url)
-    view = JiraDataCenterCredentialView(
-        credential_type="pat",
-        configured_instance_id=instance,
-        connector_id="jira_dc_conn_1",
-        has_secret=True,
-        access_token_expires_at=None,
-        account_name="Ada",
-        site=None,
-        project_keys=project_keys,
-        last_synced_at=None,
-        last_sync_new=None,
-        last_sync_updated=None,
-        last_sync_unchanged=None,
-        last_sync_removed=None,
-        last_sync_failed=None,
-        reauthorization_required=reauthorization_required,
+    connected = isinstance(token, str) and bool(token.strip())
+    view = (
+        None
+        if not connected
+        else JiraDataCenterCredentialView(
+            credential_type="pat",
+            configured_instance_id=instance,
+            connector_id="jira_dc_conn_1",
+            has_secret=True,
+            access_token_expires_at=None,
+            account_name="Ada",
+            site=None,
+            project_keys=project_keys,
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=reauthorization_required,
+        )
     )
-    secrets = JiraDataCenterCredentialSecrets(
-        access_token=None, refresh_token=None, pat=token
+    secrets = (
+        None
+        if not connected
+        else JiraDataCenterCredentialSecrets(
+            access_token=None, refresh_token=None, pat=token
+        )
     )
 
     class _Store:
-        workspace_id = "ws_a"
+        workspace_id = DEFAULT_WORKSPACE_ID
         configured_instance_id = instance
 
         def load(self):
@@ -395,6 +414,7 @@ def hub_dc_test_design_source(
             return mutator(None)
 
     return JiraDataCenterTestDesignSource(
+        settings=settings,
         base_url=base_url,
         credential_store_provider=lambda: _Store(),  # type: ignore[return-value]
         client_factory=client_factory,
