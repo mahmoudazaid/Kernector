@@ -78,6 +78,7 @@ class Env:
             jira_data_center=replace(
                 self.settings.jira_data_center, acceptance_criteria_field=AC_FIELD
             ),
+            jira_dc_acceptance_criteria_field=AC_FIELD,
         )
         self.workspace_id = (
             self.settings.document_catalog.workspace_id or "ws_a"
@@ -86,9 +87,15 @@ class Env:
 
     def with_dc(self, **changes: object) -> Env:
         assert self.settings.jira_data_center is not None
+        top_level: dict[str, object] = {}
+        if "acceptance_criteria_field" in changes:
+            top_level["jira_dc_acceptance_criteria_field"] = changes[
+                "acceptance_criteria_field"
+            ]
         self.settings = replace(
             self.settings,
             jira_data_center=replace(self.settings.jira_data_center, **changes),  # type: ignore[arg-type]
+            **top_level,  # type: ignore[arg-type]
         )
         if "token" in changes and changes["token"] is None:
             self._clear_hub_credential()

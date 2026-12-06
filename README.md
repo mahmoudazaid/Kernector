@@ -702,9 +702,10 @@ call `test_design_start` with `provider: "jira"` and the key or browse URL as
 
 Evidence is the issue summary, description, and (optionally) an
 acceptance-criteria text field, converted to Markdown. For Data Center set
-`JIRA_DC_ACCEPTANCE_CRITERIA_FIELD`; for Cloud set
-`JIRA_ACCEPTANCE_CRITERIA_FIELD` (`customfield_<digits>`). Non-text values are
-ignored. An issue with neither description nor acceptance criteria has
+`JIRA_DC_ACCEPTANCE_CRITERIA_FIELD` (parsed even when env `JIRA_DC_*` mode is
+off, so Hub-routed DC / Cloud XOR-safe deployments still include it); for Cloud
+set `JIRA_ACCEPTANCE_CRITERIA_FIELD` (`customfield_<digits>`). Non-text values
+are ignored. An issue with neither description nor acceptance criteria has
 insufficient evidence. Cloud ADF/plain descriptions are capped at 10,000
 characters (coverage-planning truncation marker). The issue `updated` time
 alone does not invalidate a confirmed draft; changes to the evidence text do.

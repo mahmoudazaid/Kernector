@@ -1133,10 +1133,12 @@ def build_test_design_sources(
                     return ()
                 return () if view is None else tuple(view.project_keys)
 
-            env_dc = settings.jira_data_center
-            acceptance_field = (
-                None if env_dc is None else env_dc.acceptance_criteria_field
-            )
+            acceptance_field = settings.jira_dc_acceptance_criteria_field
+            if (
+                acceptance_field is None
+                and settings.jira_data_center is not None
+            ):
+                acceptance_field = settings.jira_data_center.acceptance_criteria_field
             if jira_dc_settings_provider is not None:
                 acceptance_field = jira_dc_settings_provider().acceptance_criteria_field
 

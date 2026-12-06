@@ -215,6 +215,64 @@ def test_dc_reader_without_hub_credential_is_not_connected(tmp_path: Path) -> No
         source.reader()
 
 
+def test_hub_dc_keeps_acceptance_field_under_cloud_xor_safe_settings(
+    tmp_path: Path,
+) -> None:
+    """Cloud OAuth app + Hub DC workspace must still honor JIRA_DC_ACCEPTANCE_* (#568)."""
+    from domain.knowledge import SourceLocator
+
+    settings, crypto = _vault_settings(tmp_path)
+    settings = replace(
+        settings, jira_dc_acceptance_criteria_field="customfield_10010"
+    )
+    assert settings.jira_data_center is None
+    base_url = "https://jira.example.com"
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id="ws_dc",
+        base_url=base_url,
+        url_provenance="hub_admin",
+    )
+    _save_hub_pat(
+        settings,
+        workspace_id="ws_dc",
+        base_url=base_url,
+        pat="hub-vault-pat",
+        crypto=crypto,
+    )
+
+    requested: list[tuple[str, ...]] = []
+
+    class _Client:
+        def get_issue(self, key: str, fields):
+            requested.append(tuple(fields))
+            return {
+                "id": "1",
+                "key": key,
+                "fields": {
+                    "summary": "Login",
+                    "description": "Users log in.",
+                    "updated": "2026-09-14T12:00:00.000+0000",
+                    "customfield_10010": "Lockout after 5 attempts.",
+                },
+            }
+
+    source = composition_container.build_test_design_sources(
+        settings,
+        workspace_id="ws_dc",
+        jira_dc_client_factory=lambda _url, _token: _Client(),
+    ).resolve("jira")
+
+    assert isinstance(source, JiraDataCenterTestDesignSource)
+    assert source._acceptance_criteria_field == "customfield_10010"
+    document = source.reader().fetch(SourceLocator("jira", "ENG-7"))
+
+    assert requested
+    assert "customfield_10010" in requested[0]
+    assert "Lockout after 5 attempts." in document.content
+
+
 def test_dc_reader_uses_hub_vault_not_env_token(tmp_path: Path) -> None:
     from domain.knowledge import SourceLocator
 
