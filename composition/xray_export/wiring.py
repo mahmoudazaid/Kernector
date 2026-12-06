@@ -9,6 +9,7 @@ from application.errors import (
     JiraReauthorizationRequiredError,
     JiraSetupRequiredError,
     SourceNotConnectedError,
+    XrayUnauthorizedDestinationError,
 )
 from composition.jira.edition import (
     resolve_workspace_jira_base_url,
@@ -22,9 +23,15 @@ from infrastructure.connectors.xray.schema import XraySchemaCache
 # Process-wide: keyed by (deployment, base_url, project_key), metadata only.
 _SCHEMA_CACHE = XraySchemaCache()
 
+# Process Xray Cloud API keys are issued for one Jira site. Pin client_id → site.
+_XRAY_CLOUD_CLIENT_SITES: dict[str, str] = {}
+
 _SETUP_MESSAGE = "Configure a Jira Data Center base URL for this workspace before continuing."
 _NOT_CONNECTED = "Connect Jira for this workspace before using Xray."
 _CLOUD_CREDS = "Xray Cloud client credentials are not configured."
+_CLOUD_SITE_MISMATCH = (
+    "Xray Cloud credentials are bound to a different Jira Cloud site than this workspace."
+)
 
 
 class XrayClient(XrayTestImporter, XrayIssueLookup, XrayTestUpdater, Protocol):
@@ -82,8 +89,8 @@ def _build_server_importer(
     config_store: WorkspaceJiraConfigStore | None,
 ) -> XrayClient:
     from composition.jira.data_center_hub import (
-        _bearer_from_secrets,
         bound_hub_credential_store,
+        resolve_hub_bearer_token,
     )
     from infrastructure.connectors.xray.server import XrayServerImporter
 
@@ -99,10 +106,7 @@ def _build_server_importer(
         raise
     if view is None or not view.has_secret or view.reauthorization_required:
         raise SourceNotConnectedError(_NOT_CONNECTED)
-    secrets = store.reveal()
-    if secrets is None:
-        raise SourceNotConnectedError(_NOT_CONNECTED)
-    token = _bearer_from_secrets(view, secrets)
+    token = resolve_hub_bearer_token(store, settings=settings)
     return XrayServerImporter(
         base_url=base_url,
         token=token,
@@ -126,9 +130,11 @@ def _build_cloud_importer(
     connection = _bound_jira_grant_store(settings, workspace_id=workspace_id).load()
     if connection is None or connection.site is None:
         raise SourceNotConnectedError(_NOT_CONNECTED)
+    site = connection.site
     xray = settings.xray
     if xray.client_id is None or xray.client_secret is None:
         raise SourceNotConnectedError(_CLOUD_CREDS)
+    _bind_process_cloud_client_to_site(xray.client_id, site.cloud_id)
     return XrayCloudImporter(
         base_url=xray.cloud_base_url,
         client_id=xray.client_id,
@@ -137,3 +143,18 @@ def _build_cloud_importer(
         link_type=link_type,
         cache=schema_cache,
     )
+
+
+def _bind_process_cloud_client_to_site(client_id: str, site_id: str) -> None:
+    """Pin process Xray Cloud credentials to the first authorized Jira site."""
+    bound = _XRAY_CLOUD_CLIENT_SITES.get(client_id)
+    if bound is None:
+        _XRAY_CLOUD_CLIENT_SITES[client_id] = site_id
+        return
+    if bound != site_id:
+        raise XrayUnauthorizedDestinationError(_CLOUD_SITE_MISMATCH)
+
+
+def reset_xray_cloud_client_site_bindings() -> None:
+    """Clear process Cloud client→site pins (tests only)."""
+    _XRAY_CLOUD_CLIENT_SITES.clear()

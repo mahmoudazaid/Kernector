@@ -39,6 +39,15 @@ def _xray_cloud(**overrides: object) -> XraySettings:
     return XraySettings(**values)  # type: ignore[arg-type]
 
 
+@pytest.fixture(autouse=True)
+def _reset_cloud_site_pins() -> None:
+    from composition.xray_export.wiring import reset_xray_cloud_client_site_bindings
+
+    reset_xray_cloud_client_site_bindings()
+    yield
+    reset_xray_cloud_client_site_bindings()
+
+
 def test_data_center_edition_builds_server_importer_from_hub_vault(
     tmp_path: Path,
 ) -> None:
@@ -145,3 +154,106 @@ def test_xray_disabled_returns_none_without_edition_lookup(tmp_path: Path) -> No
     settings = replace(jira_settings(load_settings(), tmp_path), xray=XraySettings())
 
     assert build_xray_importer(settings, workspace_id=DEFAULT_WORKSPACE_ID) is None
+
+
+def test_cloud_importer_rejects_second_site_for_same_process_client(
+    tmp_path: Path,
+) -> None:
+    from composition.xray_export.wiring import reset_xray_cloud_client_site_bindings
+    from test.composition.jira.jira_fakes import BETA
+
+    reset_xray_cloud_client_site_bindings()
+    settings = replace(jira_settings(load_settings(), tmp_path), xray=_xray_cloud())
+    for workspace_id, site in (("ws_a", ACME), ("ws_b", BETA)):
+        seed_workspace_edition(settings, edition="cloud", workspace_id=workspace_id)
+        _, grants = stores(settings, workspace_id=workspace_id)
+        grants.save(connection(site=site, project_keys=("QA",)))
+
+    assert build_xray_importer(settings, workspace_id="ws_a") is not None
+    from application.errors import XrayUnauthorizedDestinationError
+
+    with pytest.raises(XrayUnauthorizedDestinationError):
+        build_xray_importer(settings, workspace_id="ws_b")
+    reset_xray_cloud_client_site_bindings()
+
+
+def test_data_center_oauth_refreshes_expired_access_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import time
+    from dataclasses import replace as dc_replace
+
+    from composition.jira.data_center_hub import bound_hub_credential_store
+    from domain.jira.data_center_credentials import JiraDataCenterCredential
+    from infrastructure.config import (
+        CredentialVaultSettings,
+        JiraDataCenterOAuthSettings,
+    )
+    from infrastructure.connectors.jira.data_center import configured_instance_id
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from test.composition.jira.jira_fakes import DC_BASE_URL, dc_settings
+
+    crypto = SecretCrypto(master_key=b"\x42" * 32, key_version=1)
+    settings = dc_settings(load_settings(), tmp_path, token=None)
+    settings = replace(
+        settings,
+        xray=_xray_cloud(),
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32, key_version=1
+        ),
+        jira_data_center=dc_replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            oauth=JiraDataCenterOAuthSettings(
+                client_id="dc-client",
+                client_secret="dc-client-secret",
+                redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+            ),
+        ),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=DEFAULT_WORKSPACE_ID,
+        base_url=DC_BASE_URL,
+        url_provenance="hub_admin",
+    )
+    store = bound_hub_credential_store(
+        settings, workspace_id=DEFAULT_WORKSPACE_ID, crypto=crypto
+    )
+    store.save(
+        JiraDataCenterCredential(
+            credential_type="oauth",
+            configured_instance_id=configured_instance_id(DC_BASE_URL),
+            connector_id="jira_dc_conn_oauth",
+            access_token="EXPIRED-ACCESS",
+            refresh_token="refresh-token",
+            pat=None,
+            access_token_expires_at=time.time() - 3600,
+            account_name="Ada",
+            site=None,
+            project_keys=("QA",),
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+        )
+    )
+
+    refreshed = {"called": False}
+
+    def _fake_refresh(store_arg, *, settings, oauth_gateway=None):
+        refreshed["called"] = True
+        return "FRESH-ACCESS"
+
+    monkeypatch.setattr(
+        "composition.jira.data_center_hub._refresh_hub_oauth", _fake_refresh
+    )
+
+    importer = build_xray_importer(settings, workspace_id=DEFAULT_WORKSPACE_ID)
+
+    assert refreshed["called"] is True
+    assert "FRESH-ACCESS" in importer._client.headers["Authorization"]
+    assert "EXPIRED-ACCESS" not in importer._client.headers["Authorization"]

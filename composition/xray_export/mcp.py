@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,11 +21,15 @@ class CreateXrayTestsArgs(BaseModel):
     draft_id: str = Field(
         min_length=1,
         max_length=128,
-        description="Test Design draft id whose selected, generated cases become Xray tests.",
+        description=(
+            "Test Design draft id whose selected, generated cases become Xray tests."
+        ),
     )
     link_source_issue: bool = Field(
         default=True,
-        description="Link each created test to the draft's Jira issue when possible.",
+        description=(
+            "Link each created test to the draft's Jira issue when possible."
+        ),
     )
 
 
@@ -45,9 +49,9 @@ class _CallerBoundXrayImporter:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    def _importer(self) -> XrayTestImporter:
-        from composition.mcp.access import MissingCallerContextError, current_caller
+    def _importer(self):
         from composition.container import _xray_tool_collaborators
+        from composition.mcp.access import MissingCallerContextError, current_caller
 
         caller = current_caller()
         if caller is None:
@@ -63,17 +67,9 @@ class _CallerBoundXrayImporter:
             )
         return importer
 
-    def schema(self):
-        return self._importer().schema()
-
-    def import_tests(self, specs):
-        return self._importer().import_tests(specs)
-
-    def lookup_issues(self, *args, **kwargs):
-        return self._importer().lookup_issues(*args, **kwargs)
-
-    def update_tests(self, *args, **kwargs):
-        return self._importer().update_tests(*args, **kwargs)
+    def __getattr__(self, name: str) -> Any:
+        # Forward XrayTestImporter / XrayIssueLookup / XrayTestUpdater ports.
+        return getattr(self._importer(), name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,9 +79,36 @@ class XrayMcpBinding:
     importer: XrayTestImporter
     load_draft: Callable[[str], object]
     project_key: str
+    _settings: Settings
     on_created: Callable[[str, tuple[str, ...]], None] | None = None
     args_schema: type = field(default=CreateXrayTestsArgs)
     output_schema: type = field(default=CreateXrayTestsResult)
+
+    @property
+    def destination_label(self) -> str:
+        """Jira project and instance for the caller's authorized destination."""
+        from composition.mcp.access import MissingCallerContextError, current_caller
+        from composition.xray_export.destination import authorize_xray_destination
+        from composition.xray_export.test_file_create import xray_destination_label
+
+        caller = current_caller()
+        if caller is None:
+            raise MissingCallerContextError(
+                "Authenticated MCP caller context is required for Xray tools."
+            )
+        key = self.project_key or "project"
+        try:
+            dest = authorize_xray_destination(
+                self._settings,
+                workspace_id=caller.workspace_id,
+                project_key=key,
+                caller_project_keys=frozenset({key}),
+            )
+        except Exception:
+            return xray_destination_label(self._settings, key)
+        return xray_destination_label(
+            self._settings, dest.project_key, site_url=dest.site_url
+        )
 
 
 def build_mcp_xray_binding(settings: Settings) -> XrayMcpBinding | None:
@@ -123,5 +146,6 @@ def build_mcp_xray_binding(settings: Settings) -> XrayMcpBinding | None:
         importer=proxy,  # type: ignore[arg-type]
         load_draft=load_draft,
         project_key=settings.xray.project_key or "",
+        _settings=settings,
         on_created=on_created,
     )

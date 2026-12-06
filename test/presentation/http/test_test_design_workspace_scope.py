@@ -18,6 +18,7 @@ from presentation.http import deps as http_deps
 from presentation.http.app import create_app
 from presentation.http.deps import (
     get_settings,
+    get_test_design_drive_export_facade,
     get_test_design_export_facade,
     get_test_design_facade,
 )
@@ -103,17 +104,20 @@ def test_http_draft_reads_are_isolated_across_workspaces(tmp_path: Path) -> None
     assert missing.status_code == 404, missing.text
 
 
-def test_export_facade_stays_process_bound_until_xray_drive_are_workspace_scoped(
+def test_xray_export_is_workspace_scoped_while_drive_export_stays_process_bound(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = _settings(tmp_path, catalog_workspace="ws_catalog")
     monkeypatch.setattr(http_deps, "get_settings", lambda: settings)
 
+    xray = get_test_design_export_facade(settings, _caller("ws_foreign"))
+    assert xray._workspace_id == "ws_foreign"
+
     with pytest.raises(HTTPException) as denied:
-        get_test_design_export_facade(settings, _caller("ws_foreign"))
+        get_test_design_drive_export_facade(settings, _caller("ws_foreign"))
 
     assert denied.value.status_code == 403
     assert denied.value.detail == "Workspace is not available on this service."
 
-    facade = get_test_design_export_facade(settings, _caller("ws_catalog"))
-    assert facade._workspace_id == "ws_catalog"
+    drive = get_test_design_drive_export_facade(settings, _caller("ws_catalog"))
+    assert drive._workspace_id == "ws_catalog"

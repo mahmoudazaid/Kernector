@@ -106,7 +106,8 @@ env/JSON is valid.
 | Chat / SD `_xray_tool_collaborators` | Cutover — explicit `workspace_id` |
 | `configured_connectors` | Cutover — Hub edition + Cloud grant / Hub credential |
 | Env Hub `composition/jira/data_center.py` + JSON state | Remap — headless/local only |
-| Google Drive `require_process_bound_*` | Remap — out of #569 |
+| Google Drive export HTTP dependency | Remap — still process-bound via `get_test_design_drive_export_facade` |
+| Google Drive `require_process_bound_*` (connector routes) | Remap — out of #569 |
 | Story D OAuth app / insecure-HTTP | Out of scope (#570) |
 
 | Flag | Meaning |

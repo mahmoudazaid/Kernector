@@ -41,8 +41,28 @@ class _LazyXrayFileCreateBinding:
 
     @property
     def destination_label(self) -> str:
+        from composition.mcp.access import MissingCallerContextError, current_caller
+        from composition.xray_export.destination import authorize_xray_destination
+        from composition.xray_export.test_file_create import xray_destination_label
+
         key = self.project_key or "project"
-        return f"Jira project {key}"
+        caller = current_caller()
+        if caller is None:
+            raise MissingCallerContextError(
+                "Authenticated MCP caller context is required for Xray tools."
+            )
+        try:
+            dest = authorize_xray_destination(
+                self._settings,
+                workspace_id=caller.workspace_id,
+                project_key=key,
+                caller_project_keys=frozenset({key}),
+            )
+        except Exception:
+            return xray_destination_label(self._settings, key)
+        return xray_destination_label(
+            self._settings, dest.project_key, site_url=dest.site_url
+        )
 
     @property
     def story_issue_types(self):

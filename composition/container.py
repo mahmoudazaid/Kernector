@@ -1475,7 +1475,12 @@ def build_invoke_tool(
 def _xray_tool_collaborators(
     settings: Settings, *, workspace_id: str | None = None
 ):
-    """Return ``(importer, load_draft)`` for Xray export, or ``(None, None)``."""
+    """Return ``(importer, load_draft)`` for Xray export, or ``(None, None)``.
+
+    When process Xray knobs are configured, returns a lazy importer that resolves
+    Hub edition/site authorization on each destination call (#569). Registration
+    must not require Hub to already be connected.
+    """
     if (
         "software-delivery" not in settings.domain_tools.enabled_packs
         or not settings.xray.configured
@@ -1488,39 +1493,31 @@ def _xray_tool_collaborators(
     except ConfigurationError as error:
         logger.warning("Xray test creation disabled: %s", error)
         return None, None
-    from application.errors import (
-        JiraEditionNotSelectedError,
-        JiraSetupRequiredError,
-        SourceNotConnectedError,
-        SourceReauthorizationRequiredError,
-        XrayUnauthorizedDestinationError,
-    )
-    from composition.xray_export.destination import authorize_xray_destination
-    from composition.xray_export.wiring import build_xray_importer
 
     project_key = settings.xray.project_key
     if project_key is None:
         return None, None
-    try:
-        authorize_xray_destination(
-            settings,
-            workspace_id=resolved_workspace,
-            project_key=project_key,
-            caller_project_keys=frozenset({project_key}),
-        )
-        importer = build_xray_importer(settings, workspace_id=resolved_workspace)
-    except (
-        JiraEditionNotSelectedError,
-        JiraSetupRequiredError,
-        SourceNotConnectedError,
-        SourceReauthorizationRequiredError,
-        XrayUnauthorizedDestinationError,
-        ConfigurationError,
-    ) as error:
-        logger.warning("Xray test creation disabled: %s", error)
-        return None, None
-    if importer is None:
-        return None, None
+
+    class _LazyWorkspaceXrayImporter:
+        def _client(self):
+            from composition.xray_export.destination import authorize_xray_destination
+            from composition.xray_export.wiring import build_xray_importer
+
+            authorize_xray_destination(
+                settings,
+                workspace_id=resolved_workspace,
+                project_key=project_key,
+                caller_project_keys=frozenset({project_key}),
+            )
+            importer = build_xray_importer(
+                settings, workspace_id=resolved_workspace
+            )
+            if importer is None:
+                raise ConfigurationError("Xray is not configured")
+            return importer
+
+        def __getattr__(self, name: str):
+            return getattr(self._client(), name)
 
     def load_draft(draft_id: str):
         from composition.test_design.store import VersionedTestCoverageDraftRepository
@@ -1532,7 +1529,7 @@ def _xray_tool_collaborators(
             )
         ).get(draft_id)
 
-    return importer, load_draft
+    return _LazyWorkspaceXrayImporter(), load_draft
 
 
 def _xray_receipt_recorder(
@@ -1830,7 +1827,12 @@ def build_tool_augmented_ask(
             max_input_length=settings.max_input_length,
         )
         prepare_xray: PrepareXrayExport | None = None
-        if _xray_tool_collaborators(settings)[0] is not None:
+        if (
+            "software-delivery" in settings.domain_tools.enabled_packs
+            and settings.xray.configured
+            and settings.xray.project_key is not None
+            and _xray_tool_collaborators(settings)[0] is not None
+        ):
             from composition.xray_export.prepare import prepare_xray_export_call
 
             xray_drafts = drafts

@@ -185,7 +185,9 @@ def build_mcp_tools(
                 lambda: CreateXrayTestsTool(
                     load_draft=xray.load_draft,
                     importer=xray.importer,
-                    destination_label=xray.project_key,
+                    destination_label=lambda: getattr(
+                        xray, "destination_label", xray.project_key
+                    ),
                     on_created=xray.on_created,
                     args_schema=xray.args_schema,
                     output_schema=xray.output_schema,

@@ -10,7 +10,7 @@ import pytest
 
 from composition.mcp.access import MissingCallerContextError, McpCallerContext, bind_caller
 from composition.xray_export.mcp import build_mcp_xray_binding
-from infrastructure.config import XraySettings, load_settings
+from infrastructure.config import DomainToolSettings, XraySettings, load_settings
 from test.composition.jira.jira_fakes import (
     ACME,
     connection,
@@ -44,7 +44,11 @@ def _caller(workspace_id: str) -> McpCallerContext:
 def test_same_binding_resolves_importer_per_caller_workspace(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    settings = replace(jira_settings(load_settings(), tmp_path), xray=_xray())
+    settings = replace(
+        jira_settings(load_settings(), tmp_path),
+        xray=_xray(),
+        domain_tools=DomainToolSettings(enabled_packs=("software-delivery",)),
+    )
     for workspace_id in ("ws_a", "ws_b"):
         seed_workspace_edition(settings, edition="cloud", workspace_id=workspace_id)
         _, grants = stores(settings, workspace_id=workspace_id)
@@ -83,7 +87,11 @@ def test_same_binding_resolves_importer_per_caller_workspace(
 
 
 def test_missing_caller_fails_closed_on_destination(tmp_path: Path) -> None:
-    settings = replace(jira_settings(load_settings(), tmp_path), xray=_xray())
+    settings = replace(
+        jira_settings(load_settings(), tmp_path),
+        xray=_xray(),
+        domain_tools=DomainToolSettings(enabled_packs=("software-delivery",)),
+    )
     _, grants = stores(settings)
     grants.save(connection(site=ACME, project_keys=("QA",)))
     binding = build_mcp_xray_binding(settings)

@@ -1085,21 +1085,15 @@ class McpTestDesignBinding:
     ) -> None:
         self._facade_factory = facade_factory
         self._providers_factory = providers
-        self._providers: tuple[str, ...] | None = None
-        self._start_args: type[_StartArgsBase] | None = None
 
     @property
     def start_providers(self) -> tuple[str, ...]:
-        """Provider keys registered in this deployment (resolved once)."""
-        if self._providers is None:
-            self._providers = tuple(self._providers_factory())
-        return self._providers
+        """Provider keys for the current MCP caller workspace (no process memo)."""
+        return tuple(self._providers_factory())
 
     @property
     def start_args(self) -> type[_StartArgsBase]:
-        if self._start_args is None:
-            self._start_args = start_args_for(self.start_providers)
-        return self._start_args
+        return start_args_for(self.start_providers)
 
     def workflow(self) -> McpTestDesignWorkflow:
         """Return a workflow over a fresh facade (one per invocation)."""
