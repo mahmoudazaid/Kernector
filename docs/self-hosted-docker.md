@@ -17,8 +17,8 @@ cp .env.example .env
 # Required for Admin MCP BFF / profiles:
 #   ADMIN_API_TOKEN=...
 #   AUTH_CSRF_KEY=...   # long random string
-# Optional LLM keys as documented in .env.example
-# Optional vault master key: docs/workspace-credential-vault.md
+# Vault master key for System AI BYOK: docs/workspace-credential-vault.md
+# Optional LLM_* / OPENROUTER_* / OLLAMA_* only for one-time migrate_env_ai
 
 docker compose up -d --pull always
 ```
@@ -60,12 +60,17 @@ Full how-to (more users, create projects, assign project grants):
 ## Initial configuration
 
 Compose forces durable paths under the `kernector-data` volume (`/data` in
-containers). Set secrets and optional providers in `.env` only:
+containers). Set bootstrap secrets in `.env`:
 
 * `ADMIN_API_TOKEN`, `AUTH_CSRF_KEY`, `AUTH_TRUSTED_ORIGINS`
 * `DOCUMENT_CATALOG_WORKSPACE_ID` (default `local`)
-* LLM / connector keys as needed
+* `WORKSPACE_CREDENTIAL_MASTER_KEY` (+ version) for the System AI vault
+* Connector OAuth / DC tokens as needed
 * `MCP_ALLOWED_HOSTS` for the MCP transport Host allowlist
+
+Configure chat/embedding providers in the UI under **AI Providers** and
+**AI Defaults** (not live `.env` LLM knobs). `WORKSPACE_AI_ENV_FALLBACK*` in
+an old `.env` is ignored (`#531`).
 
 Browser-facing API URL is baked into the web image as
 `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000`). The web

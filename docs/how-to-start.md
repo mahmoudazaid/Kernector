@@ -12,9 +12,9 @@ Otherwise run each process in its **own terminal** from the **repository root**
 (unless noted). Copy `.env.example` → `.env` and `web/.env.example` →
 `web/.env.local` first if you have not already.
 
-Workspace AI credential vault and deployment Provider registry (SQL primary
-after `#466` env migration; env is temporary bootstrap/fallback): see
-[workspace-credential-vault.md](workspace-credential-vault.md).
+System AI Providers + Defaults (Settings BYOK) are the live runtime source
+(`#531`). Use `migrate_env_ai` once to copy legacy `.env` LLM knobs into SQL —
+see [workspace-credential-vault.md](workspace-credential-vault.md).
 
 Document upload duplicates, replace, and keep-separate: see
 [document-uploads.md](document-uploads.md).
@@ -58,7 +58,10 @@ npm run dev
 ```
 
 - URL: `http://localhost:3000`
-- Settings: `http://localhost:3000/settings`
+- AI Providers / Defaults: `http://localhost:3000/settings/providers`,
+  `http://localhost:3000/settings/ai-defaults`
+- Generation parameters (temperature / max tokens / top_p only):
+  `http://localhost:3000/settings`
 - MCP Access: `http://localhost:3000/settings/mcp`
 
 ---

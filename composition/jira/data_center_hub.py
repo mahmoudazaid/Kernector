@@ -1285,9 +1285,11 @@ def hub_sync(
             connector=JiraKnowledgeConnector(sync_client, config),
             catalog=working,
             ingest_factory=lambda: _container.build_ingest_knowledge(
-                settings, vector_store=get_store()
+                settings, vector_store=get_store(), workspace_id=workspace_id
             ),
-            processing_profile=_container.build_processing_profile(settings),
+            processing_profile=_container.build_processing_profile(
+                settings, workspace_id=workspace_id
+            ),
             reconcile_missing=True,
             reconcile_source_types=frozenset({SourceType.JIRA}),
             reconcile_source_id_prefixes=frozenset({f"{site.instance_id}/"}),

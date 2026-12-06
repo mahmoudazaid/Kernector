@@ -17,6 +17,10 @@ from composition import container as composition_container
 from composition.providers import runtime as providers_runtime
 from infrastructure.config import load_settings
 from infrastructure.vectorstore.chroma import ChromaVectorStore
+from test.conftest import (
+    _SUITE_VAULT_KEY_B64,
+    seed_suite_system_ai,
+)
 from test.doubles import StubEmbeddingModel, vector_for
 
 COLLECTION = "kernector_knowledge"
@@ -37,14 +41,16 @@ def _identities(store: ChromaVectorStore) -> list[tuple[str, int]]:
 @pytest.fixture
 def upload_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     target = tmp_path / "chroma"
+    catalog_path = tmp_path / "catalog" / "catalog.sqlite"
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(target))
     monkeypatch.setenv("CHROMA_COLLECTION", COLLECTION)
     monkeypatch.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "test-workspace")
-    monkeypatch.setenv(
-        "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog" / "catalog.sqlite")
-    )
+    monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog_path))
+    monkeypatch.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY", _SUITE_VAULT_KEY_B64)
+    monkeypatch.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION", "1")
     monkeypatch.setenv("CHUNK_SIZE", str(CHUNK_SIZE))
     monkeypatch.setenv("CHUNK_OVERLAP", str(CHUNK_OVERLAP))
+    seed_suite_system_ai(catalog_path)
     real_runtime = providers_runtime.build_workspace_ai_runtime
 
     def _runtime_with_stub_embedding(*args, **kwargs):

@@ -38,8 +38,11 @@ REPOS = ("proj-web", "proj-orders", "proj-tests", "proj-e2e")
 
 
 @pytest.fixture
-def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed_system_ai: Path
+):
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(tmp_path / "chroma"))
+    assert seed_system_ai.exists()
     loaded = load_settings()
     return replace(
         loaded,

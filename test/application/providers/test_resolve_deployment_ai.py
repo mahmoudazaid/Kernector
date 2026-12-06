@@ -261,6 +261,8 @@ def _resolver(
     env_fallback: EnvAiFallbackView | None = None,
     promotion_ready: bool = True,
 ) -> ResolveDeploymentAiPurpose:
+    """Build resolver. env_fallback_* args are retained only so legacy call sites compile; #531 ignores them."""
+    del env_fallback_enabled, env_fallback
     credential_store = creds or FakeDeploymentCredentialStore(
         rows={"cred_or": _active()}
     )
@@ -272,8 +274,6 @@ def _resolver(
     return ResolveDeploymentAiPurpose(
         providers=providers if providers is not None else _providers(),
         credential_store=credential_store,
-        env_fallback_enabled=env_fallback_enabled,
-        env_fallback=env_fallback,
         ensure_promotion_ready=ensure_ready,
     )
 
@@ -453,7 +453,8 @@ def test_incomplete_promotion_blocks_env_fallback() -> None:
         resolve.execute("chat")
 
 
-def test_env_fallback_when_defaults_absent_and_enabled() -> None:
+def test_enabled_env_fallback_fails_closed_when_defaults_absent() -> None:
+    """#531: even with valid legacy env + fallback enabled, no SQL → fail closed."""
     resolve = _resolver(
         providers=_providers(
             chat_provider=None,
@@ -464,16 +465,12 @@ def test_env_fallback_when_defaults_absent_and_enabled() -> None:
         env_fallback_enabled=True,
         env_fallback=_env(),
     )
-    chat = resolve.execute("chat")
-    rewrite = resolve.execute("rewrite")
-    embedding = resolve.execute("embedding")
-    assert chat.source == "env"
-    assert chat.model_id == "env-chat"
-    # v1: rewrite inherits chat selection even on env path (not rewrite-specific env model)
-    assert rewrite.model_id == chat.model_id
-    assert rewrite.provider == chat.provider
-    assert embedding.model_id == "env-embed"
-    assert embedding.source == "env"
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
+        resolve.execute("chat")
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
+        resolve.execute("rewrite")
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
+        resolve.execute("embedding")
     with pytest.raises(JudgePurposeUnavailableError):
         resolve.execute("judge")
 
@@ -489,7 +486,7 @@ def test_env_fallback_disabled_fails_when_defaults_absent() -> None:
         env_fallback_enabled=False,
         env_fallback=_env(),
     )
-    with pytest.raises(ProfileNotFoundError):
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
         resolve.execute("chat")
 
 
@@ -501,6 +498,7 @@ def test_defaults_present_ignores_env_fallback() -> None:
     chat = resolve.execute("chat")
     assert chat.source == "sql"
     assert chat.model_id == "model-a"
+    assert chat.source != "env"
 
 
 def test_resolved_profile_has_no_secret_material() -> None:

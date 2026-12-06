@@ -148,11 +148,23 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(deps, "get_document_catalog_for", lambda _ws: catalog)
     monkeypatch.setattr(deps, "get_vector_store", lambda: store)
     monkeypatch.setattr(deps, "get_vector_store_for", lambda _ws: store)
+    from domain.knowledge import ProcessingProfile
+
     monkeypatch.setattr(deps, "_role_assignments_for", _admin_assignments_for)
     monkeypatch.setattr(
         composition_container,
         "build_ingest_knowledge",
         lambda _settings, **_kwargs: ingest,
+    )
+    monkeypatch.setattr(
+        composition_container,
+        "build_processing_profile",
+        lambda _settings, **_kwargs: ProcessingProfile(
+            chunker_version="test",
+            chunk_size=10,
+            chunk_overlap=2,
+            embedding_model="openrouter:test-embed",
+        ),
     )
     app = create_app()
     app.dependency_overrides[deps.get_settings] = lambda: settings

@@ -77,8 +77,6 @@ const CATALOG: RuntimeSettingsResponse = {
 describe("SettingsPanel", () => {
   beforeEach(() => {
     localStorage.clear();
-    // Boot session is preferencesStatus "loading"; clear so the panel is not
-    // stuck waiting on /me when tests render without AuthProvider.
     clearAuthSession();
   });
 
@@ -94,17 +92,13 @@ describe("SettingsPanel", () => {
       screen.queryByRole("heading", { name: "Generation parameters" }),
     ).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(/loading settings/i);
-    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(document.querySelector(".kern-content-state")).not.toBeNull();
-    expect(screen.queryByText(/loading provider catalog/i)).toBeNull();
   });
 
-  it("renders OpenRouter happy path from the catalog", async () => {
+  it("renders knobs only and points admins to AI Providers / Defaults", async () => {
     render(
       <SettingsPanel
         apiBaseUrl="http://127.0.0.1:8000"
         loadCatalog={async () => CATALOG}
-        probeOllama={async () => ({ reachable: false, models: [] })}
       />,
     );
 
@@ -114,33 +108,27 @@ describe("SettingsPanel", () => {
         name: "Generation parameters",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /OpenRouter/i })).toBeChecked();
-    expect(screen.getByLabelText(/OpenRouter model/i)).toHaveTextContent(
-      "openai/gpt-4o-mini",
-    );
-    expect(screen.getByLabelText(/Temperature/i)).toHaveAttribute(
-      "type",
-      "range",
-    );
-    expect(screen.getByLabelText(/Temperature/i)).toHaveValue("0.3");
-    expect(screen.getByLabelText(/Max Tokens/i)).toHaveAttribute(
-      "type",
-      "number",
-    );
+    expect(screen.getByText(/AI Providers/i)).toBeInTheDocument();
+    expect(screen.getByText(/AI Defaults/i)).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(loadRuntimeSettings()?.provider).toBe("openrouter");
-      expect(loadRuntimeSettings()?.model).toBe("openai/gpt-4o-mini");
-    });
+    expect(screen.queryByRole("radio", { name: /OpenRouter/i })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /Ollama/i })).toBeNull();
+    expect(screen.queryByLabelText(/Ollama base URL/i)).toBeNull();
+    expect(screen.queryByLabelText(/OpenRouter model/i)).toBeNull();
+    expect(screen.queryByLabelText(/^Ollama model$/i)).toBeNull();
+
+    expect(screen.getByLabelText(/Temperature/i)).toHaveValue("0.3");
+    expect(screen.getByLabelText(/Max Tokens/i)).toHaveValue(1000);
+    expect(screen.getByLabelText(/Top P/i)).toHaveValue("1");
   });
 
-  it("replaces a stale stored OpenRouter model with the catalog default", async () => {
+  it("persists the three knobs and ignores stale provider/model in localStorage", async () => {
     localStorage.setItem(
-      "kernector:runtime-settings:v1",
+      RUNTIME_SETTINGS_STORAGE_KEY,
       JSON.stringify({
-        provider: "openrouter",
-        model: "z/removed-model",
-        settings: { temperature: 0.3, max_tokens: 1000, top_p: 1 },
+        provider: "ollama",
+        model: "stale-model",
+        settings: { temperature: 0.7, max_tokens: 500, top_p: 0.5 },
       }),
     );
 
@@ -151,91 +139,25 @@ describe("SettingsPanel", () => {
       />,
     );
 
-    expect(await screen.findByLabelText(/OpenRouter model/i)).toHaveTextContent(
-      "openai/gpt-4o-mini",
-    );
+    expect(await screen.findByLabelText(/^Temperature$/i)).toHaveValue("0.7");
+    expect(screen.getByLabelText(/^Max Tokens$/i)).toHaveValue(500);
+    expect(screen.getByLabelText(/^Top P$/i)).toHaveValue("0.5");
+    expect(screen.queryByRole("radio", { name: /Ollama/i })).toBeNull();
+    expect(screen.queryByDisplayValue("stale-model")).toBeNull();
+
     await waitFor(() => {
-      expect(loadRuntimeSettings()?.model).toBe("openai/gpt-4o-mini");
-    });
-  });
-
-  it("shows probe error guidance when the Ollama check fails", async () => {
-    const user = userEvent.setup();
-    render(
-      <SettingsPanel
-        apiBaseUrl="http://127.0.0.1:8000"
-        loadCatalog={async () => CATALOG}
-        probeOllama={async () => {
-          throw new Error("timeout");
-        }}
-      />,
-    );
-
-    await screen.findByRole("radio", { name: /Ollama/i });
-    await user.click(screen.getByRole("radio", { name: /Ollama/i }));
-
-    expect(
-      await screen.findByText(/Could not check Ollama/i),
-    ).toBeInTheDocument();
-    const retry = screen.getByRole("button", { name: /^Retry$/i });
-    expect(retry).toBeInTheDocument();
-    expect(retry.closest("[role='status']")).toBeNull();
-  });
-
-  it("shows unconfigured guidance when the server has no Ollama URL", async () => {
-    const user = userEvent.setup();
-    const { ApiError } = await import("@/lib/api/errors");
-    render(
-      <SettingsPanel
-        apiBaseUrl="http://127.0.0.1:8000"
-        loadCatalog={async () => CATALOG}
-        probeOllama={async () => {
-          throw new ApiError({
-            status: 409,
-            title: "Ollama not configured",
-            detail: "Ollama base URL is not configured on the server.",
-            code: "ollama_unconfigured",
-          });
-        }}
-      />,
-    );
-
-    await screen.findByRole("radio", { name: /Ollama/i });
-    await user.click(screen.getByRole("radio", { name: /Ollama/i }));
-
-    expect(
-      await screen.findByText(/not configured on the server/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^Retry$/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("keeps the Ollama base URL read-only from the catalog", async () => {
-    const user = userEvent.setup();
-    render(
-      <SettingsPanel
-        apiBaseUrl="http://127.0.0.1:8000"
-        loadCatalog={async () => CATALOG}
-        probeOllama={async () => ({ reachable: false, models: [] })}
-      />,
-    );
-
-    await screen.findByRole("radio", { name: /Ollama/i });
-    await user.click(screen.getByRole("radio", { name: /Ollama/i }));
-
-    const url = await screen.findByLabelText(/Ollama base URL/i);
-    expect(url).toHaveAttribute("readonly");
-    expect(url).toHaveValue("http://127.0.0.1:11434");
-    await waitFor(() => {
-      expect(loadRuntimeSettings()).not.toHaveProperty("ollamaBaseUrl");
-      expect(loadRuntimeSettings()?.provider).toBe("ollama");
+      const stored = loadRuntimeSettings();
+      expect(stored?.settings).toEqual({
+        temperature: 0.7,
+        max_tokens: 500,
+        top_p: 0.5,
+      });
     });
   });
 
   it("clamps out-of-range stored settings on hydrate", async () => {
     localStorage.setItem(
-      "kernector:runtime-settings:v1",
+      RUNTIME_SETTINGS_STORAGE_KEY,
       JSON.stringify({
         provider: "openrouter",
         model: "openai/gpt-4o-mini",
@@ -261,30 +183,6 @@ describe("SettingsPanel", () => {
     });
   });
 
-  it("falls back when catalog default_model is not in the models list", async () => {
-    const catalog: RuntimeSettingsResponse = {
-      ...CATALOG,
-      openrouter: {
-        models: ["a/one", "b/two"],
-        default_model: "z/not-in-list",
-      },
-    };
-
-    render(
-      <SettingsPanel
-        apiBaseUrl="http://127.0.0.1:8000"
-        loadCatalog={async () => catalog}
-      />,
-    );
-
-    expect(await screen.findByLabelText(/OpenRouter model/i)).toHaveTextContent(
-      "a/one",
-    );
-    await waitFor(() => {
-      expect(loadRuntimeSettings()?.model).toBe("a/one");
-    });
-  });
-
   it("clamps model settings and ignores empty clears", async () => {
     const user = userEvent.setup();
     render(
@@ -305,70 +203,6 @@ describe("SettingsPanel", () => {
     await waitFor(() => {
       expect(loadRuntimeSettings()?.settings.max_tokens).toBe(10000);
     });
-  });
-
-  it("shows unreachable Ollama guidance", async () => {
-    const user = userEvent.setup();
-    render(
-      <SettingsPanel
-        apiBaseUrl="http://127.0.0.1:8000"
-        loadCatalog={async () => CATALOG}
-        probeOllama={async () => ({ reachable: false, models: [] })}
-      />,
-    );
-
-    await screen.findByRole("radio", { name: /Ollama/i });
-    await user.click(screen.getByRole("radio", { name: /Ollama/i }));
-
-    expect(
-      await screen.findByText(/Ollama is not reachable/i),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/ollama.com\/download/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Ollama model$/i)).toHaveAttribute(
-      "type",
-      "text",
-    );
-  });
-
-  it("shows empty-model guidance when Ollama is reachable without models", async () => {
-    const user = userEvent.setup();
-    render(
-      <SettingsPanel
-        apiBaseUrl="http://127.0.0.1:8000"
-        loadCatalog={async () => CATALOG}
-        probeOllama={async () => ({ reachable: true, models: [] })}
-      />,
-    );
-
-    await screen.findByRole("radio", { name: /Ollama/i });
-    await user.click(screen.getByRole("radio", { name: /Ollama/i }));
-
-    expect(
-      await screen.findByText(/no models are installed yet/i),
-    ).toBeInTheDocument();
-  });
-
-  it("lists Ollama models when the probe succeeds", async () => {
-    const user = userEvent.setup();
-    render(
-      <SettingsPanel
-        apiBaseUrl="http://127.0.0.1:8000"
-        loadCatalog={async () => CATALOG}
-        probeOllama={async () => ({
-          reachable: true,
-          models: ["llama3.2", "mistral"],
-        })}
-      />,
-    );
-
-    await screen.findByRole("radio", { name: /Ollama/i });
-    await user.click(screen.getByRole("radio", { name: /Ollama/i }));
-
-    expect(await screen.findByText(/Ollama connected/i)).toBeInTheDocument();
-    const trigger = screen.getByLabelText(/^Ollama model$/i);
-    expect(trigger).toHaveAttribute("aria-haspopup", "listbox");
-    await user.click(trigger);
-    expect(screen.getByRole("option", { name: "mistral" })).toBeInTheDocument();
   });
 
   it("shows a safe error when the catalog fails", async () => {
@@ -393,12 +227,12 @@ describe("SettingsPanel", () => {
     await user.click(screen.getByRole("button", { name: /^Retry$/i }));
 
     expect(
-      await screen.findByRole("radio", { name: /OpenRouter/i }),
+      await screen.findByLabelText(/Temperature/i),
     ).toBeInTheDocument();
     expect(loadCatalog).toHaveBeenCalledTimes(2);
   });
 
-  it("leaves conversation storage untouched when provider/model change", async () => {
+  it("leaves conversation storage untouched when knobs change", async () => {
     const user = userEvent.setup();
     const created = createConversation({
       title: "keep this turn",
@@ -413,15 +247,19 @@ describe("SettingsPanel", () => {
       <SettingsPanel
         apiBaseUrl="http://127.0.0.1:8000"
         loadCatalog={async () => CATALOG}
-        probeOllama={async () => ({ reachable: false, models: [] })}
       />,
     );
 
-    await screen.findByRole("radio", { name: /Ollama/i });
-    await user.click(screen.getByRole("radio", { name: /Ollama/i }));
+    const maxTokens = await screen.findByLabelText(/^Max Tokens$/i);
+    await user.clear(maxTokens);
+    await user.type(maxTokens, "1500");
 
     await waitFor(() => {
-      expect(loadRuntimeSettings()?.provider).toBe("ollama");
+      // Digits may accumulate while typing; assert a persisted finite knob.
+      const stored = loadRuntimeSettings()?.settings.max_tokens;
+      expect(typeof stored).toBe("number");
+      expect(stored).toBeGreaterThanOrEqual(100);
+      expect(stored).toBeLessThanOrEqual(10000);
     });
 
     expect(localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY)).toBe(
@@ -435,6 +273,5 @@ describe("SettingsPanel", () => {
       draft: "keep this draft",
       messages: [{ id: "1", role: "user", content: "keep this turn" }],
     });
-    expect(localStorage.getItem(RUNTIME_SETTINGS_STORAGE_KEY)).toBeTruthy();
   });
 });

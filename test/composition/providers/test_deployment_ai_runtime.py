@@ -11,8 +11,8 @@ from application.providers.materialize import (
     MaterializeChatModel,
     MaterializeEmbeddingModel,
 )
-from application.providers.profiles import EnvAiFallbackView
 from application.providers.resolve_deployment_ai import ResolveDeploymentAiPurpose
+from infrastructure.config import Settings
 from composition.providers.runtime import (
     WorkspaceAiRuntime,
     build_workspace_ai_runtime,
@@ -21,6 +21,7 @@ from domain.providers.credentials import CredentialStatus, DeploymentCredential
 from domain.providers.errors import (
     JudgePurposeUnavailableError,
     ProfileCredentialError,
+    ProfileNotFoundError,
 )
 from domain.providers.defaults_eligibility import is_eligible_for_default
 from domain.providers.system_ai_providers import (
@@ -441,37 +442,71 @@ def test_build_workspace_ai_runtime_uses_injected_deployment_stores(
     assert a.resolved("embedding").model_id == b.resolved("embedding").model_id
 
 
-def test_env_bootstrap_through_runtime_when_defaults_absent() -> None:
-    chat_factory = RecordingChatFactory()
-    resolve = ResolveDeploymentAiPurpose(
-        providers=_providers(
-            chat_provider=None,
-            chat_model=None,
-            embedding_provider=None,
-            embedding_model=None,
-        ),
-        credential_store=FakeDeploymentCredentialStore(),
-        env_fallback_enabled=True,
-        env_fallback=EnvAiFallbackView(
-            llm_provider="openrouter",
-            openrouter_model="env-chat",
-            openrouter_embedding_model="env-embed",
-        ),
+def _legacy_env_settings(*, fallback_enabled: bool = True) -> Settings:
+    class _OpenRouter:
+        api_key = "sk-env-openrouter"
+        base_url = "https://openrouter.ai/api/v1"
+        model = "env-chat"
+        embedding_model = "env-embed"
+        rewrite_model = None
+        timeout = 1.0
+
+    class _Ollama:
+        base_url = None
+        model = None
+        timeout = 1.0
+
+    class _Provider:
+        api_key = None
+        model = None
+        embedding_model = ""
+        timeout = 1.0
+
+    class _Catalog:
+        sql_path = None
+        workspace_id = None
+
+    class _Vault:
+        master_key = None
+        key_version = None
+
+    settings = Settings.__new__(Settings)
+    object.__setattr__(settings, "workspace_ai_env_fallback", fallback_enabled)
+    object.__setattr__(
+        settings, "workspace_ai_env_fallback_workspace_id", "ws-a"
+    )
+    object.__setattr__(settings, "provider", "openrouter")
+    object.__setattr__(settings, "openrouter", _OpenRouter())
+    object.__setattr__(settings, "ollama", _Ollama())
+    object.__setattr__(settings, "openai", _Provider())
+    object.__setattr__(settings, "anthropic", _Provider())
+    object.__setattr__(settings, "gemini", _Provider())
+    object.__setattr__(settings, "rag_judge", None)
+    object.__setattr__(settings, "document_catalog", _Catalog())
+    object.__setattr__(settings, "credential_vault", _Vault())
+    return settings
+
+
+def test_enabled_env_bootstrap_fails_closed_when_defaults_absent() -> None:
+    """#531: enabled-style legacy env + empty SQL registry → ProfileNotFoundError."""
+    settings = _legacy_env_settings(fallback_enabled=True)
+    empty = _providers(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+    )
+    runtime = build_workspace_ai_runtime(
+        settings,
+        workspace_id="ws-a",
+        providers=empty,
+        deployment_credential_store=FakeDeploymentCredentialStore(),
+        reveal=FakeReveal(),
         ensure_promotion_ready=lambda: None,
     )
-
-    @dataclass
-    class EnvSecrets:
-        def secret_for(self, provider: str, *, workspace_id: str) -> str:
-            return "env-api-key"
-
-    runtime = WorkspaceAiRuntime(
-        workspace_id="ws-a",
-        resolve=resolve,
-        reveal=FakeReveal(),
-        env_secrets=EnvSecrets(),
-        materialize_chat=MaterializeChatModel(chat_factory),
-    )
-    runtime.chat_model()
-    assert chat_factory.calls[0]["secret"] == "env-api-key"
-    assert runtime.resolved("chat").source == "env"
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
+        runtime.chat_model()
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
+        runtime.embedding_model()
+    with pytest.raises(ProfileNotFoundError, match="profile not found"):
+        runtime.resolved("chat")
