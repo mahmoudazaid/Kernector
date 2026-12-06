@@ -156,6 +156,18 @@ class JiraDataCenterModeError(ConfigurationError):
     """A Jira Cloud-only operation (OAuth, site selection) was called in Data Center mode."""
 
 
+class JiraEditionNotSelectedError(ConfigurationError):
+    """Hub Jira mutation requires a workspace edition, but none is configured."""
+
+
+class JiraStaleConfigurationVersionError(ConfigurationError):
+    """Hub Jira configuration PUT used a stale ``expected_version`` (CAS conflict)."""
+
+
+class JiraDisconnectRequiredError(ConfigurationError):
+    """Edition or DC URL cannot change while a Cloud grant or DC credential exists."""
+
+
 class JiraDataCenterInstanceRebindRequiredError(ConfigurationError):
     """Admin ``JIRA_DC_BASE_URL`` no longer matches the Hub credential's configured instance."""
 

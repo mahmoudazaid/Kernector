@@ -35,7 +35,7 @@ from composition.documents import (
     ingest_uploaded_document,
     list_uploaded_document_chunks,
     list_uploaded_documents,
-    replace_uploaded_document,
+    update_document_version,
 )
 from composition.github.models import (
     GitHubLastSync,
@@ -222,7 +222,7 @@ __all__ = [
     "load_runtime_settings",
     "probe_ollama",
     "reindex_filter_metadata",
-    "replace_uploaded_document",
+    "update_document_version",
     "browse_google_drive_items",
     "create_google_drive_folder",
     "complete_github_oauth",

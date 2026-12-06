@@ -1102,10 +1102,14 @@ def build_test_design_sources(
         )
 
         def _hub_dc_project_keys() -> tuple[str, ...]:
+            # Env-instance binding: workspace Hub URL must match JIRA_DC_BASE_URL
+            # or project keys are ignored (Stories B/C non-reroute until cutover).
             try:
-                from composition.jira.data_center_hub import bound_hub_credential_store
+                from composition.jira.data_center_hub import (
+                    bound_env_hub_credential_store,
+                )
 
-                view = bound_hub_credential_store(
+                view = bound_env_hub_credential_store(
                     settings, workspace_id=_require_workspace_id(settings)
                 ).load()
             except ConfigurationError:

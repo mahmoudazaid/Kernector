@@ -418,7 +418,7 @@ export function JiraPicker({
                 onSelectSite(chosenSite);
               }}
             >
-              Use this site
+              Continue
             </Button>
           ) : (
             <Button
