@@ -50,9 +50,10 @@ python -c "import base64,os; k=base64.b64decode(os.environ['WORKSPACE_CREDENTIAL
 * **Master-key migration / re-encryption is outside #461.** Captured ciphertext
   remains decryptable offline while the unchanged master key is known; durability
   depends on key secrecy, not ciphertext erasure alone.
-* Provider env keys (`OPENROUTER_API_KEY`, etc.) remain a temporary bootstrap /
-  fallback path when the deployment Provider registry has no connections or AI
-  defaults (see Env bootstrap / #466 below). After migration, **SQL is primary**.
+* Provider env keys (`OPENROUTER_API_KEY`, etc.) are **not** a runtime path after
+  #531. Use them only as one-time input to `migrate_env_ai` (see Env → deployment
+  migration / #466 below). Live chat/embedding resolve from System AI Providers +
+  Defaults only; missing defaults fail closed.
 
 ## Deployment AI promotion (#520)
 
