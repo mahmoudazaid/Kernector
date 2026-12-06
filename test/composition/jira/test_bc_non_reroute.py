@@ -1,4 +1,4 @@
-"""B/C surfaces must not silently switch to Hub workspace edition (#567 seam 3)."""
+"""Non–Test-Design B/C surfaces must not silently switch to Hub edition (#568/#569)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ def _imports_hub_edition(path: Path) -> bool:
             ):
                 return True
             if node.module == "composition.jira" and any(
-                alias.name in {"edition", "resolve_workspace_jira_edition", "hub_jira_adapter_kind"}
+                alias.name
+                in {"edition", "resolve_workspace_jira_edition", "hub_jira_adapter_kind"}
                 for alias in node.names
             ):
                 return True
@@ -31,17 +32,17 @@ def _imports_hub_edition(path: Path) -> bool:
     return False
 
 
-def test_test_design_sources_do_not_import_hub_edition_resolver() -> None:
-    paths = [
-        COMPOSITION / "test_design" / "facade.py",
+def test_test_design_may_import_hub_edition_resolver() -> None:
+    """Story B cutover: Test Design facade + container may resolve Hub edition."""
+    assert _imports_hub_edition(COMPOSITION / "test_design" / "facade.py")
+    assert _imports_hub_edition(COMPOSITION / "container.py")
+    for path in (
         COMPOSITION / "test_design" / "sources.py",
         COMPOSITION / "test_design" / "jira_cloud_source.py",
         COMPOSITION / "test_design" / "jira_data_center_source.py",
-    ]
-    for path in paths:
-        if not path.exists():
-            continue
-        assert not _imports_hub_edition(path), path
+    ):
+        if path.exists():
+            assert not _imports_hub_edition(path), path
 
 
 def test_mcp_and_xray_do_not_import_hub_edition_resolver() -> None:
@@ -66,18 +67,19 @@ def test_project_configured_connectors_still_keys_off_process_env() -> None:
     assert not _imports_hub_edition(path)
 
 
-def test_test_design_hub_project_keys_use_env_bound_store() -> None:
+def test_test_design_hub_project_keys_use_workspace_bound_store() -> None:
     path = COMPOSITION / "container.py"
     source = path.read_text(encoding="utf-8")
-    assert "bound_env_hub_credential_store" in source
-    bare = source.replace("bound_env_hub_credential_store", "")
-    assert "bound_hub_credential_store" not in bare
+    assert "bound_hub_credential_store" in source
+    assert "resolve_workspace_jira_edition" in source
+    bare = source.replace("bound_hub_credential_store", "")
+    assert "bound_env_hub_credential_store" not in bare
 
 
-def test_load_settings_xor_constraint_remains_for_bc_process_mode(
+def test_load_settings_xor_constraint_remains_for_process_mode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Stories B/C still rely on process-wide env XOR until their cutover."""
+    """Process-wide env XOR remains (#568 4B); coexistence is via workspace SQL."""
     from infrastructure.config import load_settings
 
     for name in (
@@ -95,3 +97,54 @@ def test_load_settings_xor_constraint_remains_for_bc_process_mode(
 
     with pytest.raises(ValueError, match="mutually exclusive"):
         load_settings()
+
+
+def test_mcp_test_design_binding_passes_process_catalog_workspace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from composition.mcp import test_design as mcp_td
+    from infrastructure.config import DomainToolSettings, load_settings
+    from test.composition.jira.jira_fakes import seed_workspace_edition
+
+    settings = load_settings()
+    settings = replace(
+        settings,
+        document_catalog=replace(
+            settings.document_catalog,
+            sql_path=tmp_path / "catalog.sqlite",
+            workspace_id="ws_catalog",
+        ),
+        domain_tools=DomainToolSettings(enabled_packs=("software-delivery",)),
+        jira_data_center=None,
+    )
+    seed_workspace_edition(settings, edition="cloud", workspace_id="ws_catalog")
+
+    seen: list[str] = []
+
+    def _capture(settings_arg, *, workspace_id: str, **_kwargs):
+        seen.append(workspace_id)
+
+        class _Reg:
+            providers = ("github",)
+
+        return _Reg()
+
+    monkeypatch.setattr(
+        "composition.container.build_test_design_sources", _capture
+    )
+    binding = mcp_td.build_mcp_test_design_binding(settings)
+    assert binding.start_providers == ("github",)
+    assert seen == ["ws_catalog"]
+
+
+def test_chat_ask_build_passes_process_catalog_workspace(tmp_path: Path) -> None:
+    source = (COMPOSITION / "container.py").read_text(encoding="utf-8")
+    assert "build_test_design_sources(" in source
+    assert "_require_workspace_id(settings)" in source
+    # Chat ToolAugmentedAsk wiring must pass catalog workspace into the shared builder.
+    assert "test_design_sources = build_test_design_sources(" in source
+    idx = source.index("test_design_sources = build_test_design_sources(")
+    chunk = source[idx : idx + 200]
+    assert "workspace_id=_require_workspace_id(settings)" in chunk

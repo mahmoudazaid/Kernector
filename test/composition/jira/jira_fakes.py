@@ -264,21 +264,35 @@ def dc_settings(
     token: str | None = DC_TOKEN,
     **jira: object,
 ) -> Settings:
+    from infrastructure.config import CredentialVaultSettings
+    from infrastructure.connectors.jira.data_center import configured_instance_id
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
+    )
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from domain.jira.data_center_credentials import JiraDataCenterCredential
+
     catalog = replace(
         base.document_catalog,
         sql_path=tmp_path / "catalog.sqlite",
         workspace_id=DEFAULT_WORKSPACE_ID,
     )
+    master_key = b"\x42" * 32
     settings = replace(
         base,
         document_catalog=catalog,
         workspace_ai_env_fallback=True,
         workspace_ai_env_fallback_workspace_id=DEFAULT_WORKSPACE_ID,
+        credential_vault=CredentialVaultSettings(
+            master_key=master_key, key_version=1
+        ),
         jira=JiraSettings(**jira),  # type: ignore[arg-type]
         jira_oauth=JiraOAuthSettings(
             token_path=tmp_path / "jira-oauth-connection.json",
             state_path=tmp_path / "jira-oauth-state.json",
         ),
+        # Process DC env may remain for legacy XOR tests; Test Design routes
+        # from Hub edition + vault after #568.
         jira_data_center=JiraDataCenterSettings(
             base_url=base_url,
             token=token,
@@ -292,12 +306,100 @@ def dc_settings(
             base_url=base_url,
             url_provenance="hub_admin",
         )
+        if token:
+            SqlJiraDataCenterCredentialStore(
+                catalog.sql_path,
+                crypto=SecretCrypto(master_key=master_key, key_version=1),
+            ).save(
+                DEFAULT_WORKSPACE_ID,
+                JiraDataCenterCredential(
+                    credential_type="pat",
+                    configured_instance_id=configured_instance_id(base_url),
+                    connector_id="jira_dc_conn_1",
+                    access_token=None,
+                    refresh_token=None,
+                    pat=token,
+                    access_token_expires_at=None,
+                    account_name="Ada",
+                    site=None,
+                    project_keys=(),
+                    last_synced_at=None,
+                    last_sync_new=None,
+                    last_sync_updated=None,
+                    last_sync_unchanged=None,
+                    last_sync_removed=None,
+                    last_sync_failed=None,
+                    reauthorization_required=False,
+                ),
+            )
     return settings
 
 
 def dc_store(settings: Settings) -> JiraDataCenterStateStore:
     assert settings.jira_data_center is not None
     return JiraDataCenterStateStore(settings.jira_data_center.state_path)
+
+
+def hub_dc_test_design_source(
+    *,
+    base_url: str,
+    token: str,
+    client_factory,
+    project_keys: tuple[str, ...] = (),
+    reauthorization_required: bool = False,
+):
+    """Offline Hub-vault DC Test Design source (no env PAT / JSON state)."""
+    from composition.test_design.jira_data_center_source import (
+        JiraDataCenterTestDesignSource,
+    )
+    from domain.jira.data_center_credentials import (
+        JiraDataCenterCredentialSecrets,
+        JiraDataCenterCredentialView,
+    )
+    from infrastructure.connectors.jira.data_center import configured_instance_id
+
+    instance = configured_instance_id(base_url)
+    view = JiraDataCenterCredentialView(
+        credential_type="pat",
+        configured_instance_id=instance,
+        connector_id="jira_dc_conn_1",
+        has_secret=True,
+        access_token_expires_at=None,
+        account_name="Ada",
+        site=None,
+        project_keys=project_keys,
+        last_synced_at=None,
+        last_sync_new=None,
+        last_sync_updated=None,
+        last_sync_unchanged=None,
+        last_sync_removed=None,
+        last_sync_failed=None,
+        reauthorization_required=reauthorization_required,
+    )
+    secrets = JiraDataCenterCredentialSecrets(
+        access_token=None, refresh_token=None, pat=token
+    )
+
+    class _Store:
+        workspace_id = "ws_a"
+        configured_instance_id = instance
+
+        def load(self):
+            return view
+
+        def reveal(self):
+            return secrets
+
+        def mutate(self, mutator):
+            # Offline double: success path clears reauth; reject path is a no-op.
+            return mutator(None)
+
+    return JiraDataCenterTestDesignSource(
+        base_url=base_url,
+        credential_store_provider=lambda: _Store(),  # type: ignore[return-value]
+        client_factory=client_factory,
+        project_keys_provider=lambda: project_keys,
+    )
 
 
 @dataclass

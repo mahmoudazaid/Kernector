@@ -136,14 +136,14 @@ def _wired_registry(
     monkeypatch.setattr(
         container,
         "build_test_design_facade",
-        lambda _settings: build_fake_facade(
+        lambda _settings, **_kw: build_fake_facade(
             tmp_path, workspace_id="ws-a", **facade_kwargs
         ),
     )
     monkeypatch.setattr(
         container,
         "build_test_design_sources",
-        lambda _settings: facade_kwargs.get("sources") or github_sources(),
+        lambda _settings, **_kw: facade_kwargs.get("sources") or github_sources(),
     )
     return build_mcp_tool_registry(settings, retrieve=_StubRetrieve())
 
@@ -537,15 +537,14 @@ def _github_and_kernector_jira(
     )
     from test.composition.test_design.test_design_fakes import github_sources
 
-    settings = JiraDataCenterSettings(
+    from test.composition.jira.jira_fakes import hub_dc_test_design_source
+
+    del token  # Hub vault double supplies the bearer
+    jira = hub_dc_test_design_source(
         base_url=_KERNECTOR_JIRA,
-        token=token,
-        state_path=tmp_path / "jira-dc-connection.json",
-    )
-    jira = JiraDataCenterTestDesignSource(
-        settings_provider=lambda: settings,
-        state_store=JiraDataCenterStateStore(settings.state_path),
+        token="dc-token",
         client_factory=lambda _base_url, _token: client,
+        project_keys=("ENG",),
     )
     return TestDesignSourceRegistry((github_sources(**github).resolve("github"), jira))
 

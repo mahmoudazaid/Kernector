@@ -142,6 +142,7 @@ def _source(
     tokens = store or WorkspaceBoundGitHubConnectionStore(SqlGitHubOAuthConnectionStore(settings.github_oauth.token_path.with_suffix('.sqlite')), 'ws_a')
     return composition_container.build_test_design_sources(
         settings,
+        workspace_id=settings.document_catalog.workspace_id or "ws_a",
         connection_store=tokens,
         client_factory=client_factory,
     ).resolve("github"), tokens
