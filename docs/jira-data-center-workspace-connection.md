@@ -9,13 +9,16 @@ Two modes are supported. They never mix on a single operation:
 
 | Mode | When | Credential source |
 | --- | --- | --- |
-| **Hub** | Product HTTP `/api/v1/connectors/jira/*` when `JIRA_DC_BASE_URL` is set; composition Hub APIs | Workspace-scoped catalog SQLite rows encrypted with `SecretCrypto` |
-| **Env** | Test Design / MCP / #346 composition (`data_center.status`, `put_selection`, `sync`, …) | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
+| **Hub** | Product HTTP `/api/v1/connectors/jira/*`; Hub composition APIs; **Test Design** Jira source (#568) | Workspace Hub edition/base URL + catalog SQLite vault rows (`SecretCrypto`) |
+| **Env** | MCP / Xray / project connectors / #346 composition (`data_center.status`, `put_selection`, `sync`, …) until [#569](https://github.com/mahmoudazaid/Kernector/issues/569) | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
 
-Hub product routes **never** fall back to `JIRA_DC_TOKEN`. Missing Hub
-credentials mean setup/reconnect for that workspace only. Env mode **never**
-reads or writes Hub SQL rows. `JIRA_DC_TOKEN` may still sit beside complete DC
-OAuth as the separate #346 service-account fallback.
+Hub product routes and Test Design **never** fall back to `JIRA_DC_TOKEN`.
+Missing Hub credentials mean setup/reconnect for that workspace only. Env mode
+**never** reads or writes Hub SQL rows. `JIRA_DC_TOKEN` may still sit beside
+complete DC OAuth as the separate #346 service-account fallback. Upgrading an
+env-only deployment does **not** copy the env token into the Hub vault—select
+the workspace edition, set the Data Center URL, and Connect (OAuth or PAT) in
+the Hub before Test Design `provider: "jira"` succeeds.
 
 ### Cloud vs Data Center (v1)
 
@@ -85,10 +88,12 @@ cannot expose PAT or OAuth tokens.
 ## Hub HTTP and status flags (#348 / #567)
 
 Hub product routes use workspace SQL configuration plus the trusted caller
-`workspace_id`. Runtime Hub connect does **not** require `JIRA_DC_BASE_URL` or
-`JIRA_DC_TOKEN` (those remain for Test Design / env AI and oneshot backfill).
-Test Design / env AI paths still call
-`require_process_bound_jira_when_data_center` / process-bound workspace checks.
+`workspace_id`. Runtime Hub connect does **not** require process
+`JIRA_DC_BASE_URL` or `JIRA_DC_TOKEN` (those remain for MCP / Xray / #346 env
+paths and oneshot backfill until #569). Test Design draft create/read and Jira
+source fetch use the trusted caller workspace and Hub vault (#568). Google
+Drive and Xray **export** on Test Design stay process-bound
+(`require_process_bound_workspace`) until #569.
 
 | Flag | Meaning |
 | --- | --- |
@@ -168,5 +173,5 @@ Hub (product HTTP + Hub APIs): `start_hub_oauth`, `complete_hub_oauth`,
 `hub_get_selection`, `hub_put_selection`, `hub_sync`, `hub_reconnect`,
 `hub_disconnect`, `rebind_purge_hub`.
 
-Env (#346 Test Design / MCP): `status`, `list_projects`, `get_selection`,
-`put_selection`, `sync`, `disconnect`.
+Env (#346 MCP / Xray / project connectors until #569): `status`,
+`list_projects`, `get_selection`, `put_selection`, `sync`, `disconnect`.
