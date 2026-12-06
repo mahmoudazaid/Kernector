@@ -36,6 +36,7 @@ from test.composition.jira.jira_fakes import (
     issue,
     jira_settings,
     resource,
+    seed_workspace_edition,
     stores,
 )
 from test.document_doubles import InMemoryDocumentCatalog
@@ -212,6 +213,9 @@ def test_sync_writes_source_identities_to_caller_workspace(
         settings,
         workspace_ai_env_fallback=True,
         workspace_ai_env_fallback_workspace_id=caller_workspace,
+    )
+    seed_workspace_edition(
+        settings, edition="cloud", workspace_id=caller_workspace
     )
     _, tokens = stores(settings, workspace_id=caller_workspace)
     tokens.save(connection())

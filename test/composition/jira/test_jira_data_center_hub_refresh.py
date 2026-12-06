@@ -32,9 +32,11 @@ from infrastructure.connectors.jira.data_center_oauth import (
     JiraDataCenterOAuthTransportError,
 )
 from test.composition.jira.jira_fakes import (
+    DC_BASE_URL,
     DC_TOKEN,
     FakeDataCenterClient,
     dc_settings,
+    seed_workspace_edition,
 )
 from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import InMemoryVectorStore
@@ -521,6 +523,13 @@ def test_invalid_grant_keeps_concurrent_winner_tokens(settings) -> None:
 
 def test_invalid_grant_marks_only_that_workspace(settings) -> None:
     client = _seed_expired_oauth(settings)
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        workspace_id=_WS_B,
+        base_url=DC_BASE_URL,
+        url_provenance="hub_admin",
+    )
     submit_hub_pat(
         settings,
         workspace_id=_WS_B,

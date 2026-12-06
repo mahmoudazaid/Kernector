@@ -55,7 +55,7 @@ import {
   DOCUMENT_CHUNKS_PAGE_SIZE,
   listDocumentChunks,
   listDocuments,
-  replaceDocument,
+  updateDocumentVersion,
   uploadDocument,
   type CatalogDocumentResponse,
   type CreatedDocumentResponse,
@@ -67,7 +67,7 @@ import {
   type HubSourceType,
   type ListDocumentChunksOptions,
   type ListDocumentsOptions,
-  type ReplaceDocumentOptions,
+  type UpdateDocumentVersionOptions,
   type UploadDocumentOptions,
 } from "@/lib/api/documents";
 import type { ApiBlobResult } from "@/lib/api/client";
@@ -82,6 +82,11 @@ import {
   useRuntimeCatalog,
   type RuntimeCatalogLoader,
 } from "@/lib/settings/use-runtime-catalog";
+import { useAuthOptional } from "@/lib/auth/use-auth";
+import {
+  hasWorkspacePermission,
+  listWorkspaceEffectivePermissions,
+} from "@/lib/api/workspace-rbac";
 
 export type DocumentsPanelProps = {
   apiBaseUrl: string;
@@ -90,8 +95,8 @@ export type DocumentsPanelProps = {
     options: ListDocumentChunksOptions,
   ) => Promise<DocumentChunkListResponse>;
   upload?: (options: UploadDocumentOptions) => Promise<CreatedDocumentResponse>;
-  replace?: (
-    options: ReplaceDocumentOptions,
+  updateVersion?: (
+    options: UpdateDocumentVersionOptions,
   ) => Promise<CatalogDocumentResponse>;
   remove?: (options: DeleteDocumentOptions) => Promise<void>;
   getContent?: (options: DocumentBlobOptions) => Promise<ApiBlobResult>;
@@ -106,6 +111,10 @@ export type DocumentsPanelProps = {
   getJiraStatus?: JiraPanelProps["getStatus"];
   syncJira?: JiraPanelProps["syncNow"];
   disconnectJira?: JiraPanelProps["disconnect"];
+  /** Workspace ``workspace.connectors.manage``; forwarded to JiraPanel. */
+  canManageConnectors?: JiraPanelProps["canManageConnectors"];
+  getJiraConfiguration?: JiraPanelProps["getConfiguration"];
+  putJiraConfiguration?: JiraPanelProps["putConfiguration"];
 };
 
 const GOOGLE_DRIVE_SOURCE = "google_drive";
@@ -247,6 +256,17 @@ function isUploadDocument(doc: CatalogDocumentResponse): boolean {
   return !isDriveDocument(doc) && !isGitHubDocument(doc) && !isJiraDocument(doc);
 }
 
+/** Uploaded catalog docs can be replaced via ``updateVersion``. */
+function isReplaceableUploadCandidate(
+  candidate: DuplicateContentCandidate,
+): boolean {
+  return (
+    candidate.source_type !== GOOGLE_DRIVE_SOURCE &&
+    candidate.source_type !== GITHUB_SOURCE &&
+    candidate.source_type !== JIRA_SOURCE
+  );
+}
+
 /** Ready documents with stored chunks may open the inspect sheet. */
 function canInspectChunks(doc: CatalogDocumentResponse): boolean {
   return (
@@ -269,7 +289,10 @@ function sourceLabel(sourceType: string): string {
   return "File upload";
 }
 
-/** Split GitHub ``owner/repo:path`` into repo + path for display. */
+/**
+ * Split GitHub ``owner/repo:path`` into repo + path for delete copy.
+ * Rejects opaque ids such as ``issue:<node_id>`` (no ``/`` in the left side).
+ */
 function githubRepoAndPath(
   sourceId: string,
 ): { repo: string; path: string } | null {
@@ -277,21 +300,14 @@ function githubRepoAndPath(
   if (colon <= 0 || colon >= sourceId.length - 1) {
     return null;
   }
+  const repo = sourceId.slice(0, colon);
+  if (!repo.includes("/")) {
+    return null;
+  }
   return {
-    repo: sourceId.slice(0, colon),
+    repo,
     path: sourceId.slice(colon + 1),
   };
-}
-
-/** Secondary row line under the file name (avoid raw ``repo:path`` colon jam). */
-function documentLocator(doc: CatalogDocumentResponse): string {
-  if (isGitHubDocument(doc)) {
-    const parts = githubRepoAndPath(doc.source_id);
-    if (parts) {
-      return `${parts.repo} · ${parts.path}`;
-    }
-  }
-  return doc.source_id;
 }
 
 /** Confirm copy matches conversation delete: quoted name, no opaque id dump. */
@@ -396,7 +412,7 @@ export function DocumentsPanel({
   list = listDocuments,
   listChunks = listDocumentChunks,
   upload = uploadDocument,
-  replace = replaceDocument,
+  updateVersion = updateDocumentVersion,
   remove = deleteDocument,
   getContent = getDocumentContent,
   download = downloadDocument,
@@ -410,13 +426,53 @@ export function DocumentsPanel({
   getJiraStatus,
   syncJira: syncJiraNow,
   disconnectJira: disconnectJiraNow,
+  canManageConnectors,
+  getJiraConfiguration,
+  putJiraConfiguration,
 }: DocumentsPanelProps) {
+  const auth = useAuthOptional();
+  const [resolvedCanManageConnectors, setResolvedCanManageConnectors] =
+    useState(false);
   const {
     catalog: runtimeCatalog,
     error: settingsError,
     loading: settingsLoading,
     reload: reloadSettings,
   } = useRuntimeCatalog(apiBaseUrl, loadSettings);
+
+  useEffect(() => {
+    if (canManageConnectors !== undefined) {
+      return;
+    }
+    const userId = auth?.user?.user_id;
+    if (!userId) {
+      setResolvedCanManageConnectors(false);
+      return;
+    }
+    let cancelled = false;
+    void listWorkspaceEffectivePermissions(userId, { baseUrl: apiBaseUrl })
+      .then((effective) => {
+        if (cancelled) {
+          return;
+        }
+        setResolvedCanManageConnectors(
+          hasWorkspacePermission(effective, "workspace.connectors.manage"),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setResolvedCanManageConnectors(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBaseUrl, auth?.user?.user_id, canManageConnectors]);
+
+  const manageConnectors =
+    canManageConnectors !== undefined
+      ? canManageConnectors
+      : resolvedCanManageConnectors;
   const constraints = runtimeCatalog?.constraints ?? null;
   const [catalog, setCatalog] = useState<CatalogView>({ kind: "loading" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -424,12 +480,11 @@ export function DocumentsPanel({
   const [chunksView, setChunksView] = useState<ChunksView>({ kind: "idle" });
   const [chunksRetryToken, setChunksRetryToken] = useState(0);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [uploadInputKey, setUploadInputKey] = useState(0);
-  const [replaceInputKey, setReplaceInputKey] = useState(0);
-  const [uploadDuplicates, setUploadDuplicates] = useState<
-    DuplicateContentCandidate[] | null
-  >(null);
+  const [uploadConflict, setUploadConflict] = useState<{
+    kind: "duplicate_content" | "version_candidates";
+    candidates: DuplicateContentCandidate[];
+  } | null>(null);
   const [pendingDelete, setPendingDelete] =
     useState<CatalogDocumentResponse | null>(null);
   const [hubTab, setHubTab] = useState<"sources" | "documents">("sources");
@@ -645,11 +700,12 @@ export function DocumentsPanel({
   const selectedStatus = selected?.status;
   const selectedChunkCount = selected?.chunk_count;
   const selectedUpdatedAt = selected?.updated_at;
-
   useEffect(() => {
-    setReplaceFile(null);
-    setReplaceInputKey((key) => key + 1);
-  }, [selectedSourceId]);
+    if (selectedId !== null && selected === null) {
+      setSelectedId(null);
+      setPreviewSourceId(null);
+    }
+  }, [selectedId, selected]);
 
   useEffect(() => {
     if (hubTab !== "documents" && chunksSheetOpen) {
@@ -866,20 +922,7 @@ export function DocumentsPanel({
   function clearUploadInput() {
     setUploadFile(null);
     setUploadInputKey((key) => key + 1);
-    setUploadDuplicates(null);
-  }
-
-  function clearReplaceInput() {
-    setReplaceFile(null);
-    setReplaceInputKey((key) => key + 1);
-  }
-
-  function selectDocument(sourceId: string) {
-    if (sourceId === selectedId) {
-      return;
-    }
-    setSelectedId(sourceId);
-    setPreviewSourceId(null);
+    setUploadConflict(null);
   }
 
   const setActionError = useCallback(
@@ -893,7 +936,20 @@ export function DocumentsPanel({
   );
 
   function closeChunksSheet() {
+    const restore = chunksSheetRestoreRef.current;
     setChunksSheetOpen(false);
+    // Preview can mount a Download control under the sheet; restore the row
+    // after DialogFrame's dismiss path so Escape focus stays on the opener.
+    void Promise.resolve().then(() => {
+      if (
+        restore &&
+        restore.isConnected &&
+        !restore.hasAttribute("disabled") &&
+        restore.getAttribute("aria-disabled") !== "true"
+      ) {
+        restore.focus();
+      }
+    });
   }
 
   function openChunksSheet(
@@ -920,7 +976,13 @@ export function DocumentsPanel({
     if (pendingDelete !== null || uploadOpen || drivePickerOpen || chunksSheetOpen) {
       return;
     }
-    selectDocument(doc.source_id);
+    setSelectedId(doc.source_id);
+    if (isUploadDocument(doc) && doc.has_stored_content) {
+      setFeedback({ kind: "idle" });
+      setPreviewSourceId(doc.source_id);
+    } else if (doc.source_id !== selectedId) {
+      setPreviewSourceId(null);
+    }
     if (canInspectChunks(doc)) {
       openChunksSheet(doc, restoreTarget);
     } else {
@@ -942,15 +1004,10 @@ export function DocumentsPanel({
         file,
         onDuplicate,
       });
-      const hints = document.possible_versions_of ?? [];
       clearUploadInput();
-      const hintText =
-        hints.length > 0
-          ? ` Possible earlier versions: ${hints.join(", ")}.`
-          : "";
       announce({
         kind: "success",
-        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)). Source ID: ${document.source_id}.${hintText}`,
+        message: `Uploaded ${document.file_name} (${document.chunk_count} chunk(s)).`,
       });
       setHubTab("documents");
       await refresh();
@@ -958,16 +1015,20 @@ export function DocumentsPanel({
     } catch (error) {
       if (
         error instanceof ApiError &&
-        error.code === "duplicate_content" &&
+        (error.code === "duplicate_content" ||
+          error.code === "version_candidates") &&
         error.candidates &&
         error.candidates.length > 0
       ) {
-        setUploadDuplicates(error.candidates);
+        setUploadConflict({
+          kind: error.code,
+          candidates: error.candidates,
+        });
         announceUploadError(error.detail);
         setUploadOpen(true);
         return;
       }
-      setUploadDuplicates(null);
+      setUploadConflict(null);
       announceUploadError(actionErrorText(error));
       setUploadOpen(true);
     } finally {
@@ -983,7 +1044,7 @@ export function DocumentsPanel({
     }
     const file = uploadFile;
     setUploadError(null);
-    setUploadDuplicates(null);
+    setUploadConflict(null);
     const validated = validateUpload(file, constraints);
     if (!validated.ok) {
       announceUploadError(validated.message);
@@ -1000,7 +1061,7 @@ export function DocumentsPanel({
     await completeUpload(uploadFile, "keep_separate");
   }
 
-  async function onReplaceDuplicate(candidate: DuplicateContentCandidate) {
+  async function onReplaceExistingVersion(candidate: DuplicateContentCandidate) {
     if (!constraints || !uploadFile) {
       return;
     }
@@ -1014,7 +1075,7 @@ export function DocumentsPanel({
     setBusy(true);
     clearFeedback();
     try {
-      const document = await replace({
+      const document = await updateVersion({
         baseUrl: apiBaseUrl,
         sourceId: candidate.source_id,
         file: uploadFile,
@@ -1022,11 +1083,12 @@ export function DocumentsPanel({
       clearUploadInput();
       announce({
         kind: "success",
-        message: `Replaced ${document.file_name} (${document.chunk_count} chunk(s)). Source ID unchanged: ${document.source_id}`,
+        message: `Updated ${document.file_name} (${document.chunk_count} chunk(s)).`,
       });
       setHubTab("documents");
       await refresh();
       setSelectedId(document.source_id);
+      setPreviewRefreshToken((token) => token + 1);
     } catch (error) {
       announceUploadError(actionErrorText(error));
       setUploadOpen(true);
@@ -1040,39 +1102,34 @@ export function DocumentsPanel({
     clearUploadInput();
     setUploadOpen(false);
     setUploadError(null);
+    setUploadConflict(null);
+    setFeedback({ kind: "idle" });
     setHubTab("documents");
     setSelectedId(candidate.source_id);
-  }
 
-  async function onReplace(event: FormEvent) {
-    event.preventDefault();
-    if (!constraints || !selected) {
+    const existing =
+      documents.find((doc) => doc.source_id === candidate.source_id) ?? null;
+
+    // Prefer the chunks sheet as the readable preview. PDF DocumentViewer is
+    // download-only, so opening that strip from conflict Open is not useful.
+    // Set sheet state directly: openChunksSheet guards on uploadOpen, which is
+    // still true in this same event until the next render.
+    if (existing && canInspectChunks(existing)) {
+      setPreviewSourceId(null);
+      chunksSheetRestoreRef.current = null;
+      setChunksSheetOpen(true);
       return;
     }
-    const validated = validateUpload(replaceFile, constraints);
-    if (!validated.ok) {
-      announce({ kind: "error", message: validated.message });
+
+    if (existing && isUploadDocument(existing) && existing.has_stored_content) {
+      setChunksSheetOpen(false);
+      setPreviewSourceId(existing.source_id);
       return;
     }
-    setBusy(true);
-    clearFeedback();
-    try {
-      const document = await replace({
-        baseUrl: apiBaseUrl,
-        sourceId: selected.source_id,
-        file: replaceFile!,
-      });
-      announce({
-        kind: "success",
-        message: `Replaced ${document.file_name} (${document.chunk_count} chunk(s)). Source ID unchanged: ${document.source_id}`,
-      });
-      clearReplaceInput();
-      setPreviewRefreshToken((token) => token + 1);
-      await refresh();
-    } catch (error) {
-      setActionError(error);
-    } finally {
-      setBusy(false);
+
+    setChunksSheetOpen(false);
+    if (candidate.source_id !== selectedId) {
+      setPreviewSourceId(null);
     }
   }
 
@@ -1087,7 +1144,7 @@ export function DocumentsPanel({
       setPendingDelete(null);
       announce({
         kind: "success",
-        message: `Deleted document ${document.source_id}.`,
+        message: `Deleted “${document.file_name}”.`,
       });
       setSelectedId((current) =>
         current === document.source_id ? null : current,
@@ -1347,7 +1404,10 @@ export function DocumentsPanel({
           {jiraConnected ? (
             <JiraPanel
               apiBaseUrl={apiBaseUrl}
+              canManageConnectors={manageConnectors}
               getStatus={getJiraStatus}
+              getConfiguration={getJiraConfiguration}
+              putConfiguration={putJiraConfiguration}
               syncNow={syncJiraNow}
               disconnect={disconnectJiraNow}
               onConnectionChange={setJiraConnected}
@@ -1408,7 +1468,10 @@ export function DocumentsPanel({
           {!jiraConnected ? (
             <JiraPanel
               apiBaseUrl={apiBaseUrl}
+              canManageConnectors={manageConnectors}
               getStatus={getJiraStatus}
+              getConfiguration={getJiraConfiguration}
+              putConfiguration={putJiraConfiguration}
               syncNow={syncJiraNow}
               disconnect={disconnectJiraNow}
               onConnectionChange={setJiraConnected}
@@ -1466,254 +1529,180 @@ export function DocumentsPanel({
           />
         </div>
 
-        {documents.length === 0 && catalog.kind === "ready" ? (
-          <div className="kern-content-state">
-            <EmptyState
-              title="No uploaded documents"
-              description={EMPTY_COPY}
-            />
-          </div>
-        ) : visibleDocuments.length === 0 ? (
-          <div className="kern-content-state">
-            <EmptyState
-              title="No matching documents"
-              description="Try another search or source filter."
-            />
-          </div>
-        ) : (
-          <div className="kern-documents-table-wrap">
-            <table className="kern-documents-table">
-              <thead>
-                <tr>
-                  <th scope="col">Document</th>
-                  <th scope="col">Source</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Chunks</th>
-                  <th scope="col">Updated</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleDocuments.map((doc) => {
-                  const selectedRow = doc.source_id === selected?.source_id;
-                  const inspectable = canInspectChunks(doc);
-                  return (
-                    <tr
-                      key={doc.source_id}
-                      className={[
-                        selectedRow ? "is-selected" : undefined,
-                        inspectable ? "kern-documents-row--inspectable" : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(" ") || undefined}
-                      onClick={(event) => {
-                        if (
-                          (event.target as Element).closest(
-                            ".kern-documents-delete",
-                          )
-                        ) {
-                          return;
-                        }
-                        const rowButton = (
-                          event.currentTarget as HTMLTableRowElement
-                        ).querySelector<HTMLElement>(
-                          ".kern-documents-row-button",
-                        );
-                        onDocumentRowActivate(doc, rowButton);
-                      }}
-                    >
-                      <td>
-                        <button
-                          type="button"
-                          className="kern-documents-row-button"
-                          aria-pressed={selectedRow}
-                          disabled={dialogOpen}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onDocumentRowActivate(doc, event.currentTarget);
-                          }}
-                        >
-                          <span className="kern-doc-name">{doc.file_name}</span>
-                          <span className="kern-doc-id">{documentLocator(doc)}</span>
-                        </button>
-                      </td>
-                      <td>
-                        <span className="kern-source-cell">
-                          <span className="kern-mini-icon">
-                            {isDriveDocument(doc) ? (
-                              <DriveIcon />
-                            ) : isGitHubDocument(doc) ? (
-                              <GitHubMiniIcon />
-                            ) : isJiraDocument(doc) ? (
-                              <JiraIcon />
-                            ) : (
-                              <UploadIcon />
-                            )}
-                          </span>
-                          {sourceLabel(doc.source_type)}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={documentStatusClass(doc.status)}>
-                          {doc.status}
-                        </span>
-                      </td>
-                      <td>{doc.chunk_count}</td>
-                      <td>
-                        <time dateTime={doc.updated_at}>
-                          {formatTimestamp(doc.updated_at)}
-                        </time>
-                      </td>
-                      <td className="kern-documents-actions">
-                        <button
-                          type="button"
-                          className="kern-documents-delete"
-                          aria-label={`Delete ${doc.file_name}`}
-                          disabled={busy || dialogOpen}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            clearFeedback();
-                            deleteRestoreRef.current = event.currentTarget;
-                            setPendingDelete(doc);
-                          }}
-                        >
-                          <svg
-                            className="kern-documents-delete-icon"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M7.5 4.5h5M5 6.5h10M8.25 6.5v7.25M11.75 6.5v7.25M7 6.5l.5 8.25h5l.5-8.25"
-                              stroke="currentColor"
-                              strokeWidth="1.4"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {selected ? (
-          <div className="kern-documents-detail">
-            <div className="kern-documents-detail-meta" data-testid="document-timestamps">
-              <p>
-                <span className="kern-metric-label">Created</span>{" "}
-                <time dateTime={selected.created_at}>
-                  {formatTimestamp(selected.created_at)}
-                </time>
-              </p>
-              <p>
-                <span className="kern-metric-label">Updated</span>{" "}
-                <time dateTime={selected.updated_at}>
-                  {formatTimestamp(selected.updated_at)}
-                </time>
-              </p>
-            </div>
-            {isUploadDocument(selected) ? (
-              <div className="kern-documents-detail-actions">
-                {selected.has_stored_content ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      aria-label={`Preview ${selected.file_name}`}
-                      disabled={dialogOpen}
-                      onClick={() => {
-                        setFeedback({ kind: "idle" });
-                        setPreviewSourceId(selected.source_id);
-                      }}
-                    >
-                      Preview
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      aria-label={`Download ${selected.file_name}`}
-                      disabled={downloadPendingId !== null || dialogOpen}
-                      onClick={() => {
-                        void onDownloadDocument(selected);
-                      }}
-                    >
-                      {downloadPendingId === selected.source_id
-                        ? "Downloading…"
-                        : "Download"}
-                    </Button>
-                  </>
-                ) : (
-                  <p className="kern-settings-hint" role="status">
-                    {selected.status === "pending"
-                      ? "This document is still pending. If that does not change, delete it and upload again."
-                      : "Original file is unavailable for preview or download."}
-                  </p>
-                )}
-              </div>
-            ) : null}
-            {selected.error_summary ? (
-              <div
-                className="kern-settings-callout kern-settings-callout--warn"
-                role="status"
-              >
-                <p>{selected.error_summary}</p>
-              </div>
-            ) : null}
-            {previewSourceId === selected.source_id &&
-            isUploadDocument(selected) &&
-            selected.has_stored_content ? (
-              <DocumentViewer
-                sourceId={selected.source_id}
-                fileName={selected.file_name}
-                contentFormat={selected.content_format ?? ""}
-                baseUrl={apiBaseUrl}
-                refreshToken={previewRefreshToken}
-                getContent={getContent}
-                onError={setActionError}
+        <div
+          className="kern-documents-results"
+          aria-live="polite"
+          data-testid="documents-results"
+        >
+          {documents.length === 0 && catalog.kind === "ready" ? (
+            <div className="kern-documents-results-empty">
+              <EmptyState
+                title="No uploaded documents"
+                description={EMPTY_COPY}
               />
-            ) : null}
-          </div>
-        ) : visibleDocuments.length > 0 ? (
-          <p className="kern-settings-hint">
-            Select a document to see details or replace it
-          </p>
-        ) : null}
+            </div>
+          ) : visibleDocuments.length === 0 ? (
+            <div className="kern-documents-results-empty">
+              <EmptyState
+                title="No matching documents"
+                description="Try another search or source filter."
+              />
+            </div>
+          ) : (
+            <div className="kern-documents-table-wrap">
+              <table className="kern-documents-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Document</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Chunks</th>
+                    <th scope="col">Created</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleDocuments.map((doc) => {
+                    const selectedRow = doc.source_id === selected?.source_id;
+                    const inspectable = canInspectChunks(doc);
+                    const previewable =
+                      isUploadDocument(doc) && Boolean(doc.has_stored_content);
+                    return (
+                      <tr
+                        key={doc.source_id}
+                        className={[
+                          selectedRow ? "is-selected" : undefined,
+                          inspectable || previewable
+                            ? "kern-documents-row--inspectable"
+                            : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(" ") || undefined}
+                        onClick={(event) => {
+                          if (
+                            (event.target as Element).closest(
+                              ".kern-documents-delete",
+                            )
+                          ) {
+                            return;
+                          }
+                          const rowButton = (
+                            event.currentTarget as HTMLTableRowElement
+                          ).querySelector<HTMLElement>(
+                            ".kern-documents-row-button",
+                          );
+                          onDocumentRowActivate(doc, rowButton);
+                        }}
+                      >
+                        <td>
+                          <button
+                            type="button"
+                            className="kern-documents-row-button"
+                            aria-pressed={selectedRow}
+                            aria-description={
+                              previewable
+                                ? "Activate to preview this file"
+                                : undefined
+                            }
+                            disabled={dialogOpen}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onDocumentRowActivate(doc, event.currentTarget);
+                            }}
+                          >
+                            <span className="kern-doc-name">{doc.file_name}</span>
+                          </button>
+                        </td>
+                        <td>
+                          <span className="kern-source-cell">
+                            <span className="kern-mini-icon">
+                              {isDriveDocument(doc) ? (
+                                <DriveIcon />
+                              ) : isGitHubDocument(doc) ? (
+                                <GitHubMiniIcon />
+                              ) : isJiraDocument(doc) ? (
+                                <JiraIcon />
+                              ) : (
+                                <UploadIcon />
+                              )}
+                            </span>
+                            {sourceLabel(doc.source_type)}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={documentStatusClass(doc.status)}>
+                            {doc.status}
+                          </span>
+                        </td>
+                        <td>{doc.chunk_count}</td>
+                        <td className="kern-documents-timestamp">
+                          <time dateTime={doc.created_at}>
+                            {formatTimestamp(doc.created_at)}
+                          </time>
+                        </td>
+                        <td className="kern-documents-timestamp">
+                          <time dateTime={doc.updated_at}>
+                            {formatTimestamp(doc.updated_at)}
+                          </time>
+                        </td>
+                        <td className="kern-documents-actions">
+                          <button
+                            type="button"
+                            className="kern-documents-delete"
+                            aria-label={`Delete ${doc.file_name}`}
+                            disabled={busy || dialogOpen}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              clearFeedback();
+                              deleteRestoreRef.current = event.currentTarget;
+                              setPendingDelete(doc);
+                            }}
+                          >
+                            <svg
+                              className="kern-documents-delete-icon"
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M7.5 4.5h5M5 6.5h10M8.25 6.5v7.25M11.75 6.5v7.25M7 6.5l.5 8.25h5l.5-8.25"
+                                stroke="currentColor"
+                                strokeWidth="1.4"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
 
-        {selected && isUploadDocument(selected) ? (
-          <form className="kern-documents-form" onSubmit={onReplace}>
-            <fieldset
-              className="kern-settings-fieldset"
-              disabled={busy || dialogOpen || !constraints}
-            >
-              <legend>Replace</legend>
-              <p className="kern-settings-help">
-                Keeps source ID {selected.source_id} and replaces stored chunks.
-                File name is ignored for identity.
-              </p>
-              <label className="kern-settings-field">
-                <span>Replacement file</span>
-                <input
-                  key={replaceInputKey}
-                  type="file"
-                  accept={accept}
-                  className="kern-settings-input"
-                  onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                    setReplaceFile(event.target.files?.[0] ?? null);
-                  }}
-                />
-              </label>
-              <Button type="submit" disabled={busy || !replaceFile}>
-                Replace
-              </Button>
-            </fieldset>
-          </form>
+        {selected &&
+        previewSourceId === selected.source_id &&
+        isUploadDocument(selected) &&
+        selected.has_stored_content ? (
+          <DocumentViewer
+            sourceId={selected.source_id}
+            fileName={selected.file_name}
+            contentFormat={selected.content_format ?? ""}
+            baseUrl={apiBaseUrl}
+            refreshToken={previewRefreshToken}
+            getContent={getContent}
+            downloadPending={downloadPendingId === selected.source_id}
+            onDownload={() => {
+              void onDownloadDocument(selected);
+            }}
+            onError={setActionError}
+          />
         ) : null}
       </section>
 
@@ -1746,8 +1735,7 @@ export function DocumentsPanel({
           Upload files
         </h2>
         <p className="kern-dialog-body">
-          Files become part of the shared document catalog. A system-managed
-          source ID is assigned automatically.
+          Files become part of the shared document catalog.
         </p>
         {uploadError ? (
           <div
@@ -1760,11 +1748,15 @@ export function DocumentsPanel({
             <p>{uploadError}</p>
           </div>
         ) : null}
-        {uploadDuplicates ? (
+        {uploadConflict ? (
           <div
             className="kern-documents-form"
             role="group"
-            aria-label="Duplicate document choices"
+            aria-label={
+              uploadConflict.kind === "version_candidates"
+                ? "Version conflict choices"
+                : "Duplicate document choices"
+            }
           >
             <p className="kern-settings-hint">
               {uploadFile ? (
@@ -1776,52 +1768,60 @@ export function DocumentsPanel({
                   >
                     {uploadFile.name}
                   </span>
-                  . Choose how to handle the match.
+                  .{" "}
+                  {uploadConflict.kind === "version_candidates"
+                    ? "Choose Cancel, Replace on a row, or Keep Both."
+                    : "Choose how to handle the exact match."}
                 </>
               ) : (
                 "Choose how to handle the match."
               )}
             </p>
             <ul className="kern-documents-duplicate-list">
-              {uploadDuplicates.map((candidate) => (
-                <li
-                  key={`${candidate.source_type}:${candidate.source_id}`}
-                  className="kern-documents-duplicate-item"
-                >
-                  <div className="kern-drive-item-copy">
-                    <strong title={candidate.file_name}>
-                      {candidate.file_name}
-                    </strong>
-                    <span className="kern-drive-item-meta">
-                      {sourceLabel(candidate.source_type)}
-                      {" · "}
-                      {formatTimestamp(candidate.updated_at)}
-                    </span>
-                  </div>
-                  <div className="kern-documents-duplicate-actions">
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      aria-label={`Open existing ${candidate.file_name}`}
-                      onClick={() => onOpenDuplicate(candidate)}
-                    >
-                      Open
-                    </Button>
-                    {candidate.source_type === "knowledge_document" ? (
+              {uploadConflict.candidates.map((candidate) => {
+                const canReplace =
+                  uploadConflict.kind === "version_candidates" &&
+                  isReplaceableUploadCandidate(candidate);
+                return (
+                  <li
+                    key={`${candidate.source_type}:${candidate.source_id}`}
+                    className="kern-documents-duplicate-item"
+                  >
+                    <div className="kern-drive-item-copy">
+                      <strong title={candidate.file_name}>
+                        {candidate.file_name}
+                      </strong>
+                      <span className="kern-drive-item-meta">
+                        {sourceLabel(candidate.source_type)}
+                        {" · "}
+                        {formatTimestamp(candidate.updated_at)}
+                      </span>
+                    </div>
+                    <div className="kern-documents-duplicate-actions">
                       <Button
                         variant="secondary"
-                        disabled={busy || !uploadFile}
-                        aria-label={`Replace ${candidate.file_name}`}
-                        onClick={() => {
-                          void onReplaceDuplicate(candidate);
-                        }}
+                        disabled={busy}
+                        aria-label={`Open existing ${candidate.file_name}`}
+                        onClick={() => onOpenDuplicate(candidate)}
                       >
-                        Replace
+                        Open
                       </Button>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
+                      {canReplace ? (
+                        <Button
+                          variant="secondary"
+                          disabled={busy || !uploadFile}
+                          aria-label={`Replace existing ${candidate.file_name} updated ${formatTimestamp(candidate.updated_at)}`}
+                          onClick={() => {
+                            void onReplaceExistingVersion(candidate);
+                          }}
+                        >
+                          Replace
+                        </Button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             <div className="kern-dialog-actions">
               <Button
@@ -1830,6 +1830,7 @@ export function DocumentsPanel({
                 onClick={() => {
                   setUploadOpen(false);
                   setUploadError(null);
+                  setUploadConflict(null);
                   clearUploadInput();
                 }}
               >
@@ -1841,7 +1842,7 @@ export function DocumentsPanel({
                   void onKeepSeparateDuplicate();
                 }}
               >
-                Keep separate
+                Keep Both
               </Button>
             </div>
           </div>
@@ -1875,7 +1876,7 @@ export function DocumentsPanel({
                 Cancel
               </Button>
               <Button type="submit" disabled={busy || !uploadFile}>
-                Upload new
+                Upload
               </Button>
             </div>
           </form>

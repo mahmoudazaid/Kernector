@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE_NAME } from "@/lib/auth/constants";
-import { API_ORIGIN, buildDocumentCsp } from "@/lib/csp";
+import { API_ORIGIN, buildDocumentCsp, documentScriptSrc } from "@/lib/csp";
 
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/login") {
@@ -25,7 +25,7 @@ export function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildDocumentCsp({
     apiOrigin: API_ORIGIN,
-    scriptSrc: `'self' 'nonce-${nonce}'`,
+    scriptSrc: documentScriptSrc(nonce),
   });
   const requestHeaders = new Headers(request.headers);
   // Next App Router reads the request CSP to stamp nonce onto its scripts.

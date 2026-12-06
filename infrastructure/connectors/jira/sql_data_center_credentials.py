@@ -316,6 +316,25 @@ def _upsert_credential(
     )
 
 
+def jira_dc_credential_exists(path: Path, workspace_id: str) -> bool:
+    """Return whether a Hub DC credential row exists for ``workspace_id``.
+
+    Presence is metadata only: no ciphertext is read, so the vault master key
+    is not required. SQLite failures propagate so callers fail closed.
+    """
+    workspace = require_workspace_id(workspace_id)
+    _ensure_migrations(path)
+    connection = _connect(path)
+    try:
+        row = connection.execute(
+            "SELECT 1 FROM jira_dc_credentials WHERE workspace_id = ? LIMIT 1",
+            (workspace,),
+        ).fetchone()
+    finally:
+        connection.close()
+    return row is not None
+
+
 class SqlJiraDataCenterCredentialStore:
     """Catalog SQLite adapter for workspace-scoped Jira DC Hub credentials."""
 

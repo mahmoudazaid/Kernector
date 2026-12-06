@@ -1,6 +1,6 @@
 """Canonical permission catalog and role → permission matrix (#456, #563).
 
-``system_admin`` lists the nine catalog grants explicitly — it is not a
+``system_admin`` lists the catalog grants explicitly — it is not a
 wildcard. Newly added catalog keys do not attach to any role until listed.
 
 Workspace membership roles (``workspace_admin`` / ``member`` / ``viewer``)
@@ -21,6 +21,7 @@ Permission = Literal[
     "workspace.memberships.manage",
     "workspace.projects.manage",
     "workspace.ai_settings.manage",
+    "workspace.connectors.manage",
     "project.read",
     "project.write",
 ]
@@ -42,6 +43,7 @@ PERMISSION_CATALOG: tuple[Permission, ...] = (
     "workspace.memberships.manage",
     "workspace.projects.manage",
     "workspace.ai_settings.manage",
+    "workspace.connectors.manage",
     "project.read",
     "project.write",
 )
@@ -54,6 +56,7 @@ SYSTEM_ADMIN_PERMISSIONS: tuple[Permission, ...] = (
     "workspace.memberships.manage",
     "workspace.projects.manage",
     "workspace.ai_settings.manage",
+    "workspace.connectors.manage",
     "project.read",
     "project.write",
 )
@@ -68,6 +71,7 @@ DEFAULT_SCHEME_WORKSPACE_ADMIN_PERMISSIONS: tuple[Permission, ...] = (
     "workspace.memberships.manage",
     "workspace.projects.manage",
     "workspace.ai_settings.manage",
+    "workspace.connectors.manage",
     "project.read",
     "project.write",
 )

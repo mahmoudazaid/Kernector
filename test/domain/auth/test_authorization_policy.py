@@ -16,7 +16,7 @@ from domain.auth.permissions import (
 )
 
 
-def test_system_admin_grants_exactly_the_nine_catalog_permissions() -> None:
+def test_system_admin_grants_exactly_the_catalog_permissions() -> None:
     expected = (
         "system.users.manage",
         "system.workspaces.manage",
@@ -25,6 +25,7 @@ def test_system_admin_grants_exactly_the_nine_catalog_permissions() -> None:
         "workspace.memberships.manage",
         "workspace.projects.manage",
         "workspace.ai_settings.manage",
+        "workspace.connectors.manage",
         "project.read",
         "project.write",
     )
@@ -39,6 +40,17 @@ def test_fixed_role_matrix_is_system_admin_only() -> None:
     assert "workspace_admin" not in ROLE_PERMISSIONS
     assert "member" not in ROLE_PERMISSIONS
     assert "viewer" not in ROLE_PERMISSIONS
+
+
+def test_default_scheme_workspace_admin_includes_connectors_manage() -> None:
+    assert DEFAULT_PERMISSION_SCHEME.permissions_for("workspace_admin") == (
+        "workspace.memberships.manage",
+        "workspace.projects.manage",
+        "workspace.ai_settings.manage",
+        "workspace.connectors.manage",
+        "project.read",
+        "project.write",
+    )
 
 
 def test_newly_registered_permission_denied_for_every_role_until_granted() -> None:

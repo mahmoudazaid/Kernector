@@ -1,0 +1,1 @@
+"""Jira application use cases."""

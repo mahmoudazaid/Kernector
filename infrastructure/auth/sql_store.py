@@ -590,6 +590,24 @@ class SqlAuthStore:
                 ) from error
         return tuple(_membership_from_row(row) for row in rows)
 
+    def list_membership_workspace_ids(self) -> frozenset[str]:
+        """Return distinct workspace ids that appear in membership rows."""
+        with self._connect() as connection:
+            try:
+                rows = connection.execute(
+                    "SELECT DISTINCT workspace_id FROM auth_workspace_memberships "
+                    "ORDER BY workspace_id COLLATE BINARY"
+                ).fetchall()
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not list membership workspace ids at {self._path}"
+                ) from error
+        return frozenset(
+            str(row[0]).strip()
+            for row in rows
+            if isinstance(row[0], str) and str(row[0]).strip()
+        )
+
     def disable_membership(self, principal_id: str, workspace_id: str) -> bool:
         """Mark membership disabled. Return whether a row was updated."""
         return self._set_membership_status(principal_id, workspace_id, "disabled")

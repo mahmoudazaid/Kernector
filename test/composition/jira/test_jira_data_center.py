@@ -38,6 +38,7 @@ from infrastructure.config import load_settings
 from infrastructure.connectors.jira.client import JiraIssuePage
 from infrastructure.connectors.jira.data_center_state import JiraDataCenterState
 from test.composition.jira.jira_fakes import (
+    DEFAULT_WORKSPACE_ID,
     DC_BASE_URL,
     DC_OTHER_SITE,
     DC_SITE,
@@ -200,9 +201,98 @@ def test_status_after_rejected_token_requires_reauthorization_and_setup(settings
 
 
 def test_cloud_status_reports_cloud_mode(tmp_path: Path) -> None:
-    settings = replace(load_settings(), jira_data_center=None)
+    from test.composition.jira.jira_fakes import jira_settings
 
-    assert jira_status(settings, workspace_id="ws_a", catalog=InMemoryDocumentCatalog()).mode == "cloud"
+    settings = jira_settings(load_settings(), tmp_path)
+
+    assert (
+        jira_status(
+            settings,
+            workspace_id=DEFAULT_WORKSPACE_ID,
+            catalog=InMemoryDocumentCatalog(),
+        ).mode
+        == "cloud"
+    )
+
+
+def test_status_without_workspace_edition_is_not_configured(tmp_path: Path) -> None:
+    from dataclasses import replace as dc_replace
+
+    from test.composition.jira.jira_fakes import jira_settings
+
+    settings = jira_settings(load_settings(), tmp_path)
+    catalog = settings.document_catalog
+    assert catalog.sql_path is not None
+    # Fresh sqlite path so no Hub edition row exists for this workspace.
+    settings = dc_replace(
+        settings,
+        document_catalog=dc_replace(
+            catalog, sql_path=tmp_path / "no-edition.sqlite"
+        ),
+    )
+    status = jira_status(
+        settings,
+        workspace_id=DEFAULT_WORKSPACE_ID,
+        catalog=InMemoryDocumentCatalog(),
+    )
+
+    assert status.connection_state == "not_configured"
+    assert status.mode is None
+    assert status.edition is None
+    assert status.oauth_ready is False
+    assert status.dc_oauth_ready is False
+
+
+def test_unset_edition_reports_dc_oauth_ready_from_env(tmp_path: Path) -> None:
+    from dataclasses import replace as dc_replace
+
+    from infrastructure.config import (
+        JiraDataCenterOAuthSettings,
+        JiraDataCenterSettings,
+    )
+    from test.composition.jira.jira_fakes import dc_settings
+
+    settings = dc_settings(load_settings(), tmp_path)
+    catalog = settings.document_catalog
+    assert catalog.sql_path is not None
+    settings = dc_replace(
+        settings,
+        document_catalog=dc_replace(
+            catalog, sql_path=tmp_path / "unset-edition.sqlite"
+        ),
+        jira_data_center=JiraDataCenterSettings(
+            base_url="https://jira.example.com",
+            oauth=JiraDataCenterOAuthSettings(
+                client_id="dc-client",
+                client_secret="dc-secret",
+                redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+            ),
+        ),
+    )
+    status = jira_status(
+        settings,
+        workspace_id=DEFAULT_WORKSPACE_ID,
+        catalog=InMemoryDocumentCatalog(),
+    )
+
+    assert status.connection_state == "not_configured"
+    assert status.oauth_ready is False
+    assert status.dc_oauth_ready is True
+
+
+def test_cloud_saved_status_does_not_imply_dc_oauth_ready(tmp_path: Path) -> None:
+    from test.composition.jira.jira_fakes import jira_settings
+
+    settings = jira_settings(load_settings(), tmp_path)
+    status = jira_status(
+        settings,
+        workspace_id=DEFAULT_WORKSPACE_ID,
+        catalog=InMemoryDocumentCatalog(),
+    )
+
+    assert status.edition == "cloud" or status.mode == "cloud"
+    assert status.oauth_ready is True
+    assert status.dc_oauth_ready is False
 
 
 # --- Cloud-only operations and setup -----------------------------------------
@@ -211,7 +301,7 @@ def test_cloud_status_reports_cloud_mode(tmp_path: Path) -> None:
 def test_cloud_only_operations_raise_data_center_mode(settings) -> None:
     # Hub OAuth start/callback are allowed in DC (unconfigured → frontend redirect).
     assert "jira=unconfigured" in start_jira_oauth(
-        settings, user_id="usr_1", workspace_id="ws_1"
+        settings, user_id="usr_1", workspace_id=DEFAULT_WORKSPACE_ID
     )
     assert "jira=unconfigured" in complete_jira_oauth(
         settings,
@@ -219,12 +309,14 @@ def test_cloud_only_operations_raise_data_center_mode(settings) -> None:
         code="c",
         error=None,
         user_id="usr_1",
-        workspace_id="ws_1",
+        workspace_id=DEFAULT_WORKSPACE_ID,
     )
     with pytest.raises(JiraDataCenterModeError):
-        list_jira_sites(settings, workspace_id="ws_a")
+        list_jira_sites(settings, workspace_id=DEFAULT_WORKSPACE_ID)
     with pytest.raises(JiraDataCenterModeError):
-        put_jira_site(settings, workspace_id="ws_a", cloud_id="cloud-acme")
+        put_jira_site(
+            settings, workspace_id=DEFAULT_WORKSPACE_ID, cloud_id="cloud-acme"
+        )
 
 
 def test_unconfigured_operations_raise_setup_required(tmp_path: Path) -> None:

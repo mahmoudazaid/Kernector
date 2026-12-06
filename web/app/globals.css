@@ -108,6 +108,7 @@ a {
   height: 32px;
   margin-right: -4px;
   flex-shrink: 0;
+  overflow: visible;
 }
 
 .kern-brand-mark-body {
@@ -1316,6 +1317,7 @@ a {
   border: 1px solid transparent;
   border-radius: var(--kern-radius-pill);
   color: var(--kern-muted);
+  overflow: visible;
   cursor: pointer;
   transition:
     background-color var(--kern-duration) var(--kern-ease),
@@ -1345,6 +1347,9 @@ a {
 
 .kern-settings-radio input {
   appearance: none;
+  /* content-box: border sits outside the 16px face so the circle is not
+     clipped by border-box + subpixel rounding (flat top/bottom). */
+  box-sizing: content-box;
   width: 16px;
   height: 16px;
   margin: 0;
@@ -1355,6 +1360,7 @@ a {
     var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   flex-shrink: 0;
+  overflow: visible;
   cursor: pointer;
 }
 
@@ -3109,6 +3115,7 @@ a.kern-btn {
 .kern-drive-item-select input[type="radio"],
 .kern-drive-item-select input[type="checkbox"] {
   appearance: none;
+  box-sizing: content-box;
   width: 16px;
   height: 16px;
   margin: 0;
@@ -3118,6 +3125,7 @@ a.kern-btn {
     var(--kern-surface);
   box-shadow: inset 0 1px 1px var(--kern-control-highlight);
   flex-shrink: 0;
+  overflow: visible;
   cursor: pointer;
 }
 
@@ -3297,6 +3305,155 @@ a.kern-btn {
   min-width: 0;
 }
 
+.kern-dialog.kern-jira-connect {
+  width: min(calc(100vw - 2rem), 640px);
+  height: min(calc(100vh - 2rem), 560px);
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0;
+  overflow: hidden;
+}
+
+.kern-jira-connect-header {
+  flex-shrink: 0;
+  padding-bottom: var(--kern-space-3);
+}
+
+.kern-jira-connect-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--kern-space-3);
+  padding-right: 2px;
+}
+
+.kern-jira-connect-content {
+  min-height: 10.5rem;
+  display: grid;
+  align-content: start;
+  gap: var(--kern-space-3);
+}
+
+.kern-jira-connect-footer {
+  flex-shrink: 0;
+  margin-top: var(--kern-space-3);
+  padding-top: var(--kern-space-3);
+  border-top: 1px solid color-mix(in srgb, var(--kern-line) 70%, transparent);
+}
+
+.kern-jira-wizard-options {
+  display: grid;
+  gap: var(--kern-space-2);
+}
+
+.kern-jira-wizard-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--kern-space-3);
+  align-items: start;
+  margin: 0;
+  padding: var(--kern-space-3);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: var(--kern-muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--kern-duration) var(--kern-ease),
+    border-color var(--kern-duration) var(--kern-ease),
+    box-shadow var(--kern-duration-emphasis) var(--kern-ease-out),
+    color var(--kern-duration) var(--kern-ease);
+}
+
+.kern-jira-wizard-option:hover {
+  color: var(--kern-ink);
+  border-color: color-mix(in srgb, var(--kern-line) 80%, transparent);
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-jira-wizard-option.is-selected {
+  color: var(--kern-ink);
+  border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
+  background:
+    var(--kern-control-sheen),
+    var(--kern-accent-soft);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-jira-wizard-option input {
+  appearance: none;
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  border: 1.5px solid color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
+  border-radius: 50%;
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: inset 0 1px 1px var(--kern-control-highlight);
+  flex-shrink: 0;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.kern-jira-wizard-option input:checked {
+  border-color: var(--kern-accent);
+  background:
+    radial-gradient(
+      circle at center,
+      var(--kern-accent) 0 38%,
+      transparent 42%
+    ),
+    var(--kern-control-sheen),
+    var(--kern-surface);
+}
+
+.kern-jira-wizard-option input:focus-visible {
+  outline: 2px solid var(--kern-accent);
+  outline-offset: 2px;
+}
+
+.kern-jira-wizard-option-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.kern-jira-wizard-option-copy strong {
+  color: inherit;
+  font-size: var(--kern-text-md);
+  font-weight: 500;
+}
+
+.kern-jira-wizard-option-copy span {
+  color: var(--kern-muted);
+  font-size: var(--kern-text-sm);
+  font-weight: 400;
+}
+
+.kern-jira-wizard-configure {
+  display: grid;
+  gap: var(--kern-space-3);
+}
+
+.kern-jira-pat-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kern-space-2);
+}
+
+.kern-jira-pat-form .kern-settings-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .kern-planned {
   display: inline-flex;
   align-items: center;
@@ -3318,6 +3475,32 @@ a.kern-btn {
   align-items: flex-end;
   gap: var(--kern-space-3);
   margin-bottom: var(--kern-space-3);
+  flex-shrink: 0;
+}
+
+.kern-documents-results {
+  flex: 1 1 auto;
+  min-height: 16rem;
+  height: min(28rem, max(16rem, 42vh));
+  max-height: min(28rem, max(16rem, 42vh));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
+  border-radius: 20px;
+  background: var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-documents-results-empty {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: var(--kern-space-5) var(--kern-space-4);
+  overflow: auto;
 }
 
 .kern-hub-search-field {
@@ -3332,17 +3515,6 @@ a.kern-btn {
 .kern-doc-name {
   display: block;
   font-weight: 500;
-}
-
-.kern-doc-id {
-  display: block;
-  max-width: min(28rem, 52vw);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--kern-muted);
-  font-size: var(--kern-text-sm);
-  white-space: nowrap;
-  margin-top: 3px;
 }
 
 .kern-source-cell {
@@ -3532,11 +3704,9 @@ a.kern-btn {
 }
 
 .kern-documents-table-wrap {
-  overflow-x: auto;
-  border: 1px solid color-mix(in srgb, var(--kern-line) 85%, transparent);
-  border-radius: 20px;
-  background: var(--kern-surface);
-  box-shadow: var(--kern-control-emboss);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .kern-documents-table {
@@ -3553,9 +3723,14 @@ a.kern-btn {
   vertical-align: top;
 }
 
-.kern-documents-table th {
+.kern-documents-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--kern-surface);
   color: var(--kern-muted);
   font-weight: 500;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--kern-line) 70%, transparent);
 }
 
 .kern-documents-table tr:last-child td {
@@ -3706,40 +3881,37 @@ a.kern-btn {
   gap: var(--kern-space-3);
 }
 
-.kern-documents-detail,
 .kern-documents-form {
   display: grid;
   gap: var(--kern-space-3);
+  flex-shrink: 0;
 }
 
-.kern-documents-detail-meta {
-  display: grid;
-  gap: var(--kern-space-2);
+.kern-documents-timestamp {
+  white-space: nowrap;
 }
 
-.kern-documents-detail-meta p {
-  margin: 0;
-}
-
-.kern-documents-detail-actions,
-.kern-document-viewer-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--kern-space-3);
+.kern-documents-timestamp time {
+  font-variant-numeric: tabular-nums;
 }
 
 .kern-document-viewer {
   display: grid;
   gap: var(--kern-space-3);
+  margin-top: var(--kern-space-3);
   padding: var(--kern-space-4);
+  flex-shrink: 0;
   border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
   border-radius: 20px;
   background: var(--kern-surface);
 }
 
 .kern-document-viewer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--kern-space-3);
 }
 
 .kern-document-viewer-head h3 {
