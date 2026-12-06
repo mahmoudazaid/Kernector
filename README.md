@@ -658,63 +658,58 @@ leaves `JIRA_DC_TOKEN` untouched; revoke the token in Jira to cut access.
 Connector state lives in `data/jira-dc-connection.json` (gitignored, mode
 `0600`, no token).
 
-#### Jira Data Center issues as a Test Design source (#353)
+#### Jira issues as a Test Design source (#353 / #423 / #568)
 
-With `DOMAIN_TOOL_PACKS=software-delivery`, Test Design can plan coverage from
-one live Data Center issue (provider `jira`). The source is registered whenever
-Data Center mode is on (either `JIRA_DC_*` variable set). Drafts can be started
-only when both URL and token are set and the token has not been rejected;
-otherwise creating a draft fails with *source not connected* or
-*reauthorization required*. With Data Center mode off, provider `jira` is
-unavailable.
+With `DOMAIN_TOOL_PACKS=software-delivery`, Test Design plans coverage from one
+live Jira issue (provider `jira`). Cloud vs Data Center is chosen from the
+**workspace Hub edition** (SQL row + Hub vault credential), not from process
+`JIRA_DC_*` env. Env `JIRA_DC_BASE_URL` / `JIRA_DC_TOKEN` and the JSON state at
+`JIRA_DC_STATE_PATH` are **not** used for Test Design routing or auth.
 
-Accepted locators:
+| Workspace Hub setup | Test Design `jira` provider |
+| --- | --- |
+| Edition unset | Unregistered → `409 jira_edition_not_selected` |
+| `data_center` without a Hub base URL | Unregistered → `409 jira_setup_required` |
+| `data_center` with Hub URL + Hub OAuth/PAT | Registered; fetch uses the Hub vault bearer |
+| `cloud` with process Cloud OAuth app ready | Registered for the workspace Cloud grant |
+| `cloud` without Cloud OAuth app on the server | Unregistered → `409 jira_setup_required` |
+
+**Upgrade from env-only DC:** selecting edition / connecting in the Hub does
+not copy `JIRA_DC_TOKEN` into the vault. Before Test Design Jira works after
+upgrade, an admin must (1) set the workspace edition, (2) for Data Center save
+the base URL, and (3) Connect with Hub OAuth or a PAT. Until then,
+`provider: "jira"` fails closed as above.
+
+Google Drive and Xray **export** routes stay process-bound (operator workspace
++ env grants) until
+[#569](https://github.com/mahmoudazaid/Kernector/issues/569). Draft create/read
+and Jira/GitHub source fetch use the trusted caller workspace.
+
+Accepted locators (Data Center Hub URL or Cloud saved site, as registered):
 
 - An issue key such as `ENG-7` (case-insensitive, surrounding spaces ignored).
-- A browse URL on the configured host: `{JIRA_DC_BASE_URL}/browse/ENG-7`.
-  Scheme, host, port, and context path must match exactly; queries,
-  fragments, credentials, and extra path segments are rejected.
+- A browse URL on the Hub-configured host / saved Cloud site
+  (`…/browse/ENG-7`). Scheme, host, port, and context path must match exactly;
+  queries, fragments, credentials, and extra path segments are rejected.
 
-In chat, browse URLs on the configured host are always recognized. Bare keys
-are recognized only for projects in the saved Hub selection, and only when
+In chat, browse URLs on the configured host/site are always recognized. Bare
+keys are recognized only for projects in the saved Hub selection, and only when
 written in uppercase. A message that names more than one issue is ambiguous.
-On MCP, call `test_design_start` with `provider: "jira"` and the key or browse
-URL as `locator`. The deprecated `issue_locator` argument accepts GitHub Issues
-only.
+Chat Test Design routing follows the asker's workspace Hub config. On MCP,
+call `test_design_start` with `provider: "jira"` and the key or browse URL as
+`locator` (MCP still builds sources for the process catalog workspace until
+#569). The deprecated `issue_locator` argument accepts GitHub Issues only.
 
 Evidence is the issue summary, description, and (optionally) an
-acceptance-criteria text field, converted to Markdown. Set
-`JIRA_DC_ACCEPTANCE_CRITERIA_FIELD` to the field id (`customfield_<digits>`);
-non-text values are ignored. An issue with neither description nor acceptance
-criteria has insufficient evidence. Changes to the issue's `updated` time
-alone do not invalidate a confirmed draft; changes to the evidence text do.
-
-#### Jira Cloud issues as a Test Design source (#423)
-
-With Data Center mode off and Jira Cloud OAuth configured
-(`JIRA_OAUTH_CLIENT_ID`, `JIRA_OAUTH_CLIENT_SECRET`, and
-`JIRA_OAUTH_REDIRECT_URI`), Test Design uses provider `jira` for the connected
-Cloud site. If either `JIRA_DC_BASE_URL` or `JIRA_DC_TOKEN` is set, Data Center
-keeps that provider and Cloud is not registered.
-
-In chat, a bare key such as `FD-2` is recognized only when its project is in
-the saved Hub selection. A browse URL on the saved site
-(`https://<site>.atlassian.net/browse/FD-2`) is recognized even when that
-project is not selected. URLs on other hosts are ignored.
-
-HTTP (`POST /api/v1/test-design/drafts`) and MCP (`test_design_start`) accept
-any syntactically valid issue key, plus a browse URL on the saved site. Those
-direct locators do not check project selection. A missing grant returns
-*source not connected*. A grant that needs reauthorization returns
-*reauthorization required*.
-
-Evidence is the summary, the description (Atlassian Document Format or a plain
-string), and an optional acceptance-criteria field. Set
-`JIRA_ACCEPTANCE_CRITERIA_FIELD` to `customfield_<digits>`. The assembled
-Markdown is capped at 10,000 characters; longer evidence ends with the
-coverage-planning truncation marker. The issue `updated` time is stored as the
-revision and does not by itself mark evidence changed. Responses and logs omit
-tokens, cloud ids, and raw Jira payloads.
+acceptance-criteria text field, converted to Markdown. For Data Center set
+`JIRA_DC_ACCEPTANCE_CRITERIA_FIELD` (parsed even when env `JIRA_DC_*` mode is
+off, so Hub-routed DC / Cloud XOR-safe deployments still include it); for Cloud
+set `JIRA_ACCEPTANCE_CRITERIA_FIELD` (`customfield_<digits>`). Non-text values
+are ignored. An issue with neither description nor acceptance criteria has
+insufficient evidence. Cloud ADF/plain descriptions are capped at 10,000
+characters (coverage-planning truncation marker). The issue `updated` time
+alone does not invalidate a confirmed draft; changes to the evidence text do.
+Responses and logs omit tokens, cloud ids, and raw Jira payloads.
 
 ## Incremental sync and re-embedding
 
@@ -783,8 +778,14 @@ GitHub OAuth/sync/purge is workspace-scoped
 ([#449](https://github.com/mahmoudazaid/Kernector/issues/449)). Jira Cloud
 OAuth/sync/purge is workspace-scoped
 ([#451](https://github.com/mahmoudazaid/Kernector/issues/451)). Jira Data
-Center stays process-bound (one deployment-wide token and selection). Drive
-connector paths remain env-bound until a per-workspace grant store ships.
+Center Hub connect/sync is workspace-scoped
+([#452](https://github.com/mahmoudazaid/Kernector/issues/452) /
+[#567](https://github.com/mahmoudazaid/Kernector/issues/567)); Test Design Jira
+routing uses that Hub edition/vault
+([#568](https://github.com/mahmoudazaid/Kernector/issues/568)). Process
+`JIRA_DC_*` / JSON state remain for MCP, Xray, and #346 env composition until
+[#569](https://github.com/mahmoudazaid/Kernector/issues/569). Drive connector
+paths remain env-bound until a per-workspace grant store ships.
 
 ### Changing the embedding model
 

@@ -678,11 +678,18 @@ def _jira_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, dc_on: bool
         get_settings(),
         domain_tools=DomainToolSettings(enabled_packs=("software-delivery",)),
     )
+    workspace_id = "ws_a"
     if dc_on:
         settings = dc_settings(settings, tmp_path)
+        workspace_id = settings.document_catalog.workspace_id or "ws_a"
     else:
         settings = replace(
             settings,
+            document_catalog=replace(
+                settings.document_catalog,
+                sql_path=tmp_path / "catalog.sqlite",
+                workspace_id=workspace_id,
+            ),
             jira_oauth=replace(
                 settings.jira_oauth,
                 client_id=None,
@@ -693,9 +700,11 @@ def _jira_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, dc_on: bool
     facade = TestDesignFacade(
         settings=settings,
         store_path=tmp_path / "workspace.sqlite",
-        workspace_id="default",
+        workspace_id=workspace_id,
         sources=build_test_design_sources(
-            settings, jira_dc_client_factory=lambda _url, _token: _JiraIssueClient()
+            settings,
+            workspace_id=workspace_id,
+            jira_dc_client_factory=lambda _url, _token: _JiraIssueClient(),
         ),
     )
     monkeypatch.setattr(facade, "_build_chat_model", lambda: _HTTPChat())
@@ -728,13 +737,13 @@ def test_create_draft_from_jira_issue_key(
     assert token not in response.text
 
 
-def test_create_jira_draft_with_data_center_mode_off_is_unavailable(
+def test_create_jira_draft_without_workspace_edition_is_setup_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client, token = _jira_client(tmp_path, monkeypatch, dc_on=False)
 
     response = _create_jira(client)
 
-    assert response.status_code == 404
-    assert response.json()["code"] == "test_design_unavailable"
+    assert response.status_code == 409
+    assert response.json()["code"] == "jira_edition_not_selected"
     assert token not in response.text

@@ -1119,13 +1119,23 @@ def build_mcp_test_design_binding(
     def _facade() -> TestDesignFacade:
         if facade_factory is not None:
             return facade_factory()
-        from composition.container import build_test_design_facade
+        from composition.container import (
+            _require_workspace_id,
+            build_test_design_facade,
+        )
 
-        return build_test_design_facade(settings)
+        return build_test_design_facade(
+            settings, workspace_id=_require_workspace_id(settings)
+        )
 
     def _providers() -> tuple[str, ...]:
-        from composition.container import build_test_design_sources
+        from composition.container import (
+            _require_workspace_id,
+            build_test_design_sources,
+        )
 
-        return build_test_design_sources(settings).providers
+        return build_test_design_sources(
+            settings, workspace_id=_require_workspace_id(settings)
+        ).providers
 
     return McpTestDesignBinding(_facade, providers=_providers)

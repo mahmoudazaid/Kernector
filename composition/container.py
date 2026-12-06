@@ -1036,24 +1036,28 @@ def _agent_export_destination_repository(settings: Settings):
 def build_test_design_facade(
     settings: Settings,
     *,
+    workspace_id: str,
     connection_store=None,
     oauth_gateway=None,
     client_factory=None,
+    jira_config_store=None,
 ) -> "TestDesignFacade":
     """Wire the test-design HTTP facade (pack gated at call time)."""
     from composition.test_design.facade import TestDesignFacade
 
-    workspace_id = _require_workspace_id(settings)
     store_path = _workspace_store_path(settings)
     return TestDesignFacade(
         settings=settings,
         store_path=store_path,
         workspace_id=workspace_id,
+        jira_config_store=jira_config_store,
         sources=build_test_design_sources(
             settings,
+            workspace_id=workspace_id,
             connection_store=connection_store,
             oauth_gateway=oauth_gateway,
             client_factory=client_factory,
+            jira_config_store=jira_config_store,
         ),
     )
 
@@ -1061,6 +1065,7 @@ def build_test_design_facade(
 def build_test_design_sources(
     settings: Settings,
     *,
+    workspace_id: str,
     connection_store=None,
     oauth_gateway=None,
     client_factory=None,
@@ -1070,15 +1075,21 @@ def build_test_design_sources(
     jira_cloud_connection_store=None,
     jira_cloud_gateway=None,
     jira_cloud_client_factory=None,
+    jira_config_store=None,
+    jira_dc_credential_store=None,
 ):
     """Register the live sources Test Design may plan from.
 
-    GitHub is always registered. Jira Data Center is registered when its mode
-    is active (``JIRA_DC_BASE_URL`` or ``JIRA_DC_TOKEN`` set). Otherwise Jira
-    Cloud is registered when Cloud OAuth is configured. Credentials are
-    resolved lazily when a reader is requested, so building the registry never
-    requires a grant or a network call.
+    GitHub is always registered. Jira Cloud or Data Center is registered from
+    the workspace Hub edition (``resolve_workspace_jira_edition``), not from
+    process ``settings.jira_data_center``. Credentials resolve lazily when a
+    reader is requested, so building the registry never requires a grant or a
+    network call.
     """
+    from composition.jira.edition import (
+        resolve_workspace_jira_base_url,
+        resolve_workspace_jira_edition,
+    )
     from composition.test_design.github_source import build_github_test_design_source
     from composition.test_design.sources import (
         TestDesignSource,
@@ -1093,37 +1104,55 @@ def build_test_design_sources(
             client_factory=client_factory,
         )
     ]
-    dc = settings.jira_data_center
-    if dc is not None:
+    edition = resolve_workspace_jira_edition(
+        settings, workspace_id=workspace_id, config_store=jira_config_store
+    )
+    if edition == "data_center":
         from application.errors import ConfigurationError
+        from composition.jira.data_center_hub import bound_hub_credential_store
         from composition.test_design.jira_data_center_source import (
             build_jira_data_center_test_design_source,
         )
 
-        def _hub_dc_project_keys() -> tuple[str, ...]:
-            # Env-instance binding: workspace Hub URL must match JIRA_DC_BASE_URL
-            # or project keys are ignored (Stories B/C non-reroute until cutover).
-            try:
-                from composition.jira.data_center_hub import (
-                    bound_env_hub_credential_store,
+        base_url = resolve_workspace_jira_base_url(
+            settings, workspace_id=workspace_id, config_store=jira_config_store
+        )
+        if base_url is not None:
+
+            def _hub_credential_store():
+                return bound_hub_credential_store(
+                    settings,
+                    workspace_id=workspace_id,
+                    credential_store=jira_dc_credential_store,
                 )
 
-                view = bound_env_hub_credential_store(
-                    settings, workspace_id=_require_workspace_id(settings)
-                ).load()
-            except ConfigurationError:
-                return ()
-            return () if view is None else tuple(view.project_keys)
+            def _hub_dc_project_keys() -> tuple[str, ...]:
+                try:
+                    view = _hub_credential_store().load()
+                except ConfigurationError:
+                    return ()
+                return () if view is None else tuple(view.project_keys)
 
-        sources.append(
-            build_jira_data_center_test_design_source(
-                jira_dc_settings_provider or (lambda: dc),
-                state_store=jira_dc_state_store,
-                client_factory=jira_dc_client_factory,
-                project_keys_provider=_hub_dc_project_keys,
+            acceptance_field = settings.jira_dc_acceptance_criteria_field
+            if (
+                acceptance_field is None
+                and settings.jira_data_center is not None
+            ):
+                acceptance_field = settings.jira_data_center.acceptance_criteria_field
+            if jira_dc_settings_provider is not None:
+                acceptance_field = jira_dc_settings_provider().acceptance_criteria_field
+
+            sources.append(
+                build_jira_data_center_test_design_source(
+                    settings=settings,
+                    base_url=base_url,
+                    credential_store_provider=_hub_credential_store,
+                    client_factory=jira_dc_client_factory,
+                    project_keys_provider=_hub_dc_project_keys,
+                    acceptance_criteria_field=acceptance_field,
+                )
             )
-        )
-    elif _jira_cloud_oauth_ready(settings):
+    elif edition == "cloud" and _jira_cloud_oauth_ready(settings):
         from composition.test_design.jira_cloud_source import (
             build_jira_cloud_test_design_source,
         )
@@ -1131,7 +1160,7 @@ def build_test_design_sources(
         sources.append(
             build_jira_cloud_test_design_source(
                 settings,
-                workspace_id=_require_workspace_id(settings),
+                workspace_id=workspace_id,
                 connection_store=jira_cloud_connection_store,
                 gateway=jira_cloud_gateway,
                 client_factory=jira_cloud_client_factory,
@@ -1783,7 +1812,14 @@ def build_tool_augmented_ask(
 
     from composition.test_design.facade import build_test_design_handoff_from_request
 
-    test_design_sources = build_test_design_sources(settings)
+    test_design_workspace_id = (
+        workspace_id
+        if workspace_id is not None
+        else _require_workspace_id(settings)
+    )
+    test_design_sources = build_test_design_sources(
+        settings, workspace_id=test_design_workspace_id
+    )
     signals = (
         build_test_design_workflow_signal(
             enabled=True, extract_locator=test_design_sources.extract_locator

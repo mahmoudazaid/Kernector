@@ -362,20 +362,42 @@ def test_acceptance_criteria_field_defaults_to_none(
 ) -> None:
     clean_jira_env.setenv("JIRA_DC_BASE_URL", "https://jira.example.com")
 
-    dc = load_settings().jira_data_center
+    settings = load_settings()
+    dc = settings.jira_data_center
 
     assert dc is not None
     assert dc.acceptance_criteria_field is None
+    assert settings.jira_dc_acceptance_criteria_field is None
 
 
 def test_acceptance_criteria_field_is_kept(clean_jira_env: pytest.MonkeyPatch) -> None:
     clean_jira_env.setenv("JIRA_DC_BASE_URL", "https://jira.example.com")
     clean_jira_env.setenv("JIRA_DC_ACCEPTANCE_CRITERIA_FIELD", " customfield_10200 ")
 
-    dc = load_settings().jira_data_center
+    settings = load_settings()
+    dc = settings.jira_data_center
 
     assert dc is not None
     assert dc.acceptance_criteria_field == "customfield_10200"
+    assert settings.jira_dc_acceptance_criteria_field == "customfield_10200"
+
+
+def test_acceptance_criteria_field_loads_without_env_dc_mode(
+    clean_jira_env: pytest.MonkeyPatch,
+) -> None:
+    """Hub-only / Cloud XOR-safe deployments still parse the DC AC field (#568)."""
+    clean_jira_env.setenv("JIRA_DC_ACCEPTANCE_CRITERIA_FIELD", "customfield_10010")
+    clean_jira_env.setenv("JIRA_OAUTH_CLIENT_ID", "cloud-client")
+    clean_jira_env.setenv("JIRA_OAUTH_CLIENT_SECRET", "cloud-secret")
+    clean_jira_env.setenv(
+        "JIRA_OAUTH_REDIRECT_URI",
+        "http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+    )
+
+    settings = load_settings()
+
+    assert settings.jira_data_center is None
+    assert settings.jira_dc_acceptance_criteria_field == "customfield_10010"
 
 
 @pytest.mark.parametrize(

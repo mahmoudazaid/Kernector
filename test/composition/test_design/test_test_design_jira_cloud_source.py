@@ -169,6 +169,7 @@ class Env:
     def source_registry(self, *, store=None):
         return composition_container.build_test_design_sources(
             self.settings,
+            workspace_id=self.settings.document_catalog.workspace_id or "ws_a",
             jira_cloud_connection_store=self.store if store is None else store,
             jira_cloud_gateway=self.gateway,
             jira_cloud_client_factory=self.script.factory,
@@ -563,24 +564,23 @@ def test_revision_only_change_does_not_block_generate(tmp_path: Path) -> None:
     assert env.fetch().metadata.extra["revision"] == "2026-09-15T08:00:00.000+0000"
 
 
-def test_cloud_oauth_registers_jira_and_data_center_wins(tmp_path: Path) -> None:
+def test_workspace_edition_selects_cloud_or_data_center_adapter(
+    tmp_path: Path,
+) -> None:
     env = Env(tmp_path)
     assert env.source_registry().providers == ("github", "jira")
+    assert type(env.source()).__name__ == "JiraCloudTestDesignSource"
 
     from test.composition.jira.jira_fakes import dc_settings
 
     dc = dc_settings(env.settings, tmp_path)
-    providers = composition_container.build_test_design_sources(dc).providers
-    assert providers == ("github", "jira")
-    assert (
-        type(composition_container.build_test_design_sources(dc).resolve("jira")).__name__
-        == "JiraDataCenterTestDesignSource"
+    dc_registry = composition_container.build_test_design_sources(
+        dc, workspace_id=dc.document_catalog.workspace_id or "ws_a"
     )
+    assert dc_registry.providers == ("github", "jira")
+    assert type(dc_registry.resolve("jira")).__name__ == "JiraDataCenterTestDesignSource"
 
-    neither = replace(
-        env.settings,
-        jira_oauth=replace(
-            env.settings.jira_oauth, client_id=None, client_secret=None, redirect_uri=None
-        ),
+    unset = composition_container.build_test_design_sources(
+        env.settings, workspace_id="ws_unset"
     )
-    assert composition_container.build_test_design_sources(neither).providers == ("github",)
+    assert unset.providers == ("github",)

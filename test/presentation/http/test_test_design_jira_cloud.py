@@ -112,6 +112,7 @@ def _registry(
         )
     return composition_container.build_test_design_sources(
         settings,
+        workspace_id=settings.document_catalog.workspace_id or "ws_a",
         jira_cloud_connection_store=tokens,
         jira_cloud_gateway=gateway or FakeGateway(),
         jira_cloud_client_factory=lambda _token, _cloud_id: client,
@@ -228,10 +229,10 @@ def _mcp_invoke(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, registry: TestD
     monkeypatch.setattr(
         composition_container,
         "build_test_design_facade",
-        lambda _active: build_fake_facade(tmp_path, sources=registry),
+        lambda _active, **_kw: build_fake_facade(tmp_path, sources=registry),
     )
     monkeypatch.setattr(
-        composition_container, "build_test_design_sources", lambda _active: registry
+        composition_container, "build_test_design_sources", lambda _active, **_kw: registry
     )
     tools = build_mcp_tool_registry(
         settings, retrieve=cast(RetrieveKnowledge, _StubRetrieve())

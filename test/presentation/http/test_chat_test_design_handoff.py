@@ -61,7 +61,7 @@ def _routed_factory(
     def factory(runtime=None, *, source_locator=None):  # noqa: ANN001
         del runtime
 
-        sources = build_test_design_sources(settings)
+        sources = build_test_design_sources(settings, workspace_id=settings.document_catalog.workspace_id or "ws_a")
 
         def build_handoff(request: AskRequest):
             return build_test_design_handoff_from_request(
@@ -253,7 +253,7 @@ def test_issue_304_command_without_issue_clarifies_without_rag() -> None:
     assert ask.calls == 0
     assert body["action"] is None
     assert body["answer"] == build_test_design_clarification(
-        build_test_design_sources(settings).providers
+        build_test_design_sources(settings, workspace_id=settings.document_catalog.workspace_id or "ws_a").providers
     )
     assert body["run"]["intent"] == "clarification"
     assert body["run"]["path"] == "clarification"
@@ -528,7 +528,7 @@ def test_follow_up_bare_number_after_clarify_stays_clarification() -> None:
     assert ask.calls == 0
     assert second.json()["run"]["intent"] == "clarification"
     assert second.json()["answer"] == build_test_design_clarification(
-        build_test_design_sources(settings).providers
+        build_test_design_sources(settings, workspace_id=settings.document_catalog.workspace_id or "ws_a").providers
     )
 
 

@@ -444,6 +444,37 @@ def test_build_tool_augmented_ask_adds_tool_selection_when_the_pack_is_enabled(
     assert isinstance(ask._ask._ask, AskKnowledge)
 
 
+def test_build_tool_augmented_ask_uses_caller_workspace_for_test_design_sources(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Chat Test Design routing must follow the ask workspace, not only process env."""
+    _sd_env(monkeypatch)
+    monkeypatch.setattr(
+        "composition.container.build_rewrite_and_retrieve_knowledge",
+        lambda settings, vector_store=None, **_kw: _RecordingRewriteRetrieve(
+            [_scored_hit()]
+        ),
+    )
+    seen: list[str] = []
+
+    def _capture(settings, *, workspace_id: str, **_kwargs):
+        seen.append(workspace_id)
+        from composition.test_design.sources import TestDesignSourceRegistry
+        from test.composition.test_design.test_design_fakes import github_sources
+
+        return TestDesignSourceRegistry((github_sources().resolve("github"),))
+
+    monkeypatch.setattr(
+        "composition.container.build_test_design_sources", _capture
+    )
+
+    build_tool_augmented_ask(
+        load_settings(), chat_model=_StubChat(), workspace_id="ws_b"
+    )
+
+    assert seen == ["ws_b"]
+
+
 def test_agent_loop_flag_off_does_not_wire_agent_orchestrate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

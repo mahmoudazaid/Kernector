@@ -76,13 +76,15 @@ def test_unknown_provider_is_rejected_before_any_fetch(
     assert acme.reader_calls == 0
 
 
-def test_known_unregistered_provider_is_unavailable_before_any_fetch(
+def test_known_unregistered_jira_raises_edition_not_selected_before_fetch(
     tmp_path: Path,
 ) -> None:
+    from application.errors import JiraEditionNotSelectedError
+
     acme = FakeTestDesignSource("acme")
     facade = build_fake_facade(tmp_path, sources=_registry(acme))
 
-    with pytest.raises(TestDesignUnavailableError):
+    with pytest.raises(JiraEditionNotSelectedError):
         _create(facade, "jira", "KERN-1")
 
     assert acme.reader_calls == 0

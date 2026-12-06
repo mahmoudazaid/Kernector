@@ -600,6 +600,8 @@ class Settings:
     jira: JiraSettings = field(default_factory=JiraSettings)
     jira_oauth: JiraOAuthSettings = field(default_factory=JiraOAuthSettings)
     jira_data_center: JiraDataCenterSettings | None = None
+    # Always loaded so Hub-routed DC Test Design keeps AC under Cloud XOR (#568).
+    jira_dc_acceptance_criteria_field: str | None = None
     xray: XraySettings = field(default_factory=XraySettings)
     auth: AuthSettings = field(
         default_factory=lambda: AuthSettings(
@@ -622,7 +624,12 @@ def load_settings() -> Settings:
     if max_upload_bytes <= 0:
         raise ValueError(f"MAX_UPLOAD_BYTES must be > 0, got {max_upload_bytes}")
     jira_oauth = _load_jira_oauth_settings()
-    jira_data_center = _load_jira_data_center_settings()
+    jira_dc_acceptance_criteria_field = _optional_jira_custom_field(
+        "JIRA_DC_ACCEPTANCE_CRITERIA_FIELD"
+    )
+    jira_data_center = _load_jira_data_center_settings(
+        acceptance_criteria_field=jira_dc_acceptance_criteria_field
+    )
     if jira_data_center is not None and (jira_oauth.client_id or jira_oauth.client_secret):
         # v1 deployment constraint only — not a permanent domain invariant.
         # A future connector_type / Settings design may allow both.
@@ -695,6 +702,7 @@ def load_settings() -> Settings:
         jira=_load_jira_settings(),
         jira_oauth=jira_oauth,
         jira_data_center=jira_data_center,
+        jira_dc_acceptance_criteria_field=jira_dc_acceptance_criteria_field,
         xray=_load_xray_settings(jira_data_center),
         auth=_load_auth_settings(),
     )
@@ -1438,13 +1446,17 @@ def _load_jira_data_center_oauth_settings() -> JiraDataCenterOAuthSettings | Non
     )
 
 
-def _load_jira_data_center_settings() -> JiraDataCenterSettings | None:
+def _load_jira_data_center_settings(
+    *,
+    acceptance_criteria_field: str | None = None,
+) -> JiraDataCenterSettings | None:
     """Parse Data Center env; base URL, token, or complete DC OAuth activates mode.
 
     ``JIRA_DC_TOKEN`` remains the optional #346 service-account fallback and may
     sit beside Hub OAuth. Cloud ``JIRA_OAUTH_*`` vs DC exclusivity is enforced in
     ``load_settings`` as a v1 deployment constraint, not a permanent domain
-    invariant.
+    invariant. ``JIRA_DC_ACCEPTANCE_CRITERIA_FIELD`` is parsed by the caller so
+    Hub-routed Test Design keeps it when env DC mode is off (#568).
     """
     raw_base_url = _optional_env("JIRA_DC_BASE_URL")
     token = _optional_env("JIRA_DC_TOKEN")
@@ -1475,9 +1487,7 @@ def _load_jira_data_center_settings() -> JiraDataCenterSettings | None:
         token=token,
         allow_http=allow_http,
         state_path=state_path,
-        acceptance_criteria_field=_optional_jira_custom_field(
-            "JIRA_DC_ACCEPTANCE_CRITERIA_FIELD"
-        ),
+        acceptance_criteria_field=acceptance_criteria_field,
         oauth=oauth,
     )
 

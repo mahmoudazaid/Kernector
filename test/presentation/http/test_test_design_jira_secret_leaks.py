@@ -102,7 +102,7 @@ def registry(tmp_path: Path, client: _LeakyClient) -> TestDesignSourceRegistry:
     )
     return composition_container.build_test_design_sources(
         settings,
-        jira_dc_state_store=JiraDataCenterStateStore(tmp_path / "jira-dc-connection.json"),
+        workspace_id=settings.document_catalog.workspace_id or "ws_a",
         jira_dc_client_factory=lambda _base_url, _token: client,
     )
 
@@ -184,10 +184,10 @@ def _mcp_invoke(
     monkeypatch.setattr(
         composition_container,
         "build_test_design_facade",
-        lambda _active: build_fake_facade(tmp_path, sources=registry),
+        lambda _active, **_kw: build_fake_facade(tmp_path, sources=registry),
     )
     monkeypatch.setattr(
-        composition_container, "build_test_design_sources", lambda _active: registry
+        composition_container, "build_test_design_sources", lambda _active, **_kw: registry
     )
     tools = build_mcp_tool_registry(
         settings, retrieve=cast(RetrieveKnowledge, _StubRetrieve())

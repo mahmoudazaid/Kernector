@@ -76,6 +76,7 @@ class JiraCloudContractHarness:
     def source(self) -> TestDesignSource:
         return composition_container.build_test_design_sources(
             self._settings,
+            workspace_id=self._settings.document_catalog.workspace_id or "ws_a",
             jira_cloud_connection_store=self._store,
             jira_cloud_gateway=self._gateway,
             jira_cloud_client_factory=lambda _token, _cloud_id: _ScriptedIssueClient(self),

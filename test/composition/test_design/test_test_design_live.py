@@ -71,7 +71,7 @@ class _RecordingReader:
 
 
 def _sources():  # noqa: ANN202
-    return composition_container.build_test_design_sources(_settings())
+    return composition_container.build_test_design_sources(_settings(), workspace_id=_settings().document_catalog.workspace_id or "ws_a")
 
 
 def _settings(*, pack_on: bool = True) -> Settings:
@@ -731,6 +731,7 @@ def test_live_reader_refreshes_token_then_retries(tmp_path: Path) -> None:
     reader = (
         composition_container.build_test_design_sources(
             settings,
+            workspace_id=settings.document_catalog.workspace_id or "ws_a",
             connection_store=tokens,
             oauth_gateway=gateway,
             client_factory=client_factory,
@@ -760,6 +761,7 @@ def test_live_reader_marks_reauth_when_refresh_token_missing(tmp_path: Path) -> 
     reader = (
         composition_container.build_test_design_sources(
             settings,
+            workspace_id=settings.document_catalog.workspace_id or "ws_a",
             connection_store=tokens,
             client_factory=client_factory,
         )
@@ -785,8 +787,8 @@ def test_build_test_design_facade_requires_workspace_id(
     monkeypatch.setenv("DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite"))
     settings = composition_container.load_settings()
 
-    with pytest.raises(ConfigurationError, match="DOCUMENT_CATALOG_WORKSPACE_ID"):
-        composition_container.build_test_design_facade(settings)
+    with pytest.raises(TypeError):
+        composition_container.build_test_design_facade(settings)  # type: ignore[call-arg]
 
 
 def test_build_test_design_facade_does_not_require_vector_store(

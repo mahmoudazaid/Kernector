@@ -107,6 +107,7 @@ def _client(
         tokens.save(grant)
     registry = composition_container.build_test_design_sources(
         settings,
+        workspace_id=settings.document_catalog.workspace_id or "ws_a",
         connection_store=tokens,
         client_factory=lambda _token: _ScriptedClient(payload=payload, error=error),
     )

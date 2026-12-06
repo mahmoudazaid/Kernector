@@ -234,25 +234,16 @@ class _JiraIssueClient:
 
 
 def _github_and_jira(tmp_path: Path, client: _JiraIssueClient):  # noqa: ANN202
-    from composition.test_design.jira_data_center_source import (
-        JiraDataCenterTestDesignSource,
-    )
     from composition.test_design.sources import TestDesignSourceRegistry
-    from infrastructure.config import JiraDataCenterSettings
-    from infrastructure.connectors.jira.data_center_state import (
-        JiraDataCenterStateStore,
-    )
+    from test.composition.jira.jira_fakes import hub_dc_test_design_source
     from test.composition.test_design.test_design_fakes import github_sources
 
-    settings = JiraDataCenterSettings(
+    jira = hub_dc_test_design_source(
         base_url="https://jira.example.com/jira",
         token="dc-token",
-        state_path=tmp_path / "jira-dc-connection.json",
-    )
-    jira = JiraDataCenterTestDesignSource(
-        settings_provider=lambda: settings,
-        state_store=JiraDataCenterStateStore(settings.state_path),
         client_factory=lambda _base_url, _token: client,
+        project_keys=("ENG",),
+        tmp_path=tmp_path,
     )
     github = github_sources().resolve("github")
     return TestDesignSourceRegistry((github, jira))
@@ -533,6 +524,7 @@ def _cloud_sources(tmp_path: Path, *, connected: bool = True, reauth: bool = Fal
     script = Script()
     registry = composition_container.build_test_design_sources(
         settings,
+        workspace_id=settings.document_catalog.workspace_id or "ws_a",
         jira_cloud_connection_store=tokens,
         jira_cloud_gateway=FakeGateway(),
         jira_cloud_client_factory=script.factory,

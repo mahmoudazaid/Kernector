@@ -603,8 +603,10 @@ def _test_design_registry(
     monkeypatch.setattr(
         container,
         "build_test_design_facade",
-        lambda active: build_fake_facade(
-            tmp_path, workspace_id=active.document_catalog.workspace_id
+        lambda active, **_kw: build_fake_facade(
+            tmp_path,
+            workspace_id=_kw.get("workspace_id")
+            or active.document_catalog.workspace_id,
         ),
     )
     return build_mcp_tool_registry(settings, retrieve=_StubRetrieve())
