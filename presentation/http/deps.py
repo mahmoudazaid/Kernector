@@ -1486,13 +1486,25 @@ def get_test_design_facade(
     """Build the test-design facade for this request (pack gated at call time)."""
     from composition.container import build_test_design_facade
 
-    # Env AI / Test Design stay process-bound; Hub Jira product routes do not.
-    require_process_bound_workspace(caller, settings)
-    require_process_bound_jira_when_data_center(caller, settings)
-    return build_test_design_facade(settings)
+    # Trusted request workspace drives Hub Jira edition/credentials (#568).
+    return build_test_design_facade(settings, workspace_id=caller.workspace_id)
 
 
 TestDesignFacadeDep = Annotated[TestDesignFacade, Depends(get_test_design_facade)]
+
+
+def get_test_design_export_facade(
+    settings: Annotated[Settings, Depends(get_settings)],
+    caller: TrustedCallerDep,
+) -> TestDesignFacade:
+    """Test Design export facade; process-bound until Xray/Drive are workspace-scoped (#569)."""
+    require_process_bound_workspace(caller, settings)
+    return get_test_design_facade(settings, caller)
+
+
+TestDesignExportFacadeDep = Annotated[
+    TestDesignFacade, Depends(get_test_design_export_facade)
+]
 
 
 @lru_cache(maxsize=1)

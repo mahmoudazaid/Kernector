@@ -10,7 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from application.errors import InsufficientEvidenceError
+from application.errors import (
+    InsufficientEvidenceError,
+    JiraEditionNotSelectedError,
+    JiraSetupRequiredError,
+)
 from composition.software_delivery.tools import software_delivery_tools_enabled
 from composition.test_design.errors import (
     TestDesignEvidenceChangedError,
@@ -369,11 +373,13 @@ class TestDesignFacade:
         store_path: Path,
         workspace_id: str,
         sources: TestDesignSourceRegistry,
+        jira_config_store=None,
     ) -> None:
         self._settings = settings
         self._store_path = store_path
         self._workspace_id = workspace_id
         self._sources = sources
+        self._jira_config_store = jira_config_store
         self._repo = None
 
     def resolve_source_locator(
@@ -977,8 +983,36 @@ class TestDesignFacade:
     ) -> tuple[TestDesignSource, str]:
         if not isinstance(value, SourceLocatorView):
             raise TestDesignValidationError("source_locator is required")
-        source = self._sources.resolve(value.provider)
+        try:
+            source = self._sources.resolve(value.provider)
+        except TestDesignUnavailableError:
+            self._raise_jira_configuration_error(value.provider)
+            raise
         return source, source.canonicalize(value.locator)
+
+    def _raise_jira_configuration_error(self, provider: str) -> None:
+        """Map unregistered Jira to shared Hub setup errors before fetch."""
+        key = provider.strip().lower() if isinstance(provider, str) else ""
+        if key != "jira":
+            return
+        from composition.jira.edition import resolve_workspace_jira_edition
+
+        edition = resolve_workspace_jira_edition(
+            self._settings,
+            workspace_id=self._workspace_id,
+            config_store=self._jira_config_store,
+        )
+        if edition is None:
+            raise JiraEditionNotSelectedError(
+                "Select a Jira edition for this workspace before continuing."
+            )
+        if edition == "data_center":
+            raise JiraSetupRequiredError(
+                "Configure a Data Center base URL for this workspace before continuing."
+            )
+        raise JiraSetupRequiredError(
+            "Configure Jira Cloud OAuth on this server before continuing."
+        )
 
     def _evidence_for(
         self, draft: PackTestCoverageDraft

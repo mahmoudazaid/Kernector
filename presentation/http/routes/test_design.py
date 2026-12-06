@@ -13,7 +13,7 @@ from composition.test_design.facade import (
     SourceReferenceView,
     TestCandidateView,
 )
-from presentation.http.deps import TestDesignFacadeDep
+from presentation.http.deps import TestDesignExportFacadeDep, TestDesignFacadeDep
 from presentation.http.errors import problem_responses
 from presentation.http.schemas import (
     CreateTestDesignDraftRequest,
@@ -176,7 +176,7 @@ def generate_cases(
 def export_draft_google_drive(
     draft_id: str,
     body: ExportTestDesignGoogleDriveRequest,
-    facade: TestDesignFacadeDep,
+    facade: TestDesignExportFacadeDep,
 ) -> ExportTestDesignGoogleDriveResponse:
     """Export selected titles into a user-chosen Google Drive folder."""
     receipt = facade.export_to_google_drive(
@@ -197,7 +197,7 @@ def export_draft_google_drive(
 )
 def get_draft_xray_status(
     draft_id: str,
-    facade: TestDesignFacadeDep,
+    facade: TestDesignExportFacadeDep,
 ) -> TestDesignXrayStatusResponse:
     """Report whether Xray export is available and what was already created."""
     status = facade.xray_export_status(draft_id)
@@ -218,7 +218,7 @@ def get_draft_xray_status(
 def export_draft_xray(
     draft_id: str,
     body: ExportTestDesignXrayRequest,
-    facade: TestDesignFacadeDep,
+    facade: TestDesignExportFacadeDep,
 ) -> ExportTestDesignXrayResponse:
     """Create Xray tests from the draft's selected, generated cases."""
     receipt = facade.export_to_xray(

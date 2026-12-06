@@ -136,14 +136,14 @@ def _wired_registry(
     monkeypatch.setattr(
         container,
         "build_test_design_facade",
-        lambda _settings: build_fake_facade(
+        lambda _settings, **_kw: build_fake_facade(
             tmp_path, workspace_id="ws-a", **facade_kwargs
         ),
     )
     monkeypatch.setattr(
         container,
         "build_test_design_sources",
-        lambda _settings: facade_kwargs.get("sources") or github_sources(),
+        lambda _settings, **_kw: facade_kwargs.get("sources") or github_sources(),
     )
     return build_mcp_tool_registry(settings, retrieve=_StubRetrieve())
 
@@ -527,25 +527,16 @@ class _KernectorJiraClient:
 def _github_and_kernector_jira(
     tmp_path, client: _KernectorJiraClient, *, token: str | None = "dc-token", **github
 ):
-    from composition.test_design.jira_data_center_source import (
-        JiraDataCenterTestDesignSource,
-    )
     from composition.test_design.sources import TestDesignSourceRegistry
-    from infrastructure.config import JiraDataCenterSettings
-    from infrastructure.connectors.jira.data_center_state import (
-        JiraDataCenterStateStore,
-    )
+    from test.composition.jira.jira_fakes import hub_dc_test_design_source
     from test.composition.test_design.test_design_fakes import github_sources
 
-    settings = JiraDataCenterSettings(
+    jira = hub_dc_test_design_source(
         base_url=_KERNECTOR_JIRA,
         token=token,
-        state_path=tmp_path / "jira-dc-connection.json",
-    )
-    jira = JiraDataCenterTestDesignSource(
-        settings_provider=lambda: settings,
-        state_store=JiraDataCenterStateStore(settings.state_path),
         client_factory=lambda _base_url, _token: client,
+        project_keys=("ENG",),
+        tmp_path=tmp_path,
     )
     return TestDesignSourceRegistry((github_sources(**github).resolve("github"), jira))
 

@@ -74,8 +74,10 @@ class GitHubContractHarness:
         return self._calls
 
     def source(self) -> TestDesignSource:
+        settings = load_settings()
         return composition_container.build_test_design_sources(
-            load_settings(),
+            settings,
+            workspace_id=settings.document_catalog.workspace_id or "ws_a",
             connection_store=self._grants,
             oauth_gateway=self._gateway,
             client_factory=lambda _token: _ScriptedIssueClient(self),

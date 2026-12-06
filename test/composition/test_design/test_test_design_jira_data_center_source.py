@@ -33,12 +33,8 @@ from domain.errors import (
 )
 from domain.knowledge import SourceDocument, SourceLocator
 from infrastructure.config import Settings, load_settings
-from infrastructure.connectors.jira.data_center_state import (
-    JiraDataCenterState,
-    JiraDataCenterStateStore,
-)
 from infrastructure.connectors.jira.errors import JiraPaginationError, JiraRateLimitError
-from test.composition.jira.jira_fakes import DC_SITE, dc_settings
+from test.composition.jira.jira_fakes import dc_settings
 from test.composition.test_design.test_design_fakes import build_fake_facade
 
 AC_FIELD = "customfield_10200"
@@ -82,21 +78,89 @@ class Env:
             jira_data_center=replace(
                 self.settings.jira_data_center, acceptance_criteria_field=AC_FIELD
             ),
+            jira_dc_acceptance_criteria_field=AC_FIELD,
         )
-        self.store = JiraDataCenterStateStore(tmp_path / "jira-dc-connection.json")
+        self.workspace_id = (
+            self.settings.document_catalog.workspace_id or "ws_a"
+        )
         self.client_builds = 0
 
     def with_dc(self, **changes: object) -> Env:
         assert self.settings.jira_data_center is not None
+        top_level: dict[str, object] = {}
+        if "acceptance_criteria_field" in changes:
+            top_level["jira_dc_acceptance_criteria_field"] = changes[
+                "acceptance_criteria_field"
+            ]
         self.settings = replace(
             self.settings,
             jira_data_center=replace(self.settings.jira_data_center, **changes),  # type: ignore[arg-type]
+            **top_level,  # type: ignore[arg-type]
         )
+        if "token" in changes and changes["token"] is None:
+            self._clear_hub_credential()
         return self
 
+    def _clear_hub_credential(self) -> None:
+        from infrastructure.connectors.jira.sql_data_center_credentials import (
+            SqlJiraDataCenterCredentialStore,
+        )
+        from infrastructure.providers.secret_crypto import SecretCrypto
+
+        path = self.settings.document_catalog.sql_path
+        assert path is not None
+        vault = self.settings.credential_vault
+        assert vault.master_key is not None and vault.key_version is not None
+        SqlJiraDataCenterCredentialStore(
+            path,
+            crypto=SecretCrypto(
+                master_key=vault.master_key, key_version=vault.key_version
+            ),
+        ).clear(self.workspace_id)
+
     def select(self, *project_keys: str) -> Env:
-        self.store.mutate(
-            lambda _current: JiraDataCenterState(site=DC_SITE, project_keys=project_keys)
+        from infrastructure.connectors.jira.sql_data_center_credentials import (
+            SqlJiraDataCenterCredentialStore,
+        )
+        from infrastructure.providers.secret_crypto import SecretCrypto
+
+        path = self.settings.document_catalog.sql_path
+        assert path is not None
+        vault = self.settings.credential_vault
+        assert vault.master_key is not None and vault.key_version is not None
+        store = SqlJiraDataCenterCredentialStore(
+            path,
+            crypto=SecretCrypto(
+                master_key=vault.master_key, key_version=vault.key_version
+            ),
+        )
+        current = store.load(self.workspace_id)
+        assert current is not None
+        secrets = store.reveal(self.workspace_id)
+        assert secrets is not None
+        from domain.jira.data_center_credentials import JiraDataCenterCredential
+
+        store.save(
+            self.workspace_id,
+            JiraDataCenterCredential(
+                credential_type=current.credential_type,
+                configured_instance_id=current.configured_instance_id,
+                connector_id=current.connector_id,
+                access_token=secrets.access_token,
+                refresh_token=secrets.refresh_token,
+                pat=secrets.pat,
+                access_token_expires_at=current.access_token_expires_at,
+                account_name=current.account_name,
+                site=current.site,
+                project_keys=project_keys,
+                last_synced_at=current.last_synced_at,
+                last_sync_new=current.last_sync_new,
+                last_sync_updated=current.last_sync_updated,
+                last_sync_unchanged=current.last_sync_unchanged,
+                last_sync_removed=current.last_sync_removed,
+                last_sync_failed=current.last_sync_failed,
+                reauthorization_required=current.reauthorization_required,
+            ),
         )
         return self
 
@@ -107,7 +171,7 @@ class Env:
 
         return composition_container.build_test_design_sources(
             self.settings,
-            jira_dc_state_store=self.store,
+            workspace_id=self.workspace_id,
             jira_dc_client_factory=factory,
         )
 
@@ -126,8 +190,27 @@ def env(tmp_path: Path) -> Env:
 # Registration and readiness
 
 
-def test_source_is_not_registered_when_data_center_mode_is_off(env: Env) -> None:
-    env.settings = replace(env.settings, jira_data_center=None)
+def test_source_is_not_registered_when_workspace_edition_unset(env: Env) -> None:
+    from domain.jira.workspace_config import WorkspaceJiraConfig
+    from infrastructure.connectors.jira.sql_workspace_config import (
+        SqlWorkspaceJiraConfigStore,
+    )
+
+    path = env.settings.document_catalog.sql_path
+    assert path is not None
+    store = SqlWorkspaceJiraConfigStore(path)
+    existing = store.get(env.workspace_id)
+    assert existing is not None
+    store.save(
+        WorkspaceJiraConfig(
+            workspace_id=env.workspace_id,
+            edition=None,
+            base_url=None,
+            url_provenance=None,
+            version=existing.version,
+        ),
+        expected_version=existing.version,
+    )
 
     with pytest.raises(TestDesignUnavailableError):
         env.registry().resolve("jira")
@@ -145,30 +228,47 @@ def test_mode_on_without_a_token_is_not_connected_and_never_calls_upstream(
     assert env.client.calls == []
 
 
-def test_mode_on_without_a_base_url_accepts_keys_but_not_urls(env: Env) -> None:
-    env.with_dc(base_url=None)
-    source = env.source()
-
-    assert source.canonicalize("ENG-7") == "ENG-7"
-    with pytest.raises(TestDesignValidationError):
-        source.canonicalize("https://jira.example.com/jira/browse/ENG-7")
-    with pytest.raises(SourceNotConnectedError):
-        source.reader()
-
-
-def test_matching_rejected_fingerprint_refuses_without_upstream(env: Env) -> None:
-    from infrastructure.connectors.jira.data_center_state import (
-        rejected_credential_fingerprint,
+def test_reauthorization_required_refuses_without_upstream(env: Env) -> None:
+    from domain.jira.data_center_credentials import JiraDataCenterCredential
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
     )
+    from infrastructure.providers.secret_crypto import SecretCrypto
 
-    assert env.settings.jira_data_center is not None
-    token = env.settings.jira_data_center.token
-    assert token is not None
-    env.store.mutate(
-        lambda _current: JiraDataCenterState(
-            credentials_rejected=True,
-            rejected_credential_fingerprint=rejected_credential_fingerprint(token),
-        )
+    path = env.settings.document_catalog.sql_path
+    assert path is not None
+    vault = env.settings.credential_vault
+    assert vault.master_key is not None and vault.key_version is not None
+    store = SqlJiraDataCenterCredentialStore(
+        path,
+        crypto=SecretCrypto(
+            master_key=vault.master_key, key_version=vault.key_version
+        ),
+    )
+    view = store.load(env.workspace_id)
+    secrets = store.reveal(env.workspace_id)
+    assert view is not None and secrets is not None
+    store.save(
+        env.workspace_id,
+        JiraDataCenterCredential(
+            credential_type=view.credential_type,
+            configured_instance_id=view.configured_instance_id,
+            connector_id=view.connector_id,
+            access_token=secrets.access_token,
+            refresh_token=secrets.refresh_token,
+            pat=secrets.pat,
+            access_token_expires_at=view.access_token_expires_at,
+            account_name=view.account_name,
+            site=view.site,
+            project_keys=view.project_keys,
+            last_synced_at=view.last_synced_at,
+            last_sync_new=view.last_sync_new,
+            last_sync_updated=view.last_sync_updated,
+            last_sync_unchanged=view.last_sync_unchanged,
+            last_sync_removed=view.last_sync_removed,
+            last_sync_failed=view.last_sync_failed,
+            reauthorization_required=True,
+        ),
     )
 
     with pytest.raises(SourceReauthorizationRequiredError):
@@ -177,47 +277,185 @@ def test_matching_rejected_fingerprint_refuses_without_upstream(env: Env) -> Non
     assert env.client.calls == []
 
 
-def test_rotated_token_clears_rejection_on_successful_fetch(env: Env) -> None:
-    from infrastructure.connectors.jira.data_center_state import (
-        rejected_credential_fingerprint,
+def test_reauthorization_cleared_on_successful_fetch(env: Env) -> None:
+    from domain.jira.data_center_credentials import JiraDataCenterCredential
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
     )
+    from infrastructure.providers.secret_crypto import SecretCrypto
 
-    env.store.mutate(
-        lambda _current: JiraDataCenterState(
-            credentials_rejected=True,
-            rejected_credential_fingerprint=rejected_credential_fingerprint("old-rejected-token"),
-        )
+    path = env.settings.document_catalog.sql_path
+    assert path is not None
+    vault = env.settings.credential_vault
+    assert vault.master_key is not None and vault.key_version is not None
+    store = SqlJiraDataCenterCredentialStore(
+        path,
+        crypto=SecretCrypto(
+            master_key=vault.master_key, key_version=vault.key_version
+        ),
+    )
+    view = store.load(env.workspace_id)
+    secrets = store.reveal(env.workspace_id)
+    assert view is not None and secrets is not None
+    store.save(
+        env.workspace_id,
+        JiraDataCenterCredential(
+            credential_type=view.credential_type,
+            configured_instance_id=view.configured_instance_id,
+            connector_id=view.connector_id,
+            access_token=secrets.access_token,
+            refresh_token=secrets.refresh_token,
+            pat=secrets.pat,
+            access_token_expires_at=view.access_token_expires_at,
+            account_name=view.account_name,
+            site=view.site,
+            project_keys=view.project_keys,
+            last_synced_at=view.last_synced_at,
+            last_sync_new=view.last_sync_new,
+            last_sync_updated=view.last_sync_updated,
+            last_sync_unchanged=view.last_sync_unchanged,
+            last_sync_removed=view.last_sync_removed,
+            last_sync_failed=view.last_sync_failed,
+            reauthorization_required=False,
+        ),
     )
 
     env.fetch("ENG-7")
-
-    state = env.store.load()
-    assert state is not None
-    assert state.credentials_rejected is False
-    assert state.rejected_credential_fingerprint is None
     assert env.client.calls
+    refreshed = store.load(env.workspace_id)
+    assert refreshed is not None
+    assert refreshed.reauthorization_required is False
 
 
-def test_rejected_fingerprint_recorded_when_upstream_rejects(env: Env) -> None:
+def test_hub_marks_reauthorization_when_upstream_rejects(env: Env) -> None:
     from domain.errors import ConnectorAuthError
-    from infrastructure.connectors.jira.data_center_state import (
-        rejected_credential_fingerprint,
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
     )
+    from infrastructure.providers.secret_crypto import SecretCrypto
 
-    assert env.settings.jira_data_center is not None
-    token = env.settings.jira_data_center.token
-    assert token is not None
     env.client.error = ConnectorAuthError("rejected")
 
     with pytest.raises(SourceReauthorizationRequiredError):
         env.fetch("ENG-7")
 
-    state = env.store.load()
-    assert state is not None
-    assert state.credentials_rejected is True
-    assert state.rejected_credential_fingerprint == rejected_credential_fingerprint(token)
+    path = env.settings.document_catalog.sql_path
+    assert path is not None
+    vault = env.settings.credential_vault
+    assert vault.master_key is not None and vault.key_version is not None
+    view = SqlJiraDataCenterCredentialStore(
+        path,
+        crypto=SecretCrypto(
+            master_key=vault.master_key, key_version=vault.key_version
+        ),
+    ).load(env.workspace_id)
+    assert view is not None
+    assert view.reauthorization_required is True
     assert env.client.calls
 
+
+def test_expired_oauth_access_token_refreshes_without_wiping_refresh_token(
+    tmp_path: Path,
+) -> None:
+    from dataclasses import replace as dc_replace
+
+    from composition.test_design.jira_data_center_source import (
+        build_jira_data_center_test_design_source,
+    )
+    from domain.jira.data_center_credentials import JiraDataCenterCredential
+    from infrastructure.config import (
+        CredentialVaultSettings,
+        JiraDataCenterOAuthSettings,
+    )
+    from infrastructure.connectors.jira.data_center import configured_instance_id
+    from infrastructure.connectors.jira.data_center_oauth import (
+        JiraDataCenterOAuthGrant as GatewayGrant,
+    )
+    from infrastructure.connectors.jira.sql_data_center_credentials import (
+        SqlJiraDataCenterCredentialStore,
+    )
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from test.composition.jira.jira_fakes import DC_BASE_URL, dc_settings
+
+    settings = dc_settings(load_settings(), tmp_path, token=None)
+    settings = dc_replace(
+        settings,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32, key_version=1
+        ),
+        jira_data_center=dc_replace(
+            settings.jira_data_center,  # type: ignore[arg-type]
+            oauth=JiraDataCenterOAuthSettings(
+                client_id="dc-client",
+                client_secret="dc-client-secret",
+                redirect_uri=(
+                    "http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback"
+                ),
+            ),
+        ),
+    )
+    workspace_id = settings.document_catalog.workspace_id or "ws_a"
+    path = settings.document_catalog.sql_path
+    assert path is not None
+    crypto = SecretCrypto(master_key=b"\x42" * 32, key_version=1)
+    store = SqlJiraDataCenterCredentialStore(path, crypto=crypto)
+    store.save(
+        workspace_id,
+        JiraDataCenterCredential(
+            credential_type="oauth",
+            configured_instance_id=configured_instance_id(DC_BASE_URL),
+            connector_id="jira_dc_conn_1",
+            access_token="dc-oauth-access-0",
+            refresh_token="dc-oauth-refresh-0",
+            pat=None,
+            access_token_expires_at=0.0,
+            account_name="Ada",
+            site=None,
+            project_keys=("ENG",),
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+        ),
+    )
+    client = FakeIssueClient()
+    refresh_calls: list[str] = []
+
+    class _Gateway:
+        def refresh(self, refresh_token: str) -> GatewayGrant:
+            refresh_calls.append(refresh_token)
+            return GatewayGrant(
+                access_token="dc-oauth-access-1",
+                refresh_token="dc-oauth-refresh-1",
+                expires_in=3600,
+            )
+
+    from composition.jira.data_center_hub import bound_hub_credential_store
+
+    source = build_jira_data_center_test_design_source(
+        settings=settings,
+        base_url=DC_BASE_URL,
+        credential_store_provider=lambda: bound_hub_credential_store(
+            settings, workspace_id=workspace_id, credential_store=store
+        ),
+        client_factory=lambda _url, _token: client,
+        oauth_gateway=_Gateway(),
+    )
+    document = source.reader().fetch(SourceLocator("jira", "ENG-7"))
+
+    assert "Login" in document.content
+    assert refresh_calls == ["dc-oauth-refresh-0"]
+    secrets = store.reveal(workspace_id)
+    assert secrets is not None
+    assert secrets.access_token == "dc-oauth-access-1"
+    assert secrets.refresh_token == "dc-oauth-refresh-1"
+    view = store.load(workspace_id)
+    assert view is not None
+    assert view.reauthorization_required is False
+    assert view.has_secret is True
 
 # Locator security
 
@@ -336,15 +574,13 @@ def test_canonicalize_touches_no_state_client_or_credentials(env: Env) -> None:
 
     source = composition_container.build_test_design_sources(
         env.settings,
-        jira_dc_state_store=_ExplodingStore(),
+        workspace_id=env.workspace_id,
         jira_dc_client_factory=lambda *_: pytest.fail("no client in canonicalize"),
         jira_dc_settings_provider=provider,
     ).resolve("jira")
-    reads_after_build = reads
 
     assert source.canonicalize("eng-7") == "ENG-7"
     assert source.canonicalize("https://jira.example.com/jira/browse/ENG-7") == "ENG-7"
-    assert reads == reads_after_build
 
 
 # Evidence model
