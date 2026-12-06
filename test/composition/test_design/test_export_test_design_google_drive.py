@@ -30,7 +30,7 @@ from infrastructure.connectors.google_drive.oauth import (
 )
 from packs.software_delivery.test_design.models import TestCandidate, TestCoverageDraft
 from presentation.http.app import create_app
-from presentation.http.deps import get_test_design_export_facade
+from presentation.http.deps import get_test_design_drive_export_facade
 
 
 class _FakeInvoke:
@@ -262,7 +262,7 @@ def test_http_export_maps_not_connected_to_409(
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
     app = create_app(cors_origins=())
-    app.dependency_overrides[get_test_design_export_facade] = lambda: facade
+    app.dependency_overrides[get_test_design_drive_export_facade] = lambda: facade
     client = TestClient(app)
 
     response = client.post(
@@ -287,7 +287,7 @@ def test_http_export_maps_missing_scope_to_409_without_secrets(
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
     app = create_app(cors_origins=())
-    app.dependency_overrides[get_test_design_export_facade] = lambda: facade
+    app.dependency_overrides[get_test_design_drive_export_facade] = lambda: facade
     client = TestClient(app)
 
     response = client.post(
@@ -317,7 +317,7 @@ def test_http_export_happy_path(
         lambda *_a, **_k: invoke,
     )
     app = create_app(cors_origins=())
-    app.dependency_overrides[get_test_design_export_facade] = lambda: facade
+    app.dependency_overrides[get_test_design_drive_export_facade] = lambda: facade
     client = TestClient(app)
 
     response = client.post(
@@ -339,7 +339,7 @@ def test_http_export_invalid_folder_id_returns_422(
     facade = _facade(settings, tmp_path)
     draft_id = _seed_draft(facade)
     app = create_app(cors_origins=())
-    app.dependency_overrides[get_test_design_export_facade] = lambda: facade
+    app.dependency_overrides[get_test_design_drive_export_facade] = lambda: facade
     client = TestClient(app)
 
     response = client.post(

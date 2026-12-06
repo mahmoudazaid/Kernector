@@ -152,7 +152,7 @@ def test_approved_call_creates_once_and_returns_the_safe_receipt() -> None:
     [request] = gate.requests
     assert (request.title, request.destination_label, request.selected_title_count) == (
         "Create Xray tests",
-        "QA",
+        "Jira project QA",
         2,
     )
     assert "draft-1" not in repr(request)

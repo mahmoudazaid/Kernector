@@ -79,10 +79,10 @@ class XrayMcpBinding:
     importer: XrayTestImporter
     load_draft: Callable[[str], object]
     project_key: str
-    _settings: Settings
     on_created: Callable[[str, tuple[str, ...]], None] | None = None
     args_schema: type = field(default=CreateXrayTestsArgs)
     output_schema: type = field(default=CreateXrayTestsResult)
+    _settings: Settings | None = None
 
     @property
     def destination_label(self) -> str:
@@ -91,12 +91,14 @@ class XrayMcpBinding:
         from composition.xray_export.destination import authorize_xray_destination
         from composition.xray_export.test_file_create import xray_destination_label
 
+        key = self.project_key or "project"
+        if self._settings is None:
+            return f"Jira project {key}"
         caller = current_caller()
         if caller is None:
             raise MissingCallerContextError(
                 "Authenticated MCP caller context is required for Xray tools."
             )
-        key = self.project_key or "project"
         try:
             dest = authorize_xray_destination(
                 self._settings,

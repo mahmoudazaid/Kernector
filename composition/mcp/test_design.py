@@ -1085,15 +1085,23 @@ class McpTestDesignBinding:
     ) -> None:
         self._facade_factory = facade_factory
         self._providers_factory = providers
+        # Cache schemas by provider tuple so identity is stable per workspace
+        # set without freezing the first caller's providers process-wide.
+        self._start_args_by_providers: dict[tuple[str, ...], type[_StartArgsBase]] = {}
 
     @property
     def start_providers(self) -> tuple[str, ...]:
-        """Provider keys for the current MCP caller workspace (no process memo)."""
+        """Provider keys for the current MCP caller workspace."""
         return tuple(self._providers_factory())
 
     @property
     def start_args(self) -> type[_StartArgsBase]:
-        return start_args_for(self.start_providers)
+        providers = self.start_providers
+        cached = self._start_args_by_providers.get(providers)
+        if cached is None:
+            cached = start_args_for(providers)
+            self._start_args_by_providers[providers] = cached
+        return cached
 
     def workflow(self) -> McpTestDesignWorkflow:
         """Return a workflow over a fresh facade (one per invocation)."""
