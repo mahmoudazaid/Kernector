@@ -1497,8 +1497,7 @@ def get_test_design_export_facade(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> TestDesignFacade:
-    """Test Design export facade; process-bound until Xray/Drive are workspace-scoped (#569)."""
-    require_process_bound_workspace(caller, settings)
+    """Test Design export facade for the trusted caller workspace (#569)."""
     return get_test_design_facade(settings, caller)
 
 

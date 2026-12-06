@@ -1114,28 +1114,32 @@ def build_mcp_test_design_binding(
     *,
     facade_factory: Callable[[], TestDesignFacade] | None = None,
 ) -> McpTestDesignBinding:
-    """Return the Test Design MCP binding bound to the server workspace."""
+    """Return the Test Design MCP binding resolved from the MCP caller workspace."""
+
+    def _caller_workspace_id() -> str:
+        from composition.mcp.access import MissingCallerContextError, current_caller
+
+        caller = current_caller()
+        if caller is None:
+            raise MissingCallerContextError(
+                "Authenticated MCP caller context is required for Test Design tools."
+            )
+        return caller.workspace_id
 
     def _facade() -> TestDesignFacade:
         if facade_factory is not None:
             return facade_factory()
-        from composition.container import (
-            _require_workspace_id,
-            build_test_design_facade,
-        )
+        from composition.container import build_test_design_facade
 
         return build_test_design_facade(
-            settings, workspace_id=_require_workspace_id(settings)
+            settings, workspace_id=_caller_workspace_id()
         )
 
     def _providers() -> tuple[str, ...]:
-        from composition.container import (
-            _require_workspace_id,
-            build_test_design_sources,
-        )
+        from composition.container import build_test_design_sources
 
         return build_test_design_sources(
-            settings, workspace_id=_require_workspace_id(settings)
+            settings, workspace_id=_caller_workspace_id()
         ).providers
 
     return McpTestDesignBinding(_facade, providers=_providers)

@@ -1431,15 +1431,28 @@ def build_invoke_tool(
                 DEFAULT_GOOGLE_DRIVE_CONNECTION_ID
             ),
         )
-    xray_importer, xray_load_draft = _xray_tool_collaborators(settings)
+    try:
+        chat_workspace_id = _require_workspace_id(settings)
+    except ConfigurationError:
+        chat_workspace_id = None
+    xray_importer, xray_load_draft = (
+        (None, None)
+        if chat_workspace_id is None
+        else _xray_tool_collaborators(settings, workspace_id=chat_workspace_id)
+    )
     test_file_tags = None
     xray_file_binding = None
-    if "software-delivery" in settings.domain_tools.enabled_packs:
+    if (
+        "software-delivery" in settings.domain_tools.enabled_packs
+        and chat_workspace_id is not None
+    ):
         from composition.xray_export.test_file_create import build_xray_file_create_binding
         from composition.xray_export.test_file_preview import build_test_file_tags
 
         test_file_tags = build_test_file_tags(settings)
-        xray_file_binding = build_xray_file_create_binding(settings)
+        xray_file_binding = build_xray_file_create_binding(
+            settings, workspace_id=chat_workspace_id
+        )
     return InvokeTool(
         build_tool_registry(
             settings,
@@ -1449,7 +1462,9 @@ def build_invoke_tool(
             xray_importer=xray_importer,
             xray_load_draft=xray_load_draft,
             xray_on_created=(
-                None if xray_importer is None else _xray_receipt_recorder(settings)
+                None
+                if xray_importer is None or chat_workspace_id is None
+                else _xray_receipt_recorder(settings, workspace_id=chat_workspace_id)
             ),
             test_file_tags=test_file_tags,
             xray_file_binding=xray_file_binding,
@@ -1457,7 +1472,9 @@ def build_invoke_tool(
     )
 
 
-def _xray_tool_collaborators(settings: Settings):
+def _xray_tool_collaborators(
+    settings: Settings, *, workspace_id: str | None = None
+):
     """Return ``(importer, load_draft)`` for Xray export, or ``(None, None)``."""
     if (
         "software-delivery" not in settings.domain_tools.enabled_packs
@@ -1465,23 +1482,62 @@ def _xray_tool_collaborators(settings: Settings):
     ):
         return None, None
     try:
-        _require_workspace_id(settings)
+        resolved_workspace = (
+            workspace_id if workspace_id is not None else _require_workspace_id(settings)
+        )
     except ConfigurationError as error:
         logger.warning("Xray test creation disabled: %s", error)
         return None, None
+    from application.errors import (
+        JiraEditionNotSelectedError,
+        JiraSetupRequiredError,
+        SourceNotConnectedError,
+        SourceReauthorizationRequiredError,
+        XrayUnauthorizedDestinationError,
+    )
+    from composition.xray_export.destination import authorize_xray_destination
     from composition.xray_export.wiring import build_xray_importer
 
-    importer = build_xray_importer(settings)
+    project_key = settings.xray.project_key
+    if project_key is None:
+        return None, None
+    try:
+        authorize_xray_destination(
+            settings,
+            workspace_id=resolved_workspace,
+            project_key=project_key,
+            caller_project_keys=frozenset({project_key}),
+        )
+        importer = build_xray_importer(settings, workspace_id=resolved_workspace)
+    except (
+        JiraEditionNotSelectedError,
+        JiraSetupRequiredError,
+        SourceNotConnectedError,
+        SourceReauthorizationRequiredError,
+        XrayUnauthorizedDestinationError,
+        ConfigurationError,
+    ) as error:
+        logger.warning("Xray test creation disabled: %s", error)
+        return None, None
     if importer is None:
         return None, None
 
     def load_draft(draft_id: str):
-        return _agent_draft_repository(settings).get(draft_id)
+        from composition.test_design.store import VersionedTestCoverageDraftRepository
+        from infrastructure.workspace_store.sql_store import VersionedWorkspaceStore
+
+        return VersionedTestCoverageDraftRepository(
+            VersionedWorkspaceStore(
+                _workspace_store_path(settings), resolved_workspace
+            )
+        ).get(draft_id)
 
     return importer, load_draft
 
 
-def _xray_receipt_recorder(settings: Settings):
+def _xray_receipt_recorder(
+    settings: Settings, *, workspace_id: str | None = None
+):
     """Record keys created by chat and MCP runs where the Test Design page reads them."""
     from composition.xray_export.receipt_store import (
         VersionedXrayReceiptRepository,
@@ -1489,10 +1545,11 @@ def _xray_receipt_recorder(settings: Settings):
     )
     from infrastructure.workspace_store.sql_store import VersionedWorkspaceStore
 
+    resolved = (
+        workspace_id if workspace_id is not None else _require_workspace_id(settings)
+    )
     repository = VersionedXrayReceiptRepository(
-        VersionedWorkspaceStore(
-            _workspace_store_path(settings), _require_workspace_id(settings)
-        )
+        VersionedWorkspaceStore(_workspace_store_path(settings), resolved)
     )
     return receipt_recorder(repository, project_key=settings.xray.project_key or "")
 

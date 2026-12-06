@@ -89,11 +89,25 @@ cannot expose PAT or OAuth tokens.
 
 Hub product routes use workspace SQL configuration plus the trusted caller
 `workspace_id`. Runtime Hub connect does **not** require process
-`JIRA_DC_BASE_URL` or `JIRA_DC_TOKEN` (those remain for MCP / Xray / #346 env
-paths and oneshot backfill until #569). Test Design draft create/read and Jira
-source fetch use the trusted caller workspace and Hub vault (#568). Google
-Drive and Xray **export** on Test Design stay process-bound
-(`require_process_bound_workspace`) until #569.
+`JIRA_DC_BASE_URL` or `JIRA_DC_TOKEN`. Test Design (#568), MCP / Xray product
+paths, HTTP Xray export, and `configured_connectors` (#569) resolve edition,
+URL, and credentials through the shared Hub resolver for the trusted workspace.
+Process `JIRA_DC_*` / JSON state remain only for **explicit headless/local**
+entry points (`composition/jira/data_center.py`) and oneshot backfill — a
+product call without trusted workspace context fails closed even when legacy
+env/JSON is valid.
+
+### #539 inventory disposition (#569)
+
+| Surface | Disposition |
+| --- | --- |
+| MCP Test Design + Xray / file tools | Cutover — per-invocation MCP caller `workspace_id` |
+| Xray HTTP export | Cutover — trusted caller workspace; no process-bound gate |
+| Chat / SD `_xray_tool_collaborators` | Cutover — explicit `workspace_id` |
+| `configured_connectors` | Cutover — Hub edition + Cloud grant / Hub credential |
+| Env Hub `composition/jira/data_center.py` + JSON state | Remap — headless/local only |
+| Google Drive `require_process_bound_*` | Remap — out of #569 |
+| Story D OAuth app / insecure-HTTP | Out of scope (#570) |
 
 | Flag | Meaning |
 | --- | --- |

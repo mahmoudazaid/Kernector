@@ -16,7 +16,6 @@ from domain.knowledge import SourceType
 from domain.project.ports import SourceScopeResolver
 from infrastructure.config import Settings
 from infrastructure.connectors.google_drive.sql_oauth import SqlDriveOAuthConnectionStore
-from infrastructure.connectors.jira.data_center_state import JiraDataCenterStateStore
 
 
 def configured_connectors(
@@ -36,25 +35,21 @@ def configured_connectors(
     ).load()
     if github_oauth is not None and github_oauth.connector_id:
         found[github_oauth.connector_id] = github
-    data_center = settings.jira_data_center
-    if data_center is None:
+    from composition.jira.edition import resolve_workspace_jira_edition
+
+    edition = resolve_workspace_jira_edition(settings, workspace_id=workspace_id)
+    if edition == "cloud":
         jira_oauth = _bound_jira_grant_store(
             settings, workspace_id=workspace_id
         ).load()
         if jira_oauth is not None and jira_oauth.connector_id:
             found[jira_oauth.connector_id] = jira
-    else:
-        state = JiraDataCenterStateStore(data_center.state_path).load()
-        if state is not None and state.connector_id:
-            found[state.connector_id] = jira
-        # Hub product routes persist connector_id on the SQL credential row.
-        # Bind to the env instance so a workspace URL that diverges from
-        # JIRA_DC_BASE_URL does not register as the env-routed jira connector.
+    elif edition == "data_center":
         try:
             from application.errors import ConfigurationError
-            from composition.jira.data_center_hub import bound_env_hub_credential_store
+            from composition.jira.data_center_hub import bound_hub_credential_store
 
-            hub = bound_env_hub_credential_store(
+            hub = bound_hub_credential_store(
                 settings, workspace_id=workspace_id
             ).load()
         except ConfigurationError:
