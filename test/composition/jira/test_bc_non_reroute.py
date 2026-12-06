@@ -139,12 +139,16 @@ def test_mcp_test_design_binding_passes_process_catalog_workspace(
     assert seen == ["ws_catalog"]
 
 
-def test_chat_ask_build_passes_process_catalog_workspace(tmp_path: Path) -> None:
+def test_chat_ask_build_prefers_caller_workspace_for_test_design_sources() -> None:
+    """Chat uses the ask workspace; process catalog is only the None fallback (#568)."""
     source = (COMPOSITION / "container.py").read_text(encoding="utf-8")
     assert "build_test_design_sources(" in source
     assert "_require_workspace_id(settings)" in source
-    # Chat ToolAugmentedAsk wiring must pass catalog workspace into the shared builder.
     assert "test_design_sources = build_test_design_sources(" in source
-    idx = source.index("test_design_sources = build_test_design_sources(")
-    chunk = source[idx : idx + 200]
-    assert "workspace_id=_require_workspace_id(settings)" in chunk
+    idx = source.index("test_design_workspace_id = (")
+    chunk = source[idx : idx + 280]
+    assert "workspace_id" in chunk
+    assert "if workspace_id is not None" in chunk
+    assert "else _require_workspace_id(settings)" in chunk
+    assert "workspace_id=test_design_workspace_id" in chunk
+    assert "workspace_id=_require_workspace_id(settings)" not in chunk
