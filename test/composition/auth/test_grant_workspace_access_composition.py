@@ -54,6 +54,8 @@ def test_grant_workspace_access_validates_then_writes_atomically(
     membership = auth.get_membership(user.user_id, "ws_acme")
     assert membership is not None
     assert membership.status == "active"
+    assert auth.get_workspace("ws_acme") is not None
+    assert any(row.workspace_id == "ws_acme" for row in auth.list_workspaces())
     grants = auth.list_project_grants(user.user_id, "ws_acme")
     assert [g.project_id for g in grants if g.status == "active"] == ["prj_one"]
 

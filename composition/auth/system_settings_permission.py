@@ -32,6 +32,19 @@ def may_manage_system_users(
     )
 
 
+def may_manage_system_workspaces(
+    *,
+    authz_policy: AuthorizationPolicy,
+    assignments: RoleAssignments,
+) -> bool:
+    """Return whether the caller may list all workspaces (#457)."""
+    return authz_policy.allows(
+        assignments,
+        "system.workspaces.manage",
+        AuthScope.system(),
+    )
+
+
 def effective_system_permissions(
     *,
     authz_policy: AuthorizationPolicy,

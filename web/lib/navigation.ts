@@ -3,6 +3,8 @@ export type NavItem = {
   href: string;
   /** When set, SidebarNav shows the item only if the session has this permission. */
   requiresPermission?: string;
+  /** When true, SidebarNav shows the item only for a signed-in session (#457). */
+  requiresSignedIn?: boolean;
 };
 
 export const PRODUCT_LABEL = "Multi-source knowledge hub";
@@ -10,6 +12,7 @@ export const PRODUCT_LABEL = "Multi-source knowledge hub";
 /** Static destinations (auth entry is rendered separately when signed out). */
 export const NAV_ENTRIES: readonly NavItem[] = [
   { label: "Dashboard", href: "/" },
+  { label: "Workspaces", href: "/workspaces", requiresSignedIn: true },
   { label: "Knowledge Hub", href: "/documents" },
   { label: "Chat", href: "/chat" },
   { label: "Settings", href: "/settings" },

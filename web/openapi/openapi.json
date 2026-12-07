@@ -5569,6 +5569,66 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "WorkspaceListItemResponse": {
+        "properties": {
+          "available_actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Actions",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lifecycle": {
+            "enum": ["active", "archived"],
+            "title": "Lifecycle",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Active membership role, or null when the caller has none.",
+            "title": "Role"
+          }
+        },
+        "required": ["id", "name", "lifecycle", "role", "available_actions"],
+        "title": "WorkspaceListItemResponse",
+        "type": "object"
+      },
+      "WorkspaceListResponse": {
+        "properties": {
+          "available_actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Actions",
+            "type": "array"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceListItemResponse"
+            },
+            "title": "Workspaces",
+            "type": "array"
+          }
+        },
+        "required": ["available_actions", "workspaces"],
+        "title": "WorkspaceListResponse",
+        "type": "object"
+      },
       "WorkspaceSelectionResponse": {
         "properties": {
           "workspace_id": {
@@ -14674,6 +14734,46 @@
         },
         "summary": "Workspace Effective Permissions",
         "tags": ["workspace-rbac"]
+      }
+    },
+    "/api/v1/workspaces": {
+      "get": {
+        "description": "List workspaces visible to the signed-in caller with available actions.",
+        "operationId": "list_workspaces_api_v1_workspaces_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "List Workspaces",
+        "tags": ["workspaces"]
       }
     },
     "/health": {
