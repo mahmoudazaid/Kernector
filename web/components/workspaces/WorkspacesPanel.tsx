@@ -14,7 +14,6 @@ import {
   subscribeAuthSession,
 } from "@/lib/auth/session-store";
 import { LoadingState } from "@/components/states/LoadingState";
-import { SoftSelect } from "@/components/ui/SoftSelect";
 
 type ListWorkspacesFn = typeof listWorkspacesRequest;
 type SelectWorkspaceFn = typeof selectWorkspaceRequest;
@@ -25,9 +24,13 @@ export type WorkspacesPanelProps = {
   selectWorkspace?: SelectWorkspaceFn;
 };
 
-type LifecycleFilter = "All" | "Active" | "Archived";
+type LifecycleFilter = "all" | "active" | "archived";
 
-const LIFECYCLE_FILTERS: LifecycleFilter[] = ["All", "Active", "Archived"];
+const LIFECYCLE_FILTERS: { value: LifecycleFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "archived", label: "Archived" },
+];
 
 function errorMessage(caught: unknown, fallback: string): string {
   if (caught instanceof ApiError) {
@@ -59,8 +62,8 @@ function matchesLifecycleFilter(
   row: WorkspaceListItem,
   filter: LifecycleFilter,
 ): boolean {
-  if (filter === "All") return true;
-  if (filter === "Active") return row.lifecycle === "active";
+  if (filter === "all") return true;
+  if (filter === "active") return row.lifecycle === "active";
   return row.lifecycle === "archived";
 }
 
@@ -77,7 +80,6 @@ export function WorkspacesPanel({
 }: WorkspacesPanelProps) {
   const router = useRouter();
   const searchId = useId();
-  const filterId = useId();
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getAuthSession,
@@ -90,7 +92,7 @@ export function WorkspacesPanel({
   const [enteringId, setEnteringId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [lifecycleFilter, setLifecycleFilter] =
-    useState<LifecycleFilter>("All");
+    useState<LifecycleFilter>("all");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,6 +117,20 @@ export function WorkspacesPanel({
   }, [apiBaseUrl, listWorkspaces]);
 
   const rows = payload?.workspaces ?? [];
+
+  const statusCounts = useMemo(() => {
+    let active = 0;
+    let archived = 0;
+    for (const row of rows) {
+      if (row.lifecycle === "active") {
+        active += 1;
+      } else if (row.lifecycle === "archived") {
+        archived += 1;
+      }
+    }
+    return { all: rows.length, active, archived };
+  }, [rows]);
+
   const filteredRows = useMemo(
     () =>
       rows.filter(
@@ -203,9 +219,9 @@ export function WorkspacesPanel({
             <h2 id="workspaces-list-title">Available workspaces</h2>
             <span
               className="kern-hub-tab-count"
-              aria-label={`${filteredRows.length} of ${rows.length} workspaces`}
+              aria-label={`${rows.length} total workspaces`}
             >
-              {filteredRows.length}
+              {rows.length}
             </span>
           </div>
         </div>
@@ -222,15 +238,39 @@ export function WorkspacesPanel({
               placeholder="Search by name"
             />
           </div>
-          <SoftSelect
-            id={filterId}
-            label="Filter"
-            value={lifecycleFilter}
-            options={LIFECYCLE_FILTERS}
-            onChange={(value) =>
-              setLifecycleFilter(value as LifecycleFilter)
-            }
-          />
+          <div
+            className="kern-hub-tabs kern-workspaces-panel__status-filters"
+            role="group"
+            aria-label="Filter by status"
+            aria-labelledby="workspaces-status-filter-label"
+          >
+            <span
+              id="workspaces-status-filter-label"
+              className="visually-hidden"
+            >
+              Filter by status
+            </span>
+            {LIFECYCLE_FILTERS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="kern-hub-tab"
+                aria-pressed={lifecycleFilter === option.value}
+                onClick={() => setLifecycleFilter(option.value)}
+              >
+                {option.label}
+                <span className="kern-hub-tab-count">
+                  {statusCounts[option.value]}
+                </span>
+              </button>
+            ))}
+          </div>
+          <p
+            className="kern-workspaces-panel__filtered-count"
+            aria-live="polite"
+          >
+            Showing {filteredRows.length} of {rows.length}
+          </p>
         </div>
 
         {filteredRows.length === 0 ? (

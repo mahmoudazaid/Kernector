@@ -204,13 +204,14 @@ describe("WorkspacesPanel (#457)", () => {
     const user = userEvent.setup();
     await renderPanel();
 
-    await user.click(screen.getByRole("combobox", { name: /filter/i }));
-    await user.click(screen.getByRole("option", { name: "Archived" }));
+    await user.click(screen.getByRole("button", { name: /^archived/i }));
     expect(screen.getByText("Archived Demo")).toBeInTheDocument();
     expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^archived/i }),
+    ).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(screen.getByRole("combobox", { name: /filter/i }));
-    await user.click(screen.getByRole("option", { name: "Active" }));
+    await user.click(screen.getByRole("button", { name: /^active/i }));
     expect(screen.getByText("Acme")).toBeInTheDocument();
     expect(screen.getByText("Solo Admin Space")).toBeInTheDocument();
     expect(screen.queryByText("Archived Demo")).not.toBeInTheDocument();

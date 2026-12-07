@@ -6951,13 +6951,19 @@ button.kern-test-design-progress__target:focus-visible {
 }
 
 .kern-workspaces-panel__filters .kern-hub-search-field {
-  flex: 1 1 16rem;
-  min-width: min(16rem, 100%);
+  flex: 1 1 14rem;
+  min-width: 0;
 }
 
-.kern-workspaces-panel__filters .kern-select {
-  flex: 0 1 12rem;
-  min-width: 10rem;
+.kern-workspaces-panel__status-filters {
+  flex-wrap: wrap;
+}
+
+.kern-workspaces-panel__filtered-count {
+  margin: 0;
+  flex: 1 1 100%;
+  color: var(--kern-muted);
+  font-size: var(--kern-text-sm);
 }
 
 .kern-workspaces-panel__table {
