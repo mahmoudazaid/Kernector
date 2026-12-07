@@ -139,7 +139,7 @@ def test_status_with_partial_configuration_requires_setup(
 
     status = jira_dc.status(settings, catalog=InMemoryDocumentCatalog())
 
-    assert status.mode == "data_center"
+    assert status.edition == "data_center"
     assert status.connected is False
     assert status.oauth_ready is False
     assert status.setup_required is True
@@ -149,7 +149,7 @@ def test_status_with_partial_configuration_requires_setup(
 def test_status_configured_without_projects_requires_project_setup(settings) -> None:
     status = jira_dc.status(settings, catalog=InMemoryDocumentCatalog())
 
-    assert status.mode == "data_center"
+    assert status.edition == "data_center"
     assert status.connected is True
     assert status.setup_required is True
     assert status.reauthorization_required is False
@@ -200,7 +200,7 @@ def test_status_after_rejected_token_requires_reauthorization_and_setup(settings
     assert status.connected is True
 
 
-def test_cloud_status_reports_cloud_mode(tmp_path: Path) -> None:
+def test_cloud_status_reports_cloud_edition(tmp_path: Path) -> None:
     from test.composition.jira.jira_fakes import jira_settings
 
     settings = jira_settings(load_settings(), tmp_path)
@@ -210,7 +210,7 @@ def test_cloud_status_reports_cloud_mode(tmp_path: Path) -> None:
             settings,
             workspace_id=DEFAULT_WORKSPACE_ID,
             catalog=InMemoryDocumentCatalog(),
-        ).mode
+        ).edition
         == "cloud"
     )
 
@@ -237,20 +237,18 @@ def test_status_without_workspace_edition_is_not_configured(tmp_path: Path) -> N
     )
 
     assert status.connection_state == "not_configured"
-    assert status.mode is None
     assert status.edition is None
     assert status.oauth_ready is False
     assert status.dc_oauth_ready is False
 
 
-def test_unset_edition_reports_dc_oauth_ready_from_env(tmp_path: Path) -> None:
+def test_unset_edition_reports_dc_oauth_ready_from_store(tmp_path: Path) -> None:
     from dataclasses import replace as dc_replace
 
-    from infrastructure.config import (
-        JiraDataCenterOAuthSettings,
-        JiraDataCenterSettings,
+    from test.composition.jira.jira_fakes import (
+        dc_settings,
+        seed_deployment_oauth_app,
     )
-    from test.composition.jira.jira_fakes import dc_settings
 
     settings = dc_settings(load_settings(), tmp_path)
     catalog = settings.document_catalog
@@ -260,14 +258,14 @@ def test_unset_edition_reports_dc_oauth_ready_from_env(tmp_path: Path) -> None:
         document_catalog=dc_replace(
             catalog, sql_path=tmp_path / "unset-edition.sqlite"
         ),
-        jira_data_center=JiraDataCenterSettings(
-            base_url="https://jira.example.com",
-            oauth=JiraDataCenterOAuthSettings(
-                client_id="dc-client",
-                client_secret="dc-secret",
-                redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
-            ),
-        ),
+    )
+    seed_deployment_oauth_app(
+        settings,
+        edition="data_center",
+        client_id="dc-client",
+        client_secret="dc-secret",
+        redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+        frontend_redirect="http://localhost:3000/documents",
     )
     status = jira_status(
         settings,
@@ -290,7 +288,7 @@ def test_cloud_saved_status_does_not_imply_dc_oauth_ready(tmp_path: Path) -> Non
         catalog=InMemoryDocumentCatalog(),
     )
 
-    assert status.edition == "cloud" or status.mode == "cloud"
+    assert status.edition == "cloud"
     assert status.oauth_ready is True
     assert status.dc_oauth_ready is False
 
@@ -298,8 +296,9 @@ def test_cloud_saved_status_does_not_imply_dc_oauth_ready(tmp_path: Path) -> Non
 # --- Cloud-only operations and setup -----------------------------------------
 
 
-def test_cloud_only_operations_raise_data_center_mode(settings) -> None:
-    # Hub OAuth start/callback are allowed in DC (unconfigured → frontend redirect).
+def test_cloud_only_operations_raise_data_center_mode(tmp_path: Path) -> None:
+    # Without a deployment DC OAuth app, start/callback fail closed to the Hub.
+    settings = dc_settings(load_settings(), tmp_path, seed_oauth=False)
     assert "jira=unconfigured" in start_jira_oauth(
         settings, user_id="usr_1", workspace_id=DEFAULT_WORKSPACE_ID
     )

@@ -161,6 +161,7 @@ def build_xray_file_create_binding(
     """Return the binding, or ``None`` when Xray is not configured."""
     from application.errors import (
         JiraEditionNotSelectedError,
+        JiraInsecureBaseUrlError,
         JiraSetupRequiredError,
         SourceNotConnectedError,
         SourceReauthorizationRequiredError,
@@ -188,6 +189,7 @@ def build_xray_file_create_binding(
         client = build_xray_importer(settings, workspace_id=workspace_id)
     except (
         JiraEditionNotSelectedError,
+        JiraInsecureBaseUrlError,
         JiraSetupRequiredError,
         SourceNotConnectedError,
         SourceReauthorizationRequiredError,

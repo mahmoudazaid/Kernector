@@ -169,13 +169,22 @@ def build_jira_cloud_test_design_source(
     """
     from composition.jira.cloud import _bound_jira_grant_store, _gateway
 
+    resolved_gateway = gateway
+    if resolved_gateway is None:
+        # Resolve DB OAuth app only when a reader needs refresh — never at registry build.
+        class _LazyCloudGateway:
+            def __getattr__(self, name: str):
+                return getattr(_gateway(settings, None), name)
+
+        resolved_gateway = _LazyCloudGateway()
+
     return JiraCloudTestDesignSource(
         connection_store=_bound_jira_grant_store(
             settings,
             workspace_id=workspace_id,
             connection_store=connection_store,
         ),
-        gateway=_gateway(settings, gateway),
+        gateway=resolved_gateway,
         client_factory=client_factory,
         acceptance_criteria_field=settings.jira.acceptance_criteria_field,
     )

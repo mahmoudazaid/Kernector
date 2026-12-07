@@ -23,6 +23,7 @@ from application.errors import (
     JiraDataCenterModeError,
     JiraDisconnectRequiredError,
     JiraEditionNotSelectedError,
+    JiraInsecureBaseUrlError,
     JiraNotConnectedError,
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
@@ -803,6 +804,18 @@ def problem_from_exception(
             detail=(
                 "Disconnect the current Jira connection before changing edition "
                 "or Data Center URL."
+            ),
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraInsecureBaseUrlError):
+        return _problem(
+            code="jira_insecure_base_url",
+            title="Jira HTTPS required",
+            status=409,
+            detail=(
+                "This workspace's Jira Data Center URL uses HTTP. Ask a "
+                "Workspace Admin to update the URL to HTTPS before continuing."
             ),
             instance=instance,
             request_id=request_id,

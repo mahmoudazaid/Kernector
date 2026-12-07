@@ -20,6 +20,7 @@ from domain.jira.workspace_config import WorkspaceJiraConfig
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import CredentialVaultSettings, load_settings
 from infrastructure.connectors.jira import data_center
+from infrastructure.connectors.jira.data_center import configured_instance_id
 from infrastructure.connectors.jira.sql_data_center_credentials import (
     SqlJiraDataCenterCredentialStore,
 )
@@ -182,10 +183,10 @@ def test_data_center_hub_flow_never_exposes_the_token(world) -> None:
 
     responses.append(status := client.get(BASE))
     body = status.json()
-    assert body["mode"] == "data_center"
+    assert body["edition"] == "data_center"
     assert body["connection_state"] == "setup_required"
     assert body["pat_connect_available"] is True
-    assert body["oauth_ready"] is False
+    assert body["oauth_ready"] is True
     assert body["connected"] is False
 
     responses.append(connect := client.post(f"{BASE}/pat", json={"pat": TOKEN}))
@@ -258,7 +259,7 @@ def test_hub_routes_are_workspace_isolated(world) -> None:
     assert foreign["connected"] is False
     # Foreign workspace has no Hub edition row → fail-closed, not A's DC Hub grant.
     assert foreign["connection_state"] == "not_configured"
-    assert foreign.get("mode") in (None, "not_configured")
+    assert foreign.get("edition") in (None,)
     projects = client.get(f"{BASE}/projects")
     assert projects.status_code == 409
     assert projects.json()["code"] == "jira_edition_not_selected"
@@ -274,10 +275,11 @@ def test_cloud_only_site_routes_are_409_in_data_center_mode(world) -> None:
         assert response.status_code == 409
         assert response.json()["code"] == "jira_data_center_mode"
 
-    # OAuth start without DC OAuth settings redirects to Hub unconfigured (not 409).
+    # Deployment DC OAuth app is seeded: start returns the authorize URL (not 409).
     oauth = client.get(f"{BASE}/oauth/start")
     assert oauth.status_code == 302
-    assert "jira=unconfigured" in oauth.headers["location"]
+    assert "authorize" in oauth.headers["location"]
+    assert "jira=unconfigured" not in oauth.headers["location"]
 
 
 def test_unconfigured_data_center_requires_setup(
@@ -318,7 +320,7 @@ def test_unconfigured_data_center_requires_setup(
     status = client.get(BASE).json()
     projects = client.get(f"{BASE}/projects")
 
-    assert status["mode"] == "data_center"
+    assert status["edition"] == "data_center"
     assert status["connected"] is False
     assert status["setup_required"] is True
     assert status["pat_connect_available"] is True
@@ -409,7 +411,7 @@ def test_pat_connect_works_without_env_jira_dc_settings(
     client = TestClient(app)
 
     status = client.get(BASE).json()
-    assert status["mode"] == "data_center"
+    assert status["edition"] == "data_center"
     assert status["pat_connect_available"] is True
 
     connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
@@ -476,7 +478,7 @@ def test_admin_put_configuration_then_pat_without_env_jira_dc(
 
     status = client.get(BASE).json()
     assert status["connection_state"] == "not_configured"
-    assert status["mode"] is None
+    assert status["edition"] is None
 
     saved = client.put(
         f"{BASE}/configuration",
@@ -496,7 +498,7 @@ def test_admin_put_configuration_then_pat_without_env_jira_dc(
     assert connect.status_code == 200
     payload = connect.json()
     assert payload["connected"] is True
-    assert payload["mode"] == "data_center"
+    assert payload["edition"] == "data_center"
     assert payload["account_name"] == "Ada Lovelace"
     assert TOKEN not in connect.text
     assert TOKEN not in json.dumps(payload)
@@ -612,8 +614,9 @@ def test_configuration_rejects_non_https_base_url_without_env(
 def test_grandfathered_http_configuration_put_then_pat_connect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Re-PUT of an unchanged grandfathered http URL must not block Hub connect."""
+    """Legacy http rows stay connected for Disconnect; Hub writes/connect need HTTPS."""
     http_url = "http://jira.internal.example:8080/jira"
+    https_url = "https://jira.internal.example/jira"
     client, _ = _hub_client_without_env(tmp_path, monkeypatch)
     seeded = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite").save(
         WorkspaceJiraConfig(
@@ -625,10 +628,36 @@ def test_grandfathered_http_configuration_put_then_pat_connect(
         ),
         expected_version=0,
     )
+    SqlJiraDataCenterCredentialStore(
+        tmp_path / "catalog.sqlite",
+        crypto=SecretCrypto(master_key=b"\x42" * 32, key_version=1),
+    ).save(
+        HTTP_WORKSPACE_ID,
+        JiraDataCenterCredential(
+            credential_type="pat",
+            configured_instance_id=configured_instance_id(http_url),
+            connector_id="jira_dc_conn_http",
+            access_token=None,
+            refresh_token=None,
+            pat=TOKEN,
+            access_token_expires_at=None,
+            account_name="Ada",
+            site=None,
+            project_keys=("ENG",),
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+        ),
+    )
 
     status = client.get(BASE).json()
-    assert status["pat_connect_available"] is True
+    assert status["connected"] is True
     assert status["http_grandfather_warning"] is True
+    assert status["edition"] == "data_center"
 
     saved = client.put(
         f"{BASE}/configuration",
@@ -638,13 +667,36 @@ def test_grandfathered_http_configuration_put_then_pat_connect(
             "expected_version": seeded.version,
         },
     )
-    assert saved.status_code == 200, saved.text
-    body = saved.json()
-    assert body["base_url"] == http_url
-    assert body["url_provenance"] == "legacy_http_grandfathered"
-    assert body["http_grandfather_warning"] is True
+    assert saved.status_code == 422, saved.text
+    assert "https" in saved.text.lower()
+
+    blocked_https = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": https_url,
+            "expected_version": seeded.version,
+        },
+    )
+    assert blocked_https.status_code == 409, blocked_https.text
+    assert blocked_https.json()["code"] == "jira_disconnect_required"
 
     connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
-    assert connect.status_code == 200, connect.text
-    assert connect.json()["connected"] is True
+    assert connect.status_code == 409, connect.text
+    assert connect.json()["code"] == "jira_insecure_base_url"
+    assert "HTTPS" in connect.json()["detail"]
     assert TOKEN not in connect.text
+
+    deleted = client.delete(BASE)
+    assert deleted.status_code in {200, 204}, deleted.text
+    config = client.get(f"{BASE}/configuration").json()
+    upgraded = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": https_url,
+            "expected_version": config["version"],
+        },
+    )
+    assert upgraded.status_code == 200, upgraded.text
+    assert upgraded.json()["base_url"] == https_url

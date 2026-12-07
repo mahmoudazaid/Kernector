@@ -152,6 +152,14 @@ class JiraSetupRequiredError(ConfigurationError):
     """Jira Data Center base URL or token is missing, or the URL is not a Jira REST API."""
 
 
+class JiraOAuthAppNotConfiguredError(ConfigurationError):
+    """Deployment Jira OAuth application settings are missing or incomplete (#570)."""
+
+
+class JiraInsecureBaseUrlError(ConfigurationError):
+    """Workspace Data Center base URL is http://; Workspace Admin must switch to HTTPS (#570)."""
+
+
 class JiraDataCenterModeError(ConfigurationError):
     """A Jira Cloud-only operation (OAuth, site selection) was called in Data Center mode."""
 

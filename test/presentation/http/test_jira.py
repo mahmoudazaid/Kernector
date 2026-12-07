@@ -67,6 +67,7 @@ def test_status_is_presentation_safe() -> None:
         last_sync=JiraLastSync("2026-09-01T00:00:00+00:00", 1, 0, 2, 0, 0),
         connection_state="ready",
         sync_scope="Acme · ENG",
+        edition="cloud",
         dc_oauth_ready=False,
     )
     client = _client(get_jira_status=lambda: status)
@@ -79,7 +80,7 @@ def test_status_is_presentation_safe() -> None:
         "name": "Acme",
         "url": ACME.url,
     }
-    assert body["mode"] == "cloud"
+    assert body["edition"] == "cloud"
     assert body["project_keys"] == ["ENG"]
     assert body["connection_state"] == "ready"
     assert body["last_sync"]["unchanged_count"] == 2
@@ -253,13 +254,13 @@ def test_data_center_status_mirrors_instance_id_into_cloud_id() -> None:
         ),
         project_keys=("ENG",),
         connection_state="ready",
-        mode="data_center",
+        edition="data_center",
     )
     client = _client(get_jira_status=lambda: status)
 
     body = client.get(BASE).json()
 
-    assert body["mode"] == "data_center"
+    assert body["edition"] == "data_center"
     assert body["oauth_ready"] is False
     assert body["site"] == {
         "instance_id": "SRV-1",
@@ -403,7 +404,6 @@ def test_status_not_configured_includes_edition_null() -> None:
         oauth_ready=False,
         setup_required=True,
         connection_state="not_configured",
-        mode=None,
         edition=None,
     )
     client = _client(get_jira_status=lambda: status)
@@ -411,6 +411,5 @@ def test_status_not_configured_includes_edition_null() -> None:
     body = client.get(BASE).json()
 
     assert body["connection_state"] == "not_configured"
-    assert body["mode"] is None
     assert body["edition"] is None
     assert body["http_grandfather_warning"] is False

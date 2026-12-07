@@ -18,6 +18,7 @@ type SettingsNavItem = {
 const ITEMS: readonly SettingsNavItem[] = [
   { href: "/settings/providers", label: "AI Providers", adminOnly: true },
   { href: "/settings/ai-defaults", label: "AI Defaults", adminOnly: true },
+  { href: "/settings/jira", label: "Jira", adminOnly: true },
   { href: "/settings", label: "Generation parameters" },
 ] as const;
 

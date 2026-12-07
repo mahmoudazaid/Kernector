@@ -18,7 +18,9 @@ from application.errors import (
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterHubCredentialModeError,
     JiraDataCenterInstanceRebindRequiredError,
+    JiraInsecureBaseUrlError,
     JiraNotConnectedError,
+    JiraOAuthAppNotConfiguredError,
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
     JiraSetupRequiredError,
@@ -389,12 +391,19 @@ def _refresh_hub_oauth(
     if secrets is None or not secrets.refresh_token:
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
     refresh_token = secrets.refresh_token
-    dc = settings.jira_data_center
-    if dc is None or dc.oauth is None:
-        raise JiraSetupRequiredError(_SETUP_MESSAGE)
+    from application.errors import JiraOAuthAppNotConfiguredError
+    from composition.jira.oauth_app import (
+        dc_oauth_settings_from_resolved,
+        require_deployment_jira_oauth_app,
+    )
+
+    try:
+        app = require_deployment_jira_oauth_app(settings, edition="data_center")
+    except (JiraOAuthAppNotConfiguredError, ConfigurationError):
+        raise JiraSetupRequiredError(_SETUP_MESSAGE) from None
     base_url = _hub_base_url(settings, workspace_id=store.workspace_id)
     gateway = oauth_gateway or JiraDataCenterOAuthGateway(
-        base_url=base_url, oauth=dc.oauth
+        base_url=base_url, oauth=dc_oauth_settings_from_resolved(app)
     )
     try:
         grant = gateway.refresh(refresh_token)
@@ -672,7 +681,16 @@ def start_hub_oauth(
         if state_store is not None
         else hub_oauth_state_store(settings, crypto=crypto)
     )
-    dc = settings.jira_data_center
+    from application.errors import JiraOAuthAppNotConfiguredError
+    from composition.jira.oauth_app import (
+        dc_oauth_settings_from_resolved,
+        require_deployment_jira_oauth_app,
+    )
+
+    try:
+        app = require_deployment_jira_oauth_app(settings, edition="data_center")
+    except (JiraOAuthAppNotConfiguredError, ConfigurationError) as error:
+        raise JiraSetupRequiredError(_SETUP_MESSAGE) from error
     code_verifier, code_challenge = generate_pkce_pair()
     nonce = states.issue(
         user_id=user_id,
@@ -681,15 +699,12 @@ def start_hub_oauth(
         connector_id=connector,
         code_verifier=code_verifier,
     )
-    if dc is None or dc.oauth is None:
-        authorize = f"{base_url.rstrip('/')}/rest/oauth2/latest/authorize"
-    else:
-        authorize = authorization_url(
-            base_url=base_url,
-            oauth=dc.oauth,
-            state=nonce,
-            code_challenge=code_challenge,
-        )
+    authorize = authorization_url(
+        base_url=base_url,
+        oauth=dc_oauth_settings_from_resolved(app),
+        state=nonce,
+        code_challenge=code_challenge,
+    )
     return JiraDataCenterHubOAuthStart(
         state=nonce,
         configured_instance_id=instance,
@@ -898,6 +913,16 @@ def validate_hub_credential(
     return refreshed
 
 
+def _raw_workspace_dc_base_url(settings: Settings, *, workspace_id: str) -> str | None:
+    """Read the stored DC URL without the HTTPS gate (status / recovery only)."""
+    from composition.jira.edition import _default_config_store
+
+    config = _default_config_store(settings).get(workspace_id)
+    if config is None or config.edition != "data_center" or not config.base_url:
+        return None
+    return config.base_url.strip()
+
+
 def hub_status(
     settings: Settings,
     *,
@@ -911,28 +936,57 @@ def hub_status(
     import importlib.util
 
     available = importlib.util.find_spec("httpx") is not None
-    dc = settings.jira_data_center
+    from composition.jira.oauth_app import deployment_jira_oauth_ready
+
+    oauth_ready = deployment_jira_oauth_ready(settings, edition="data_center")
+    insecure_url = False
     try:
         _hub_base_url(settings, workspace_id=workspace_id)
+    except JiraInsecureBaseUrlError:
+        # Keep the stored credential visible so Disconnect + HTTP warning render;
+        # outbound Hub actions still fail closed via the HTTPS gate (#570).
+        insecure_url = True
     except (InputRejectedError, JiraSetupRequiredError):
         # Workspace URL may be absent until an admin saves configuration; Hub
         # PAT connect remains available and never falls back to JIRA_DC_*.
         return JiraStatus(
             available=available,
-            oauth_ready=dc is not None and dc.oauth is not None,
+            oauth_ready=oauth_ready,
             pat_connect_available=True,
             setup_required=True,
             connection_state="setup_required",
-            mode="data_center",
+            edition="data_center",
         )
-    oauth_ready = dc is not None and dc.oauth is not None
     pat_connect_available = True
-    tokens = bound_hub_credential_store(
-        settings,
-        workspace_id=workspace_id,
-        credential_store=credential_store,
-        crypto=crypto,
-    )
+    if insecure_url:
+        raw_url = _raw_workspace_dc_base_url(settings, workspace_id=workspace_id)
+        if not raw_url:
+            return JiraStatus(
+                available=available,
+                oauth_ready=oauth_ready,
+                pat_connect_available=True,
+                setup_required=True,
+                connection_state="setup_required",
+                edition="data_center",
+            )
+        store = (
+            credential_store
+            if credential_store is not None
+            else hub_credential_store(settings, crypto=crypto)
+        )
+        if isinstance(store, WorkspaceBoundJiraDataCenterCredentialStore):
+            tokens = store
+        else:
+            tokens = WorkspaceBoundJiraDataCenterCredentialStore(
+                store, workspace_id, configured_instance_id(raw_url)
+            )
+    else:
+        tokens = bound_hub_credential_store(
+            settings,
+            workspace_id=workspace_id,
+            credential_store=credential_store,
+            crypto=crypto,
+        )
     try:
         view = tokens.load()
     except JiraDataCenterInstanceRebindRequiredError:
@@ -943,7 +997,7 @@ def hub_status(
             setup_required=True,
             reauthorization_required=True,
             connection_state="reauthorization_required",
-            mode="data_center",
+            edition="data_center",
         )
     if view is None:
         return JiraStatus(
@@ -952,7 +1006,7 @@ def hub_status(
             pat_connect_available=pat_connect_available,
             setup_required=True,
             connection_state="setup_required",
-            mode="data_center",
+            edition="data_center",
         )
     undecryptable = False
     if view.has_secret and not view.reauthorization_required:
@@ -1014,7 +1068,7 @@ def hub_status(
         setup_required=connection_state != "ready",
         connection_state=connection_state,
         sync_scope=scope,
-        mode="data_center",
+        edition="data_center",
     )
 
 
@@ -1379,6 +1433,43 @@ def hub_reconnect(
     return tokens.clear_secrets()
 
 
+def _clear_hub_credential_by_workspace(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    credential_store=None,
+    state_store=None,
+    crypto=None,
+    catalog: DocumentCatalog | None = None,
+    catalog_factory: Callable[[], DocumentCatalog] | None = None,
+    vector_store: VectorStore | None = None,
+    vector_store_factory: Callable[[], VectorStore] | None = None,
+) -> None:
+    """Clear Hub credential/state/docs by workspace key (no HTTPS gate)."""
+    underlying = credential_store or hub_credential_store(settings, crypto=crypto)
+    if isinstance(underlying, WorkspaceBoundJiraDataCenterCredentialStore):
+        underlying = underlying._store
+    view_raw = underlying.load(workspace_id)
+    underlying.clear(workspace_id)
+    if view_raw is None:
+        return
+    states = state_store if state_store is not None else hub_oauth_state_store(settings)
+    states.clear_for_connection(
+        workspace_id=workspace_id,
+        configured_instance_id=view_raw.configured_instance_id,
+        connector_id=view_raw.connector_id,
+    )
+    _purge_jira_docs(
+        settings,
+        connector_id=view_raw.connector_id,
+        catalog=catalog,
+        catalog_factory=catalog_factory,
+        vector_store=vector_store,
+        vector_store_factory=vector_store_factory,
+        workspace_id=workspace_id,
+    )
+
+
 def hub_disconnect(
     settings: Settings,
     *,
@@ -1392,41 +1483,44 @@ def hub_disconnect(
     vector_store_factory: Callable[[], VectorStore] | None = None,
 ) -> None:
     """Retry-safe disconnect: clear Hub credential, OAuth state, and docs."""
-    tokens = bound_hub_credential_store(
-        settings,
-        workspace_id=workspace_id,
-        credential_store=credential_store,
-        crypto=crypto,
-    )
+    try:
+        tokens = bound_hub_credential_store(
+            settings,
+            workspace_id=workspace_id,
+            credential_store=credential_store,
+            crypto=crypto,
+        )
+    except JiraInsecureBaseUrlError:
+        # Local cleanup must still work so admins can leave legacy http:// and
+        # save an HTTPS URL (#570 recovery).
+        _clear_hub_credential_by_workspace(
+            settings,
+            workspace_id=workspace_id,
+            credential_store=credential_store,
+            state_store=state_store,
+            crypto=crypto,
+            catalog=catalog,
+            catalog_factory=catalog_factory,
+            vector_store=vector_store,
+            vector_store_factory=vector_store_factory,
+        )
+        return
     view = None
     try:
         view = tokens.load()
     except JiraDataCenterInstanceRebindRequiredError:
         # Still clear the mismatched row by workspace key.
-        underlying = credential_store or hub_credential_store(settings, crypto=crypto)
-        if isinstance(underlying, WorkspaceBoundJiraDataCenterCredentialStore):
-            underlying = underlying._store
-        view_raw = underlying.load(workspace_id)
-        view = view_raw
-        underlying.clear(workspace_id)
-        if view_raw is not None:
-            states = (
-                state_store if state_store is not None else hub_oauth_state_store(settings)
-            )
-            states.clear_for_connection(
-                workspace_id=workspace_id,
-                configured_instance_id=view_raw.configured_instance_id,
-                connector_id=view_raw.connector_id,
-            )
-            _purge_jira_docs(
-                settings,
-                connector_id=view_raw.connector_id,
-                catalog=catalog,
-                catalog_factory=catalog_factory,
-                vector_store=vector_store,
-                vector_store_factory=vector_store_factory,
-                workspace_id=workspace_id,
-            )
+        _clear_hub_credential_by_workspace(
+            settings,
+            workspace_id=workspace_id,
+            credential_store=credential_store,
+            state_store=state_store,
+            crypto=crypto,
+            catalog=catalog,
+            catalog_factory=catalog_factory,
+            vector_store=vector_store,
+            vector_store_factory=vector_store_factory,
+        )
         return
     if view is None:
         return

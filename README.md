@@ -541,9 +541,13 @@ There is no CLI or API-token path. Tokens stay on the server.
    (or your deployed Hub URL). The Hub BFF forwards the session cookie; do not
    point the provider at `:8000` directly. Re-register the URI after changes.
    Kernector also requests `offline_access` to get a refresh token.
-2. Set `JIRA_OAUTH_CLIENT_ID`, `JIRA_OAUTH_CLIENT_SECRET`,
-   `JIRA_OAUTH_REDIRECT_URI`, and optionally `JIRA_OAUTH_FRONTEND_REDIRECT`
-   (see [`.env.example`](.env.example)). Never commit those values.
+2. Configure the Cloud OAuth application as a System Admin under
+   **Settings → Jira** (`/settings/jira`). For existing env deployments, import
+   with `uv run python -m presentation.cli.migrate_env_jira_oauth` (fill-gaps
+   only; never overwrites saved rows). Process env `JIRA_OAUTH_CLIENT_*` is
+   **not** used for Hub start/callback/refresh after cutover — see
+   [System Jira OAuth apps](docs/system-jira-oauth-apps.md). Never commit
+   secrets.
 3. Install the extra: `uv sync --extra jira`.
 4. In Knowledge Hub, click **Connect** on the Jira card. Atlassian owns consent.
 
@@ -618,22 +622,29 @@ metadata, or returned to the browser.
 1. In Jira, create a Personal Access Token for an account that can **browse**
    the projects you want to sync. Read access is enough; the connector only
    reads projects, issues, and comments.
-2. Set `JIRA_DC_BASE_URL` (for example `https://jira.example.com` or
-   `https://example.com/jira`) and `JIRA_DC_TOKEN` (see
-   [`.env.example`](.env.example)). The URL must be `https://` unless
-   `JIRA_DC_ALLOW_HTTP=true`, and must not contain credentials, a query, or
-   a fragment. Never commit the token.
+2. Prefer Hub workspace configuration: a Workspace Admin saves an **HTTPS**
+   Data Center base URL under the Jira card, then connects with OAuth or a
+   Personal Access Token. For Hub OAuth, configure the Data Center OAuth
+   application under **Settings → Jira** (`/settings/jira`), or migrate from
+   env with `uv run python -m presentation.cli.migrate_env_jira_oauth` (see
+   [System Jira OAuth apps](docs/system-jira-oauth-apps.md)). Optional env
+   `JIRA_DC_BASE_URL` / `JIRA_DC_TOKEN` remain for headless/local fallbacks
+   only (see [`.env.example`](.env.example)). Product paths reject `http://`
+   URLs; `JIRA_DC_ALLOW_HTTP` does **not** bypass Hub, Test Design, MCP, or
+   Xray. Never commit the token.
 3. The API host must reach the Jira server directly (for example over your
    VPN). Kernector calls `/rest/api/2`; there is no Atlassian cloud relay.
 4. Install the extra (`uv sync --extra jira`) and restart the API.
 
-Cloud and Data Center are **mutually exclusive**. Setting `JIRA_DC_BASE_URL`
-or `JIRA_DC_TOKEN` together with `JIRA_OAUTH_CLIENT_ID` or
-`JIRA_OAUTH_CLIENT_SECRET` fails at startup. Shared settings
+Cloud and Data Center are **mutually exclusive** per workspace (Hub edition).
+Process env is still v1-exclusive: setting `JIRA_DC_BASE_URL` /
+`JIRA_DC_TOKEN` together with `JIRA_OAUTH_CLIENT_ID` /
+`JIRA_OAUTH_CLIENT_SECRET` fails at startup (and in the migrate CLI), so
+migrate Cloud and Data Center apps in **separate** CLI runs. Shared settings
 (`JIRA_PAGE_SIZE`, `JIRA_MAX_ISSUES`, `JIRA_INCLUDE_COMMENTS`) apply to both
-modes and do not switch modes. Before switching an existing workspace from
-Cloud to Data Center, **Disconnect** Jira Cloud in the Hub first so its synced
-issues are removed; leftover Cloud documents are not purged automatically.
+editions. Before switching an existing workspace from Cloud to Data Center,
+**Disconnect** Jira Cloud in the Hub first so its synced issues are removed;
+leftover Cloud documents are not purged automatically.
 
 In Data Center mode the Hub card has no Connect button and no site step:
 **Browse** lists projects visible to the token, and Save triggers a sync.
