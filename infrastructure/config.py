@@ -710,7 +710,7 @@ def load_settings() -> Settings:
         jira_oauth=jira_oauth,
         jira_data_center=jira_data_center,
         jira_dc_acceptance_criteria_field=jira_dc_acceptance_criteria_field,
-        xray=_load_xray_settings(jira_data_center),
+        xray=_load_xray_settings(),
         auth=_load_auth_settings(),
     )
 
@@ -1503,13 +1503,13 @@ _XRAY_DEPLOYMENTS = frozenset({"cloud", "server"})
 _JIRA_PROJECT_KEY = re.compile(r"[A-Z][A-Z0-9_]*")
 
 
-def _load_xray_settings(jira_data_center: JiraDataCenterSettings | None) -> XraySettings:
+def _load_xray_settings() -> XraySettings:
     """Parse ``XRAY_*``; an unset ``XRAY_DEPLOYMENT`` keeps Xray disabled."""
     shared = {**_load_xray_test_file_tags(), **_load_xray_test_creation()}
     raw_deployment = _optional_env("XRAY_DEPLOYMENT")
     if raw_deployment is None:
         return replace(XraySettings(), **shared)
-    return replace(_load_xray_deployment(raw_deployment, jira_data_center), **shared)
+    return replace(_load_xray_deployment(raw_deployment), **shared)
 
 
 def _load_xray_test_creation() -> dict[str, object]:
@@ -1590,9 +1590,7 @@ def _xray_tag_name(env_name: str, raw: str) -> str:
     return value
 
 
-def _load_xray_deployment(
-    raw_deployment: str, jira_data_center: JiraDataCenterSettings | None
-) -> XraySettings:
+def _load_xray_deployment(raw_deployment: str) -> XraySettings:
     deployment = raw_deployment.strip().lower()
     if deployment not in _XRAY_DEPLOYMENTS:
         raise ValueError("XRAY_DEPLOYMENT must be 'cloud' or 'server'")
@@ -1604,10 +1602,8 @@ def _load_xray_deployment(
         raise ValueError("XRAY_PROJECT_KEY must be a Jira project key such as QA")
     link_type = os.getenv("XRAY_LINK_TYPE", "Test").strip()
     if deployment == "server":
-        if jira_data_center is None or not jira_data_center.configured:
-            raise ValueError(
-                "XRAY_DEPLOYMENT=server requires JIRA_DC_BASE_URL and JIRA_DC_TOKEN"
-            )
+        # Server/DC credentials come from Hub workspace config + vault at
+        # runtime (#569); process JIRA_DC_* is not required to enable Xray.
         return XraySettings(deployment=deployment, project_key=project_key, link_type=link_type)
     client_id = _optional_env("XRAY_CLIENT_ID")
     client_secret = _optional_env("XRAY_CLIENT_SECRET")
