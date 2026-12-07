@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api/errors";
 import {
@@ -14,7 +14,7 @@ import {
   subscribeAuthSession,
 } from "@/lib/auth/session-store";
 import { LoadingState } from "@/components/states/LoadingState";
-import { Button } from "@/components/ui/Button";
+import { SoftSelect } from "@/components/ui/SoftSelect";
 
 type ListWorkspacesFn = typeof listWorkspacesRequest;
 type SelectWorkspaceFn = typeof selectWorkspaceRequest;
@@ -24,6 +24,10 @@ export type WorkspacesPanelProps = {
   listWorkspaces?: ListWorkspacesFn;
   selectWorkspace?: SelectWorkspaceFn;
 };
+
+type LifecycleFilter = "All" | "Active" | "Archived";
+
+const LIFECYCLE_FILTERS: LifecycleFilter[] = ["All", "Active", "Archived"];
 
 function errorMessage(caught: unknown, fallback: string): string {
   if (caught instanceof ApiError) {
@@ -47,11 +51,23 @@ function lifecycleLabel(lifecycle: WorkspaceListItem["lifecycle"]): string {
   return lifecycle;
 }
 
-function roleLabel(role: string | null): string {
-  if (!role) return "—";
-  if (role === "workspace_admin") return "Workspace admin";
-  if (role === "member") return "Member";
-  return role;
+function canEnterWorkspace(row: WorkspaceListItem): boolean {
+  return row.available_actions.includes("enter_workspace");
+}
+
+function matchesLifecycleFilter(
+  row: WorkspaceListItem,
+  filter: LifecycleFilter,
+): boolean {
+  if (filter === "All") return true;
+  if (filter === "Active") return row.lifecycle === "active";
+  return row.lifecycle === "archived";
+}
+
+function matchesSearch(row: WorkspaceListItem, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return row.name.toLowerCase().includes(needle);
 }
 
 export function WorkspacesPanel({
@@ -60,6 +76,8 @@ export function WorkspacesPanel({
   selectWorkspace = selectWorkspaceRequest,
 }: WorkspacesPanelProps) {
   const router = useRouter();
+  const searchId = useId();
+  const filterId = useId();
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getAuthSession,
@@ -70,6 +88,9 @@ export function WorkspacesPanel({
   const [listError, setListError] = useState<string | null>(null);
   const [enterError, setEnterError] = useState<string | null>(null);
   const [enteringId, setEnteringId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [lifecycleFilter, setLifecycleFilter] =
+    useState<LifecycleFilter>("All");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,7 +114,21 @@ export function WorkspacesPanel({
     return () => controller.abort();
   }, [apiBaseUrl, listWorkspaces]);
 
+  const rows = payload?.workspaces ?? [];
+  const filteredRows = useMemo(
+    () =>
+      rows.filter(
+        (row) =>
+          matchesLifecycleFilter(row, lifecycleFilter) &&
+          matchesSearch(row, query),
+      ),
+    [rows, lifecycleFilter, query],
+  );
+
   async function handleEnter(row: WorkspaceListItem): Promise<void> {
+    if (!canEnterWorkspace(row) || enteringId) {
+      return;
+    }
     const csrf = session.csrfToken;
     if (!csrf) {
       setEnterError("Could not enter workspace. Sign in again.");
@@ -136,7 +171,10 @@ export function WorkspacesPanel({
     );
   }
 
-  const rows = payload?.workspaces ?? [];
+  const emptyMessage =
+    rows.length === 0
+      ? "No workspaces available."
+      : "No workspaces match this search and filter.";
 
   return (
     <section className="kern-documents kern-workspaces">
@@ -165,16 +203,39 @@ export function WorkspacesPanel({
             <h2 id="workspaces-list-title">Available workspaces</h2>
             <span
               className="kern-hub-tab-count"
-              aria-label={`${rows.length} workspaces`}
+              aria-label={`${filteredRows.length} of ${rows.length} workspaces`}
             >
-              {rows.length}
+              {filteredRows.length}
             </span>
           </div>
         </div>
 
-        {rows.length === 0 ? (
+        <div className="kern-workspaces-panel__filters">
+          <div className="kern-hub-search-field">
+            <label htmlFor={searchId}>Search workspaces</label>
+            <input
+              id={searchId}
+              className="kern-settings-input"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search by name"
+            />
+          </div>
+          <SoftSelect
+            id={filterId}
+            label="Filter"
+            value={lifecycleFilter}
+            options={LIFECYCLE_FILTERS}
+            onChange={(value) =>
+              setLifecycleFilter(value as LifecycleFilter)
+            }
+          />
+        </div>
+
+        {filteredRows.length === 0 ? (
           <div className="kern-workspaces-panel__empty" role="status">
-            <p>No workspaces available.</p>
+            <p>{emptyMessage}</p>
           </div>
         ) : (
           <div className="kern-documents-table-wrap kern-workspaces-panel__table">
@@ -182,52 +243,58 @@ export function WorkspacesPanel({
               <colgroup>
                 <col className="kern-workspaces-panel__col-name" />
                 <col className="kern-workspaces-panel__col-status" />
-                <col className="kern-workspaces-panel__col-role" />
-                <col className="kern-workspaces-panel__col-actions" />
               </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
-                  const canEnter =
-                    row.available_actions.includes("enter_workspace");
+                {filteredRows.map((row) => {
+                  const canEnter = canEnterWorkspace(row);
                   const entering = enteringId === row.id;
                   return (
-                    <tr key={row.id}>
+                    <tr
+                      key={row.id}
+                      className={
+                        canEnter
+                          ? "kern-documents-row--inspectable"
+                          : undefined
+                      }
+                      aria-busy={entering || undefined}
+                      onClick={() => {
+                        if (canEnter) {
+                          void handleEnter(row);
+                        }
+                      }}
+                    >
                       <td>
-                        <span className="kern-workspaces-panel__name">
-                          {row.name}
-                        </span>
+                        {canEnter ? (
+                          <button
+                            type="button"
+                            className="kern-documents-row-button"
+                            disabled={entering}
+                            aria-label={row.name}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void handleEnter(row);
+                            }}
+                          >
+                            <span className="kern-workspaces-panel__name">
+                              {row.name}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="kern-workspaces-panel__name">
+                            {row.name}
+                          </span>
+                        )}
                       </td>
                       <td>
                         <span className={lifecyclePillClass(row.lifecycle)}>
                           {lifecycleLabel(row.lifecycle)}
                         </span>
-                      </td>
-                      <td>
-                        <span className="kern-workspaces-panel__role">
-                          {roleLabel(row.role)}
-                        </span>
-                      </td>
-                      <td className="kern-workspaces-panel__actions-cell">
-                        {canEnter ? (
-                          <div className="kern-workspaces-panel__action-row">
-                            <Button
-                              type="button"
-                              disabled={entering}
-                              aria-label={`Enter ${row.name}`}
-                              onClick={() => void handleEnter(row)}
-                            >
-                              {entering ? "Entering…" : "Enter"}
-                            </Button>
-                          </div>
-                        ) : null}
                       </td>
                     </tr>
                   );

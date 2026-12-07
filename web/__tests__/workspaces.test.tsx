@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspacesPanel } from "@/components/workspaces/WorkspacesPanel";
@@ -49,14 +49,50 @@ const listFixture: WorkspaceListResponse = {
       available_actions: ["enter_workspace"],
     },
     {
+      id: "ws_solo",
+      name: "Solo Admin Space",
+      lifecycle: "active",
+      role: "workspace_admin",
+      available_actions: ["enter_workspace"],
+    },
+    {
       id: "ws_archived",
-      name: "Archived",
+      name: "Archived Demo",
       lifecycle: "archived",
+      role: null,
+      available_actions: [],
+    },
+    {
+      id: "ws_locked",
+      name: "Locked Active",
+      lifecycle: "active",
       role: null,
       available_actions: [],
     },
   ],
 };
+
+async function renderPanel(
+  overrides: {
+    listWorkspaces?: ReturnType<typeof vi.fn>;
+    selectWorkspace?: ReturnType<typeof vi.fn>;
+  } = {},
+) {
+  const listWorkspaces =
+    overrides.listWorkspaces ?? vi.fn().mockResolvedValue(listFixture);
+  const selectWorkspace = overrides.selectWorkspace ?? vi.fn();
+  render(
+    <WorkspacesPanel
+      apiBaseUrl=""
+      listWorkspaces={listWorkspaces}
+      selectWorkspace={selectWorkspace}
+    />,
+  );
+  await waitFor(() => {
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+  });
+  return { listWorkspaces, selectWorkspace };
+}
 
 describe("Workspaces navigation (#457)", () => {
   beforeEach(() => {
@@ -90,26 +126,31 @@ describe("WorkspacesPanel (#457)", () => {
     push.mockReset();
   });
 
-  it("shows loading then rows and only returned Enter control", async () => {
+  it("shows loading then name/status rows without Role or Enter controls", async () => {
     const listWorkspaces = vi.fn().mockResolvedValue(listFixture);
-    const selectWorkspace = vi.fn();
     render(
       <WorkspacesPanel
         apiBaseUrl=""
         listWorkspaces={listWorkspaces}
-        selectWorkspace={selectWorkspace}
+        selectWorkspace={vi.fn()}
       />,
     );
     expect(screen.getByRole("status")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("Acme")).toBeInTheDocument();
     });
+    expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
     expect(
-      screen.getByRole("row", { name: /archived/i }),
+      screen.getByRole("columnheader", { name: "Status" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^enter /i })).toHaveLength(1);
     expect(
-      screen.queryByRole("button", { name: /create/i }),
+      screen.queryByRole("columnheader", { name: "Role" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: "Actions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^enter/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -149,18 +190,45 @@ describe("WorkspacesPanel (#457)", () => {
     });
   });
 
-  it("Enter calls PUT then navigates to Dashboard", async () => {
+  it("filters live by workspace name case-insensitively", async () => {
+    const user = userEvent.setup();
+    await renderPanel();
+    const search = screen.getByRole("searchbox", { name: /search workspaces/i });
+    await user.type(search, "acme");
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect(screen.queryByText("Solo Admin Space")).not.toBeInTheDocument();
+    expect(screen.queryByText("Archived Demo")).not.toBeInTheDocument();
+  });
+
+  it("Filter All/Active/Archived combines with search", async () => {
+    const user = userEvent.setup();
+    await renderPanel();
+
+    await user.click(screen.getByRole("combobox", { name: /filter/i }));
+    await user.click(screen.getByRole("option", { name: "Archived" }));
+    expect(screen.getByText("Archived Demo")).toBeInTheDocument();
+    expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: /filter/i }));
+    await user.click(screen.getByRole("option", { name: "Active" }));
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect(screen.getByText("Solo Admin Space")).toBeInTheDocument();
+    expect(screen.queryByText("Archived Demo")).not.toBeInTheDocument();
+
+    await user.type(
+      screen.getByRole("searchbox", { name: /search workspaces/i }),
+      "solo",
+    );
+    expect(screen.getByText("Solo Admin Space")).toBeInTheDocument();
+    expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+  });
+
+  it("eligible row click and name keyboard control enter workspace", async () => {
     const user = userEvent.setup();
     const selectWorkspace = vi.fn().mockResolvedValue({ workspace_id: "ws_a" });
-    render(
-      <WorkspacesPanel
-        apiBaseUrl=""
-        listWorkspaces={vi.fn().mockResolvedValue(listFixture)}
-        selectWorkspace={selectWorkspace}
-      />,
-    );
-    await waitFor(() => screen.getByText("Acme"));
-    await user.click(screen.getByRole("button", { name: /^enter /i }));
+    await renderPanel({ selectWorkspace });
+
+    await user.click(screen.getByRole("button", { name: "Acme" }));
     await waitFor(() => {
       expect(selectWorkspace).toHaveBeenCalledWith(
         "csrf-token",
@@ -169,6 +237,24 @@ describe("WorkspacesPanel (#457)", () => {
       );
       expect(push).toHaveBeenCalledWith("/");
     });
+  });
+
+  it("archived and non-enter rows stay non-interactive", async () => {
+    const user = userEvent.setup();
+    const selectWorkspace = vi.fn();
+    await renderPanel({ selectWorkspace });
+
+    expect(
+      screen.queryByRole("button", { name: "Archived Demo" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Locked Active" }),
+    ).not.toBeInTheDocument();
+
+    const archivedRow = screen.getByRole("row", { name: /archived demo/i });
+    await user.click(within(archivedRow).getByText("Archived Demo"));
+    expect(selectWorkspace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("denied PUT stays on page and shows error", async () => {
@@ -181,15 +267,8 @@ describe("WorkspacesPanel (#457)", () => {
         code: "forbidden",
       }),
     );
-    render(
-      <WorkspacesPanel
-        apiBaseUrl=""
-        listWorkspaces={vi.fn().mockResolvedValue(listFixture)}
-        selectWorkspace={selectWorkspace}
-      />,
-    );
-    await waitFor(() => screen.getByText("Acme"));
-    await user.click(screen.getByRole("button", { name: /^enter /i }));
+    await renderPanel({ selectWorkspace });
+    await user.click(screen.getByRole("button", { name: "Acme" }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/could not enter/i);
     });
