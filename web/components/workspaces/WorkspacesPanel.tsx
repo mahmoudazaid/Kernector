@@ -35,6 +35,25 @@ function errorMessage(caught: unknown, fallback: string): string {
   return fallback;
 }
 
+function lifecyclePillClass(lifecycle: WorkspaceListItem["lifecycle"]): string {
+  return lifecycle === "active"
+    ? "kern-source-status"
+    : "kern-source-status is-muted";
+}
+
+function lifecycleLabel(lifecycle: WorkspaceListItem["lifecycle"]): string {
+  if (lifecycle === "active") return "Active";
+  if (lifecycle === "archived") return "Archived";
+  return lifecycle;
+}
+
+function roleLabel(role: string | null): string {
+  if (!role) return "—";
+  if (role === "workspace_admin") return "Workspace admin";
+  if (role === "member") return "Member";
+  return role;
+}
+
 export function WorkspacesPanel({
   apiBaseUrl,
   listWorkspaces = listWorkspacesRequest,
@@ -94,37 +113,41 @@ export function WorkspacesPanel({
 
   if (loading) {
     return (
-      <div aria-busy="true">
+      <section className="kern-documents kern-workspaces" aria-busy="true">
         <div className="kern-content-state">
           <LoadingState label="Loading workspaces" />
         </div>
-      </div>
+      </section>
     );
   }
 
   if (listError) {
     return (
-      <div className="kern-settings kern-settings--wide">
+      <section className="kern-documents kern-workspaces">
+        <header className="kern-hub-head">
+          <h1 id="workspaces-heading">Workspaces</h1>
+        </header>
         <p className="kern-settings-error" role="alert">
           {listError.startsWith("Could not")
             ? listError
             : `Could not load workspaces. ${listError}`}
         </p>
-      </div>
+      </section>
     );
   }
 
   const rows = payload?.workspaces ?? [];
 
   return (
-    <div className="kern-settings kern-settings--wide">
-      <header className="kern-page-heading">
+    <section className="kern-documents kern-workspaces">
+      <header className="kern-hub-head">
         <h1 id="workspaces-heading">Workspaces</h1>
-        <p className="kern-settings-lead">
+        <p className="kern-documents-lead">
           Workspaces you can see. Enter uses your active membership; listing
           alone does not grant access.
         </p>
       </header>
+
       {enterError ? (
         <p className="kern-settings-error" role="alert">
           {enterError.startsWith("Could not enter")
@@ -132,46 +155,88 @@ export function WorkspacesPanel({
             : `Could not enter workspace. ${enterError}`}
         </p>
       ) : null}
-      {rows.length === 0 ? (
-        <p className="kern-settings-lead">No workspaces available.</p>
-      ) : (
-        <div className="kern-documents-table-wrap">
-          <table className="kern-documents-table" aria-label="Workspaces">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Status</th>
-                <th scope="col">Role</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const canEnter =
-                  row.available_actions.includes("enter_workspace");
-                return (
-                  <tr key={row.id}>
-                    <td>{row.name}</td>
-                    <td>{row.lifecycle}</td>
-                    <td>{row.role ?? "—"}</td>
-                    <td>
-                      {canEnter ? (
-                        <Button
-                          type="button"
-                          disabled={enteringId === row.id}
-                          onClick={() => void handleEnter(row)}
-                        >
-                          {enteringId === row.id ? "Entering…" : "Enter"}
-                        </Button>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+
+      <section
+        className="kern-workspaces-panel"
+        aria-labelledby="workspaces-list-title"
+      >
+        <div className="kern-workspaces-panel__toolbar">
+          <div className="kern-workspaces-panel__title-group">
+            <h2 id="workspaces-list-title">Available workspaces</h2>
+            <span
+              className="kern-hub-tab-count"
+              aria-label={`${rows.length} workspaces`}
+            >
+              {rows.length}
+            </span>
+          </div>
         </div>
-      )}
-    </div>
+
+        {rows.length === 0 ? (
+          <div className="kern-workspaces-panel__empty" role="status">
+            <p>No workspaces available.</p>
+          </div>
+        ) : (
+          <div className="kern-documents-table-wrap kern-workspaces-panel__table">
+            <table className="kern-documents-table" aria-label="Workspaces">
+              <colgroup>
+                <col className="kern-workspaces-panel__col-name" />
+                <col className="kern-workspaces-panel__col-status" />
+                <col className="kern-workspaces-panel__col-role" />
+                <col className="kern-workspaces-panel__col-actions" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const canEnter =
+                    row.available_actions.includes("enter_workspace");
+                  const entering = enteringId === row.id;
+                  return (
+                    <tr key={row.id}>
+                      <td>
+                        <span className="kern-workspaces-panel__name">
+                          {row.name}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={lifecyclePillClass(row.lifecycle)}>
+                          {lifecycleLabel(row.lifecycle)}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="kern-workspaces-panel__role">
+                          {roleLabel(row.role)}
+                        </span>
+                      </td>
+                      <td className="kern-workspaces-panel__actions-cell">
+                        {canEnter ? (
+                          <div className="kern-workspaces-panel__action-row">
+                            <Button
+                              type="button"
+                              disabled={entering}
+                              aria-label={`Enter ${row.name}`}
+                              onClick={() => void handleEnter(row)}
+                            >
+                              {entering ? "Entering…" : "Enter"}
+                            </Button>
+                          </div>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </section>
   );
 }

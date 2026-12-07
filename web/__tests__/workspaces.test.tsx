@@ -104,8 +104,10 @@ describe("WorkspacesPanel (#457)", () => {
     await waitFor(() => {
       expect(screen.getByText("Acme")).toBeInTheDocument();
     });
-    expect(screen.getByText("Archived")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^enter$/i })).toHaveLength(1);
+    expect(
+      screen.getByRole("row", { name: /archived/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^enter /i })).toHaveLength(1);
     expect(
       screen.queryByRole("button", { name: /create/i }),
     ).not.toBeInTheDocument();
@@ -158,7 +160,7 @@ describe("WorkspacesPanel (#457)", () => {
       />,
     );
     await waitFor(() => screen.getByText("Acme"));
-    await user.click(screen.getByRole("button", { name: /^enter$/i }));
+    await user.click(screen.getByRole("button", { name: /^enter /i }));
     await waitFor(() => {
       expect(selectWorkspace).toHaveBeenCalledWith(
         "csrf-token",
@@ -187,7 +189,7 @@ describe("WorkspacesPanel (#457)", () => {
       />,
     );
     await waitFor(() => screen.getByText("Acme"));
-    await user.click(screen.getByRole("button", { name: /^enter$/i }));
+    await user.click(screen.getByRole("button", { name: /^enter /i }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/could not enter/i);
     });
