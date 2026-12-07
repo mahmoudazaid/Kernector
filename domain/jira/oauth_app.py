@@ -91,10 +91,10 @@ class ResolvedJiraOAuthApp:
     def __repr__(self) -> str:
         return (
             "ResolvedJiraOAuthApp("
-            f"edition={self.edition!r}, client_id={self.client_id!r}, "
+            f"edition={self.edition}, client_id={self.client_id}, "
             "client_secret='***', "
-            f"redirect_uri={self.redirect_uri!r}, "
-            f"frontend_redirect={self.frontend_redirect!r})"
+            f"redirect_uri={self.redirect_uri}, "
+            f"frontend_redirect={self.frontend_redirect})"
         )
 
 

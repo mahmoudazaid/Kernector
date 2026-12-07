@@ -87,24 +87,9 @@ def _require_csrf(session, token: str | None) -> None:
 
 
 def _stores():
-    from composition.jira.oauth_app import (
-        catalog_path_for_jira_oauth_apps,
-        secret_crypto_for_jira_oauth_apps,
-    )
-    from composition.providers.stores import build_deployment_credential_store
-    from infrastructure.connectors.jira.sql_oauth_apps import SqlJiraOAuthAppStore
-    from infrastructure.providers.sql_deployment_reveal import (
-        SqlDeploymentCredentialSecretReveal,
-    )
+    from composition.jira.oauth_app import build_jira_oauth_app_stores
 
-    settings = get_settings()
-    path = catalog_path_for_jira_oauth_apps(settings)
-    apps = SqlJiraOAuthAppStore(path)
-    credentials = build_deployment_credential_store(settings)
-    reveal = SqlDeploymentCredentialSecretReveal(
-        path, crypto=secret_crypto_for_jira_oauth_apps(settings)
-    )
-    return apps, credentials, reveal
+    return build_jira_oauth_app_stores(get_settings())
 
 
 def _card(view: SafeJiraOAuthAppView) -> JiraOAuthAppCardResponse:

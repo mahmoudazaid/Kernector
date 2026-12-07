@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from application.errors import ApplicationValidationError, JiraOAuthAppNotConfiguredError
 from domain.jira.oauth_app import (
@@ -37,6 +38,10 @@ JIRA_OAUTH_CREDENTIAL_PROVIDERS: dict[JiraOAuthAppEdition, str] = {
     "cloud": "jira_oauth_cloud",
     "data_center": "jira_oauth_data_center",
 }
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat()
 
 
 def oauth_credential_provider(edition: JiraOAuthAppEdition) -> str:
@@ -213,15 +218,13 @@ class UpsertJiraOAuthAppSettings:
                     "client_secret is required when no active secret exists"
                 )
 
-        from infrastructure.providers._vault import now_iso
-
         config = JiraOAuthAppConfig(
             edition=request.edition,
             client_id=client_id,
             redirect_uri=redirect_uri,
             frontend_redirect=frontend_redirect,
             credential_id=credential_id,
-            updated_at=now_iso(),
+            updated_at=_now_iso(),
         )
         self.app_store.upsert(config)
         return get_safe_jira_oauth_app_view(

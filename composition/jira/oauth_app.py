@@ -24,6 +24,7 @@ from infrastructure.providers.sql_deployment_reveal import (
 from infrastructure.providers.sql_deployment_store import SqlDeploymentCredentialStore
 
 __all__ = [
+    "build_jira_oauth_app_stores",
     "catalog_path_for_jira_oauth_apps",
     "cloud_oauth_settings_from_resolved",
     "dc_oauth_settings_from_resolved",
@@ -32,6 +33,23 @@ __all__ = [
     "secret_crypto_for_jira_oauth_apps",
     "try_deployment_frontend_redirect",
 ]
+
+
+def build_jira_oauth_app_stores(settings: Settings) -> tuple[
+    SqlJiraOAuthAppStore,
+    SqlDeploymentCredentialStore,
+    SqlDeploymentCredentialSecretReveal,
+]:
+    """Build deployment OAuth app store, credential store, and secret reveal."""
+    from composition.providers.stores import build_deployment_credential_store
+
+    path = catalog_path_for_jira_oauth_apps(settings)
+    apps = SqlJiraOAuthAppStore(path)
+    credentials = build_deployment_credential_store(settings)
+    reveal = SqlDeploymentCredentialSecretReveal(
+        path, crypto=secret_crypto_for_jira_oauth_apps(settings)
+    )
+    return apps, credentials, reveal
 
 
 def catalog_path_for_jira_oauth_apps(settings: Settings) -> Path:

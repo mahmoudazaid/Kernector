@@ -493,12 +493,12 @@ def complete_jira_oauth(
             vector_store_factory=vector_store_factory,
         )
     if error == "access_denied":
-        return _hub_redirect(settings, result="denied")
+        return _hub_redirect(settings, result="denied", edition="cloud")
     states = state_store if state_store is not None else _state_store(settings)
     if not states.consume(state, user_id=user_id, workspace_id=workspace_id):
-        return _hub_redirect(settings, result="invalid_state")
+        return _hub_redirect(settings, result="invalid_state", edition="cloud")
     if error or not code or not _jira_oauth_ready(settings):
-        return _hub_redirect(settings, result="error")
+        return _hub_redirect(settings, result="error", edition="cloud")
     from domain.errors import ConnectorError
     from infrastructure.connectors.jira.oauth import (
         JiraOAuthConnection,
@@ -517,9 +517,9 @@ def complete_jira_oauth(
             oauth_gateway.fetch_accessible_resources(grant.access_token)
         )
     except (JiraOAuthError, ConnectorError):
-        return _hub_redirect(settings, result="error")
+        return _hub_redirect(settings, result="error", edition="cloud")
     if not sites:
-        return _hub_redirect(settings, result="no_site")
+        return _hub_redirect(settings, result="no_site", edition="cloud")
     account_name = oauth_gateway.fetch_account_name(grant.access_token)
     by_id = {site.cloud_id: site for site in sites}
 
@@ -546,7 +546,7 @@ def complete_jira_oauth(
         )
 
     tokens.mutate(_next)
-    return _hub_redirect(settings, result="connected")
+    return _hub_redirect(settings, result="connected", edition="cloud")
 
 
 def _require_grant(settings: Settings, *, workspace_id: str, connection_store=None):

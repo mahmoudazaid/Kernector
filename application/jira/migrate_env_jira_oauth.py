@@ -12,7 +12,6 @@ from domain.jira.oauth_app import JiraOAuthAppConfig, JiraOAuthAppEdition
 from domain.jira.ports import JiraOAuthAppStore
 from domain.providers.credentials import key_hint_for_secret, new_credential_id
 from domain.providers.ports import DeploymentCredentialStore
-from infrastructure.providers._vault import now_iso
 
 __all__ = [
     "ACTOR_MIGRATE_ENV_JIRA_OAUTH",
@@ -65,6 +64,12 @@ def _complete_edition(raw: EnvJiraOAuthEditionInput | None) -> tuple[str, str, s
     if not client_id or not secret or not redirect or not frontend:
         return None
     return client_id, secret, redirect, frontend
+
+
+def _now_iso() -> str:
+    from datetime import UTC, datetime
+
+    return datetime.now(UTC).isoformat()
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +138,7 @@ class MigrateEnvJiraOAuthToDeployment:
                     redirect_uri=redirect,
                     frontend_redirect=frontend,
                     credential_id=credential_id,
-                    updated_at=now_iso(),
+                    updated_at=_now_iso(),
                 )
             )
         except Exception as error:

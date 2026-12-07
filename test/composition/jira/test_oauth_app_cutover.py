@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from composition.jira.cloud import start_jira_oauth
+from composition.jira.cloud import complete_jira_oauth, start_jira_oauth
 from composition.jira.data_center_hub import (
     bound_hub_credential_store,
     submit_hub_pat,
@@ -23,6 +23,7 @@ from test.composition.jira.jira_fakes import (
     FakeDataCenterClient,
     dc_settings,
     jira_settings,
+    seed_deployment_oauth_app,
     seed_workspace_edition,
     stores,
 )
@@ -62,6 +63,43 @@ def test_cloud_start_fails_closed_when_store_incomplete_even_if_env_complete(
     assert start_jira_oauth(
         settings, user_id="usr_a", workspace_id=DEFAULT_WORKSPACE_ID
     ).endswith("jira=unconfigured")
+
+
+def test_cloud_callback_redirect_uses_stored_frontend_redirect(
+    tmp_path: Path,
+) -> None:
+    settings = jira_settings(load_settings(), tmp_path, seed_oauth=False)
+    seed_deployment_oauth_app(
+        settings,
+        edition="cloud",
+        client_id="db-client",
+        client_secret="db-secret-value-xx",
+        redirect_uri="https://api.example/callback",
+        frontend_redirect="https://hub.example.com/documents",
+    )
+    settings = replace(
+        settings,
+        jira_oauth=replace(
+            settings.jira_oauth,
+            client_id=None,
+            client_secret=None,
+            redirect_uri=None,
+            frontend_redirect=None,
+        ),
+    )
+    states, _ = stores(settings)
+    state = states.issue(user_id="usr_a", workspace_id=DEFAULT_WORKSPACE_ID)
+    location = complete_jira_oauth(
+        settings,
+        state=state,
+        code=None,
+        error="access_denied",
+        user_id="usr_a",
+        workspace_id=DEFAULT_WORKSPACE_ID,
+        state_store=states,
+    )
+    assert location.startswith("https://hub.example.com/documents")
+    assert location.endswith("jira=denied")
 
 
 def test_dc_start_uses_stored_client_when_env_disagrees(tmp_path: Path) -> None:

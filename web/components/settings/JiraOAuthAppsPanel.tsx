@@ -114,7 +114,13 @@ export function JiraOAuthAppsPanel({
   }
 
   if (cards === null && error === null) {
-    return <LoadingState label="Loading Jira OAuth settings" />;
+    return (
+      <div aria-busy="true">
+        <div className="kern-content-state">
+          <LoadingState label="Loading Jira OAuth settings" />
+        </div>
+      </div>
+    );
   }
 
   async function onSave(
