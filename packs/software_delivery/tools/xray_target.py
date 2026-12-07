@@ -8,7 +8,7 @@ discovery. Needs no approval.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from domain.errors import ConnectorAuthError, ConnectorUnavailableError, ToolFailureError
 from domain.ports import XrayTestImporter
@@ -33,7 +33,7 @@ class XrayTargetTool:
         self,
         *,
         importer: XrayTestImporter,
-        destination_label: str,
+        destination_label: str | Callable[[], str],
         args_schema: type | None = None,
         output_schema: type | None = None,
     ) -> None:
@@ -50,6 +50,10 @@ class XrayTargetTool:
     def description(self) -> str:
         return TOOL_DESCRIPTION
 
+    def _resolved_destination_label(self) -> str:
+        label = self._destination_label
+        return label() if callable(label) else label
+
     def run(self, arguments: Mapping[str, object]) -> str:
         if not isinstance(arguments, Mapping) or arguments:
             raise XrayExportValidationError("this tool takes no arguments")
@@ -57,7 +61,7 @@ class XrayTargetTool:
         return json.dumps(
             {
                 "project_key": schema.project_key,
-                "destination": self._destination_label,
+                "destination": self._resolved_destination_label(),
                 "supports_manual": schema.supports_manual,
                 "supports_cucumber": schema.supports_cucumber,
                 "supports_cucumber_outline": schema.supports_cucumber_outline,
@@ -75,5 +79,6 @@ class XrayTargetTool:
             raise ToolFailureError(MSG_XRAY_UNAVAILABLE) from exc
         except Exception as exc:  # noqa: BLE001 - missing project, permissions or bad metadata
             raise ToolFailureError(
-                f"Could not reach the Xray project for {self._destination_label}"
+                "Could not reach the Xray project for "
+                f"{self._resolved_destination_label()}"
             ) from exc

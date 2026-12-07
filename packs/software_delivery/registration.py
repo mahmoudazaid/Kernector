@@ -185,7 +185,9 @@ def build_mcp_tools(
                 lambda: CreateXrayTestsTool(
                     load_draft=xray.load_draft,
                     importer=xray.importer,
-                    destination_label=xray.project_key,
+                    destination_label=lambda: getattr(
+                        xray, "destination_label", xray.project_key
+                    ),
                     on_created=xray.on_created,
                     args_schema=xray.args_schema,
                     output_schema=xray.output_schema,
@@ -239,7 +241,7 @@ def build_mcp_tools(
 def _xray_target(binding: XrayFileBinding) -> XrayTargetTool:
     return XrayTargetTool(
         importer=binding.importer,
-        destination_label=binding.destination_label,
+        destination_label=lambda: binding.destination_label,
         args_schema=binding.target_args_schema,
         output_schema=binding.target_output_schema,
     )

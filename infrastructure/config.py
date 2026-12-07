@@ -531,10 +531,15 @@ class JiraDataCenterSettings:
 class XraySettings:
     """Xray test creation; disabled unless ``XRAY_DEPLOYMENT`` is set.
 
-    Cloud uses client credentials; Server/Data Center reuses ``JIRA_DC_*``. The
-    client secret is never returned on HTTP responses or logged. The test file
-    tag names (#396), the default component and the story issue types (#397)
-    load even when Xray is disabled.
+    Process ``XRAY_DEPLOYMENT`` enables Xray and loads Cloud client credentials
+    when set to ``cloud``. The workspace Hub Jira edition selects the Cloud vs
+    Server/Data Center adapter at runtime (#569); Server/DC takes its base URL
+    and bearer from Hub workspace config and the catalog vault, not process
+    ``JIRA_DC_*``. The client secret is never returned on HTTP responses or
+    logged. The test file tag names (#396), the default component and the story
+    issue types (#397) load even when Xray is disabled. ``jira_cloud_id`` names
+    the single Jira Cloud site the process ``XRAY_CLIENT_*`` credentials were
+    issued for (#569).
     """
 
     deployment: str | None = None
@@ -543,6 +548,7 @@ class XraySettings:
     client_id: str | None = None
     client_secret: str | None = None
     cloud_base_url: str = "https://xray.cloud.getxray.app"
+    jira_cloud_id: str | None = None
     test_tag: str = "XRay"
     story_tag: str = "Story"
     manual_tags: tuple[str, ...] = ("manual", "scaffold")
@@ -561,6 +567,7 @@ class XraySettings:
             f"deployment={self.deployment!r}, project_key={self.project_key!r}, "
             f"link_type={self.link_type!r}, client_id={self.client_id!r}, "
             f"client_secret='***', cloud_base_url={self.cloud_base_url!r}, "
+            f"jira_cloud_id={self.jira_cloud_id!r}, "
             f"test_tag={self.test_tag!r}, story_tag={self.story_tag!r}, "
             f"manual_tags={self.manual_tags!r}, "
             f"default_component={self.default_component!r}, "
@@ -703,7 +710,7 @@ def load_settings() -> Settings:
         jira_oauth=jira_oauth,
         jira_data_center=jira_data_center,
         jira_dc_acceptance_criteria_field=jira_dc_acceptance_criteria_field,
-        xray=_load_xray_settings(jira_data_center),
+        xray=_load_xray_settings(),
         auth=_load_auth_settings(),
     )
 
@@ -1496,13 +1503,13 @@ _XRAY_DEPLOYMENTS = frozenset({"cloud", "server"})
 _JIRA_PROJECT_KEY = re.compile(r"[A-Z][A-Z0-9_]*")
 
 
-def _load_xray_settings(jira_data_center: JiraDataCenterSettings | None) -> XraySettings:
+def _load_xray_settings() -> XraySettings:
     """Parse ``XRAY_*``; an unset ``XRAY_DEPLOYMENT`` keeps Xray disabled."""
     shared = {**_load_xray_test_file_tags(), **_load_xray_test_creation()}
     raw_deployment = _optional_env("XRAY_DEPLOYMENT")
     if raw_deployment is None:
         return replace(XraySettings(), **shared)
-    return replace(_load_xray_deployment(raw_deployment, jira_data_center), **shared)
+    return replace(_load_xray_deployment(raw_deployment), **shared)
 
 
 def _load_xray_test_creation() -> dict[str, object]:
@@ -1583,9 +1590,7 @@ def _xray_tag_name(env_name: str, raw: str) -> str:
     return value
 
 
-def _load_xray_deployment(
-    raw_deployment: str, jira_data_center: JiraDataCenterSettings | None
-) -> XraySettings:
+def _load_xray_deployment(raw_deployment: str) -> XraySettings:
     deployment = raw_deployment.strip().lower()
     if deployment not in _XRAY_DEPLOYMENTS:
         raise ValueError("XRAY_DEPLOYMENT must be 'cloud' or 'server'")
@@ -1597,10 +1602,8 @@ def _load_xray_deployment(
         raise ValueError("XRAY_PROJECT_KEY must be a Jira project key such as QA")
     link_type = os.getenv("XRAY_LINK_TYPE", "Test").strip()
     if deployment == "server":
-        if jira_data_center is None or not jira_data_center.configured:
-            raise ValueError(
-                "XRAY_DEPLOYMENT=server requires JIRA_DC_BASE_URL and JIRA_DC_TOKEN"
-            )
+        # Server/DC credentials come from Hub workspace config + vault at
+        # runtime (#569); process JIRA_DC_* is not required to enable Xray.
         return XraySettings(deployment=deployment, project_key=project_key, link_type=link_type)
     client_id = _optional_env("XRAY_CLIENT_ID")
     client_secret = _optional_env("XRAY_CLIENT_SECRET")
@@ -1608,6 +1611,15 @@ def _load_xray_deployment(
         raise ValueError("XRAY_CLIENT_ID is required when XRAY_DEPLOYMENT=cloud")
     if client_secret is None:
         raise ValueError("XRAY_CLIENT_SECRET is required when XRAY_DEPLOYMENT=cloud")
+    jira_cloud_id = _optional_env("XRAY_JIRA_CLOUD_ID")
+    if jira_cloud_id is None:
+        raise ValueError(
+            "XRAY_JIRA_CLOUD_ID is required when XRAY_DEPLOYMENT=cloud "
+            "(Atlassian cloudId the Xray API key was issued for)"
+        )
+    jira_cloud_id = jira_cloud_id.strip()
+    if not jira_cloud_id:
+        raise ValueError("XRAY_JIRA_CLOUD_ID must be a non-empty Atlassian cloudId")
     raw_base_url = _optional_env("XRAY_CLOUD_BASE_URL")
     return XraySettings(
         deployment=deployment,
@@ -1615,6 +1627,7 @@ def _load_xray_deployment(
         link_type=link_type,
         client_id=client_id,
         client_secret=client_secret,
+        jira_cloud_id=jira_cloud_id,
         cloud_base_url=(
             _require_xray_cloud_base_url(raw_base_url)
             if raw_base_url

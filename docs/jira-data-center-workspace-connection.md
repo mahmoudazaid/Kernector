@@ -9,8 +9,8 @@ Two modes are supported. They never mix on a single operation:
 
 | Mode | When | Credential source |
 | --- | --- | --- |
-| **Hub** | Product HTTP `/api/v1/connectors/jira/*`; Hub composition APIs; **Test Design** Jira source (#568) | Workspace Hub edition/base URL + catalog SQLite vault rows (`SecretCrypto`) |
-| **Env** | MCP / Xray / project connectors / #346 composition (`data_center.status`, `put_selection`, `sync`, …) until [#569](https://github.com/mahmoudazaid/Kernector/issues/569) | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
+| **Hub** | Product HTTP `/api/v1/connectors/jira/*`; Hub composition APIs; **Test Design** Jira source (#568); MCP / Xray / HTTP Xray export / `configured_connectors` (#569) | Workspace Hub edition/base URL + catalog SQLite vault rows (`SecretCrypto`) |
+| **Env** | Explicit headless/local #346 composition (`data_center.status`, `put_selection`, `sync`, …) and oneshot backfill | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
 
 Hub product routes and Test Design **never** fall back to `JIRA_DC_TOKEN`.
 Missing Hub credentials mean setup/reconnect for that workspace only. Env mode
@@ -89,11 +89,27 @@ cannot expose PAT or OAuth tokens.
 
 Hub product routes use workspace SQL configuration plus the trusted caller
 `workspace_id`. Runtime Hub connect does **not** require process
-`JIRA_DC_BASE_URL` or `JIRA_DC_TOKEN` (those remain for MCP / Xray / #346 env
-paths and oneshot backfill until #569). Test Design draft create/read and Jira
-source fetch use the trusted caller workspace and Hub vault (#568). Google
-Drive and Xray **export** on Test Design stay process-bound
-(`require_process_bound_workspace`) until #569.
+`JIRA_DC_BASE_URL` or `JIRA_DC_TOKEN`. Test Design (#568), MCP / Xray product
+paths, HTTP Xray export, and `configured_connectors` (#569) resolve edition,
+URL, and credentials through the shared Hub resolver for the trusted workspace.
+Process `JIRA_DC_*` / JSON state remain only for **explicit headless/local**
+entry points (`composition/jira/data_center.py`) and oneshot backfill — a
+product call without trusted workspace context fails closed even when legacy
+env/JSON is valid.
+
+### #539 inventory disposition (#569)
+
+| Surface | Disposition |
+| --- | --- |
+| MCP Test Design + Xray / file tools | Cutover — per-invocation MCP caller `workspace_id` |
+| Xray HTTP export | Cutover — trusted caller workspace; no process-bound gate |
+| Xray Cloud API key site | Process `XRAY_JIRA_CLOUD_ID` must match workspace Cloud `cloud_id` |
+| Chat / SD `_xray_tool_collaborators` | Cutover — explicit `workspace_id` |
+| `configured_connectors` | Cutover — Hub edition + Cloud grant / Hub credential |
+| Env Hub `composition/jira/data_center.py` + JSON state | Remap — headless/local only |
+| Google Drive export HTTP dependency | Remap — still process-bound via `get_test_design_drive_export_facade` |
+| Google Drive `require_process_bound_*` (connector routes) | Remap — out of #569 |
+| Story D OAuth app / insecure-HTTP | Out of scope (#570) |
 
 | Flag | Meaning |
 | --- | --- |
@@ -173,5 +189,5 @@ Hub (product HTTP + Hub APIs): `start_hub_oauth`, `complete_hub_oauth`,
 `hub_get_selection`, `hub_put_selection`, `hub_sync`, `hub_reconnect`,
 `hub_disconnect`, `rebind_purge_hub`.
 
-Env (#346 MCP / Xray / project connectors until #569): `status`,
+Env (headless/local #346 only): `status`,
 `list_projects`, `get_selection`, `put_selection`, `sync`, `disconnect`.

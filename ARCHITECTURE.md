@@ -198,8 +198,10 @@ separate Cloud (`cloud.py`, GraphQL) and Server/DC (`server.py`, Jira REST
 with discovered custom fields) importers sharing a process-wide schema cache
 (`schema.py`), safe error mapping (`errors.py`), and sequential per-test batch
 semantics (`batch.py`). Neither the pack nor the domain sees `customfield_*`
-ids. `XRAY_DEPLOYMENT` selects the importer; Server reuses the Jira DC base URL
-and PAT.
+ids. Process `XRAY_DEPLOYMENT` enables Xray; the workspace Hub Jira edition
+selects the Cloud vs Server/DC importer (#569). Server/DC uses the Hub
+workspace base URL and vault bearer. Cloud requires `XRAY_CLIENT_*` plus
+`XRAY_JIRA_CLOUD_ID` matching the workspace site.
 
 Test file scenario preview (#396) is the read side of that flow: a pure
 parser in `packs/software_delivery/test_files/` turns caller-supplied `.robot`

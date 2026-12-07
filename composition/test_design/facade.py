@@ -1182,6 +1182,7 @@ class TestDesignFacade:
         *,
         expected_version: int,
         link_source_issue: bool = True,
+        caller_project_keys: frozenset[str] | None = None,
     ) -> XrayExportReceiptView:
         """Create Xray tests from the draft's selected, generated cases.
 
@@ -1191,6 +1192,7 @@ class TestDesignFacade:
         from domain.errors import ToolFailureError
         from packs.software_delivery.errors import XrayExportValidationError
         from packs.software_delivery.tools.create_xray_tests import CreateXrayTestsTool
+        from composition.xray_export.destination import authorize_xray_destination
 
         self._require_enabled()
         current = self._repository().get(draft_id)
@@ -1198,9 +1200,22 @@ class TestDesignFacade:
             raise TestDesignNotFoundError("draft not found")
         if current.version != expected_version:
             raise TestDesignVersionConflictError("draft version changed")
-        importer = self._build_xray_importer()
         project_key = self._settings.xray.project_key
-        if importer is None or project_key is None:
+        if project_key is None:
+            raise TestDesignUnavailableError("Xray export is unavailable")
+        scope = (
+            caller_project_keys
+            if caller_project_keys is not None
+            else frozenset({project_key})
+        )
+        authorize_xray_destination(
+            self._settings,
+            workspace_id=self._workspace_id,
+            project_key=project_key,
+            caller_project_keys=scope,
+        )
+        importer = self._build_xray_importer()
+        if importer is None:
             raise TestDesignUnavailableError("Xray export is unavailable")
         tool = CreateXrayTestsTool(
             load_draft=lambda _draft_id: current,
@@ -1227,15 +1242,45 @@ class TestDesignFacade:
         )
 
     def _build_xray_importer(self):
+        from application.errors import (
+            JiraEditionNotSelectedError,
+            JiraSetupRequiredError,
+            SourceNotConnectedError,
+            SourceReauthorizationRequiredError,
+            XrayUnauthorizedDestinationError,
+        )
         from composition.xray_export.wiring import build_xray_importer
 
-        return build_xray_importer(self._settings)
+        try:
+            return build_xray_importer(
+                self._settings, workspace_id=self._workspace_id
+            )
+        except (
+            JiraEditionNotSelectedError,
+            JiraSetupRequiredError,
+            SourceNotConnectedError,
+            SourceReauthorizationRequiredError,
+            XrayUnauthorizedDestinationError,
+        ):
+            return None
 
     def _xray_browse_base_url(self) -> str | None:
-        jira = self._settings.jira_data_center
-        if self._settings.xray.deployment != "server" or jira is None or not jira.base_url:
+        from composition.jira.edition import (
+            resolve_workspace_jira_base_url,
+            resolve_workspace_jira_edition,
+        )
+
+        edition = resolve_workspace_jira_edition(
+            self._settings, workspace_id=self._workspace_id
+        )
+        if edition != "data_center":
             return None
-        return f"{jira.base_url.rstrip('/')}/browse/"
+        base = resolve_workspace_jira_base_url(
+            self._settings, workspace_id=self._workspace_id
+        )
+        if not base:
+            return None
+        return f"{base.rstrip('/')}/browse/"
 
     def _xray_receipts(self):
         from composition.xray_export.receipt_store import VersionedXrayReceiptRepository

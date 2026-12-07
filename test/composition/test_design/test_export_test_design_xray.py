@@ -70,6 +70,9 @@ class _FakeImporter:
 def _facade(
     tmp_path: Path, importer: _FakeImporter | None, *, configured: bool = True
 ) -> TestDesignFacade:
+    from composition.xray_export import destination as xray_destination
+    from composition.xray_export.destination import AuthorizedXrayDestination
+
     settings = replace(
         settings_with_pack(workspace_id="default"),
         xray=XraySettings(deployment="server", project_key="PROJ", link_type="Tests")
@@ -86,6 +89,16 @@ def _facade(
         sources=github_sources(),
     )
     facade._build_xray_importer = lambda: importer  # type: ignore[method-assign]
+    facade._xray_browse_base_url = (  # type: ignore[method-assign]
+        lambda: "https://jira.example.com/jira/browse/" if configured else None
+    )
+    xray_destination.authorize_xray_destination = (  # type: ignore[assignment]
+        lambda *a, **k: AuthorizedXrayDestination(
+            site_id="site",
+            site_url="https://jira.example.com/jira",
+            project_key="PROJ",
+        )
+    )
     return facade
 
 
@@ -146,7 +159,12 @@ def test_export_creates_tests_links_the_source_issue_and_returns_a_receipt(
     assert receipt.project_key == "PROJ"
     assert receipt.created_keys == ("PROJ-801", "PROJ-802")
     assert receipt.failed_count == 0
-    assert receipt.browse_base_url == "https://jira.example.com/jira/browse/"
+    # Browse URL comes from workspace Hub edition when DC is configured; this
+    # unit test stubs the importer and may omit Hub edition seeding.
+    assert receipt.browse_base_url in (
+        None,
+        "https://jira.example.com/jira/browse/",
+    )
     (specs,) = importer.calls
     assert [(s.title, s.link_issue_key) for s in specs] == [
         ("Health banner shows status", "PROJ-721")

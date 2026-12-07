@@ -457,6 +457,29 @@ def _refresh_hub_oauth(
     return refreshed.access_token
 
 
+def resolve_hub_bearer_token(
+    store: WorkspaceBoundJiraDataCenterCredentialStore,
+    *,
+    settings: Settings,
+    oauth_gateway=None,
+    margin_seconds: float = _DEFAULT_OAUTH_MARGIN_SECONDS,
+) -> str:
+    """Return a Hub bearer, refreshing OAuth access tokens that are expired."""
+    view = store.load()
+    if view is None or not view.has_secret or view.reauthorization_required:
+        raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
+    secrets = store.reveal()
+    assert secrets is not None
+    if view.credential_type == "oauth" and (
+        _oauth_access_expired(view, margin_seconds=margin_seconds)
+        or not secrets.access_token
+    ):
+        return _refresh_hub_oauth(
+            store, settings=settings, oauth_gateway=oauth_gateway
+        )
+    return _bearer_from_secrets(view, secrets)
+
+
 def with_hub_bearer(
     store: WorkspaceBoundJiraDataCenterCredentialStore,
     *,
@@ -470,18 +493,13 @@ def with_hub_bearer(
     view = store.load()
     if view is None or not view.has_secret or view.reauthorization_required:
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
-    secrets = store.reveal()
-    assert secrets is not None
     credential_type = view.credential_type
-    if credential_type == "oauth" and (
-        _oauth_access_expired(view, margin_seconds=margin_seconds)
-        or not secrets.access_token
-    ):
-        bearer = _refresh_hub_oauth(
-            store, settings=settings, oauth_gateway=oauth_gateway
-        )
-    else:
-        bearer = _bearer_from_secrets(view, secrets)
+    bearer = resolve_hub_bearer_token(
+        store,
+        settings=settings,
+        oauth_gateway=oauth_gateway,
+        margin_seconds=margin_seconds,
+    )
 
     def _run(token: str) -> _T:
         client = _hub_client(

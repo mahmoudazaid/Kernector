@@ -1,14 +1,10 @@
-"""MCP schemas and workspace binding for Xray test creation (#199, ADR 0010).
-
-Composition owns the strict MCP argument and result schemas so the pack stays
-free of pydantic; the binding is workspace-bound through the draft loader.
-"""
+"""MCP schemas and per-invocation workspace binding for Xray (#569)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,11 +21,15 @@ class CreateXrayTestsArgs(BaseModel):
     draft_id: str = Field(
         min_length=1,
         max_length=128,
-        description="Test Design draft id whose selected, generated cases become Xray tests.",
+        description=(
+            "Test Design draft id whose selected, generated cases become Xray tests."
+        ),
     )
     link_source_issue: bool = Field(
         default=True,
-        description="Link each created test to the draft's Jira issue when possible.",
+        description=(
+            "Link each created test to the draft's Jira issue when possible."
+        ),
     )
 
 
@@ -43,6 +43,35 @@ class CreateXrayTestsResult(BaseModel):
     failed_count: int
 
 
+class _CallerBoundXrayImporter:
+    """Proxy that resolves the workspace importer on every destination call."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def _importer(self):
+        from composition.container import _xray_tool_collaborators
+        from composition.mcp.access import MissingCallerContextError, current_caller
+
+        caller = current_caller()
+        if caller is None:
+            raise MissingCallerContextError(
+                "Authenticated MCP caller context is required for Xray tools."
+            )
+        importer, _load = _xray_tool_collaborators(
+            self._settings, workspace_id=caller.workspace_id
+        )
+        if importer is None:
+            raise MissingCallerContextError(
+                "Xray is not available for the caller's workspace."
+            )
+        return importer
+
+    def __getattr__(self, name: str) -> Any:
+        # Forward XrayTestImporter / XrayIssueLookup / XrayTestUpdater ports.
+        return getattr(self._importer(), name)
+
+
 @dataclass(frozen=True, slots=True)
 class XrayMcpBinding:
     """Collaborators for the pack's ``build_mcp_tools(xray_binding=...)``."""
@@ -53,18 +82,72 @@ class XrayMcpBinding:
     on_created: Callable[[str, tuple[str, ...]], None] | None = None
     args_schema: type = field(default=CreateXrayTestsArgs)
     output_schema: type = field(default=CreateXrayTestsResult)
+    _settings: Settings | None = None
+
+    @property
+    def destination_label(self) -> str:
+        """Jira project and instance for the caller's authorized destination."""
+        from composition.mcp.access import MissingCallerContextError, current_caller
+        from composition.xray_export.destination import authorize_xray_destination
+        from composition.xray_export.test_file_create import xray_destination_label
+
+        key = self.project_key or "project"
+        if self._settings is None:
+            return f"Jira project {key}"
+        caller = current_caller()
+        if caller is None:
+            raise MissingCallerContextError(
+                "Authenticated MCP caller context is required for Xray tools."
+            )
+        try:
+            dest = authorize_xray_destination(
+                self._settings,
+                workspace_id=caller.workspace_id,
+                project_key=key,
+                caller_project_keys=frozenset({key}),
+            )
+        except Exception:
+            return xray_destination_label(self._settings, key)
+        return xray_destination_label(
+            self._settings, dest.project_key, site_url=dest.site_url
+        )
 
 
 def build_mcp_xray_binding(settings: Settings) -> XrayMcpBinding | None:
-    """Return the workspace-bound binding, or None when Xray is not configured."""
-    from composition.container import _xray_receipt_recorder, _xray_tool_collaborators
-
-    importer, load_draft = _xray_tool_collaborators(settings)
-    if importer is None or load_draft is None:
+    """Return a binding that resolves workspace collaborators per invocation."""
+    if not settings.xray.configured or settings.xray.project_key is None:
         return None
+    from composition.container import _xray_receipt_recorder
+    from composition.mcp.access import MissingCallerContextError, current_caller
+
+    proxy = _CallerBoundXrayImporter(settings)
+
+    def load_draft(draft_id: str):
+        from composition.container import _xray_tool_collaborators
+
+        caller = current_caller()
+        if caller is None:
+            raise MissingCallerContextError(
+                "Authenticated MCP caller context is required for Xray tools."
+            )
+        _importer, loader = _xray_tool_collaborators(
+            settings, workspace_id=caller.workspace_id
+        )
+        if loader is None:
+            return None
+        return loader(draft_id)
+
+    def on_created(draft_id: str, created_keys: tuple[str, ...]) -> None:
+        caller = current_caller()
+        workspace_id = None if caller is None else caller.workspace_id
+        recorder = _xray_receipt_recorder(settings, workspace_id=workspace_id)
+        if recorder is not None:
+            recorder(draft_id, created_keys)
+
     return XrayMcpBinding(
-        importer=importer,
+        importer=proxy,  # type: ignore[arg-type]
         load_draft=load_draft,
         project_key=settings.xray.project_key or "",
-        on_created=_xray_receipt_recorder(settings),
+        _settings=settings,
+        on_created=on_created,
     )

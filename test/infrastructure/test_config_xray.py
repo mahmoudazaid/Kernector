@@ -17,6 +17,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "XRAY_LINK_TYPE",
         "XRAY_CLIENT_ID",
         "XRAY_CLIENT_SECRET",
+        "XRAY_JIRA_CLOUD_ID",
         "XRAY_CLOUD_BASE_URL",
         "XRAY_TEST_TAG",
         "XRAY_STORY_TAG",
@@ -25,6 +26,8 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "XRAY_STORY_ISSUE_TYPES",
         "JIRA_OAUTH_CLIENT_ID",
         "JIRA_OAUTH_CLIENT_SECRET",
+        "JIRA_DC_BASE_URL",
+        "JIRA_DC_TOKEN",
     ):
         monkeypatch.delenv(name, raising=False)
     return monkeypatch
@@ -35,6 +38,7 @@ def _cloud(env: pytest.MonkeyPatch) -> None:
     env.setenv("XRAY_PROJECT_KEY", "QA")
     env.setenv("XRAY_CLIENT_ID", "client-id")
     env.setenv("XRAY_CLIENT_SECRET", SECRET)
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
 
 
 def test_xray_is_disabled_by_default(env: pytest.MonkeyPatch) -> None:
@@ -55,6 +59,7 @@ def test_cloud_settings_load_with_defaults(env: pytest.MonkeyPatch) -> None:
     assert xray.link_type == "Test"
     assert xray.client_id == "client-id"
     assert xray.client_secret == SECRET
+    assert xray.jira_cloud_id == "cloud-acme"
     assert xray.cloud_base_url == "https://xray.cloud.getxray.app"
     assert SECRET not in repr(xray)
 
@@ -76,7 +81,10 @@ def test_blank_link_type_disables_linking(env: pytest.MonkeyPatch) -> None:
     assert load_settings().xray.link_type == ""
 
 
-@pytest.mark.parametrize("missing", ["XRAY_PROJECT_KEY", "XRAY_CLIENT_ID", "XRAY_CLIENT_SECRET"])
+@pytest.mark.parametrize(
+    "missing",
+    ["XRAY_PROJECT_KEY", "XRAY_CLIENT_ID", "XRAY_CLIENT_SECRET", "XRAY_JIRA_CLOUD_ID"],
+)
 def test_cloud_requires_project_and_credentials(env: pytest.MonkeyPatch, missing: str) -> None:
     _cloud(env)
     env.delenv(missing)
@@ -114,25 +122,33 @@ def test_cloud_base_url_must_be_plain_https(env: pytest.MonkeyPatch, url: str) -
         load_settings()
 
 
-def test_server_requires_jira_data_center(env: pytest.MonkeyPatch) -> None:
+def test_server_loads_without_process_jira_dc_credentials(
+    env: pytest.MonkeyPatch,
+) -> None:
     env.setenv("XRAY_DEPLOYMENT", "server")
     env.setenv("XRAY_PROJECT_KEY", "QA")
-
-    with pytest.raises(ValueError, match="JIRA_DC_BASE_URL"):
-        load_settings()
-
-
-def test_server_reuses_jira_data_center_credentials(env: pytest.MonkeyPatch) -> None:
-    env.setenv("XRAY_DEPLOYMENT", "server")
-    env.setenv("XRAY_PROJECT_KEY", "QA")
-    env.setenv("JIRA_DC_BASE_URL", "https://jira.example.test")
-    env.setenv("JIRA_DC_TOKEN", "dc-token")
 
     settings = load_settings()
 
     assert settings.xray.configured is True
     assert settings.xray.deployment == "server"
+    assert settings.xray.client_id is None
     assert settings.xray.client_secret is None
+    assert settings.jira_data_center is None
+
+
+def test_server_loads_alongside_jira_cloud_oauth(env: pytest.MonkeyPatch) -> None:
+    env.setenv("XRAY_DEPLOYMENT", "server")
+    env.setenv("XRAY_PROJECT_KEY", "QA")
+    env.setenv("JIRA_OAUTH_CLIENT_ID", "jira-oauth-client")
+    env.setenv("JIRA_OAUTH_CLIENT_SECRET", "jira-oauth-secret")
+
+    settings = load_settings()
+
+    assert settings.xray.configured is True
+    assert settings.xray.deployment == "server"
+    assert settings.jira_oauth is not None
+    assert settings.jira_data_center is None
 
 
 def test_test_file_tag_names_default_without_a_deployment(env: pytest.MonkeyPatch) -> None:
