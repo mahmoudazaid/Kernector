@@ -1,4 +1,4 @@
-"""Persisted auth record shapes (#182, #446, #563)."""
+"""Persisted auth record shapes (#182, #446, #457, #563)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,18 @@ MembershipStatus = Literal["active", "disabled", "revoked"]
 ProjectGrantStatus = Literal["active", "revoked"]
 UserStatus = Literal["active", "disabled"]
 SystemRoleStatus = Literal["active", "disabled"]
+WorkspaceLifecycle = Literal["active", "archived"]
 MEMBER_ROLE: Literal["member"] = "member"
 SYSTEM_ADMIN_ROLE: Literal["system_admin"] = "system_admin"
+
+
+@dataclass(frozen=True, slots=True)
+class WorkspaceRecord:
+    """Persisted workspace directory row (#457)."""
+
+    workspace_id: str
+    name: str
+    lifecycle: WorkspaceLifecycle
 
 
 @dataclass(frozen=True, slots=True)

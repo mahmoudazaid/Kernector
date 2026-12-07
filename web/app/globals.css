@@ -6886,6 +6886,134 @@ button.kern-test-design-progress__target:focus-visible {
   font-weight: 500;
 }
 
+/* Workspaces list (#457) — Instrument panel recipe (ADR 0003) */
+.kern-workspaces {
+  width: 100%;
+  max-width: none;
+}
+
+.kern-workspaces[aria-busy="true"] {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.kern-workspaces[aria-busy="true"] > .kern-content-state {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+.kern-workspaces-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kern-space-3);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  align-self: stretch;
+  padding: var(--kern-space-4);
+  border: 1px solid color-mix(in srgb, var(--kern-line) 80%, transparent);
+  border-radius: 18px;
+  background:
+    var(--kern-control-sheen),
+    var(--kern-surface);
+  box-shadow: var(--kern-control-emboss);
+}
+
+.kern-workspaces-panel__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kern-space-3);
+}
+
+.kern-workspaces-panel__title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--kern-space-2);
+  min-width: 0;
+}
+
+.kern-workspaces-panel__title-group h2 {
+  margin: 0;
+  font-size: var(--kern-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.kern-workspaces-panel__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--kern-space-3);
+}
+
+.kern-workspaces-panel__filters .kern-hub-search-field {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.kern-workspaces-panel__status-filters {
+  flex-wrap: wrap;
+}
+
+.kern-workspaces-panel__filtered-count {
+  margin: 0;
+  flex: 1 1 100%;
+  color: var(--kern-muted);
+  font-size: var(--kern-text-sm);
+}
+
+.kern-workspaces-panel__table {
+  flex: 0 1 auto;
+}
+
+.kern-workspaces-panel__table .kern-documents-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.kern-workspaces-panel__col-name {
+  width: 48%;
+}
+
+.kern-workspaces-panel__col-status {
+  width: 22%;
+}
+
+.kern-workspaces-panel__col-role {
+  width: 30%;
+}
+
+.kern-workspaces-panel__table .kern-documents-table th,
+.kern-workspaces-panel__table .kern-documents-table td {
+  vertical-align: middle;
+}
+
+.kern-workspaces-panel__name {
+  font-weight: 500;
+}
+
+.kern-workspaces-panel__role {
+  color: var(--kern-ink);
+}
+
+.kern-workspaces-panel__empty {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  padding: var(--kern-space-5);
+  color: var(--kern-muted);
+  font-size: var(--kern-text-sm);
+  text-align: center;
+}
+
+.kern-workspaces-panel__empty p {
+  margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

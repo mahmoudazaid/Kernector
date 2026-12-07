@@ -1834,6 +1834,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/workspaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Workspaces
+     * @description List workspaces visible to the signed-in caller with available actions.
+     */
+    get: operations["list_workspaces_api_v1_workspaces_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/health": {
     parameters: {
       query?: never;
@@ -4196,6 +4216,32 @@ export interface components {
       msg: string;
       /** Error Type */
       type: string;
+    };
+    /** WorkspaceListItemResponse */
+    WorkspaceListItemResponse: {
+      /** Available Actions */
+      available_actions: string[];
+      /** Id */
+      id: string;
+      /**
+       * Lifecycle
+       * @enum {string}
+       */
+      lifecycle: "active" | "archived";
+      /** Name */
+      name: string;
+      /**
+       * Role
+       * @description Active membership role, or null when the caller has none.
+       */
+      role: string | null;
+    };
+    /** WorkspaceListResponse */
+    WorkspaceListResponse: {
+      /** Available Actions */
+      available_actions: string[];
+      /** Workspaces */
+      workspaces: components["schemas"]["WorkspaceListItemResponse"][];
     };
     /** WorkspaceSelectionResponse */
     WorkspaceSelectionResponse: {
@@ -11232,6 +11278,44 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_workspaces_api_v1_workspaces_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WorkspaceListResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
         };
       };
       /** @description Server error */

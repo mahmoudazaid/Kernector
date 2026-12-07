@@ -14,10 +14,23 @@ from domain.auth.models import (
     StoredUser,
     SystemRole,
     WorkspaceMembership,
+    WorkspaceRecord,
 )
 from domain.auth.principal import Principal
 
 ClaimLoginResult = LoginAttemptState | Literal["locked"]
+
+
+class WorkspaceRegistry(Protocol):
+    """Persistence for the workspace directory (#457)."""
+
+    def list_workspaces(self) -> tuple[WorkspaceRecord, ...]:
+        """Return every workspace directory row."""
+        ...
+
+    def get_workspace(self, workspace_id: str) -> WorkspaceRecord | None:
+        """Return one workspace row, or ``None`` when absent."""
+        ...
 
 
 class MembershipStore(Protocol):

@@ -22,6 +22,7 @@ from domain.auth.models import (
     StoredUser,
     SystemRole,
     WorkspaceMembership,
+    WorkspaceRecord,
 )
 from domain.auth.permissions import DEFAULT_PERMISSION_SCHEME_ID
 from domain.auth.password_policy import (
@@ -76,6 +77,7 @@ class SqlAuthStore:
         self._path = path
         try:
             apply_migrations(path, migrations_dir=_MIGRATIONS)
+            self.ensure_workspace_directory_backfill()
         except CatalogError as error:
             raise AuthStoreError(
                 f"could not apply auth migrations at {path}"
@@ -513,6 +515,12 @@ class SqlAuthStore:
                     "(workspace_id, scheme_id) VALUES (?, ?)",
                     (workspace_id, DEFAULT_PERMISSION_SCHEME_ID),
                 )
+                connection.execute(
+                    "INSERT OR IGNORE INTO auth_workspaces ("
+                    "workspace_id, name, lifecycle, created_at, updated_at"
+                    ") VALUES (?, ?, 'active', ?, ?)",
+                    (workspace_id, workspace_id, now, now),
+                )
             except sqlite3.Error as error:
                 raise AuthStoreError(
                     f"could not grant membership at {self._path}"
@@ -608,6 +616,63 @@ class SqlAuthStore:
             if isinstance(row[0], str) and str(row[0]).strip()
         )
 
+    def list_workspaces(self) -> tuple[WorkspaceRecord, ...]:
+        """Return every workspace directory row (#457)."""
+        with self._connect() as connection:
+            try:
+                rows = connection.execute(
+                    "SELECT workspace_id, name, lifecycle "
+                    "FROM auth_workspaces "
+                    "ORDER BY workspace_id COLLATE BINARY"
+                ).fetchall()
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not list workspaces at {self._path}"
+                ) from error
+        return tuple(_workspace_from_row(row) for row in rows)
+
+    def get_workspace(self, workspace_id: str) -> WorkspaceRecord | None:
+        """Return one workspace directory row, or ``None`` when absent."""
+        workspace_id = require_workspace_id(workspace_id)
+        with self._connect() as connection:
+            try:
+                row = connection.execute(
+                    "SELECT workspace_id, name, lifecycle "
+                    "FROM auth_workspaces WHERE workspace_id = ?",
+                    (workspace_id,),
+                ).fetchone()
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not read workspace at {self._path}"
+                ) from error
+        if row is None:
+            return None
+        return _workspace_from_row(row)
+
+    def ensure_workspace_directory_backfill(self) -> None:
+        """Insert-only backfill from memberships ∪ active schemes (#457).
+
+        Existing ``name`` / ``lifecycle`` values are never updated.
+        """
+        now = _now()
+        with self._connect(write=True) as connection:
+            try:
+                connection.execute(
+                    "INSERT OR IGNORE INTO auth_workspaces ("
+                    "workspace_id, name, lifecycle, created_at, updated_at"
+                    ") "
+                    "SELECT workspace_id, workspace_id, 'active', ?, ? FROM ("
+                    "SELECT workspace_id FROM auth_workspace_memberships "
+                    "UNION "
+                    "SELECT workspace_id FROM auth_workspace_active_schemes"
+                    ")",
+                    (now, now),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not backfill workspaces at {self._path}"
+                ) from error
+
     def disable_membership(self, principal_id: str, workspace_id: str) -> bool:
         """Mark membership disabled. Return whether a row was updated."""
         return self._set_membership_status(principal_id, workspace_id, "disabled")
@@ -658,6 +723,12 @@ class SqlAuthStore:
                     "INSERT OR IGNORE INTO auth_workspace_active_schemes "
                     "(workspace_id, scheme_id) VALUES (?, ?)",
                     (workspace_id, DEFAULT_PERMISSION_SCHEME_ID),
+                )
+                connection.execute(
+                    "INSERT OR IGNORE INTO auth_workspaces ("
+                    "workspace_id, name, lifecycle, created_at, updated_at"
+                    ") VALUES (?, ?, 'active', ?, ?)",
+                    (workspace_id, workspace_id, now, now),
                 )
                 for project_id in cleaned:
                     connection.execute(
@@ -1203,6 +1274,14 @@ def _session_from_row(row: sqlite3.Row) -> StoredSession:
         created_at=row["created_at"],
         revoked_at=row["revoked_at"],
         selected_workspace_id=selected,
+    )
+
+
+def _workspace_from_row(row: sqlite3.Row) -> WorkspaceRecord:
+    return WorkspaceRecord(
+        workspace_id=row["workspace_id"],
+        name=row["name"],
+        lifecycle=row["lifecycle"],
     )
 
 
