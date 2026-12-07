@@ -31,12 +31,13 @@ def find_env_routing_reachability(
     """Return hits when *entrypoint* transitively reaches forbidden env routing.
 
     Follows absolute and relative imports, including ``from X import Y as Z``
-    re-exports and ``from package import submodule`` / ``from . import submodule``
-    module edges. Allowlisted symbols/modules apply **only** when the scan
-    entrypoint itself is in *allowlisted_entrypoint_modules* (documented
-    headless/upgrade/rollback entry). A product caller cannot inherit that
-    exception through a wrapper. Ordinary ``Settings`` / ``load_settings``
-    imports never hit unless those modules are listed in *forbidden_modules*.
+    re-exports, ``from package import submodule`` / ``from . import submodule``
+    module edges, and ``from module import *`` whole-module edges. Allowlisted
+    symbols/modules apply **only** when the scan entrypoint itself is in
+    *allowlisted_entrypoint_modules* (documented headless/upgrade/rollback
+    entry). A product caller cannot inherit that exception through a wrapper.
+    Ordinary ``Settings`` / ``load_settings`` imports never hit unless those
+    modules are listed in *forbidden_modules*.
     """
     package_root = package_root.resolve()
     entrypoint = entrypoint.resolve()
@@ -275,6 +276,8 @@ def _imports_from(
             remaining: list[str] = []
             for alias in node.names:
                 if alias.name == "*":
+                    # Whole-module edge — star must still walk the imported module.
+                    add(absolute)
                     continue
                 submodule = _submodule_edge(absolute, alias.name)
                 if submodule is not None:

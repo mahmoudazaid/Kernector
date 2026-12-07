@@ -92,6 +92,23 @@ def test_from_package_import_submodule_reaches_headless_adapter() -> None:
     ]
 
 
+def test_star_import_from_forbidden_module_is_walked() -> None:
+    """``from module import *`` must keep a whole-module edge (not drop the walk)."""
+    hits = find_env_routing_reachability(
+        FIXTURE_ROOT / "product_star_entrypoint.py",
+        package_root=FIXTURE_ROOT,
+        forbidden_modules=frozenset({"headless_adapter"}),
+        allowlisted_entrypoint_modules=frozenset({"headless_adapter"}),
+    )
+    assert hits == [
+        EnvRoutingHit(
+            entrypoint="product_star_entrypoint.py",
+            via=("headless_adapter",),
+            symbol="headless_adapter",
+        )
+    ]
+
+
 def _product_python_files() -> list[Path]:
     files: list[Path] = []
     for pattern in PRODUCT_JIRA_ATTRIBUTE_SCAN_GLOBS:
