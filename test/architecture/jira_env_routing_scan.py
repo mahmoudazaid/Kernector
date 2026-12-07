@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,18 +24,25 @@ def find_env_routing_reachability(
     *,
     package_root: Path,
     forbidden_modules: frozenset[str],
+    forbidden_symbols: frozenset[str] = frozenset(),
     allowlisted_symbols: frozenset[str] = frozenset(),
+    allowlisted_entrypoint_modules: frozenset[str] = frozenset(),
 ) -> list[EnvRoutingHit]:
-    """Return hits when *entrypoint* transitively reaches a forbidden module.
+    """Return hits when *entrypoint* transitively reaches forbidden env routing.
 
     Follows absolute and relative imports, including ``from X import Y as Z``
-    re-exports. ``allowlisted_symbols`` skips named env-routing symbols that
-    remain for documented headless/upgrade/rollback flows; ordinary imports of
-    shared config modules that are not in *forbidden_modules* never hit.
+    re-exports. Allowlisted symbols/modules apply **only** when the scan
+    entrypoint itself is in *allowlisted_entrypoint_modules* (documented
+    headless/upgrade/rollback entry). A product caller cannot inherit that
+    exception through a wrapper. Ordinary ``Settings`` / ``load_settings``
+    imports never hit unless those modules are listed in *forbidden_modules*.
     """
     package_root = package_root.resolve()
     entrypoint = entrypoint.resolve()
     entry_label = entrypoint.relative_to(package_root).as_posix()
+    start_name = _module_name_for(entrypoint, package_root)
+    entry_is_allowlisted = start_name in allowlisted_entrypoint_modules
+    effective_allowlist = allowlisted_symbols if entry_is_allowlisted else frozenset()
 
     module_index = _index_package_modules(package_root)
     visited: set[str] = set()
@@ -47,31 +54,55 @@ def find_env_routing_reachability(
         visited.add(module_name)
 
         if module_name in forbidden_modules:
-            if module_name not in allowlisted_symbols:
+            # Documented headless entrypoint may scan itself without a hit.
+            if entry_is_allowlisted and module_name == start_name and not chain:
+                pass
+            elif entry_is_allowlisted and module_name in effective_allowlist:
+                return
+            else:
                 hits.append(
                     EnvRoutingHit(
                         entrypoint=entry_label,
-                        via=chain,
+                        via=chain if chain else (module_name,),
                         symbol=module_name,
                     )
                 )
-            return
+                return
 
         for imported_module, imported_symbols in _imports_from(
             path, package_root=package_root, module_index=module_index
         ).items():
-            if imported_module in allowlisted_symbols:
+            if entry_is_allowlisted and imported_module in effective_allowlist:
                 continue
+            blocked_syms = [
+                sym
+                for sym in imported_symbols
+                if sym in forbidden_symbols
+                and not (entry_is_allowlisted and sym in effective_allowlist)
+            ]
+            for sym in blocked_syms:
+                hits.append(
+                    EnvRoutingHit(
+                        entrypoint=entry_label,
+                        via=(*chain, imported_module),
+                        symbol=sym,
+                    )
+                )
             if (
-                imported_symbols
-                and set(imported_symbols) <= allowlisted_symbols
+                entry_is_allowlisted
+                and imported_symbols
+                and set(imported_symbols) <= effective_allowlist
+            ):
+                continue
+            if blocked_syms and set(imported_symbols) <= (
+                forbidden_symbols | effective_allowlist
             ):
                 continue
             target_path = module_index.get(imported_module)
             if target_path is None:
-                if (
-                    imported_module in forbidden_modules
-                    and imported_module not in allowlisted_symbols
+                if imported_module in forbidden_modules and not (
+                    entry_is_allowlisted
+                    and imported_module in effective_allowlist
                 ):
                     hits.append(
                         EnvRoutingHit(
@@ -83,9 +114,72 @@ def find_env_routing_reachability(
                 continue
             walk(imported_module, target_path, (*chain, imported_module))
 
-    start_name = _module_name_for(entrypoint, package_root)
     walk(start_name, entrypoint, ())
     return hits
+
+
+def find_jira_data_center_attribute_reads(
+    path: Path,
+    *,
+    skip_function_names: frozenset[str] = frozenset(),
+) -> list[str]:
+    """Return ``file:line`` for ``*.jira_data_center`` attribute reads.
+
+    ``skip_function_names`` omits bodies of pending-cleanup env-routing helpers
+    (still blocked from product entrypoints via import reachability) until the
+    cleanup gate deletes them.
+    """
+    source = path.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(path))
+    skip_nodes: set[ast.AST] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name in skip_function_names
+        ):
+            skip_nodes.update(ast.walk(node))
+    hits: list[str] = []
+    for node in ast.walk(tree):
+        if node in skip_nodes:
+            continue
+        if isinstance(node, ast.Attribute) and node.attr == "jira_data_center":
+            hits.append(f"{path.name}:{node.lineno}")
+    return hits
+
+
+# Documented headless / upgrade / rollback modules — only when they are the
+# scan entrypoint may their env-routing symbols be allowlisted.
+ALLOWLISTED_ENV_ROUTING_ENTRYPOINTS = frozenset(
+    {
+        "composition.jira.data_center",
+        "composition.jira.backfill_workspace_config",
+        "composition.jira.env_oauth_migration",
+    }
+)
+
+FORBIDDEN_ENV_ROUTING_SYMBOLS = frozenset(
+    {
+        "bound_env_hub_credential_store",
+        "_require_env_hub_instance",
+        "require_process_bound_jira_when_data_center",
+    }
+)
+
+# Product trees scanned for ``settings.jira_data_center`` routing leftovers.
+PRODUCT_JIRA_ATTRIBUTE_SCAN_GLOBS = (
+    "composition/container.py",
+    "composition/test_design/**/*.py",
+    "composition/xray_export/**/*.py",
+    "composition/project/**/*.py",
+    "composition/mcp/**/*.py",
+    "composition/jira/cloud.py",
+    "composition/jira/data_center_hub.py",
+    "composition/jira/edition.py",
+    "presentation/http/deps.py",
+    "presentation/http/routes/jira.py",
+    "presentation/http/errors.py",
+)
+
 
 def _index_package_modules(package_root: Path) -> dict[str, Path]:
     index: dict[str, Path] = {}
@@ -96,8 +190,6 @@ def _index_package_modules(package_root: Path) -> dict[str, Path]:
         else:
             rel = path.relative_to(package_root).with_suffix("")
             name = ".".join(rel.parts)
-        # Fixture packages are scanned as a flat root: prefer basename keys for
-        # top-level modules so relative imports resolve as ``wrapper``.
         if path.parent == package_root and path.name != "__init__.py":
             index[path.stem] = path
         index[name] = path
@@ -127,7 +219,6 @@ def _imports_from(
         key = module.lstrip(".")
         if not key:
             return
-        # Prefer the shortest indexed key so flat fixture modules match.
         if key not in module_index:
             short = key.rsplit(".", 1)[-1]
             if short in module_index:

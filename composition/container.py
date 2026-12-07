@@ -1082,7 +1082,7 @@ def build_test_design_sources(
 
     GitHub is always registered. Jira Cloud or Data Center is registered from
     the workspace Hub edition (``resolve_workspace_jira_edition``), not from
-    process ``settings.jira_data_center``. Credentials resolve lazily when a
+    process Data Center env settings. Credentials resolve lazily when a
     reader is requested, so building the registry never requires a grant or a
     network call.
     """
@@ -1137,11 +1137,6 @@ def build_test_design_sources(
                 return () if view is None else tuple(view.project_keys)
 
             acceptance_field = settings.jira_dc_acceptance_criteria_field
-            if (
-                acceptance_field is None
-                and settings.jira_data_center is not None
-            ):
-                acceptance_field = settings.jira_data_center.acceptance_criteria_field
             if jira_dc_settings_provider is not None:
                 acceptance_field = jira_dc_settings_provider().acceptance_criteria_field
 

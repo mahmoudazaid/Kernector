@@ -219,16 +219,10 @@ def xray_destination_label(
     settings: Settings, project_key: str, *, site_url: str | None = None
 ) -> str:
     """Name the project and Jira instance tests are created in; never credentials."""
-    from composition.jira.edition import resolve_workspace_jira_edition
-
-    # Label uses resolved site URL when provided (workspace routing).
+    # Label uses the workspace-resolved site URL when provided — never process
+    # ``JIRA_DC_*`` / ``settings.jira_data_center`` for routing.
     if site_url:
         host = urlparse(site_url).hostname
-        if host:
-            return f"Jira project {project_key} on {host}"
-    jira = settings.jira_data_center
-    if jira is not None and jira.base_url:
-        host = urlparse(jira.base_url).hostname
         if host:
             return f"Jira project {project_key} on {host}"
     return f"Jira project {project_key} (Xray Cloud)"
