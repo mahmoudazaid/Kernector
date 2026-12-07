@@ -187,6 +187,7 @@ def test_mcp_registry_contributes_xray_only_when_configured(monkeypatch) -> None
     monkeypatch.setenv("XRAY_PROJECT_KEY", "QA")
     monkeypatch.setenv("XRAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("XRAY_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
 
     registry = build_mcp_tool_registry(load_settings(), retrieve=object())  # type: ignore[arg-type]
     names = [item.name for item in registry.list_effective(caller)]

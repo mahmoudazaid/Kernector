@@ -534,7 +534,8 @@ class XraySettings:
     Cloud uses client credentials; Server/Data Center reuses ``JIRA_DC_*``. The
     client secret is never returned on HTTP responses or logged. The test file
     tag names (#396), the default component and the story issue types (#397)
-    load even when Xray is disabled.
+    load even when Xray is disabled. ``jira_cloud_id`` names the single Jira
+    Cloud site the process ``XRAY_CLIENT_*`` credentials were issued for (#569).
     """
 
     deployment: str | None = None
@@ -543,6 +544,7 @@ class XraySettings:
     client_id: str | None = None
     client_secret: str | None = None
     cloud_base_url: str = "https://xray.cloud.getxray.app"
+    jira_cloud_id: str | None = None
     test_tag: str = "XRay"
     story_tag: str = "Story"
     manual_tags: tuple[str, ...] = ("manual", "scaffold")
@@ -561,6 +563,7 @@ class XraySettings:
             f"deployment={self.deployment!r}, project_key={self.project_key!r}, "
             f"link_type={self.link_type!r}, client_id={self.client_id!r}, "
             f"client_secret='***', cloud_base_url={self.cloud_base_url!r}, "
+            f"jira_cloud_id={self.jira_cloud_id!r}, "
             f"test_tag={self.test_tag!r}, story_tag={self.story_tag!r}, "
             f"manual_tags={self.manual_tags!r}, "
             f"default_component={self.default_component!r}, "
@@ -1608,6 +1611,15 @@ def _load_xray_deployment(
         raise ValueError("XRAY_CLIENT_ID is required when XRAY_DEPLOYMENT=cloud")
     if client_secret is None:
         raise ValueError("XRAY_CLIENT_SECRET is required when XRAY_DEPLOYMENT=cloud")
+    jira_cloud_id = _optional_env("XRAY_JIRA_CLOUD_ID")
+    if jira_cloud_id is None:
+        raise ValueError(
+            "XRAY_JIRA_CLOUD_ID is required when XRAY_DEPLOYMENT=cloud "
+            "(Atlassian cloudId the Xray API key was issued for)"
+        )
+    jira_cloud_id = jira_cloud_id.strip()
+    if not jira_cloud_id:
+        raise ValueError("XRAY_JIRA_CLOUD_ID must be a non-empty Atlassian cloudId")
     raw_base_url = _optional_env("XRAY_CLOUD_BASE_URL")
     return XraySettings(
         deployment=deployment,
@@ -1615,6 +1627,7 @@ def _load_xray_deployment(
         link_type=link_type,
         client_id=client_id,
         client_secret=client_secret,
+        jira_cloud_id=jira_cloud_id,
         cloud_base_url=(
             _require_xray_cloud_base_url(raw_base_url)
             if raw_base_url

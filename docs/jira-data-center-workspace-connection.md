@@ -103,6 +103,7 @@ env/JSON is valid.
 | --- | --- |
 | MCP Test Design + Xray / file tools | Cutover — per-invocation MCP caller `workspace_id` |
 | Xray HTTP export | Cutover — trusted caller workspace; no process-bound gate |
+| Xray Cloud API key site | Process `XRAY_JIRA_CLOUD_ID` must match workspace Cloud `cloud_id` |
 | Chat / SD `_xray_tool_collaborators` | Cutover — explicit `workspace_id` |
 | `configured_connectors` | Cutover — Hub edition + Cloud grant / Hub credential |
 | Env Hub `composition/jira/data_center.py` + JSON state | Remap — headless/local only |

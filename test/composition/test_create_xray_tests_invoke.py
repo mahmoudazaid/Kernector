@@ -38,6 +38,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "XRAY_PROJECT_KEY",
         "XRAY_CLIENT_ID",
         "XRAY_CLIENT_SECRET",
+        "XRAY_JIRA_CLOUD_ID",
         "JIRA_OAUTH_CLIENT_ID",
         "JIRA_OAUTH_CLIENT_SECRET",
     ):
@@ -51,6 +52,7 @@ def _cloud(env: pytest.MonkeyPatch) -> None:
     env.setenv("XRAY_PROJECT_KEY", "QA")
     env.setenv("XRAY_CLIENT_ID", "client-id")
     env.setenv("XRAY_CLIENT_SECRET", "client-secret")
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
 
 
 def test_registry_registers_xray_tool_with_atomic_collaborators(env) -> None:

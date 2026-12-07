@@ -243,6 +243,7 @@ def test_binding_wires_the_client_as_updater(
         "XRAY_PROJECT_KEY": "QA",
         "XRAY_CLIENT_ID": "client-id",
         "XRAY_CLIENT_SECRET": "client-secret",
+        "XRAY_JIRA_CLOUD_ID": "cloud-acme",
     }.items():
         monkeypatch.setenv(name, value)
 

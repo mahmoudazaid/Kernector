@@ -23,12 +23,14 @@ from infrastructure.connectors.xray.schema import XraySchemaCache
 # Process-wide: keyed by (deployment, base_url, project_key), metadata only.
 _SCHEMA_CACHE = XraySchemaCache()
 
-# Process Xray Cloud API keys are issued for one Jira site. Pin client_id → site.
-_XRAY_CLOUD_CLIENT_SITES: dict[str, str] = {}
-
-_SETUP_MESSAGE = "Configure a Jira Data Center base URL for this workspace before continuing."
+_SETUP_MESSAGE = (
+    "Configure a Jira Data Center base URL for this workspace before continuing."
+)
 _NOT_CONNECTED = "Connect Jira for this workspace before using Xray."
 _CLOUD_CREDS = "Xray Cloud client credentials are not configured."
+_CLOUD_SITE_UNBOUND = (
+    "XRAY_JIRA_CLOUD_ID must name the Jira Cloud site the Xray API key was issued for."
+)
 _CLOUD_SITE_MISMATCH = (
     "Xray Cloud credentials are bound to a different Jira Cloud site than this workspace."
 )
@@ -134,7 +136,13 @@ def _build_cloud_importer(
     xray = settings.xray
     if xray.client_id is None or xray.client_secret is None:
         raise SourceNotConnectedError(_CLOUD_CREDS)
-    _bind_process_cloud_client_to_site(xray.client_id, site.cloud_id)
+    # Process Xray Cloud API keys are issued for one Jira site. Require an
+    # explicit operator binding and refuse any other authorized workspace site.
+    bound_cloud_id = (xray.jira_cloud_id or "").strip()
+    if not bound_cloud_id:
+        raise SourceNotConnectedError(_CLOUD_SITE_UNBOUND)
+    if site.cloud_id != bound_cloud_id:
+        raise XrayUnauthorizedDestinationError(_CLOUD_SITE_MISMATCH)
     return XrayCloudImporter(
         base_url=xray.cloud_base_url,
         client_id=xray.client_id,
@@ -143,18 +151,3 @@ def _build_cloud_importer(
         link_type=link_type,
         cache=schema_cache,
     )
-
-
-def _bind_process_cloud_client_to_site(client_id: str, site_id: str) -> None:
-    """Pin process Xray Cloud credentials to the first authorized Jira site."""
-    bound = _XRAY_CLOUD_CLIENT_SITES.get(client_id)
-    if bound is None:
-        _XRAY_CLOUD_CLIENT_SITES[client_id] = site_id
-        return
-    if bound != site_id:
-        raise XrayUnauthorizedDestinationError(_CLOUD_SITE_MISMATCH)
-
-
-def reset_xray_cloud_client_site_bindings() -> None:
-    """Clear process Cloud client→site pins (tests only)."""
-    _XRAY_CLOUD_CLIENT_SITES.clear()

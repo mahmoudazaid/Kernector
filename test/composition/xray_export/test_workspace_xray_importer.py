@@ -34,18 +34,11 @@ def _xray_cloud(**overrides: object) -> XraySettings:
         "link_type": "Test",
         "client_id": "xray-client-id",
         "client_secret": "xray-client-secret",
+        "jira_cloud_id": ACME.cloud_id,
     }
     values.update(overrides)
     return XraySettings(**values)  # type: ignore[arg-type]
 
-
-@pytest.fixture(autouse=True)
-def _reset_cloud_site_pins() -> None:
-    from composition.xray_export.wiring import reset_xray_cloud_client_site_bindings
-
-    reset_xray_cloud_client_site_bindings()
-    yield
-    reset_xray_cloud_client_site_bindings()
 
 
 def test_data_center_edition_builds_server_importer_from_hub_vault(
@@ -156,25 +149,34 @@ def test_xray_disabled_returns_none_without_edition_lookup(tmp_path: Path) -> No
     assert build_xray_importer(settings, workspace_id=DEFAULT_WORKSPACE_ID) is None
 
 
-def test_cloud_importer_rejects_second_site_for_same_process_client(
+def test_cloud_importer_requires_configured_jira_cloud_id(tmp_path: Path) -> None:
+    settings = replace(
+        jira_settings(load_settings(), tmp_path),
+        xray=_xray_cloud(jira_cloud_id=None),
+    )
+    _, grants = stores(settings)
+    grants.save(connection(site=ACME, project_keys=("QA",)))
+
+    with pytest.raises(SourceNotConnectedError):
+        build_xray_importer(settings, workspace_id=DEFAULT_WORKSPACE_ID)
+
+
+def test_cloud_importer_rejects_workspace_site_not_bound_to_xray_key(
     tmp_path: Path,
 ) -> None:
-    from composition.xray_export.wiring import reset_xray_cloud_client_site_bindings
+    from application.errors import XrayUnauthorizedDestinationError
     from test.composition.jira.jira_fakes import BETA
 
-    reset_xray_cloud_client_site_bindings()
-    settings = replace(jira_settings(load_settings(), tmp_path), xray=_xray_cloud())
-    for workspace_id, site in (("ws_a", ACME), ("ws_b", BETA)):
-        seed_workspace_edition(settings, edition="cloud", workspace_id=workspace_id)
-        _, grants = stores(settings, workspace_id=workspace_id)
-        grants.save(connection(site=site, project_keys=("QA",)))
-
-    assert build_xray_importer(settings, workspace_id="ws_a") is not None
-    from application.errors import XrayUnauthorizedDestinationError
+    settings = replace(
+        jira_settings(load_settings(), tmp_path),
+        xray=_xray_cloud(jira_cloud_id=ACME.cloud_id),
+    )
+    seed_workspace_edition(settings, edition="cloud", workspace_id="ws_b")
+    _, grants = stores(settings, workspace_id="ws_b")
+    grants.save(connection(site=BETA, project_keys=("QA",)))
 
     with pytest.raises(XrayUnauthorizedDestinationError):
         build_xray_importer(settings, workspace_id="ws_b")
-    reset_xray_cloud_client_site_bindings()
 
 
 def test_data_center_oauth_refreshes_expired_access_token(

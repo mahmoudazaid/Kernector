@@ -1247,6 +1247,7 @@ class TestDesignFacade:
             JiraSetupRequiredError,
             SourceNotConnectedError,
             SourceReauthorizationRequiredError,
+            XrayUnauthorizedDestinationError,
         )
         from composition.xray_export.wiring import build_xray_importer
 
@@ -1259,6 +1260,7 @@ class TestDesignFacade:
             JiraSetupRequiredError,
             SourceNotConnectedError,
             SourceReauthorizationRequiredError,
+            XrayUnauthorizedDestinationError,
         ):
             return None
 

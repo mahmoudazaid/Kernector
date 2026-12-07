@@ -27,6 +27,7 @@ def _xray(**overrides: object) -> XraySettings:
         "link_type": "Test",
         "client_id": "xray-client-id",
         "client_secret": "xray-client-secret",
+        "jira_cloud_id": ACME.cloud_id,
     }
     values.update(overrides)
     return XraySettings(**values)  # type: ignore[arg-type]

@@ -102,6 +102,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "XRAY_PROJECT_KEY",
         "XRAY_CLIENT_ID",
         "XRAY_CLIENT_SECRET",
+        "XRAY_JIRA_CLOUD_ID",
         "XRAY_TEST_TAG",
         "XRAY_STORY_TAG",
         "XRAY_MANUAL_TAGS",
@@ -120,6 +121,7 @@ def _cloud(env: pytest.MonkeyPatch) -> None:
     env.setenv("XRAY_PROJECT_KEY", "QA")
     env.setenv("XRAY_CLIENT_ID", "client-id")
     env.setenv("XRAY_CLIENT_SECRET", "client-secret")
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
 
 
 def test_build_mcp_tools_contributes_the_tools_only_with_a_binding() -> None:
@@ -289,6 +291,7 @@ def test_server_binding_names_the_jira_host(
     env.setenv("XRAY_PROJECT_KEY", "QA")
     env.setenv("XRAY_CLIENT_ID", "client-id")
     env.setenv("XRAY_CLIENT_SECRET", "client-secret")
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
     settings = dc_settings(
         load_settings(), tmp_path, base_url="https://jira.example.test/jira"
     )

@@ -241,7 +241,7 @@ def build_mcp_tools(
 def _xray_target(binding: XrayFileBinding) -> XrayTargetTool:
     return XrayTargetTool(
         importer=binding.importer,
-        destination_label=binding.destination_label,
+        destination_label=lambda: binding.destination_label,
         args_schema=binding.target_args_schema,
         output_schema=binding.target_output_schema,
     )

@@ -17,6 +17,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "XRAY_LINK_TYPE",
         "XRAY_CLIENT_ID",
         "XRAY_CLIENT_SECRET",
+        "XRAY_JIRA_CLOUD_ID",
         "XRAY_CLOUD_BASE_URL",
         "XRAY_TEST_TAG",
         "XRAY_STORY_TAG",
@@ -35,6 +36,7 @@ def _cloud(env: pytest.MonkeyPatch) -> None:
     env.setenv("XRAY_PROJECT_KEY", "QA")
     env.setenv("XRAY_CLIENT_ID", "client-id")
     env.setenv("XRAY_CLIENT_SECRET", SECRET)
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
 
 
 def test_xray_is_disabled_by_default(env: pytest.MonkeyPatch) -> None:
@@ -55,6 +57,7 @@ def test_cloud_settings_load_with_defaults(env: pytest.MonkeyPatch) -> None:
     assert xray.link_type == "Test"
     assert xray.client_id == "client-id"
     assert xray.client_secret == SECRET
+    assert xray.jira_cloud_id == "cloud-acme"
     assert xray.cloud_base_url == "https://xray.cloud.getxray.app"
     assert SECRET not in repr(xray)
 
@@ -76,7 +79,10 @@ def test_blank_link_type_disables_linking(env: pytest.MonkeyPatch) -> None:
     assert load_settings().xray.link_type == ""
 
 
-@pytest.mark.parametrize("missing", ["XRAY_PROJECT_KEY", "XRAY_CLIENT_ID", "XRAY_CLIENT_SECRET"])
+@pytest.mark.parametrize(
+    "missing",
+    ["XRAY_PROJECT_KEY", "XRAY_CLIENT_ID", "XRAY_CLIENT_SECRET", "XRAY_JIRA_CLOUD_ID"],
+)
 def test_cloud_requires_project_and_credentials(env: pytest.MonkeyPatch, missing: str) -> None:
     _cloud(env)
     env.delenv(missing)
