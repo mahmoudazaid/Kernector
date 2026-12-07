@@ -93,7 +93,13 @@ export function WorkspacesPanel({
   }
 
   if (loading) {
-    return <LoadingState label="Loading workspaces…" />;
+    return (
+      <div aria-busy="true">
+        <div className="kern-content-state">
+          <LoadingState label="Loading workspaces" />
+        </div>
+      </div>
+    );
   }
 
   if (listError) {

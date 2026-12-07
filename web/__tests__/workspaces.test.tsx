@@ -100,7 +100,7 @@ describe("WorkspacesPanel (#457)", () => {
         selectWorkspace={selectWorkspace}
       />,
     );
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("Acme")).toBeInTheDocument();
     });
