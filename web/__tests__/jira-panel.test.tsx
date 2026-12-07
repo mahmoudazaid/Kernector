@@ -817,7 +817,7 @@ describe("JiraPanel", () => {
       );
 
       expect(
-        await screen.findByText(/HTTP base URL that is grandfathered/i),
+        await screen.findByText(/HTTP Jira URL, which is no longer allowed/i),
       ).toBeInTheDocument();
     });
 

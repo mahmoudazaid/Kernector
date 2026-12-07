@@ -84,3 +84,30 @@ def test_resolve_returns_https_url(
         )
         == "https://jira.example.com"
     )
+
+
+def test_xray_file_binding_and_invoke_tool_skip_legacy_http_workspace(
+    tmp_path: Path,
+) -> None:
+    """Eager Xray binding must not raise for grandfathered http:// rows (#570)."""
+    from dataclasses import replace
+
+    from composition import container as composition_container
+    from composition.xray_export.test_file_create import build_xray_file_create_binding
+    from infrastructure.config import DomainToolSettings, XraySettings, load_settings
+    from test.composition.jira.jira_fakes import dc_settings, seed_workspace_edition
+
+    settings = replace(
+        dc_settings(load_settings(), tmp_path, token=None),
+        domain_tools=DomainToolSettings(enabled_packs=("software-delivery",)),
+        xray=XraySettings(project_key="ENG"),
+    )
+    seed_workspace_edition(
+        settings,
+        edition="data_center",
+        base_url="http://jira.internal.example",
+        url_provenance="legacy_http_grandfathered",
+    )
+    assert build_xray_file_create_binding(settings, workspace_id="ws_a") is None
+    # Chat / evaluate must still build the invoke tool when Xray is configured.
+    composition_container.build_invoke_tool(settings)
