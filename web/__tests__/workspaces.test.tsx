@@ -126,7 +126,7 @@ describe("WorkspacesPanel (#457)", () => {
     push.mockReset();
   });
 
-  it("shows loading then name/status rows without Role or Enter controls", async () => {
+  it("shows loading then name/status/role rows without Enter controls", async () => {
     const listWorkspaces = vi.fn().mockResolvedValue(listFixture);
     render(
       <WorkspacesPanel
@@ -144,8 +144,10 @@ describe("WorkspacesPanel (#457)", () => {
       screen.getByRole("columnheader", { name: "Status" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("columnheader", { name: "Role" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("columnheader", { name: "Role" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Member")).toBeInTheDocument();
+    expect(screen.getByText("Workspace admin")).toBeInTheDocument();
     expect(
       screen.queryByRole("columnheader", { name: "Actions" }),
     ).not.toBeInTheDocument();

@@ -35,8 +35,8 @@ def test_open_store_backfills_membership_and_scheme_workspace_ids(
         )
         connection.commit()
 
-    store.ensure_workspace_directory_backfill()
-    listed = store.list_workspaces()
+    reopened = SqlAuthStore(path)
+    listed = reopened.list_workspaces()
     by_id = {row.workspace_id: row for row in listed}
     assert by_id["ws_from_membership"] == WorkspaceRecord(
         workspace_id="ws_from_membership",
@@ -48,6 +48,22 @@ def test_open_store_backfills_membership_and_scheme_workspace_ids(
         name="ws_from_scheme",
         lifecycle="active",
     )
+
+
+def test_grant_membership_with_projects_registers_workspace_directory(
+    tmp_path: Path,
+) -> None:
+    store = _store(tmp_path)
+    alice = store.create_user("alice", "secret-a")
+    store.grant_membership_with_projects(
+        alice.user_id, "ws_acme", ("prj_one",), role="member"
+    )
+    assert store.get_workspace("ws_acme") == WorkspaceRecord(
+        workspace_id="ws_acme",
+        name="ws_acme",
+        lifecycle="active",
+    )
+    assert any(row.workspace_id == "ws_acme" for row in store.list_workspaces())
 
 
 def test_insert_only_backfill_preserves_name_and_lifecycle_on_rerun(

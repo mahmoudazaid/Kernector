@@ -77,6 +77,7 @@ class SqlAuthStore:
         self._path = path
         try:
             apply_migrations(path, migrations_dir=_MIGRATIONS)
+            self.ensure_workspace_directory_backfill()
         except CatalogError as error:
             raise AuthStoreError(
                 f"could not apply auth migrations at {path}"
@@ -722,6 +723,12 @@ class SqlAuthStore:
                     "INSERT OR IGNORE INTO auth_workspace_active_schemes "
                     "(workspace_id, scheme_id) VALUES (?, ?)",
                     (workspace_id, DEFAULT_PERMISSION_SCHEME_ID),
+                )
+                connection.execute(
+                    "INSERT OR IGNORE INTO auth_workspaces ("
+                    "workspace_id, name, lifecycle, created_at, updated_at"
+                    ") VALUES (?, ?, 'active', ?, ?)",
+                    (workspace_id, workspace_id, now, now),
                 )
                 for project_id in cleaned:
                     connection.execute(

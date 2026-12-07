@@ -54,6 +54,13 @@ function lifecycleLabel(lifecycle: WorkspaceListItem["lifecycle"]): string {
   return lifecycle;
 }
 
+function roleLabel(role: string | null): string {
+  if (!role) return "—";
+  if (role === "workspace_admin") return "Workspace admin";
+  if (role === "member") return "Member";
+  return role;
+}
+
 function canEnterWorkspace(row: WorkspaceListItem): boolean {
   return row.available_actions.includes("enter_workspace");
 }
@@ -283,11 +290,13 @@ export function WorkspacesPanel({
               <colgroup>
                 <col className="kern-workspaces-panel__col-name" />
                 <col className="kern-workspaces-panel__col-status" />
+                <col className="kern-workspaces-panel__col-role" />
               </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Role</th>
                 </tr>
               </thead>
               <tbody>
@@ -334,6 +343,11 @@ export function WorkspacesPanel({
                       <td>
                         <span className={lifecyclePillClass(row.lifecycle)}>
                           {lifecycleLabel(row.lifecycle)}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="kern-workspaces-panel__role">
+                          {roleLabel(row.role)}
                         </span>
                       </td>
                     </tr>

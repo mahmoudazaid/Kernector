@@ -6976,10 +6976,14 @@ button.kern-test-design-progress__target:focus-visible {
 }
 
 .kern-workspaces-panel__col-name {
-  width: 70%;
+  width: 48%;
 }
 
 .kern-workspaces-panel__col-status {
+  width: 22%;
+}
+
+.kern-workspaces-panel__col-role {
   width: 30%;
 }
 
@@ -6990,6 +6994,10 @@ button.kern-test-design-progress__target:focus-visible {
 
 .kern-workspaces-panel__name {
   font-weight: 500;
+}
+
+.kern-workspaces-panel__role {
+  color: var(--kern-ink);
 }
 
 .kern-workspaces-panel__empty {
