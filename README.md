@@ -649,10 +649,11 @@ runs. See [`.env.example`](.env.example) headless markers.
 
 In Data Center mode the Hub card has no Cloud site step: **Browse** lists
 projects visible to the Hub vault credential, and Save triggers a sync.
-OAuth start, callback, and Cloud-only site routes return
-`409 jira_data_center_mode` when the workspace edition is Data Center. A
-missing Hub base URL or credential returns `409 jira_setup_required`. A
-rejected credential shows **Token rejected** and returns
+`/sites` and `/site` return `409 jira_data_center_mode` when the workspace
+edition is Data Center (Hub OAuth start/callback still run the Data Center
+OAuth flow). A missing Hub base URL returns `409 jira_setup_required`. With
+no Hub credential, Browse and Save return `409 jira_reauthorization_required`.
+A rejected credential shows **Token rejected** and returns
 `409 jira_reauthorization_required`; reconnect from the Hub, and the next
 successful request clears the state.
 

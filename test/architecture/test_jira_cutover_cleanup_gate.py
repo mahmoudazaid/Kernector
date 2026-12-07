@@ -119,18 +119,22 @@ def test_removed_env_routing_symbols_absent_from_production_code() -> None:
         "require_process_bound_jira_when_data_center",
     )
     offenders: list[str] = []
+    scanned = 0
     for path in REPO_ROOT.rglob("*.py"):
-        rel = path.relative_to(REPO_ROOT).as_posix()
-        if any(part.startswith(".") for part in path.parts):
+        rel_parts = path.relative_to(REPO_ROOT).parts
+        if any(part.startswith(".") for part in rel_parts):
             continue
+        rel = path.relative_to(REPO_ROOT).as_posix()
         if "/__pycache__/" in f"/{rel}/":
             continue
         if rel.startswith(allowed_prefixes):
             continue
+        scanned += 1
         text = path.read_text(encoding="utf-8", errors="ignore")
         for symbol in symbols:
             if symbol in text:
                 offenders.append(f"{rel}:{symbol}")
+    assert scanned > 0, "cleanup gate scanned no production Python files"
     assert offenders == []
 
 
