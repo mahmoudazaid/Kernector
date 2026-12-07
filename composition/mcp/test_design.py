@@ -1085,21 +1085,23 @@ class McpTestDesignBinding:
     ) -> None:
         self._facade_factory = facade_factory
         self._providers_factory = providers
-        self._providers: tuple[str, ...] | None = None
-        self._start_args: type[_StartArgsBase] | None = None
+        # Cache schemas by provider tuple so identity is stable per workspace
+        # set without freezing the first caller's providers process-wide.
+        self._start_args_by_providers: dict[tuple[str, ...], type[_StartArgsBase]] = {}
 
     @property
     def start_providers(self) -> tuple[str, ...]:
-        """Provider keys registered in this deployment (resolved once)."""
-        if self._providers is None:
-            self._providers = tuple(self._providers_factory())
-        return self._providers
+        """Provider keys for the current MCP caller workspace."""
+        return tuple(self._providers_factory())
 
     @property
     def start_args(self) -> type[_StartArgsBase]:
-        if self._start_args is None:
-            self._start_args = start_args_for(self.start_providers)
-        return self._start_args
+        providers = self.start_providers
+        cached = self._start_args_by_providers.get(providers)
+        if cached is None:
+            cached = start_args_for(providers)
+            self._start_args_by_providers[providers] = cached
+        return cached
 
     def workflow(self) -> McpTestDesignWorkflow:
         """Return a workflow over a fresh facade (one per invocation)."""
@@ -1114,28 +1116,32 @@ def build_mcp_test_design_binding(
     *,
     facade_factory: Callable[[], TestDesignFacade] | None = None,
 ) -> McpTestDesignBinding:
-    """Return the Test Design MCP binding bound to the server workspace."""
+    """Return the Test Design MCP binding resolved from the MCP caller workspace."""
+
+    def _caller_workspace_id() -> str:
+        from composition.mcp.access import MissingCallerContextError, current_caller
+
+        caller = current_caller()
+        if caller is None:
+            raise MissingCallerContextError(
+                "Authenticated MCP caller context is required for Test Design tools."
+            )
+        return caller.workspace_id
 
     def _facade() -> TestDesignFacade:
         if facade_factory is not None:
             return facade_factory()
-        from composition.container import (
-            _require_workspace_id,
-            build_test_design_facade,
-        )
+        from composition.container import build_test_design_facade
 
         return build_test_design_facade(
-            settings, workspace_id=_require_workspace_id(settings)
+            settings, workspace_id=_caller_workspace_id()
         )
 
     def _providers() -> tuple[str, ...]:
-        from composition.container import (
-            _require_workspace_id,
-            build_test_design_sources,
-        )
+        from composition.container import build_test_design_sources
 
         return build_test_design_sources(
-            settings, workspace_id=_require_workspace_id(settings)
+            settings, workspace_id=_caller_workspace_id()
         ).providers
 
     return McpTestDesignBinding(_facade, providers=_providers)

@@ -38,6 +38,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "XRAY_PROJECT_KEY",
         "XRAY_CLIENT_ID",
         "XRAY_CLIENT_SECRET",
+        "XRAY_JIRA_CLOUD_ID",
         "JIRA_OAUTH_CLIENT_ID",
         "JIRA_OAUTH_CLIENT_SECRET",
     ):
@@ -51,6 +52,7 @@ def _cloud(env: pytest.MonkeyPatch) -> None:
     env.setenv("XRAY_PROJECT_KEY", "QA")
     env.setenv("XRAY_CLIENT_ID", "client-id")
     env.setenv("XRAY_CLIENT_SECRET", "client-secret")
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
 
 
 def test_registry_registers_xray_tool_with_atomic_collaborators(env) -> None:
@@ -235,17 +237,35 @@ def test_agent_chat_without_xray_has_no_prepare_and_signal_is_unavailable(env) -
     assert (decision.workflow_hint, decision.reason) == ("xray_export", "tool_unavailable")
 
 
-def test_xray_importer_matches_the_configured_deployment(env) -> None:
+def test_xray_importer_routes_from_workspace_edition(env, tmp_path) -> None:
+    from dataclasses import replace
+
     from composition.xray_export.wiring import build_xray_importer
     from infrastructure.connectors.xray.cloud import XrayCloudImporter
     from infrastructure.connectors.xray.server import XrayServerImporter
+    from test.composition.jira.jira_fakes import (
+        ACME,
+        connection,
+        dc_settings,
+        jira_settings,
+        stores,
+    )
 
-    assert build_xray_importer(load_settings()) is None
+    assert build_xray_importer(load_settings(), workspace_id="ws_a") is None
 
     _cloud(env)
-    assert isinstance(build_xray_importer(load_settings()), XrayCloudImporter)
+    cloud = jira_settings(load_settings(), tmp_path / "cloud")
+    _, grants = stores(cloud)
+    grants.save(connection(site=ACME, project_keys=("QA",)))
+    assert isinstance(
+        build_xray_importer(cloud, workspace_id="ws_a"), XrayCloudImporter
+    )
 
-    env.setenv("XRAY_DEPLOYMENT", "server")
-    env.setenv("JIRA_DC_BASE_URL", "https://jira.example.test")
-    env.setenv("JIRA_DC_TOKEN", "dc-token")
-    assert isinstance(build_xray_importer(load_settings()), XrayServerImporter)
+    # Process XRAY_DEPLOYMENT=cloud must not block DC edition → server importer.
+    dc = replace(
+        dc_settings(load_settings(), tmp_path / "dc", token="dc-token"),
+        xray=cloud.xray,
+    )
+    assert isinstance(
+        build_xray_importer(dc, workspace_id="ws_a"), XrayServerImporter
+    )

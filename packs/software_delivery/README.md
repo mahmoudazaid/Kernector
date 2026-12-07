@@ -47,12 +47,14 @@ Jira issue, each test is linked to that issue with `XRAY_LINK_TYPE`.
 
 The pack only uses `XrayTestImporter` and neutral models from
 `domain/test_management/xray.py`. It never sees Jira custom field ids.
-`XRAY_DEPLOYMENT` selects the importer:
+Process `XRAY_DEPLOYMENT` enables Xray (and loads Cloud client credentials
+when set to `cloud`). The workspace Hub Jira edition selects the importer
+(#569):
 
-| Deployment | API used | Schema discovery |
+| Hub edition | API used | Schema discovery |
 | --- | --- | --- |
-| `cloud` | `POST /api/v2/authenticate` (client id and secret), then the GraphQL `createTest` mutation at `/api/v2/graphql` | `getProjectSettings(projectIdOrKey)` test types by `kind` (`Steps`, `Gherkin`) |
-| `server` | Jira `POST /rest/api/2/issue` with a Personal Access Token (reuses `JIRA_DC_BASE_URL` / `JIRA_DC_TOKEN`) | Paged `GET /rest/api/2/issue/createmeta/{project}/issuetypes[/{id}]`, finding the Xray fields by custom type key: `com.xpandit.plugins.xray:test-type-custom-field`, `…:manual-test-steps-custom-field`, `…:automated-test-type-custom-field`, `…:steps-editor-custom-field` |
+| Cloud | `POST /api/v2/authenticate` (`XRAY_CLIENT_ID` / `XRAY_CLIENT_SECRET`), then the GraphQL `createTest` mutation at `/api/v2/graphql`. Process `XRAY_JIRA_CLOUD_ID` must match the workspace Cloud `cloud_id`. | `getProjectSettings(projectIdOrKey)` test types by `kind` (`Steps`, `Gherkin`) |
+| Data Center | Jira `POST /rest/api/2/issue` with the Hub workspace base URL and vault bearer (not process `JIRA_DC_*`) | Paged `GET /rest/api/2/issue/createmeta/{project}/issuetypes[/{id}]`, finding the Xray fields by custom type key: `com.xpandit.plugins.xray:test-type-custom-field`, `…:manual-test-steps-custom-field`, `…:automated-test-type-custom-field`, `…:steps-editor-custom-field` |
 
 The discovered schema is cached per deployment, base URL, and project. On
 `server`, any other required field without a Jira default (components, fix

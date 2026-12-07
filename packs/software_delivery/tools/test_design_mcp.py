@@ -169,6 +169,15 @@ class TestDesignStartTool(_TestDesignTool):
         for code in ("source_not_connected", "not_found", "unsupported_source")
     }
 
+    def __init__(self, binding: TestDesignMcpBinding) -> None:
+        # Resolve start schema/description per caller — do not freeze at factory.
+        self._binding = binding
+        self.output_schema: type | None = binding.result
+
+    @property
+    def args_schema(self) -> type | None:
+        return self._binding.start_args
+
     @property
     def description(self) -> str:
         return self._description.format(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence  # Callable used for labels
 from dataclasses import replace
 from typing import Protocol
 
@@ -78,7 +78,7 @@ class CreateXrayTestsTool:
         *,
         load_draft: DraftLoader,
         importer: XrayTestImporter,
-        destination_label: str | None = None,
+        destination_label: str | Callable[[], str | None] | None = None,
         on_created: CreatedRecorder | None = None,
         args_schema: type | None = None,
         output_schema: type | None = None,
@@ -98,12 +98,18 @@ class CreateXrayTestsTool:
     def description(self) -> str:
         return TOOL_DESCRIPTION
 
+    def _resolved_destination_label(self) -> str | None:
+        label = self._destination_label
+        if callable(label):
+            return label()
+        return label
+
     def approval_hints(self, arguments: Mapping[str, object]) -> ApprovalHints:
         """Safe approval prompt: destination and test count, never draft content."""
         return ApprovalHints(
             title=_APPROVAL_TITLE,
             summary=_APPROVAL_SUMMARY,
-            destination_label=self._destination_label,
+            destination_label=self._resolved_destination_label(),
             selected_title_count=len(self._specs(arguments)),
         )
 

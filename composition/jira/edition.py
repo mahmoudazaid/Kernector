@@ -1,8 +1,9 @@
 """Hub workspace Jira edition resolution (#567 / #496 Story A seam 3).
 
 Hub Cloud/Data Center routing reads edition from the workspace SQL row, not from
-process-wide ``Settings.jira_data_center``. Test Design (#568) imports this
-module; MCP / Xray / project connectors stay on process env until #569.
+process-wide ``Settings.jira_data_center``. Test Design (#568), MCP, Xray, and
+project connectors (#569) import this module. Env/JSON composition remains for
+explicit headless/local entry points only.
 """
 
 from __future__ import annotations

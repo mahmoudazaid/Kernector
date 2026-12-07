@@ -152,22 +152,59 @@ class XrayFileCreateBinding:
     pull_output_schema: type | None = field(default=PullXrayTestsToFilesResult)
 
 
-def build_xray_file_create_binding(settings: Settings) -> XrayFileCreateBinding | None:
+def build_xray_file_create_binding(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    caller_project_keys: frozenset[str] | None = None,
+) -> XrayFileCreateBinding | None:
     """Return the binding, or ``None`` when Xray is not configured."""
+    from application.errors import (
+        JiraEditionNotSelectedError,
+        JiraSetupRequiredError,
+        SourceNotConnectedError,
+        SourceReauthorizationRequiredError,
+        XrayUnauthorizedDestinationError,
+    )
+    from composition.xray_export.destination import authorize_xray_destination
     from composition.xray_export.wiring import build_xray_importer
 
-    client = build_xray_importer(settings)
-    if client is None:
-        return None
     xray = settings.xray
     project_key = xray.project_key or ""
+    if not project_key:
+        return None
+    scope = (
+        caller_project_keys
+        if caller_project_keys is not None
+        else frozenset({project_key})
+    )
+    try:
+        dest = authorize_xray_destination(
+            settings,
+            workspace_id=workspace_id,
+            project_key=project_key,
+            caller_project_keys=scope,
+        )
+        client = build_xray_importer(settings, workspace_id=workspace_id)
+    except (
+        JiraEditionNotSelectedError,
+        JiraSetupRequiredError,
+        SourceNotConnectedError,
+        SourceReauthorizationRequiredError,
+        XrayUnauthorizedDestinationError,
+    ):
+        return None
+    if client is None:
+        return None
     return XrayFileCreateBinding(
         importer=client,
         lookup=client,
         updater=client,
         tags=build_test_file_tags(settings),
         project_key=project_key,
-        destination_label=xray_destination_label(settings, project_key),
+        destination_label=xray_destination_label(
+            settings, project_key, site_url=dest.site_url
+        ),
         story_issue_types=frozenset(xray.story_issue_types),
         link_type=xray.link_type,
         link_direction=xray.link_direction,
@@ -176,10 +213,19 @@ def build_xray_file_create_binding(settings: Settings) -> XrayFileCreateBinding 
     )
 
 
-def xray_destination_label(settings: Settings, project_key: str) -> str:
+def xray_destination_label(
+    settings: Settings, project_key: str, *, site_url: str | None = None
+) -> str:
     """Name the project and Jira instance tests are created in; never credentials."""
+    from composition.jira.edition import resolve_workspace_jira_edition
+
+    # Label uses resolved site URL when provided (workspace routing).
+    if site_url:
+        host = urlparse(site_url).hostname
+        if host:
+            return f"Jira project {project_key} on {host}"
     jira = settings.jira_data_center
-    if settings.xray.deployment == "server" and jira is not None and jira.base_url:
+    if jira is not None and jira.base_url:
         host = urlparse(jira.base_url).hostname
         if host:
             return f"Jira project {project_key} on {host}"

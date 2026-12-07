@@ -99,6 +99,9 @@ def _github_oauth(settings: Settings, connector_id: str | None) -> None:
 
 
 def _jira_oauth(settings: Settings, connector_id: str) -> None:
+    from test.composition.jira.jira_fakes import seed_workspace_edition
+
+    seed_workspace_edition(settings, edition="cloud", workspace_id="ws_a")
     _bound_jira_grant_store(settings, workspace_id="ws_a").save(
         JiraOAuthConnection("token", None, connector_id=connector_id)
     )
@@ -132,22 +135,53 @@ def test_github_grant_without_a_connector_id_is_not_configured(
     assert configured_connectors(settings, workspace_id="ws_a") == {}
 
 
-def test_data_center_mode_uses_its_state_instead_of_the_cloud_grant(
-    settings: Settings, tmp_path: Path
+def test_data_center_edition_uses_hub_credential_not_cloud_grant(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from infrastructure.config import CredentialVaultSettings
+    from composition.jira.data_center_hub import submit_hub_pat
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from test.composition.jira.jira_fakes import FakeDataCenterClient, seed_workspace_edition
+
     _jira_oauth(settings, "jira-cloud")
-    state_path = tmp_path / "jira-dc-connection.json"
-    JiraDataCenterStateStore(state_path).mutate(
-        lambda _current: JiraDataCenterState(connector_id="jira-dc")
+    monkeypatch.setattr(
+        "infrastructure.connectors.jira.data_center.HttpJiraDataCenterClient",
+        lambda *_a, **_k: (_ for _ in ()).throw(
+            AssertionError("tests must inject a fake Data Center client")
+        ),
     )
     data_center = replace(
         settings,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x42" * 32, key_version=1
+        ),
         jira_data_center=JiraDataCenterSettings(
-            base_url="https://jira.example.com", token="pat", state_path=state_path
+            base_url="https://jira.example.com",
+            token=None,
+            state_path=tmp_path / "jira-dc-connection.json",
         ),
     )
+    seed_workspace_edition(
+        data_center,
+        edition="data_center",
+        workspace_id="ws_a",
+        base_url="https://jira.example.com",
+        url_provenance="hub_admin",
+    )
+    view = submit_hub_pat(
+        data_center,
+        workspace_id="ws_a",
+        pat="pat-hub-secret",
+        crypto=SecretCrypto(master_key=b"\x42" * 32, key_version=1),
+        client_factory=FakeDataCenterClient().factory,
+    )
 
-    assert configured_connectors(data_center, workspace_id="ws_a") == {"jira-dc": "jira"}
+    assert configured_connectors(data_center, workspace_id="ws_a") == {
+        view.connector_id: "jira"
+    }
+    assert "jira-cloud" not in configured_connectors(
+        data_center, workspace_id="ws_a"
+    )
 
 
 def test_data_center_hub_connector_id_is_configured(
@@ -205,10 +239,10 @@ def test_data_center_hub_connector_id_is_configured(
     }
 
 
-def test_hub_connector_ignored_when_workspace_url_diverges_from_env(
+def test_hub_connector_uses_workspace_url_even_when_env_diverges(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """B/C configured_connectors stay on env instance; mismatched Hub URL is ignored."""
+    """#569: configured_connectors uses Hub vault for the workspace URL."""
     from infrastructure.config import CredentialVaultSettings
     from composition.jira.data_center_hub import submit_hub_pat
     from infrastructure.providers.secret_crypto import SecretCrypto
@@ -255,8 +289,9 @@ def test_hub_connector_ignored_when_workspace_url_diverges_from_env(
         client_factory=client.factory,
     )
     assert view.connector_id
-    # Env-bound lookup refuses the workspace-URL credential (rebind).
-    assert configured_connectors(data_center, workspace_id="ws_a") == {}
+    assert configured_connectors(data_center, workspace_id="ws_a") == {
+        view.connector_id: "jira"
+    }
 
 
 def test_scope_kinds_are_keyed_by_the_connector_type(settings: Settings) -> None:

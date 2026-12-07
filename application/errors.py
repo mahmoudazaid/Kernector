@@ -160,6 +160,10 @@ class JiraEditionNotSelectedError(ConfigurationError):
     """Hub Jira mutation requires a workspace edition, but none is configured."""
 
 
+class XrayUnauthorizedDestinationError(ConfigurationError):
+    """Xray destination site/instance or project is outside the authorized intersection."""
+
+
 class JiraStaleConfigurationVersionError(ConfigurationError):
     """Hub Jira configuration PUT used a stale ``expected_version`` (CAS conflict)."""
 

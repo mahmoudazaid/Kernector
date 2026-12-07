@@ -297,18 +297,22 @@ class McpToolRegistry:
 
     def list_effective(self, caller: McpCallerContext) -> tuple[McpToolDescriptor, ...]:
         """Return descriptors for tools effective for *caller*."""
+        from composition.mcp.access import bind_caller
+
         descriptors: list[McpToolDescriptor] = []
-        for tool_id in self._policy.effective_ids(caller):
-            tool = self._by_id[tool_id].get()
-            input_schema, output_schema = _schema_for_tool(tool)
-            descriptors.append(
-                McpToolDescriptor(
-                    name=mcp_tool_name(tool_id),
-                    description=tool.description,
-                    input_schema=input_schema,
-                    output_schema=output_schema,
+        # Bind before factory/schema reads so workspace-routed tools resolve.
+        with bind_caller(caller):
+            for tool_id in self._policy.effective_ids(caller):
+                tool = self._by_id[tool_id].get()
+                input_schema, output_schema = _schema_for_tool(tool)
+                descriptors.append(
+                    McpToolDescriptor(
+                        name=mcp_tool_name(tool_id),
+                        description=tool.description,
+                        input_schema=input_schema,
+                        output_schema=output_schema,
+                    )
                 )
-            )
         return tuple(descriptors)
 
     def list_prompts(self, caller: McpCallerContext) -> tuple[McpToolPrompt, ...]:
@@ -336,11 +340,14 @@ class McpToolRegistry:
     def _effective_prompts(
         self, caller: McpCallerContext
     ) -> list[tuple[str, McpToolPrompt]]:
+        from composition.mcp.access import bind_caller
+
         prompts: list[tuple[str, McpToolPrompt]] = []
-        for tool_id in self._policy.effective_ids(caller):
-            prompt = getattr(self._by_id[tool_id].get(), "mcp_prompt", None)
-            if isinstance(prompt, McpToolPrompt):
-                prompts.append((tool_id, prompt))
+        with bind_caller(caller):
+            for tool_id in self._policy.effective_ids(caller):
+                prompt = getattr(self._by_id[tool_id].get(), "mcp_prompt", None)
+                if isinstance(prompt, McpToolPrompt):
+                    prompts.append((tool_id, prompt))
         return prompts
 
     def _failure_hint(
@@ -376,11 +383,6 @@ class McpToolRegistry:
         if not self._policy.is_effective(caller, tool_id):
             return _tool_unavailable()
         contribution = self._by_id[tool_id]
-        try:
-            tool = contribution.get()
-        except Exception:
-            logger.exception("mcp_tool_factory_failed tool=%s", tool_id)
-            return _generic_error()
         args = dict(arguments or {})
         presented_project = args.get("project_id")
         if (
@@ -389,26 +391,33 @@ class McpToolRegistry:
             and presented_project != caller.project_id
         ):
             return _tool_unavailable()
-        args_schema = getattr(tool, "args_schema", None)
-        if args_schema is not None:
-            try:
-                args_schema.model_validate(args)
-            except Exception as error:
-                return _schema_validation_error(error)
         # Mutating tools need project.write; core read tools are allowlisted.
         if tool_id not in _READ_ONLY_MCP_TOOLS and not getattr(
             caller, "can_write_project", True
         ):
             return _tool_unavailable()
-        if self._approval_policy.requires_approval(tool_id):
-            denied = self._approve(caller, tool_id, tool, args, approve)
-            if denied is not None:
-                return denied
-        try:
-            with bind_caller(caller):
+        # Bind before factory, schema, approval hints, and run so
+        # workspace-routed tools resolve the caller (#569).
+        with bind_caller(caller):
+            try:
+                tool = contribution.get()
+            except Exception:
+                logger.exception("mcp_tool_factory_failed tool=%s", tool_id)
+                return _generic_error()
+            args_schema = getattr(tool, "args_schema", None)
+            if args_schema is not None:
+                try:
+                    args_schema.model_validate(args)
+                except Exception as error:
+                    return _schema_validation_error(error)
+            if self._approval_policy.requires_approval(tool_id):
+                denied = self._approve(caller, tool_id, tool, args, approve)
+                if denied is not None:
+                    return denied
+            try:
                 result = tool.run(args)
-        except Exception as error:
-            return self._failure(caller, tool_id, tool, error)
+            except Exception as error:
+                return self._failure(caller, tool_id, tool, error)
         if not isinstance(result, str):
             logger.error("mcp_tool_non_string tool=%s", tool_id)
             return _generic_error()

@@ -228,16 +228,41 @@ def test_approved_run_updates_only_the_changed_field() -> None:
     assert xray.patches == [XrayTestPatch(key="QA-7", issue_id="10007", summary="Login")]
 
 
-def test_binding_wires_the_client_as_updater(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_binding_wires_the_client_as_updater(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    from test.composition.jira.jira_fakes import (
+        ACME,
+        connection,
+        jira_settings,
+        stores,
+    )
+
     for name, value in {
         "XRAY_DEPLOYMENT": "cloud",
         "XRAY_PROJECT_KEY": "QA",
         "XRAY_CLIENT_ID": "client-id",
         "XRAY_CLIENT_SECRET": "client-secret",
+        "XRAY_JIRA_CLOUD_ID": "cloud-acme",
     }.items():
         monkeypatch.setenv(name, value)
 
-    binding = build_xray_file_create_binding(load_settings())
+    settings = jira_settings(load_settings(), tmp_path)
+    _, grants = stores(settings)
+    grants.save(connection(site=ACME, project_keys=("QA",)))
+    client = object()
+    monkeypatch.setattr(
+        "composition.xray_export.destination.authorize_xray_destination",
+        lambda *a, **k: type(
+            "D", (), {"site_id": "c", "site_url": ACME.site_url, "project_key": "QA"}
+        )(),
+    )
+    monkeypatch.setattr(
+        "composition.xray_export.wiring.build_xray_importer",
+        lambda *a, **k: client,
+    )
+
+    binding = build_xray_file_create_binding(settings, workspace_id="ws_a")
 
     assert binding is not None
     assert binding.updater is binding.lookup

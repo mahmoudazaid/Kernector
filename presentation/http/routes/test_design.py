@@ -13,7 +13,11 @@ from composition.test_design.facade import (
     SourceReferenceView,
     TestCandidateView,
 )
-from presentation.http.deps import TestDesignExportFacadeDep, TestDesignFacadeDep
+from presentation.http.deps import (
+    TestDesignDriveExportFacadeDep,
+    TestDesignExportFacadeDep,
+    TestDesignFacadeDep,
+)
 from presentation.http.errors import problem_responses
 from presentation.http.schemas import (
     CreateTestDesignDraftRequest,
@@ -176,7 +180,7 @@ def generate_cases(
 def export_draft_google_drive(
     draft_id: str,
     body: ExportTestDesignGoogleDriveRequest,
-    facade: TestDesignExportFacadeDep,
+    facade: TestDesignDriveExportFacadeDep,
 ) -> ExportTestDesignGoogleDriveResponse:
     """Export selected titles into a user-chosen Google Drive folder."""
     receipt = facade.export_to_google_drive(

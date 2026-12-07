@@ -680,9 +680,10 @@ upgrade, an admin must (1) set the workspace edition, (2) for Data Center save
 the base URL, and (3) Connect with Hub OAuth or a PAT. Until then,
 `provider: "jira"` fails closed as above.
 
-Google Drive and Xray **export** routes stay process-bound (operator workspace
-+ env grants) until
-[#569](https://github.com/mahmoudazaid/Kernector/issues/569). Draft create/read
+Xray **export** (HTTP and MCP) uses the trusted caller workspace Hub Jira
+config
+([#569](https://github.com/mahmoudazaid/Kernector/issues/569)). Google Drive
+export stays process-bound (operator workspace + env grants). Draft create/read
 and Jira/GitHub source fetch use the trusted caller workspace.
 
 Accepted locators (Data Center Hub URL or Cloud saved site, as registered):
@@ -697,8 +698,9 @@ keys are recognized only for projects in the saved Hub selection, and only when
 written in uppercase. A message that names more than one issue is ambiguous.
 Chat Test Design routing follows the asker's workspace Hub config. On MCP,
 call `test_design_start` with `provider: "jira"` and the key or browse URL as
-`locator` (MCP still builds sources for the process catalog workspace until
-#569). The deprecated `issue_locator` argument accepts GitHub Issues only.
+`locator` (MCP resolves Jira through the authenticated caller's workspace Hub
+config; [#569](https://github.com/mahmoudazaid/Kernector/issues/569)). The
+deprecated `issue_locator` argument accepts GitHub Issues only.
 
 Evidence is the issue summary, description, and (optionally) an
 acceptance-criteria text field, converted to Markdown. For Data Center set
@@ -782,10 +784,12 @@ Center Hub connect/sync is workspace-scoped
 ([#452](https://github.com/mahmoudazaid/Kernector/issues/452) /
 [#567](https://github.com/mahmoudazaid/Kernector/issues/567)); Test Design Jira
 routing uses that Hub edition/vault
-([#568](https://github.com/mahmoudazaid/Kernector/issues/568)). Process
-`JIRA_DC_*` / JSON state remain for MCP, Xray, and #346 env composition until
-[#569](https://github.com/mahmoudazaid/Kernector/issues/569). Drive connector
-paths remain env-bound until a per-workspace grant store ships.
+([#568](https://github.com/mahmoudazaid/Kernector/issues/568)). MCP, Xray, and
+`configured_connectors` also use that Hub edition/vault
+([#569](https://github.com/mahmoudazaid/Kernector/issues/569)). Process
+`JIRA_DC_*` / JSON state remain only for explicit headless/local #346
+composition. Drive connector paths remain env-bound until a per-workspace
+grant store ships.
 
 ### Changing the embedding model
 

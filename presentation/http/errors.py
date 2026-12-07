@@ -37,6 +37,7 @@ from application.errors import (
     ToolApprovalConflictError,
     ToolApprovalNotFoundError,
     UploadTooLargeError,
+    XrayUnauthorizedDestinationError,
 )
 from application.manage_documents import (
     DuplicateContentError,
@@ -770,6 +771,18 @@ def problem_from_exception(
             title="Jira edition not selected",
             status=409,
             detail="Select a Jira edition for this workspace before continuing.",
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, XrayUnauthorizedDestinationError):
+        return _problem(
+            code="xray_unauthorized_destination",
+            title="Xray destination not authorized",
+            status=403,
+            detail=(
+                "The Xray destination project is not authorized for this "
+                "workspace connection."
+            ),
             instance=instance,
             request_id=request_id,
         )

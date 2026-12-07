@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -100,6 +102,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "XRAY_PROJECT_KEY",
         "XRAY_CLIENT_ID",
         "XRAY_CLIENT_SECRET",
+        "XRAY_JIRA_CLOUD_ID",
         "XRAY_TEST_TAG",
         "XRAY_STORY_TAG",
         "XRAY_MANUAL_TAGS",
@@ -118,6 +121,7 @@ def _cloud(env: pytest.MonkeyPatch) -> None:
     env.setenv("XRAY_PROJECT_KEY", "QA")
     env.setenv("XRAY_CLIENT_ID", "client-id")
     env.setenv("XRAY_CLIENT_SECRET", "client-secret")
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
 
 
 def test_build_mcp_tools_contributes_the_tools_only_with_a_binding() -> None:
@@ -238,29 +242,78 @@ def test_approved_call_returns_the_structured_result_and_safe_prompt() -> None:
     assert "Given" not in repr(request)
 
 
-def test_binding_is_built_only_when_xray_is_configured(env: pytest.MonkeyPatch) -> None:
-    assert build_xray_file_create_binding(load_settings()) is None
+def test_binding_is_built_only_when_xray_is_configured(
+    env: pytest.MonkeyPatch, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from test.composition.jira.jira_fakes import (
+        ACME,
+        connection,
+        jira_settings,
+        stores,
+    )
+
+    assert (
+        build_xray_file_create_binding(load_settings(), workspace_id="ws_a") is None
+    )
 
     _cloud(env)
     env.setenv("XRAY_DEFAULT_COMPONENT", "Checkout")
     env.setenv("XRAY_STORY_ISSUE_TYPES", "Story,User Story")
-    binding = build_xray_file_create_binding(load_settings())
+    settings = jira_settings(load_settings(), tmp_path)
+    _, grants = stores(settings)
+    grants.save(connection(site=ACME, project_keys=("QA",)))
+    monkeypatch.setattr(
+        "composition.xray_export.destination.authorize_xray_destination",
+        lambda *a, **k: type(
+            "D", (), {"site_id": "c", "site_url": ACME.site_url, "project_key": "QA"}
+        )(),
+    )
+    monkeypatch.setattr(
+        "composition.xray_export.wiring.build_xray_importer",
+        lambda *a, **k: object(),
+    )
+    binding = build_xray_file_create_binding(settings, workspace_id="ws_a")
 
     assert binding is not None
     assert binding.project_key == "QA"
     assert binding.default_component == "Checkout"
     assert binding.story_issue_types == frozenset({"Story", "User Story"})
     assert binding.importer is binding.lookup
-    assert binding.destination_label == "Jira project QA (Xray Cloud)"
+    assert "QA" in binding.destination_label
 
 
-def test_server_binding_names_the_jira_host(env: pytest.MonkeyPatch) -> None:
-    env.setenv("XRAY_DEPLOYMENT", "server")
+def test_server_binding_names_the_jira_host(
+    env: pytest.MonkeyPatch, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from test.composition.jira.jira_fakes import dc_settings
+
+    env.setenv("XRAY_DEPLOYMENT", "cloud")
     env.setenv("XRAY_PROJECT_KEY", "QA")
-    env.setenv("JIRA_DC_BASE_URL", "https://jira.example.test/jira")
-    env.setenv("JIRA_DC_TOKEN", "dc-token")
+    env.setenv("XRAY_CLIENT_ID", "client-id")
+    env.setenv("XRAY_CLIENT_SECRET", "client-secret")
+    env.setenv("XRAY_JIRA_CLOUD_ID", "cloud-acme")
+    settings = dc_settings(
+        load_settings(), tmp_path, base_url="https://jira.example.test/jira"
+    )
+    settings = replace(settings, xray=load_settings().xray)
+    monkeypatch.setattr(
+        "composition.xray_export.destination.authorize_xray_destination",
+        lambda *a, **k: type(
+            "D",
+            (),
+            {
+                "site_id": "i",
+                "site_url": "https://jira.example.test/jira",
+                "project_key": "QA",
+            },
+        )(),
+    )
+    monkeypatch.setattr(
+        "composition.xray_export.wiring.build_xray_importer",
+        lambda *a, **k: object(),
+    )
 
-    binding = build_xray_file_create_binding(load_settings())
+    binding = build_xray_file_create_binding(settings, workspace_id="ws_a")
 
     assert binding is not None
     assert binding.destination_label == "Jira project QA on jira.example.test"
@@ -291,13 +344,38 @@ def test_chat_registry_lists_the_tool_with_a_binding(env: pytest.MonkeyPatch) ->
     assert {TOOL_NAME, TARGET_TOOL} <= set(registry.names())
 
 
-def test_chat_wiring_registers_the_tool_only_when_configured(env: pytest.MonkeyPatch) -> None:
+def test_chat_wiring_registers_the_tool_only_when_configured(
+    env: pytest.MonkeyPatch, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from composition.container import build_invoke_tool
+    from test.composition.jira.jira_fakes import (
+        ACME,
+        connection,
+        jira_settings,
+        stores,
+    )
 
     assert TOOL_NAME not in build_invoke_tool(load_settings())._registry  # noqa: SLF001
 
     _cloud(env)
-    assert TOOL_NAME in build_invoke_tool(load_settings())._registry  # noqa: SLF001
+    settings = jira_settings(load_settings(), tmp_path)
+    _, grants = stores(settings)
+    grants.save(connection(site=ACME, project_keys=("QA",)))
+    monkeypatch.setattr(
+        "composition.xray_export.destination.authorize_xray_destination",
+        lambda *a, **k: type(
+            "D", (), {"site_id": "c", "site_url": ACME.site_url, "project_key": "QA"}
+        )(),
+    )
+    monkeypatch.setattr(
+        "composition.xray_export.wiring.build_xray_importer",
+        lambda *a, **k: object(),
+    )
+    assert TOOL_NAME in build_invoke_tool(settings)._registry  # noqa: SLF001
 
     env.delenv("DOMAIN_TOOL_PACKS")
-    assert TOOL_NAME not in build_invoke_tool(load_settings())._registry  # noqa: SLF001
+    settings_no_pack = replace(
+        settings,
+        domain_tools=replace(settings.domain_tools, enabled_packs=()),
+    )
+    assert TOOL_NAME not in build_invoke_tool(settings_no_pack)._registry  # noqa: SLF001

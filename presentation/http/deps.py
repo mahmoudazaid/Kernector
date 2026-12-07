@@ -1497,13 +1497,24 @@ def get_test_design_export_facade(
     settings: Annotated[Settings, Depends(get_settings)],
     caller: TrustedCallerDep,
 ) -> TestDesignFacade:
-    """Test Design export facade; process-bound until Xray/Drive are workspace-scoped (#569)."""
+    """Xray export facade for the trusted caller workspace (#569)."""
+    return get_test_design_facade(settings, caller)
+
+
+def get_test_design_drive_export_facade(
+    settings: Annotated[Settings, Depends(get_settings)],
+    caller: TrustedCallerDep,
+) -> TestDesignFacade:
+    """Google Drive export stays process-bound until Drive is workspace-scoped."""
     require_process_bound_workspace(caller, settings)
     return get_test_design_facade(settings, caller)
 
 
 TestDesignExportFacadeDep = Annotated[
     TestDesignFacade, Depends(get_test_design_export_facade)
+]
+TestDesignDriveExportFacadeDep = Annotated[
+    TestDesignFacade, Depends(get_test_design_drive_export_facade)
 ]
 
 

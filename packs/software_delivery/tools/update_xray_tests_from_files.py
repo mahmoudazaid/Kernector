@@ -9,7 +9,7 @@ planned patches one at a time, in file and line order. Tests are never created.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -118,7 +118,7 @@ def build_update_from_binding(binding: XrayFileUpdateBinding) -> UpdateXrayTests
         story_issue_types=binding.story_issue_types,
         link_type=binding.link_type,
         default_component=binding.default_component,
-        destination_label=binding.destination_label,
+        destination_label=lambda: binding.destination_label,
         args_schema=binding.update_args_schema,
         output_schema=binding.update_output_schema,
     )
@@ -149,7 +149,7 @@ class UpdateXrayTestsFromFilesTool:
         story_issue_types: frozenset[str],
         link_type: str,
         default_component: str | None = None,
-        destination_label: str | None = None,
+        destination_label: str | Callable[[], str | None] | None = None,
         args_schema: type | None = None,
         output_schema: type | None = None,
     ) -> None:
@@ -172,6 +172,10 @@ class UpdateXrayTestsFromFilesTool:
     def description(self) -> str:
         return TOOL_DESCRIPTION
 
+    def _resolved_destination_label(self) -> str | None:
+        label = self._destination_label
+        return label() if callable(label) else label
+
     def approval_hints(self, arguments: Mapping[str, object]) -> ApprovalHints:
         """Safe approval prompt: destination and scenario names, never steps or Jira reads."""
         parsed, dry_run = self._parse(arguments)
@@ -179,7 +183,7 @@ class UpdateXrayTestsFromFilesTool:
         return ApprovalHints(
             title=_DRY_RUN_TITLE if dry_run else _APPROVAL_TITLE,
             summary=_DRY_RUN_SUMMARY if dry_run else _APPROVAL_SUMMARY,
-            destination_label=self._destination_label,
+            destination_label=self._resolved_destination_label(),
             selected_title_count=len(scenarios),
             item_titles=scenario_titles(scenarios),
         )
@@ -192,7 +196,7 @@ class UpdateXrayTestsFromFilesTool:
             entries,
             dry_run=dry_run,
             stop_reason=stop_reason,
-            destination=self._destination_label,
+            destination=self._resolved_destination_label(),
         )
 
     def _parse(self, arguments: Mapping[str, object]) -> tuple[list[ParsedTestFile], bool]:
