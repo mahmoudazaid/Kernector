@@ -9,8 +9,8 @@ Two modes are supported. They never mix on a single operation:
 
 | Mode | When | Credential source |
 | --- | --- | --- |
-| **Hub** | Product HTTP `/api/v1/connectors/jira/*`; Hub composition APIs; **Test Design** Jira source (#568) | Workspace Hub edition/base URL + catalog SQLite vault rows (`SecretCrypto`) |
-| **Env** | MCP / Xray / project connectors / #346 composition (`data_center.status`, `put_selection`, `sync`, …) until [#569](https://github.com/mahmoudazaid/Kernector/issues/569) | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
+| **Hub** | Product HTTP `/api/v1/connectors/jira/*`; Hub composition APIs; **Test Design** Jira source (#568); MCP / Xray / HTTP Xray export / `configured_connectors` (#569) | Workspace Hub edition/base URL + catalog SQLite vault rows (`SecretCrypto`) |
+| **Env** | Explicit headless/local #346 composition (`data_center.status`, `put_selection`, `sync`, …) and oneshot backfill | `JIRA_DC_TOKEN` in process settings + JSON state at `JIRA_DC_STATE_PATH` |
 
 Hub product routes and Test Design **never** fall back to `JIRA_DC_TOKEN`.
 Missing Hub credentials mean setup/reconnect for that workspace only. Env mode
@@ -189,5 +189,5 @@ Hub (product HTTP + Hub APIs): `start_hub_oauth`, `complete_hub_oauth`,
 `hub_get_selection`, `hub_put_selection`, `hub_sync`, `hub_reconnect`,
 `hub_disconnect`, `rebind_purge_hub`.
 
-Env (#346 MCP / Xray / project connectors until #569): `status`,
+Env (headless/local #346 only): `status`,
 `list_projects`, `get_selection`, `put_selection`, `sync`, `disconnect`.

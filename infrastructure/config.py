@@ -531,11 +531,15 @@ class JiraDataCenterSettings:
 class XraySettings:
     """Xray test creation; disabled unless ``XRAY_DEPLOYMENT`` is set.
 
-    Cloud uses client credentials; Server/Data Center reuses ``JIRA_DC_*``. The
-    client secret is never returned on HTTP responses or logged. The test file
-    tag names (#396), the default component and the story issue types (#397)
-    load even when Xray is disabled. ``jira_cloud_id`` names the single Jira
-    Cloud site the process ``XRAY_CLIENT_*`` credentials were issued for (#569).
+    Process ``XRAY_DEPLOYMENT`` enables Xray and loads Cloud client credentials
+    when set to ``cloud``. The workspace Hub Jira edition selects the Cloud vs
+    Server/Data Center adapter at runtime (#569); Server/DC takes its base URL
+    and bearer from Hub workspace config and the catalog vault, not process
+    ``JIRA_DC_*``. The client secret is never returned on HTTP responses or
+    logged. The test file tag names (#396), the default component and the story
+    issue types (#397) load even when Xray is disabled. ``jira_cloud_id`` names
+    the single Jira Cloud site the process ``XRAY_CLIENT_*`` credentials were
+    issued for (#569).
     """
 
     deployment: str | None = None
