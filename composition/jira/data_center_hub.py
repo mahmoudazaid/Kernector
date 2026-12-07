@@ -110,16 +110,6 @@ def _require_hub_instance(settings: Settings, *, workspace_id: str) -> str:
     return configured_instance_id(_hub_base_url(settings, workspace_id=workspace_id))
 
 
-def _require_env_hub_instance(settings: Settings) -> str:
-    """Instance id from process ``JIRA_DC_BASE_URL`` (Stories B/C until cutover)."""
-    dc = settings.jira_data_center
-    if dc is None or not dc.base_url:
-        raise ConfigurationError(
-            "JIRA_DC_BASE_URL is required for env-bound Hub credential access"
-        )
-    return configured_instance_id(dc.base_url)
-
-
 def _catalog_sqlite_path(settings: Settings):
     path = settings.document_catalog.sql_path
     if path is None:
@@ -262,30 +252,6 @@ def bound_hub_credential_store(
 ) -> WorkspaceBoundJiraDataCenterCredentialStore:
     """Bind Hub credentials to the persisted workspace Data Center URL."""
     instance = _require_hub_instance(settings, workspace_id=workspace_id)
-    store = (
-        credential_store
-        if credential_store is not None
-        else hub_credential_store(settings, crypto=crypto)
-    )
-    if isinstance(store, WorkspaceBoundJiraDataCenterCredentialStore):
-        return store
-    return WorkspaceBoundJiraDataCenterCredentialStore(store, workspace_id, instance)
-
-
-def bound_env_hub_credential_store(
-    settings: Settings,
-    *,
-    workspace_id: str,
-    credential_store=None,
-    crypto=None,
-) -> WorkspaceBoundJiraDataCenterCredentialStore:
-    """Bind Hub credentials to the process env instance (B/C non-reroute).
-
-    Test Design / configured_connectors still talk to ``JIRA_DC_BASE_URL``.
-    Binding here to the env instance refuses workspace-URL credentials when
-    they diverge, instead of silently treating Hub project keys as env-local.
-    """
-    instance = _require_env_hub_instance(settings)
     store = (
         credential_store
         if credential_store is not None

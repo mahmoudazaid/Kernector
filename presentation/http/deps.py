@@ -202,15 +202,6 @@ def require_process_bound_workspace(
     return bound
 
 
-def require_process_bound_jira_when_data_center(
-    caller: ProjectAccessCaller,
-    settings: Settings,
-) -> None:
-    """Keep Jira Data Center routes env-bound; Cloud grants are per-workspace."""
-    if settings.jira_data_center is not None:
-        require_process_bound_workspace(caller, settings)
-
-
 _vector_stores: dict[str, VectorStore] = {}
 _document_catalogs: dict[str, DocumentCatalog] = {}
 

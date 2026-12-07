@@ -627,32 +627,35 @@ metadata, or returned to the browser.
    Personal Access Token. For Hub OAuth, configure the Data Center OAuth
    application under **Settings → Jira** (`/settings/jira`), or migrate from
    env with `uv run python -m presentation.cli.migrate_env_jira_oauth` (see
-   [System Jira OAuth apps](docs/system-jira-oauth-apps.md)). Optional env
-   `JIRA_DC_BASE_URL` / `JIRA_DC_TOKEN` remain for headless/local fallbacks
-   only (see [`.env.example`](.env.example)). Product paths reject `http://`
-   URLs; `JIRA_DC_ALLOW_HTTP` does **not** bypass Hub, Test Design, MCP, or
-   Xray. Never commit the token.
+   [System Jira OAuth apps](docs/system-jira-oauth-apps.md)). Product paths
+   reject `http://` URLs; `JIRA_DC_ALLOW_HTTP` does **not** bypass Hub, Test
+   Design, MCP, or Xray. Never commit Personal Access Tokens.
 3. The API host must reach the Jira server directly (for example over your
    VPN). Kernector calls `/rest/api/2`; there is no Atlassian cloud relay.
 4. Install the extra (`uv sync --extra jira`) and restart the API.
 
 Cloud and Data Center are **mutually exclusive** per workspace (Hub edition).
-Process env is still v1-exclusive: setting `JIRA_DC_BASE_URL` /
-`JIRA_DC_TOKEN` together with `JIRA_OAUTH_CLIENT_ID` /
-`JIRA_OAUTH_CLIENT_SECRET` fails at startup (and in the migrate CLI), so
-migrate Cloud and Data Center apps in **separate** CLI runs. Shared settings
-(`JIRA_PAGE_SIZE`, `JIRA_MAX_ISSUES`, `JIRA_INCLUDE_COMMENTS`) apply to both
-editions. Before switching an existing workspace from Cloud to Data Center,
-**Disconnect** Jira Cloud in the Hub first so its synced issues are removed;
-leftover Cloud documents are not purged automatically.
+Shared settings (`JIRA_PAGE_SIZE`, `JIRA_MAX_ISSUES`, `JIRA_INCLUDE_COMMENTS`)
+apply to both editions. Before switching an existing workspace from Cloud to
+Data Center, **Disconnect** Jira Cloud in the Hub first so its synced issues
+are removed; leftover Cloud documents are not purged automatically.
+<!-- BEGIN_HEADLESS_JIRA_ENV -->
+Process env remains v1-exclusive for headless/local and migrate CLI input:
+setting `JIRA_DC_BASE_URL` / `JIRA_DC_TOKEN` together with
+`JIRA_OAUTH_CLIENT_ID` / `JIRA_OAUTH_CLIENT_SECRET` fails at startup (and in
+the migrate CLI), so migrate Cloud and Data Center apps in **separate** CLI
+runs. See [`.env.example`](.env.example) headless markers.
+<!-- END_HEADLESS_JIRA_ENV -->
 
-In Data Center mode the Hub card has no Connect button and no site step:
-**Browse** lists projects visible to the token, and Save triggers a sync.
-OAuth start, callback, and site routes return
-`409 jira_data_center_mode`. A missing URL or token (or a URL that is not a
-Jira REST API) returns `409 jira_setup_required`. A rejected token shows
-**Token rejected** and returns `409 jira_reauthorization_required`; update
-the token on the server, and the next successful request clears the state.
+In Data Center mode the Hub card has no Cloud site step: **Browse** lists
+projects visible to the Hub vault credential, and Save triggers a sync.
+`/sites` and `/site` return `409 jira_data_center_mode` when the workspace
+edition is Data Center (Hub OAuth start/callback still run the Data Center
+OAuth flow). A missing Hub base URL returns `409 jira_setup_required`. With
+no Hub credential, Browse and Save return `409 jira_reauthorization_required`.
+A rejected credential shows **Token rejected** and returns
+`409 jira_reauthorization_required`; reconnect from the Hub, and the next
+successful request clears the state.
 
 Issue descriptions and comments use Jira wiki markup, converted to Markdown
 (headings, lists, tables, code and noformat blocks, links, mentions, bold and
@@ -664,18 +667,18 @@ asks you to choose projects again.
 Jira administrators may cap search page size below `JIRA_PAGE_SIZE`
 (`jira.search.views.default.max`). The connector advances by the number of
 issues actually returned, and aborts without writes if the reported `total`
-changes mid-sync. **Remove** clears the saved selection and synced issues but
-leaves `JIRA_DC_TOKEN` untouched; revoke the token in Jira to cut access.
-Connector state lives in `data/jira-dc-connection.json` (gitignored, mode
-`0600`, no token).
+changes mid-sync. **Remove** clears the saved Hub selection and synced issues
+but leaves the Hub vault credential until you Disconnect; revoke the token in
+Jira to cut access.
 
 #### Jira issues as a Test Design source (#353 / #423 / #568)
 
 With `DOMAIN_TOOL_PACKS=software-delivery`, Test Design plans coverage from one
 live Jira issue (provider `jira`). Cloud vs Data Center is chosen from the
 **workspace Hub edition** (SQL row + Hub vault credential), not from process
-`JIRA_DC_*` env. Env `JIRA_DC_BASE_URL` / `JIRA_DC_TOKEN` and the JSON state at
-`JIRA_DC_STATE_PATH` are **not** used for Test Design routing or auth.
+Data Center env. <!-- BEGIN_HEADLESS_JIRA_ENV -->Env `JIRA_DC_BASE_URL` /
+`JIRA_DC_TOKEN` and the JSON state at `JIRA_DC_STATE_PATH` are **not** used
+for Test Design routing or auth.<!-- END_HEADLESS_JIRA_ENV -->
 
 | Workspace Hub setup | Test Design `jira` provider |
 | --- | --- |
@@ -686,9 +689,9 @@ live Jira issue (provider `jira`). Cloud vs Data Center is chosen from the
 | `cloud` without Cloud OAuth app on the server | Unregistered → `409 jira_setup_required` |
 
 **Upgrade from env-only DC:** selecting edition / connecting in the Hub does
-not copy `JIRA_DC_TOKEN` into the vault. Before Test Design Jira works after
-upgrade, an admin must (1) set the workspace edition, (2) for Data Center save
-the base URL, and (3) Connect with Hub OAuth or a PAT. Until then,
+not copy a process env token into the vault. Before Test Design Jira works
+after upgrade, an admin must (1) set the workspace edition, (2) for Data
+Center save the base URL, and (3) Connect with Hub OAuth or a PAT. Until then,
 `provider: "jira"` fails closed as above.
 
 Xray **export** (HTTP and MCP) uses the trusted caller workspace Hub Jira
