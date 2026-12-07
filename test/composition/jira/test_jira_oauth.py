@@ -50,10 +50,7 @@ def _callback(settings, gateway: FakeGateway, **overrides):
 
 
 def test_start_without_client_redirects_unconfigured(tmp_path: Path) -> None:
-    settings = jira_settings(load_settings(), tmp_path)
-    from dataclasses import replace
-
-    settings = replace(settings, jira_oauth=replace(settings.jira_oauth, client_id=None))
+    settings = jira_settings(load_settings(), tmp_path, seed_oauth=False)
 
     assert start_jira_oauth(settings, user_id='usr_a', workspace_id='ws_a').endswith("jira=unconfigured")
 

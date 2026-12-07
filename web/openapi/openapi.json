@@ -2451,6 +2451,82 @@
         "title": "JiraLastSyncResponse",
         "type": "object"
       },
+      "JiraOAuthAppCardResponse": {
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "credential_key_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential Key Hint"
+          },
+          "credential_status": {
+            "enum": ["missing", "active", "disabled", "revoked"],
+            "title": "Credential Status",
+            "type": "string"
+          },
+          "edition": {
+            "enum": ["cloud", "data_center"],
+            "title": "Edition",
+            "type": "string"
+          },
+          "frontend_redirect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frontend Redirect"
+          },
+          "redirect_uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect Uri"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": ["edition", "credential_status", "complete"],
+        "title": "JiraOAuthAppCardResponse",
+        "type": "object"
+      },
       "JiraPatRequest": {
         "description": "Write-only Personal Access Token body for Hub Data Center connect.",
         "properties": {
@@ -2685,18 +2761,6 @@
                 "type": "null"
               }
             ]
-          },
-          "mode": {
-            "anyOf": [
-              {
-                "enum": ["cloud", "data_center"],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mode"
           },
           "oauth_ready": {
             "title": "Oauth Ready",
@@ -4512,6 +4576,20 @@
         "title": "ResponseFeedbackResponse",
         "type": "object"
       },
+      "RotateJiraOAuthSecretBody": {
+        "additionalProperties": false,
+        "properties": {
+          "client_secret": {
+            "format": "password",
+            "title": "Client Secret",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": ["client_secret"],
+        "title": "RotateJiraOAuthSecretBody",
+        "type": "object"
+      },
       "RotateKeyBody": {
         "properties": {
           "api_key": {
@@ -5369,6 +5447,44 @@
         },
         "required": ["allowlist"],
         "title": "UpdateMcpAllowlistBody",
+        "type": "object"
+      },
+      "UpsertJiraOAuthAppBody": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret",
+            "writeOnly": true
+          },
+          "frontend_redirect": {
+            "minLength": 1,
+            "title": "Frontend Redirect",
+            "type": "string"
+          },
+          "redirect_uri": {
+            "minLength": 1,
+            "title": "Redirect Uri",
+            "type": "string"
+          }
+        },
+        "required": ["client_id", "redirect_uri", "frontend_redirect"],
+        "title": "UpsertJiraOAuthAppBody",
         "type": "object"
       },
       "UpsertResponseFeedbackRequest": {
@@ -12727,6 +12843,322 @@
         },
         "summary": "Rotate Provider Key",
         "tags": ["system-ai"]
+      }
+    },
+    "/api/v1/system/jira/oauth-apps": {
+      "get": {
+        "operationId": "list_jira_oauth_apps_api_v1_system_jira_oauth_apps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JiraOAuthAppCardResponse"
+                  },
+                  "title": "Response List Jira Oauth Apps Api V1 System Jira Oauth Apps Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List Jira Oauth Apps",
+        "tags": ["system-jira"]
+      }
+    },
+    "/api/v1/system/jira/oauth-apps/{edition}": {
+      "get": {
+        "operationId": "get_jira_oauth_app_api_v1_system_jira_oauth_apps__edition__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition",
+            "required": true,
+            "schema": {
+              "enum": ["cloud", "data_center"],
+              "title": "Edition",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraOAuthAppCardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get Jira Oauth App",
+        "tags": ["system-jira"]
+      },
+      "put": {
+        "operationId": "put_jira_oauth_app_api_v1_system_jira_oauth_apps__edition__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition",
+            "required": true,
+            "schema": {
+              "enum": ["cloud", "data_center"],
+              "title": "Edition",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertJiraOAuthAppBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraOAuthAppCardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put Jira Oauth App",
+        "tags": ["system-jira"]
+      }
+    },
+    "/api/v1/system/jira/oauth-apps/{edition}/rotate-secret": {
+      "post": {
+        "operationId": "rotate_jira_oauth_secret_api_v1_system_jira_oauth_apps__edition__rotate_secret_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition",
+            "required": true,
+            "schema": {
+              "enum": ["cloud", "data_center"],
+              "title": "Edition",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateJiraOAuthSecretBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraOAuthAppCardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rotate Jira Oauth Secret",
+        "tags": ["system-jira"]
       }
     },
     "/api/v1/system/rbac/permission-grants": {

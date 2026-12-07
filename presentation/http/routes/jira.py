@@ -87,10 +87,8 @@ def _selection_response(selection: JiraSelection) -> JiraSelectionResponse:
 
 
 def _status_response(status: JiraStatus) -> JiraStatusResponse:
-    mode = status.mode if status.mode in {"cloud", "data_center"} else None
-    edition = status.edition if status.edition in {"cloud", "data_center"} else mode
+    edition = status.edition if status.edition in {"cloud", "data_center"} else None
     return JiraStatusResponse(
-        mode=mode,
         edition=edition,
         available=status.available,
         oauth_ready=status.oauth_ready,

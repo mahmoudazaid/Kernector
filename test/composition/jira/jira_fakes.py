@@ -82,29 +82,96 @@ def seed_workspace_edition(
     )
 
 
-def jira_settings(base: Settings, tmp_path: Path, **jira: object) -> Settings:
+def seed_deployment_oauth_app(
+    settings: Settings,
+    *,
+    edition: str,
+    client_id: str,
+    client_secret: str,
+    redirect_uri: str,
+    frontend_redirect: str,
+) -> None:
+    """Persist a complete deployment OAuth app for DB-only product resolve (#570)."""
+    from application.jira.oauth_app_settings import (
+        UpsertJiraOAuthAppRequest,
+        UpsertJiraOAuthAppSettings,
+    )
+    from infrastructure.connectors.jira.sql_oauth_apps import SqlJiraOAuthAppStore
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from infrastructure.providers.sql_deployment_reveal import (
+        SqlDeploymentCredentialSecretReveal,
+    )
+    from infrastructure.providers.sql_deployment_store import (
+        SqlDeploymentCredentialStore,
+    )
+
+    path = settings.document_catalog.sql_path
+    assert path is not None
+    vault = settings.credential_vault
+    assert vault.master_key is not None and vault.key_version is not None
+    crypto = SecretCrypto(master_key=vault.master_key, key_version=vault.key_version)
+    credentials = SqlDeploymentCredentialStore(path, crypto=crypto)
+    reveal = SqlDeploymentCredentialSecretReveal(path, crypto=crypto)
+    UpsertJiraOAuthAppSettings(
+        app_store=SqlJiraOAuthAppStore(path),
+        credential_store=credentials,
+        reveal=reveal,
+    )(
+        UpsertJiraOAuthAppRequest(
+            edition=edition,  # type: ignore[arg-type]
+            client_id=client_id,
+            redirect_uri=redirect_uri,
+            frontend_redirect=frontend_redirect,
+            client_secret=client_secret,
+            actor_user_id="usr_test",
+        )
+    )
+
+
+def jira_settings(
+    base: Settings,
+    tmp_path: Path,
+    *,
+    seed_oauth: bool = True,
+    **jira: object,
+) -> Settings:
+    from infrastructure.config import CredentialVaultSettings
+
     catalog = replace(
         base.document_catalog,
         sql_path=tmp_path / "catalog.sqlite",
         workspace_id=DEFAULT_WORKSPACE_ID,
+    )
+    oauth = JiraOAuthSettings(
+        client_id="client-id",
+        client_secret="client-secret",
+        redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+        frontend_redirect="http://localhost:3000/documents",
+        token_path=tmp_path / "jira-oauth-connection.json",
+        state_path=tmp_path / "jira-oauth-state.json",
+        state_ttl_seconds=600,
     )
     settings = replace(
         base,
         document_catalog=catalog,
         workspace_ai_env_fallback=True,
         workspace_ai_env_fallback_workspace_id=DEFAULT_WORKSPACE_ID,
+        credential_vault=CredentialVaultSettings(
+            master_key=b"\x41" * 32, key_version=1
+        ),
         jira=JiraSettings(**jira),  # type: ignore[arg-type]
-        jira_oauth=JiraOAuthSettings(
+        jira_oauth=oauth,
+    )
+    seed_workspace_edition(settings, edition="cloud")
+    if seed_oauth:
+        seed_deployment_oauth_app(
+            settings,
+            edition="cloud",
             client_id="client-id",
             client_secret="client-secret",
             redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
             frontend_redirect="http://localhost:3000/documents",
-            token_path=tmp_path / "jira-oauth-connection.json",
-            state_path=tmp_path / "jira-oauth-state.json",
-            state_ttl_seconds=600,
-        ),
-    )
-    seed_workspace_edition(settings, edition="cloud")
+        )
     return settings
 
 
@@ -263,6 +330,7 @@ def dc_settings(
     *,
     base_url: str | None = DC_BASE_URL,
     token: str | None = DC_TOKEN,
+    seed_oauth: bool = True,
     **jira: object,
 ) -> Settings:
     from infrastructure.config import CredentialVaultSettings
@@ -300,6 +368,15 @@ def dc_settings(
             state_path=tmp_path / "jira-dc-connection.json",
         ),
     )
+    if seed_oauth:
+        seed_deployment_oauth_app(
+            settings,
+            edition="data_center",
+            client_id="dc-client",
+            client_secret="dc-client-secret",
+            redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+            frontend_redirect="http://localhost:3000/documents",
+        )
     if base_url:
         seed_workspace_edition(
             settings,

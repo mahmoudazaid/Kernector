@@ -17,10 +17,11 @@ from test.composition.jira.jira_fakes import seed_workspace_edition
 
 
 def _xor_safe_settings(tmp_path: Path):
-    """Cloud OAuth app present, no process Data Center env (XOR-safe)."""
+    """Deployment Cloud OAuth app seeded; no process Data Center env (XOR-safe)."""
     from infrastructure.config import DomainToolSettings
+    from test.composition.jira.jira_fakes import jira_settings
 
-    settings = load_settings()
+    settings = jira_settings(load_settings(), tmp_path, seed_oauth=True)
     return replace(
         settings,
         document_catalog=replace(

@@ -330,7 +330,8 @@ def test_hub_status_missing_grant_is_setup_not_env_fallback(
     status = hub_status(settings_with_env, workspace_id=_WS_A, crypto=_crypto())
     assert status.connected is False
     assert status.connection_state == "setup_required"
-    assert status.oauth_ready is False
+    # oauth_ready comes from deployment OAuth app store, not env token.
+    assert status.oauth_ready is True
     assert status.pat_connect_available is True
 
 

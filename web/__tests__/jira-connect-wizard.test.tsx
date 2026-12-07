@@ -20,7 +20,7 @@ const emptyConfig: JiraConfigurationResponse = {
 };
 
 const connectedStatus: JiraStatusResponse = {
-  mode: "data_center",
+  edition: "data_center",
   available: true,
   oauth_ready: false,
   pat_connect_available: true,

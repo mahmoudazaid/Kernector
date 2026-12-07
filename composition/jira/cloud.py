@@ -21,7 +21,9 @@ from application.errors import (
     ConfigurationError,
     InputRejectedError,
     JiraDataCenterModeError,
+    JiraInsecureBaseUrlError,
     JiraNotConnectedError,
+    JiraOAuthAppNotConfiguredError,
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
     JiraSiteSelectionRequiredError,
@@ -90,14 +92,17 @@ def _reject_cloud_only_in_data_center(settings: Settings, workspace_id: str) -> 
 
 
 def _jira_oauth_ready(settings: Settings) -> bool:
-    oauth = settings.jira_oauth
-    return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
+    """Whether the deployment Cloud OAuth app is complete (DB-only; no env)."""
+    from composition.jira.oauth_app import deployment_jira_oauth_ready
+
+    return deployment_jira_oauth_ready(settings, edition="cloud")
 
 
 def _dc_oauth_ready(settings: Settings) -> bool:
-    """Whether Hub Data Center OAuth env is configured (ignores saved edition)."""
-    dc = settings.jira_data_center
-    return dc is not None and dc.oauth is not None
+    """Whether the deployment Data Center OAuth app is complete (DB-only; no env)."""
+    from composition.jira.oauth_app import deployment_jira_oauth_ready
+
+    return deployment_jira_oauth_ready(settings, edition="data_center")
 
 
 def _catalog_sqlite_path(settings: Settings) -> Path:
@@ -242,13 +247,31 @@ def _bound_jira_grant_store(
 def _gateway(settings: Settings, gateway):
     if gateway is not None:
         return gateway
+    from composition.jira.oauth_app import (
+        cloud_oauth_settings_from_resolved,
+        require_deployment_jira_oauth_app,
+    )
     from infrastructure.connectors.jira.oauth import HttpJiraOAuthGateway
 
-    return HttpJiraOAuthGateway(settings.jira_oauth)
+    app = require_deployment_jira_oauth_app(settings, edition="cloud")
+    return HttpJiraOAuthGateway(
+        cloud_oauth_settings_from_resolved(app, settings=settings)
+    )
 
 
-def _hub_redirect(settings: Settings, *, result: str) -> str:
-    base = settings.jira_oauth.frontend_redirect
+def _hub_redirect(
+    settings: Settings,
+    *,
+    result: str,
+    edition: str | None = None,
+) -> str:
+    from composition.jira.oauth_app import try_deployment_frontend_redirect
+
+    base = None
+    if edition in {"cloud", "data_center"}:
+        base = try_deployment_frontend_redirect(settings, edition=edition)  # type: ignore[arg-type]
+    if base is None:
+        base = settings.jira_oauth.frontend_redirect
     if base is None:
         origin = (
             settings.http.cors_origins[0]
@@ -293,15 +316,23 @@ def _complete_data_center_hub_oauth(
         JiraDataCenterOAuthGateway,
     )
 
-    dc = settings.jira_data_center
-    if dc is None or dc.oauth is None:
-        return _hub_redirect(settings, result="unconfigured")
+    from composition.jira.oauth_app import (
+        dc_oauth_settings_from_resolved,
+        require_deployment_jira_oauth_app,
+    )
+
+    try:
+        app = require_deployment_jira_oauth_app(settings, edition="data_center")
+    except (JiraOAuthAppNotConfiguredError, ConfigurationError):
+        return _hub_redirect(settings, result="unconfigured", edition="data_center")
     try:
         base_url = resolve_workspace_jira_base_url(
             settings, workspace_id=workspace_id
         )
-    except InputRejectedError:
-        return _hub_redirect(settings, result="unconfigured")
+    except (InputRejectedError, JiraInsecureBaseUrlError):
+        return _hub_redirect(settings, result="unconfigured", edition="data_center")
+    if not base_url:
+        return _hub_redirect(settings, result="unconfigured", edition="data_center")
     instance = configured_instance_id(base_url)
     states = (
         state_store
@@ -315,13 +346,13 @@ def _complete_data_center_hub_oauth(
         configured_instance_id=instance,
     )
     if transaction is None:
-        return _hub_redirect(settings, result="invalid_state")
+        return _hub_redirect(settings, result="invalid_state", edition="data_center")
     if error == "access_denied":
-        return _hub_redirect(settings, result="denied")
+        return _hub_redirect(settings, result="denied", edition="data_center")
     if error or not code:
-        return _hub_redirect(settings, result="error")
+        return _hub_redirect(settings, result="error", edition="data_center")
     oauth_gateway = gateway or JiraDataCenterOAuthGateway(
-        base_url=base_url, oauth=dc.oauth
+        base_url=base_url, oauth=dc_oauth_settings_from_resolved(app)
     )
     try:
         tokens = oauth_gateway.exchange_code(
@@ -351,8 +382,8 @@ def _complete_data_center_hub_oauth(
             vector_store_factory=vector_store_factory,
         )
     except (JiraDataCenterOAuthError, InputRejectedError, Exception):
-        return _hub_redirect(settings, result="error")
-    return _hub_redirect(settings, result="connected")
+        return _hub_redirect(settings, result="error", edition="data_center")
+    return _hub_redirect(settings, result="connected", edition="data_center")
 
 
 class _AlreadyConsumedStateStore:
@@ -379,36 +410,45 @@ def start_jira_oauth(
 ) -> str:
     """Issue CSRF state and return the provider authorization URL (Cloud or DC Hub)."""
     if _require_workspace_edition(settings, workspace_id) == "data_center":
-        from application.errors import InputRejectedError
         from composition.jira import data_center_hub as hub
         from composition.jira.edition import resolve_workspace_jira_base_url
 
-        dc = settings.jira_data_center
-        if dc is None or dc.oauth is None:
-            return _hub_redirect(settings, result="unconfigured")
+        if not _dc_oauth_ready(settings):
+            return _hub_redirect(settings, result="unconfigured", edition="data_center")
         try:
-            resolve_workspace_jira_base_url(settings, workspace_id=workspace_id)
-        except InputRejectedError:
-            return _hub_redirect(settings, result="unconfigured")
-        start = hub.start_hub_oauth(
-            settings,
-            user_id=user_id,
-            workspace_id=workspace_id,
-            state_store=state_store,
-            credential_store=credential_store,
-            crypto=crypto,
-        )
+            base_url = resolve_workspace_jira_base_url(
+                settings, workspace_id=workspace_id
+            )
+        except (InputRejectedError, JiraInsecureBaseUrlError):
+            return _hub_redirect(settings, result="unconfigured", edition="data_center")
+        if not base_url:
+            return _hub_redirect(settings, result="unconfigured", edition="data_center")
+        try:
+            start = hub.start_hub_oauth(
+                settings,
+                user_id=user_id,
+                workspace_id=workspace_id,
+                state_store=state_store,
+                credential_store=credential_store,
+                crypto=crypto,
+            )
+        except (JiraOAuthAppNotConfiguredError, ConfigurationError):
+            return _hub_redirect(settings, result="unconfigured", edition="data_center")
         return start.authorize_url
     if not _jira_oauth_ready(settings):
-        return _hub_redirect(settings, result="unconfigured")
+        return _hub_redirect(settings, result="unconfigured", edition="cloud")
+    from composition.jira.oauth_app import (
+        cloud_oauth_settings_from_resolved,
+        require_deployment_jira_oauth_app,
+    )
     from infrastructure.connectors.jira.oauth import authorization_url
 
+    app = require_deployment_jira_oauth_app(settings, edition="cloud")
     store = state_store if state_store is not None else _state_store(settings)
     return authorization_url(
-        settings.jira_oauth,
+        cloud_oauth_settings_from_resolved(app, settings=settings),
         state=store.issue(user_id=user_id, workspace_id=workspace_id),
     )
-
 
 def complete_jira_oauth(
     settings: Settings,
@@ -453,12 +493,12 @@ def complete_jira_oauth(
             vector_store_factory=vector_store_factory,
         )
     if error == "access_denied":
-        return _hub_redirect(settings, result="denied")
+        return _hub_redirect(settings, result="denied", edition="cloud")
     states = state_store if state_store is not None else _state_store(settings)
     if not states.consume(state, user_id=user_id, workspace_id=workspace_id):
-        return _hub_redirect(settings, result="invalid_state")
+        return _hub_redirect(settings, result="invalid_state", edition="cloud")
     if error or not code or not _jira_oauth_ready(settings):
-        return _hub_redirect(settings, result="error")
+        return _hub_redirect(settings, result="error", edition="cloud")
     from domain.errors import ConnectorError
     from infrastructure.connectors.jira.oauth import (
         JiraOAuthConnection,
@@ -477,9 +517,9 @@ def complete_jira_oauth(
             oauth_gateway.fetch_accessible_resources(grant.access_token)
         )
     except (JiraOAuthError, ConnectorError):
-        return _hub_redirect(settings, result="error")
+        return _hub_redirect(settings, result="error", edition="cloud")
     if not sites:
-        return _hub_redirect(settings, result="no_site")
+        return _hub_redirect(settings, result="no_site", edition="cloud")
     account_name = oauth_gateway.fetch_account_name(grant.access_token)
     by_id = {site.cloud_id: site for site in sites}
 
@@ -506,7 +546,7 @@ def complete_jira_oauth(
         )
 
     tokens.mutate(_next)
-    return _hub_redirect(settings, result="connected")
+    return _hub_redirect(settings, result="connected", edition="cloud")
 
 
 def _require_grant(settings: Settings, *, workspace_id: str, connection_store=None):
@@ -971,11 +1011,10 @@ class JiraStatus:
     setup_required: bool = False
     connection_state: str = "disconnected"
     sync_scope: str | None = None
-    mode: str | None = "cloud"
     edition: str | None = None
     pat_connect_available: bool = False
     http_grandfather_warning: bool = False
-    # Independent of saved edition: whether JIRA_DC_OAUTH_* is configured.
+    # Independent of saved edition: whether the deployment DC OAuth app is complete.
     dc_oauth_ready: bool = False
 
 
@@ -1058,7 +1097,6 @@ def jira_status(
             oauth_ready=False,
             setup_required=True,
             connection_state="not_configured",
-            mode=None,
             edition=None,
             http_grandfather_warning=False,
             dc_oauth_ready=dc_oauth_ready,
@@ -1075,7 +1113,6 @@ def jira_status(
         return replace(
             status,
             edition="data_center",
-            mode="data_center",
             http_grandfather_warning=grandfather,
             dc_oauth_ready=dc_oauth_ready,
         )
@@ -1085,7 +1122,6 @@ def jira_status(
         return JiraStatus(
             available=available,
             oauth_ready=oauth_ready,
-            mode="cloud",
             edition="cloud",
             http_grandfather_warning=grandfather,
             dc_oauth_ready=dc_oauth_ready,
@@ -1110,7 +1146,6 @@ def jira_status(
         setup_required=state in {"site_selection_required", "setup_required"},
         connection_state=state,
         sync_scope=scope,
-        mode="cloud",
         edition="cloud",
         http_grandfather_warning=grandfather,
         dc_oauth_ready=dc_oauth_ready,

@@ -32,6 +32,7 @@ from presentation.http.routes import admin_mcp as admin_mcp_routes
 from presentation.http.routes import admin_users as admin_users_routes
 from presentation.http.routes import audit as audit_routes
 from presentation.http.routes import system_ai as system_ai_routes
+from presentation.http.routes import system_jira as system_jira_routes
 from presentation.http.routes import rbac as rbac_routes
 from presentation.http.routes import auth as auth_routes
 from presentation.http.routes import chat as chat_routes
@@ -327,6 +328,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     app.include_router(test_design_routes.router)
     app.include_router(projects_routes.router)
     app.include_router(system_ai_routes.router)
+    app.include_router(system_jira_routes.router)
     app.include_router(rbac_routes.system_router)
     app.include_router(rbac_routes.workspace_router)
     app.include_router(audit_routes.router)

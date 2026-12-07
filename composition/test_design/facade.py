@@ -1007,6 +1007,14 @@ class TestDesignFacade:
                 "Select a Jira edition for this workspace before continuing."
             )
         if edition == "data_center":
+            from composition.jira.edition import resolve_workspace_jira_base_url
+
+            # Raise JiraInsecureBaseUrlError when the stored URL is http:// (#570).
+            resolve_workspace_jira_base_url(
+                self._settings,
+                workspace_id=self._workspace_id,
+                config_store=self._jira_config_store,
+            )
             raise JiraSetupRequiredError(
                 "Configure a Data Center base URL for this workspace before continuing."
             )
@@ -1244,6 +1252,7 @@ class TestDesignFacade:
     def _build_xray_importer(self):
         from application.errors import (
             JiraEditionNotSelectedError,
+            JiraInsecureBaseUrlError,
             JiraSetupRequiredError,
             SourceNotConnectedError,
             SourceReauthorizationRequiredError,
@@ -1257,6 +1266,7 @@ class TestDesignFacade:
             )
         except (
             JiraEditionNotSelectedError,
+            JiraInsecureBaseUrlError,
             JiraSetupRequiredError,
             SourceNotConnectedError,
             SourceReauthorizationRequiredError,
@@ -1265,6 +1275,7 @@ class TestDesignFacade:
             return None
 
     def _xray_browse_base_url(self) -> str | None:
+        from application.errors import JiraInsecureBaseUrlError
         from composition.jira.edition import (
             resolve_workspace_jira_base_url,
             resolve_workspace_jira_edition,
@@ -1275,9 +1286,12 @@ class TestDesignFacade:
         )
         if edition != "data_center":
             return None
-        base = resolve_workspace_jira_base_url(
-            self._settings, workspace_id=self._workspace_id
-        )
+        try:
+            base = resolve_workspace_jira_base_url(
+                self._settings, workspace_id=self._workspace_id
+            )
+        except JiraInsecureBaseUrlError:
+            return None
         if not base:
             return None
         return f"{base.rstrip('/')}/browse/"

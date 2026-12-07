@@ -41,6 +41,7 @@ from test.composition.jira.jira_fakes import (
     ACME,
     FakeGateway,
     connection,
+    seed_deployment_oauth_app,
     seed_workspace_edition,
     stores,
 )
@@ -103,6 +104,14 @@ def _facade(settings, *, workspace_id: str, sources) -> TestDesignFacade:
 
 def test_cloud_and_data_center_coexist_via_http_entry_points(tmp_path: Path) -> None:
     settings = _xor_safe(tmp_path)
+    seed_deployment_oauth_app(
+        settings,
+        edition="cloud",
+        client_id="client-id",
+        client_secret="client-secret",
+        redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+        frontend_redirect="http://localhost:3000/documents",
+    )
     seed_workspace_edition(settings, edition="cloud", workspace_id="ws_cloud")
     seed_workspace_edition(
         settings,
@@ -187,6 +196,14 @@ def test_one_workspace_github_and_jira_share_suggest_and_generate(
     tmp_path: Path,
 ) -> None:
     settings = _xor_safe(tmp_path)
+    seed_deployment_oauth_app(
+        settings,
+        edition="cloud",
+        client_id="client-id",
+        client_secret="client-secret",
+        redirect_uri="http://127.0.0.1:8000/api/v1/connectors/jira/oauth/callback",
+        frontend_redirect="http://localhost:3000/documents",
+    )
     seed_workspace_edition(settings, edition="cloud", workspace_id="ws_mixed")
     _, cloud_store = stores(settings, workspace_id="ws_mixed")
     cloud_store.save(connection(project_keys=("FD",), site=ACME))

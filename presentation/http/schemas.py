@@ -308,7 +308,6 @@ class JiraLastSyncResponse(GitHubLastSyncResponse):
 class JiraStatusResponse(BaseModel):
     """Jira connection, selected site and projects (no secrets)."""
 
-    mode: Literal["cloud", "data_center"] | None = None
     edition: Literal["cloud", "data_center"] | None = None
     available: bool
     oauth_ready: bool

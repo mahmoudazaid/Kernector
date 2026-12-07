@@ -1108,15 +1108,18 @@ def build_test_design_sources(
         settings, workspace_id=workspace_id, config_store=jira_config_store
     )
     if edition == "data_center":
-        from application.errors import ConfigurationError
+        from application.errors import ConfigurationError, JiraInsecureBaseUrlError
         from composition.jira.data_center_hub import bound_hub_credential_store
         from composition.test_design.jira_data_center_source import (
             build_jira_data_center_test_design_source,
         )
 
-        base_url = resolve_workspace_jira_base_url(
-            settings, workspace_id=workspace_id, config_store=jira_config_store
-        )
+        try:
+            base_url = resolve_workspace_jira_base_url(
+                settings, workspace_id=workspace_id, config_store=jira_config_store
+            )
+        except JiraInsecureBaseUrlError:
+            base_url = None
         if base_url is not None:
 
             def _hub_credential_store():
@@ -1153,25 +1156,30 @@ def build_test_design_sources(
                 )
             )
     elif edition == "cloud" and _jira_cloud_oauth_ready(settings):
+        from application.errors import ConfigurationError, JiraOAuthAppNotConfiguredError
         from composition.test_design.jira_cloud_source import (
             build_jira_cloud_test_design_source,
         )
 
-        sources.append(
-            build_jira_cloud_test_design_source(
-                settings,
-                workspace_id=workspace_id,
-                connection_store=jira_cloud_connection_store,
-                gateway=jira_cloud_gateway,
-                client_factory=jira_cloud_client_factory,
+        try:
+            sources.append(
+                build_jira_cloud_test_design_source(
+                    settings,
+                    workspace_id=workspace_id,
+                    connection_store=jira_cloud_connection_store,
+                    gateway=jira_cloud_gateway,
+                    client_factory=jira_cloud_client_factory,
+                )
             )
-        )
+        except (JiraOAuthAppNotConfiguredError, ConfigurationError):
+            pass
     return TestDesignSourceRegistry(sources)
 
 
 def _jira_cloud_oauth_ready(settings: Settings) -> bool:
-    oauth = settings.jira_oauth
-    return bool(oauth.client_id and oauth.client_secret and oauth.redirect_uri)
+    from composition.jira.oauth_app import deployment_jira_oauth_ready
+
+    return deployment_jira_oauth_ready(settings, edition="cloud")
 
 
 def reindex_filter_metadata(
