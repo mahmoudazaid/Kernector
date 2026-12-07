@@ -28,7 +28,12 @@ Do this **before** relying on a build that has the DB-only OAuth flip:
    - **Migrate CLI (fill-gaps):**  
      `uv run python -m presentation.cli.migrate_env_jira_oauth`  
      Seeds missing Cloud/DC apps from env. Never overwrites saved rows or
-     secrets. Partial env for an edition is skipped (no half-row).
+     secrets. Partial env for an edition is skipped (no half-row). Process
+     env is still v1 Cloud/DC exclusive (`load_settings`), so migrate Cloud
+     and Data Center apps in **separate** CLI runs (do not set
+     `JIRA_OAUTH_CLIENT_*` together with `JIRA_DC_BASE_URL` /
+     `JIRA_DC_TOKEN`). Data Center OAuth migrate also requires
+     `JIRA_DC_BASE_URL` alongside the three `JIRA_DC_OAUTH_*` values.
    - **Or Settings UI:** System Admin → Settings → Jira (`/settings/jira`) —
      Cloud and Data Center cards. Secrets are write-only; key hints never reveal
      secret characters.

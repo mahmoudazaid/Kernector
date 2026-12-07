@@ -637,10 +637,14 @@ metadata, or returned to the browser.
 4. Install the extra (`uv sync --extra jira`) and restart the API.
 
 Cloud and Data Center are **mutually exclusive** per workspace (Hub edition).
-Shared settings (`JIRA_PAGE_SIZE`, `JIRA_MAX_ISSUES`, `JIRA_INCLUDE_COMMENTS`)
-apply to both editions. Before switching an existing workspace from Cloud to
-Data Center, **Disconnect** Jira Cloud in the Hub first so its synced issues
-are removed; leftover Cloud documents are not purged automatically.
+Process env is still v1-exclusive: setting `JIRA_DC_BASE_URL` /
+`JIRA_DC_TOKEN` together with `JIRA_OAUTH_CLIENT_ID` /
+`JIRA_OAUTH_CLIENT_SECRET` fails at startup (and in the migrate CLI), so
+migrate Cloud and Data Center apps in **separate** CLI runs. Shared settings
+(`JIRA_PAGE_SIZE`, `JIRA_MAX_ISSUES`, `JIRA_INCLUDE_COMMENTS`) apply to both
+editions. Before switching an existing workspace from Cloud to Data Center,
+**Disconnect** Jira Cloud in the Hub first so its synced issues are removed;
+leftover Cloud documents are not purged automatically.
 
 In Data Center mode the Hub card has no Connect button and no site step:
 **Browse** lists projects visible to the token, and Save triggers a sync.
