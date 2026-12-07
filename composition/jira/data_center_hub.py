@@ -18,7 +18,9 @@ from application.errors import (
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterHubCredentialModeError,
     JiraDataCenterInstanceRebindRequiredError,
+    JiraInsecureBaseUrlError,
     JiraNotConnectedError,
+    JiraOAuthAppNotConfiguredError,
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
     JiraSetupRequiredError,
@@ -389,12 +391,19 @@ def _refresh_hub_oauth(
     if secrets is None or not secrets.refresh_token:
         raise JiraReauthorizationRequiredError(_REAUTH_MESSAGE)
     refresh_token = secrets.refresh_token
-    dc = settings.jira_data_center
-    if dc is None or dc.oauth is None:
-        raise JiraSetupRequiredError(_SETUP_MESSAGE)
+    from application.errors import JiraOAuthAppNotConfiguredError
+    from composition.jira.oauth_app import (
+        dc_oauth_settings_from_resolved,
+        require_deployment_jira_oauth_app,
+    )
+
+    try:
+        app = require_deployment_jira_oauth_app(settings, edition="data_center")
+    except (JiraOAuthAppNotConfiguredError, ConfigurationError):
+        raise JiraSetupRequiredError(_SETUP_MESSAGE) from None
     base_url = _hub_base_url(settings, workspace_id=store.workspace_id)
     gateway = oauth_gateway or JiraDataCenterOAuthGateway(
-        base_url=base_url, oauth=dc.oauth
+        base_url=base_url, oauth=dc_oauth_settings_from_resolved(app)
     )
     try:
         grant = gateway.refresh(refresh_token)
@@ -672,7 +681,16 @@ def start_hub_oauth(
         if state_store is not None
         else hub_oauth_state_store(settings, crypto=crypto)
     )
-    dc = settings.jira_data_center
+    from application.errors import JiraOAuthAppNotConfiguredError
+    from composition.jira.oauth_app import (
+        dc_oauth_settings_from_resolved,
+        require_deployment_jira_oauth_app,
+    )
+
+    try:
+        app = require_deployment_jira_oauth_app(settings, edition="data_center")
+    except (JiraOAuthAppNotConfiguredError, ConfigurationError) as error:
+        raise JiraSetupRequiredError(_SETUP_MESSAGE) from error
     code_verifier, code_challenge = generate_pkce_pair()
     nonce = states.issue(
         user_id=user_id,
@@ -681,15 +699,12 @@ def start_hub_oauth(
         connector_id=connector,
         code_verifier=code_verifier,
     )
-    if dc is None or dc.oauth is None:
-        authorize = f"{base_url.rstrip('/')}/rest/oauth2/latest/authorize"
-    else:
-        authorize = authorization_url(
-            base_url=base_url,
-            oauth=dc.oauth,
-            state=nonce,
-            code_challenge=code_challenge,
-        )
+    authorize = authorization_url(
+        base_url=base_url,
+        oauth=dc_oauth_settings_from_resolved(app),
+        state=nonce,
+        code_challenge=code_challenge,
+    )
     return JiraDataCenterHubOAuthStart(
         state=nonce,
         configured_instance_id=instance,
@@ -911,21 +926,22 @@ def hub_status(
     import importlib.util
 
     available = importlib.util.find_spec("httpx") is not None
-    dc = settings.jira_data_center
+    from composition.jira.oauth_app import deployment_jira_oauth_ready
+
+    oauth_ready = deployment_jira_oauth_ready(settings, edition="data_center")
     try:
         _hub_base_url(settings, workspace_id=workspace_id)
-    except (InputRejectedError, JiraSetupRequiredError):
+    except (InputRejectedError, JiraSetupRequiredError, JiraInsecureBaseUrlError):
         # Workspace URL may be absent until an admin saves configuration; Hub
         # PAT connect remains available and never falls back to JIRA_DC_*.
         return JiraStatus(
             available=available,
-            oauth_ready=dc is not None and dc.oauth is not None,
+            oauth_ready=oauth_ready,
             pat_connect_available=True,
             setup_required=True,
             connection_state="setup_required",
-            mode="data_center",
+            edition="data_center",
         )
-    oauth_ready = dc is not None and dc.oauth is not None
     pat_connect_available = True
     tokens = bound_hub_credential_store(
         settings,
@@ -943,7 +959,7 @@ def hub_status(
             setup_required=True,
             reauthorization_required=True,
             connection_state="reauthorization_required",
-            mode="data_center",
+            edition="data_center",
         )
     if view is None:
         return JiraStatus(
@@ -952,7 +968,7 @@ def hub_status(
             pat_connect_available=pat_connect_available,
             setup_required=True,
             connection_state="setup_required",
-            mode="data_center",
+            edition="data_center",
         )
     undecryptable = False
     if view.has_secret and not view.reauthorization_required:
@@ -1014,7 +1030,7 @@ def hub_status(
         setup_required=connection_state != "ready",
         connection_state=connection_state,
         sync_scope=scope,
-        mode="data_center",
+        edition="data_center",
     )
 
 

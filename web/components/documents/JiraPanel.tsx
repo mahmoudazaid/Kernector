@@ -124,7 +124,7 @@ function statusIsNotConfigured(status: JiraStatusResponse | null): boolean {
 }
 
 function asEdition(
-  value: JiraConfigurationResponse["edition"] | JiraStatusResponse["mode"],
+  value: JiraConfigurationResponse["edition"] | JiraStatusResponse["edition"],
 ): JiraEdition | null {
   return value === "cloud" || value === "data_center" ? value : null;
 }
@@ -255,7 +255,6 @@ export function JiraPanel({
   }, [reloadToken]);
 
   const status = view.kind === "ready" ? view.status : null;
-  const dataCenter = status?.mode === "data_center";
   const connected = Boolean(status?.connected);
   const documentCount = status?.document_count ?? 0;
   const currentKeys = status?.project_keys ?? NO_KEYS;
@@ -264,7 +263,8 @@ export function JiraPanel({
     statusHasGrandfatherWarning(status) ||
     Boolean(configuration?.http_grandfather_warning);
   const savedEdition =
-    asEdition(configuration?.edition) ?? asEdition(status?.mode);
+    asEdition(configuration?.edition) ?? asEdition(status?.edition);
+  const dataCenter = savedEdition === "data_center";
   const editionBadge =
     savedEdition === "data_center"
       ? "Data Center"

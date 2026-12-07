@@ -1513,6 +1513,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/jira/oauth-apps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Jira Oauth Apps */
+    get: operations["list_jira_oauth_apps_api_v1_system_jira_oauth_apps_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/jira/oauth-apps/{edition}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Jira Oauth App */
+    get: operations["get_jira_oauth_app_api_v1_system_jira_oauth_apps__edition__get"];
+    /** Put Jira Oauth App */
+    put: operations["put_jira_oauth_app_api_v1_system_jira_oauth_apps__edition__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/jira/oauth-apps/{edition}/rotate-secret": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rotate Jira Oauth Secret */
+    post: operations["rotate_jira_oauth_secret_api_v1_system_jira_oauth_apps__edition__rotate_secret_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/rbac/permission-grants": {
     parameters: {
       query?: never;
@@ -2868,6 +2920,31 @@ export interface components {
       /** Updated Count */
       updated_count: number;
     };
+    /** JiraOAuthAppCardResponse */
+    JiraOAuthAppCardResponse: {
+      /** Client Id */
+      client_id?: string | null;
+      /** Complete */
+      complete: boolean;
+      /** Credential Key Hint */
+      credential_key_hint?: string | null;
+      /**
+       * Credential Status
+       * @enum {string}
+       */
+      credential_status: "missing" | "active" | "disabled" | "revoked";
+      /**
+       * Edition
+       * @enum {string}
+       */
+      edition: "cloud" | "data_center";
+      /** Frontend Redirect */
+      frontend_redirect?: string | null;
+      /** Redirect Uri */
+      redirect_uri?: string | null;
+      /** Updated At */
+      updated_at?: string | null;
+    };
     /**
      * JiraPatRequest
      * @description Write-only Personal Access Token body for Hub Data Center connect.
@@ -2992,8 +3069,6 @@ export interface components {
        */
       http_grandfather_warning: boolean;
       last_sync?: components["schemas"]["JiraLastSyncResponse"] | null;
-      /** Mode */
-      mode?: ("cloud" | "data_center") | null;
       /** Oauth Ready */
       oauth_ready: boolean;
       /**
@@ -3729,6 +3804,14 @@ export interface components {
       /** Updated At */
       updated_at: string;
     };
+    /** RotateJiraOAuthSecretBody */
+    RotateJiraOAuthSecretBody: {
+      /**
+       * Client Secret
+       * Format: password
+       */
+      client_secret: string;
+    };
     /** RotateKeyBody */
     RotateKeyBody: {
       /**
@@ -4060,6 +4143,20 @@ export interface components {
     UpdateMcpAllowlistBody: {
       /** Allowlist */
       allowlist: string[];
+    };
+    /** UpsertJiraOAuthAppBody */
+    UpsertJiraOAuthAppBody: {
+      /** Client Id */
+      client_id: string;
+      /**
+       * Client Secret
+       * Format: password
+       */
+      client_secret?: string | null;
+      /** Frontend Redirect */
+      frontend_redirect: string;
+      /** Redirect Uri */
+      redirect_uri: string;
     };
     /**
      * UpsertResponseFeedbackRequest
@@ -9670,6 +9767,239 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_jira_oauth_apps_api_v1_system_jira_oauth_apps_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraOAuthAppCardResponse"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  get_jira_oauth_app_api_v1_system_jira_oauth_apps__edition__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        edition: "cloud" | "data_center";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraOAuthAppCardResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  put_jira_oauth_app_api_v1_system_jira_oauth_apps__edition__put: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path: {
+        edition: "cloud" | "data_center";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpsertJiraOAuthAppBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraOAuthAppCardResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  rotate_jira_oauth_secret_api_v1_system_jira_oauth_apps__edition__rotate_secret_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path: {
+        edition: "cloud" | "data_center";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RotateJiraOAuthSecretBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraOAuthAppCardResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
         headers: {
           [name: string]: unknown;
         };

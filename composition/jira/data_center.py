@@ -112,7 +112,7 @@ def status(
             oauth_ready=False,
             setup_required=True,
             connection_state="setup_required",
-            mode="data_center",
+            edition="data_center",
         )
     state = _store(settings, state_store).load()
     site = None if state is None else _dc_site_item(state.site)
@@ -142,7 +142,7 @@ def status(
         setup_required=connection_state != "ready",
         connection_state=connection_state,
         sync_scope=scope,
-        mode="data_center",
+        edition="data_center",
     )
 
 

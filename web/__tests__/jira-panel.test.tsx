@@ -52,7 +52,7 @@ const dcConfig: JiraConfigurationResponse = {
 };
 
 const disconnected: JiraStatusResponse = {
-  mode: "cloud",
+  edition: "cloud",
   available: true,
   oauth_ready: true,
   pat_connect_available: false,
@@ -83,7 +83,7 @@ const ready: JiraStatusResponse = {
 
 const notConfigured: JiraStatusResponse = {
   ...disconnected,
-  mode: null,
+  edition: null,
   oauth_ready: false,
   connection_state: "not_configured" as JiraStatusResponse["connection_state"],
 };
@@ -267,7 +267,7 @@ describe("JiraPanel", () => {
   describe("Data Center mode", () => {
     const dcUnconfigured: JiraStatusResponse = {
       ...disconnected,
-      mode: "data_center",
+      edition: "data_center",
       oauth_ready: false,
       pat_connect_available: false,
       setup_required: true,
@@ -520,7 +520,7 @@ describe("JiraPanel", () => {
       });
       const submitPat = vi.fn().mockResolvedValue({
         ...disconnected,
-        mode: "data_center",
+        edition: "data_center",
         oauth_ready: false,
         pat_connect_available: true,
         connected: true,
@@ -674,7 +674,7 @@ describe("JiraPanel", () => {
         .fn()
         .mockResolvedValueOnce({
           ...disconnected,
-          mode: "data_center",
+          edition: "data_center",
           connected: true,
           site: DC_SERVER,
           setup_required: true,
@@ -683,7 +683,7 @@ describe("JiraPanel", () => {
         })
         .mockResolvedValue({
           ...disconnected,
-          mode: "data_center",
+          edition: "data_center",
           connected: true,
           site: DC_SERVER,
           project_keys: ["ENG"],
@@ -697,7 +697,7 @@ describe("JiraPanel", () => {
           {...panelProps(
             {
               ...disconnected,
-              mode: "data_center",
+              edition: "data_center",
               connected: true,
               site: DC_SERVER,
               setup_required: true,
@@ -802,7 +802,7 @@ describe("JiraPanel", () => {
           {...panelProps(
             {
               ...ready,
-              mode: "data_center",
+              edition: "data_center",
               http_grandfather_warning: true,
             } as JiraStatusResponse,
             {

@@ -59,3 +59,11 @@ Rules:
 | Test Design Jira Cloud reads (#423) | Same workspace-scoped grant |
 
 Tracked by [#451](https://github.com/mahmoudazaid/Kernector/issues/451).
+
+## Deployment OAuth application (#570)
+
+Cloud **client_id / client_secret / redirect_uri / frontend_redirect** for Hub
+OAuth start, callback, and refresh come from the deployment OAuth app store
+(Settings → Jira or `migrate_env_jira_oauth`), not from `JIRA_OAUTH_CLIENT_*`
+at runtime. See [system-jira-oauth-apps.md](system-jira-oauth-apps.md).
+Leftover env cleanup is [#572](https://github.com/mahmoudazaid/Kernector/issues/572).

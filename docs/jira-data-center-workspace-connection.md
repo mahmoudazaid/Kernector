@@ -109,12 +109,12 @@ env/JSON is valid.
 | Env Hub `composition/jira/data_center.py` + JSON state | Remap — headless/local only |
 | Google Drive export HTTP dependency | Remap — still process-bound via `get_test_design_drive_export_facade` |
 | Google Drive `require_process_bound_*` (connector routes) | Remap — out of #569 |
-| Story D OAuth app / insecure-HTTP | Out of scope (#570) |
+| Story D OAuth app / insecure-HTTP | Done — see [system-jira-oauth-apps.md](system-jira-oauth-apps.md) (#570) |
 
 | Flag | Meaning |
 | --- | --- |
-| `oauth_ready` | Complete Hub OAuth client settings (`JIRA_DC_OAUTH_*` / Cloud OAuth as applicable) |
-| `pat_connect_available` | Hub Data Center PAT connect is available for this workspace (Cloud always `false`). Not gated on process env. |
+| `oauth_ready` / `dc_oauth_ready` | Complete deployment OAuth app in catalog + CredentialStore for that edition (not process env) |
+| `pat_connect_available` | Hub Data Center PAT connect is available for this workspace (Cloud always `false`). Independent of OAuth app completeness. |
 
 UI (#567): Connect modal always shows Data Center Base URL + PAT when that
 edition is selected; it does not hide fields behind `pat_connect_available`.
@@ -122,16 +122,21 @@ Reconnect may still surface a PAT control when `pat_connect_available` is true.
 Disconnect clears Hub credentials for the owning workspace (label is Disconnect,
 not Remove).
 
-- **Configuration** — `PUT .../configuration` persists `edition` and HTTPS
-  Data Center `base_url` for the workspace before PAT/OAuth.
-- **OAuth** — `GET .../oauth/start` and callback; unconfigured OAuth redirects to
-  Hub `jira=unconfigured` (not `409`). Frontend redirect reuses Cloud
-  `JIRA_OAUTH_FRONTEND_REDIRECT` (no `JIRA_DC_OAUTH_FRONTEND_REDIRECT`).
+- **Configuration** — `PUT .../configuration` persists `edition` and **HTTPS-only**
+  Data Center `base_url` (HTTP rejected, including re-PUT of grandfathered HTTP).
+  Saved `http://` URLs are blocked at the shared Hub resolve gate before outbound
+  I/O; `JIRA_DC_ALLOW_HTTP` does not bypass product paths.
+- **OAuth** — `GET .../oauth/start` and callback use the deployment Data Center
+  OAuth app from Settings → Jira / migrate CLI. Unconfigured app redirects to
+  Hub `jira=unconfigured` (not `409`). Frontend redirect comes from the stored
+  app card (not process env).
 - **PAT** — write-only `POST .../pat` with `{ "pat": "..." }` → `JiraStatusResponse`.
-  Requires workspace `edition=data_center` and saved base URL; probes `/myself`
+  Requires workspace `edition=data_center` and saved HTTPS base URL; probes `/myself`
   then `serverInfo` before persist; never echoes the secret or falls back to
-  `JIRA_DC_TOKEN`. Cloud mode returns `409` `jira_data_center_mode`.
+  `JIRA_DC_TOKEN`. Independent of DC OAuth app completeness. Cloud edition returns
+  `409` `jira_data_center_mode`.
 - **Sites** — `/sites` and `PUT /site` stay Cloud-only (`409` in DC).
+- **Status** — use `edition` only; status `mode` was removed (#570).
 
 ## OAuth state and PKCE
 
