@@ -17,6 +17,7 @@ from application.errors import (
     InsufficientEvidenceError,
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterModeError,
+    JiraInsecureBaseUrlError,
     JiraNotConnectedError,
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
@@ -162,6 +163,11 @@ from presentation.http.errors import (
             "jira_reauthorization_required",
         ),
         (JiraDataCenterModeError("dc"), 409, "jira_data_center_mode"),
+        (
+            JiraInsecureBaseUrlError("http blocked"),
+            409,
+            "jira_insecure_base_url",
+        ),
         (JiraSetupRequiredError("no url"), 409, "jira_setup_required"),
         (
             JiraDataCenterCredentialsRejectedError("rejected"),

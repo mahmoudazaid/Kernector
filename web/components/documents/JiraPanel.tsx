@@ -93,7 +93,7 @@ const CALLBACK_ERRORS: Record<string, string> = {
 const DC_REJECTED_COPY =
   "Jira Data Center rejected the workspace credential. Reconnect with OAuth or a Personal Access Token.";
 const GRANDFATHER_HTTP_COPY =
-  "This workspace uses an HTTP base URL that is grandfathered until Story D. Prefer HTTPS for new configuration.";
+  "This workspace uses an HTTP Jira URL, which is no longer allowed. Disconnect, then save an HTTPS URL before connecting again.";
 const NOT_CONFIGURED_HINT =
   "Choose a Jira edition for this workspace before connecting.";
 const NOT_CONFIGURED_MEMBER_HINT =

@@ -1007,6 +1007,14 @@ class TestDesignFacade:
                 "Select a Jira edition for this workspace before continuing."
             )
         if edition == "data_center":
+            from composition.jira.edition import resolve_workspace_jira_base_url
+
+            # Raise JiraInsecureBaseUrlError when the stored URL is http:// (#570).
+            resolve_workspace_jira_base_url(
+                self._settings,
+                workspace_id=self._workspace_id,
+                config_store=self._jira_config_store,
+            )
             raise JiraSetupRequiredError(
                 "Configure a Data Center base URL for this workspace before continuing."
             )

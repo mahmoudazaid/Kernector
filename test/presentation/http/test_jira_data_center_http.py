@@ -20,6 +20,7 @@ from domain.jira.workspace_config import WorkspaceJiraConfig
 from domain.project.access import ProjectAccessCaller
 from infrastructure.config import CredentialVaultSettings, load_settings
 from infrastructure.connectors.jira import data_center
+from infrastructure.connectors.jira.data_center import configured_instance_id
 from infrastructure.connectors.jira.sql_data_center_credentials import (
     SqlJiraDataCenterCredentialStore,
 )
@@ -613,8 +614,9 @@ def test_configuration_rejects_non_https_base_url_without_env(
 def test_grandfathered_http_configuration_put_then_pat_connect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Legacy http rows surface a warning; Hub writes and connect require HTTPS (#570)."""
+    """Legacy http rows stay connected for Disconnect; Hub writes/connect need HTTPS."""
     http_url = "http://jira.internal.example:8080/jira"
+    https_url = "https://jira.internal.example/jira"
     client, _ = _hub_client_without_env(tmp_path, monkeypatch)
     seeded = SqlWorkspaceJiraConfigStore(tmp_path / "catalog.sqlite").save(
         WorkspaceJiraConfig(
@@ -626,9 +628,36 @@ def test_grandfathered_http_configuration_put_then_pat_connect(
         ),
         expected_version=0,
     )
+    SqlJiraDataCenterCredentialStore(
+        tmp_path / "catalog.sqlite",
+        crypto=SecretCrypto(master_key=b"\x42" * 32, key_version=1),
+    ).save(
+        HTTP_WORKSPACE_ID,
+        JiraDataCenterCredential(
+            credential_type="pat",
+            configured_instance_id=configured_instance_id(http_url),
+            connector_id="jira_dc_conn_http",
+            access_token=None,
+            refresh_token=None,
+            pat=TOKEN,
+            access_token_expires_at=None,
+            account_name="Ada",
+            site=None,
+            project_keys=("ENG",),
+            last_synced_at=None,
+            last_sync_new=None,
+            last_sync_updated=None,
+            last_sync_unchanged=None,
+            last_sync_removed=None,
+            last_sync_failed=None,
+            reauthorization_required=False,
+        ),
+    )
 
     status = client.get(BASE).json()
+    assert status["connected"] is True
     assert status["http_grandfather_warning"] is True
+    assert status["edition"] == "data_center"
 
     saved = client.put(
         f"{BASE}/configuration",
@@ -641,6 +670,33 @@ def test_grandfathered_http_configuration_put_then_pat_connect(
     assert saved.status_code == 422, saved.text
     assert "https" in saved.text.lower()
 
+    blocked_https = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": https_url,
+            "expected_version": seeded.version,
+        },
+    )
+    assert blocked_https.status_code == 409, blocked_https.text
+    assert blocked_https.json()["code"] == "jira_disconnect_required"
+
     connect = client.post(f"{BASE}/pat", json={"pat": TOKEN})
-    assert connect.status_code >= 400, connect.text
+    assert connect.status_code == 409, connect.text
+    assert connect.json()["code"] == "jira_insecure_base_url"
+    assert "HTTPS" in connect.json()["detail"]
     assert TOKEN not in connect.text
+
+    deleted = client.delete(BASE)
+    assert deleted.status_code in {200, 204}, deleted.text
+    config = client.get(f"{BASE}/configuration").json()
+    upgraded = client.put(
+        f"{BASE}/configuration",
+        json={
+            "edition": "data_center",
+            "base_url": https_url,
+            "expected_version": config["version"],
+        },
+    )
+    assert upgraded.status_code == 200, upgraded.text
+    assert upgraded.json()["base_url"] == https_url
