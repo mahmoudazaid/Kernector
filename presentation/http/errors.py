@@ -826,8 +826,11 @@ def problem_from_exception(
             title="Jira setup required",
             status=409,
             detail=(
-                "Set JIRA_DC_BASE_URL to a reachable Jira Data Center, then "
-                "connect from the Hub with OAuth or a Personal Access Token."
+                "Finish Jira setup for this workspace: a Workspace Admin sets "
+                "the Hub edition and Data Center URL when needed, then "
+                "connects with OAuth or a Personal Access Token; a System "
+                "Admin configures the Cloud or Data Center OAuth app under "
+                "Settings → Jira when OAuth is required."
             ),
             instance=instance,
             request_id=request_id,

@@ -293,7 +293,7 @@ def test_cloud_only_routes_in_data_center_mode_are_409() -> None:
 
 def test_data_center_errors_map_to_fixed_problem_details() -> None:
     cases = [
-        (JiraSetupRequiredError("secret url"), 409, "jira_setup_required", "JIRA_DC_BASE_URL"),
+        (JiraSetupRequiredError("secret url"), 409, "jira_setup_required", "Settings → Jira"),
         (
             JiraDataCenterCredentialsRejectedError("secret token"),
             409,
