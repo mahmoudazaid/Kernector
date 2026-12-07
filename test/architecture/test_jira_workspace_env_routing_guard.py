@@ -75,6 +75,23 @@ def test_ordinary_settings_and_load_settings_imports_pass() -> None:
     assert hits == []
 
 
+def test_from_package_import_submodule_reaches_headless_adapter() -> None:
+    """``from . import headless_adapter`` must count as a module edge, not a symbol."""
+    hits = find_env_routing_reachability(
+        FIXTURE_ROOT / "product_package_entrypoint.py",
+        package_root=FIXTURE_ROOT,
+        forbidden_modules=frozenset({"headless_adapter"}),
+        allowlisted_entrypoint_modules=frozenset({"headless_adapter"}),
+    )
+    assert hits == [
+        EnvRoutingHit(
+            entrypoint="product_package_entrypoint.py",
+            via=("headless_adapter",),
+            symbol="headless_adapter",
+        )
+    ]
+
+
 def _product_python_files() -> list[Path]:
     files: list[Path] = []
     for pattern in PRODUCT_JIRA_ATTRIBUTE_SCAN_GLOBS:

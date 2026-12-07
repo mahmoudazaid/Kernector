@@ -31,7 +31,8 @@ def find_env_routing_reachability(
     """Return hits when *entrypoint* transitively reaches forbidden env routing.
 
     Follows absolute and relative imports, including ``from X import Y as Z``
-    re-exports. Allowlisted symbols/modules apply **only** when the scan
+    re-exports and ``from package import submodule`` / ``from . import submodule``
+    module edges. Allowlisted symbols/modules apply **only** when the scan
     entrypoint itself is in *allowlisted_entrypoint_modules* (documented
     headless/upgrade/rollback entry). A product caller cannot inherit that
     exception through a wrapper. Ordinary ``Settings`` / ``load_settings``
@@ -213,20 +214,53 @@ def _imports_from(
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     edges: dict[str, list[str]] = {}
 
+    def _resolve_key(module: str) -> str | None:
+        key = module.lstrip(".")
+        if not key:
+            return None
+        if key in module_index:
+            return key
+        short = key.rsplit(".", 1)[-1]
+        if short in module_index:
+            return short
+        return key
+
     def add(module: str | None, names: Iterable[str] = ()) -> None:
         if not module:
             return
-        key = module.lstrip(".")
-        if not key:
+        key = _resolve_key(module)
+        if key is None:
             return
-        if key not in module_index:
-            short = key.rsplit(".", 1)[-1]
-            if short in module_index:
-                key = short
         bucket = edges.setdefault(key, [])
         for name in names:
             if name != "*" and name not in bucket:
                 bucket.append(name)
+
+    def _submodule_edge(package: str | None, alias_name: str) -> str | None:
+        """Return a module-index key when *alias_name* names a real submodule.
+
+        ``from package import name`` is a module edge only when ``package.name``
+        exists, or when ``from . import name`` at the package root resolves to a
+        sibling module. Names imported from a plain ``*.py`` module stay symbols.
+        """
+        if package:
+            dotted = f"{package}.{alias_name}"
+            if dotted in module_index:
+                return dotted
+            target = module_index.get(package)
+            if target is not None and target.name == "__init__.py":
+                child = f"{package}.{alias_name}"
+                if child in module_index:
+                    return child
+                if alias_name in module_index:
+                    # Flat package root keyed by stem (fixture packages).
+                    child_path = module_index[alias_name]
+                    if child_path.parent == target.parent:
+                        return alias_name
+            return None
+        if alias_name in module_index:
+            return alias_name
+        return None
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -238,8 +272,17 @@ def _imports_from(
                 absolute = _resolve_import_from_module(path, node)
             if absolute is None and node.module:
                 absolute = node.module
-            names = tuple(alias.name for alias in node.names)
-            add(absolute, names)
+            remaining: list[str] = []
+            for alias in node.names:
+                if alias.name == "*":
+                    continue
+                submodule = _submodule_edge(absolute, alias.name)
+                if submodule is not None:
+                    add(submodule)
+                else:
+                    remaining.append(alias.name)
+            if absolute and remaining:
+                add(absolute, remaining)
     return {module: tuple(names) for module, names in edges.items()}
 
 
