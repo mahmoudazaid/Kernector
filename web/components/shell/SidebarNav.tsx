@@ -16,13 +16,17 @@ type SidebarNavProps = {
 };
 
 function canSee(
-  requiresPermission: string | undefined,
+  item: { requiresPermission?: string; requiresSignedIn?: boolean },
   permissions: readonly string[] | undefined,
+  signedIn: boolean,
 ): boolean {
-  if (!requiresPermission) {
+  if (item.requiresSignedIn && !signedIn) {
+    return false;
+  }
+  if (!item.requiresPermission) {
     return true;
   }
-  return Boolean(permissions?.includes(requiresPermission));
+  return Boolean(permissions?.includes(item.requiresPermission));
 }
 
 export function SidebarNav({ open, onNavigate }: SidebarNavProps) {
@@ -62,7 +66,7 @@ export function SidebarNav({ open, onNavigate }: SidebarNavProps) {
     >
       <div className="kern-sidebar-links">
         {NAV_ENTRIES.filter((item) =>
-          canSee(item.requiresPermission, permissions),
+          canSee(item, permissions, Boolean(session.user)),
         ).map((item) => {
           const active = isActivePath(pathname, item.href);
           return (

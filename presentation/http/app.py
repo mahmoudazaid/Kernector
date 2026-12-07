@@ -30,6 +30,7 @@ from presentation.http.redaction import (
 )
 from presentation.http.routes import admin_mcp as admin_mcp_routes
 from presentation.http.routes import admin_users as admin_users_routes
+from presentation.http.routes import workspaces as workspaces_routes
 from presentation.http.routes import audit as audit_routes
 from presentation.http.routes import system_ai as system_ai_routes
 from presentation.http.routes import system_jira as system_jira_routes
@@ -334,6 +335,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     app.include_router(audit_routes.router)
     app.include_router(admin_mcp_routes.router)
     app.include_router(admin_users_routes.router)
+    app.include_router(workspaces_routes.router)
 
     def custom_openapi() -> dict[str, Any]:
         if app.openapi_schema is not None:
