@@ -206,6 +206,7 @@ class RetrieveKnowledge:
             )
         exact = self._exact_hits(request)
         if not request.query:
+            self._assert_hit_sources_consistent(exact)
             return RawRetrieveCandidates(
                 exact=exact,
                 vector=(),
@@ -213,6 +214,7 @@ class RetrieveKnowledge:
                 workspace_id=workspace_id,
             )
         vector, lexical = self._raw_semantic_channels(request)
+        self._assert_hit_sources_consistent((*exact, *vector, *lexical))
         return RawRetrieveCandidates(
             exact=exact,
             vector=vector,

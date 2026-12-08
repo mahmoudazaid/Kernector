@@ -47,7 +47,7 @@ from application.manage_documents import (
 )
 from application.providers.reindex_guard import ReindexRequired
 from application.submit_response_feedback import FeedbackNotFoundError
-from application.vector_store_consistency import VectorStoreOutOfSync
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
 from composition.errors import (
     ConnectorSyncError,
     DocumentContentError,

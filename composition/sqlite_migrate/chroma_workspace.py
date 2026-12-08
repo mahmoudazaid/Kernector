@@ -29,6 +29,7 @@ class ChromaMigrateError(RuntimeError):
 
 MERGE_ACTION_COPY_MISSING = "copy_missing"
 MERGE_ACTION_ALREADY_HEALTHY = "already_healthy"
+MERGE_ACTION_ALREADY_DEGRADED = "already_degraded"
 MERGE_ACTION_DEGRADE_COLLISION = "degrade_collision"
 MERGE_ACTION_DEGRADE_MISSING_LEGACY = "degrade_missing_legacy"
 MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE = "degrade_incompatible_profile"
@@ -127,6 +128,13 @@ def _plan_one_source(
         legacy_chunk_ids=legacy_ids,
     )
 
+    if document.status is CatalogStatus.DEGRADED:
+        return SourceMergeReport(
+            **base,
+            action=MERGE_ACTION_ALREADY_DEGRADED,
+            reason="catalog source is already DEGRADED; no merge action",
+        )
+
     if document.status is not CatalogStatus.READY:
         return SourceMergeReport(
             **base,
@@ -178,22 +186,33 @@ def _plan_one_source(
             reason="workspace is incomplete and legacy store has no chunks for source",
         )
 
-    if any(
-        chunk.embedding_profile is None or not str(chunk.embedding_profile).strip()
-        for chunk in legacy
-    ):
+    def _profile_missing(value: str | None) -> bool:
+        return value is None or not str(value).strip()
+
+    missing_profiles = [_profile_missing(chunk.embedding_profile) for chunk in legacy]
+    all_profiles_missing = all(missing_profiles)
+    any_profile_missing = any(missing_profiles)
+    if any_profile_missing and not all_profiles_missing:
+        # Mixed annotated + true-legacy rows cannot prove whole-source ownership.
         return SourceMergeReport(
             **base,
             action=MERGE_ACTION_DEGRADE_UNPROVEN,
             reason="legacy chunk(s) missing embedding_profile metadata",
         )
 
-    if any(chunk.embedding_profile != current_embedding_profile for chunk in legacy):
-        return SourceMergeReport(
-            **base,
-            action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
-            reason="legacy embedding_profile does not match current runtime profile",
-        )
+    if not all_profiles_missing:
+        if any(
+            chunk.embedding_profile != current_embedding_profile for chunk in legacy
+        ):
+            return SourceMergeReport(
+                **base,
+                action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
+                reason=(
+                    "legacy embedding_profile does not match current runtime profile"
+                ),
+            )
+    # else: true-legacy chunks lack embedding_profile; allow copy without
+    # current-profile equality (ownership already proven via catalog).
 
     recovered_count = len(workspace) + len(missing)
     if recovered_count < expected or len(legacy) < expected:
@@ -288,6 +307,7 @@ _TERMINAL_MERGE_ACTIONS = frozenset(
     {
         MERGE_ACTION_COPY_MISSING,
         MERGE_ACTION_ALREADY_HEALTHY,
+        MERGE_ACTION_ALREADY_DEGRADED,
         *_DEGRADE_ACTIONS,
     }
 )
@@ -582,7 +602,10 @@ def format_merge_diagnostic(diagnostic: ChromaMergeDiagnostic) -> str:
                 reason=row.reason,
             )
         )
-        if row.action in _DEGRADE_ACTIONS:
+        if (
+            row.action in _DEGRADE_ACTIONS
+            or row.action == MERGE_ACTION_ALREADY_DEGRADED
+        ):
             degraded.append(row.source_id)
     lines.append(
         "degraded_source_ids=" + (",".join(degraded) if degraded else "-")
@@ -933,6 +956,7 @@ __all__ = (
     "ChromaMigrateError",
     "ChromaMigrateResult",
     "LAYOUT_MARKER",
+    "MERGE_ACTION_ALREADY_DEGRADED",
     "MERGE_ACTION_ALREADY_HEALTHY",
     "MERGE_ACTION_COPY_MISSING",
     "MERGE_ACTION_DEGRADE_COLLISION",

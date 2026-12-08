@@ -1467,15 +1467,19 @@ class ChromaVectorStore:
                 f"mismatched lengths ids={len(ids)} documents={len(documents)} "
                 f"metadatas={len(metadatas)} embeddings={len(embeddings)}"
             )
-        by_id = {
-            str(record_id): EmbeddedChunk(
+        by_id: dict[str, EmbeddedChunk] = {}
+        for record_id, document, metadata, embedding in zip(
+            ids, documents, metadatas, embeddings, strict=True
+        ):
+            mapping = metadata if isinstance(metadata, dict) else {}
+            profile = mapping.get(_KEY_EMBEDDING_PROFILE)
+            by_id[str(record_id)] = EmbeddedChunk(
                 chunk=_decode_chunk(record_id, document, metadata),
                 vector=_validate_vector(list(embedding), f"record {record_id}"),
+                embedding_profile=(
+                    profile if isinstance(profile, str) and profile.strip() else None
+                ),
             )
-            for record_id, document, metadata, embedding in zip(
-                ids, documents, metadatas, embeddings, strict=True
-            )
-        }
         missing = [rid for rid in ordered if rid not in by_id]
         if missing:
             raise ChromaStoreError(

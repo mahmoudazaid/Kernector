@@ -9,6 +9,7 @@ from composition.sqlite_migrate.chroma_workspace import (
     MERGE_ACTION_COPY_MISSING,
     MERGE_ACTION_DEGRADE_COLLISION,
     MERGE_ACTION_DEGRADE_MISSING_LEGACY,
+    MERGE_ACTION_DEGRADE_UNPROVEN,
     StoredVectorRecord,
     execute_chroma_workspace_merge,
 )
@@ -229,19 +230,26 @@ def test_execute_collision_writes_nothing_marks_degraded_continues() -> None:
     assert "knowledge_document:doc-copy#0" in stores.workspace
 
 
-def test_execute_unproven_profile_marks_degraded_without_copy() -> None:
+def test_execute_unproven_mixed_profile_marks_degraded_without_copy() -> None:
     catalog = InMemoryDocumentCatalog()
-    catalog.upsert(_catalog_row("doc-old", chunk_count=1))
+    catalog.upsert(_catalog_row("doc-old", chunk_count=2))
     legacy = (
         _record(
             record_id="knowledge_document:doc-old#0",
             source_id="doc-old",
+            chunk_index=0,
             embedding_profile=None,
+        ),
+        _record(
+            record_id="knowledge_document:doc-old#1",
+            source_id="doc-old",
+            chunk_index=1,
+            embedding_profile=PROFILE,
         ),
     )
     stores = _FakeStores(legacy={})
 
-    execute_chroma_workspace_merge(
+    result = execute_chroma_workspace_merge(
         owner_workspace_id="local",
         catalog=catalog,
         legacy_chunks=legacy,
@@ -252,10 +260,51 @@ def test_execute_unproven_profile_marks_degraded_without_copy() -> None:
         clock=_now,
     )
 
+    assert result.sources[0].action == MERGE_ACTION_DEGRADE_UNPROVEN
     assert stores.upsert_batches == []
     doc = catalog.get(SourceReference("doc-old", SourceType.KNOWLEDGE_DOCUMENT))
     assert doc is not None
     assert doc.status is CatalogStatus.DEGRADED
+
+
+def test_execute_true_legacy_without_profile_copies() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-legacy", chunk_count=1))
+    record_id = "knowledge_document:doc-legacy#0"
+    legacy = (
+        _record(
+            record_id=record_id,
+            source_id="doc-legacy",
+            embedding_profile=None,
+            chunk_sha256=None,
+        ),
+    )
+    stores = _FakeStores(
+        legacy={
+            record_id: _embedded(
+                record_id=record_id,
+                source_id="doc-legacy",
+                content="legacy-body",
+            )
+        }
+    )
+
+    result = execute_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+        load_legacy_embedded=stores.load_legacy,
+        upsert_workspace=stores.upsert_workspace,
+        clock=_now,
+    )
+
+    assert result.sources[0].action == MERGE_ACTION_COPY_MISSING
+    assert record_id in stores.workspace
+    doc = catalog.get(SourceReference("doc-legacy", SourceType.KNOWLEDGE_DOCUMENT))
+    assert doc is not None
+    assert doc.status is CatalogStatus.READY
 
 
 def test_execute_already_healthy_is_noop() -> None:

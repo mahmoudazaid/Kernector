@@ -11,7 +11,7 @@ from application.contracts import IngestRequest, IngestResponse
 from application.contracts import ConnectorSyncStatus
 from application.manage_documents import ManageUploadedDocuments
 from application.sync_connector import SyncConnectorDocuments
-from application.vector_store_consistency import PublishVerifyFailed
+from application.sync.vector_store_consistency import PublishVerifyFailed
 from domain.knowledge import (
     CatalogDocument,
     CatalogStatus,

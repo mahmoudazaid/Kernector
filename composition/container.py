@@ -621,7 +621,16 @@ def build_retrieve_knowledge(
     verify_hit_sources = None
     catalog = document_catalog
     if catalog is None and _catalog_workspace_ready(settings):
-        catalog = build_document_catalog(settings, workspace_id=workspace_id)
+        try:
+            catalog = build_document_catalog(settings, workspace_id=workspace_id)
+        except (
+            ConfigurationError,
+            DocumentOperationError,
+            CatalogError,
+            OSError,
+        ):
+            # Same #373 degrade path as artifact wiring: keep retrieve/chat up.
+            catalog = None
     if ai_runtime is not None and reindex_guard and catalog is not None:
         profile = build_processing_profile(
             settings, workspace_id=workspace_id, ai_runtime=ai_runtime
@@ -631,7 +640,7 @@ def build_retrieve_knowledge(
             require_ready_processing_fingerprint(catalog, profile)
 
     if catalog is not None and vector_store is not None:
-        from application.vector_store_consistency import require_sources_vector_sync
+        from application.sync.vector_store_consistency import require_sources_vector_sync
 
         def verify_hit_sources(references) -> None:
             require_sources_vector_sync(catalog, vector_store, references)

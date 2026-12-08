@@ -33,7 +33,7 @@ class PublishVerifyFailed(Exception):
         self.expected_chunk_count = expected_chunk_count
         self.stored_chunk_count = stored_chunk_count
         detail = (
-            f"source {source_id!r} ingest reported chunk_count="
+            f"source {source_id} ingest reported chunk_count="
             f"{expected_chunk_count} but workspace has {stored_chunk_count} "
             "chunk(s); re-sync or reindex required"
         )
@@ -96,7 +96,7 @@ def require_ready_source_vector_sync(
             source_id=document.reference.source_id,
             source_type=str(document.reference.source_type),
             detail=(
-                f"source {document.reference.source_id!r} catalog chunk_count="
+                f"source {document.reference.source_id} catalog chunk_count="
                 f"{expected} but workspace has {stored_chunk_count} chunk(s)"
             ),
         )

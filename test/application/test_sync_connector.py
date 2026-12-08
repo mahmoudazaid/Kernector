@@ -172,6 +172,8 @@ class RecordingConnector:
 class RecordingIngest:
     """Records ingest requests and returns a fixed chunk count or error."""
 
+    publishes_vectors = False
+
     def __init__(
         self,
         *,

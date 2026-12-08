@@ -16,7 +16,7 @@ from application.contracts import IngestRequest, IngestResponse
 from application.errors import ApplicationValidationError, UploadTooLargeError
 from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
-from application.vector_store_consistency import (
+from application.sync.vector_store_consistency import (
     PublishVerifyFailed,
     verify_workspace_publish,
 )
@@ -399,7 +399,7 @@ class ManageUploadedDocuments:
         in the workspace store raise ``VectorStoreOutOfSync`` (#574). Only the
         requested source is checked.
         """
-        from application.vector_store_consistency import (
+        from application.sync.vector_store_consistency import (
             require_ready_source_vector_sync,
             stored_chunk_count_for,
         )

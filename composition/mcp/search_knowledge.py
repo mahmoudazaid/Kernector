@@ -18,7 +18,7 @@ from application.contracts import RetrieveRequest
 from application.cross_workspace.retrieve import workspace_id_from_hit
 from application.retrieve_knowledge import RetrieveKnowledge
 from domain.artifact.models import ArtifactDescriptor
-from application.vector_store_consistency import VectorStoreOutOfSync
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
 from domain.errors import ToolArgumentValidationError, ToolVectorStoreOutOfSyncError
 from domain.knowledge import ScoredChunk, SourceReference
 from infrastructure.config import Settings

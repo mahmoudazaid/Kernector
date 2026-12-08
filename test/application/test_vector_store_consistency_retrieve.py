@@ -8,7 +8,7 @@ import pytest
 
 from application.contracts import RetrieveRequest
 from application.retrieve_knowledge import RetrieveKnowledge
-from application.vector_store_consistency import (
+from application.sync.vector_store_consistency import (
     VectorStoreOutOfSync,
     require_sources_vector_sync,
 )

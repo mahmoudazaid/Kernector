@@ -239,7 +239,7 @@ def test_list_document_chunks_applies_limit_and_offset() -> None:
 
 
 def test_list_document_chunks_ready_empty_store_raises_out_of_sync() -> None:
-    from application.vector_store_consistency import VectorStoreOutOfSync
+    from application.sync.vector_store_consistency import VectorStoreOutOfSync
 
     catalog = InMemoryDocumentCatalog()
     store = InMemoryVectorStore()
@@ -266,7 +266,7 @@ def test_list_document_chunks_ready_empty_store_raises_out_of_sync() -> None:
 
 
 def test_list_document_chunks_ready_count_mismatch_raises_out_of_sync() -> None:
-    from application.vector_store_consistency import VectorStoreOutOfSync
+    from application.sync.vector_store_consistency import VectorStoreOutOfSync
 
     catalog = InMemoryDocumentCatalog()
     store = InMemoryVectorStore()

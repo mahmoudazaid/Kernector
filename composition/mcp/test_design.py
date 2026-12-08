@@ -33,7 +33,7 @@ from application.errors import (
     SourceNotConnectedError,
     SourceReauthorizationRequiredError,
 )
-from application.vector_store_consistency import VectorStoreOutOfSync
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
 from composition.test_design.facade import (
     CreateTestDesignDraftFromContentRequest,
     CreateTestDesignDraftRequest,

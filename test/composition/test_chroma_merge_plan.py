@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from composition.sqlite_migrate.chroma_workspace import (
+    MERGE_ACTION_ALREADY_DEGRADED,
     MERGE_ACTION_ALREADY_HEALTHY,
     MERGE_ACTION_COPY_MISSING,
     MERGE_ACTION_DEGRADE_COLLISION,
@@ -129,7 +130,7 @@ def test_dry_run_degrades_missing_legacy() -> None:
     assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_MISSING_LEGACY
 
 
-def test_dry_run_degrades_when_legacy_profile_missing() -> None:
+def test_dry_run_copies_true_legacy_without_embedding_profile() -> None:
     catalog = InMemoryDocumentCatalog()
     catalog.upsert(_catalog_row("doc-legacy", chunk_count=1))
     legacy = (
@@ -149,7 +150,55 @@ def test_dry_run_degrades_when_legacy_profile_missing() -> None:
         current_embedding_profile=PROFILE,
     )
 
+    assert diagnostic.sources[0].action == MERGE_ACTION_COPY_MISSING
+
+
+def test_dry_run_degrades_when_legacy_profiles_are_mixed() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-mixed", chunk_count=2))
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-mixed",
+            chunk_index=0,
+            embedding_profile=None,
+            chunk_sha256=None,
+        ),
+        _record(
+            record_id="id-2",
+            source_id="doc-mixed",
+            chunk_index=1,
+            embedding_profile=PROFILE,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+    )
+
     assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_UNPROVEN
+
+
+def test_dry_run_skips_already_degraded_catalog_rows() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(
+        _catalog_row("doc-degraded", status=CatalogStatus.DEGRADED, chunk_count=1)
+    )
+    legacy = (_record(record_id="id-1", source_id="doc-degraded"),)
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_ALREADY_DEGRADED
 
 
 def test_dry_run_degrades_incompatible_profile() -> None:
