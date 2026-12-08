@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Header, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from application.auth.create_workspace import (
     CreateWorkspace,
@@ -48,11 +48,45 @@ class WorkspaceListResponse(BaseModel):
     workspaces: list[WorkspaceListItemResponse]
 
 
+class CreateWorkspaceBody(BaseModel):
+    """Documented create body; runtime parses raw JSON for auth-before-shape (#583)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    workspace_id: str
+    name: str
+
+
 class WorkspaceCreateResponse(BaseModel):
     id: str
     name: str
     lifecycle: Literal["active", "archived"]
     created_by_user_id: str
+
+
+def register_workspace_openapi_schemas(schemas: dict[str, Any]) -> None:
+    """Ensure ``CreateWorkspaceBody`` stays in OpenAPI components when body is raw."""
+    schemas["CreateWorkspaceBody"] = CreateWorkspaceBody.model_json_schema(
+        mode="serialization"
+    )
+
+
+def normalize_create_workspace_openapi(schema: dict[str, Any]) -> None:
+    """Keep POST requestBody as a clean ``CreateWorkspaceBody`` $ref.
+
+    FastAPI still attaches ``title: Body`` when the handler uses
+    ``Annotated[Any, Body(...)]``; strip that so the published contract matches
+    the documented component schema.
+    """
+    try:
+        body_schema = schema["paths"]["/api/v1/workspaces"]["post"][
+            "requestBody"
+        ]["content"]["application/json"]["schema"]
+    except KeyError:
+        return
+    if body_schema.get("$ref") == "#/components/schemas/CreateWorkspaceBody":
+        body_schema.clear()
+        body_schema["$ref"] = "#/components/schemas/CreateWorkspaceBody"
 
 
 def _require_csrf(session, token: str | None) -> None:
@@ -110,17 +144,30 @@ def list_workspaces(
     response_model=WorkspaceCreateResponse,
     status_code=201,
     responses=problem_responses(401, 403, 409, 422, 500),
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "#/components/schemas/CreateWorkspaceBody"
+                    }
+                }
+            },
+        }
+    },
 )
 def create_workspace(
     session: AuthenticatedSessionDep,
     response: Response,
-    body: Annotated[Any, Body()],
+    body: Annotated[Any, Body(include_in_schema=False)] = None,
     x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
 ) -> WorkspaceCreateResponse:
     """Create a workspace when the caller has ``system.workspaces.create``.
 
     Accepts a raw JSON body so authorization (and the denied audit) runs before
-    shape/type checks and domain validation (#583).
+    shape/type checks and domain validation (#583). ``null`` / absent bodies
+    reach the handler as ``None`` so authz still runs.
     """
     _require_csrf(session, x_csrf_token)
     settings = get_settings()

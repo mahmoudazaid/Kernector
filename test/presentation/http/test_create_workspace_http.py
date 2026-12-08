@@ -156,6 +156,74 @@ def test_invalid_name_is_422(auth_env) -> None:
     assert response.status_code == 422
 
 
+def test_null_body_unauthorized_audits_denied(auth_env: Path) -> None:
+    store = build_auth_store(get_settings())
+    store.create_user("plain", "secret-password")
+    client = _client()
+    csrf = _login(client, "plain")
+    response = client.post(
+        _WORKSPACES,
+        content=b"null",
+        headers={
+            "Origin": _ORIGIN,
+            "X-CSRF-Token": csrf,
+            "Content-Type": "application/json",
+        },
+    )
+    assert response.status_code == 403
+
+    with sqlite3.connect(auth_env / "auth.sqlite") as connection:
+        row = connection.execute(
+            "SELECT workspace_id, outcome, detail_code "
+            "FROM auth_workspace_lifecycle_audit"
+        ).fetchone()
+        assert row == (None, "denied", "forbidden")
+
+
+def test_absent_body_unauthorized_audits_denied(auth_env: Path) -> None:
+    store = build_auth_store(get_settings())
+    store.create_user("plain", "secret-password")
+    client = _client()
+    csrf = _login(client, "plain")
+    response = client.post(
+        _WORKSPACES,
+        headers={"Origin": _ORIGIN, "X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 403
+
+    with sqlite3.connect(auth_env / "auth.sqlite") as connection:
+        row = connection.execute(
+            "SELECT workspace_id, outcome, detail_code "
+            "FROM auth_workspace_lifecycle_audit"
+        ).fetchone()
+        assert row == (None, "denied", "forbidden")
+
+
+def test_null_body_admin_audits_invalid_body(auth_env: Path) -> None:
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    client = _client()
+    csrf = _login(client, "admin")
+    response = client.post(
+        _WORKSPACES,
+        content=b"null",
+        headers={
+            "Origin": _ORIGIN,
+            "X-CSRF-Token": csrf,
+            "Content-Type": "application/json",
+        },
+    )
+    assert response.status_code == 422
+
+    with sqlite3.connect(auth_env / "auth.sqlite") as connection:
+        row = connection.execute(
+            "SELECT workspace_id, outcome, detail_code "
+            "FROM auth_workspace_lifecycle_audit"
+        ).fetchone()
+        assert row == (None, "invalid", "invalid_body")
+
+
 def test_openapi_includes_post_workspaces(auth_env) -> None:
     schema = _client().get("/openapi.json").json()
     assert "post" in schema["paths"][_WORKSPACES]
@@ -164,3 +232,8 @@ def test_openapi_includes_post_workspaces(auth_env) -> None:
     assert "403" in post["responses"]
     assert "409" in post["responses"]
     assert "422" in post["responses"]
+    body_schema = post["requestBody"]["content"]["application/json"]["schema"]
+    assert body_schema == {"$ref": "#/components/schemas/CreateWorkspaceBody"}
+    assert "CreateWorkspaceBody" in schema["components"]["schemas"]
+    create_body = schema["components"]["schemas"]["CreateWorkspaceBody"]
+    assert set(create_body["required"]) == {"workspace_id", "name"}

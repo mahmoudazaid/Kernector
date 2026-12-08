@@ -129,6 +129,36 @@ def test_invalid_name_audits_validated_workspace_id_only() -> None:
     assert store.audits[0].workspace_id == "ws_ok"
 
 
+def test_shape_error_audits_invalid_body() -> None:
+    store = _FakeStore()
+    use_case = CreateWorkspace(
+        store=store,  # type: ignore[arg-type]
+        may_create=lambda _actor: True,
+    )
+    with pytest.raises(WorkspaceValidationError, match="only contain"):
+        use_case.execute(
+            actor_user_id="u1",
+            payload={"workspace_id": "ws_x", "name": "x", "extra": 1},
+        )
+    assert store.created == []
+    assert store.audits[0].outcome == "invalid"
+    assert store.audits[0].detail_code == "invalid_body"
+    assert store.audits[0].workspace_id == "ws_x"
+
+
+def test_null_payload_audits_invalid_body() -> None:
+    store = _FakeStore()
+    use_case = CreateWorkspace(
+        store=store,  # type: ignore[arg-type]
+        may_create=lambda _actor: True,
+    )
+    with pytest.raises(WorkspaceValidationError):
+        use_case.execute(actor_user_id="u1", payload=None)
+    assert store.audits[0].outcome == "invalid"
+    assert store.audits[0].detail_code == "invalid_body"
+    assert store.audits[0].workspace_id is None
+
+
 def test_success_creates_and_does_not_double_append() -> None:
     store = _FakeStore()
     use_case = CreateWorkspace(

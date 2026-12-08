@@ -1850,6 +1850,10 @@ export interface paths {
     /**
      * Create Workspace
      * @description Create a workspace when the caller has ``system.workspaces.create``.
+     *
+     *     Accepts a raw JSON body so authorization (and the denied audit) runs before
+     *     shape/type checks and domain validation (#583). ``null`` / absent bodies
+     *     reach the handler as ``None`` so authz still runs.
      */
     post: operations["create_workspace_api_v1_workspaces_post"];
     delete?: never;
@@ -2227,7 +2231,7 @@ export interface components {
     };
     /**
      * CreateWorkspaceBody
-     * @description Loose body so authz and domain validation own rejection (#583).
+     * @description Documented create body; runtime parses raw JSON for auth-before-shape (#583).
      */
     CreateWorkspaceBody: {
       /** Name */

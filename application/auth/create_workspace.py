@@ -106,7 +106,6 @@ class CreateWorkspace:
 
         try:
             workspace_id, name = _coerce_create_fields(payload)
-            validated = validate_new_workspace(workspace_id, name)
         except WorkspaceValidationError:
             accepted = None
             if (
@@ -114,6 +113,18 @@ class CreateWorkspace:
                 and isinstance(payload.get("workspace_id"), str)
             ):
                 accepted = accepted_workspace_id(payload["workspace_id"])
+            self._best_effort_audit(
+                actor_user_id=actor_user_id,
+                workspace_id=accepted,
+                outcome="invalid",
+                detail_code="invalid_body",
+            )
+            raise
+
+        try:
+            validated = validate_new_workspace(workspace_id, name)
+        except WorkspaceValidationError:
+            accepted = accepted_workspace_id(workspace_id)
             detail_code = (
                 "invalid_name"
                 if accepted is not None

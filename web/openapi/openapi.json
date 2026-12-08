@@ -888,7 +888,7 @@
       },
       "CreateWorkspaceBody": {
         "additionalProperties": false,
-        "description": "Loose body so authz and domain validation own rejection (#583).",
+        "description": "Documented create body; runtime parses raw JSON for auth-before-shape (#583).",
         "properties": {
           "name": {
             "title": "Name",
@@ -14817,7 +14817,7 @@
         "tags": ["workspaces"]
       },
       "post": {
-        "description": "Create a workspace when the caller has ``system.workspaces.create``.",
+        "description": "Create a workspace when the caller has ``system.workspaces.create``.\n\nAccepts a raw JSON body so authorization (and the denied audit) runs before\nshape/type checks and domain validation (#583). ``null`` / absent bodies\nreach the handler as ``None`` so authz still runs.",
         "operationId": "create_workspace_api_v1_workspaces_post",
         "parameters": [
           {
