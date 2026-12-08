@@ -11,7 +11,6 @@ from application.providers.detect_ai_connection import (
     DetectAndCreateAiConnectionRequest,
     DetectAndUpdateAiConnection,
     DetectAndUpdateAiConnectionRequest,
-    RediscoverProviderModels,
     UnsupportedAiServiceError,
 )
 from application.providers.refresh_provider_model_catalog import (
@@ -352,29 +351,3 @@ def test_update_must_match_expected_provider() -> None:
         )
 
 
-def test_rediscover_is_thin_alias_of_catalog_refresh() -> None:
-    repo = _FakeRepo()
-    repo.upsert_ollama(
-        base_url="http://localhost:11434",
-        request_timeout=60.0,
-        probe_timeout=5.0,
-    )
-    refresh = _FakeCatalogRefresh(repo=repo, model_count=1)
-    result = RediscoverProviderModels(catalog_refresh=refresh).execute("ollama")
-    assert refresh.calls == ["ollama"]
-    assert result.card.catalog_refresh_health == "ok"
-    assert result.card.allowed_model_count == 1
-
-
-def test_rediscover_openrouter_uses_same_catalog_refresh() -> None:
-    repo = _FakeRepo()
-    repo.upsert_openrouter(
-        base_url="https://openrouter.ai/api/v1",
-        request_timeout=60.0,
-        api_key="test-key",
-        actor_user_id="usr_admin",
-    )
-    refresh = _FakeCatalogRefresh(repo=repo)
-    result = RediscoverProviderModels(catalog_refresh=refresh).execute("openrouter")
-    assert refresh.calls == ["openrouter"]
-    assert result.card.catalog_refresh_health == "ok"

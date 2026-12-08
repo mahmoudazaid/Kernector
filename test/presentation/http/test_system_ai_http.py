@@ -810,9 +810,10 @@ def test_connect_unsupported_service_is_sanitized(
     assert listed.json() == []
 
 
-def test_rediscover_and_refresh_invoke_same_catalog_use_case(
+def test_models_rediscover_route_is_removed(
     auth_env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Hard-remove: rediscover returns 404 and is absent from OpenAPI (#553)."""
     refresh_calls = _patch_openrouter_connect(monkeypatch)
     client, csrf = _admin(auth_env)
     assert (
@@ -825,19 +826,23 @@ def test_rediscover_and_refresh_invoke_same_catalog_use_case(
     )
     refresh_calls.clear()
 
-    refreshed = client.post(
-        "/api/v1/system/ai/providers/openrouter/models/refresh",
-        headers={"X-CSRF-Token": csrf},
-    )
     rediscovered = client.post(
         "/api/v1/system/ai/providers/openrouter/models/rediscover",
         headers={"X-CSRF-Token": csrf},
     )
+    assert rediscovered.status_code == 404, rediscovered.text
+    assert rediscovered.status_code != 410
+
+    openapi_paths = client.app.openapi()["paths"]
+    assert "/api/v1/system/ai/providers/{provider}/models/rediscover" not in openapi_paths
+
+    refreshed = client.post(
+        "/api/v1/system/ai/providers/openrouter/models/refresh",
+        headers={"X-CSRF-Token": csrf},
+    )
     assert refreshed.status_code == 200, refreshed.text
-    assert rediscovered.status_code == 200, rediscovered.text
-    assert refresh_calls == ["openrouter", "openrouter"]
+    assert refresh_calls == ["openrouter"]
     assert refreshed.json()["catalog_refresh_health"] == "ok"
-    assert rediscovered.json()["catalog_refresh_health"] == "ok"
 
 
 def test_set_model_enabled_allowlists_slash_ids_and_gates_eligible(
