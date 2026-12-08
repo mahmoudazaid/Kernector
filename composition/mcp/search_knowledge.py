@@ -18,7 +18,8 @@ from application.contracts import RetrieveRequest
 from application.cross_workspace.retrieve import workspace_id_from_hit
 from application.retrieve_knowledge import RetrieveKnowledge
 from domain.artifact.models import ArtifactDescriptor
-from domain.errors import ToolArgumentValidationError
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
+from domain.errors import ToolArgumentValidationError, ToolVectorStoreOutOfSyncError
 from domain.knowledge import ScoredChunk, SourceReference
 from infrastructure.config import Settings
 
@@ -221,7 +222,13 @@ class SearchKnowledgeTool:
             identifiers=tuple(args.identifiers),
             contexts=tuple(args.contexts),
         )
-        hits = self._retrieve_hits(request)
+        try:
+            hits = self._retrieve_hits(request)
+        except VectorStoreOutOfSync as exc:
+            raise ToolVectorStoreOutOfSyncError(
+                ToolVectorStoreOutOfSyncError.__doc__
+                or "vector_store_out_of_sync"
+            ) from exc
         payload = project_search_result(
             hits,
             max_content_chars=self._max_content_chars,

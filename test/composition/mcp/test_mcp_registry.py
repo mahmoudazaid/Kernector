@@ -227,6 +227,7 @@ _SECRET = "ws-secret token=gho_x fp=abc /internal/path"
         ("ToolInsufficientEvidenceError", "insufficient_evidence"),
         ("ToolUnsupportedSourceError", "unsupported_source"),
         ("ToolSourceProviderMismatchError", "validation_error"),
+        ("ToolVectorStoreOutOfSyncError", "vector_store_out_of_sync"),
     ],
 )
 def test_neutral_tool_errors_translate_to_allowlisted_safe_codes(

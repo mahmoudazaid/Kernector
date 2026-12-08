@@ -131,6 +131,8 @@ class _RepoConnector:
 
 
 class _Ingest:
+    publishes_vectors = False
+
     def execute(self, request: IngestRequest) -> IngestResponse:
         return IngestResponse(
             accepted_ids=[document.source_id for document in request.documents],
