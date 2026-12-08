@@ -304,9 +304,15 @@ export function WorkspacesPanel({
         { workspace_id: trimmedId, name: trimmedName },
         { baseUrl: apiBaseUrl },
       );
-      await reloadList();
       setCreateOpen(false);
       resetCreateForm();
+      try {
+        await reloadList();
+      } catch (refetchCaught) {
+        setListError(
+          errorMessage(refetchCaught, "Could not load workspaces."),
+        );
+      }
     } catch (caught) {
       const message = createErrorMessage(caught);
       setCreateError(message);

@@ -12,8 +12,10 @@ from application.auth.create_workspace import (
 )
 from domain.auth.models import WorkspaceRecord
 from domain.auth.workspace_lifecycle_audit import WorkspaceLifecycleAuditEvent
-from domain.auth.workspace_validation import WorkspaceValidationError
-from infrastructure.auth.errors import DuplicateWorkspaceError
+from domain.auth.workspace_validation import (
+    DuplicateWorkspaceError,
+    WorkspaceValidationError,
+)
 
 
 @dataclass
@@ -68,11 +70,27 @@ def test_unauthorized_malformed_request_audits_denied_without_workspace_id() -> 
     with pytest.raises(WorkspaceCreateDeniedError):
         use_case.execute(
             actor_user_id="u_deny",
-            workspace_id="!!!bad!!!",
-            name="",
+            payload={"workspace_id": "!!!bad!!!", "name": ""},
         )
     assert store.created == []
     assert len(store.audits) == 1
+    assert store.audits[0].outcome == "denied"
+    assert store.audits[0].detail_code == "forbidden"
+    assert store.audits[0].workspace_id is None
+
+
+def test_unauthorized_structurally_invalid_body_audits_denied() -> None:
+    store = _FakeStore()
+    use_case = CreateWorkspace(
+        store=store,  # type: ignore[arg-type]
+        may_create=lambda _actor: False,
+    )
+    with pytest.raises(WorkspaceCreateDeniedError):
+        use_case.execute(
+            actor_user_id="u_deny",
+            payload={"name": 1},
+        )
+    assert store.created == []
     assert store.audits[0].outcome == "denied"
     assert store.audits[0].detail_code == "forbidden"
     assert store.audits[0].workspace_id is None
@@ -87,8 +105,7 @@ def test_invalid_id_audits_without_raw_workspace_id() -> None:
     with pytest.raises(WorkspaceValidationError):
         use_case.execute(
             actor_user_id="u1",
-            workspace_id="bad id",
-            name="Ok Name",
+            payload={"workspace_id": "bad id", "name": "Ok Name"},
         )
     assert store.created == []
     assert store.audits[0].outcome == "invalid"
@@ -105,8 +122,7 @@ def test_invalid_name_audits_validated_workspace_id_only() -> None:
     with pytest.raises(WorkspaceValidationError):
         use_case.execute(
             actor_user_id="u1",
-            workspace_id="ws_ok",
-            name="",
+            payload={"workspace_id": "ws_ok", "name": ""},
         )
     assert store.audits[0].outcome == "invalid"
     assert store.audits[0].detail_code == "invalid_name"
@@ -121,8 +137,7 @@ def test_success_creates_and_does_not_double_append() -> None:
     )
     record = use_case.execute(
         actor_user_id="u1",
-        workspace_id="ws_ok",
-        name="  Hello  ",
+        payload={"workspace_id": "ws_ok", "name": "  Hello  "},
     )
     assert record.workspace_id == "ws_ok"
     assert record.name == "Hello"
@@ -139,8 +154,7 @@ def test_duplicate_audits_invalid_with_validated_id() -> None:
     with pytest.raises(DuplicateWorkspaceError):
         use_case.execute(
             actor_user_id="u1",
-            workspace_id="ws_taken",
-            name="Name",
+            payload={"workspace_id": "ws_taken", "name": "Name"},
         )
     assert store.audits[0].outcome == "invalid"
     assert store.audits[0].detail_code == "workspace_id_taken"
@@ -156,6 +170,5 @@ def test_failed_audit_append_does_not_mask_denied() -> None:
     with pytest.raises(WorkspaceCreateDeniedError):
         use_case.execute(
             actor_user_id="u1",
-            workspace_id="ws_x",
-            name="Name",
+            payload={"workspace_id": "ws_x", "name": "Name"},
         )

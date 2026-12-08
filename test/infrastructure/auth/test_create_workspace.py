@@ -12,7 +12,8 @@ from domain.auth.workspace_lifecycle_audit import (
     WorkspaceLifecycleAuditEvent,
     new_workspace_lifecycle_event_id,
 )
-from infrastructure.auth.errors import AuthStoreError, DuplicateWorkspaceError
+from domain.auth.workspace_validation import DuplicateWorkspaceError
+from infrastructure.auth.errors import AuthStoreError
 from infrastructure.auth.sql_store import SqlAuthStore
 
 

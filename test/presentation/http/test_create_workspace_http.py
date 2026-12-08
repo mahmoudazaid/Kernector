@@ -88,6 +88,24 @@ def test_forbidden_malformed_audits_denied(auth_env: Path) -> None:
         assert row == (None, "denied", "forbidden")
 
 
+def test_forbidden_structurally_invalid_body_audits_denied(
+    auth_env: Path,
+) -> None:
+    store = build_auth_store(get_settings())
+    store.create_user("plain", "secret-password")
+    client = _client()
+    csrf = _login(client, "plain")
+    response = _post(client, csrf, {"name": 1})
+    assert response.status_code == 403
+
+    with sqlite3.connect(auth_env / "auth.sqlite") as connection:
+        row = connection.execute(
+            "SELECT workspace_id, outcome, detail_code "
+            "FROM auth_workspace_lifecycle_audit"
+        ).fetchone()
+        assert row == (None, "denied", "forbidden")
+
+
 def test_admin_creates_201_and_lists_row(auth_env) -> None:
     store = build_auth_store(get_settings())
     admin = store.create_user("admin", "secret-password")

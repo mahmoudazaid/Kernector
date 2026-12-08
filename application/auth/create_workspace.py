@@ -14,11 +14,11 @@ from domain.auth.workspace_lifecycle_audit import (
     new_workspace_lifecycle_event_id,
 )
 from domain.auth.workspace_validation import (
+    DuplicateWorkspaceError,
     WorkspaceValidationError,
     accepted_workspace_id,
     validate_new_workspace,
 )
-from infrastructure.auth.errors import DuplicateWorkspaceError
 
 _LOG = logging.getLogger(__name__)
 
@@ -45,6 +45,34 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _coerce_create_fields(payload: object) -> tuple[str, str]:
+    """Extract string ``workspace_id`` / ``name`` from a JSON object body.
+
+    Raises ``WorkspaceValidationError`` when the payload is not an object or
+    the required fields are missing or not strings. Extra keys are rejected.
+    """
+    if not isinstance(payload, dict):
+        raise WorkspaceValidationError(
+            "body must be a JSON object with workspace_id and name"
+        )
+    unexpected = set(payload) - {"workspace_id", "name"}
+    if unexpected:
+        raise WorkspaceValidationError(
+            "body must only contain workspace_id and name"
+        )
+    if "workspace_id" not in payload or "name" not in payload:
+        raise WorkspaceValidationError(
+            "body must include workspace_id and name"
+        )
+    workspace_id = payload["workspace_id"]
+    name = payload["name"]
+    if not isinstance(workspace_id, str) or not isinstance(name, str):
+        raise WorkspaceValidationError(
+            "workspace_id and name must be strings"
+        )
+    return workspace_id, name
+
+
 @dataclass(frozen=True, slots=True)
 class CreateWorkspace:
     """Authorize, validate, persist, and audit workspace creation."""
@@ -56,14 +84,14 @@ class CreateWorkspace:
         self,
         *,
         actor_user_id: str,
-        workspace_id: str,
-        name: str,
+        payload: object,
     ) -> WorkspaceRecord:
-        """Create a workspace for *actor_user_id*.
+        """Create a workspace for *actor_user_id* from a raw JSON *payload*.
 
-        Authorization runs before validation so unauthorized malformed requests
-        audit as ``denied`` with ``workspace_id=None``. Audit never stores raw
-        invalid id payloads — only slug-validated ids.
+        Authorization runs before body shape checks and domain validation so
+        unauthorized malformed requests audit as ``denied`` with
+        ``workspace_id=None``. Audit never stores raw invalid id payloads —
+        only slug-validated ids.
         """
         if not self.may_create(actor_user_id):
             self._best_effort_audit(
@@ -77,9 +105,15 @@ class CreateWorkspace:
             )
 
         try:
+            workspace_id, name = _coerce_create_fields(payload)
             validated = validate_new_workspace(workspace_id, name)
         except WorkspaceValidationError:
-            accepted = accepted_workspace_id(workspace_id)
+            accepted = None
+            if (
+                isinstance(payload, dict)
+                and isinstance(payload.get("workspace_id"), str)
+            ):
+                accepted = accepted_workspace_id(payload["workspace_id"])
             detail_code = (
                 "invalid_name"
                 if accepted is not None

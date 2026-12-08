@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, HTTPException, Response
+from fastapi import APIRouter, Body, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from application.auth.create_workspace import (
@@ -22,8 +22,10 @@ from composition.auth.system_settings_permission import (
     may_create_system_workspaces,
     may_manage_system_workspaces,
 )
-from domain.auth.workspace_validation import WorkspaceValidationError
-from infrastructure.auth.errors import DuplicateWorkspaceError
+from domain.auth.workspace_validation import (
+    DuplicateWorkspaceError,
+    WorkspaceValidationError,
+)
 from presentation.http.auth_session import CSRF_HEADER, with_no_store
 from presentation.http.deps import AuthenticatedSessionDep, get_settings
 from presentation.http.errors import problem_responses
@@ -44,15 +46,6 @@ class WorkspaceListItemResponse(BaseModel):
 class WorkspaceListResponse(BaseModel):
     available_actions: list[str]
     workspaces: list[WorkspaceListItemResponse]
-
-
-class CreateWorkspaceBody(BaseModel):
-    """Loose body so authz and domain validation own rejection (#583)."""
-
-    model_config = {"extra": "forbid"}
-
-    workspace_id: str
-    name: str
 
 
 class WorkspaceCreateResponse(BaseModel):
@@ -119,12 +112,16 @@ def list_workspaces(
     responses=problem_responses(401, 403, 409, 422, 500),
 )
 def create_workspace(
-    body: CreateWorkspaceBody,
     session: AuthenticatedSessionDep,
     response: Response,
+    body: Annotated[Any, Body()],
     x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
 ) -> WorkspaceCreateResponse:
-    """Create a workspace when the caller has ``system.workspaces.create``."""
+    """Create a workspace when the caller has ``system.workspaces.create``.
+
+    Accepts a raw JSON body so authorization (and the denied audit) runs before
+    shape/type checks and domain validation (#583).
+    """
     _require_csrf(session, x_csrf_token)
     settings = get_settings()
     store = build_auth_store(settings)
@@ -141,8 +138,7 @@ def create_workspace(
     try:
         record = use_case.execute(
             actor_user_id=session.principal.user_id,
-            workspace_id=body.workspace_id,
-            name=body.name,
+            payload=body,
         )
     except WorkspaceCreateDeniedError as error:
         raise HTTPException(status_code=403, detail="Forbidden.") from error

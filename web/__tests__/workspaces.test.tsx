@@ -482,4 +482,40 @@ describe("WorkspacesPanel create (#583)", () => {
     });
     expect(screen.getByLabelText(/^workspace id$/i)).toBeVisible();
   });
+
+  it("closes create dialog on success even when list refetch fails", async () => {
+    const user = userEvent.setup();
+    const listWorkspaces = vi
+      .fn()
+      .mockResolvedValueOnce({
+        available_actions: ["create_workspace"],
+        workspaces: [],
+      })
+      .mockRejectedValueOnce(
+        new ApiError({
+          status: 500,
+          title: "Server Error",
+          detail: "list failed",
+          code: "server_error",
+        }),
+      );
+    const createWorkspace = vi.fn().mockResolvedValue({
+      id: "new-space",
+      name: "New Space",
+      lifecycle: "active",
+      created_by_user_id: "usr_a",
+    });
+    await openCreateDialog(user, createWorkspace, listWorkspaces);
+    await user.type(screen.getByLabelText(/^name$/i), "New Space");
+    await user.click(screen.getByRole("button", { name: /^create$/i }));
+    await waitFor(() => {
+      expect(createWorkspace).toHaveBeenCalled();
+      expect(
+        screen.queryByRole("heading", { name: /create workspace/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /could not load workspaces/i,
+      );
+    });
+  });
 });

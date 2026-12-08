@@ -16,6 +16,10 @@ class WorkspaceValidationError(ValueError):
     """Raised when new-workspace id or name fails validation."""
 
 
+class DuplicateWorkspaceError(LookupError):
+    """A workspace with the same id already exists (#583)."""
+
+
 @dataclass(frozen=True, slots=True)
 class NewWorkspace:
     """Normalized workspace id and display name ready for persistence."""

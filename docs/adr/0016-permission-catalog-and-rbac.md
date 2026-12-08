@@ -18,17 +18,19 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 
 ## Decision
 
-1. **Explicit catalog** — Nine permission keys:
-   `system.users.manage`, `system.workspaces.manage`, `system.settings.manage`,
-   `system.audit.read`, `workspace.memberships.manage`,
-   `workspace.projects.manage`, `workspace.ai_settings.manage`, `project.read`,
-   `project.write`. `system_admin` lists all nine explicitly (not a wildcard).
-   New catalog keys do not attach to any role until listed in that role’s
-   grant tuple. `system.audit.read` is fixed-role-granted only to
-   `system_admin`; system-scoped direct grants may also confer it (see §10).
+1. **Explicit catalog** — Eleven permission keys:
+   `system.users.manage`, `system.workspaces.manage`,
+   `system.workspaces.create`, `system.settings.manage`, `system.audit.read`,
+   `workspace.memberships.manage`, `workspace.projects.manage`,
+   `workspace.ai_settings.manage`, `workspace.connectors.manage`,
+   `project.read`, `project.write`. `system_admin` lists all eleven explicitly
+   (not a wildcard). New catalog keys do not attach to any role until listed
+   in that role’s grant tuple. `system.audit.read` is fixed-role-granted only
+   to `system_admin`; system-scoped direct grants may also confer it (see
+   §10).
 
 2. **Role matrix** — Fixed matrix `ROLE_PERMISSIONS` holds **only**
-   `system_admin` (all nine). Workspace membership roles
+   `system_admin` (all eleven). Workspace membership roles
    (`workspace_admin` / `member` / `viewer`) receive workspace and project
    permissions from the workspace’s **active permission scheme** bindings
    (seeded default scheme mirrors the former matrix literals), plus retained

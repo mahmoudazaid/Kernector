@@ -9,10 +9,6 @@ class DuplicateUsernameError(AuthStoreError):
     """A user with the same username already exists."""
 
 
-class DuplicateWorkspaceError(AuthStoreError):
-    """A workspace with the same id already exists (#583)."""
-
-
 class UsernamePolicyError(AuthStoreError):
     """Username failed local auth store rules (blank or too long)."""
 

@@ -40,11 +40,11 @@ from domain.auth.workspace_lifecycle_audit import (
     WorkspaceLifecycleAuditEvent,
     new_workspace_lifecycle_event_id,
 )
+from domain.auth.workspace_validation import DuplicateWorkspaceError
 from infrastructure.auth.errors import (
     AuthStoreError,
     DisabledUserError,
     DuplicateUsernameError,
-    DuplicateWorkspaceError,
     LastSystemAdminError,
     MembershipRequiredError,
     UsernamePolicyError,
