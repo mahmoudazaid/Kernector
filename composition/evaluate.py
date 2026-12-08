@@ -403,8 +403,7 @@ def reject_deterministic_answer_model(chat: ChatModel) -> None:
 def build_judge_chat_model(settings: Settings) -> ChatModel:
     """Construct the Judge ChatModel from System AI Settings (purpose ``judge``).
 
-    Settings-only (#576). Legacy ``RAG_JUDGE_*`` never supplies the deployment
-    Judge model; env remains for transitional readiness until #577.
+    Settings-only (#576 / #577). Never reads legacy ``RAG_JUDGE_*``.
 
     Args:
         settings (Settings): Loaded process settings.
@@ -622,20 +621,23 @@ def _fingerprints_for(
 
 
 def _judge_metadata(
-    settings: Settings,
-    seed_applied: int | None,
     *,
     provider: str | None = None,
     model: str | None = None,
+    injected: bool = False,
 ) -> JudgeMetadata:
-    judge = settings.rag_judge
+    if injected:
+        return JudgeMetadata(
+            provider="injected",
+            model="injected",
+            prompt_version=PROMPT_VERSION,
+            temperature=0,
+        )
     return JudgeMetadata(
-        provider=provider or judge.provider or "unconfigured",
-        model=model or judge.model or "unconfigured",
+        provider=provider or "unconfigured",
+        model=model or "unconfigured",
         prompt_version=PROMPT_VERSION,
         temperature=0,
-        seed_configured=judge.seed,
-        seed_applied=seed_applied,
     )
 
 
@@ -686,9 +688,8 @@ def run_rag_judge(
         if not live_answer_config_ready(settings) or not judge_config_ready(settings):
             raise JudgeSkipped(
                 "auto Judge skipped: live answer RAG and Judge are not ready "
-                "(configure the default Judge in System AI Settings, or set "
-                "transitional RAG_JUDGE_* until #577); refusing to substitute "
-                "fake scores"
+                "(configure the default Judge in System AI Settings); refusing "
+                "to substitute fake scores"
             )
         mode = "live"
     if mode == "fake":
@@ -757,17 +758,11 @@ def run_rag_judge(
                 "live Judge."
             ) from error
         raise ConfigurationError(str(error)) from error
-    # Seed policy follows the resolved Settings Judge provider; env provider is
-    # only used for injected ``judge=`` overrides (#576 review).
-    complete_kwargs, seed_applied = judge_complete_kwargs(
-        settings,
-        provider=None if judge is not None else judge_provider,
-    )
+    complete_kwargs = judge_complete_kwargs(settings)
     judge_meta = _judge_metadata(
-        settings,
-        seed_applied,
         provider=judge_provider,
         model=judge_model_id,
+        injected=judge is not None,
     )
     with live_observed_rag_session(
         settings, corpus_path=corpus, chat_model=chat_model

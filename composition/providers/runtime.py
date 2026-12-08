@@ -199,7 +199,6 @@ class WorkspaceAiRuntime:
 
 def build_env_ai_fallback_view(settings: Settings) -> EnvAiFallbackView:
     """Map Settings non-secret fields into the env fallback view."""
-    judge = settings.rag_judge
     return EnvAiFallbackView(
         llm_provider=settings.provider,
         openrouter_model=settings.openrouter.model,
@@ -213,9 +212,6 @@ def build_env_ai_fallback_view(settings: Settings) -> EnvAiFallbackView:
         anthropic_model=settings.anthropic.model,
         gemini_model=settings.gemini.model,
         gemini_embedding_model=settings.gemini.embedding_model,
-        rag_judge_provider=judge.provider if judge else None,
-        rag_judge_model=judge.model if judge else None,
-        rag_judge_base_url=judge.base_url if judge else None,
     )
 
 

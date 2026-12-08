@@ -66,9 +66,6 @@ class EnvAiFallbackView:
     anthropic_model: str | None = None
     gemini_model: str | None = None
     gemini_embedding_model: str | None = None
-    rag_judge_provider: str | None = None
-    rag_judge_model: str | None = None
-    rag_judge_base_url: str | None = None
 
 
 class ActivateWorkspaceAiProfile:
@@ -169,7 +166,7 @@ def map_env_fallback_profile(
     elif purpose == "rewrite":
         provider, model_id, base_url = _rewrite_from_env(view)
     elif purpose == "judge":
-        provider, model_id, base_url = _judge_from_env(view)
+        raise ProfileNotFoundError("profile not found")
     else:
         raise ProfileNotFoundError("profile not found")
     try:
@@ -299,21 +296,6 @@ def _rewrite_from_env(view: EnvAiFallbackView) -> tuple[str, str, str | None]:
     if not model_id:
         raise ProfileNotFoundError("env fallback configuration incomplete")
     return chat_provider, model_id, base_url
-
-
-def _judge_from_env(view: EnvAiFallbackView) -> tuple[str, str, str | None]:
-    if not view.rag_judge_provider or not view.rag_judge_model:
-        raise ProfileNotFoundError("env fallback configuration incomplete")
-    provider = validate_provider(view.rag_judge_provider)
-    model_id = validate_model_id(view.rag_judge_model)
-    base_url = view.rag_judge_base_url
-    if provider == "ollama" and not (base_url or view.ollama_base_url):
-        raise ProfileNotFoundError("env fallback configuration incomplete")
-    if provider == "ollama":
-        base_url = base_url or view.ollama_base_url
-    elif provider == "openrouter":
-        base_url = base_url or view.openrouter_base_url
-    return provider, model_id, base_url
 
 
 def _provider_chat_model(

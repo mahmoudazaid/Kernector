@@ -157,9 +157,6 @@ def _env_view(**overrides: object) -> EnvAiFallbackView:
         anthropic_model="claude-3",
         gemini_model="gemini-1.5",
         gemini_embedding_model="models/gemini-embedding-2",
-        rag_judge_provider="openrouter",
-        rag_judge_model="judge-model",
-        rag_judge_base_url="https://openrouter.ai/api/v1",
     )
     return replace(base, **overrides)  # type: ignore[arg-type]
 
@@ -471,10 +468,8 @@ def test_resolve_env_purpose_mappings() -> None:
     rewrite = resolver.execute("rewrite")
     assert rewrite.provider == "openrouter"
     assert rewrite.model_id == "openrouter/rewrite"
-    judge = resolver.execute("judge")
-    assert judge.provider == "openrouter"
-    assert judge.model_id == "judge-model"
-    assert judge.parameters == {}
+    with pytest.raises(ProfileNotFoundError):
+        resolver.execute("judge")
 
 
 def test_resolve_ollama_sql_without_credential() -> None:

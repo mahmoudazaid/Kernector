@@ -160,16 +160,12 @@ class JudgeMetadata:
         model (str): Judge model id.
         prompt_version (str): Prompt pack version.
         temperature (float): Requested temperature (always ``0``).
-        seed_configured (int | None): Seed from env, if any.
-        seed_applied (int | None): Seed actually sent, if the provider allows it.
     """
 
     provider: str
     model: str
     prompt_version: str
     temperature: float
-    seed_configured: int | None = None
-    seed_applied: int | None = None
 
     def __post_init__(self) -> None:
         _require_text(self.provider, "provider")

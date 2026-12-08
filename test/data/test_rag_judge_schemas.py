@@ -118,7 +118,21 @@ def test_schemas_declare_ids_and_forbid_additional_properties() -> None:
 
 def test_generated_fake_report_matches_schema() -> None:
     report = _report()
-    errors = list(_validator("rag-judge-report.json").iter_errors(rag_judge_report_to_dict(report)))
+    payload = rag_judge_report_to_dict(report)
+    assert "seed_configured" not in payload["judge"]
+    assert "seed_applied" not in payload["judge"]
+    errors = list(_validator("rag-judge-report.json").iter_errors(payload))
+    assert not errors, "; ".join(error.message for error in errors)
+
+
+def test_historical_report_with_seed_still_matches_v1_schema() -> None:
+    """Optional seed props remain for historical kernector.rag-judge.v1 reads (#577)."""
+    payload = rag_judge_report_to_dict(_report())
+    judge = dict(payload["judge"])  # type: ignore[arg-type]
+    judge["seed_configured"] = 7
+    judge["seed_applied"] = 7
+    payload["judge"] = judge
+    errors = list(_validator("rag-judge-report.json").iter_errors(payload))
     assert not errors, "; ".join(error.message for error in errors)
 
 
