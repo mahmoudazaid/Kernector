@@ -247,40 +247,6 @@ class GitHubSettings:
     connector_id: str | None = None
 
 
-@dataclass(frozen=True, slots=True)
-class RagJudgeSettings:
-    """Independent Judge model configuration. Never defaulted from LLM_PROVIDER.
-
-    Args:
-        provider (str | None): ``openrouter`` or ``ollama``. Required for live Judge.
-        model (str | None): Judge model id. Required for live Judge.
-        base_url (str | None): Optional provider-specific override.
-        seed (int | None): Optional seed; sent only when the provider allows it.
-    """
-
-    provider: str | None = None
-    model: str | None = None
-    base_url: str | None = None
-    seed: int | None = None
-
-
-JUDGE_SEED_CAPABLE_PROVIDERS = frozenset({"openrouter"})
-
-
-def _judge_env_ready(settings: Settings) -> bool:
-    """Return whether legacy ``RAG_JUDGE_*`` env is enough for transitional readiness."""
-    judge = settings.rag_judge
-    if not judge.provider or not judge.model:
-        return False
-    if judge.provider == "openrouter":
-        base = judge.base_url or settings.openrouter.base_url
-        return bool(settings.openrouter.api_key and base)
-    if judge.provider == "ollama":
-        base = judge.base_url or settings.ollama.base_url
-        return bool(base)
-    return False
-
-
 def _judge_settings_ready(settings: Settings) -> bool:
     """Return whether an eligible System AI Settings Judge pair is configured (#576).
 
@@ -318,22 +284,16 @@ def _judge_settings_ready(settings: Settings) -> bool:
 
 
 def judge_config_ready(settings: Settings) -> bool:
-    """Return whether Judge is ready via Settings **or** transitional env (#576).
-
-    Construction still resolves Settings-only; env-only readiness does not build
-    an env-backed Judge. Legacy ``RAG_JUDGE_*`` remains until #577.
+    """Return whether an eligible System AI Settings Judge pair is configured (#577).
 
     Args:
         settings (Settings): Loaded process settings.
 
     Returns:
-        bool: True when an eligible Settings Judge pair exists, or when
-        independent ``RAG_JUDGE_*`` env (+ credentials) is present.
-        Never infers provider from ``LLM_PROVIDER``.
+        bool: True only when an eligible Settings Judge pair exists.
+        Legacy ``RAG_JUDGE_*`` env alone is never ready.
     """
-    if _judge_settings_ready(settings):
-        return True
-    return _judge_env_ready(settings)
+    return _judge_settings_ready(settings)
 
 
 def live_answer_config_ready(settings: Settings) -> bool:
@@ -371,32 +331,21 @@ def live_answer_config_ready(settings: Settings) -> bool:
 
 def judge_complete_kwargs(
     settings: Settings, *, provider: str | None = None
-) -> tuple[dict[str, object], int | None]:
+) -> dict[str, object]:
     """Build ``ChatModel.complete`` settings for the Judge.
 
-    Always requests ``temperature=0``. Sends ``seed`` only when the effective
-    Judge provider is on ``JUDGE_SEED_CAPABLE_PROVIDERS``.
+    Always requests ``temperature=0``. Seed is not sent (#577).
 
     Args:
-        settings (Settings): Loaded process settings.
-        provider (str | None): Resolved Settings Judge provider. When omitted,
-            falls back to transitional ``RAG_JUDGE_PROVIDER`` (injected-override
-            / env-only paths).
+        settings (Settings): Loaded process settings (unused; kept for call-site
+            compatibility).
+        provider (str | None): Unused; kept for call-site compatibility.
 
     Returns:
-        tuple[dict[str, object], int | None]: Complete kwargs and the seed
-        actually applied (``None`` when dropped).
+        dict[str, object]: Complete kwargs with temperature only.
     """
-    payload: dict[str, object] = {"temperature": 0}
-    seed = settings.rag_judge.seed
-    applied: int | None = None
-    effective_provider = (
-        provider if provider is not None else settings.rag_judge.provider
-    )
-    if seed is not None and effective_provider in JUDGE_SEED_CAPABLE_PROVIDERS:
-        payload["seed"] = seed
-        applied = seed
-    return payload, applied
+    del settings, provider
+    return {"temperature": 0}
 
 
 @dataclass(frozen=True, slots=True)
@@ -653,7 +602,6 @@ class Settings:
     workspace_ai_env_fallback_workspace_id: str | None = None
     google_drive: GoogleDriveSettings = field(default_factory=GoogleDriveSettings)
     github: GitHubSettings = field(default_factory=GitHubSettings)
-    rag_judge: RagJudgeSettings = field(default_factory=RagJudgeSettings)
     google_oauth: GoogleOAuthSettings = field(default_factory=GoogleOAuthSettings)
     github_oauth: GitHubOAuthSettings = field(default_factory=GitHubOAuthSettings)
     jira: JiraSettings = field(default_factory=JiraSettings)
@@ -755,7 +703,6 @@ def load_settings() -> Settings:
         workspace_ai_env_fallback_workspace_id=None,
         google_drive=_load_google_drive_settings(),
         github=_load_github_settings(),
-        rag_judge=_load_rag_judge_settings(),
         google_oauth=_load_google_oauth_settings(),
         github_oauth=_load_github_oauth_settings(),
         jira=_load_jira_settings(),
@@ -1249,37 +1196,6 @@ def _load_github_settings() -> GitHubSettings:
         project_number=project_number,
         page_size=page_size,
         connector_id=_optional_env("GITHUB_CONNECTOR_ID"),
-    )
-
-
-def _load_rag_judge_settings() -> RagJudgeSettings:
-    """Parse independent Judge env vars. Never default from LLM_PROVIDER."""
-    provider_raw = os.getenv("RAG_JUDGE_PROVIDER")
-    provider = provider_raw.strip().lower() if provider_raw and provider_raw.strip() else None
-    model_raw = os.getenv("RAG_JUDGE_MODEL")
-    model = model_raw.strip() if model_raw and model_raw.strip() else None
-    base_raw = os.getenv("RAG_JUDGE_BASE_URL")
-    base_url = base_raw.strip() if base_raw and base_raw.strip() else None
-    seed_raw = os.getenv("RAG_JUDGE_SEED")
-    seed: int | None
-    if seed_raw is None or not seed_raw.strip():
-        seed = None
-    else:
-        try:
-            seed = int(seed_raw.strip())
-        except ValueError as exc:
-            raise ValueError(
-                f"RAG_JUDGE_SEED must be an integer, got {seed_raw!r}"
-            ) from exc
-    if provider is not None and provider not in {"openrouter", "ollama"}:
-        raise ValueError(
-            f"RAG_JUDGE_PROVIDER must be openrouter or ollama, got {provider!r}"
-        )
-    return RagJudgeSettings(
-        provider=provider,
-        model=model,
-        base_url=base_url,
-        seed=seed,
     )
 
 

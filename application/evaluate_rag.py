@@ -596,8 +596,6 @@ def rag_judge_report_to_dict(report: RagJudgeReport) -> dict[str, object]:
             "model": report.judge.model,
             "prompt_version": report.judge.prompt_version,
             "temperature": report.judge.temperature,
-            "seed_configured": report.judge.seed_configured,
-            "seed_applied": report.judge.seed_applied,
         },
         "fingerprints": _fingerprints_to_dict(report.fingerprints),
         "aggregates": {

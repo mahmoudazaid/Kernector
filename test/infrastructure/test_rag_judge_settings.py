@@ -1,4 +1,4 @@
-"""Independent RAG_JUDGE_* settings never default from LLM_PROVIDER."""
+"""Judge readiness is Settings-only; completion kwargs are temperature-only (#577)."""
 
 from __future__ import annotations
 
@@ -34,83 +34,29 @@ def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
     return monkeypatch
 
 
-def test_judge_settings_are_independent_of_llm_provider(
-    env: pytest.MonkeyPatch,
-) -> None:
+def test_env_only_judge_is_not_ready(env: pytest.MonkeyPatch) -> None:
+    """Legacy RAG_JUDGE_* alone never marks Judge ready (#577)."""
     env.setenv("LLM_PROVIDER", "openrouter")
     env.setenv("OPENROUTER_API_KEY", "sk-answer")
     env.setenv("OPENROUTER_MODEL", "answer-model")
+    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
+    env.setenv("RAG_JUDGE_MODEL", "judge-model")
+    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     settings = load_settings()
     assert settings.provider == "openrouter"
-    assert settings.rag_judge.provider is None
-    assert settings.rag_judge.model is None
     assert judge_config_ready(settings) is False
 
 
-def test_ollama_judge_ready_without_openrouter_key(env: pytest.MonkeyPatch) -> None:
-    env.setenv("LLM_PROVIDER", "openrouter")
-    env.setenv("RAG_JUDGE_PROVIDER", "ollama")
-    env.setenv("RAG_JUDGE_MODEL", "llama3")
-    env.setenv("RAG_JUDGE_BASE_URL", "http://127.0.0.1:11434")
-    settings = load_settings()
-    assert judge_config_ready(settings) is True
-    assert settings.openrouter.api_key is None
-
-
-def test_openrouter_judge_requires_key_and_model(env: pytest.MonkeyPatch) -> None:
-    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
-    env.setenv("RAG_JUDGE_MODEL", "judge-model")
-    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    assert judge_config_ready(load_settings()) is False
-    env.setenv("OPENROUTER_API_KEY", "sk-judge")
-    assert judge_config_ready(load_settings()) is True
-
-
-def test_invalid_judge_provider_is_rejected(env: pytest.MonkeyPatch) -> None:
-    env.setenv("RAG_JUDGE_PROVIDER", "openai")
-    with pytest.raises(ValueError, match="RAG_JUDGE_PROVIDER"):
-        load_settings()
-
-
-def test_seed_applied_only_for_openrouter(env: pytest.MonkeyPatch) -> None:
-    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
-    env.setenv("RAG_JUDGE_MODEL", "judge-model")
+def test_judge_complete_kwargs_are_temperature_only(env: pytest.MonkeyPatch) -> None:
     env.setenv("RAG_JUDGE_SEED", "7")
-    env.setenv("OPENROUTER_API_KEY", "sk")
-    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    settings = load_settings()
-    kwargs, applied = judge_complete_kwargs(settings)
-    assert kwargs == {"temperature": 0, "seed": 7}
-    assert applied == 7
-
-    env.setenv("RAG_JUDGE_PROVIDER", "ollama")
-    env.setenv("RAG_JUDGE_BASE_URL", "http://127.0.0.1:11434")
-    settings = load_settings()
-    kwargs, applied = judge_complete_kwargs(settings)
-    assert kwargs == {"temperature": 0}
-    assert applied is None
-
-
-def test_seed_policy_follows_resolved_provider_not_env(
-    env: pytest.MonkeyPatch,
-) -> None:
-    """Settings Judge provider wins over transitional RAG_JUDGE_PROVIDER (#576)."""
-    env.setenv("RAG_JUDGE_SEED", "42")
-    # No env provider: seed still applies when resolved Settings provider allows it.
-    settings = load_settings()
-    kwargs, applied = judge_complete_kwargs(settings, provider="openrouter")
-    assert kwargs == {"temperature": 0, "seed": 42}
-    assert applied == 42
-
-    # Env says openrouter but resolved Settings Judge is ollama → drop seed.
     env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
     env.setenv("RAG_JUDGE_MODEL", "judge-model")
     env.setenv("OPENROUTER_API_KEY", "sk")
     env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     settings = load_settings()
-    kwargs, applied = judge_complete_kwargs(settings, provider="ollama")
-    assert kwargs == {"temperature": 0}
-    assert applied is None
+    assert judge_complete_kwargs(settings) == {"temperature": 0}
+    assert judge_complete_kwargs(settings, provider="openrouter") == {"temperature": 0}
+    assert judge_complete_kwargs(settings, provider="ollama") == {"temperature": 0}
 
 
 def test_live_answer_ready_is_provider_aware(env: pytest.MonkeyPatch) -> None:
@@ -127,10 +73,10 @@ def test_chroma_default_is_unchanged(env: pytest.MonkeyPatch) -> None:
     assert load_settings().chroma.persist_path == PROJECT_ROOT / "data" / "chroma"
 
 
-def test_judge_config_ready_settings_or_env_matrix(
+def test_judge_config_ready_settings_only_matrix(
     env: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Settings OR env readiness; ineligible Settings alone is not ready (#576)."""
+    """Eligible Settings → ready; env alone / ineligible Settings → not ready (#577)."""
     import base64
 
     from domain.providers.model_capabilities import ModelCapability
@@ -151,19 +97,17 @@ def test_judge_config_ready_settings_or_env_matrix(
     )
     env.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION", "1")
 
-    # No Settings pair, no env → not ready
     assert judge_config_ready(load_settings()) is False
 
-    # Env-only → ready
+    # Env-only → not ready
     env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
     env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
     env.setenv("OPENROUTER_API_KEY", "sk-judge")
     env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    assert judge_config_ready(load_settings()) is True
+    assert judge_config_ready(load_settings()) is False
 
     env.delenv("RAG_JUDGE_PROVIDER")
     env.delenv("RAG_JUDGE_MODEL")
-    assert judge_config_ready(load_settings()) is False
 
     settings = load_settings()
     repo = SqlSystemAiProvidersRepository(
@@ -198,10 +142,8 @@ def test_judge_config_ready_settings_or_env_matrix(
         embedding_model=None,
         judge_update=("openrouter", "openai/gpt-4o-mini"),
     )
-    # Eligible Settings → ready without env
     assert judge_config_ready(load_settings()) is True
 
-    # Force stored Judge ineligible (disabled model) without env → not ready
     import sqlite3
 
     connection = sqlite3.connect(catalog)
@@ -216,7 +158,7 @@ def test_judge_config_ready_settings_or_env_matrix(
         connection.close()
     assert judge_config_ready(load_settings()) is False
 
-    # Ineligible Settings + env → ready via env leg
+    # Ineligible Settings + decoy env → still not ready
     env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
     env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
-    assert judge_config_ready(load_settings()) is True
+    assert judge_config_ready(load_settings()) is False
