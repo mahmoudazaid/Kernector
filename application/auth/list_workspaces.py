@@ -1,4 +1,4 @@
-"""List workspaces for the signed-in caller (#457)."""
+"""List workspaces for the signed-in caller (#457, #583)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,11 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from domain.auth.models import WorkspaceMembership, WorkspaceRecord
-from domain.auth.workspace_listing import WorkspaceListRow, build_workspace_list
+from domain.auth.workspace_listing import (
+    CREATE_WORKSPACE,
+    WorkspaceListRow,
+    build_workspace_list,
+)
 
 
 class _WorkspaceRegistry(Protocol):
@@ -31,16 +35,22 @@ def list_workspaces_for_caller(
     memberships: _MembershipStore,
     principal_id: str,
     system_wide: bool,
+    can_create: bool = False,
 ) -> WorkspaceListResult:
     """Return workspaces visible to *principal_id* with available actions.
 
     ``system_wide`` is decided by the HTTP/composition layer via
-    ``system.workspaces.manage`` at system scope. Page-level actions stay empty
-    until sibling stories (#583+) register them.
+    ``system.workspaces.manage`` at system scope. ``can_create`` reflects
+    ``system.workspaces.create``; when true, page action ``create_workspace``
+    is returned and creator-owned rows are visible. Revoking create removes
+    that visibility immediately.
     """
     rows = build_workspace_list(
         workspaces=registry.list_workspaces(),
         memberships=memberships.list_memberships(principal_id),
         system_wide=system_wide,
+        caller_user_id=principal_id,
+        can_create=can_create,
     )
-    return WorkspaceListResult(available_actions=(), workspaces=rows)
+    page_actions: tuple[str, ...] = (CREATE_WORKSPACE,) if can_create else ()
+    return WorkspaceListResult(available_actions=page_actions, workspaces=rows)

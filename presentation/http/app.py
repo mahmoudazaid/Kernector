@@ -347,7 +347,10 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
             routes=app.routes,
         )
         components = schema.setdefault("components", {})
-        register_problem_schemas(components.setdefault("schemas", {}))
+        schemas = components.setdefault("schemas", {})
+        register_problem_schemas(schemas)
+        workspaces_routes.register_workspace_openapi_schemas(schemas)
+        workspaces_routes.normalize_create_workspace_openapi(schema)
         app.openapi_schema = schema
         return schema
 

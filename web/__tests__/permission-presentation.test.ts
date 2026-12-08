@@ -31,6 +31,9 @@ describe("permission presentation map", () => {
     expect(permissionLabel("system.workspaces.manage")).toBe(
       "Manage workspaces",
     );
+    expect(permissionLabel("system.workspaces.create")).toBe(
+      "Create workspaces",
+    );
   });
 
   it("throws when resolving an unknown catalog key", () => {
@@ -49,6 +52,7 @@ describe("permission presentation map", () => {
       "system.settings.manage",
       "system.users.manage",
       "system.workspaces.manage",
+      "system.workspaces.create",
     ]);
     for (const entry of entries) {
       expect(entry.label).not.toMatch(/^system\./);

@@ -15,11 +15,13 @@ def _ws(
     *,
     name: str | None = None,
     lifecycle: str = "active",
+    created_by_user_id: str | None = None,
 ) -> WorkspaceRecord:
     return WorkspaceRecord(
         workspace_id=workspace_id,
         name=name or workspace_id,
         lifecycle=lifecycle,  # type: ignore[arg-type]
+        created_by_user_id=created_by_user_id,
     )
 
 
@@ -115,3 +117,58 @@ def test_disabled_membership_does_not_grant_enter_or_membership_visibility() -> 
         system_wide=False,
     )
     assert rows == ()
+
+
+def test_create_only_sees_owned_active_rows_without_enter() -> None:
+    """Creator-only visibility uses created_by_user_id; no membership → no enter."""
+    rows = build_workspace_list(
+        workspaces=(
+            _ws("ws_mine", name="Mine", created_by_user_id="usr_a"),
+            _ws("ws_other", created_by_user_id="usr_b"),
+            _ws("ws_legacy"),  # nullable created_by → not creator-visible
+            _ws("ws_archived", lifecycle="archived", created_by_user_id="usr_a"),
+        ),
+        memberships=(),
+        system_wide=False,
+        caller_user_id="usr_a",
+        can_create=True,
+    )
+    assert rows == (
+        WorkspaceListRow(
+            workspace_id="ws_mine",
+            name="Mine",
+            lifecycle="active",
+            role=None,
+            available_actions=(),
+        ),
+    )
+
+
+def test_revoking_create_removes_creator_only_visibility() -> None:
+    """Without can_create, owned rows are hidden unless membership/manage applies."""
+    rows = build_workspace_list(
+        workspaces=(_ws("ws_mine", created_by_user_id="usr_a"),),
+        memberships=(),
+        system_wide=False,
+        caller_user_id="usr_a",
+        can_create=False,
+    )
+    assert rows == ()
+
+
+def test_create_plus_membership_unions_owned_and_assigned() -> None:
+    rows = build_workspace_list(
+        workspaces=(
+            _ws("ws_owned", created_by_user_id="usr_a"),
+            _ws("ws_member", name="Joined"),
+        ),
+        memberships=(_membership("ws_member", role="viewer"),),
+        system_wide=False,
+        caller_user_id="usr_a",
+        can_create=True,
+    )
+    by_id = {row.workspace_id: row for row in rows}
+    assert set(by_id) == {"ws_owned", "ws_member"}
+    assert by_id["ws_owned"].available_actions == ()
+    assert by_id["ws_member"].available_actions == (ENTER_WORKSPACE,)
+    assert by_id["ws_member"].role == "viewer"

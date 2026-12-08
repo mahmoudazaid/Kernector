@@ -86,6 +86,7 @@ def test_login_and_me_expose_sorted_system_permissions_for_admin(auth_env) -> No
         "system.audit.read",
         "system.settings.manage",
         "system.users.manage",
+        "system.workspaces.create",
         "system.workspaces.manage",
     ]
     assert login.json()["permissions"] == expected

@@ -16,11 +16,15 @@ SYSTEM_ADMIN_ROLE: Literal["system_admin"] = "system_admin"
 
 @dataclass(frozen=True, slots=True)
 class WorkspaceRecord:
-    """Persisted workspace directory row (#457)."""
+    """Persisted workspace directory row (#457, #583).
+
+    ``created_by_user_id`` is nullable for migrated legacy rows.
+    """
 
     workspace_id: str
     name: str
     lifecycle: WorkspaceLifecycle
+    created_by_user_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
