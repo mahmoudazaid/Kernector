@@ -341,11 +341,29 @@ describe("WorkspacesPanel create (#583)", () => {
     expect(
       screen.getByRole("heading", { name: /create workspace/i }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/^name$/i)).toHaveFocus();
+    expect(screen.getByLabelText(/^workspace name$/i)).toHaveFocus();
     return { createWorkspace, listWorkspaces };
   }
 
-  it("auto-generates workspace id from name and submits successfully", async () => {
+  it("shows name and address fields immediately without Advanced or Workspace ID copy", async () => {
+    const user = userEvent.setup();
+    await openCreateDialog(user);
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByLabelText(/^workspace name$/i),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByLabelText(/^workspace address$/i),
+    ).toBeVisible();
+    expect(within(dialog).queryByText(/^advanced$/i)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/workspace id/i)).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByPlaceholderText("acme-team"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/used in workspace links/i)).toBeVisible();
+  });
+
+  it("auto-generates workspace address from name and submits as workspace_id", async () => {
     const user = userEvent.setup();
     const listWorkspaces = vi
       .fn()
@@ -372,9 +390,10 @@ describe("WorkspacesPanel create (#583)", () => {
       created_by_user_id: "usr_a",
     });
     await openCreateDialog(user, createWorkspace, listWorkspaces);
-    await user.type(screen.getByLabelText(/^name$/i), "New Space");
-    await user.click(screen.getByText(/^advanced$/i));
-    expect(screen.getByLabelText(/^workspace id$/i)).toHaveValue("new-space");
+    await user.type(screen.getByLabelText(/^workspace name$/i), "New Space");
+    expect(screen.getByLabelText(/^workspace address$/i)).toHaveValue(
+      "new-space",
+    );
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(createWorkspace).toHaveBeenCalledWith(
@@ -396,10 +415,11 @@ describe("WorkspacesPanel create (#583)", () => {
       created_by_user_id: "usr_a",
     });
     await openCreateDialog(user, createWorkspace);
-    await user.type(screen.getByLabelText(/^name$/i), "Café Lab");
-    await user.click(screen.getByText(/^advanced$/i));
-    expect(screen.getByLabelText(/^workspace id$/i)).toHaveValue("cafe-lab");
-    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Café Lab");
+    await user.type(screen.getByLabelText(/^workspace name$/i), "Café Lab");
+    expect(screen.getByLabelText(/^workspace address$/i)).toHaveValue(
+      "cafe-lab",
+    );
+    expect(screen.getByLabelText(/^workspace name$/i)).toHaveValue("Café Lab");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(createWorkspace).toHaveBeenCalledWith(
@@ -410,55 +430,75 @@ describe("WorkspacesPanel create (#583)", () => {
     });
   });
 
-  it("stops overwriting workspace id after manual edit", async () => {
+  it("stops overwriting address after manual edit", async () => {
     const user = userEvent.setup();
     await openCreateDialog(user);
-    await user.type(screen.getByLabelText(/^name$/i), "Alpha");
-    await user.click(screen.getByText(/^advanced$/i));
-    const idInput = screen.getByLabelText(/^workspace id$/i);
-    expect(idInput).toHaveValue("alpha");
-    await user.clear(idInput);
-    await user.type(idInput, "custom_id");
-    await user.clear(screen.getByLabelText(/^name$/i));
-    await user.type(screen.getByLabelText(/^name$/i), "Beta Team");
-    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Beta Team");
-    expect(idInput).toHaveValue("custom_id");
+    await user.type(screen.getByLabelText(/^workspace name$/i), "Alpha");
+    const addressInput = screen.getByLabelText(/^workspace address$/i);
+    expect(addressInput).toHaveValue("alpha");
+    await user.clear(addressInput);
+    await user.type(addressInput, "custom-id");
+    await user.clear(screen.getByLabelText(/^workspace name$/i));
+    await user.type(screen.getByLabelText(/^workspace name$/i), "Beta Team");
+    expect(screen.getByLabelText(/^workspace name$/i)).toHaveValue(
+      "Beta Team",
+    );
+    expect(addressInput).toHaveValue("custom-id");
   });
 
-  it("shows inline validation for empty generated workspace id", async () => {
+  it("shows inline validation for empty generated address", async () => {
     const user = userEvent.setup();
     const createWorkspace = vi.fn();
     await openCreateDialog(user, createWorkspace);
-    await user.type(screen.getByLabelText(/^name$/i), "!!!");
+    await user.type(screen.getByLabelText(/^workspace name$/i), "!!!");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
-        /workspace id is required/i,
+        /workspace address is required/i,
       );
     });
-    expect(screen.getByLabelText(/^workspace id$/i)).toBeVisible();
+    const addressInput = screen.getByLabelText(/^workspace address$/i);
+    expect(addressInput).toBeVisible();
+    expect(addressInput).toHaveAttribute("aria-invalid", "true");
     expect(createWorkspace).not.toHaveBeenCalled();
   });
 
-  it("shows inline validation for invalid workspace id", async () => {
+  it("shows inline validation for invalid and overlong addresses", async () => {
     const user = userEvent.setup();
     const createWorkspace = vi.fn();
     await openCreateDialog(user, createWorkspace);
-    await user.type(screen.getByLabelText(/^name$/i), "Valid Name");
-    await user.click(screen.getByText(/^advanced$/i));
-    const idInput = screen.getByLabelText(/^workspace id$/i);
-    await user.clear(idInput);
-    await user.type(idInput, "Bad Id!");
+    await user.type(
+      screen.getByLabelText(/^workspace name$/i),
+      "Valid Name",
+    );
+    const addressInput = screen.getByLabelText(/^workspace address$/i);
+    await user.clear(addressInput);
+    await user.type(addressInput, "Bad Id!");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
-        /letters, numbers, hyphens, or underscores/i,
+        /lowercase letters, numbers, and hyphens only/i,
+      );
+    });
+    expect(addressInput).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/^workspace name$/i)).toHaveValue(
+      "Valid Name",
+    );
+    expect(addressInput).toHaveValue("Bad Id!");
+    expect(createWorkspace).not.toHaveBeenCalled();
+
+    await user.clear(addressInput);
+    await user.type(addressInput, "a".repeat(65));
+    await user.click(screen.getByRole("button", { name: /^create$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /at most 64 characters/i,
       );
     });
     expect(createWorkspace).not.toHaveBeenCalled();
   });
 
-  it("maps create conflict to inline workspace id error", async () => {
+  it("maps create conflict to inline workspace address error and preserves fields", async () => {
     const user = userEvent.setup();
     const createWorkspace = vi.fn().mockRejectedValue(
       new ApiError({
@@ -469,18 +509,25 @@ describe("WorkspacesPanel create (#583)", () => {
       }),
     );
     await openCreateDialog(user, createWorkspace);
-    await user.type(screen.getByLabelText(/^name$/i), "Dup");
-    await user.click(screen.getByText(/^advanced$/i));
-    const idInput = screen.getByLabelText(/^workspace id$/i);
-    await user.clear(idInput);
-    await user.type(idInput, "ws_dup");
+    await user.type(screen.getByLabelText(/^workspace name$/i), "Dup");
+    const addressInput = screen.getByLabelText(/^workspace address$/i);
+    await user.clear(addressInput);
+    await user.type(addressInput, "ws-dup");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
-        /workspace id is already taken/i,
+        /this workspace address is already in use/i,
       );
     });
-    expect(screen.getByLabelText(/^workspace id$/i)).toBeVisible();
+    expect(addressInput).toBeVisible();
+    expect(addressInput).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/^workspace name$/i)).toHaveValue("Dup");
+    expect(addressInput).toHaveValue("ws-dup");
+    expect(createWorkspace).toHaveBeenCalledWith(
+      "csrf-token",
+      { workspace_id: "ws-dup", name: "Dup" },
+      expect.objectContaining({ baseUrl: "" }),
+    );
   });
 
   it("closes create dialog on success even when list refetch fails", async () => {
@@ -506,7 +553,7 @@ describe("WorkspacesPanel create (#583)", () => {
       created_by_user_id: "usr_a",
     });
     await openCreateDialog(user, createWorkspace, listWorkspaces);
-    await user.type(screen.getByLabelText(/^name$/i), "New Space");
+    await user.type(screen.getByLabelText(/^workspace name$/i), "New Space");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(createWorkspace).toHaveBeenCalled();

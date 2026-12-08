@@ -59,16 +59,22 @@ function errorMessage(caught: unknown, fallback: string): string {
   return fallback;
 }
 
+const WORKSPACE_ADDRESS_TAKEN =
+  "This workspace address is already in use. Choose another one.";
+
 function createErrorMessage(caught: unknown): string {
   if (caught instanceof ApiError) {
     if (caught.status === 409) {
-      return "Workspace id is already taken.";
+      return WORKSPACE_ADDRESS_TAKEN;
     }
     if (caught.status === 403) {
       return "You do not have permission to create workspaces.";
     }
     if (caught.status === 422) {
-      return caught.detail || "Check the workspace id and name, then try again.";
+      return (
+        caught.detail ||
+        "Check the workspace name and address, then try again."
+      );
     }
   }
   return errorMessage(caught, "Could not create workspace.");
@@ -122,11 +128,11 @@ export function WorkspacesPanel({
   const searchId = useId();
   const createTitleId = useId();
   const createDescriptionId = useId();
-  const createWorkspaceIdFieldId = useId();
-  const createWorkspaceIdHintId = useId();
-  const createWorkspaceIdErrorId = useId();
   const createNameFieldId = useId();
   const createNameErrorId = useId();
+  const createAddressFieldId = useId();
+  const createAddressHintId = useId();
+  const createAddressErrorId = useId();
   const createFormErrorId = useId();
   const createButtonRef = useRef<HTMLButtonElement>(null);
   const createNameRef = useRef<HTMLInputElement>(null);
@@ -147,13 +153,10 @@ export function WorkspacesPanel({
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
-  const [workspaceIdError, setWorkspaceIdError] = useState<string | null>(
-    null,
-  );
-  const [newWorkspaceId, setNewWorkspaceId] = useState("");
+  const [addressError, setAddressError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
-  const [workspaceIdManual, setWorkspaceIdManual] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [newAddress, setNewAddress] = useState("");
+  const [addressManual, setAddressManual] = useState(false);
 
   async function reloadList(signal?: AbortSignal): Promise<void> {
     const data = await listWorkspaces({
@@ -240,11 +243,10 @@ export function WorkspacesPanel({
   function resetCreateForm(): void {
     setCreateError(null);
     setNameError(null);
-    setWorkspaceIdError(null);
-    setNewWorkspaceId("");
+    setAddressError(null);
     setNewName("");
-    setWorkspaceIdManual(false);
-    setAdvancedOpen(false);
+    setNewAddress("");
+    setAddressManual(false);
   }
 
   function openCreateDialog(): void {
@@ -256,16 +258,16 @@ export function WorkspacesPanel({
     setNewName(value);
     setNameError(null);
     setCreateError(null);
-    if (!workspaceIdManual) {
-      setNewWorkspaceId(slugifyWorkspaceId(value));
-      setWorkspaceIdError(null);
+    if (!addressManual) {
+      setNewAddress(slugifyWorkspaceId(value));
+      setAddressError(null);
     }
   }
 
-  function handleWorkspaceIdChange(value: string): void {
-    setWorkspaceIdManual(true);
-    setNewWorkspaceId(value);
-    setWorkspaceIdError(null);
+  function handleAddressChange(value: string): void {
+    setAddressManual(true);
+    setNewAddress(value);
+    setAddressError(null);
     setCreateError(null);
   }
 
@@ -281,19 +283,16 @@ export function WorkspacesPanel({
     }
 
     const trimmedName = newName.trim();
-    const trimmedId = newWorkspaceId.trim();
+    const trimmedAddress = newAddress.trim();
     let nextNameError: string | null = null;
     if (!trimmedName) {
-      nextNameError = "Name is required.";
+      nextNameError = "Workspace name is required.";
     }
-    const nextIdError = workspaceIdValidationError(trimmedId);
+    const nextAddressError = workspaceIdValidationError(trimmedAddress);
     setNameError(nextNameError);
-    setWorkspaceIdError(nextIdError);
+    setAddressError(nextAddressError);
     setCreateError(null);
-    if (nextIdError) {
-      setAdvancedOpen(true);
-    }
-    if (nextNameError || nextIdError) {
+    if (nextNameError || nextAddressError) {
       return;
     }
 
@@ -301,7 +300,7 @@ export function WorkspacesPanel({
     try {
       await createWorkspace(
         csrf,
-        { workspace_id: trimmedId, name: trimmedName },
+        { workspace_id: trimmedAddress, name: trimmedName },
         { baseUrl: apiBaseUrl },
       );
       setCreateOpen(false);
@@ -315,10 +314,11 @@ export function WorkspacesPanel({
       }
     } catch (caught) {
       const message = createErrorMessage(caught);
-      setCreateError(message);
       if (caught instanceof ApiError && caught.status === 409) {
-        setWorkspaceIdError(message);
-        setAdvancedOpen(true);
+        setAddressError(WORKSPACE_ADDRESS_TAKEN);
+        setCreateError(null);
+      } else {
+        setCreateError(message);
       }
     } finally {
       setCreating(false);
@@ -545,9 +545,8 @@ export function WorkspacesPanel({
                 Create workspace
               </h2>
               <p id={createDescriptionId} className="kern-dialog-body">
-                Enter a display name. A workspace id is generated for you and
-                can be adjusted under Advanced. Creating does not add you as a
-                member.
+                Choose a workspace name and address. Creating does not add you
+                as a member.
               </p>
             </div>
             <button
@@ -571,7 +570,7 @@ export function WorkspacesPanel({
               noValidate
             >
               <div className="kern-settings-field">
-                <label htmlFor={createNameFieldId}>Name</label>
+                <label htmlFor={createNameFieldId}>Workspace name</label>
                 <input
                   ref={createNameRef}
                   id={createNameFieldId}
@@ -598,54 +597,43 @@ export function WorkspacesPanel({
                   </p>
                 ) : null}
               </div>
-              <details
-                className="kern-settings-field"
-                open={advancedOpen}
-                onToggle={(event) => {
-                  setAdvancedOpen(event.currentTarget.open);
-                }}
-              >
-                <summary>Advanced</summary>
-                <div className="kern-settings-field">
-                  <label htmlFor={createWorkspaceIdFieldId}>Workspace id</label>
+              <div className="kern-settings-field">
+                <label htmlFor={createAddressFieldId}>Workspace address</label>
+                <input
+                  id={createAddressFieldId}
+                  className="kern-settings-input"
+                  type="text"
+                  name="workspace_id"
+                  autoComplete="off"
+                  maxLength={64}
+                  placeholder="acme-team"
+                  value={newAddress}
+                  onChange={(event) =>
+                    handleAddressChange(event.target.value)
+                  }
+                  aria-invalid={addressError ? true : undefined}
+                  aria-describedby={
+                    addressError
+                      ? `${createAddressHintId} ${createAddressErrorId}`
+                      : createAddressHintId
+                  }
+                  required
+                />
+                <p id={createAddressHintId} className="kern-dialog-body">
+                  Used in workspace links and must be unique. Use lowercase
+                  letters, numbers, and hyphens only.
+                </p>
+                {addressError ? (
                   <p
-                    id={createWorkspaceIdHintId}
-                    className="kern-dialog-body"
+                    id={createAddressErrorId}
+                    className="kern-settings-error"
+                    role="alert"
                   >
-                    Lowercase letters, numbers, hyphens, or underscores (max
-                    64). Generated from the name until you edit it.
+                    {addressError}
                   </p>
-                  <input
-                    id={createWorkspaceIdFieldId}
-                    className="kern-settings-input"
-                    type="text"
-                    name="workspace_id"
-                    autoComplete="off"
-                    maxLength={64}
-                    value={newWorkspaceId}
-                    onChange={(event) =>
-                      handleWorkspaceIdChange(event.target.value)
-                    }
-                    aria-invalid={workspaceIdError ? true : undefined}
-                    aria-describedby={
-                      workspaceIdError
-                        ? `${createWorkspaceIdHintId} ${createWorkspaceIdErrorId}`
-                        : createWorkspaceIdHintId
-                    }
-                    required
-                  />
-                  {workspaceIdError ? (
-                    <p
-                      id={createWorkspaceIdErrorId}
-                      className="kern-settings-error"
-                      role="alert"
-                    >
-                      {workspaceIdError}
-                    </p>
-                  ) : null}
-                </div>
-              </details>
-              {createError && !workspaceIdError ? (
+                ) : null}
+              </div>
+              {createError && !addressError ? (
                 <p
                   id={createFormErrorId}
                   className="kern-settings-error"
