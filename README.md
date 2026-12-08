@@ -785,7 +785,7 @@ uv run python -m presentation.cli.migrate_chroma_workspace \
 Diagnostic fields operators can grep: `source_id`, `action`, `reason`,
 `catalog_status`, `catalog_chunk_count`, `workspace_vector_count`,
 `legacy_vector_count`, `degraded_source_ids`. Actions include
-`copy_missing`, `already_healthy`, `degrade_collision`,
+`copy_missing`, `already_healthy`, `already_degraded`, `degrade_collision`,
 `degrade_missing_legacy`, `degrade_incompatible_profile`, and
 `degrade_unproven_ownership_or_profile`.
 
@@ -800,18 +800,23 @@ uv run python -m presentation.cli.migrate_chroma_workspace \
 Execute prints the same diagnostic shape afterward (actual actions taken +
 `degraded_source_ids`). Exit non-zero only for hard failures (ownership
 verification, store I/O), not for per-source `DEGRADED`. Merge requires
-positive proof per source: catalog ownership matches `--owner`, and every
-legacy chunk carries an `embedding_profile` equal to the current runtime
-profile. Missing profile metadata, collisions (same chunk id, different
-`chunk_sha256` / profile), or incomplete legacy sets mark that source
-`DEGRADED` without partial copy; other sources continue. The layout marker
-is written only after every in-scope source is recovered, already-healthy,
-or explicitly `DEGRADED`.
+positive proof per source: catalog ownership matches `--owner`. Annotated
+legacy chunks must carry an `embedding_profile` equal to the current runtime
+profile. True-legacy chunks (missing `embedding_profile`) may still
+`copy_missing` when catalog `processing_fingerprint` is absent or compatible
+with the current profile; a fingerprint mismatch marks
+`degrade_incompatible_profile`. Mixed annotated + profile-less rows,
+collisions (same chunk id, different `chunk_sha256` / profile), or incomplete
+legacy sets mark that source `DEGRADED` without partial copy; other sources
+continue. Catalog rows that are already `DEGRADED` report
+`already_degraded` (no further merge write). The layout marker is written
+only after every in-scope source is recovered, already-healthy,
+`already_degraded`, or explicitly `DEGRADED`.
 
 ```bash
-# 4. Verify — re-run dry-run; expect already_healthy / degrade_* only
-#    (no pending copy_missing). Confirm workspace vector counts and the
-#    degraded_source_ids list match the execute output.
+# 4. Verify — re-run dry-run; expect already_healthy / already_degraded /
+#    degrade_* only (no pending copy_missing). Confirm workspace vector
+#    counts and the degraded_source_ids list match the execute output.
 uv run python -m presentation.cli.migrate_chroma_workspace \
   --owner "$DOCUMENT_CATALOG_WORKSPACE_ID" --dry-run
 ```

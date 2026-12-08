@@ -31,6 +31,7 @@ def _catalog_row(
     *,
     status: CatalogStatus = CatalogStatus.READY,
     chunk_count: int = 1,
+    processing_fingerprint: str | None = None,
 ) -> CatalogDocument:
     return CatalogDocument(
         reference=SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT),
@@ -42,6 +43,7 @@ def _catalog_row(
         updated_at=_now(),
         chunk_count=chunk_count,
         error=None,
+        processing_fingerprint=processing_fingerprint,
     )
 
 
@@ -148,6 +150,66 @@ def test_dry_run_copies_true_legacy_without_embedding_profile() -> None:
         legacy_chunks=legacy,
         workspace_chunks=(),
         current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_COPY_MISSING
+
+
+def test_dry_run_degrades_true_legacy_when_processing_fingerprint_mismatches() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(
+        _catalog_row(
+            "doc-old",
+            chunk_count=1,
+            processing_fingerprint="fp-old-model",
+        )
+    )
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-old",
+            embedding_profile=None,
+            chunk_sha256=None,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+        acceptable_processing_fingerprints=frozenset({"fp-current"}),
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE
+
+
+def test_dry_run_copies_true_legacy_when_processing_fingerprint_matches() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(
+        _catalog_row(
+            "doc-legacy",
+            chunk_count=1,
+            processing_fingerprint="fp-current",
+        )
+    )
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-legacy",
+            embedding_profile=None,
+            chunk_sha256=None,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+        acceptable_processing_fingerprints=frozenset({"fp-current"}),
     )
 
     assert diagnostic.sources[0].action == MERGE_ACTION_COPY_MISSING

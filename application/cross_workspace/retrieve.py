@@ -449,6 +449,9 @@ class CrossWorkspaceRewriteAndRetrieve:
             readable_projects=workspace.readable_projects,
             project_ids_for=project_ids_for,
         )
+        # Hit-scoped consistency after ACL so unreadable projects never trip
+        # VectorStoreOutOfSync for Chat/MCP (#574).
+        retrieve.assert_hit_sources_consistent((*exact, *vector, *lexical))
         ws = workspace.workspace_id
         return (
             tuple(stamp_workspace_id(hit, ws) for hit in exact),

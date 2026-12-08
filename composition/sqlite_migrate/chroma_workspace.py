@@ -110,6 +110,7 @@ def _plan_one_source(
     legacy: Sequence[StoredVectorRecord],
     workspace: Sequence[StoredVectorRecord],
     current_embedding_profile: str,
+    acceptable_processing_fingerprints: AbstractSet[str] | None = None,
 ) -> SourceMergeReport:
     reference = document.reference
     source_type = str(reference.source_type)
@@ -211,8 +212,23 @@ def _plan_one_source(
                     "legacy embedding_profile does not match current runtime profile"
                 ),
             )
-    # else: true-legacy chunks lack embedding_profile; allow copy without
-    # current-profile equality (ownership already proven via catalog).
+    elif acceptable_processing_fingerprints is not None:
+        # True-legacy vectors lack embedding_profile; use catalog
+        # processing_fingerprint to refuse copies that would collide with a
+        # different embedding dimension already in the workspace (#574).
+        stored_fp = document.processing_fingerprint
+        if (
+            stored_fp is not None
+            and stored_fp not in acceptable_processing_fingerprints
+        ):
+            return SourceMergeReport(
+                **base,
+                action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
+                reason=(
+                    "catalog processing_fingerprint is incompatible with the "
+                    "current runtime profile; refusing true-legacy copy"
+                ),
+            )
 
     recovered_count = len(workspace) + len(missing)
     if recovered_count < expected or len(legacy) < expected:
@@ -246,6 +262,7 @@ def plan_chroma_workspace_merge(
     legacy_chunks: Sequence[StoredVectorRecord],
     workspace_chunks: Sequence[StoredVectorRecord],
     current_embedding_profile: str,
+    acceptable_processing_fingerprints: AbstractSet[str] | None = None,
 ) -> ChromaMergeDiagnostic:
     """Build a non-mutating per-source merge diagnostic (#574).
 
@@ -267,6 +284,7 @@ def plan_chroma_workspace_merge(
                 legacy=legacy_by_source.get(key, ()),
                 workspace=workspace_by_source.get(key, ()),
                 current_embedding_profile=current_embedding_profile,
+                acceptable_processing_fingerprints=acceptable_processing_fingerprints,
             )
         )
     reports.sort(key=lambda row: (row.source_type, row.source_id))
@@ -344,6 +362,7 @@ def execute_chroma_workspace_merge(
     upsert_workspace: Callable[[Sequence[EmbeddedChunk]], None],
     clock: Callable[[], datetime],
     workspace_record_ids: Callable[[], AbstractSet[str]] | None = None,
+    acceptable_processing_fingerprints: AbstractSet[str] | None = None,
 ) -> ChromaMergeDiagnostic:
     """Apply a whole-source proven merge plan (#574).
 
@@ -360,6 +379,7 @@ def execute_chroma_workspace_merge(
         legacy_chunks=legacy_chunks,
         workspace_chunks=workspace_chunks,
         current_embedding_profile=current_embedding_profile,
+        acceptable_processing_fingerprints=acceptable_processing_fingerprints,
     )
     documents = {
         (str(doc.reference.source_type), doc.reference.source_id): doc
@@ -506,6 +526,15 @@ def _current_embedding_profile(settings: Settings) -> str:
     return fingerprint_embedding_model(profile.embedding_model)
 
 
+def _acceptable_processing_fingerprints(settings: Settings) -> frozenset[str]:
+    from application.providers.embedding_identity import (
+        equivalent_processing_fingerprints,
+    )
+    from composition.container import build_processing_profile
+
+    return equivalent_processing_fingerprints(build_processing_profile(settings))
+
+
 def _open_merge_inventories(
     settings: Settings,
     *,
@@ -518,6 +547,7 @@ def _open_merge_inventories(
     tuple[StoredVectorRecord, ...],
     tuple[StoredVectorRecord, ...],
     str,
+    frozenset[str],
     ChromaVectorStore | None,
     ChromaVectorStore | None,
 ]:
@@ -525,6 +555,7 @@ def _open_merge_inventories(
 
     catalog = build_document_catalog(settings, workspace_id=owner)
     profile = _current_embedding_profile(settings)
+    fingerprints = _acceptable_processing_fingerprints(settings)
     legacy_store: ChromaVectorStore | None = None
     workspace_store: ChromaVectorStore | None = None
     legacy_chunks: tuple[StoredVectorRecord, ...] = ()
@@ -544,6 +575,7 @@ def _open_merge_inventories(
         legacy_chunks,
         workspace_chunks,
         profile,
+        fingerprints,
         legacy_store,
         workspace_store,
     )
@@ -561,7 +593,15 @@ def diagnose_chroma_workspace_merge(
     root = settings.chroma.persist_path.resolve()
     collection = settings.chroma.collection
     target = workspace_chroma_persist_path(root, owner)
-    catalog, legacy_chunks, workspace_chunks, profile, _, _ = _open_merge_inventories(
+    (
+        catalog,
+        legacy_chunks,
+        workspace_chunks,
+        profile,
+        fingerprints,
+        _,
+        _,
+    ) = _open_merge_inventories(
         settings,
         owner=owner,
         root=root,
@@ -574,6 +614,7 @@ def diagnose_chroma_workspace_merge(
         legacy_chunks=legacy_chunks,
         workspace_chunks=workspace_chunks,
         current_embedding_profile=profile,
+        acceptable_processing_fingerprints=fingerprints,
     )
 
 
@@ -616,6 +657,67 @@ def format_merge_diagnostic(diagnostic: ChromaMergeDiagnostic) -> str:
     return "\n".join(lines)
 
 
+def _apply_degrade_actions(
+    *,
+    catalog: DocumentCatalog,
+    diagnostic: ChromaMergeDiagnostic,
+    clock: Callable[[], datetime],
+) -> None:
+    """Mark catalog rows DEGRADED for planned degrade actions (no vector writes)."""
+    documents = {
+        (str(doc.reference.source_type), doc.reference.source_id): doc
+        for doc in catalog.all()
+    }
+    for report in diagnostic.sources:
+        if report.action not in _DEGRADE_ACTIONS:
+            continue
+        document = documents.get(_source_key(report.source_type, report.source_id))
+        if document is None:
+            continue
+        _mark_catalog_degraded(
+            catalog, document, reason=report.reason, clock=clock
+        )
+
+
+def _classify_published_workspace_sources(
+    settings: Settings,
+    *,
+    owner: str,
+    target: Path,
+    collection: str,
+) -> ChromaMergeDiagnostic:
+    """Degrade-only classification after stage→publish of a full legacy copy (#574).
+
+    The published workspace store is the sole inventory. Incomplete catalog
+    versus store cardinality (and fingerprint-incompatible true-legacy rows)
+    become ``DEGRADED`` so READY + sealed layout cannot claim false health.
+    """
+    from composition.container import build_document_catalog
+    from datetime import UTC, datetime
+
+    catalog = build_document_catalog(settings, workspace_id=owner)
+    profile = _current_embedding_profile(settings)
+    fingerprints = _acceptable_processing_fingerprints(settings)
+    workspace_store = ChromaVectorStore(
+        ChromaSettings(persist_path=target, collection=collection)
+    )
+    chunks = inventory_stored_vector_records(workspace_store)
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id=owner,
+        catalog=catalog,
+        legacy_chunks=chunks,
+        workspace_chunks=chunks,
+        current_embedding_profile=profile,
+        acceptable_processing_fingerprints=fingerprints,
+    )
+    _apply_degrade_actions(
+        catalog=catalog,
+        diagnostic=diagnostic,
+        clock=lambda: datetime.now(tz=UTC),
+    )
+    return diagnostic
+
+
 def _merge_legacy_into_existing_workspace(
     settings: Settings,
     *,
@@ -631,6 +733,7 @@ def _merge_legacy_into_existing_workspace(
         legacy_chunks,
         workspace_chunks,
         profile,
+        fingerprints,
         legacy_store,
         workspace_store,
     ) = _open_merge_inventories(
@@ -668,6 +771,7 @@ def _merge_legacy_into_existing_workspace(
         workspace_record_ids=lambda: {
             row[0] for row in workspace_store.list_stored_identities()
         },
+        acceptable_processing_fingerprints=fingerprints,
     )
     final_count = workspace_store.count()
     if not should_write_layout_marker(
@@ -882,6 +986,20 @@ def migrate_chroma_workspace(
         shutil.rmtree(target)
     staged.rename(target)
     shutil.rmtree(staging_root, ignore_errors=True)
+    diagnostic = _classify_published_workspace_sources(
+        settings,
+        owner=owner,
+        target=target,
+        collection=collection,
+    )
+    # Full tree copy already landed; refuse the marker only when catalog rows
+    # remain unclassified (merge-style empty-catalog gate does not apply — there
+    # are no READY rows to mis-seal when the catalog is empty).
+    if any(row.action not in _TERMINAL_MERGE_ACTIONS for row in diagnostic.sources):
+        raise ChromaMigrateError(
+            "stage→publish completed but sources were left unclassified; "
+            "refusing layout marker"
+        )
     _write_layout_marker(
         marker, owner=owner, legacy_fingerprint=fingerprint
     )
@@ -890,6 +1008,7 @@ def migrate_chroma_workspace(
         published_path=target,
         chunk_count=chunk_count,
         already_published=False,
+        diagnostic=diagnostic,
     )
 
 

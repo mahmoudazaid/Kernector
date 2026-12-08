@@ -205,6 +205,47 @@ def test_already_published_survives_cross_process_oneshot(
     assert second.stdout.strip().startswith("True ")
 
 
+def test_stage_publish_degrades_incomplete_catalog_sources(
+    migrate_env: Path,
+) -> None:
+    """After full-tree stage→publish, incomplete READY rows become DEGRADED (#574)."""
+    from datetime import UTC, datetime
+
+    from composition.container import build_document_catalog
+    from domain.knowledge import CatalogDocument, CatalogStatus
+
+    root = migrate_env
+    _seed_legacy(root)
+    settings = load_settings()
+    now = datetime(2024, 1, 1, tzinfo=UTC)
+    catalog = build_document_catalog(settings, workspace_id="local")
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT),
+            file_name="doc-1.md",
+            title="doc-1",
+            content_format="text/markdown",
+            status=CatalogStatus.READY,
+            created_at=now,
+            updated_at=now,
+            chunk_count=3,
+            error=None,
+        )
+    )
+
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+
+    assert result.already_published is False
+    assert (root / LAYOUT_MARKER).exists()
+    assert result.diagnostic is not None
+    assert result.diagnostic.sources[0].action == "degrade_missing_legacy"
+    refreshed = catalog.get(
+        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
+    )
+    assert refreshed is not None
+    assert refreshed.status == CatalogStatus.DEGRADED
+
+
 def test_merges_legacy_into_empty_preopened_workspace(migrate_env: Path) -> None:
     """Empty workspace beside legacy is recovered by whole-source merge (#574)."""
     from datetime import UTC, datetime

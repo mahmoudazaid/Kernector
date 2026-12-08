@@ -162,15 +162,19 @@ class RetrieveKnowledge:
         exact = self._exact_hits(request)
         if not request.query:
             hits = exact[: request.retrieval_limit]
-            self._assert_hit_sources_consistent(hits)
+            self.assert_hit_sources_consistent(hits)
             return RetrieveResponse(hits=hits)
         hybrid = self._semantic_hits(request)
         hits = self._merge(exact, hybrid, request.retrieval_limit)
-        self._assert_hit_sources_consistent(hits)
+        self.assert_hit_sources_consistent(hits)
         return RetrieveResponse(hits=hits)
 
-    def _assert_hit_sources_consistent(self, hits: Sequence[ScoredChunk]) -> None:
-        """Fail closed only for sources present in *hits* (#574)."""
+    def assert_hit_sources_consistent(self, hits: Sequence[ScoredChunk]) -> None:
+        """Fail closed only for sources present in *hits* (#574).
+
+        Cross-workspace Chat/MCP must call this after ACL filtering — not on
+        raw over-fetch candidates that may include unreadable projects.
+        """
         if self._verify_hit_sources is None or not hits:
             return
         refs: list[SourceReference] = []
@@ -193,9 +197,10 @@ class RetrieveKnowledge:
         """Return pre-fusion channel hits for *workspace_id* (#497).
 
         Runs the same pre-retrieve / length guards as ``execute``. Exact hits
-        and raw vector/lexical channels are returned without hybrid fusion or
-        project/context filtering so the orchestrator can ACL-filter then fuse
-        once across workspaces.
+        and raw vector/lexical channels are returned without hybrid fusion,
+        project/context filtering, or out-of-sync checks so the orchestrator
+        can ACL-filter then fuse once across workspaces. Consistency is
+        asserted on the filtered hits the caller returns (#574).
         """
         if self._pre_retrieve is not None:
             self._pre_retrieve()
@@ -206,7 +211,6 @@ class RetrieveKnowledge:
             )
         exact = self._exact_hits(request)
         if not request.query:
-            self._assert_hit_sources_consistent(exact)
             return RawRetrieveCandidates(
                 exact=exact,
                 vector=(),
@@ -214,7 +218,6 @@ class RetrieveKnowledge:
                 workspace_id=workspace_id,
             )
         vector, lexical = self._raw_semantic_channels(request)
-        self._assert_hit_sources_consistent((*exact, *vector, *lexical))
         return RawRetrieveCandidates(
             exact=exact,
             vector=vector,
