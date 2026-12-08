@@ -36,6 +36,11 @@ from domain.auth.sessions import (
     generate_session_id,
     hash_session_id,
 )
+from domain.auth.workspace_lifecycle_audit import (
+    WorkspaceLifecycleAuditEvent,
+    new_workspace_lifecycle_event_id,
+)
+from domain.auth.workspace_validation import DuplicateWorkspaceError
 from infrastructure.auth.errors import (
     AuthStoreError,
     DisabledUserError,
@@ -621,7 +626,7 @@ class SqlAuthStore:
         with self._connect() as connection:
             try:
                 rows = connection.execute(
-                    "SELECT workspace_id, name, lifecycle "
+                    "SELECT workspace_id, name, lifecycle, created_by_user_id "
                     "FROM auth_workspaces "
                     "ORDER BY workspace_id COLLATE BINARY"
                 ).fetchall()
@@ -637,7 +642,7 @@ class SqlAuthStore:
         with self._connect() as connection:
             try:
                 row = connection.execute(
-                    "SELECT workspace_id, name, lifecycle "
+                    "SELECT workspace_id, name, lifecycle, created_by_user_id "
                     "FROM auth_workspaces WHERE workspace_id = ?",
                     (workspace_id,),
                 ).fetchone()
@@ -648,6 +653,101 @@ class SqlAuthStore:
         if row is None:
             return None
         return _workspace_from_row(row)
+
+    def create_workspace(
+        self,
+        workspace_id: str,
+        name: str,
+        *,
+        created_by_user_id: str,
+    ) -> WorkspaceRecord:
+        """Insert workspace, default scheme, and succeeded lifecycle audit (#583).
+
+        Does not grant membership. Duplicate ``workspace_id`` raises
+        ``DuplicateWorkspaceError`` without writing a second audit row.
+        """
+        workspace_id = require_workspace_id(workspace_id)
+        cleaned_name = name.strip()
+        if not cleaned_name:
+            raise AuthStoreError("name is required")
+        if not created_by_user_id.strip():
+            raise AuthStoreError("created_by_user_id is required")
+        now = _now()
+        event_id = new_workspace_lifecycle_event_id()
+        with self._connect(write=True) as connection:
+            try:
+                connection.execute(
+                    "INSERT INTO auth_workspaces ("
+                    "workspace_id, name, lifecycle, created_at, updated_at, "
+                    "created_by_user_id"
+                    ") VALUES (?, ?, 'active', ?, ?, ?)",
+                    (
+                        workspace_id,
+                        cleaned_name,
+                        now,
+                        now,
+                        created_by_user_id,
+                    ),
+                )
+                connection.execute(
+                    "INSERT INTO auth_workspace_active_schemes ("
+                    "workspace_id, scheme_id"
+                    ") VALUES (?, ?)",
+                    (workspace_id, DEFAULT_PERMISSION_SCHEME_ID),
+                )
+                connection.execute(
+                    "INSERT INTO auth_workspace_lifecycle_audit ("
+                    "event_id, occurred_at, actor_user_id, action, "
+                    "workspace_id, outcome, detail_code"
+                    ") VALUES (?, ?, ?, 'workspace.create', ?, 'succeeded', NULL)",
+                    (event_id, now, created_by_user_id, workspace_id),
+                )
+            except sqlite3.IntegrityError as error:
+                raise DuplicateWorkspaceError(
+                    f"workspace {workspace_id!r} already exists"
+                ) from error
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not create workspace at {self._path}"
+                ) from error
+        return WorkspaceRecord(
+            workspace_id=workspace_id,
+            name=cleaned_name,
+            lifecycle="active",
+            created_by_user_id=created_by_user_id,
+        )
+
+    def append_workspace_lifecycle_audit(
+        self, event: WorkspaceLifecycleAuditEvent
+    ) -> None:
+        """Append one lifecycle audit row (#583)."""
+        event_id = event.event_id.strip()
+        if not event_id:
+            raise AuthStoreError("event_id is required")
+        actor = event.actor_user_id.strip()
+        if not actor:
+            raise AuthStoreError("actor_user_id is required")
+        with self._connect(write=True) as connection:
+            try:
+                connection.execute(
+                    "INSERT INTO auth_workspace_lifecycle_audit ("
+                    "event_id, occurred_at, actor_user_id, action, "
+                    "workspace_id, outcome, detail_code"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        event_id,
+                        event.occurred_at,
+                        actor,
+                        event.action,
+                        event.workspace_id,
+                        event.outcome,
+                        event.detail_code,
+                    ),
+                )
+            except sqlite3.Error as error:
+                raise AuthStoreError(
+                    f"could not append workspace lifecycle audit at {self._path}"
+                ) from error
 
     def ensure_workspace_directory_backfill(self) -> None:
         """Insert-only backfill from memberships ∪ active schemes (#457).
@@ -1278,10 +1378,14 @@ def _session_from_row(row: sqlite3.Row) -> StoredSession:
 
 
 def _workspace_from_row(row: sqlite3.Row) -> WorkspaceRecord:
+    created_by = row["created_by_user_id"]
     return WorkspaceRecord(
         workspace_id=row["workspace_id"],
         name=row["name"],
         lifecycle=row["lifecycle"],
+        created_by_user_id=(
+            None if created_by is None else str(created_by).strip() or None
+        ),
     )
 
 

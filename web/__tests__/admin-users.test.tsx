@@ -115,6 +115,7 @@ const RAW_PERMISSION_KEYS = [
   "system.settings.manage",
   "system.users.manage",
   "system.workspaces.manage",
+  "system.workspaces.create",
 ] as const;
 
 function expectNoRawPermissionKeys(scope: HTMLElement = document.body): void {
@@ -141,12 +142,14 @@ describe("admin users permission helpers", () => {
       "Manage system settings",
       "Manage users and access",
       "Manage workspaces",
+      "Create workspaces",
     ]);
     expect(PERMISSION_CATALOG.map((item) => item.key)).toEqual([
       "system.audit.read",
       "system.settings.manage",
       "system.users.manage",
       "system.workspaces.manage",
+      "system.workspaces.create",
     ]);
   });
 

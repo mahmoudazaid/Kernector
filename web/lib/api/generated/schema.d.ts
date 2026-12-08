@@ -1830,7 +1830,17 @@ export interface paths {
      */
     get: operations["list_workspaces_api_v1_workspaces_get"];
     put?: never;
-    post?: never;
+    /**
+     * Create Workspace
+     * @description Create a workspace when the caller has ``system.workspaces.create``.
+     *
+     *     Accepts a raw JSON body so authorization (and the denied audit) runs before
+     *     shape/type checks and domain validation (#583). ``null`` / absent bodies
+     *     reach the handler as ``None`` so authz still runs. Syntactically invalid
+     *     JSON is rejected by FastAPI before this handler, so it is neither
+     *     authorized nor audited here.
+     */
+    post: operations["create_workspace_api_v1_workspaces_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2203,6 +2213,16 @@ export interface components {
       /** Conversation Id */
       conversation_id: string;
       source_locator: components["schemas"]["SourceLocatorRequest"];
+    };
+    /**
+     * CreateWorkspaceBody
+     * @description Documented create body; runtime parses raw JSON for auth-before-shape (#583).
+     */
+    CreateWorkspaceBody: {
+      /** Name */
+      name: string;
+      /** Workspace Id */
+      workspace_id: string;
     };
     /**
      * CreatedDocumentResponse
@@ -4213,6 +4233,20 @@ export interface components {
       msg: string;
       /** Error Type */
       type: string;
+    };
+    /** WorkspaceCreateResponse */
+    WorkspaceCreateResponse: {
+      /** Created By User Id */
+      created_by_user_id: string;
+      /** Id */
+      id: string;
+      /**
+       * Lifecycle
+       * @enum {string}
+       */
+      lifecycle: "active" | "archived";
+      /** Name */
+      name: string;
     };
     /** WorkspaceListItemResponse */
     WorkspaceListItemResponse: {
@@ -11230,6 +11264,77 @@ export interface operations {
       };
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  create_workspace_api_v1_workspaces_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-CSRF-Token"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateWorkspaceBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WorkspaceCreateResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation error */
+      422: {
         headers: {
           [name: string]: unknown;
         };

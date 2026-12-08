@@ -45,6 +45,19 @@ def may_manage_system_workspaces(
     )
 
 
+def may_create_system_workspaces(
+    *,
+    authz_policy: AuthorizationPolicy,
+    assignments: RoleAssignments,
+) -> bool:
+    """Return whether the caller may create workspaces (#583)."""
+    return authz_policy.allows(
+        assignments,
+        "system.workspaces.create",
+        AuthScope.system(),
+    )
+
+
 def effective_system_permissions(
     *,
     authz_policy: AuthorizationPolicy,

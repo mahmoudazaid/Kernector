@@ -17,12 +17,13 @@ from domain.auth.models import (
     WorkspaceRecord,
 )
 from domain.auth.principal import Principal
+from domain.auth.workspace_lifecycle_audit import WorkspaceLifecycleAuditEvent
 
 ClaimLoginResult = LoginAttemptState | Literal["locked"]
 
 
 class WorkspaceRegistry(Protocol):
-    """Persistence for the workspace directory (#457)."""
+    """Persistence for the workspace directory (#457, #583)."""
 
     def list_workspaces(self) -> tuple[WorkspaceRecord, ...]:
         """Return every workspace directory row."""
@@ -30,6 +31,22 @@ class WorkspaceRegistry(Protocol):
 
     def get_workspace(self, workspace_id: str) -> WorkspaceRecord | None:
         """Return one workspace row, or ``None`` when absent."""
+        ...
+
+    def create_workspace(
+        self,
+        workspace_id: str,
+        name: str,
+        *,
+        created_by_user_id: str,
+    ) -> WorkspaceRecord:
+        """Insert workspace + default scheme + succeeded lifecycle audit."""
+        ...
+
+    def append_workspace_lifecycle_audit(
+        self, event: WorkspaceLifecycleAuditEvent
+    ) -> None:
+        """Append one lifecycle audit row (denied/invalid best-effort path)."""
         ...
 
 

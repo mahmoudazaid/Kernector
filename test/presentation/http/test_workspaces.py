@@ -79,6 +79,7 @@ def test_system_admin_lists_all_including_archived_without_enter(
     client = _client()
     _login(client, "admin")
     body = client.get(_WORKSPACES).json()
+    assert body["available_actions"] == ["create_workspace"]
     by_id = {row["id"]: row for row in body["workspaces"]}
     assert "ws_live" in by_id
     assert "ws_archived" in by_id

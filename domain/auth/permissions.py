@@ -16,6 +16,7 @@ from typing import Literal
 Permission = Literal[
     "system.users.manage",
     "system.workspaces.manage",
+    "system.workspaces.create",
     "system.settings.manage",
     "system.audit.read",
     "workspace.memberships.manage",
@@ -38,6 +39,7 @@ WorkspaceRole = Literal["workspace_admin", "member", "viewer"]
 PERMISSION_CATALOG: tuple[Permission, ...] = (
     "system.users.manage",
     "system.workspaces.manage",
+    "system.workspaces.create",
     "system.settings.manage",
     "system.audit.read",
     "workspace.memberships.manage",
@@ -51,6 +53,7 @@ PERMISSION_CATALOG: tuple[Permission, ...] = (
 SYSTEM_ADMIN_PERMISSIONS: tuple[Permission, ...] = (
     "system.users.manage",
     "system.workspaces.manage",
+    "system.workspaces.create",
     "system.settings.manage",
     "system.audit.read",
     "workspace.memberships.manage",

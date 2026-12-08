@@ -32,7 +32,12 @@ export const PERMISSION_PRESENTATION: Record<string, PermissionPresentation> = {
   "system.workspaces.manage": {
     key: "system.workspaces.manage",
     label: "Manage workspaces",
-    description: "Create and administer workspaces across the system.",
+    description: "Administer workspaces across the system.",
+  },
+  "system.workspaces.create": {
+    key: "system.workspaces.create",
+    label: "Create workspaces",
+    description: "Create new workspaces without administering existing ones.",
   },
   "workspace.memberships.manage": {
     key: "workspace.memberships.manage",
@@ -72,12 +77,14 @@ export const SYSTEM_PERMISSION_CATALOG = [
   "system.settings.manage",
   "system.users.manage",
   "system.workspaces.manage",
+  "system.workspaces.create",
 ] as const;
 
 /** Full catalog keys expected by the backend (exhaustive presentation check). */
 export const PERMISSION_CATALOG_KEYS = [
   "system.users.manage",
   "system.workspaces.manage",
+  "system.workspaces.create",
   "system.settings.manage",
   "system.audit.read",
   "workspace.memberships.manage",

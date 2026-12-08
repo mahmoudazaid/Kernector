@@ -26,6 +26,7 @@ export type EffectivePermission = {
 export const SYSTEM_PERMISSION_OPTIONS = [
   "system.users.manage",
   "system.workspaces.manage",
+  "system.workspaces.create",
   "system.settings.manage",
   "system.audit.read",
 ] as const;

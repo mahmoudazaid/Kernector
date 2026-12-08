@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api/errors";
 import {
+  createWorkspace as createWorkspaceRequest,
   listWorkspaces as listWorkspacesRequest,
   selectWorkspace as selectWorkspaceRequest,
   type WorkspaceListItem,
@@ -14,14 +23,22 @@ import {
   subscribeAuthSession,
 } from "@/lib/auth/session-store";
 import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
+import { DialogFrame } from "@/components/ui/DialogFrame";
+import {
+  slugifyWorkspaceId,
+  workspaceIdValidationError,
+} from "@/lib/workspaces/workspace-id";
 
 type ListWorkspacesFn = typeof listWorkspacesRequest;
 type SelectWorkspaceFn = typeof selectWorkspaceRequest;
+type CreateWorkspaceFn = typeof createWorkspaceRequest;
 
 export type WorkspacesPanelProps = {
   apiBaseUrl: string;
   listWorkspaces?: ListWorkspacesFn;
   selectWorkspace?: SelectWorkspaceFn;
+  createWorkspace?: CreateWorkspaceFn;
 };
 
 type LifecycleFilter = "all" | "active" | "archived";
@@ -40,6 +57,27 @@ function errorMessage(caught: unknown, fallback: string): string {
     return caught.message;
   }
   return fallback;
+}
+
+const WORKSPACE_ADDRESS_TAKEN =
+  "This workspace address is already in use. Choose another one.";
+
+function createErrorMessage(caught: unknown): string {
+  if (caught instanceof ApiError) {
+    if (caught.status === 409) {
+      return WORKSPACE_ADDRESS_TAKEN;
+    }
+    if (caught.status === 403) {
+      return "You do not have permission to create workspaces.";
+    }
+    if (caught.status === 422) {
+      return (
+        caught.detail ||
+        "Check the workspace name and address, then try again."
+      );
+    }
+  }
+  return errorMessage(caught, "Could not create workspace.");
 }
 
 function lifecyclePillClass(lifecycle: WorkspaceListItem["lifecycle"]): string {
@@ -84,9 +122,20 @@ export function WorkspacesPanel({
   apiBaseUrl,
   listWorkspaces = listWorkspacesRequest,
   selectWorkspace = selectWorkspaceRequest,
+  createWorkspace = createWorkspaceRequest,
 }: WorkspacesPanelProps) {
   const router = useRouter();
   const searchId = useId();
+  const createTitleId = useId();
+  const createDescriptionId = useId();
+  const createNameFieldId = useId();
+  const createNameErrorId = useId();
+  const createAddressFieldId = useId();
+  const createAddressHintId = useId();
+  const createAddressErrorId = useId();
+  const createFormErrorId = useId();
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const createNameRef = useRef<HTMLInputElement>(null);
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getAuthSession,
@@ -100,18 +149,35 @@ export function WorkspacesPanel({
   const [query, setQuery] = useState("");
   const [lifecycleFilter, setLifecycleFilter] =
     useState<LifecycleFilter>("all");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [addressError, setAddressError] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const [newAddress, setNewAddress] = useState("");
+  const [addressManual, setAddressManual] = useState(false);
+
+  async function reloadList(signal?: AbortSignal): Promise<void> {
+    const data = await listWorkspaces({
+      baseUrl: apiBaseUrl,
+      signal,
+    });
+    if (signal?.aborted) {
+      return;
+    }
+    setPayload(data);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setListError(null);
-    void listWorkspaces({
-      baseUrl: apiBaseUrl,
-      signal: controller.signal,
-    })
-      .then((data) => {
-        setPayload(data);
-        setLoading(false);
+    void reloadList(controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       })
       .catch((caught: unknown) => {
         if (controller.signal.aborted) {
@@ -121,9 +187,14 @@ export function WorkspacesPanel({
         setLoading(false);
       });
     return () => controller.abort();
+    // Intentionally load once per apiBaseUrl / listWorkspaces identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiBaseUrl, listWorkspaces]);
 
   const rows = payload?.workspaces ?? [];
+  const canCreate =
+    (payload?.available_actions ?? []).includes("create_workspace") &&
+    Boolean(session.csrfToken);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -166,6 +237,91 @@ export function WorkspacesPanel({
       setEnterError(errorMessage(caught, "Could not enter workspace."));
     } finally {
       setEnteringId(null);
+    }
+  }
+
+  function resetCreateForm(): void {
+    setCreateError(null);
+    setNameError(null);
+    setAddressError(null);
+    setNewName("");
+    setNewAddress("");
+    setAddressManual(false);
+  }
+
+  function openCreateDialog(): void {
+    resetCreateForm();
+    setCreateOpen(true);
+  }
+
+  function handleNameChange(value: string): void {
+    setNewName(value);
+    setNameError(null);
+    setCreateError(null);
+    if (!addressManual) {
+      setNewAddress(slugifyWorkspaceId(value));
+      setAddressError(null);
+    }
+  }
+
+  function handleAddressChange(value: string): void {
+    setAddressManual(true);
+    setNewAddress(value);
+    setAddressError(null);
+    setCreateError(null);
+  }
+
+  async function handleCreate(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    if (creating) {
+      return;
+    }
+    const csrf = session.csrfToken;
+    if (!csrf) {
+      setCreateError("Could not create workspace. Sign in again.");
+      return;
+    }
+
+    const trimmedName = newName.trim();
+    const trimmedAddress = newAddress.trim();
+    let nextNameError: string | null = null;
+    if (!trimmedName) {
+      nextNameError = "Workspace name is required.";
+    }
+    const nextAddressError = workspaceIdValidationError(trimmedAddress);
+    setNameError(nextNameError);
+    setAddressError(nextAddressError);
+    setCreateError(null);
+    if (nextNameError || nextAddressError) {
+      return;
+    }
+
+    setCreating(true);
+    try {
+      await createWorkspace(
+        csrf,
+        { workspace_id: trimmedAddress, name: trimmedName },
+        { baseUrl: apiBaseUrl },
+      );
+      setCreateOpen(false);
+      resetCreateForm();
+      try {
+        await reloadList();
+      } catch (refetchCaught) {
+        setListError(
+          errorMessage(refetchCaught, "Could not load workspaces."),
+        );
+      }
+    } catch (caught) {
+      const message = createErrorMessage(caught);
+      if (caught instanceof ApiError && caught.status === 409) {
+        setAddressError(WORKSPACE_ADDRESS_TAKEN);
+        setCreateError(null);
+      } else {
+        setCreateError(message);
+      }
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -231,6 +387,15 @@ export function WorkspacesPanel({
               {rows.length}
             </span>
           </div>
+          {canCreate ? (
+            <Button
+              ref={createButtonRef}
+              type="button"
+              onClick={openCreateDialog}
+            >
+              Create workspace
+            </Button>
+          ) : null}
         </div>
 
         <div className="kern-workspaces-panel__filters">
@@ -358,6 +523,142 @@ export function WorkspacesPanel({
           </div>
         )}
       </section>
+
+      <DialogFrame
+        open={createOpen}
+        titleId={createTitleId}
+        descriptionId={createDescriptionId}
+        initialFocusRef={createNameRef}
+        restoreFocusRef={createButtonRef}
+        dismissDisabled={creating}
+        onDismiss={() => {
+          if (!creating) {
+            setCreateOpen(false);
+          }
+        }}
+        panelClassName="kern-dialog-panel--settings kern-dialog-panel--admin-create"
+      >
+        <div className="kern-admin-create" aria-busy={creating || undefined}>
+          <header className="kern-ai-connection__header">
+            <div>
+              <h2 id={createTitleId} className="kern-dialog-title">
+                Create workspace
+              </h2>
+              <p id={createDescriptionId} className="kern-dialog-body">
+                Choose a workspace name and address. Creating does not add you
+                as a member.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="kern-ai-connection__close"
+              aria-label="Close"
+              disabled={creating}
+              onClick={() => {
+                if (!creating) {
+                  setCreateOpen(false);
+                }
+              }}
+            >
+              ×
+            </button>
+          </header>
+          <div className="kern-admin-create__body">
+            <form
+              className="kern-settings-stack kern-admin-create__form"
+              onSubmit={(event) => void handleCreate(event)}
+              noValidate
+            >
+              <div className="kern-settings-field">
+                <label htmlFor={createNameFieldId}>Workspace name</label>
+                <input
+                  ref={createNameRef}
+                  id={createNameFieldId}
+                  className="kern-settings-input"
+                  type="text"
+                  name="name"
+                  autoComplete="off"
+                  maxLength={128}
+                  value={newName}
+                  onChange={(event) => handleNameChange(event.target.value)}
+                  aria-invalid={nameError ? true : undefined}
+                  aria-describedby={
+                    nameError ? createNameErrorId : undefined
+                  }
+                  required
+                />
+                {nameError ? (
+                  <p
+                    id={createNameErrorId}
+                    className="kern-settings-error"
+                    role="alert"
+                  >
+                    {nameError}
+                  </p>
+                ) : null}
+              </div>
+              <div className="kern-settings-field">
+                <label htmlFor={createAddressFieldId}>Workspace address</label>
+                <input
+                  id={createAddressFieldId}
+                  className="kern-settings-input"
+                  type="text"
+                  name="workspace_id"
+                  autoComplete="off"
+                  maxLength={64}
+                  placeholder="acme-team"
+                  value={newAddress}
+                  onChange={(event) =>
+                    handleAddressChange(event.target.value)
+                  }
+                  aria-invalid={addressError ? true : undefined}
+                  aria-describedby={
+                    addressError
+                      ? `${createAddressHintId} ${createAddressErrorId}`
+                      : createAddressHintId
+                  }
+                  required
+                />
+                <p id={createAddressHintId} className="kern-dialog-body">
+                  Used in workspace links and must be unique. Use lowercase
+                  letters, numbers, and hyphens only.
+                </p>
+                {addressError ? (
+                  <p
+                    id={createAddressErrorId}
+                    className="kern-settings-error"
+                    role="alert"
+                  >
+                    {addressError}
+                  </p>
+                ) : null}
+              </div>
+              {createError && !addressError ? (
+                <p
+                  id={createFormErrorId}
+                  className="kern-settings-error"
+                  role="alert"
+                >
+                  {createError}
+                </p>
+              ) : null}
+              <div className="kern-dialog-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={creating}
+                  onClick={() => setCreateOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={creating}>
+                  {creating ? "Creating…" : "Create"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </DialogFrame>
     </section>
   );
 }

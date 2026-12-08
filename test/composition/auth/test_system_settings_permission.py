@@ -61,6 +61,7 @@ def test_effective_system_permissions_are_sorted_system_scope_only(
         "system.audit.read",
         "system.settings.manage",
         "system.users.manage",
+        "system.workspaces.create",
         "system.workspaces.manage",
     )
     assert "workspace.projects.manage" not in permissions

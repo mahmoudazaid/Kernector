@@ -87,3 +87,46 @@ def test_empty_registry_returns_empty_lists() -> None:
         system_wide=True,
     )
     assert result == WorkspaceListResult(available_actions=(), workspaces=())
+
+
+def test_can_create_adds_page_action_and_owned_visibility() -> None:
+    registry = FakeRegistry(
+        rows={
+            "ws_owned": WorkspaceRecord(
+                "ws_owned", "Owned", "active", created_by_user_id="usr_c"
+            ),
+            "ws_other": WorkspaceRecord(
+                "ws_other", "Other", "active", created_by_user_id="usr_z"
+            ),
+        }
+    )
+    result = list_workspaces_for_caller(
+        registry=registry,
+        memberships=FakeMemberships(),
+        principal_id="usr_c",
+        system_wide=False,
+        can_create=True,
+    )
+    assert result.available_actions == ("create_workspace",)
+    assert result.workspaces == (
+        WorkspaceListRow("ws_owned", "Owned", "active", None, ()),
+    )
+
+
+def test_without_can_create_page_action_absent_and_owned_hidden() -> None:
+    registry = FakeRegistry(
+        rows={
+            "ws_owned": WorkspaceRecord(
+                "ws_owned", "Owned", "active", created_by_user_id="usr_c"
+            ),
+        }
+    )
+    result = list_workspaces_for_caller(
+        registry=registry,
+        memberships=FakeMemberships(),
+        principal_id="usr_c",
+        system_wide=False,
+        can_create=False,
+    )
+    assert result.available_actions == ()
+    assert result.workspaces == ()
