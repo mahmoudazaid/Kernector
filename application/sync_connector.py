@@ -20,6 +20,10 @@ from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
 from application.relationship.transport import strip_transport_extra
 from application.sync.identity import IdentityResolution, resolve_identities
+from application.vector_store_consistency import (
+    PublishVerifyFailed,
+    verify_workspace_publish,
+)
 from domain.errors import (
     ConnectorAuthError,
     ConnectorError,
@@ -668,6 +672,16 @@ class SyncConnectorDocuments:
             self._write_status(pending, CatalogStatus.DEGRADED, error)
             _log_document_failure(document, error)
             raise
+        if self._vector_store_factory is not None:
+            try:
+                verify_workspace_publish(
+                    self._vector_store_factory(),
+                    pending.reference,
+                    expected_chunk_count=response.chunk_count,
+                )
+            except PublishVerifyFailed as error:
+                self._write_status(pending, CatalogStatus.DEGRADED, error)
+                return _failed_outcome(document, error)
         ready = dataclasses.replace(
             pending,
             status=CatalogStatus.READY,

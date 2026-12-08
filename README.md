@@ -768,27 +768,65 @@ uses a case-safe subdirectory (UTF-8 hex of the exact id) with the configured
 `CHROMA_COLLECTION` name. BM25 hydrates only from that workspace’s collection.
 
 **Migrate a legacy single-root Chroma tree** before the upgraded API/MCP/sync
-processes first open Chroma. Self-hosted Compose does this in the `migrate`
-oneshot (`python -m presentation.cli.migrate`) before `api`/`mcp` start. For
-non-Compose installs:
+processes first open Chroma (#448 / #574). Self-hosted Compose runs this in the
+`migrate` oneshot (`python -m presentation.cli.migrate`) before `api`/`mcp`
+start. For non-Compose installs, use the runbook below.
+
+`--owner` must equal `DOCUMENT_CATALOG_WORKSPACE_ID`. Stop API, MCP, and sync
+CLIs first so they cannot create `<CHROMA_PERSIST_PATH>/<hex(owner)>` before
+migrate runs. Never blind-delete a nonempty workspace directory.
 
 ```bash
-# Stop API, MCP, and sync CLIs first so they cannot create
-# <CHROMA_PERSIST_PATH>/<hex(owner)> before migrate runs.
+# 1. Dry-run — non-mutating per-source diagnostic (no vector/catalog/marker writes)
+uv run python -m presentation.cli.migrate_chroma_workspace \
+  --owner "$DOCUMENT_CATALOG_WORKSPACE_ID" --dry-run
+```
+
+Diagnostic fields operators can grep: `source_id`, `action`, `reason`,
+`catalog_status`, `catalog_chunk_count`, `workspace_vector_count`,
+`legacy_vector_count`, `degraded_source_ids`. Actions include
+`copy_missing`, `already_healthy`, `degrade_collision`,
+`degrade_missing_legacy`, `degrade_incompatible_profile`, and
+`degrade_unproven_ownership_or_profile`.
+
+```bash
+# 2. Backup catalog SQLite + CHROMA_PERSIST_PATH (legacy root and any
+#    workspace dirs) before mutating.
+# 3. Execute — whole-source merge of proven legacy chunks into the workspace
 uv run python -m presentation.cli.migrate_chroma_workspace \
   --owner "$DOCUMENT_CATALOG_WORKSPACE_ID"
 ```
 
-`--owner` must equal `DOCUMENT_CATALOG_WORKSPACE_ID`. The CLI stages a copy,
-verifies it, then publishes into the workspace directory; the legacy root is
-left until you archive it separately. If an empty workspace directory already
-exists alongside legacy root data (common after an upgraded service opened
-Chroma once), remove that empty directory and rerun migrate—do not clear READY
-catalog rows. If the workspace directory already holds post-upgrade chunks,
-do not delete it; merge or clear only those READY rows and re-ingest after a
-deliberate remove. If ownership cannot be verified, do not migrate—rebuild
-that workspace only (empty its Chroma dir, clear its READY catalog rows,
-re-sync / re-upload).
+Execute prints the same diagnostic shape afterward (actual actions taken +
+`degraded_source_ids`). Exit non-zero only for hard failures (ownership
+verification, store I/O), not for per-source `DEGRADED`. Merge requires
+positive proof per source: catalog ownership matches `--owner`, and every
+legacy chunk carries an `embedding_profile` equal to the current runtime
+profile. Missing profile metadata, collisions (same chunk id, different
+`chunk_sha256` / profile), or incomplete legacy sets mark that source
+`DEGRADED` without partial copy; other sources continue. The layout marker
+is written only after every in-scope source is recovered, already-healthy,
+or explicitly `DEGRADED`.
+
+```bash
+# 4. Verify — re-run dry-run; expect already_healthy / degrade_* only
+#    (no pending copy_missing). Confirm workspace vector counts and the
+#    degraded_source_ids list match the execute output.
+uv run python -m presentation.cli.migrate_chroma_workspace \
+  --owner "$DOCUMENT_CATALOG_WORKSPACE_ID" --dry-run
+```
+
+**`DEGRADED` sources.** Re-sync the connector or re-upload the document so
+ingest republishes workspace vectors; do not treat migrate as finished for
+those rows. Scoped reads (chunks / retrieve / Chat / Test Design / MCP)
+fail closed with `vector_store_out_of_sync` (HTTP 409) when a READY source
+with `chunk_count > 0` is missing or mismatched in the workspace store.
+
+**Rollback.** Restore the backed-up catalog SQLite and `CHROMA_PERSIST_PATH`
+tree, then restart services. The legacy root is left in place until you
+archive it separately after a successful migrate. If ownership cannot be
+verified, do not migrate—rebuild that workspace only (empty its Chroma dir,
+clear its READY catalog rows, re-sync / re-upload).
 
 GitHub OAuth/sync/purge is workspace-scoped
 ([#449](https://github.com/mahmoudazaid/Kernector/issues/449)). Jira Cloud

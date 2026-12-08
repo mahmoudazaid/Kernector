@@ -1,0 +1,223 @@
+"""Chroma catalog↔workspace merge planner (#574)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from composition.sqlite_migrate.chroma_workspace import (
+    MERGE_ACTION_ALREADY_HEALTHY,
+    MERGE_ACTION_COPY_MISSING,
+    MERGE_ACTION_DEGRADE_COLLISION,
+    MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
+    MERGE_ACTION_DEGRADE_MISSING_LEGACY,
+    MERGE_ACTION_DEGRADE_UNPROVEN,
+    StoredVectorRecord,
+    plan_chroma_workspace_merge,
+)
+from domain.knowledge import CatalogDocument, CatalogStatus, SourceReference, SourceType
+from test.document_doubles import InMemoryDocumentCatalog
+
+PROFILE = "profile-current"
+OTHER_PROFILE = "profile-other"
+
+
+def _now() -> datetime:
+    return datetime(2024, 1, 1, tzinfo=UTC)
+
+
+def _catalog_row(
+    source_id: str,
+    *,
+    status: CatalogStatus = CatalogStatus.READY,
+    chunk_count: int = 1,
+) -> CatalogDocument:
+    return CatalogDocument(
+        reference=SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT),
+        file_name=f"{source_id}.md",
+        title=source_id,
+        content_format="text/markdown",
+        status=status,
+        created_at=_now(),
+        updated_at=_now(),
+        chunk_count=chunk_count,
+        error=None,
+    )
+
+
+def _record(
+    *,
+    record_id: str,
+    source_id: str,
+    chunk_index: int = 0,
+    chunk_sha256: str | None = "sha-a",
+    embedding_profile: str | None = PROFILE,
+    source_type: str = str(SourceType.KNOWLEDGE_DOCUMENT),
+) -> StoredVectorRecord:
+    return StoredVectorRecord(
+        record_id=record_id,
+        source_type=source_type,
+        source_id=source_id,
+        chunk_index=chunk_index,
+        chunk_sha256=chunk_sha256,
+        embedding_profile=embedding_profile,
+    )
+
+
+def test_dry_run_plans_copy_missing_without_mutating_inputs() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-missing", chunk_count=1))
+    legacy = (_record(record_id="id-1", source_id="doc-missing"),)
+    workspace: tuple[StoredVectorRecord, ...] = ()
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=workspace,
+        current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.owner_workspace_id == "local"
+    assert len(diagnostic.sources) == 1
+    report = diagnostic.sources[0]
+    assert report.source_id == "doc-missing"
+    assert report.catalog_status == CatalogStatus.READY.value
+    assert report.catalog_chunk_count == 1
+    assert report.workspace_vector_count == 0
+    assert report.workspace_chunk_ids == ()
+    assert report.legacy_vector_count == 1
+    assert report.legacy_chunk_ids == ("id-1",)
+    assert report.action == MERGE_ACTION_COPY_MISSING
+    assert catalog.get(
+        SourceReference("doc-missing", SourceType.KNOWLEDGE_DOCUMENT)
+    ).status is CatalogStatus.READY
+    assert catalog.get(
+        SourceReference("doc-missing", SourceType.KNOWLEDGE_DOCUMENT)
+    ).chunk_count == 1
+
+
+def test_dry_run_already_healthy_when_workspace_matches_catalog() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-ok", chunk_count=1))
+    workspace = (_record(record_id="id-1", source_id="doc-ok"),)
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=(),
+        workspace_chunks=workspace,
+        current_embedding_profile=PROFILE,
+    )
+
+    report = diagnostic.sources[0]
+    assert report.action == MERGE_ACTION_ALREADY_HEALTHY
+    assert report.workspace_vector_count == 1
+
+
+def test_dry_run_degrades_missing_legacy() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-gone", chunk_count=2))
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=(),
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_MISSING_LEGACY
+
+
+def test_dry_run_degrades_when_legacy_profile_missing() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-legacy", chunk_count=1))
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-legacy",
+            embedding_profile=None,
+            chunk_sha256=None,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_UNPROVEN
+
+
+def test_dry_run_degrades_incompatible_profile() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-old", chunk_count=1))
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-old",
+            embedding_profile=OTHER_PROFILE,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE
+
+
+def test_dry_run_degrades_collision_keeps_planning_other_sources() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-collide", chunk_count=1))
+    catalog.upsert(_catalog_row("doc-copy", chunk_count=1))
+    workspace = (
+        _record(
+            record_id="id-collide",
+            source_id="doc-collide",
+            chunk_sha256="sha-workspace",
+        ),
+    )
+    legacy = (
+        _record(
+            record_id="id-collide",
+            source_id="doc-collide",
+            chunk_sha256="sha-legacy",
+        ),
+        _record(record_id="id-copy", source_id="doc-copy"),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=workspace,
+        current_embedding_profile=PROFILE,
+    )
+
+    by_id = {row.source_id: row for row in diagnostic.sources}
+    assert by_id["doc-collide"].action == MERGE_ACTION_DEGRADE_COLLISION
+    assert by_id["doc-copy"].action == MERGE_ACTION_COPY_MISSING
+
+
+def test_dry_run_partial_legacy_is_degrade_not_copy() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-partial", chunk_count=2))
+    legacy = (_record(record_id="id-0", source_id="doc-partial", chunk_index=0),)
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_MISSING_LEGACY

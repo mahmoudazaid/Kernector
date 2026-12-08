@@ -16,6 +16,10 @@ from application.contracts import IngestRequest, IngestResponse
 from application.errors import ApplicationValidationError, UploadTooLargeError
 from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
+from application.vector_store_consistency import (
+    PublishVerifyFailed,
+    verify_workspace_publish,
+)
 from domain.errors import VectorStoreError
 from domain.knowledge import (
     CatalogDocument,
@@ -390,15 +394,25 @@ class ManageUploadedDocuments:
         ``source_type`` values are treated as unknown. A known row with no
         stored chunks returns an empty page. Optional ``limit``/``offset``
         are forwarded to the vector store (no post-fetch slice).
+
+        READY rows with ``chunk_count > 0`` that are empty or count-mismatched
+        in the workspace store raise ``VectorStoreOutOfSync`` (#574). Only the
+        requested source is checked.
         """
-        if (
-            reference.source_type not in self._HUB_SOURCE_TYPES
-            or self._catalog.get(reference) is None
-        ):
-            raise self._unknown(reference, operation="list_chunks")
-        return self._vector_store_factory().list_source_chunks(
-            reference, limit=limit, offset=offset
+        from application.vector_store_consistency import (
+            require_ready_source_vector_sync,
+            stored_chunk_count_for,
         )
+
+        document = self._catalog.get(reference)
+        if reference.source_type not in self._HUB_SOURCE_TYPES or document is None:
+            raise self._unknown(reference, operation="list_chunks")
+        store = self._vector_store_factory()
+        require_ready_source_vector_sync(
+            document,
+            stored_chunk_count=stored_chunk_count_for(store, reference),
+        )
+        return store.list_source_chunks(reference, limit=limit, offset=offset)
 
     def create(
         self,
@@ -481,6 +495,7 @@ class ManageUploadedDocuments:
         self._catalog.upsert(pending)
         try:
             response = self._run_ingest(document)
+            self._verify_publish(pending.reference, response.chunk_count)
         except Exception as error:
             self._record_create_failure(pending, payload, error)
             raise
@@ -585,6 +600,7 @@ class ManageUploadedDocuments:
         self._catalog.upsert(pending)
         try:
             response = self._run_ingest(document)
+            self._verify_publish(pending.reference, response.chunk_count)
         except IngestFailure as error:
             self._recover_replace(previous, pending, payload, error)
             raise
@@ -594,6 +610,11 @@ class ManageUploadedDocuments:
             # version's. Overwriting the ready row here would discard a correct
             # row describing a document that still works.
             self._restore_previous(previous)
+            raise
+        except PublishVerifyFailed as error:
+            # Ingest reported success but workspace count disagrees: vectors may
+            # already have been mutated, so never leave a false READY.
+            self._write_degraded(pending, payload, error)
             raise
         except Exception as error:
             # Unknown failure outside the typed ingest boundary: assume mutation.
@@ -906,6 +927,16 @@ class ManageUploadedDocuments:
     def _run_ingest(self, document: SourceDocument) -> IngestResponse:
         return self._ingest_factory().execute(IngestRequest(documents=(document,)))
 
+    def _verify_publish(
+        self, reference: SourceReference, expected_chunk_count: int
+    ) -> None:
+        """Confirm workspace vectors match the ingest-reported chunk count."""
+        verify_workspace_publish(
+            self._vector_store_factory(),
+            reference,
+            expected_chunk_count=expected_chunk_count,
+        )
+
     def _record_create_failure(
         self,
         pending: CatalogDocument,
@@ -997,6 +1028,8 @@ class ManageUploadedDocuments:
 
 def _vector_mutation_started(error: BaseException) -> bool:
     """Whether `error` reports that the vector store may already have changed."""
+    if isinstance(error, PublishVerifyFailed):
+        return True
     return isinstance(error, IngestFailure) and error.vector_mutation_started
 
 

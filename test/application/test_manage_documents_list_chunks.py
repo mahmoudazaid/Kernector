@@ -208,7 +208,19 @@ def test_list_document_chunks_applies_limit_and_offset() -> None:
     catalog = InMemoryDocumentCatalog()
     store = InMemoryVectorStore()
     reference = _reference()
-    catalog.upsert(_catalog_row(reference))
+    catalog.upsert(
+        CatalogDocument(
+            reference=reference,
+            file_name="doc.txt",
+            title="Doc",
+            content_format="text/plain",
+            status=CatalogStatus.READY,
+            created_at=_NOW,
+            updated_at=_NOW,
+            chunk_count=5,
+            error=None,
+        )
+    )
     store.upsert(
         [
             EmbeddedChunk(
@@ -224,3 +236,121 @@ def test_list_document_chunks_applies_limit_and_offset() -> None:
 
     assert [c.content for c in page.chunks] == ["c1", "c2"]
     assert page.has_more is True
+
+
+def test_list_document_chunks_ready_empty_store_raises_out_of_sync() -> None:
+    from application.vector_store_consistency import VectorStoreOutOfSync
+
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    reference = _reference()
+    catalog.upsert(
+        CatalogDocument(
+            reference=reference,
+            file_name="doc.txt",
+            title="Doc",
+            content_format="text/plain",
+            status=CatalogStatus.READY,
+            created_at=_NOW,
+            updated_at=_NOW,
+            chunk_count=3,
+            error=None,
+        )
+    )
+    use_case = _use_case(catalog, store)
+
+    with pytest.raises(VectorStoreOutOfSync) as exc_info:
+        use_case.list_document_chunks(reference)
+
+    assert exc_info.value.source_id == "doc-1"
+
+
+def test_list_document_chunks_ready_count_mismatch_raises_out_of_sync() -> None:
+    from application.vector_store_consistency import VectorStoreOutOfSync
+
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    reference = _reference()
+    catalog.upsert(
+        CatalogDocument(
+            reference=reference,
+            file_name="doc.txt",
+            title="Doc",
+            content_format="text/plain",
+            status=CatalogStatus.READY,
+            created_at=_NOW,
+            updated_at=_NOW,
+            chunk_count=2,
+            error=None,
+        )
+    )
+    store.upsert(
+        [
+            EmbeddedChunk(
+                chunk=_chunk(reference, index=0, content="only"),
+                vector=vector_for("only"),
+            )
+        ]
+    )
+    use_case = _use_case(catalog, store)
+
+    with pytest.raises(VectorStoreOutOfSync):
+        use_case.list_document_chunks(reference)
+
+
+def test_list_document_chunks_zero_chunk_count_returns_empty() -> None:
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    reference = _reference()
+    catalog.upsert(_catalog_row(reference))  # chunk_count=0
+    use_case = _use_case(catalog, store)
+
+    page = use_case.list_document_chunks(reference)
+
+    assert page.chunks == ()
+
+
+def test_list_document_chunks_ignores_other_inconsistent_source() -> None:
+    catalog = InMemoryDocumentCatalog()
+    store = InMemoryVectorStore()
+    healthy = _reference("healthy")
+    broken = _reference("broken")
+    catalog.upsert(
+        CatalogDocument(
+            reference=healthy,
+            file_name="ok.txt",
+            title="Ok",
+            content_format="text/plain",
+            status=CatalogStatus.READY,
+            created_at=_NOW,
+            updated_at=_NOW,
+            chunk_count=1,
+            error=None,
+        )
+    )
+    catalog.upsert(
+        CatalogDocument(
+            reference=broken,
+            file_name="bad.txt",
+            title="Bad",
+            content_format="text/plain",
+            status=CatalogStatus.READY,
+            created_at=_NOW,
+            updated_at=_NOW,
+            chunk_count=5,
+            error=None,
+        )
+    )
+    store.upsert(
+        [
+            EmbeddedChunk(
+                chunk=_chunk(healthy, index=0, content="ok"),
+                vector=vector_for("ok"),
+            )
+        ]
+    )
+    use_case = _use_case(catalog, store)
+
+    page = use_case.list_document_chunks(healthy)
+
+    assert [c.content for c in page.chunks] == ["ok"]

@@ -1387,6 +1387,103 @@ class ChromaVectorStore:
                 f"could not count collection {self._collection.name!r}: {exc}"
             ) from exc
 
+    def list_stored_identities(
+        self,
+    ) -> Sequence[tuple[str, str, str, int, str | None, str | None]]:
+        """Return identity rows without loading embeddings (#574 merge inventory).
+
+        Each row is ``(record_id, source_type, source_id, chunk_index,
+        chunk_sha256, embedding_profile)``. Corrupt rows fail closed.
+        """
+        try:
+            result = self._collection.get(include=["metadatas"])
+        except (ChromaError, ValueError) as exc:
+            raise ChromaStoreError(
+                f"could not read collection {self._collection.name!r} for "
+                f"merge inventory: {exc}"
+            ) from exc
+        ids = result.get("ids") or []
+        if not ids:
+            return ()
+        metadatas = result.get("metadatas") or []
+        if len(metadatas) != len(ids):
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: merge inventory get() "
+                f"returned mismatched lengths ids={len(ids)} "
+                f"metadatas={len(metadatas)}"
+            )
+        rows: list[tuple[str, str, str, int, str | None, str | None]] = []
+        for record_id, metadata in zip(ids, metadatas, strict=True):
+            mapping = _require_mapping(metadata, record_id)
+            profile = mapping.get(_KEY_EMBEDDING_PROFILE)
+            sha = mapping.get(_KEY_CHUNK_SHA256)
+            rows.append(
+                (
+                    str(record_id),
+                    _require_str(mapping, _KEY_SOURCE_TYPE, record_id),
+                    _require_str(mapping, _KEY_SOURCE_ID, record_id),
+                    _chunk_index_value(mapping, record_id),
+                    sha if isinstance(sha, str) else None,
+                    profile if isinstance(profile, str) else None,
+                )
+            )
+        return tuple(rows)
+
+    def get_embedded_by_ids(
+        self, record_ids: Sequence[str]
+    ) -> Sequence[EmbeddedChunk]:
+        """Load embedded chunks for the given record ids (merge copy path)."""
+        ordered = [rid for rid in record_ids if rid]
+        if not ordered:
+            return ()
+        try:
+            result = self._collection.get(
+                ids=list(ordered),
+                include=["metadatas", "documents", "embeddings"],
+            )
+        except (ChromaError, ValueError) as exc:
+            raise ChromaStoreError(
+                f"could not read collection {self._collection.name!r} by ids: "
+                f"{exc}"
+            ) from exc
+        ids = result.get("ids") or []
+        if not ids:
+            return ()
+        documents = result.get("documents") or []
+        metadatas = result.get("metadatas") or []
+        embeddings = result.get("embeddings")
+        if embeddings is None:
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: get_embedded_by_ids "
+                "requires stored embeddings, but none were returned"
+            )
+        if not (
+            len(documents) == len(ids)
+            and len(metadatas) == len(ids)
+            and len(embeddings) == len(ids)
+        ):
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: get_embedded_by_ids "
+                f"mismatched lengths ids={len(ids)} documents={len(documents)} "
+                f"metadatas={len(metadatas)} embeddings={len(embeddings)}"
+            )
+        by_id = {
+            str(record_id): EmbeddedChunk(
+                chunk=_decode_chunk(record_id, document, metadata),
+                vector=_validate_vector(list(embedding), f"record {record_id}"),
+            )
+            for record_id, document, metadata, embedding in zip(
+                ids, documents, metadatas, embeddings, strict=True
+            )
+        }
+        missing = [rid for rid in ordered if rid not in by_id]
+        if missing:
+            raise ChromaStoreError(
+                f"collection {self._collection.name!r}: missing record id(s) "
+                f"{missing!r}"
+            )
+        return tuple(by_id[rid] for rid in ordered)
+
     def list_embedded_chunks(self) -> Sequence[EmbeddedChunk]:
         """Return every stored chunk with its embedding for lexical hydrate.
 

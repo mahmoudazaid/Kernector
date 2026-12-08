@@ -90,6 +90,8 @@ class RetrieveKnowledge:
         project_ids_for: ProjectIdsForSource | None = None,
         descriptor_for: DescriptorForSource | None = None,
         pre_retrieve: Callable[[], None] | None = None,
+        verify_hit_sources: Callable[[Sequence[SourceReference]], None]
+        | None = None,
     ) -> None:
         if not isinstance(hybrid_alpha, (int, float)) or isinstance(
             hybrid_alpha, bool
@@ -141,6 +143,7 @@ class RetrieveKnowledge:
         self._project_ids_for = project_ids_for
         self._descriptor_for = descriptor_for
         self._pre_retrieve = pre_retrieve
+        self._verify_hit_sources = verify_hit_sources
 
     @property
     def project_ids_for(self) -> ProjectIdsForSource | None:
@@ -158,11 +161,28 @@ class RetrieveKnowledge:
             )
         exact = self._exact_hits(request)
         if not request.query:
-            return RetrieveResponse(hits=exact[: request.retrieval_limit])
+            hits = exact[: request.retrieval_limit]
+            self._assert_hit_sources_consistent(hits)
+            return RetrieveResponse(hits=hits)
         hybrid = self._semantic_hits(request)
-        return RetrieveResponse(
-            hits=self._merge(exact, hybrid, request.retrieval_limit)
-        )
+        hits = self._merge(exact, hybrid, request.retrieval_limit)
+        self._assert_hit_sources_consistent(hits)
+        return RetrieveResponse(hits=hits)
+
+    def _assert_hit_sources_consistent(self, hits: Sequence[ScoredChunk]) -> None:
+        """Fail closed only for sources present in *hits* (#574)."""
+        if self._verify_hit_sources is None or not hits:
+            return
+        refs: list[SourceReference] = []
+        seen: set[tuple[str, str]] = set()
+        for hit in hits:
+            reference = hit.chunk.reference
+            key = _source_key(reference)
+            if key in seen:
+                continue
+            seen.add(key)
+            refs.append(reference)
+        self._verify_hit_sources(refs)
 
     def raw_retrieve_candidates(
         self,

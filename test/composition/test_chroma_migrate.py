@@ -205,33 +205,77 @@ def test_already_published_survives_cross_process_oneshot(
     assert second.stdout.strip().startswith("True ")
 
 
-def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path) -> None:
-    """Opening the workspace store before migrate must not skip legacy data."""
-    from composition.container import build_chroma_vector_store
+def test_merges_legacy_into_empty_preopened_workspace(migrate_env: Path) -> None:
+    """Empty workspace beside legacy is recovered by whole-source merge (#574)."""
+    from datetime import UTC, datetime
+
+    from composition.container import (
+        build_chroma_vector_store,
+        build_document_catalog,
+        build_processing_profile,
+    )
+    from domain.knowledge import (
+        CatalogDocument,
+        CatalogStatus,
+        fingerprint_embedding_model,
+    )
 
     root = migrate_env
-    seeded = _seed_legacy(root)
     settings = load_settings()
+    profile = fingerprint_embedding_model(
+        build_processing_profile(settings).embedding_model
+    )
+    legacy = ChromaVectorStore(
+        ChromaSettings(persist_path=root, collection="kernector_knowledge")
+    )
+    legacy.upsert(
+        [
+            EmbeddedChunk(
+                chunk=DocumentChunk(
+                    metadata=SourceMetadata(
+                        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
+                    ),
+                    index=0,
+                    content="legacy body",
+                ),
+                vector=[1.0, 0.0, 0.0],
+                embedding_profile=profile,
+            )
+        ]
+    )
+    seeded = legacy.count()
+    now = datetime(2024, 1, 1, tzinfo=UTC)
+    catalog = build_document_catalog(settings, workspace_id="local")
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT),
+            file_name="doc-1.md",
+            title="doc-1",
+            content_format="text/markdown",
+            status=CatalogStatus.READY,
+            created_at=now,
+            updated_at=now,
+            chunk_count=1,
+            error=None,
+        )
+    )
     # First serve path: opens PersistentClient under <root>/<hex(owner)>.
     build_chroma_vector_store(settings)
     target = workspace_chroma_persist_path(root, "local")
     assert target.exists() and any(target.iterdir())
     assert is_legacy_unscoped_root(root)
-    assert len(
-        ChromaVectorStore(
-            ChromaSettings(
-                persist_path=target,
-                collection="kernector_knowledge",
-            )
-        ).list_embedded_chunks()
-    ) == 0
 
-    with pytest.raises(ChromaMigrateError, match="workspace store already exists"):
-        migrate_chroma_workspace(settings, claimed_owner="local")
-    assert not (root / LAYOUT_MARKER).exists()
-    assert is_legacy_unscoped_root(root)
-    assert len(
-        ChromaVectorStore(
-            ChromaSettings(persist_path=root, collection="kernector_knowledge")
-        ).list_embedded_chunks()
-    ) == seeded
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+
+    assert result.chunk_count == seeded
+    assert result.diagnostic is not None
+    assert result.diagnostic.sources[0].action == "copy_missing"
+    assert (root / LAYOUT_MARKER).exists()
+    assert is_legacy_unscoped_root(root) is False
+    published = ChromaVectorStore(
+        ChromaSettings(
+            persist_path=result.published_path,
+            collection="kernector_knowledge",
+        )
+    )
+    assert published.count() == seeded
