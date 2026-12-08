@@ -36,14 +36,27 @@ def test_reject_deterministic_answer_model() -> None:
 
 def test_auto_never_fakes(env: pytest.MonkeyPatch) -> None:
     settings = load_settings()
-    with pytest.raises(JudgeSkipped, match="refusing to substitute fake scores"):
+    with pytest.raises(
+        JudgeSkipped,
+        match=(
+            "System AI Settings.*refusing to substitute fake scores"
+            "|refusing to substitute fake scores.*System AI Settings"
+        ),
+    ):
         run_rag_judge("auto", (), settings=settings)
+    with pytest.raises(JudgeSkipped) as caught:
+        run_rag_judge("auto", (), settings=settings)
+    message = str(caught.value)
+    assert "RAG_JUDGE" not in message
+    assert "transitional" not in message.lower()
+    assert "System AI Settings" in message
+    assert "refusing to substitute fake scores" in message
 
 
-def test_build_judge_chat_model_env_only_ready_still_fails_settings_closed(
+def test_build_judge_chat_model_env_only_is_not_ready_and_fails_closed(
     env: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Env-only RAG_JUDGE_* readiness must never construct an env-backed Judge."""
+    """Env-only RAG_JUDGE_* never marks ready and never builds a Judge (#577)."""
     from composition.evaluate import build_judge_chat_model
     from infrastructure.config import judge_config_ready
 
@@ -57,7 +70,7 @@ def test_build_judge_chat_model_env_only_ready_still_fails_settings_closed(
     env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     env.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
     settings = load_settings()
-    assert judge_config_ready(settings) is True
+    assert judge_config_ready(settings) is False
     with pytest.raises(ConfigurationError, match="Configure the default Judge"):
         build_judge_chat_model(settings)
 
@@ -65,7 +78,7 @@ def test_build_judge_chat_model_env_only_ready_still_fails_settings_closed(
 def test_run_rag_judge_live_wraps_ineligible_settings_as_configuration_error(
     env: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Ineligible saved Judge must not escape as ProfileActivationError (#576)."""
+    """Ineligible saved Judge fails closed with ConfigurationError (#576/#577)."""
     import base64
     import sqlite3
 
@@ -87,7 +100,7 @@ def test_run_rag_judge_live_wraps_ineligible_settings_as_configuration_error(
         base64.b64encode(b"\x55" * 32).decode(),
     )
     env.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION", "1")
-    # Env leg keeps readiness True so auto/live does not skip as "not ready".
+    # Decoy env must not resurrect readiness after Settings become ineligible.
     env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
     env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
     env.setenv("OPENROUTER_API_KEY", "sk-judge-env")
@@ -132,9 +145,72 @@ def test_run_rag_judge_live_wraps_ineligible_settings_as_configuration_error(
         connection.close()
 
     settings = load_settings()
-    assert judge_config_ready(settings) is True  # env leg
-    with pytest.raises(ConfigurationError, match="no longer eligible|requires attention"):
+    assert judge_config_ready(settings) is False
+    with pytest.raises(
+        ConfigurationError,
+        match=(
+            "Configure the default Judge|no longer eligible|requires attention"
+        ),
+    ):
         run_rag_judge("live", (), settings=settings)
+
+
+def test_injected_judge_runs_without_settings_or_env_metadata(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Injected judge= skips Settings Judge and never reads RAG_JUDGE_* (#577)."""
+    from application.rag_judge_contracts import AnswerRunMetadata
+    from test.fixtures.rag_judge import coverage_cases, observations_for, scripted_judge
+
+    catalog = tmp_path / "catalog.sqlite"
+    catalog.touch()
+    env.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog))
+    env.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_eval")
+    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
+    env.setenv("RAG_JUDGE_MODEL", "decoy-env-judge")
+    env.setenv("RAG_JUDGE_SEED", "99")
+    env.setenv("OPENROUTER_API_KEY", "sk-judge-env")
+    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+
+    cases = coverage_cases()
+    observations = observations_for(cases)
+
+    class _Runner:
+        def execute(self, case):
+            return observations[case.id]
+
+    session = LiveObservedRagSession(
+        runner=_Runner(),
+        answer_meta=AnswerRunMetadata(provider="openrouter", model="answer-model"),
+        persist_path=tmp_path,
+        rewriter="openrouter-rewrite",
+        embedding_model="embed-model",
+    )
+
+    @contextmanager
+    def _fake_session(*args, **kwargs):
+        del args, kwargs
+        yield session
+
+    env.setattr("composition.evaluate.live_observed_rag_session", _fake_session)
+    report = run_rag_judge(
+        "live",
+        cases,
+        settings=load_settings(),
+        judge=scripted_judge('{"score": 1.0, "explanation": "ok"}'),
+        baseline_path=tmp_path / "missing-baseline.json",
+    )
+    assert report.judge.provider == "injected"
+    assert report.judge.model == "injected"
+    assert not hasattr(report.judge, "seed_configured")
+    assert not hasattr(report.judge, "seed_applied")
+    from application.evaluate_rag import rag_judge_report_to_dict
+
+    payload = rag_judge_report_to_dict(report)
+    assert "seed_configured" not in payload["judge"]
+    assert "seed_applied" not in payload["judge"]
+    assert payload["judge"]["provider"] == "injected"
+    assert payload["judge"]["model"] == "injected"
 
 
 def test_load_baseline_rejects_non_utf8(tmp_path: Path) -> None:

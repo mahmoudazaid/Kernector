@@ -59,9 +59,7 @@
         "provider",
         "model",
         "prompt_version",
-        "temperature",
-        "seed_configured",
-        "seed_applied"
+        "temperature"
       ],
       "properties": {
         "provider": { "type": "string", "minLength": 1 },

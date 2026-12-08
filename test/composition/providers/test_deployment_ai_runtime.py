@@ -443,7 +443,6 @@ def test_build_workspace_ai_runtime_uses_injected_deployment_stores(
     object.__setattr__(settings, "openai", _Provider())
     object.__setattr__(settings, "anthropic", _Provider())
     object.__setattr__(settings, "gemini", _Provider())
-    object.__setattr__(settings, "rag_judge", None)
     object.__setattr__(settings, "document_catalog", _Catalog())
     object.__setattr__(settings, "credential_vault", _Vault())
 
@@ -510,7 +509,6 @@ def _legacy_env_settings(*, fallback_enabled: bool = True) -> Settings:
     object.__setattr__(settings, "openai", _Provider())
     object.__setattr__(settings, "anthropic", _Provider())
     object.__setattr__(settings, "gemini", _Provider())
-    object.__setattr__(settings, "rag_judge", None)
     object.__setattr__(settings, "document_catalog", _Catalog())
     object.__setattr__(settings, "credential_vault", _Vault())
     return settings

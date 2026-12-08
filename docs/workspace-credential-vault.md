@@ -125,9 +125,8 @@ workflows. Every Workspace inherits the same general `SystemAiConfiguration`:
 * `embedding` → system embedding model (OpenRouter credential required)
 * `judge` → optional deployment default from **AI Defaults** (Settings-only;
   missing or ineligible fails closed). Workflow owners supply rubric and
-  scoring. Legacy `RAG_JUDGE_*` may still mark transitional readiness until
-  [#577](https://github.com/mahmoudazaid/Kernector/issues/577), but never
-  supplies the deployment Judge model.
+  scoring. There is no env Judge path (`RAG_JUDGE_*` retired in
+  [#577](https://github.com/mahmoudazaid/Kernector/issues/577)).
 
 Authorization and document catalogs stay Workspace-scoped; only AI configuration
 is shared. Changing the shared embedding model changes the #380 processing

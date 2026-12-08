@@ -26,7 +26,7 @@ Default `--output` is `output/eval`. Default `--judge-mode` is `off`.
 Two distinct calls. Never conflate them.
 
 1. **Answer model under test** — `LLM_PROVIDER` / `OPENROUTER_MODEL` or Ollama. Generates the visible RAG answer. A live quality run that uses `DeterministicChatModel` as the answer model is invalid.
-2. **Judge model** — System AI Settings → AI Defaults (`judge` purpose). Scores the already-generated answer. Prompt version: `kernector.rag-judge.prompts.v1`. Legacy `RAG_JUDGE_PROVIDER` / `RAG_JUDGE_MODEL` may still mark transitional readiness until #577; they never supply the live Judge. `RAG_JUDGE_SEED` still applies when that Settings provider supports seeds.
+2. **Judge model** — System AI Settings → AI Defaults (`judge` purpose). Scores the already-generated answer. Prompt version: `kernector.rag-judge.prompts.v1`. There is no env Judge path (`RAG_JUDGE_*` retired in #577).
 
 `--judge-mode off` still uses `DeterministicChatModel` for the #102 offline report. That path is not a live quality gate.
 
