@@ -97,6 +97,8 @@ class FakeJiraServer:
 
 
 class RecordingIngest:
+    publishes_vectors = False
+
     def __init__(self) -> None:
         self.requests: list[IngestRequest] = []
 

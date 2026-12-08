@@ -33,6 +33,7 @@ from application.errors import (
     SourceNotConnectedError,
     SourceReauthorizationRequiredError,
 )
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
 from composition.test_design.facade import (
     CreateTestDesignDraftFromContentRequest,
     CreateTestDesignDraftRequest,
@@ -65,6 +66,7 @@ from domain.errors import (
     ToolTargetNotFoundError,
     ToolUnavailableError,
     ToolUnsupportedSourceError,
+    ToolVectorStoreOutOfSyncError,
     ToolVersionConflictError,
 )
 from infrastructure.config import Settings
@@ -720,6 +722,7 @@ _ERROR_MAP: tuple[tuple[type[BaseException], type[Exception]], ...] = (
     (UnsupportedSourceLocatorError, ToolUnsupportedSourceError),
     (SourceProviderMismatchError, ToolSourceProviderMismatchError),
     (TestDesignValidationError, ToolArgumentValidationError),
+    (VectorStoreOutOfSync, ToolVectorStoreOutOfSyncError),
 )
 
 

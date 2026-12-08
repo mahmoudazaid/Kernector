@@ -23,6 +23,7 @@ from domain.errors import (
     ToolTargetNotFoundError,
     ToolUnavailableError,
     ToolUnsupportedSourceError,
+    ToolVectorStoreOutOfSyncError,
     ToolVersionConflictError,
 )
 from domain.ports import Tool
@@ -95,6 +96,10 @@ _SAFE_FAILURES: Mapping[type[ToolFailureError], tuple[str, str]] = {
     ToolSourceProviderMismatchError: (
         VALIDATION_ERROR_CODE,
         "Another connected provider accepts this locator; retry with that provider",
+    ),
+    ToolVectorStoreOutOfSyncError: (
+        "vector_store_out_of_sync",
+        "Catalog READY status does not match workspace vectors; re-sync or reindex",
     ),
 }
 

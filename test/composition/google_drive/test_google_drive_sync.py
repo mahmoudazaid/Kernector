@@ -69,6 +69,8 @@ class RecordingConnector:
 
 
 class RecordingIngest:
+    publishes_vectors = False
+
     def __init__(self) -> None:
         self.calls: list[IngestRequest] = []
 

@@ -27,6 +27,7 @@ from application.manage_documents import (
     PartialVersionUpdateFailure,
     UnknownDocumentError,
 )
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
 from composition import container as _container
 from composition.errors import (
     DocumentContentError,
@@ -424,6 +425,8 @@ def list_uploaded_document_chunks(
     except DocumentManagementError as error:
         raise DocumentOperationError(str(error)) from error
     except (ApplicationValidationError, ConfigurationError):
+        raise
+    except VectorStoreOutOfSync:
         raise
     except Exception as error:
         raise DocumentOperationError(str(error)) from error

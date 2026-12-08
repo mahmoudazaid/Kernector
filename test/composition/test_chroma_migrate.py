@@ -55,6 +55,7 @@ def _seed_legacy(root: Path, collection: str = "kernector_knowledge") -> int:
 
 @pytest.fixture
 def migrate_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Chroma migrate fixture without System AI (layout publish must not deadlock)."""
     root = tmp_path / "chroma"
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(root))
     monkeypatch.setenv("CHROMA_COLLECTION", "kernector_knowledge")
@@ -63,6 +64,15 @@ def migrate_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "DOCUMENT_CATALOG_SQL_PATH", str(tmp_path / "catalog.sqlite")
     )
     return root
+
+
+@pytest.fixture
+def migrate_env_system_ai(
+    migrate_env: Path, seed_system_ai: Path
+) -> Path:
+    """Migrate env plus System AI Defaults for profile/fingerprint proof paths."""
+    assert seed_system_ai.exists()
+    return migrate_env
 
 
 def test_verify_ownership_requires_matching_env(migrate_env: Path) -> None:
@@ -205,33 +215,238 @@ def test_already_published_survives_cross_process_oneshot(
     assert second.stdout.strip().startswith("True ")
 
 
-def test_refuses_to_publish_marker_for_empty_workspace_target(migrate_env: Path) -> None:
-    """Opening the workspace store before migrate must not skip legacy data."""
-    from composition.container import build_chroma_vector_store
+def test_stage_publish_without_system_ai_still_seals_marker(
+    migrate_env: Path,
+) -> None:
+    """Legacy-only stage→publish must not require System AI (#574 Compose)."""
+    from presentation.cli.migrate_chroma_workspace import main as chroma_main
 
     root = migrate_env
     seeded = _seed_legacy(root)
     settings = load_settings()
+
+    first = migrate_chroma_workspace(settings, claimed_owner="local")
+    assert first.chunk_count == seeded
+    assert first.already_published is False
+    assert (root / LAYOUT_MARKER).exists()
+
+    # CLI path must exit 0 even when System AI defaults are absent.
+    assert chroma_main(["--owner", "local"]) == 0
+    again = migrate_chroma_workspace(settings, claimed_owner="local")
+    assert again.already_published is True
+
+
+def test_stage_publish_degrades_when_system_ai_missing_for_ready_rows(
+    migrate_env: Path,
+) -> None:
+    """READY proof without System AI degrades rows but still seals layout (#574)."""
+    from datetime import UTC, datetime
+
+    from composition.container import build_document_catalog
+    from domain.knowledge import CatalogDocument, CatalogStatus
+
+    root = migrate_env
+    _seed_legacy(root)
+    settings = load_settings()
+    now = datetime(2024, 1, 1, tzinfo=UTC)
+    catalog = build_document_catalog(settings, workspace_id="local")
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT),
+            file_name="doc-1.md",
+            title="doc-1",
+            content_format="text/markdown",
+            status=CatalogStatus.READY,
+            created_at=now,
+            updated_at=now,
+            chunk_count=1,
+            error=None,
+            processing_fingerprint="legacy-fp",
+        )
+    )
+
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+
+    assert result.already_published is False
+    assert (root / LAYOUT_MARKER).exists()
+    assert result.diagnostic is not None
+    assert result.diagnostic.sources[0].action == "degrade_incompatible_profile"
+    assert "System AI" in result.diagnostic.sources[0].reason
+    refreshed = catalog.get(
+        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
+    )
+    assert refreshed is not None
+    assert refreshed.status == CatalogStatus.DEGRADED
+
+
+def test_stage_publish_degrades_incomplete_catalog_sources(
+    migrate_env_system_ai: Path,
+) -> None:
+    """After full-tree stage→publish, incomplete READY rows become DEGRADED (#574)."""
+    from datetime import UTC, datetime
+
+    from composition.container import (
+        build_document_catalog,
+        build_processing_profile,
+    )
+    from application.providers.embedding_identity import (
+        equivalent_processing_fingerprints,
+    )
+    from domain.knowledge import CatalogDocument, CatalogStatus
+
+    root = migrate_env_system_ai
+    _seed_legacy(root)
+    settings = load_settings()
+    fingerprints = equivalent_processing_fingerprints(
+        build_processing_profile(settings, workspace_id="local")
+    )
+    matching_fp = next(iter(fingerprints))
+    now = datetime(2024, 1, 1, tzinfo=UTC)
+    catalog = build_document_catalog(settings, workspace_id="local")
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT),
+            file_name="doc-1.md",
+            title="doc-1",
+            content_format="text/markdown",
+            status=CatalogStatus.READY,
+            created_at=now,
+            updated_at=now,
+            chunk_count=3,
+            error=None,
+            processing_fingerprint=matching_fp,
+        )
+    )
+
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+
+    assert result.already_published is False
+    assert (root / LAYOUT_MARKER).exists()
+    assert result.diagnostic is not None
+    assert result.diagnostic.sources[0].action == "degrade_missing_legacy"
+    refreshed = catalog.get(
+        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
+    )
+    assert refreshed is not None
+    assert refreshed.status == CatalogStatus.DEGRADED
+
+
+def test_stage_publish_degrades_null_processing_fingerprint(
+    migrate_env_system_ai: Path,
+) -> None:
+    """True-legacy READY rows with NULL fingerprint become DEGRADED (#574)."""
+    from datetime import UTC, datetime
+
+    from composition.container import build_document_catalog
+    from domain.knowledge import CatalogDocument, CatalogStatus
+
+    root = migrate_env_system_ai
+    _seed_legacy(root)
+    settings = load_settings()
+    now = datetime(2024, 1, 1, tzinfo=UTC)
+    catalog = build_document_catalog(settings, workspace_id="local")
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT),
+            file_name="doc-1.md",
+            title="doc-1",
+            content_format="text/markdown",
+            status=CatalogStatus.READY,
+            created_at=now,
+            updated_at=now,
+            chunk_count=1,
+            error=None,
+            processing_fingerprint=None,
+        )
+    )
+
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+
+    assert result.already_published is False
+    assert (root / LAYOUT_MARKER).exists()
+    assert result.diagnostic is not None
+    assert result.diagnostic.sources[0].action == "degrade_incompatible_profile"
+    assert "System AI" not in result.diagnostic.sources[0].reason
+    refreshed = catalog.get(
+        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
+    )
+    assert refreshed is not None
+    assert refreshed.status == CatalogStatus.DEGRADED
+
+
+def test_merges_legacy_into_empty_preopened_workspace(
+    migrate_env_system_ai: Path,
+) -> None:
+    """Empty workspace beside legacy is recovered by whole-source merge (#574)."""
+    from datetime import UTC, datetime
+
+    from composition.container import (
+        build_chroma_vector_store,
+        build_document_catalog,
+        build_processing_profile,
+    )
+    from domain.knowledge import (
+        CatalogDocument,
+        CatalogStatus,
+        fingerprint_embedding_model,
+    )
+
+    root = migrate_env_system_ai
+    settings = load_settings()
+    profile = fingerprint_embedding_model(
+        build_processing_profile(settings, workspace_id="local").embedding_model
+    )
+    legacy = ChromaVectorStore(
+        ChromaSettings(persist_path=root, collection="kernector_knowledge")
+    )
+    legacy.upsert(
+        [
+            EmbeddedChunk(
+                chunk=DocumentChunk(
+                    metadata=SourceMetadata(
+                        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
+                    ),
+                    index=0,
+                    content="legacy body",
+                ),
+                vector=[1.0, 0.0, 0.0],
+                embedding_profile=profile,
+            )
+        ]
+    )
+    seeded = legacy.count()
+    now = datetime(2024, 1, 1, tzinfo=UTC)
+    catalog = build_document_catalog(settings, workspace_id="local")
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT),
+            file_name="doc-1.md",
+            title="doc-1",
+            content_format="text/markdown",
+            status=CatalogStatus.READY,
+            created_at=now,
+            updated_at=now,
+            chunk_count=1,
+            error=None,
+        )
+    )
     # First serve path: opens PersistentClient under <root>/<hex(owner)>.
     build_chroma_vector_store(settings)
     target = workspace_chroma_persist_path(root, "local")
     assert target.exists() and any(target.iterdir())
     assert is_legacy_unscoped_root(root)
-    assert len(
-        ChromaVectorStore(
-            ChromaSettings(
-                persist_path=target,
-                collection="kernector_knowledge",
-            )
-        ).list_embedded_chunks()
-    ) == 0
 
-    with pytest.raises(ChromaMigrateError, match="workspace store already exists"):
-        migrate_chroma_workspace(settings, claimed_owner="local")
-    assert not (root / LAYOUT_MARKER).exists()
-    assert is_legacy_unscoped_root(root)
-    assert len(
-        ChromaVectorStore(
-            ChromaSettings(persist_path=root, collection="kernector_knowledge")
-        ).list_embedded_chunks()
-    ) == seeded
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+
+    assert result.chunk_count == seeded
+    assert result.diagnostic is not None
+    assert result.diagnostic.sources[0].action == "copy_missing"
+    assert (root / LAYOUT_MARKER).exists()
+    assert is_legacy_unscoped_root(root) is False
+    published = ChromaVectorStore(
+        ChromaSettings(
+            persist_path=result.published_path,
+            collection="kernector_knowledge",
+        )
+    )
+    assert published.count() == seeded

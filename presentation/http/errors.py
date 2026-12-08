@@ -47,6 +47,7 @@ from application.manage_documents import (
 )
 from application.providers.reindex_guard import ReindexRequired
 from application.submit_response_feedback import FeedbackNotFoundError
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
 from composition.errors import (
     ConnectorSyncError,
     DocumentContentError,
@@ -1033,6 +1034,18 @@ def problem_from_exception(
             detail=(
                 "Workspace documents must be re-indexed before retrieval "
                 "because the embedding or chunking profile changed."
+            ),
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, VectorStoreOutOfSync):
+        return _problem(
+            code="vector_store_out_of_sync",
+            title="Vector store out of sync",
+            status=409,
+            detail=(
+                "Catalog READY status does not match workspace vectors for "
+                "a requested source; re-sync or reindex that source."
             ),
             instance=instance,
             request_id=request_id,

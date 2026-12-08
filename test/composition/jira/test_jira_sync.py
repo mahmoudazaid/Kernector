@@ -46,6 +46,8 @@ NOW = datetime(2026, 9, 1, tzinfo=UTC)
 
 
 class RecordingIngest:
+    publishes_vectors = False
+
     def __init__(self) -> None:
         self.requests: list[IngestRequest] = []
 

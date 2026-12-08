@@ -19,6 +19,7 @@ from application.input_safety import reject_unsafe_query
 from application.observability import log_operation
 from application.retrieve_knowledge import RetrieveKnowledge
 from application.rewrite_and_retrieve import QueryRewriteFailure
+from application.sync.vector_store_consistency import VectorStoreOutOfSync
 from domain.auth.ports import MembershipStore
 from domain.auth.principal import Principal
 from domain.errors import ProviderError, QueryRewriterError
@@ -396,7 +397,7 @@ class CrossWorkspaceRewriteAndRetrieve:
                 workspace = eligible[index]
                 try:
                     exact, vector, lexical = future.result()
-                except CrossWorkspaceRetrievalError:
+                except (CrossWorkspaceRetrievalError, VectorStoreOutOfSync):
                     raise
                 except Exception as error:
                     raise CrossWorkspaceRetrievalError(
@@ -420,6 +421,8 @@ class CrossWorkspaceRewriteAndRetrieve:
             raw = retrieve.raw_retrieve_candidates(
                 request, workspace_id=workspace.workspace_id
             )
+        except VectorStoreOutOfSync:
+            raise
         except Exception as error:
             raise CrossWorkspaceRetrievalError(
                 "Cross-workspace retrieval failed for an eligible workspace",
@@ -446,6 +449,9 @@ class CrossWorkspaceRewriteAndRetrieve:
             readable_projects=workspace.readable_projects,
             project_ids_for=project_ids_for,
         )
+        # Hit-scoped consistency after ACL so unreadable projects never trip
+        # VectorStoreOutOfSync for Chat/MCP (#574).
+        retrieve.assert_hit_sources_consistent((*exact, *vector, *lexical))
         ws = workspace.workspace_id
         return (
             tuple(stamp_workspace_id(hit, ws) for hit in exact),

@@ -20,6 +20,10 @@ from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
 from application.relationship.transport import strip_transport_extra
 from application.sync.identity import IdentityResolution, resolve_identities
+from application.sync.vector_store_consistency import (
+    PublishVerifyFailed,
+    verify_workspace_publish,
+)
 from domain.errors import (
     ConnectorAuthError,
     ConnectorError,
@@ -668,6 +672,20 @@ class SyncConnectorDocuments:
             self._write_status(pending, CatalogStatus.DEGRADED, error)
             _log_document_failure(document, error)
             raise
+        # Test doubles that never write vectors set publishes_vectors=False so
+        # sync flows can keep an injected store without failing publish verify.
+        if self._vector_store_factory is not None and getattr(
+            ingest, "publishes_vectors", True
+        ):
+            try:
+                verify_workspace_publish(
+                    self._vector_store_factory(),
+                    pending.reference,
+                    expected_chunk_count=response.chunk_count,
+                )
+            except PublishVerifyFailed as error:
+                self._write_status(pending, CatalogStatus.DEGRADED, error)
+                return _failed_outcome(document, error)
         ready = dataclasses.replace(
             pending,
             status=CatalogStatus.READY,

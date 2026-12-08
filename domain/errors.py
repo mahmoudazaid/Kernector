@@ -142,6 +142,10 @@ class ToolUnavailableError(ToolFailureError):
     """The capability behind a tool is disabled for this deployment."""
 
 
+class ToolVectorStoreOutOfSyncError(ToolFailureError):
+    """Catalog READY status does not match workspace vectors for a source."""
+
+
 class ConnectorError(RuntimeError):
     """A connector adapter failed without exposing provider details."""
 

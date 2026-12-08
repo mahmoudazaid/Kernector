@@ -124,6 +124,9 @@ class _FakeRetrieve:
             workspace_id=workspace_id,
         )
 
+    def assert_hit_sources_consistent(self, hits) -> None:
+        del hits
+
 
 def _orchestrator(
     *,

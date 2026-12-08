@@ -618,17 +618,32 @@ def build_retrieve_knowledge(
         vector_store = build_vector_store(settings, workspace_id=workspace_id)
 
     pre_retrieve = None
-    if ai_runtime is not None and reindex_guard:
-        catalog = document_catalog
-        if catalog is None and _catalog_workspace_ready(settings):
+    verify_hit_sources = None
+    catalog = document_catalog
+    if catalog is None and _catalog_workspace_ready(settings):
+        try:
             catalog = build_document_catalog(settings, workspace_id=workspace_id)
-        if catalog is not None:
-            profile = build_processing_profile(
-                settings, workspace_id=workspace_id, ai_runtime=ai_runtime
-            )
+        except (
+            ConfigurationError,
+            DocumentOperationError,
+            CatalogError,
+            OSError,
+        ):
+            # Same #373 degrade path as artifact wiring: keep retrieve/chat up.
+            catalog = None
+    if ai_runtime is not None and reindex_guard and catalog is not None:
+        profile = build_processing_profile(
+            settings, workspace_id=workspace_id, ai_runtime=ai_runtime
+        )
 
-            def pre_retrieve() -> None:
-                require_ready_processing_fingerprint(catalog, profile)
+        def pre_retrieve() -> None:
+            require_ready_processing_fingerprint(catalog, profile)
+
+    if catalog is not None and vector_store is not None:
+        from application.sync.vector_store_consistency import require_sources_vector_sync
+
+        def verify_hit_sources(references) -> None:
+            require_sources_vector_sync(catalog, vector_store, references)
 
     lexical_index = None
     if needs_lexical:
@@ -696,6 +711,7 @@ def build_retrieve_knowledge(
         project_ids_for=project_ids_for,
         descriptor_for=descriptor_for,
         pre_retrieve=pre_retrieve,
+        verify_hit_sources=verify_hit_sources,
     )
 
 
