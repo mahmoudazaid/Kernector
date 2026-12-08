@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 import pytest
@@ -92,6 +93,67 @@ def test_create_workspace_duplicate_id_raises_without_extra_audit(
             ("ws_dup",),
         ).fetchone()
         assert name == ("First",)
+
+
+def test_concurrent_create_same_address_one_winner(
+    tmp_path: Path,
+) -> None:
+    """Racing creates for one address fail closed (#583)."""
+    db_path = tmp_path / "auth.sqlite"
+    bootstrap = SqlAuthStore(db_path)
+    creator = bootstrap.create_user("creator", "secret-a")
+    workers = 12
+    barrier = threading.Barrier(workers)
+    outcomes: list[str] = []
+    lock = threading.Lock()
+
+    def race() -> None:
+        store = SqlAuthStore(db_path)
+        barrier.wait(timeout=5)
+        try:
+            store.create_workspace(
+                "ws_race",
+                "Race Space",
+                created_by_user_id=creator.user_id,
+            )
+            result = "ok"
+        except DuplicateWorkspaceError:
+            result = "duplicate"
+        except Exception as error:  # noqa: BLE001 — assert no locked/500 paths
+            result = f"other:{type(error).__name__}:{error}"
+        with lock:
+            outcomes.append(result)
+
+    threads = [threading.Thread(target=race) for _ in range(workers)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+        assert not thread.is_alive()
+
+    assert outcomes.count("ok") == 1
+    assert outcomes.count("duplicate") == workers - 1
+    assert all(not item.startswith("other:") for item in outcomes)
+
+    with sqlite3.connect(db_path) as connection:
+        workspaces = connection.execute(
+            "SELECT COUNT(*), MIN(name) FROM auth_workspaces "
+            "WHERE workspace_id = ?",
+            ("ws_race",),
+        ).fetchone()
+        assert workspaces == (1, "Race Space")
+        schemes = connection.execute(
+            "SELECT COUNT(*) FROM auth_workspace_active_schemes "
+            "WHERE workspace_id = ?",
+            ("ws_race",),
+        ).fetchone()
+        assert schemes == (1,)
+        audits = connection.execute(
+            "SELECT COUNT(*) FROM auth_workspace_lifecycle_audit "
+            "WHERE workspace_id = ? AND outcome = 'succeeded'",
+            ("ws_race",),
+        ).fetchone()
+        assert audits == (1,)
 
 
 def test_append_lifecycle_audit_allows_null_workspace_id(
