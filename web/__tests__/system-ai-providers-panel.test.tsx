@@ -1375,12 +1375,19 @@ describe("AI Defaults UX", () => {
         saveDefaults={saveDefaults}
       />,
     );
-    await screen.findByRole("combobox", { name: "Chat default" });
+    const judgeDefault = await screen.findByRole("combobox", {
+      name: "Judge default",
+    });
     await waitFor(() =>
       expect(
         screen.getByText(/judge options unavailable|Could not load Judge/i),
       ).toBeInTheDocument(),
     );
+    expect(judgeDefault).toHaveTextContent(/OpenRouter — openai\/gpt-4o-mini/);
+    expect(judgeDefault).not.toHaveTextContent(/no longer eligible/i);
+    expect(
+      screen.queryByText(/saved Judge is no longer eligible/i),
+    ).not.toBeInTheDocument();
 
     const chatDefault = screen.getByRole("combobox", { name: "Chat default" });
     await user.click(chatDefault);

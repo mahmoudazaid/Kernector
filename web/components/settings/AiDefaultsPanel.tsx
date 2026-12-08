@@ -81,10 +81,14 @@ function storedPairLabel(
   providers: ProviderCard[],
   provider: SystemAiProviderId,
   modelId: string,
+  ineligible = true,
 ): string {
   const card = providers.find((item) => item.provider === provider);
   const name = card?.display_name ?? provider;
-  return `${name} — ${modelId} (saved, no longer eligible)`;
+  if (ineligible) {
+    return `${name} — ${modelId} (saved, no longer eligible)`;
+  }
+  return `${name} — ${modelId}`;
 }
 
 export function AiDefaultsPanel({
@@ -326,21 +330,30 @@ export function AiDefaultsPanel({
   const judgeEligibleMatch = judgeOptions.find(
     (option) => option.key === judgeDefault,
   );
+  const judgeStoredUnknownEligibility =
+    Boolean(judgeDefault) &&
+    !judgeEligibleMatch &&
+    Boolean(defaults?.judge_provider && defaults?.judge_model) &&
+    Boolean(judgeOptionsError);
   const judgeIneligibleStored =
     Boolean(judgeDefault) &&
     !judgeEligibleMatch &&
-    Boolean(defaults?.judge_provider && defaults?.judge_model);
+    Boolean(defaults?.judge_provider && defaults?.judge_model) &&
+    !judgeOptionsError;
+  const judgeStoredDisplayLabel =
+    defaults?.judge_provider && defaults?.judge_model
+      ? storedPairLabel(
+          providers,
+          defaults.judge_provider as SystemAiProviderId,
+          defaults.judge_model as string,
+          judgeIneligibleStored,
+        )
+      : null;
   const judgeSelectOptions = [
     judgePlaceholder,
     ...judgeOptions.map((option) => option.label),
-    ...(judgeIneligibleStored
-      ? [
-          storedPairLabel(
-            providers,
-            defaults!.judge_provider as SystemAiProviderId,
-            defaults!.judge_model as string,
-          ),
-        ]
+    ...(judgeIneligibleStored || judgeStoredUnknownEligibility
+      ? [judgeStoredDisplayLabel as string]
       : []),
   ];
   const chatSelectValue =
@@ -351,12 +364,8 @@ export function AiDefaultsPanel({
       ?.label ?? embeddingPlaceholder;
   const judgeSelectValue = judgeEligibleMatch
     ? judgeEligibleMatch.label
-    : judgeIneligibleStored
-      ? storedPairLabel(
-          providers,
-          defaults!.judge_provider as SystemAiProviderId,
-          defaults!.judge_model as string,
-        )
+    : judgeIneligibleStored || judgeStoredUnknownEligibility
+      ? (judgeStoredDisplayLabel as string)
       : judgePlaceholder;
 
   if (loading || !defaults) {
@@ -472,17 +481,14 @@ export function AiDefaultsPanel({
                 setJudgeDefault(match.key);
                 return;
               }
-              // Ineligible saved label is display-only: preserve prior pair.
+              // Saved label is display-only when options failed or pair is
+              // ineligible: preserve the prior pair without marking touched.
               if (
-                judgeIneligibleStored &&
+                judgeStoredDisplayLabel &&
+                (judgeIneligibleStored || judgeStoredUnknownEligibility) &&
                 defaults.judge_provider &&
                 defaults.judge_model &&
-                label ===
-                  storedPairLabel(
-                    providers,
-                    defaults.judge_provider,
-                    defaults.judge_model,
-                  )
+                label === judgeStoredDisplayLabel
               ) {
                 setJudgeTouched(false);
                 setJudgeDefault(

@@ -721,10 +721,10 @@ def run_rag_judge(
         )
     if mode != "live":
         raise ConfigurationError(f"unknown judge mode {mode!r}")
-    complete_kwargs, seed_applied = judge_complete_kwargs(settings)
     from domain.providers.errors import (
         CredentialVaultError,
         JudgePurposeUnavailableError,
+        ProfileActivationError,
         ProfileCredentialError,
         ProfileNotFoundError,
     )
@@ -745,6 +745,7 @@ def run_rag_judge(
     except (
         ProviderError,
         ProfileNotFoundError,
+        ProfileActivationError,
         ProfileCredentialError,
         CredentialVaultError,
         JudgePurposeUnavailableError,
@@ -756,6 +757,12 @@ def run_rag_judge(
                 "live Judge."
             ) from error
         raise ConfigurationError(str(error)) from error
+    # Seed policy follows the resolved Settings Judge provider; env provider is
+    # only used for injected ``judge=`` overrides (#576 review).
+    complete_kwargs, seed_applied = judge_complete_kwargs(
+        settings,
+        provider=None if judge is not None else judge_provider,
+    )
     judge_meta = _judge_metadata(
         settings,
         seed_applied,

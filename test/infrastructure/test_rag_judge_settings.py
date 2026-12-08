@@ -91,6 +91,28 @@ def test_seed_applied_only_for_openrouter(env: pytest.MonkeyPatch) -> None:
     assert applied is None
 
 
+def test_seed_policy_follows_resolved_provider_not_env(
+    env: pytest.MonkeyPatch,
+) -> None:
+    """Settings Judge provider wins over transitional RAG_JUDGE_PROVIDER (#576)."""
+    env.setenv("RAG_JUDGE_SEED", "42")
+    # No env provider: seed still applies when resolved Settings provider allows it.
+    settings = load_settings()
+    kwargs, applied = judge_complete_kwargs(settings, provider="openrouter")
+    assert kwargs == {"temperature": 0, "seed": 42}
+    assert applied == 42
+
+    # Env says openrouter but resolved Settings Judge is ollama → drop seed.
+    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
+    env.setenv("RAG_JUDGE_MODEL", "judge-model")
+    env.setenv("OPENROUTER_API_KEY", "sk")
+    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    settings = load_settings()
+    kwargs, applied = judge_complete_kwargs(settings, provider="ollama")
+    assert kwargs == {"temperature": 0}
+    assert applied is None
+
+
 def test_live_answer_ready_is_provider_aware(env: pytest.MonkeyPatch) -> None:
     env.setenv("LLM_PROVIDER", "openrouter")
     env.setenv("OPENROUTER_API_KEY", "sk")
