@@ -103,3 +103,98 @@ def test_live_answer_ready_is_provider_aware(env: pytest.MonkeyPatch) -> None:
 
 def test_chroma_default_is_unchanged(env: pytest.MonkeyPatch) -> None:
     assert load_settings().chroma.persist_path == PROJECT_ROOT / "data" / "chroma"
+
+
+def test_judge_config_ready_settings_or_env_matrix(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Settings OR env readiness; ineligible Settings alone is not ready (#576)."""
+    import base64
+
+    from domain.providers.model_capabilities import ModelCapability
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from infrastructure.providers.sql_system_ai_providers import (
+        SqlSystemAiProvidersRepository,
+    )
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
+    )
+
+    catalog = tmp_path / "catalog.sqlite"
+    env.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog))
+    env.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_judge")
+    env.setenv(
+        "WORKSPACE_CREDENTIAL_MASTER_KEY",
+        base64.b64encode(b"\x55" * 32).decode(),
+    )
+    env.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION", "1")
+
+    # No Settings pair, no env → not ready
+    assert judge_config_ready(load_settings()) is False
+
+    # Env-only → ready
+    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
+    env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
+    env.setenv("OPENROUTER_API_KEY", "sk-judge")
+    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    assert judge_config_ready(load_settings()) is True
+
+    env.delenv("RAG_JUDGE_PROVIDER")
+    env.delenv("RAG_JUDGE_MODEL")
+    assert judge_config_ready(load_settings()) is False
+
+    settings = load_settings()
+    repo = SqlSystemAiProvidersRepository(
+        catalog,
+        crypto=SecretCrypto(
+            master_key=settings.credential_vault.master_key,
+            key_version=settings.credential_vault.key_version,
+        ),
+    )
+    repo.upsert_openrouter(
+        base_url=None,
+        request_timeout=60,
+        api_key="sk-settings",
+        actor_user_id="usr_admin",
+    )
+    seed_catalog_models(
+        repo,
+        "openrouter",
+        [
+            ("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
+        enabled=True,
+    )
+    repo.save_defaults(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+        judge_update=("openrouter", "openai/gpt-4o-mini"),
+    )
+    # Eligible Settings → ready without env
+    assert judge_config_ready(load_settings()) is True
+
+    # Force stored Judge ineligible (disabled model) without env → not ready
+    import sqlite3
+
+    connection = sqlite3.connect(catalog)
+    try:
+        connection.execute(
+            "UPDATE deployment_ai_provider_models SET enabled = 0 "
+            "WHERE provider = ? AND model_id = ?",
+            ("openrouter", "openai/gpt-4o-mini"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    assert judge_config_ready(load_settings()) is False
+
+    # Ineligible Settings + env → ready via env leg
+    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
+    env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
+    assert judge_config_ready(load_settings()) is True

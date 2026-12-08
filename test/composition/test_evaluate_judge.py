@@ -40,10 +40,12 @@ def test_auto_never_fakes(env: pytest.MonkeyPatch) -> None:
         run_rag_judge("auto", (), settings=settings)
 
 
-def test_build_judge_chat_model_maps_judge_unavailable_to_configuration_error(
+def test_build_judge_chat_model_env_only_ready_still_fails_settings_closed(
     env: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """Env-only RAG_JUDGE_* readiness must never construct an env-backed Judge."""
     from composition.evaluate import build_judge_chat_model
+    from infrastructure.config import judge_config_ready
 
     catalog = tmp_path / "catalog.sqlite"
     catalog.touch()
@@ -51,9 +53,12 @@ def test_build_judge_chat_model_maps_judge_unavailable_to_configuration_error(
     env.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_eval")
     env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
     env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
+    env.setenv("OPENROUTER_API_KEY", "sk-judge-env")
+    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     env.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
     settings = load_settings()
-    with pytest.raises(ConfigurationError, match="judge purpose is unavailable"):
+    assert judge_config_ready(settings) is True
+    with pytest.raises(ConfigurationError, match="Configure the default Judge"):
         build_judge_chat_model(settings)
 
 

@@ -74,8 +74,11 @@ const DEFAULTS: SystemAiDefaults = {
   chat_model: null,
   embedding_provider: null,
   embedding_model: null,
+  judge_provider: null,
+  judge_model: null,
   rewrite_note: "Uses the Chat provider and model in v1",
-  judge_note: "Not available in v1",
+  judge_note:
+    "Optional deployment default Judge. Workflows that request the judge purpose use this Settings selection; rubric and scoring stay with each workflow owner.",
   embedding_reindex_note:
     "Changing the embedding model can require reindexing all Workspaces.",
 };
@@ -1078,18 +1081,18 @@ describe("AI Defaults UX", () => {
     clearAuthSession();
   });
 
-  it("offers SoftSelect chat and embedding pickers from eligible models only", async () => {
+  it("offers SoftSelect chat, embedding, and judge pickers from eligible models only", async () => {
     const user = userEvent.setup();
     asAdmin();
     const disabled: ProviderCard = { ...OLLAMA, status: "disabled" };
     const listEligibleModels = vi
       .fn()
       .mockImplementation(
-        async (provider: string, purpose: "chat" | "embedding") => {
+        async (provider: string, purpose: "chat" | "embedding" | "judge") => {
           if (provider !== "openrouter") {
             return [];
           }
-          if (purpose === "chat") {
+          if (purpose === "chat" || purpose === "judge") {
             return [CHAT_MODEL];
           }
           return [EMBED_MODEL];
@@ -1110,6 +1113,9 @@ describe("AI Defaults UX", () => {
     const embeddingDefault = screen.getByRole("combobox", {
       name: "Embedding default",
     });
+    const judgeDefault = screen.getByRole("combobox", {
+      name: "Judge default",
+    });
     expect(
       screen.queryByLabelText("Chat provider"),
     ).not.toBeInTheDocument();
@@ -1129,9 +1135,15 @@ describe("AI Defaults UX", () => {
       "embedding",
       expect.objectContaining({ baseUrl: "" }),
     );
+    expect(listEligibleModels).toHaveBeenCalledWith(
+      "openrouter",
+      "judge",
+      expect.objectContaining({ baseUrl: "" }),
+    );
     await waitFor(() =>
       expect(chatDefault).toHaveTextContent("Select a chat model"),
     );
+    expect(judgeDefault).toHaveTextContent("No Judge default (unset)");
 
     await user.click(chatDefault);
     const chatList = await screen.findByRole("listbox");
@@ -1172,5 +1184,215 @@ describe("AI Defaults UX", () => {
     expect(
       within(embeddingList).queryByRole("option", { name: /Ollama/i }),
     ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(judgeDefault);
+    const judgeList = await screen.findByRole("listbox");
+    expect(
+      within(judgeList).getByRole("option", {
+        name: "No Judge default (unset)",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(judgeList).getByRole("option", {
+        name: "OpenRouter — openai/gpt-4o-mini",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(judgeList).queryByRole("option", {
+        name: /text-embedding-3-small/i,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("omits untouched Judge keys and sends clear/select when Judge is edited", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const saveDefaults = vi.fn().mockResolvedValue({
+      ...DEFAULTS,
+      chat_provider: "openrouter",
+      chat_model: "openai/gpt-4o-mini",
+      embedding_provider: "openrouter",
+      embedding_model: "openai/text-embedding-3-small",
+    });
+    const listEligibleModels = vi
+      .fn()
+      .mockImplementation(
+        async (_provider: string, purpose: "chat" | "embedding" | "judge") => {
+          if (purpose === "embedding") {
+            return [EMBED_MODEL];
+          }
+          return [CHAT_MODEL];
+        },
+      );
+    render(
+      <AiDefaultsPanel
+        apiBaseUrl=""
+        listProviders={async () => [OPENROUTER]}
+        listEligibleModels={listEligibleModels}
+        loadDefaults={async () => ({
+          ...DEFAULTS,
+          judge_provider: "openrouter",
+          judge_model: "openai/gpt-4o-mini",
+        })}
+        saveDefaults={saveDefaults}
+      />,
+    );
+    const chatDefault = await screen.findByRole("combobox", {
+      name: "Chat default",
+    });
+    await waitFor(() =>
+      expect(listEligibleModels).toHaveBeenCalledWith(
+        "openrouter",
+        "judge",
+        expect.anything(),
+      ),
+    );
+
+    await user.click(chatDefault);
+    await user.click(
+      await screen.findByRole("option", {
+        name: "OpenRouter — openai/gpt-4o-mini",
+      }),
+    );
+    const embeddingDefault = screen.getByRole("combobox", {
+      name: "Embedding default",
+    });
+    await user.click(embeddingDefault);
+    await user.click(
+      await screen.findByRole("option", {
+        name: "OpenRouter — openai/text-embedding-3-small",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveDefaults).toHaveBeenCalled());
+    const omitPayload = saveDefaults.mock.calls[0][1];
+    expect(omitPayload).not.toHaveProperty("judge_provider");
+    expect(omitPayload).not.toHaveProperty("judge_model");
+
+    saveDefaults.mockClear();
+    const judgeDefault = screen.getByRole("combobox", {
+      name: "Judge default",
+    });
+    await user.click(judgeDefault);
+    await user.click(
+      await screen.findByRole("option", {
+        name: "No Judge default (unset)",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveDefaults).toHaveBeenCalled());
+    expect(saveDefaults.mock.calls[0][1]).toEqual(
+      expect.objectContaining({
+        judge_provider: null,
+        judge_model: null,
+      }),
+    );
+  });
+
+  it("shows saved-but-ineligible Judge and still saves Chat without clearing Judge", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const saveDefaults = vi.fn().mockResolvedValue({
+      ...DEFAULTS,
+      chat_provider: "openrouter",
+      chat_model: "openai/gpt-4o-mini",
+      judge_provider: "openrouter",
+      judge_model: "retired/judge-model",
+    });
+    render(
+      <AiDefaultsPanel
+        apiBaseUrl=""
+        listProviders={async () => [OPENROUTER]}
+        listEligibleModels={async (_provider, purpose) => {
+          if (purpose === "embedding") {
+            return [EMBED_MODEL];
+          }
+          return [CHAT_MODEL];
+        }}
+        loadDefaults={async () => ({
+          ...DEFAULTS,
+          judge_provider: "openrouter",
+          judge_model: "retired/judge-model",
+        })}
+        saveDefaults={saveDefaults}
+      />,
+    );
+    const judgeDefault = await screen.findByRole("combobox", {
+      name: "Judge default",
+    });
+    await waitFor(() =>
+      expect(judgeDefault).toHaveTextContent(
+        /saved, no longer eligible/i,
+      ),
+    );
+    expect(
+      screen.getByText(/saved Judge is no longer eligible/i),
+    ).toBeInTheDocument();
+
+    const chatDefault = screen.getByRole("combobox", { name: "Chat default" });
+    await user.click(chatDefault);
+    await user.click(
+      await screen.findByRole("option", {
+        name: "OpenRouter — openai/gpt-4o-mini",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveDefaults).toHaveBeenCalled());
+    const payload = saveDefaults.mock.calls[0][1];
+    expect(payload).not.toHaveProperty("judge_provider");
+    expect(payload).not.toHaveProperty("judge_model");
+  });
+
+  it("surfaces Judge options load failure without blocking Chat/Embeddings save", async () => {
+    const user = userEvent.setup();
+    asAdmin();
+    const saveDefaults = vi.fn().mockResolvedValue({
+      ...DEFAULTS,
+      chat_provider: "openrouter",
+      chat_model: "openai/gpt-4o-mini",
+      judge_provider: "openrouter",
+      judge_model: "openai/gpt-4o-mini",
+    });
+    render(
+      <AiDefaultsPanel
+        apiBaseUrl=""
+        listProviders={async () => [OPENROUTER]}
+        listEligibleModels={async (_provider, purpose) => {
+          if (purpose === "judge") {
+            throw new Error("judge options unavailable");
+          }
+          if (purpose === "embedding") {
+            return [EMBED_MODEL];
+          }
+          return [CHAT_MODEL];
+        }}
+        loadDefaults={async () => ({
+          ...DEFAULTS,
+          judge_provider: "openrouter",
+          judge_model: "openai/gpt-4o-mini",
+        })}
+        saveDefaults={saveDefaults}
+      />,
+    );
+    await screen.findByRole("combobox", { name: "Chat default" });
+    await waitFor(() =>
+      expect(
+        screen.getByText(/judge options unavailable|Could not load Judge/i),
+      ).toBeInTheDocument(),
+    );
+
+    const chatDefault = screen.getByRole("combobox", { name: "Chat default" });
+    await user.click(chatDefault);
+    await user.click(
+      await screen.findByRole("option", {
+        name: "OpenRouter — openai/gpt-4o-mini",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveDefaults).toHaveBeenCalled());
+    const payload = saveDefaults.mock.calls[0][1];
+    expect(payload).not.toHaveProperty("judge_provider");
+    expect(payload).not.toHaveProperty("judge_model");
   });
 });

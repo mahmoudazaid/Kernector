@@ -267,16 +267,8 @@ class RagJudgeSettings:
 JUDGE_SEED_CAPABLE_PROVIDERS = frozenset({"openrouter"})
 
 
-def judge_config_ready(settings: Settings) -> bool:
-    """Return whether independent Judge env is enough to construct a Judge model.
-
-    Args:
-        settings (Settings): Loaded process settings.
-
-    Returns:
-        bool: True when provider, model, and provider-specific credentials exist.
-        Never infers provider from ``LLM_PROVIDER``.
-    """
+def _judge_env_ready(settings: Settings) -> bool:
+    """Return whether legacy ``RAG_JUDGE_*`` env is enough for transitional readiness."""
     judge = settings.rag_judge
     if not judge.provider or not judge.model:
         return False
@@ -287,6 +279,47 @@ def judge_config_ready(settings: Settings) -> bool:
         base = judge.base_url or settings.ollama.base_url
         return bool(base)
     return False
+
+
+def _judge_settings_ready(settings: Settings) -> bool:
+    """Return whether an eligible System AI Settings Judge pair is configured (#576)."""
+    try:
+        from composition.providers.system_ai_providers_wiring import (
+            build_system_ai_providers_repository_readonly,
+        )
+
+        repo = build_system_ai_providers_repository_readonly(settings)
+        defaults = repo.get_defaults()
+        if not defaults.judge_provider or not defaults.judge_model:
+            return False
+        eligible = {
+            model.model_id
+            for model in repo.list_eligible_default_models(
+                defaults.judge_provider, purpose="judge"
+            )
+        }
+        return defaults.judge_model in eligible
+    except Exception:
+        return False
+
+
+def judge_config_ready(settings: Settings) -> bool:
+    """Return whether Judge is ready via Settings **or** transitional env (#576).
+
+    Construction still resolves Settings-only; env-only readiness does not build
+    an env-backed Judge. Legacy ``RAG_JUDGE_*`` remains until #577.
+
+    Args:
+        settings (Settings): Loaded process settings.
+
+    Returns:
+        bool: True when an eligible Settings Judge pair exists, or when
+        independent ``RAG_JUDGE_*`` env (+ credentials) is present.
+        Never infers provider from ``LLM_PROVIDER``.
+    """
+    if _judge_settings_ready(settings):
+        return True
+    return _judge_env_ready(settings)
 
 
 def live_answer_config_ready(settings: Settings) -> bool:

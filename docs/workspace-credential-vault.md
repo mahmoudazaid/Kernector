@@ -123,7 +123,11 @@ workflows. Every Workspace inherits the same general `SystemAiConfiguration`:
 * `chat` → default chat model (or an allowlisted user preference)
 * `rewrite` → same validated chat selection
 * `embedding` → system embedding model (OpenRouter credential required)
-* `judge` → unavailable in v1 (fails closed)
+* `judge` → optional deployment default from **AI Defaults** (Settings-only;
+  missing or ineligible fails closed). Workflow owners supply rubric and
+  scoring. Legacy `RAG_JUDGE_*` may still mark transitional readiness until
+  [#577](https://github.com/mahmoudazaid/Kernector/issues/577), but never
+  supplies the deployment Judge model.
 
 Authorization and document catalogs stay Workspace-scoped; only AI configuration
 is shared. Changing the shared embedding model changes the #380 processing
@@ -166,11 +170,22 @@ as a separate default.
 ### Runtime after cutover (#531)
 
 System AI Providers + Defaults are the **sole** runtime source for chat,
-rewrite, and embedding. Missing defaults fail closed
+rewrite, embedding, and Judge. Missing defaults fail closed
 (`ProfileNotFoundError: profile not found`). `WORKSPACE_AI_ENV_FALLBACK*` env
 vars are ignored leftovers — safe to delete; they do not enable env AI.
 Configure providers in **AI Providers** / **AI Defaults**; Generation
 parameters keeps only temperature, max tokens, and top_p.
+
+### Default Judge (#576)
+
+Admins set the optional deployment Judge under **AI Defaults** (third SoftSelect
+alongside Chat and Embeddings). Only eligible chat-capable models appear.
+Saving Chat or Embeddings without touching Judge leaves the stored Judge pair
+unchanged (including a saved-but-ineligible pair). To clear an ineligible Judge,
+choose “No Judge default (unset)” and save, or replace it with a new eligible
+model. Disable/remove of a provider or model still referenced as Judge is
+blocked until clear or reassignment. Judge-only breakage does not set shared
+`configuration_requires_attention` (that flag stays chat + embedding).
 
 ## Related
 
@@ -181,3 +196,5 @@ parameters keeps only temperature, max tokens, and top_p.
 * Issue: [#521](https://github.com/mahmoudazaid/Kernector/issues/521)
 * Issue: [#527](https://github.com/mahmoudazaid/Kernector/issues/527)
 * Issue: [#531](https://github.com/mahmoudazaid/Kernector/issues/531)
+* Issue: [#576](https://github.com/mahmoudazaid/Kernector/issues/576)
+* Issue: [#577](https://github.com/mahmoudazaid/Kernector/issues/577)

@@ -49,10 +49,6 @@ class ResolveDeploymentAiPurpose:
         self, purpose: str, *, preferred_chat_model: str | None = None
     ) -> ResolvedAiProfile:
         known = validate_purpose(purpose)
-        if known == "judge":
-            raise JudgePurposeUnavailableError(
-                "judge purpose is unavailable until purpose overrides are enabled"
-            )
         if self._ensure_promotion_ready is not None:
             self._ensure_promotion_ready()
 
@@ -72,8 +68,16 @@ class ResolveDeploymentAiPurpose:
             if defaults.embedding_provider and defaults.embedding_model:
                 return self._resolve_embedding_from_registry(defaults)
             raise ProfileNotFoundError("profile not found")
+        if known == "judge":
+            if defaults.judge_provider and defaults.judge_model:
+                return self._resolve_judge_from_registry(defaults)
+            raise ProfileNotFoundError(
+                "Configure the default Judge in System AI Settings before using "
+                "the judge purpose."
+            )
         raise JudgePurposeUnavailableError(
-            "judge purpose is unavailable until purpose overrides are enabled"
+            "Configure the default Judge in System AI Settings before using "
+            "the judge purpose."
         )
 
     def _resolve_chat_from_registry(
@@ -172,6 +176,65 @@ class ResolveDeploymentAiPurpose:
         credential_id = _require_active_by_provider(self._credentials, provider)
         return ResolvedAiProfile(
             purpose="embedding",
+            provider=provider,
+            model_id=model_id,
+            base_url=base_url,
+            credential_id=credential_id,
+            parameters={},
+            source="sql",
+        )
+
+    def _resolve_judge_from_registry(
+        self, defaults: SystemAiDefaults
+    ) -> ResolvedAiProfile:
+        """Resolve the shared Settings-only Judge default (#576).
+
+        Never falls back to ``RAG_JUDGE_*``. Missing or ineligible Settings fail
+        closed with an admin-facing configuration error.
+        """
+        try:
+            provider = validate_provider(defaults.judge_provider)
+        except (UnknownProviderError, ProfileValidationError) as error:
+            raise ProfileActivationError(
+                "The configured Judge provider is invalid. Clear or replace it "
+                "in System AI Settings."
+            ) from error
+        try:
+            require_provider_purpose(provider, "chat")
+        except (UnknownProviderError, UnsupportedProviderPurposeError) as error:
+            raise ProfileActivationError(
+                "The configured Judge provider does not support chat. Clear or "
+                "replace it in System AI Settings."
+            ) from error
+
+        card = self._providers.get_provider_card(provider)
+        if card is None or card.status != "active":
+            raise ProfileActivationError(
+                "The configured Judge provider is not active. Clear or replace "
+                "it in System AI Settings."
+            )
+
+        allowed = set(
+            _eligible_model_ids(self._providers, provider, purpose="judge")
+        )
+        model_id = _require_nonblank(defaults.judge_model, field="judge_model")
+        try:
+            model_id = validate_model_id(model_id)
+            base_url = validate_base_url(provider, card.base_url)
+        except ProfileValidationError as error:
+            raise ProfileActivationError(
+                "The configured Judge model is invalid. Clear or replace it in "
+                "System AI Settings."
+            ) from error
+        if model_id not in allowed:
+            raise ProfileActivationError(
+                "The configured Judge model is no longer eligible. Clear or "
+                "replace it in System AI Settings."
+            )
+
+        credential_id = _require_active_by_provider(self._credentials, provider)
+        return ResolvedAiProfile(
+            purpose="judge",
             provider=provider,
             model_id=model_id,
             base_url=base_url,

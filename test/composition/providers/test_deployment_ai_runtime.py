@@ -19,7 +19,6 @@ from composition.providers.runtime import (
 )
 from domain.providers.credentials import CredentialStatus, DeploymentCredential
 from domain.providers.errors import (
-    JudgePurposeUnavailableError,
     ProfileCredentialError,
     ProfileNotFoundError,
 )
@@ -198,8 +197,10 @@ def _providers(
     chat_model: str | None = "model-a",
     embedding_provider: str | None = "openrouter",
     embedding_model: str | None = "embed-a",
+    judge_provider: str | None = None,
+    judge_model: str | None = None,
 ) -> FakeProvidersRepository:
-    if chat_provider is None and embedding_provider is None:
+    if chat_provider is None and embedding_provider is None and judge_provider is None:
         return FakeProvidersRepository(
             cards={},
             models={},
@@ -208,6 +209,8 @@ def _providers(
                 chat_model=None,
                 embedding_provider=None,
                 embedding_model=None,
+                judge_provider=None,
+                judge_model=None,
             ),
         )
     card = ProviderCardView(
@@ -269,6 +272,8 @@ def _providers(
             chat_model=chat_model,
             embedding_provider=embedding_provider,  # type: ignore[arg-type]
             embedding_model=embedding_model,
+            judge_provider=judge_provider,  # type: ignore[arg-type]
+            judge_model=judge_model,
         ),
     )
 
@@ -289,10 +294,11 @@ def _runtime(
     workspace_id: str,
     preferred_chat_model: str | None = None,
     reveal: FakeReveal | None = None,
+    providers: FakeProvidersRepository | None = None,
 ) -> tuple[WorkspaceAiRuntime, RecordingChatFactory, FakeReveal]:
     creds = FakeDeploymentCredentialStore(rows={"cred_or": _active()})
     resolve = ResolveDeploymentAiPurpose(
-        providers=_providers(),
+        providers=providers or _providers(),
         credential_store=creds,
         ensure_promotion_ready=lambda: None,
     )
@@ -345,12 +351,35 @@ def test_chat_materialize_uses_deployment_reveal_once() -> None:
     assert reveal.calls == [("cred_or", "openrouter")]
 
 
-def test_judge_fails_closed() -> None:
-    runtime, _, _ = _runtime(workspace_id="ws-a")
-    with pytest.raises(JudgePurposeUnavailableError):
+def test_judge_unset_fails_closed_with_settings_error() -> None:
+    runtime, factory, _ = _runtime(workspace_id="ws-a")
+    with pytest.raises(ProfileNotFoundError, match="Configure the default Judge"):
         runtime.resolved("judge")
-    with pytest.raises(JudgePurposeUnavailableError):
+    with pytest.raises(ProfileNotFoundError, match="Configure the default Judge"):
         runtime.purpose_chat_model("judge")
+    assert factory.calls == []
+    assert runtime.resolved("chat").model_id == "model-a"
+    assert runtime.resolved("embedding").model_id == "embed-a"
+
+
+def test_judge_purpose_chat_model_materializes_like_rewrite() -> None:
+    runtime, factory, reveal = _runtime(
+        workspace_id="ws-a",
+        providers=_providers(
+            judge_provider="openrouter",
+            judge_model="model-b",
+        ),
+    )
+    first = runtime.purpose_chat_model("judge")
+    second = runtime.purpose_chat_model("judge")
+    assert first is second
+    assert first.label == "openrouter:model-b"
+    assert factory.calls == [
+        {"provider": "openrouter", "model_id": "model-b", "secret": "deployment-secret"}
+    ]
+    assert reveal.calls == [("cred_or", "openrouter")]
+    rewrite = runtime.purpose_chat_model("rewrite")
+    assert rewrite.label == "openrouter:model-a"
 
 
 def test_reveal_failure_is_sanitized() -> None:

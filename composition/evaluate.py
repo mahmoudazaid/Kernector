@@ -401,10 +401,10 @@ def reject_deterministic_answer_model(chat: ChatModel) -> None:
 
 
 def build_judge_chat_model(settings: Settings) -> ChatModel:
-    """Construct the Judge ChatModel from the workspace ``judge`` profile.
+    """Construct the Judge ChatModel from System AI Settings (purpose ``judge``).
 
-    Falls back to env ``RAG_JUDGE_*`` via the #463 env-fallback path when
-    enabled for the trusted workspace.
+    Settings-only (#576). Legacy ``RAG_JUDGE_*`` never supplies the deployment
+    Judge model; env remains for transitional readiness until #577.
 
     Args:
         settings (Settings): Loaded process settings.
@@ -413,11 +413,12 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
         ChatModel: Judge model. Never the answer-model default.
 
     Raises:
-        ConfigurationError: Judge provider/model/credentials are missing.
+        ConfigurationError: Judge is unset/ineligible in System AI Settings.
     """
     from domain.providers.errors import (
         CredentialVaultError,
         JudgePurposeUnavailableError,
+        ProfileActivationError,
         ProfileCredentialError,
         ProfileNotFoundError,
     )
@@ -430,6 +431,7 @@ def build_judge_chat_model(settings: Settings) -> ChatModel:
     except (
         ProviderError,
         ProfileNotFoundError,
+        ProfileActivationError,
         ProfileCredentialError,
         CredentialVaultError,
         JudgePurposeUnavailableError,
@@ -683,8 +685,10 @@ def run_rag_judge(
     if mode == "auto":
         if not live_answer_config_ready(settings) or not judge_config_ready(settings):
             raise JudgeSkipped(
-                "auto Judge skipped: live answer RAG and RAG_JUDGE_* are not ready; "
-                "refusing to substitute fake scores"
+                "auto Judge skipped: live answer RAG and Judge are not ready "
+                "(configure the default Judge in System AI Settings, or set "
+                "transitional RAG_JUDGE_* until #577); refusing to substitute "
+                "fake scores"
             )
         mode = "live"
     if mode == "fake":
@@ -748,9 +752,10 @@ def run_rag_judge(
     ) as error:
         if judge is None and not judge_config_ready(settings):
             raise ConfigurationError(
-                "RAG_JUDGE_PROVIDER and RAG_JUDGE_MODEL are required for live Judge"
+                "Configure the default Judge in System AI Settings before using "
+                "live Judge."
             ) from error
-        raise ConfigurationError("live Judge could not be constructed") from error
+        raise ConfigurationError(str(error)) from error
     judge_meta = _judge_metadata(
         settings,
         seed_applied,

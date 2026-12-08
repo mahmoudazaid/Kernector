@@ -44,7 +44,7 @@ class ProfileConflictError(ProfileError):
 
 
 class JudgePurposeUnavailableError(ProfileError):
-    """Judge purpose is unavailable until v2 purpose overrides (#521)."""
+    """Judge purpose cannot be resolved from System AI Settings (#576)."""
 
 
 class PromoteDeploymentAiError(RuntimeError):

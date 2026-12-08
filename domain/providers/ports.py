@@ -376,8 +376,13 @@ class SystemAiProvidersRepository(Protocol):
         chat_model: str | None,
         embedding_provider: str | None,
         embedding_model: str | None,
+        judge_update: tuple[str | None, str | None] | None = None,
     ) -> SystemAiDefaults:
-        """Validate and persist defaults; reject without mutating prior row."""
+        """Validate and persist defaults; reject without mutating prior row.
+
+        ``judge_update`` is None to preserve prior judge values, ``(None, None)``
+        to clear, or ``(provider, model)`` to set a validated pair.
+        """
         ...
 
     def get_connection_fingerprint(

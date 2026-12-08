@@ -2240,7 +2240,13 @@ export interface components {
       /** Updated At */
       updated_at: string;
     };
-    /** DefaultsBody */
+    /**
+     * DefaultsBody
+     * @description AI Defaults PUT body.
+     *
+     *     Judge keys use ``model_fields_set``: omit both to preserve, send both null
+     *     to clear, send both IDs to set. One-sided / mixed null pairs are rejected.
+     */
     DefaultsBody: {
       /** Chat Model */
       chat_model?: string | null;
@@ -2250,6 +2256,10 @@ export interface components {
       embedding_model?: string | null;
       /** Embedding Provider */
       embedding_provider?: string | null;
+      /** Judge Model */
+      judge_model?: string | null;
+      /** Judge Provider */
+      judge_provider?: string | null;
     };
     /**
      * DocumentChunkListResponse
@@ -3963,8 +3973,12 @@ export interface components {
       embedding_provider?: string | null;
       /** Embedding Reindex Note */
       embedding_reindex_note: string;
+      /** Judge Model */
+      judge_model?: string | null;
       /** Judge Note */
       judge_note: string;
+      /** Judge Provider */
+      judge_provider?: string | null;
       /** Rewrite Note */
       rewrite_note: string;
     };
@@ -9366,7 +9380,7 @@ export interface operations {
   list_eligible_models_api_v1_system_ai_providers__provider__models_eligible_get: {
     parameters: {
       query?: {
-        purpose?: "chat" | "embedding";
+        purpose?: "chat" | "embedding" | "judge";
       };
       header?: never;
       path: {

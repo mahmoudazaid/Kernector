@@ -19,6 +19,7 @@ import {
   type ProviderCard,
   type ProviderModel,
   type SystemAiDefaults,
+  type SystemAiDefaultsPutBody,
   type SystemAiProviderId,
   type SystemAiProvidersApiOptions,
 } from "@/lib/api/system-ai-providers";
@@ -76,6 +77,16 @@ function optionLabel(card: ProviderCard, model: ProviderModel): string {
   return `${card.display_name} — ${model.model_id}`;
 }
 
+function storedPairLabel(
+  providers: ProviderCard[],
+  provider: SystemAiProviderId,
+  modelId: string,
+): string {
+  const card = providers.find((item) => item.provider === provider);
+  const name = card?.display_name ?? provider;
+  return `${name} — ${modelId} (saved, no longer eligible)`;
+}
+
 export function AiDefaultsPanel({
   apiBaseUrl,
   listProviders = listSystemAiProviders,
@@ -95,9 +106,17 @@ export function AiDefaultsPanel({
   const [embeddingModelsByProvider, setEmbeddingModelsByProvider] = useState<
     Partial<Record<SystemAiProviderId, ProviderModel[]>>
   >({});
+  const [judgeModelsByProvider, setJudgeModelsByProvider] = useState<
+    Partial<Record<SystemAiProviderId, ProviderModel[]>>
+  >({});
   const [defaults, setDefaults] = useState<SystemAiDefaults | null>(null);
   const [chatDefault, setChatDefault] = useState("");
   const [embeddingDefault, setEmbeddingDefault] = useState("");
+  const [judgeDefault, setJudgeDefault] = useState("");
+  const [judgeTouched, setJudgeTouched] = useState(false);
+  const [judgeOptionsError, setJudgeOptionsError] = useState<string | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +129,8 @@ export function AiDefaultsPanel({
     }
     const controller = new AbortController();
     setLoading(true);
+    setJudgeTouched(false);
+    setJudgeOptionsError(null);
     void Promise.all([
       listProviders({ baseUrl: apiBaseUrl, signal: controller.signal }),
       loadDefaults({ baseUrl: apiBaseUrl, signal: controller.signal }),
@@ -128,6 +149,11 @@ export function AiDefaultsPanel({
                 nextDefaults.embedding_provider,
                 nextDefaults.embedding_model,
               )
+            : "",
+        );
+        setJudgeDefault(
+          nextDefaults.judge_provider && nextDefaults.judge_model
+            ? pairKey(nextDefaults.judge_provider, nextDefaults.judge_model)
             : "",
         );
         const active = cards.filter((card) => card.status === "active");
@@ -160,6 +186,28 @@ export function AiDefaultsPanel({
               ]),
             ),
           );
+        }
+        try {
+          const judgeEntries = await Promise.all(
+            active.map(async (card) => {
+              const models = await listEligibleModels(card.provider, "judge", {
+                baseUrl: apiBaseUrl,
+                signal: controller.signal,
+              });
+              return [card.provider, models] as const;
+            }),
+          );
+          if (!controller.signal.aborted) {
+            setJudgeModelsByProvider(Object.fromEntries(judgeEntries));
+            setJudgeOptionsError(null);
+          }
+        } catch (caught: unknown) {
+          if (!controller.signal.aborted) {
+            setJudgeModelsByProvider({});
+            setJudgeOptionsError(
+              errorMessage(caught, "Could not load Judge model options."),
+            );
+          }
         }
       })
       .catch((caught: unknown) => {
@@ -204,6 +252,18 @@ export function AiDefaultsPanel({
     });
   }, [activeProviders, embeddingModelsByProvider]);
 
+  const judgeOptions = useMemo(() => {
+    return activeProviders.flatMap((card) => {
+      const models = judgeModelsByProvider[card.provider] ?? [];
+      return models.map((model) => ({
+        key: pairKey(card.provider, model.model_id),
+        label: optionLabel(card, model),
+        provider: card.provider,
+        group: card.display_name,
+      }));
+    });
+  }, [activeProviders, judgeModelsByProvider]);
+
   if (!canManageSystemSettings(auth.user) || !auth.csrfToken) {
     return (
       <div className="kern-settings">
@@ -223,17 +283,27 @@ export function AiDefaultsPanel({
     try {
       const chat = parsePairKey(chatDefault);
       const embedding = parsePairKey(embeddingDefault);
-      const saved = await saveDefaults(
-        auth.csrfToken!,
-        {
-          chat_provider: chat?.provider ?? null,
-          chat_model: chat?.modelId ?? null,
-          embedding_provider: embedding?.provider ?? null,
-          embedding_model: embedding?.modelId ?? null,
-        },
-        { baseUrl: apiBaseUrl },
-      );
+      const payload: SystemAiDefaultsPutBody = {
+        chat_provider: chat?.provider ?? null,
+        chat_model: chat?.modelId ?? null,
+        embedding_provider: embedding?.provider ?? null,
+        embedding_model: embedding?.modelId ?? null,
+      };
+      if (judgeTouched) {
+        const judge = parsePairKey(judgeDefault);
+        payload.judge_provider = judge?.provider ?? null;
+        payload.judge_model = judge?.modelId ?? null;
+      }
+      const saved = await saveDefaults(auth.csrfToken!, payload, {
+        baseUrl: apiBaseUrl,
+      });
       setDefaults(saved);
+      setJudgeDefault(
+        saved.judge_provider && saved.judge_model
+          ? pairKey(saved.judge_provider, saved.judge_model)
+          : "",
+      );
+      setJudgeTouched(false);
       setStatus("AI defaults saved.");
     } catch (caught: unknown) {
       setError(errorMessage(caught, "Could not save AI defaults."));
@@ -244,6 +314,7 @@ export function AiDefaultsPanel({
 
   const chatPlaceholder = "Select a chat model";
   const embeddingPlaceholder = "Select an embedding model";
+  const judgePlaceholder = "No Judge default (unset)";
   const chatSelectOptions = [
     chatPlaceholder,
     ...chatOptions.map((option) => option.label),
@@ -252,12 +323,41 @@ export function AiDefaultsPanel({
     embeddingPlaceholder,
     ...embeddingOptions.map((option) => option.label),
   ];
+  const judgeEligibleMatch = judgeOptions.find(
+    (option) => option.key === judgeDefault,
+  );
+  const judgeIneligibleStored =
+    Boolean(judgeDefault) &&
+    !judgeEligibleMatch &&
+    Boolean(defaults?.judge_provider && defaults?.judge_model);
+  const judgeSelectOptions = [
+    judgePlaceholder,
+    ...judgeOptions.map((option) => option.label),
+    ...(judgeIneligibleStored
+      ? [
+          storedPairLabel(
+            providers,
+            defaults!.judge_provider as SystemAiProviderId,
+            defaults!.judge_model as string,
+          ),
+        ]
+      : []),
+  ];
   const chatSelectValue =
     chatOptions.find((option) => option.key === chatDefault)?.label ??
     chatPlaceholder;
   const embeddingSelectValue =
     embeddingOptions.find((option) => option.key === embeddingDefault)
       ?.label ?? embeddingPlaceholder;
+  const judgeSelectValue = judgeEligibleMatch
+    ? judgeEligibleMatch.label
+    : judgeIneligibleStored
+      ? storedPairLabel(
+          providers,
+          defaults!.judge_provider as SystemAiProviderId,
+          defaults!.judge_model as string,
+        )
+      : judgePlaceholder;
 
   if (loading || !defaults) {
     return (
@@ -273,8 +373,9 @@ export function AiDefaultsPanel({
     <div className="kern-settings">
       <h1>AI Defaults</h1>
       <p className="kern-settings-lead">
-        Choose which configured provider and model Kernector uses for chat and
-        embeddings. Credentials are managed under AI Providers.
+        Choose which configured provider and model Kernector uses for chat,
+        embeddings, and the optional default Judge. Credentials are managed
+        under AI Providers.
       </p>
       {error ? (
         <div className="kern-settings-callout kern-settings-callout--error">
@@ -330,6 +431,63 @@ export function AiDefaultsPanel({
               );
               if (match) {
                 setEmbeddingDefault(match.key);
+              }
+            }}
+          />
+        </fieldset>
+
+        <fieldset className="kern-settings-fieldset">
+          <legend>Judge</legend>
+          <p className="kern-settings-hint" role="note">
+            {defaults.judge_note}
+          </p>
+          {judgeOptionsError ? (
+            <div className="kern-settings-callout kern-settings-callout--error">
+              <div role="status">{judgeOptionsError}</div>
+            </div>
+          ) : null}
+          {judgeIneligibleStored ? (
+            <p className="kern-settings-hint" role="status">
+              The saved Judge is no longer eligible. Clear it or choose a new
+              eligible model. Chat and Embeddings can still be saved without
+              changing Judge.
+            </p>
+          ) : null}
+          <SoftSelect
+            id="ai-defaults-judge"
+            label="Judge default"
+            value={judgeSelectValue}
+            options={judgeSelectOptions}
+            onChange={(label) => {
+              if (label === judgePlaceholder) {
+                setJudgeTouched(true);
+                setJudgeDefault("");
+                return;
+              }
+              const match = judgeOptions.find(
+                (option) => option.label === label,
+              );
+              if (match) {
+                setJudgeTouched(true);
+                setJudgeDefault(match.key);
+                return;
+              }
+              // Ineligible saved label is display-only: preserve prior pair.
+              if (
+                judgeIneligibleStored &&
+                defaults.judge_provider &&
+                defaults.judge_model &&
+                label ===
+                  storedPairLabel(
+                    providers,
+                    defaults.judge_provider,
+                    defaults.judge_model,
+                  )
+              ) {
+                setJudgeTouched(false);
+                setJudgeDefault(
+                  pairKey(defaults.judge_provider, defaults.judge_model),
+                );
               }
             }}
           />
