@@ -816,6 +816,11 @@ READY workspace that already matches catalog cardinality stays
 Catalog rows that are already `DEGRADED` report `already_degraded` (no further
 merge write). The layout marker is written only after every in-scope source is
 recovered, already-healthy, `already_degraded`, or explicitly `DEGRADED`.
+System AI embedding defaults are resolved only when READY rows need profile /
+fingerprint proof. Layout stage→publish still seals the marker when System AI
+is not configured yet (Compose can start `api`/`mcp` so defaults can be set);
+READY sources that cannot be proven in that case become `DEGRADED` and need
+reindex after System AI is configured.
 
 ```bash
 # 4. Verify — re-run dry-run; expect already_healthy / already_degraded /

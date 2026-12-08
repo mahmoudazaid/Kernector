@@ -189,13 +189,19 @@ def _plan_one_source(
                 chunk.embedding_profile not in allowed_profiles
                 for chunk in proof_chunks
             ):
+                reason = (
+                    "System AI embedding defaults are not configured; cannot prove "
+                    "legacy embedding_profile (reindex after configuring System AI)"
+                    if current_embedding_profile == _SYSTEM_AI_UNAVAILABLE_PROFILE
+                    else (
+                        "legacy embedding_profile does not match current "
+                        "runtime profile"
+                    )
+                )
                 return SourceMergeReport(
                     **base,
                     action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
-                    reason=(
-                        "legacy embedding_profile does not match current "
-                        "runtime profile"
-                    ),
+                    reason=reason,
                 )
         elif acceptable_processing_fingerprints is not None:
             # True-legacy vectors lack embedding_profile. NULL fingerprints
@@ -207,14 +213,21 @@ def _plan_one_source(
                 stored_fp is None
                 or stored_fp not in acceptable_processing_fingerprints
             ):
-                return SourceMergeReport(
-                    **base,
-                    action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
-                    reason=(
+                reason = (
+                    "System AI embedding defaults are not configured; cannot prove "
+                    "true-legacy processing_fingerprint (reindex after configuring "
+                    "System AI)"
+                    if current_embedding_profile == _SYSTEM_AI_UNAVAILABLE_PROFILE
+                    else (
                         "catalog processing_fingerprint is missing or incompatible "
                         "with the current runtime profile; refusing true-legacy "
                         "copy"
-                    ),
+                    )
+                )
+                return SourceMergeReport(
+                    **base,
+                    action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
+                    reason=reason,
                 )
 
     if len(workspace) == expected and (
@@ -545,6 +558,22 @@ def inventory_stored_vector_records(
     )
 
 
+# Sentinel write profile when no READY source needs runtime proof. Never compared
+# against stored embedding_profile metadata.
+_PROOF_NOT_REQUIRED_PROFILE = "migrate-proof-not-required"
+# Sentinel when System AI embedding defaults are missing: empty acceptable sets
+# force READY proof to DEGRADED without aborting layout publish (#574 Compose).
+_SYSTEM_AI_UNAVAILABLE_PROFILE = "__system_ai_embedding_unavailable__"
+
+
+def _catalog_needs_runtime_proof(catalog: DocumentCatalog) -> bool:
+    """True when any READY row could consult embedding/fingerprint proof."""
+    return any(
+        document.status is CatalogStatus.READY and int(document.chunk_count or 0) > 0
+        for document in catalog.all()
+    )
+
+
 def _runtime_embedding_profiles(
     settings: Settings, *, workspace_id: str
 ) -> tuple[str, frozenset[str]]:
@@ -583,6 +612,38 @@ def _acceptable_processing_fingerprints(
     )
 
 
+def _resolve_merge_proof_context(
+    settings: Settings, *, workspace_id: str, catalog: DocumentCatalog
+) -> tuple[str, frozenset[str] | None, frozenset[str]]:
+    """Resolve System AI proof context only when READY rows need it.
+
+    Returns ``(write_profile, fingerprints, embedding_profiles)``.
+    ``fingerprints`` is ``None`` when no READY proof is required (true-legacy
+    fingerprint gate skipped). When System AI defaults are missing, returns
+    empty acceptable sets so proof fails closed to DEGRADED while layout
+    migrate can still publish and seal the marker (#574).
+    """
+    if not _catalog_needs_runtime_proof(catalog):
+        return _PROOF_NOT_REQUIRED_PROFILE, None, frozenset({_PROOF_NOT_REQUIRED_PROFILE})
+
+    from domain.providers.errors import ProfileError
+
+    try:
+        write_profile, embedding_profiles = _runtime_embedding_profiles(
+            settings, workspace_id=workspace_id
+        )
+        fingerprints = _acceptable_processing_fingerprints(
+            settings, workspace_id=workspace_id
+        )
+        return write_profile, fingerprints, embedding_profiles
+    except ProfileError:
+        return (
+            _SYSTEM_AI_UNAVAILABLE_PROFILE,
+            frozenset(),
+            frozenset(),
+        )
+
+
 def _open_merge_inventories(
     settings: Settings,
     *,
@@ -595,7 +656,7 @@ def _open_merge_inventories(
     tuple[StoredVectorRecord, ...],
     tuple[StoredVectorRecord, ...],
     str,
-    frozenset[str],
+    frozenset[str] | None,
     frozenset[str],
     ChromaVectorStore | None,
     ChromaVectorStore | None,
@@ -603,11 +664,8 @@ def _open_merge_inventories(
     from composition.container import build_document_catalog
 
     catalog = build_document_catalog(settings, workspace_id=owner)
-    profile, embedding_profiles = _runtime_embedding_profiles(
-        settings, workspace_id=owner
-    )
-    fingerprints = _acceptable_processing_fingerprints(
-        settings, workspace_id=owner
+    profile, fingerprints, embedding_profiles = _resolve_merge_proof_context(
+        settings, workspace_id=owner, catalog=catalog
     )
     legacy_store: ChromaVectorStore | None = None
     workspace_store: ChromaVectorStore | None = None
@@ -752,11 +810,8 @@ def _classify_published_workspace_sources(
     from datetime import UTC, datetime
 
     catalog = build_document_catalog(settings, workspace_id=owner)
-    profile, embedding_profiles = _runtime_embedding_profiles(
-        settings, workspace_id=owner
-    )
-    fingerprints = _acceptable_processing_fingerprints(
-        settings, workspace_id=owner
+    profile, fingerprints, embedding_profiles = _resolve_merge_proof_context(
+        settings, workspace_id=owner, catalog=catalog
     )
     workspace_store = ChromaVectorStore(
         ChromaSettings(persist_path=target, collection=collection)
