@@ -279,3 +279,132 @@ describe("WorkspacesPanel (#457)", () => {
     expect(screen.getByText("Acme")).toBeInTheDocument();
   });
 });
+
+describe("WorkspacesPanel create (#583)", () => {
+  beforeEach(() => {
+    clearAuthSession();
+    asSignedIn();
+    push.mockReset();
+  });
+
+  it("hides Create when page available_actions omit create_workspace", async () => {
+    await renderPanel();
+    expect(
+      screen.queryByRole("button", { name: /^create workspace$/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows Create on empty list when page action includes create_workspace", async () => {
+    render(
+      <WorkspacesPanel
+        apiBaseUrl=""
+        listWorkspaces={vi.fn().mockResolvedValue({
+          available_actions: ["create_workspace"],
+          workspaces: [],
+        })}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/no workspaces/i)).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("button", { name: /^create workspace$/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("creates via dialog then refetches list", async () => {
+    const user = userEvent.setup();
+    const listWorkspaces = vi
+      .fn()
+      .mockResolvedValueOnce({
+        available_actions: ["create_workspace"],
+        workspaces: [],
+      })
+      .mockResolvedValueOnce({
+        available_actions: ["create_workspace"],
+        workspaces: [
+          {
+            id: "ws_new",
+            name: "New Space",
+            lifecycle: "active",
+            role: null,
+            available_actions: [],
+          },
+        ],
+      });
+    const createWorkspace = vi.fn().mockResolvedValue({
+      id: "ws_new",
+      name: "New Space",
+      lifecycle: "active",
+      created_by_user_id: "usr_a",
+    });
+    render(
+      <WorkspacesPanel
+        apiBaseUrl=""
+        listWorkspaces={listWorkspaces}
+        createWorkspace={createWorkspace}
+      />,
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^create workspace$/i }),
+      ).toBeInTheDocument();
+    });
+    await user.click(
+      screen.getByRole("button", { name: /^create workspace$/i }),
+    );
+    expect(
+      screen.getByRole("heading", { name: /create workspace/i }),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^workspace id$/i), "ws_new");
+    await user.type(screen.getByLabelText(/^name$/i), "New Space");
+    await user.click(screen.getByRole("button", { name: /^create$/i }));
+    await waitFor(() => {
+      expect(createWorkspace).toHaveBeenCalledWith(
+        "csrf-token",
+        { workspace_id: "ws_new", name: "New Space" },
+        expect.objectContaining({ baseUrl: "" }),
+      );
+      expect(screen.getByText("New Space")).toBeInTheDocument();
+    });
+    expect(listWorkspaces).toHaveBeenCalledTimes(2);
+  });
+
+  it("maps create conflict to dialog error", async () => {
+    const user = userEvent.setup();
+    const createWorkspace = vi.fn().mockRejectedValue(
+      new ApiError({
+        status: 409,
+        title: "Conflict",
+        detail: "workspace_id_taken",
+        code: "conflict",
+      }),
+    );
+    render(
+      <WorkspacesPanel
+        apiBaseUrl=""
+        listWorkspaces={vi.fn().mockResolvedValue({
+          available_actions: ["create_workspace"],
+          workspaces: [],
+        })}
+        createWorkspace={createWorkspace}
+      />,
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^create workspace$/i }),
+      ).toBeInTheDocument();
+    });
+    await user.click(
+      screen.getByRole("button", { name: /^create workspace$/i }),
+    );
+    await user.type(screen.getByLabelText(/^workspace id$/i), "ws_dup");
+    await user.type(screen.getByLabelText(/^name$/i), "Dup");
+    await user.click(screen.getByRole("button", { name: /^create$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /workspace id is already taken/i,
+      );
+    });
+  });
+});

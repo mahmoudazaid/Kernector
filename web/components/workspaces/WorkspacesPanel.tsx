@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api/errors";
 import {
+  createWorkspace as createWorkspaceRequest,
   listWorkspaces as listWorkspacesRequest,
   selectWorkspace as selectWorkspaceRequest,
   type WorkspaceListItem,
@@ -14,14 +23,18 @@ import {
   subscribeAuthSession,
 } from "@/lib/auth/session-store";
 import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
+import { DialogFrame } from "@/components/ui/DialogFrame";
 
 type ListWorkspacesFn = typeof listWorkspacesRequest;
 type SelectWorkspaceFn = typeof selectWorkspaceRequest;
+type CreateWorkspaceFn = typeof createWorkspaceRequest;
 
 export type WorkspacesPanelProps = {
   apiBaseUrl: string;
   listWorkspaces?: ListWorkspacesFn;
   selectWorkspace?: SelectWorkspaceFn;
+  createWorkspace?: CreateWorkspaceFn;
 };
 
 type LifecycleFilter = "all" | "active" | "archived";
@@ -40,6 +53,21 @@ function errorMessage(caught: unknown, fallback: string): string {
     return caught.message;
   }
   return fallback;
+}
+
+function createErrorMessage(caught: unknown): string {
+  if (caught instanceof ApiError) {
+    if (caught.status === 409) {
+      return "Workspace id is already taken.";
+    }
+    if (caught.status === 403) {
+      return "You do not have permission to create workspaces.";
+    }
+    if (caught.status === 422) {
+      return caught.detail || "Check the workspace id and name, then try again.";
+    }
+  }
+  return errorMessage(caught, "Could not create workspace.");
 }
 
 function lifecyclePillClass(lifecycle: WorkspaceListItem["lifecycle"]): string {
@@ -84,9 +112,16 @@ export function WorkspacesPanel({
   apiBaseUrl,
   listWorkspaces = listWorkspacesRequest,
   selectWorkspace = selectWorkspaceRequest,
+  createWorkspace = createWorkspaceRequest,
 }: WorkspacesPanelProps) {
   const router = useRouter();
   const searchId = useId();
+  const createTitleId = useId();
+  const createDescriptionId = useId();
+  const createWorkspaceIdFieldId = useId();
+  const createNameFieldId = useId();
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const createWorkspaceIdRef = useRef<HTMLInputElement>(null);
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getAuthSession,
@@ -100,18 +135,32 @@ export function WorkspacesPanel({
   const [query, setQuery] = useState("");
   const [lifecycleFilter, setLifecycleFilter] =
     useState<LifecycleFilter>("all");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [newWorkspaceId, setNewWorkspaceId] = useState("");
+  const [newName, setNewName] = useState("");
+
+  async function reloadList(signal?: AbortSignal): Promise<void> {
+    const data = await listWorkspaces({
+      baseUrl: apiBaseUrl,
+      signal,
+    });
+    if (signal?.aborted) {
+      return;
+    }
+    setPayload(data);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setListError(null);
-    void listWorkspaces({
-      baseUrl: apiBaseUrl,
-      signal: controller.signal,
-    })
-      .then((data) => {
-        setPayload(data);
-        setLoading(false);
+    void reloadList(controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       })
       .catch((caught: unknown) => {
         if (controller.signal.aborted) {
@@ -121,9 +170,14 @@ export function WorkspacesPanel({
         setLoading(false);
       });
     return () => controller.abort();
+    // Intentionally load once per apiBaseUrl / listWorkspaces identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiBaseUrl, listWorkspaces]);
 
   const rows = payload?.workspaces ?? [];
+  const canCreate =
+    (payload?.available_actions ?? []).includes("create_workspace") &&
+    Boolean(session.csrfToken);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -166,6 +220,42 @@ export function WorkspacesPanel({
       setEnterError(errorMessage(caught, "Could not enter workspace."));
     } finally {
       setEnteringId(null);
+    }
+  }
+
+  function openCreateDialog(): void {
+    setCreateError(null);
+    setNewWorkspaceId("");
+    setNewName("");
+    setCreateOpen(true);
+  }
+
+  async function handleCreate(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    if (creating) {
+      return;
+    }
+    const csrf = session.csrfToken;
+    if (!csrf) {
+      setCreateError("Could not create workspace. Sign in again.");
+      return;
+    }
+    setCreating(true);
+    setCreateError(null);
+    try {
+      await createWorkspace(
+        csrf,
+        { workspace_id: newWorkspaceId, name: newName },
+        { baseUrl: apiBaseUrl },
+      );
+      await reloadList();
+      setCreateOpen(false);
+      setNewWorkspaceId("");
+      setNewName("");
+    } catch (caught) {
+      setCreateError(createErrorMessage(caught));
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -231,6 +321,15 @@ export function WorkspacesPanel({
               {rows.length}
             </span>
           </div>
+          {canCreate ? (
+            <Button
+              ref={createButtonRef}
+              type="button"
+              onClick={openCreateDialog}
+            >
+              Create workspace
+            </Button>
+          ) : null}
         </div>
 
         <div className="kern-workspaces-panel__filters">
@@ -358,6 +457,102 @@ export function WorkspacesPanel({
           </div>
         )}
       </section>
+
+      <DialogFrame
+        open={createOpen}
+        titleId={createTitleId}
+        descriptionId={createDescriptionId}
+        initialFocusRef={createWorkspaceIdRef}
+        restoreFocusRef={createButtonRef}
+        dismissDisabled={creating}
+        onDismiss={() => {
+          if (!creating) {
+            setCreateOpen(false);
+          }
+        }}
+        panelClassName="kern-dialog-panel--settings kern-dialog-panel--admin-create"
+      >
+        <div className="kern-admin-create" aria-busy={creating || undefined}>
+          <header className="kern-ai-connection__header">
+            <div>
+              <h2 id={createTitleId} className="kern-dialog-title">
+                Create workspace
+              </h2>
+              <p id={createDescriptionId} className="kern-dialog-body">
+                Choose a unique workspace id and a display name. Creating does
+                not add you as a member.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="kern-ai-connection__close"
+              aria-label="Close"
+              disabled={creating}
+              onClick={() => {
+                if (!creating) {
+                  setCreateOpen(false);
+                }
+              }}
+            >
+              ×
+            </button>
+          </header>
+          <div className="kern-admin-create__body">
+            <form
+              className="kern-settings-stack kern-admin-create__form"
+              onSubmit={(event) => void handleCreate(event)}
+            >
+              <div className="kern-settings-field">
+                <label htmlFor={createWorkspaceIdFieldId}>Workspace id</label>
+                <input
+                  ref={createWorkspaceIdRef}
+                  id={createWorkspaceIdFieldId}
+                  className="kern-settings-input"
+                  type="text"
+                  name="workspace_id"
+                  autoComplete="off"
+                  maxLength={64}
+                  value={newWorkspaceId}
+                  onChange={(event) => setNewWorkspaceId(event.target.value)}
+                  required
+                />
+              </div>
+              <div className="kern-settings-field">
+                <label htmlFor={createNameFieldId}>Name</label>
+                <input
+                  id={createNameFieldId}
+                  className="kern-settings-input"
+                  type="text"
+                  name="name"
+                  autoComplete="off"
+                  maxLength={128}
+                  value={newName}
+                  onChange={(event) => setNewName(event.target.value)}
+                  required
+                />
+              </div>
+              {createError ? (
+                <p className="kern-settings-error" role="alert">
+                  {createError}
+                </p>
+              ) : null}
+              <div className="kern-dialog-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={creating}
+                  onClick={() => setCreateOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={creating}>
+                  {creating ? "Creating…" : "Create"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </DialogFrame>
     </section>
   );
 }

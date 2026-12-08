@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from domain.auth.authorization import (
+    AssignmentScope,
     AuthScope,
     CatalogAuthorizationPolicy,
+    DirectGrantHolding,
     RoleAssignments,
 )
 from domain.auth.permissions import (
@@ -20,6 +22,7 @@ def test_system_admin_grants_exactly_the_catalog_permissions() -> None:
     expected = (
         "system.users.manage",
         "system.workspaces.manage",
+        "system.workspaces.create",
         "system.settings.manage",
         "system.audit.read",
         "workspace.memberships.manage",
@@ -32,6 +35,47 @@ def test_system_admin_grants_exactly_the_catalog_permissions() -> None:
     assert PERMISSION_CATALOG == expected
     assert SYSTEM_ADMIN_PERMISSIONS == expected
     assert ROLE_PERMISSIONS["system_admin"] == expected
+
+
+def test_system_workspaces_create_is_inherited_by_system_admin_only() -> None:
+    """#583 defines create; workspace_admin must not inherit it via the default scheme."""
+    policy = CatalogAuthorizationPolicy()
+    scope = AuthScope.system()
+    assert (
+        policy.allows(
+            RoleAssignments(system_roles=("system_admin",)),
+            "system.workspaces.create",
+            scope,
+        )
+        is True
+    )
+    for role in ("workspace_admin", "member", "viewer"):
+        assignments = RoleAssignments(
+            workspace_roles={"ws_a": role},  # type: ignore[dict-item]
+            workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+        )
+        assert policy.allows(assignments, "system.workspaces.create", scope) is False
+
+
+def test_system_workspaces_manage_does_not_imply_create() -> None:
+    """Direct manage grant alone must not authorize workspace creation (#583/#588)."""
+    policy = CatalogAuthorizationPolicy()
+    assignments = RoleAssignments(
+        direct_grants=(
+            DirectGrantHolding(
+                permission="system.workspaces.manage",
+                scope=AssignmentScope.system(),
+            ),
+        ),
+    )
+    assert (
+        policy.allows(assignments, "system.workspaces.manage", AuthScope.system())
+        is True
+    )
+    assert (
+        policy.allows(assignments, "system.workspaces.create", AuthScope.system())
+        is False
+    )
 
 
 def test_fixed_role_matrix_is_system_admin_only() -> None:

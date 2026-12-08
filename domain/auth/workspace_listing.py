@@ -1,4 +1,4 @@
-"""Pure workspace list visibility and available_actions policy (#457)."""
+"""Pure workspace list visibility and available_actions policy (#457, #583)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from domain.auth.models import WorkspaceMembership, WorkspaceRecord
 
 ENTER_WORKSPACE = "enter_workspace"
+CREATE_WORKSPACE = "create_workspace"
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,11 +26,18 @@ def build_workspace_list(
     workspaces: tuple[WorkspaceRecord, ...],
     memberships: tuple[WorkspaceMembership, ...],
     system_wide: bool,
+    caller_user_id: str = "",
+    can_create: bool = False,
 ) -> tuple[WorkspaceListRow, ...]:
     """Build ordered list rows from registry + caller's memberships.
 
-    System-wide callers see every registry row (including archived). Membership
-    callers see only non-archived registry rows with an active membership.
+    System-wide callers (``system.workspaces.manage``) see every registry row
+    (including archived). Membership callers see non-archived registry rows
+    with an active membership. Callers with ``system.workspaces.create`` also
+    see non-archived rows they created (``created_by_user_id == caller``);
+    revoking create removes that visibility immediately. Legacy rows with
+    nullable ``created_by_user_id`` are not creator-visible.
+
     ``enter_workspace`` requires active membership and active lifecycle; it
     does not consult project readability.
     """
@@ -38,15 +46,22 @@ def build_workspace_list(
         for row in memberships
         if row.status == "active"
     }
-    by_id = {row.workspace_id: row for row in workspaces}
 
     if system_wide:
         selected = tuple(workspaces)
     else:
+        visible_ids = set(active_by_ws)
+        if can_create and caller_user_id:
+            visible_ids.update(
+                record.workspace_id
+                for record in workspaces
+                if record.created_by_user_id == caller_user_id
+            )
+        # Preserve registry order for stable list responses.
         selected = tuple(
-            by_id[workspace_id]
-            for workspace_id in active_by_ws
-            if workspace_id in by_id and by_id[workspace_id].lifecycle != "archived"
+            record
+            for record in workspaces
+            if record.workspace_id in visible_ids and record.lifecycle != "archived"
         )
 
     rows: list[WorkspaceListRow] = []
