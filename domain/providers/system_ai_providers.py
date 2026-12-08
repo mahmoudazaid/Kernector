@@ -110,8 +110,14 @@ class SystemAiDefaults:
     chat_model: str | None
     embedding_provider: ProviderId | None
     embedding_model: str | None
+    judge_provider: ProviderId | None = None
+    judge_model: str | None = None
     rewrite_note: str = "Uses the Chat provider and model in v1"
-    judge_note: str = "Not available in v1"
+    judge_note: str = (
+        "Optional deployment default Judge. Workflows that request the judge "
+        "purpose use this Settings selection; rubric and scoring stay with each "
+        "workflow owner."
+    )
     embedding_reindex_note: str = (
         "Changing the embedding model can require reindexing all Workspaces."
     )

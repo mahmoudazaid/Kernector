@@ -58,10 +58,22 @@ export type SystemAiDefaults = {
   chat_model: string | null;
   embedding_provider: SystemAiProviderId | null;
   embedding_model: string | null;
+  judge_provider?: SystemAiProviderId | null;
+  judge_model?: string | null;
   rewrite_note: string;
   judge_note: string;
   embedding_reindex_note: string;
   configuration_requires_attention?: boolean;
+};
+
+export type SystemAiDefaultsPutBody = {
+  chat_provider: SystemAiProviderId | null;
+  chat_model: string | null;
+  embedding_provider: SystemAiProviderId | null;
+  embedding_model: string | null;
+  /** Omit both to preserve; send null/null to clear; send both IDs to set. */
+  judge_provider?: SystemAiProviderId | null;
+  judge_model?: string | null;
 };
 
 export type SystemAiProvidersApiOptions = {
@@ -287,7 +299,7 @@ export async function listProviderModels(
 
 export async function listEligibleProviderModels(
   provider: SystemAiProviderId,
-  purpose: "chat" | "embedding",
+  purpose: "chat" | "embedding" | "judge",
   options: SystemAiProvidersApiOptions,
 ): Promise<ProviderModel[]> {
   const request = options.request ?? apiRequest;
@@ -358,12 +370,7 @@ export async function getSystemAiDefaults(
 
 export async function putSystemAiDefaults(
   csrfToken: string,
-  body: {
-    chat_provider: SystemAiProviderId | null;
-    chat_model: string | null;
-    embedding_provider: SystemAiProviderId | null;
-    embedding_model: string | null;
-  },
+  body: SystemAiDefaultsPutBody,
   options: SystemAiProvidersApiOptions,
 ): Promise<SystemAiDefaults> {
   const request = options.request ?? apiRequest;

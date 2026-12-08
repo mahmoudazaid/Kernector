@@ -99,6 +99,8 @@ class SystemAiDefaultsResponse(BaseModel):
     chat_model: str | None = None
     embedding_provider: str | None = None
     embedding_model: str | None = None
+    judge_provider: str | None = None
+    judge_model: str | None = None
     rewrite_note: str
     judge_note: str
     embedding_reindex_note: str
@@ -140,10 +142,38 @@ class SetModelEnabledBody(BaseModel):
 
 
 class DefaultsBody(BaseModel):
+    """AI Defaults PUT body.
+
+    Judge keys use ``model_fields_set``: omit both to preserve, send both null
+    to clear, send both IDs to set. One-sided / mixed null pairs are rejected.
+    """
+
+    model_config = {"extra": "forbid"}
+
     chat_provider: str | None = None
     chat_model: str | None = None
     embedding_provider: str | None = None
     embedding_model: str | None = None
+    judge_provider: str | None = None
+    judge_model: str | None = None
+
+    def judge_update(self) -> tuple[str | None, str | None] | None:
+        """Return ``None`` to preserve, or an explicit clear/set pair."""
+        provider_set = "judge_provider" in self.model_fields_set
+        model_set = "judge_model" in self.model_fields_set
+        if not provider_set and not model_set:
+            return None
+        if provider_set != model_set:
+            raise ProfileValidationError(
+                "judge provider and model are required together"
+            )
+        provider = self.judge_provider
+        model = self.judge_model
+        if (provider is None) != (model is None):
+            raise ProfileValidationError(
+                "judge provider and model must both be set or both be null"
+            )
+        return provider, model
 
 
 def _forbidden() -> HTTPException:
@@ -245,6 +275,8 @@ def _defaults(view: SystemAiDefaults) -> SystemAiDefaultsResponse:
         chat_model=view.chat_model,
         embedding_provider=view.embedding_provider,
         embedding_model=view.embedding_model,
+        judge_provider=view.judge_provider,
+        judge_model=view.judge_model,
         rewrite_note=view.rewrite_note,
         judge_note=view.judge_note,
         embedding_reindex_note=view.embedding_reindex_note,
@@ -501,7 +533,7 @@ def list_eligible_models(
     provider: str,
     session: AuthenticatedSessionDep,
     response: Response,
-    purpose: Literal["chat", "embedding"] = "chat",
+    purpose: Literal["chat", "embedding", "judge"] = "chat",
 ) -> list[ProviderModelResponse]:
     """AI Defaults selector projection using the shared eligibility predicate."""
     _require_manage(session)
@@ -636,6 +668,7 @@ def put_defaults(
                 chat_model=body.chat_model,
                 embedding_provider=body.embedding_provider,
                 embedding_model=body.embedding_model,
+                judge_update=body.judge_update(),
             )
         )
         return _defaults(view)

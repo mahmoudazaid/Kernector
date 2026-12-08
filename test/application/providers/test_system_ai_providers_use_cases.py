@@ -156,14 +156,23 @@ class FakeSystemAiProvidersRepository:
         chat_model: str | None,
         embedding_provider: str | None,
         embedding_model: str | None,
+        judge_update: tuple[str | None, str | None] | None = None,
     ) -> SystemAiDefaults:
         if chat_provider in self.disabled or chat_provider in self.revoked:
             raise ProfileValidationError("chat provider is disabled")
+        judge_provider, judge_model = (
+            (None, None) if judge_update is None else judge_update
+        )
+        if judge_update is None:
+            judge_provider = self.defaults.judge_provider
+            judge_model = self.defaults.judge_model
         self.defaults = SystemAiDefaults(
             chat_provider=chat_provider,  # type: ignore[arg-type]
             chat_model=chat_model,
             embedding_provider=embedding_provider,  # type: ignore[arg-type]
             embedding_model=embedding_model,
+            judge_provider=judge_provider,  # type: ignore[arg-type]
+            judge_model=judge_model,
         )
         return self.defaults
 

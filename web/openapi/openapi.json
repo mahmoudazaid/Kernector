@@ -975,6 +975,8 @@
         "type": "object"
       },
       "DefaultsBody": {
+        "additionalProperties": false,
+        "description": "AI Defaults PUT body.\n\nJudge keys use ``model_fields_set``: omit both to preserve, send both null\nto clear, send both IDs to set. One-sided / mixed null pairs are rejected.",
         "properties": {
           "chat_model": {
             "anyOf": [
@@ -1019,6 +1021,28 @@
               }
             ],
             "title": "Embedding Provider"
+          },
+          "judge_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Model"
+          },
+          "judge_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Provider"
           }
         },
         "title": "DefaultsBody",
@@ -5051,9 +5075,31 @@
             "title": "Embedding Reindex Note",
             "type": "string"
           },
+          "judge_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Model"
+          },
           "judge_note": {
             "title": "Judge Note",
             "type": "string"
+          },
+          "judge_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Provider"
           },
           "rewrite_note": {
             "title": "Rewrite Note",
@@ -12280,7 +12326,7 @@
             "required": false,
             "schema": {
               "default": "chat",
-              "enum": ["chat", "embedding"],
+              "enum": ["chat", "embedding", "judge"],
               "title": "Purpose",
               "type": "string"
             }

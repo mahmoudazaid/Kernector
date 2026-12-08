@@ -267,16 +267,8 @@ class RagJudgeSettings:
 JUDGE_SEED_CAPABLE_PROVIDERS = frozenset({"openrouter"})
 
 
-def judge_config_ready(settings: Settings) -> bool:
-    """Return whether independent Judge env is enough to construct a Judge model.
-
-    Args:
-        settings (Settings): Loaded process settings.
-
-    Returns:
-        bool: True when provider, model, and provider-specific credentials exist.
-        Never infers provider from ``LLM_PROVIDER``.
-    """
+def _judge_env_ready(settings: Settings) -> bool:
+    """Return whether legacy ``RAG_JUDGE_*`` env is enough for transitional readiness."""
     judge = settings.rag_judge
     if not judge.provider or not judge.model:
         return False
@@ -287,6 +279,61 @@ def judge_config_ready(settings: Settings) -> bool:
         base = judge.base_url or settings.ollama.base_url
         return bool(base)
     return False
+
+
+def _judge_settings_ready(settings: Settings) -> bool:
+    """Return whether an eligible System AI Settings Judge pair is configured (#576).
+
+    Builds the SQL registry directly (no ``composition`` import) so
+    infrastructure stays inside its layer boundary.
+    """
+    try:
+        from infrastructure.providers.secret_crypto import SecretCrypto
+        from infrastructure.providers.sql_system_ai_providers import (
+            SqlSystemAiProvidersRepository,
+        )
+
+        path = settings.document_catalog.sql_path
+        if path is None:
+            return False
+        vault = settings.credential_vault
+        crypto = None
+        if vault.master_key is not None and vault.key_version is not None:
+            crypto = SecretCrypto(
+                master_key=vault.master_key, key_version=vault.key_version
+            )
+        repo = SqlSystemAiProvidersRepository(path, crypto=crypto)
+        defaults = repo.get_defaults()
+        if not defaults.judge_provider or not defaults.judge_model:
+            return False
+        eligible = {
+            model.model_id
+            for model in repo.list_eligible_default_models(
+                defaults.judge_provider, purpose="judge"
+            )
+        }
+        return defaults.judge_model in eligible
+    except Exception:
+        return False
+
+
+def judge_config_ready(settings: Settings) -> bool:
+    """Return whether Judge is ready via Settings **or** transitional env (#576).
+
+    Construction still resolves Settings-only; env-only readiness does not build
+    an env-backed Judge. Legacy ``RAG_JUDGE_*`` remains until #577.
+
+    Args:
+        settings (Settings): Loaded process settings.
+
+    Returns:
+        bool: True when an eligible Settings Judge pair exists, or when
+        independent ``RAG_JUDGE_*`` env (+ credentials) is present.
+        Never infers provider from ``LLM_PROVIDER``.
+    """
+    if _judge_settings_ready(settings):
+        return True
+    return _judge_env_ready(settings)
 
 
 def live_answer_config_ready(settings: Settings) -> bool:
@@ -322,14 +369,19 @@ def live_answer_config_ready(settings: Settings) -> bool:
     return answer_ok and embeddings_ok and rewrite_ok
 
 
-def judge_complete_kwargs(settings: Settings) -> tuple[dict[str, object], int | None]:
+def judge_complete_kwargs(
+    settings: Settings, *, provider: str | None = None
+) -> tuple[dict[str, object], int | None]:
     """Build ``ChatModel.complete`` settings for the Judge.
 
-    Always requests ``temperature=0``. Sends ``seed`` only when the Judge
-    provider is on ``JUDGE_SEED_CAPABLE_PROVIDERS``.
+    Always requests ``temperature=0``. Sends ``seed`` only when the effective
+    Judge provider is on ``JUDGE_SEED_CAPABLE_PROVIDERS``.
 
     Args:
         settings (Settings): Loaded process settings.
+        provider (str | None): Resolved Settings Judge provider. When omitted,
+            falls back to transitional ``RAG_JUDGE_PROVIDER`` (injected-override
+            / env-only paths).
 
     Returns:
         tuple[dict[str, object], int | None]: Complete kwargs and the seed
@@ -338,10 +390,10 @@ def judge_complete_kwargs(settings: Settings) -> tuple[dict[str, object], int | 
     payload: dict[str, object] = {"temperature": 0}
     seed = settings.rag_judge.seed
     applied: int | None = None
-    if (
-        seed is not None
-        and settings.rag_judge.provider in JUDGE_SEED_CAPABLE_PROVIDERS
-    ):
+    effective_provider = (
+        provider if provider is not None else settings.rag_judge.provider
+    )
+    if seed is not None and effective_provider in JUDGE_SEED_CAPABLE_PROVIDERS:
         payload["seed"] = seed
         applied = seed
     return payload, applied

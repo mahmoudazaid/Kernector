@@ -10,7 +10,6 @@ from application.providers.profiles import EnvAiFallbackView
 from application.providers.resolve_deployment_ai import ResolveDeploymentAiPurpose
 from domain.providers.credentials import CredentialStatus, DeploymentCredential
 from domain.providers.errors import (
-    JudgePurposeUnavailableError,
     ProfileActivationError,
     ProfileCredentialError,
     ProfileNotFoundError,
@@ -199,9 +198,12 @@ def _providers(
     chat_model: str | None = "model-a",
     embedding_provider: str | None = "openrouter",
     embedding_model: str | None = "embed-a",
+    judge_provider: str | None = None,
+    judge_model: str | None = None,
     chat_models: tuple[str, ...] = ("model-a", "model-b"),
     embedding_models: tuple[str, ...] = ("embed-a",),
     card_status: str = "active",
+    judge_model_enabled: bool = True,
 ) -> FakeProvidersRepository:
     cards: dict[str, ProviderCardView] = {}
     models: dict[tuple[str, str], ProviderModelView] = {}
@@ -231,6 +233,25 @@ def _providers(
                     supports_embedding=True,
                     enabled=existing.enabled,
                 )
+    if judge_provider and judge_model:
+        cards.setdefault(judge_provider, _card(judge_provider, status=card_status))
+        key = (judge_provider, judge_model)
+        existing = models.get(key)
+        if existing is None:
+            models[key] = _model(
+                judge_provider,
+                judge_model,
+                supports_chat=True,
+                enabled=judge_model_enabled,
+            )
+        else:
+            models[key] = _model(
+                judge_provider,
+                judge_model,
+                supports_chat=True,
+                supports_embedding=existing.supports_embedding,
+                enabled=judge_model_enabled,
+            )
     return FakeProvidersRepository(
         cards=cards,
         models=models,
@@ -239,6 +260,8 @@ def _providers(
             chat_model=chat_model,
             embedding_provider=embedding_provider,  # type: ignore[arg-type]
             embedding_model=embedding_model,
+            judge_provider=judge_provider,  # type: ignore[arg-type]
+            judge_model=judge_model,
         ),
     )
 
@@ -302,10 +325,42 @@ def test_embedding_uses_registry_embedding_provider_and_model() -> None:
     assert embedding.source == "sql"
 
 
-def test_judge_is_unavailable() -> None:
+def test_judge_unset_fails_closed_with_settings_error() -> None:
     resolve = _resolver()
-    with pytest.raises(JudgePurposeUnavailableError):
+    with pytest.raises(ProfileNotFoundError, match="Configure the default Judge"):
         resolve.execute("judge")
+
+
+def test_judge_resolves_from_settings_for_any_caller() -> None:
+    resolve = _resolver(
+        providers=_providers(
+            judge_provider="openrouter",
+            judge_model="model-a",
+        )
+    )
+    first = resolve.execute("judge")
+    second = resolve.execute("judge")
+    assert first.purpose == second.purpose == "judge"
+    assert first.provider == second.provider == "openrouter"
+    assert first.model_id == second.model_id == "model-a"
+    assert first.source == second.source == "sql"
+    assert first.credential_id == "cred_or"
+
+
+def test_judge_ineligible_fails_closed_without_breaking_chat() -> None:
+    resolve = _resolver(
+        providers=_providers(
+            judge_provider="openrouter",
+            judge_model="model-b",
+            judge_model_enabled=False,
+        )
+    )
+    with pytest.raises(ProfileActivationError, match="no longer eligible"):
+        resolve.execute("judge")
+    chat = resolve.execute("chat")
+    assert chat.model_id == "model-a"
+    embedding = resolve.execute("embedding")
+    assert embedding.model_id == "embed-a"
 
 
 def test_preferred_chat_model_in_allowlist() -> None:
@@ -471,7 +526,7 @@ def test_enabled_env_fallback_fails_closed_when_defaults_absent() -> None:
         resolve.execute("rewrite")
     with pytest.raises(ProfileNotFoundError, match="profile not found"):
         resolve.execute("embedding")
-    with pytest.raises(JudgePurposeUnavailableError):
+    with pytest.raises(ProfileNotFoundError, match="Configure the default Judge"):
         resolve.execute("judge")
 
 

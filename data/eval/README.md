@@ -4,7 +4,7 @@ Curated corpus and cases for GitHub issues #102 and #106.
 
 The default command is **unconditionally offline** (`--judge-mode off`): it never reads `OPENROUTER_API_KEY` to choose behavior, never calls OpenRouter or Ollama, and always records `mode: offline` on `kernector.eval.v1`.
 
-`--judge-mode live` is a separate quality path. It still writes the #102 JSON/Markdown reports, then also runs configured RAG on a **temporary Chroma** copy of this eval corpus (never `data/chroma`) and scores `kind=ask` cases with an independent Judge model (`RAG_JUDGE_*`).
+`--judge-mode live` is a separate quality path. It still writes the #102 JSON/Markdown reports, then also runs configured RAG on a **temporary Chroma** copy of this eval corpus (never `data/chroma`) and scores `kind=ask` cases with the deployment Judge from **System AI Settings → AI Defaults** (Settings-only; #576).
 
 ## Command
 
@@ -26,7 +26,7 @@ Default `--output` is `output/eval`. Default `--judge-mode` is `off`.
 Two distinct calls. Never conflate them.
 
 1. **Answer model under test** — `LLM_PROVIDER` / `OPENROUTER_MODEL` or Ollama. Generates the visible RAG answer. A live quality run that uses `DeterministicChatModel` as the answer model is invalid.
-2. **Judge model** — `RAG_JUDGE_PROVIDER` + `RAG_JUDGE_MODEL` only. Scores the already-generated answer. Prompt version: `kernector.rag-judge.prompts.v1`.
+2. **Judge model** — System AI Settings → AI Defaults (`judge` purpose). Scores the already-generated answer. Prompt version: `kernector.rag-judge.prompts.v1`. Legacy `RAG_JUDGE_PROVIDER` / `RAG_JUDGE_MODEL` may still mark transitional readiness until #577; they never supply the live Judge. `RAG_JUDGE_SEED` still applies when that Settings provider supports seeds.
 
 `--judge-mode off` still uses `DeterministicChatModel` for the #102 offline report. That path is not a live quality gate.
 

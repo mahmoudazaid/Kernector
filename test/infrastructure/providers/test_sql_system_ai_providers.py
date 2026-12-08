@@ -232,3 +232,176 @@ def test_models_are_provider_scoped_and_via_labeled(tmp_path: Path) -> None:
     )
     assert replaced.embedding_model == "openai/text-embedding-3-large"
     assert repo.get_defaults().embedding_model == "openai/text-embedding-3-large"
+
+
+def _seed_openrouter_chat_and_embed(repo: SystemAiProvidersRepository) -> None:
+    from domain.providers.model_capabilities import ModelCapability
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
+    )
+
+    repo.upsert_openrouter(
+        base_url=None,
+        request_timeout=60,
+        api_key="test-openrouter-secret",
+        actor_user_id="usr_admin",
+    )
+    seed_catalog_models(
+        repo,
+        "openrouter",
+        [
+            ("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT})),
+            ("anthropic/claude-sonnet-4.5", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
+        enabled=True,
+    )
+
+
+def test_save_defaults_omit_preserves_judge_atomically(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "catalog.sqlite")
+    _seed_openrouter_chat_and_embed(repo)
+    with_judge = repo.save_defaults(
+        chat_provider="openrouter",
+        chat_model="openai/gpt-4o-mini",
+        embedding_provider="openrouter",
+        embedding_model="openai/text-embedding-3-small",
+        judge_update=("openrouter", "openai/gpt-4o-mini"),
+    )
+    assert with_judge.judge_provider == "openrouter"
+    assert with_judge.judge_model == "openai/gpt-4o-mini"
+
+    chat_only = repo.save_defaults(
+        chat_provider="openrouter",
+        chat_model="anthropic/claude-sonnet-4.5",
+        embedding_provider="openrouter",
+        embedding_model="openai/text-embedding-3-small",
+        judge_update=None,
+    )
+    assert chat_only.chat_model == "anthropic/claude-sonnet-4.5"
+    assert chat_only.judge_provider == "openrouter"
+    assert chat_only.judge_model == "openai/gpt-4o-mini"
+    assert repo.get_defaults().judge_model == "openai/gpt-4o-mini"
+
+
+def test_save_defaults_explicit_clear_judge_preserves_chat(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "catalog.sqlite")
+    _seed_openrouter_chat_and_embed(repo)
+    repo.save_defaults(
+        chat_provider="openrouter",
+        chat_model="openai/gpt-4o-mini",
+        embedding_provider="openrouter",
+        embedding_model="openai/text-embedding-3-small",
+        judge_update=("openrouter", "openai/gpt-4o-mini"),
+    )
+    cleared = repo.save_defaults(
+        chat_provider="openrouter",
+        chat_model="openai/gpt-4o-mini",
+        embedding_provider="openrouter",
+        embedding_model="openai/text-embedding-3-small",
+        judge_update=(None, None),
+    )
+    assert cleared.judge_provider is None
+    assert cleared.judge_model is None
+    assert cleared.chat_model == "openai/gpt-4o-mini"
+    assert repo.get_defaults().chat_model == "openai/gpt-4o-mini"
+
+
+def test_ineligible_judge_pair_rejected_without_changing_row(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "catalog.sqlite")
+    _seed_openrouter_chat_and_embed(repo)
+    prior = repo.save_defaults(
+        chat_provider="openrouter",
+        chat_model="openai/gpt-4o-mini",
+        embedding_provider="openrouter",
+        embedding_model="openai/text-embedding-3-small",
+        judge_update=("openrouter", "openai/gpt-4o-mini"),
+    )
+    with pytest.raises(ProfileValidationError):
+        repo.save_defaults(
+            chat_provider="openrouter",
+            chat_model="openai/gpt-4o-mini",
+            embedding_provider="openrouter",
+            embedding_model="openai/text-embedding-3-small",
+            judge_update=("openrouter", "openai/text-embedding-3-small"),
+        )
+    assert repo.get_defaults() == prior
+
+
+def test_judge_conflict_blocks_disable_until_cleared_or_reassigned(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "catalog.sqlite")
+    _seed_openrouter_chat_and_embed(repo)
+    repo.save_defaults(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+        judge_update=("openrouter", "openai/gpt-4o-mini"),
+    )
+    with pytest.raises(ProfileConflictError, match="AI defaults"):
+        repo.disable_provider("openrouter")
+    with pytest.raises(ProfileConflictError, match="AI defaults"):
+        repo.set_model_enabled("openrouter", "openai/gpt-4o-mini", enabled=False)
+
+    repo.save_defaults(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+        judge_update=(None, None),
+    )
+    assert repo.disable_provider("openrouter").status == "disabled"
+    repo.enable_provider("openrouter")
+    repo.save_defaults(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+        judge_update=("openrouter", "anthropic/claude-sonnet-4.5"),
+    )
+    assert (
+        repo.set_model_enabled("openrouter", "openai/gpt-4o-mini", enabled=False).enabled
+        is False
+    )
+
+
+def test_stored_ineligible_judge_still_blocks_disable(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "catalog.sqlite")
+    _seed_openrouter_chat_and_embed(repo)
+    repo.save_defaults(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+        judge_update=("openrouter", "openai/gpt-4o-mini"),
+    )
+    # Bypass eligibility by disabling the model while still referenced.
+    # Conflict checks use stored reference, not current eligibility.
+    import sqlite3
+
+    path = tmp_path / "catalog.sqlite"
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute(
+            "UPDATE deployment_ai_provider_models SET enabled = 0 "
+            "WHERE provider = ? AND model_id = ?",
+            ("openrouter", "openai/gpt-4o-mini"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    with pytest.raises(ProfileConflictError, match="AI defaults"):
+        repo.disable_provider("openrouter")
+    repo.save_defaults(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+        judge_update=(None, None),
+    )
+    assert repo.disable_provider("openrouter").status == "disabled"

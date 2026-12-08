@@ -17,10 +17,7 @@ from composition.providers.deployment_ai_readiness import (
     require_deployment_ai_promotion_ready,
 )
 from domain.ports import ChatModel, EmbeddingModel
-from domain.providers.errors import (
-    JudgePurposeUnavailableError,
-    ProfileCredentialError,
-)
+from domain.providers.errors import ProfileCredentialError
 from domain.providers.profiles import ResolvedAiProfile, is_credentialless_provider
 from infrastructure.config import Settings
 
@@ -145,7 +142,8 @@ class WorkspaceAiRuntime:
     def purpose_chat_model(self, purpose: str) -> ChatModel:
         """Materialize a chat-capable purpose once per op.
 
-        ``rewrite`` shares the chat adapter. ``judge`` fails closed in v1 (#521).
+        ``rewrite`` and ``judge`` share the chat adapter when Settings resolve
+        succeeds (#576). Unset/ineligible Judge fails closed at resolve.
         """
         if purpose == "chat":
             return self.chat_model()
@@ -166,11 +164,21 @@ class WorkspaceAiRuntime:
                 )
             return self._purpose_chat[purpose]
         if purpose == "judge":
-            # Fail closed before materialization (#521).
-            self.resolved("judge")
-            raise JudgePurposeUnavailableError(
-                "judge purpose is unavailable until purpose overrides are enabled"
-            )
+            if purpose not in self._purpose_chat:
+                profile = self.resolved("judge")
+                self._purpose_chat[purpose] = self.materialize_chat.execute(
+                    ResolvedAiProfile(
+                        purpose="chat",
+                        provider=profile.provider,
+                        model_id=profile.model_id,
+                        base_url=profile.base_url,
+                        credential_id=profile.credential_id,
+                        parameters=profile.parameters,
+                        source=profile.source,
+                    ),
+                    secret=self._secret_for(profile),
+                )
+            return self._purpose_chat[purpose]
         raise ProfileCredentialError("unsupported chat purpose")
 
     def _secret_for(self, profile: ResolvedAiProfile) -> str | None:
