@@ -167,7 +167,9 @@ def create_workspace(
 
     Accepts a raw JSON body so authorization (and the denied audit) runs before
     shape/type checks and domain validation (#583). ``null`` / absent bodies
-    reach the handler as ``None`` so authz still runs.
+    reach the handler as ``None`` so authz still runs. Syntactically invalid
+    JSON is rejected by FastAPI before this handler, so it is neither
+    authorized nor audited here.
     """
     _require_csrf(session, x_csrf_token)
     settings = get_settings()

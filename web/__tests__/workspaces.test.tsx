@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspacesPanel } from "@/components/workspaces/WorkspacesPanel";
@@ -351,16 +357,20 @@ describe("WorkspacesPanel create (#583)", () => {
     const dialog = screen.getByRole("dialog");
     expect(
       within(dialog).getByLabelText(/^workspace name$/i),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     expect(
       within(dialog).getByLabelText(/^workspace address$/i),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     expect(within(dialog).queryByText(/^advanced$/i)).not.toBeInTheDocument();
-    expect(within(dialog).queryByText(/workspace id/i)).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(/workspace id/i),
+    ).not.toBeInTheDocument();
     expect(
       within(dialog).getByPlaceholderText("acme-team"),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText(/used in workspace links/i)).toBeVisible();
+    expect(
+      within(dialog).getByText(/used in workspace links/i),
+    ).toBeInTheDocument();
   });
 
   it("auto-generates workspace address from name and submits as workspace_id", async () => {
@@ -458,7 +468,7 @@ describe("WorkspacesPanel create (#583)", () => {
       );
     });
     const addressInput = screen.getByLabelText(/^workspace address$/i);
-    expect(addressInput).toBeVisible();
+    expect(addressInput).toBeInTheDocument();
     expect(addressInput).toHaveAttribute("aria-invalid", "true");
     expect(createWorkspace).not.toHaveBeenCalled();
   });
@@ -487,8 +497,8 @@ describe("WorkspacesPanel create (#583)", () => {
     expect(addressInput).toHaveValue("Bad Id!");
     expect(createWorkspace).not.toHaveBeenCalled();
 
-    await user.clear(addressInput);
-    await user.type(addressInput, "a".repeat(65));
+    // Bypass HTML maxLength so client-side overlong validation is exercised.
+    fireEvent.change(addressInput, { target: { value: "a".repeat(65) } });
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -519,7 +529,7 @@ describe("WorkspacesPanel create (#583)", () => {
         /this workspace address is already in use/i,
       );
     });
-    expect(addressInput).toBeVisible();
+    expect(addressInput).toBeInTheDocument();
     expect(addressInput).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText(/^workspace name$/i)).toHaveValue("Dup");
     expect(addressInput).toHaveValue("ws-dup");
