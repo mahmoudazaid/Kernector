@@ -14817,7 +14817,7 @@
         "tags": ["workspaces"]
       },
       "post": {
-        "description": "Create a workspace when the caller has ``system.workspaces.create``.\n\nAccepts a raw JSON body so authorization (and the denied audit) runs before\nshape/type checks and domain validation (#583). ``null`` / absent bodies\nreach the handler as ``None`` so authz still runs.",
+        "description": "Create a workspace when the caller has ``system.workspaces.create``.\n\nAccepts a raw JSON body so authorization (and the denied audit) runs before\nshape/type checks and domain validation (#583). ``null`` / absent bodies\nreach the handler as ``None`` so authz still runs. Syntactically invalid\nJSON is rejected by FastAPI before this handler, so it is neither\nauthorized nor audited here.",
         "operationId": "create_workspace_api_v1_workspaces_post",
         "parameters": [
           {
