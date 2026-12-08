@@ -340,22 +340,30 @@ def test_dry_run_degrades_incompatible_profile() -> None:
     assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE
 
 
-def test_dry_run_degrades_collision_keeps_planning_other_sources() -> None:
+def test_dry_run_degrades_collision_when_workspace_incomplete() -> None:
+    """Collisions only apply when a copy is still needed (#574)."""
     catalog = InMemoryDocumentCatalog()
-    catalog.upsert(_catalog_row("doc-collide", chunk_count=1))
+    catalog.upsert(_catalog_row("doc-collide", chunk_count=2))
     catalog.upsert(_catalog_row("doc-copy", chunk_count=1))
     workspace = (
         _record(
-            record_id="id-collide",
+            record_id="id-collide-0",
             source_id="doc-collide",
+            chunk_index=0,
             chunk_sha256="sha-workspace",
         ),
     )
     legacy = (
         _record(
-            record_id="id-collide",
+            record_id="id-collide-0",
             source_id="doc-collide",
+            chunk_index=0,
             chunk_sha256="sha-legacy",
+        ),
+        _record(
+            record_id="id-collide-1",
+            source_id="doc-collide",
+            chunk_index=1,
         ),
         _record(record_id="id-copy", source_id="doc-copy"),
     )
@@ -371,6 +379,62 @@ def test_dry_run_degrades_collision_keeps_planning_other_sources() -> None:
     by_id = {row.source_id: row for row in diagnostic.sources}
     assert by_id["doc-collide"].action == MERGE_ACTION_DEGRADE_COLLISION
     assert by_id["doc-copy"].action == MERGE_ACTION_COPY_MISSING
+
+
+def test_complete_workspace_keeps_already_healthy_despite_stale_legacy() -> None:
+    """Post-upgrade / resynced complete workspace must not collide with stale legacy."""
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-ok", chunk_count=1))
+    workspace = (
+        _record(
+            record_id="id-1",
+            source_id="doc-ok",
+            chunk_sha256="sha-workspace",
+            embedding_profile=PROFILE,
+        ),
+    )
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-ok",
+            chunk_sha256="sha-stale-legacy",
+            embedding_profile=PROFILE,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=workspace,
+        current_embedding_profile=PROFILE,
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_ALREADY_HEALTHY
+
+
+def test_dry_run_accepts_equivalent_embedding_profile() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-equiv", chunk_count=1))
+    equiv = "profile-equivalent"
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-equiv",
+            embedding_profile=equiv,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+        acceptable_embedding_profiles=frozenset({PROFILE, equiv}),
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_COPY_MISSING
 
 
 def test_dry_run_partial_legacy_is_degrade_not_copy() -> None:

@@ -54,7 +54,11 @@ def _seed_legacy(root: Path, collection: str = "kernector_knowledge") -> int:
 
 
 @pytest.fixture
-def migrate_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def migrate_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed_system_ai: Path
+) -> Path:
+    """Chroma migrate fixture with System AI Defaults (same path as runtime)."""
+    assert seed_system_ai.exists()
     root = tmp_path / "chroma"
     monkeypatch.setenv("CHROMA_PERSIST_PATH", str(root))
     monkeypatch.setenv("CHROMA_COLLECTION", "kernector_knowledge")
@@ -224,7 +228,7 @@ def test_stage_publish_degrades_incomplete_catalog_sources(
     _seed_legacy(root)
     settings = load_settings()
     fingerprints = equivalent_processing_fingerprints(
-        build_processing_profile(settings)
+        build_processing_profile(settings, workspace_id="local")
     )
     matching_fp = next(iter(fingerprints))
     now = datetime(2024, 1, 1, tzinfo=UTC)
@@ -317,7 +321,7 @@ def test_merges_legacy_into_empty_preopened_workspace(migrate_env: Path) -> None
     root = migrate_env
     settings = load_settings()
     profile = fingerprint_embedding_model(
-        build_processing_profile(settings).embedding_model
+        build_processing_profile(settings, workspace_id="local").embedding_model
     )
     legacy = ChromaVectorStore(
         ChromaSettings(persist_path=root, collection="kernector_knowledge")

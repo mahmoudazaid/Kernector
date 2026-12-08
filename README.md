@@ -801,18 +801,21 @@ Execute prints the same diagnostic shape afterward (actual actions taken +
 `degraded_source_ids`). Exit non-zero only for hard failures (ownership
 verification, store I/O), not for per-source `DEGRADED`. Merge requires
 positive proof per source: catalog ownership matches `--owner`. Annotated
-legacy chunks must carry an `embedding_profile` equal to the current runtime
-profile. True-legacy chunks (missing `embedding_profile`) may
+legacy chunks must carry an `embedding_profile` matching the workspace System
+AI embedding identity (including equivalent null-vs-default `base_url`
+fingerprints). True-legacy chunks (missing `embedding_profile`) may
 `copy_missing` only when catalog `processing_fingerprint` is present and
-compatible with the current profile; a missing or mismatched fingerprint
+compatible with that System AI profile; a missing or mismatched fingerprint
 marks `degrade_incompatible_profile` (NULL fingerprints are incompatible,
 matching runtime READY checks). Mixed annotated + profile-less rows,
-collisions (same chunk id, different `chunk_sha256` / profile), or incomplete
-legacy sets mark that source `DEGRADED` without partial copy; other sources
-continue. Catalog rows that are already `DEGRADED` report
-`already_degraded` (no further merge write). The layout marker is written
-only after every in-scope source is recovered, already-healthy,
-`already_degraded`, or explicitly `DEGRADED`.
+collisions on incomplete workspaces (same chunk id, different `chunk_sha256`
+/ profile when a copy is still needed), or incomplete legacy sets mark that
+source `DEGRADED` without partial copy; other sources continue. A complete
+READY workspace that already matches catalog cardinality stays
+`already_healthy` even when a stale legacy copy overlaps the same chunk ids.
+Catalog rows that are already `DEGRADED` report `already_degraded` (no further
+merge write). The layout marker is written only after every in-scope source is
+recovered, already-healthy, `already_degraded`, or explicitly `DEGRADED`.
 
 ```bash
 # 4. Verify — re-run dry-run; expect already_healthy / already_degraded /

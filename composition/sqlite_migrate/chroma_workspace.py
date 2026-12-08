@@ -111,6 +111,7 @@ def _plan_one_source(
     workspace: Sequence[StoredVectorRecord],
     current_embedding_profile: str,
     acceptable_processing_fingerprints: AbstractSet[str] | None = None,
+    acceptable_embedding_profiles: AbstractSet[str] | None = None,
 ) -> SourceMergeReport:
     reference = document.reference
     source_type = str(reference.source_type)
@@ -127,6 +128,11 @@ def _plan_one_source(
         workspace_chunk_ids=workspace_ids,
         legacy_vector_count=len(legacy),
         legacy_chunk_ids=legacy_ids,
+    )
+    allowed_profiles = (
+        frozenset(acceptable_embedding_profiles)
+        if acceptable_embedding_profiles is not None
+        else frozenset({current_embedding_profile})
     )
 
     if document.status is CatalogStatus.DEGRADED:
@@ -156,21 +162,6 @@ def _plan_one_source(
         chunk for chunk in legacy if chunk.record_id in workspace_by_id
     ]
 
-    for legacy_chunk in overlapping:
-        existing = workspace_by_id[legacy_chunk.record_id]
-        if (
-            existing.chunk_sha256 != legacy_chunk.chunk_sha256
-            or existing.embedding_profile != legacy_chunk.embedding_profile
-        ):
-            return SourceMergeReport(
-                **base,
-                action=MERGE_ACTION_DEGRADE_COLLISION,
-                reason=(
-                    f"chunk id {legacy_chunk.record_id} collides with a different "
-                    "workspace vector (chunk_sha256 or embedding_profile mismatch)"
-                ),
-            )
-
     # Profile / fingerprint proof must run before the already-healthy
     # cardinality short-circuit so stage→publish / classify (same inventory
     # twice) cannot seal fingerprint-incompatible READY rows (#574).
@@ -195,7 +186,7 @@ def _plan_one_source(
 
         if not all_profiles_missing:
             if any(
-                chunk.embedding_profile != current_embedding_profile
+                chunk.embedding_profile not in allowed_profiles
                 for chunk in proof_chunks
             ):
                 return SourceMergeReport(
@@ -230,12 +221,30 @@ def _plan_one_source(
         not workspace_ids or len(workspace_ids) == expected
     ):
         # Healthy when workspace already holds the expected cardinality and
-        # profile / fingerprint proof above succeeded.
+        # profile / fingerprint proof above succeeded. Stale legacy copies
+        # with the same chunk ids are not collisions when no copy is needed
+        # (#574 preserve valid post-upgrade / resynced workspace vectors).
         return SourceMergeReport(
             **base,
             action=MERGE_ACTION_ALREADY_HEALTHY,
             reason="workspace vector count matches catalog chunk_count",
         )
+
+    # Collisions only matter when a copy is needed (workspace incomplete).
+    for legacy_chunk in overlapping:
+        existing = workspace_by_id[legacy_chunk.record_id]
+        if (
+            existing.chunk_sha256 != legacy_chunk.chunk_sha256
+            or existing.embedding_profile != legacy_chunk.embedding_profile
+        ):
+            return SourceMergeReport(
+                **base,
+                action=MERGE_ACTION_DEGRADE_COLLISION,
+                reason=(
+                    f"chunk id {legacy_chunk.record_id} collides with a different "
+                    "workspace vector (chunk_sha256 or embedding_profile mismatch)"
+                ),
+            )
 
     if not legacy:
         return SourceMergeReport(
@@ -277,6 +286,7 @@ def plan_chroma_workspace_merge(
     workspace_chunks: Sequence[StoredVectorRecord],
     current_embedding_profile: str,
     acceptable_processing_fingerprints: AbstractSet[str] | None = None,
+    acceptable_embedding_profiles: AbstractSet[str] | None = None,
 ) -> ChromaMergeDiagnostic:
     """Build a non-mutating per-source merge diagnostic (#574).
 
@@ -299,6 +309,7 @@ def plan_chroma_workspace_merge(
                 workspace=workspace_by_source.get(key, ()),
                 current_embedding_profile=current_embedding_profile,
                 acceptable_processing_fingerprints=acceptable_processing_fingerprints,
+                acceptable_embedding_profiles=acceptable_embedding_profiles,
             )
         )
     reports.sort(key=lambda row: (row.source_type, row.source_id))
@@ -377,6 +388,7 @@ def execute_chroma_workspace_merge(
     clock: Callable[[], datetime],
     workspace_record_ids: Callable[[], AbstractSet[str]] | None = None,
     acceptable_processing_fingerprints: AbstractSet[str] | None = None,
+    acceptable_embedding_profiles: AbstractSet[str] | None = None,
 ) -> ChromaMergeDiagnostic:
     """Apply a whole-source proven merge plan (#574).
 
@@ -394,6 +406,7 @@ def execute_chroma_workspace_merge(
         workspace_chunks=workspace_chunks,
         current_embedding_profile=current_embedding_profile,
         acceptable_processing_fingerprints=acceptable_processing_fingerprints,
+        acceptable_embedding_profiles=acceptable_embedding_profiles,
     )
     documents = {
         (str(doc.reference.source_type), doc.reference.source_id): doc
@@ -532,21 +545,42 @@ def inventory_stored_vector_records(
     )
 
 
-def _current_embedding_profile(settings: Settings) -> str:
+def _runtime_embedding_profiles(
+    settings: Settings, *, workspace_id: str
+) -> tuple[str, frozenset[str]]:
+    """Return (write_profile, acceptable profiles including equivalents).
+
+    Uses the System AI binding for *workspace_id* (same path as ingest /
+    retrieve), then expands via ``equivalent_embedding_model_identities`` so
+    null-vs-default ``base_url`` fingerprints stamped by a prior upgrade are
+    accepted (#574).
+    """
+    from application.providers.embedding_identity import (
+        equivalent_embedding_model_identities,
+    )
     from composition.container import build_processing_profile
     from domain.knowledge import fingerprint_embedding_model
 
-    profile = build_processing_profile(settings)
-    return fingerprint_embedding_model(profile.embedding_model)
+    profile = build_processing_profile(settings, workspace_id=workspace_id)
+    write_profile = fingerprint_embedding_model(profile.embedding_model)
+    acceptable = frozenset(
+        fingerprint_embedding_model(identity)
+        for identity in equivalent_embedding_model_identities(profile.embedding_model)
+    )
+    return write_profile, acceptable
 
 
-def _acceptable_processing_fingerprints(settings: Settings) -> frozenset[str]:
+def _acceptable_processing_fingerprints(
+    settings: Settings, *, workspace_id: str
+) -> frozenset[str]:
     from application.providers.embedding_identity import (
         equivalent_processing_fingerprints,
     )
     from composition.container import build_processing_profile
 
-    return equivalent_processing_fingerprints(build_processing_profile(settings))
+    return equivalent_processing_fingerprints(
+        build_processing_profile(settings, workspace_id=workspace_id)
+    )
 
 
 def _open_merge_inventories(
@@ -562,14 +596,19 @@ def _open_merge_inventories(
     tuple[StoredVectorRecord, ...],
     str,
     frozenset[str],
+    frozenset[str],
     ChromaVectorStore | None,
     ChromaVectorStore | None,
 ]:
     from composition.container import build_document_catalog
 
     catalog = build_document_catalog(settings, workspace_id=owner)
-    profile = _current_embedding_profile(settings)
-    fingerprints = _acceptable_processing_fingerprints(settings)
+    profile, embedding_profiles = _runtime_embedding_profiles(
+        settings, workspace_id=owner
+    )
+    fingerprints = _acceptable_processing_fingerprints(
+        settings, workspace_id=owner
+    )
     legacy_store: ChromaVectorStore | None = None
     workspace_store: ChromaVectorStore | None = None
     legacy_chunks: tuple[StoredVectorRecord, ...] = ()
@@ -590,6 +629,7 @@ def _open_merge_inventories(
         workspace_chunks,
         profile,
         fingerprints,
+        embedding_profiles,
         legacy_store,
         workspace_store,
     )
@@ -613,6 +653,7 @@ def diagnose_chroma_workspace_merge(
         workspace_chunks,
         profile,
         fingerprints,
+        embedding_profiles,
         _,
         _,
     ) = _open_merge_inventories(
@@ -629,6 +670,7 @@ def diagnose_chroma_workspace_merge(
         workspace_chunks=workspace_chunks,
         current_embedding_profile=profile,
         acceptable_processing_fingerprints=fingerprints,
+        acceptable_embedding_profiles=embedding_profiles,
     )
 
 
@@ -710,8 +752,12 @@ def _classify_published_workspace_sources(
     from datetime import UTC, datetime
 
     catalog = build_document_catalog(settings, workspace_id=owner)
-    profile = _current_embedding_profile(settings)
-    fingerprints = _acceptable_processing_fingerprints(settings)
+    profile, embedding_profiles = _runtime_embedding_profiles(
+        settings, workspace_id=owner
+    )
+    fingerprints = _acceptable_processing_fingerprints(
+        settings, workspace_id=owner
+    )
     workspace_store = ChromaVectorStore(
         ChromaSettings(persist_path=target, collection=collection)
     )
@@ -723,6 +769,7 @@ def _classify_published_workspace_sources(
         workspace_chunks=chunks,
         current_embedding_profile=profile,
         acceptable_processing_fingerprints=fingerprints,
+        acceptable_embedding_profiles=embedding_profiles,
     )
     _apply_degrade_actions(
         catalog=catalog,
@@ -748,6 +795,7 @@ def _merge_legacy_into_existing_workspace(
         workspace_chunks,
         profile,
         fingerprints,
+        embedding_profiles,
         legacy_store,
         workspace_store,
     ) = _open_merge_inventories(
@@ -786,6 +834,7 @@ def _merge_legacy_into_existing_workspace(
             row[0] for row in workspace_store.list_stored_identities()
         },
         acceptable_processing_fingerprints=fingerprints,
+        acceptable_embedding_profiles=embedding_profiles,
     )
     final_count = workspace_store.count()
     if not should_write_layout_marker(

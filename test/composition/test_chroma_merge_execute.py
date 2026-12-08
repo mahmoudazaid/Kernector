@@ -163,12 +163,13 @@ def test_execute_copies_whole_source_then_leaves_ready() -> None:
 
 def test_execute_collision_writes_nothing_marks_degraded_continues() -> None:
     catalog = InMemoryDocumentCatalog()
-    catalog.upsert(_catalog_row("doc-collide", chunk_count=1))
+    catalog.upsert(_catalog_row("doc-collide", chunk_count=2))
     catalog.upsert(_catalog_row("doc-copy", chunk_count=1))
     workspace = (
         _record(
             record_id="knowledge_document:doc-collide#0",
             source_id="doc-collide",
+            chunk_index=0,
             chunk_sha256="sha-workspace",
         ),
     )
@@ -176,7 +177,13 @@ def test_execute_collision_writes_nothing_marks_degraded_continues() -> None:
         _record(
             record_id="knowledge_document:doc-collide#0",
             source_id="doc-collide",
+            chunk_index=0,
             chunk_sha256="sha-legacy",
+        ),
+        _record(
+            record_id="knowledge_document:doc-collide#1",
+            source_id="doc-collide",
+            chunk_index=1,
         ),
         _record(
             record_id="knowledge_document:doc-copy#0",
@@ -188,6 +195,11 @@ def test_execute_collision_writes_nothing_marks_degraded_continues() -> None:
             "knowledge_document:doc-collide#0": _embedded(
                 record_id="knowledge_document:doc-collide#0",
                 source_id="doc-collide",
+            ),
+            "knowledge_document:doc-collide#1": _embedded(
+                record_id="knowledge_document:doc-collide#1",
+                source_id="doc-collide",
+                chunk_index=1,
             ),
             "knowledge_document:doc-copy#0": _embedded(
                 record_id="knowledge_document:doc-copy#0",
