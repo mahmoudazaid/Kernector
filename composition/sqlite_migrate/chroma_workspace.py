@@ -171,9 +171,66 @@ def _plan_one_source(
                 ),
             )
 
-    if len(workspace) == expected and (not workspace_ids or len(workspace_ids) == expected):
+    # Profile / fingerprint proof must run before the already-healthy
+    # cardinality short-circuit so stage→publish / classify (same inventory
+    # twice) cannot seal fingerprint-incompatible READY rows (#574).
+    proof_chunks = legacy if legacy else workspace
+
+    def _profile_missing(value: str | None) -> bool:
+        return value is None or not str(value).strip()
+
+    if proof_chunks:
+        missing_profiles = [
+            _profile_missing(chunk.embedding_profile) for chunk in proof_chunks
+        ]
+        all_profiles_missing = all(missing_profiles)
+        any_profile_missing = any(missing_profiles)
+        if any_profile_missing and not all_profiles_missing:
+            # Mixed annotated + true-legacy rows cannot prove whole-source ownership.
+            return SourceMergeReport(
+                **base,
+                action=MERGE_ACTION_DEGRADE_UNPROVEN,
+                reason="legacy chunk(s) missing embedding_profile metadata",
+            )
+
+        if not all_profiles_missing:
+            if any(
+                chunk.embedding_profile != current_embedding_profile
+                for chunk in proof_chunks
+            ):
+                return SourceMergeReport(
+                    **base,
+                    action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
+                    reason=(
+                        "legacy embedding_profile does not match current "
+                        "runtime profile"
+                    ),
+                )
+        elif acceptable_processing_fingerprints is not None:
+            # True-legacy vectors lack embedding_profile. NULL fingerprints
+            # are incompatible (same as runtime READY checks): refuse copy /
+            # already-healthy so a different embedding dimension cannot crash
+            # the workspace collection (#574).
+            stored_fp = document.processing_fingerprint
+            if (
+                stored_fp is None
+                or stored_fp not in acceptable_processing_fingerprints
+            ):
+                return SourceMergeReport(
+                    **base,
+                    action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
+                    reason=(
+                        "catalog processing_fingerprint is missing or incompatible "
+                        "with the current runtime profile; refusing true-legacy "
+                        "copy"
+                    ),
+                )
+
+    if len(workspace) == expected and (
+        not workspace_ids or len(workspace_ids) == expected
+    ):
         # Healthy when workspace already holds the expected cardinality and
-        # no colliding legacy identities remain.
+        # profile / fingerprint proof above succeeded.
         return SourceMergeReport(
             **base,
             action=MERGE_ACTION_ALREADY_HEALTHY,
@@ -186,49 +243,6 @@ def _plan_one_source(
             action=MERGE_ACTION_DEGRADE_MISSING_LEGACY,
             reason="workspace is incomplete and legacy store has no chunks for source",
         )
-
-    def _profile_missing(value: str | None) -> bool:
-        return value is None or not str(value).strip()
-
-    missing_profiles = [_profile_missing(chunk.embedding_profile) for chunk in legacy]
-    all_profiles_missing = all(missing_profiles)
-    any_profile_missing = any(missing_profiles)
-    if any_profile_missing and not all_profiles_missing:
-        # Mixed annotated + true-legacy rows cannot prove whole-source ownership.
-        return SourceMergeReport(
-            **base,
-            action=MERGE_ACTION_DEGRADE_UNPROVEN,
-            reason="legacy chunk(s) missing embedding_profile metadata",
-        )
-
-    if not all_profiles_missing:
-        if any(
-            chunk.embedding_profile != current_embedding_profile for chunk in legacy
-        ):
-            return SourceMergeReport(
-                **base,
-                action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
-                reason=(
-                    "legacy embedding_profile does not match current runtime profile"
-                ),
-            )
-    elif acceptable_processing_fingerprints is not None:
-        # True-legacy vectors lack embedding_profile; use catalog
-        # processing_fingerprint to refuse copies that would collide with a
-        # different embedding dimension already in the workspace (#574).
-        stored_fp = document.processing_fingerprint
-        if (
-            stored_fp is not None
-            and stored_fp not in acceptable_processing_fingerprints
-        ):
-            return SourceMergeReport(
-                **base,
-                action=MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE,
-                reason=(
-                    "catalog processing_fingerprint is incompatible with the "
-                    "current runtime profile; refusing true-legacy copy"
-                ),
-            )
 
     recovered_count = len(workspace) + len(missing)
     if recovered_count < expected or len(legacy) < expected:

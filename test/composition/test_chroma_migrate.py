@@ -211,6 +211,58 @@ def test_stage_publish_degrades_incomplete_catalog_sources(
     """After full-tree stage→publish, incomplete READY rows become DEGRADED (#574)."""
     from datetime import UTC, datetime
 
+    from composition.container import (
+        build_document_catalog,
+        build_processing_profile,
+    )
+    from application.providers.embedding_identity import (
+        equivalent_processing_fingerprints,
+    )
+    from domain.knowledge import CatalogDocument, CatalogStatus
+
+    root = migrate_env
+    _seed_legacy(root)
+    settings = load_settings()
+    fingerprints = equivalent_processing_fingerprints(
+        build_processing_profile(settings)
+    )
+    matching_fp = next(iter(fingerprints))
+    now = datetime(2024, 1, 1, tzinfo=UTC)
+    catalog = build_document_catalog(settings, workspace_id="local")
+    catalog.upsert(
+        CatalogDocument(
+            reference=SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT),
+            file_name="doc-1.md",
+            title="doc-1",
+            content_format="text/markdown",
+            status=CatalogStatus.READY,
+            created_at=now,
+            updated_at=now,
+            chunk_count=3,
+            error=None,
+            processing_fingerprint=matching_fp,
+        )
+    )
+
+    result = migrate_chroma_workspace(settings, claimed_owner="local")
+
+    assert result.already_published is False
+    assert (root / LAYOUT_MARKER).exists()
+    assert result.diagnostic is not None
+    assert result.diagnostic.sources[0].action == "degrade_missing_legacy"
+    refreshed = catalog.get(
+        SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
+    )
+    assert refreshed is not None
+    assert refreshed.status == CatalogStatus.DEGRADED
+
+
+def test_stage_publish_degrades_null_processing_fingerprint(
+    migrate_env: Path,
+) -> None:
+    """True-legacy READY rows with NULL fingerprint become DEGRADED (#574)."""
+    from datetime import UTC, datetime
+
     from composition.container import build_document_catalog
     from domain.knowledge import CatalogDocument, CatalogStatus
 
@@ -228,8 +280,9 @@ def test_stage_publish_degrades_incomplete_catalog_sources(
             status=CatalogStatus.READY,
             created_at=now,
             updated_at=now,
-            chunk_count=3,
+            chunk_count=1,
             error=None,
+            processing_fingerprint=None,
         )
     )
 
@@ -238,7 +291,7 @@ def test_stage_publish_degrades_incomplete_catalog_sources(
     assert result.already_published is False
     assert (root / LAYOUT_MARKER).exists()
     assert result.diagnostic is not None
-    assert result.diagnostic.sources[0].action == "degrade_missing_legacy"
+    assert result.diagnostic.sources[0].action == "degrade_incompatible_profile"
     refreshed = catalog.get(
         SourceReference("doc-1", SourceType.KNOWLEDGE_DOCUMENT)
     )

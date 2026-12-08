@@ -185,6 +185,61 @@ def test_dry_run_degrades_true_legacy_when_processing_fingerprint_mismatches() -
     assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE
 
 
+def test_dry_run_degrades_true_legacy_when_processing_fingerprint_is_null() -> None:
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_row("doc-null-fp", chunk_count=1))
+    legacy = (
+        _record(
+            record_id="id-1",
+            source_id="doc-null-fp",
+            embedding_profile=None,
+            chunk_sha256=None,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=legacy,
+        workspace_chunks=(),
+        current_embedding_profile=PROFILE,
+        acceptable_processing_fingerprints=frozenset({"fp-current"}),
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE
+
+
+def test_classify_degrades_true_legacy_before_already_healthy_short_circuit() -> None:
+    """Same inventory twice must not seal stale-fingerprint READY rows (#574)."""
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(
+        _catalog_row(
+            "doc-stale",
+            chunk_count=1,
+            processing_fingerprint="fp-bare-model-id",
+        )
+    )
+    chunks = (
+        _record(
+            record_id="id-1",
+            source_id="doc-stale",
+            embedding_profile=None,
+            chunk_sha256=None,
+        ),
+    )
+
+    diagnostic = plan_chroma_workspace_merge(
+        owner_workspace_id="local",
+        catalog=catalog,
+        legacy_chunks=chunks,
+        workspace_chunks=chunks,
+        current_embedding_profile=PROFILE,
+        acceptable_processing_fingerprints=frozenset({"fp-current"}),
+    )
+
+    assert diagnostic.sources[0].action == MERGE_ACTION_DEGRADE_INCOMPATIBLE_PROFILE
+
+
 def test_dry_run_copies_true_legacy_when_processing_fingerprint_matches() -> None:
     catalog = InMemoryDocumentCatalog()
     catalog.upsert(

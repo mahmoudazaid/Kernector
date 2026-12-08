@@ -802,10 +802,11 @@ Execute prints the same diagnostic shape afterward (actual actions taken +
 verification, store I/O), not for per-source `DEGRADED`. Merge requires
 positive proof per source: catalog ownership matches `--owner`. Annotated
 legacy chunks must carry an `embedding_profile` equal to the current runtime
-profile. True-legacy chunks (missing `embedding_profile`) may still
-`copy_missing` when catalog `processing_fingerprint` is absent or compatible
-with the current profile; a fingerprint mismatch marks
-`degrade_incompatible_profile`. Mixed annotated + profile-less rows,
+profile. True-legacy chunks (missing `embedding_profile`) may
+`copy_missing` only when catalog `processing_fingerprint` is present and
+compatible with the current profile; a missing or mismatched fingerprint
+marks `degrade_incompatible_profile` (NULL fingerprints are incompatible,
+matching runtime READY checks). Mixed annotated + profile-less rows,
 collisions (same chunk id, different `chunk_sha256` / profile), or incomplete
 legacy sets mark that source `DEGRADED` without partial copy; other sources
 continue. Catalog rows that are already `DEGRADED` report
