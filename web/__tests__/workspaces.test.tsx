@@ -312,32 +312,17 @@ describe("WorkspacesPanel create (#583)", () => {
     ).toBeInTheDocument();
   });
 
-  it("creates via dialog then refetches list", async () => {
-    const user = userEvent.setup();
-    const listWorkspaces = vi
-      .fn()
-      .mockResolvedValueOnce({
-        available_actions: ["create_workspace"],
-        workspaces: [],
-      })
-      .mockResolvedValueOnce({
-        available_actions: ["create_workspace"],
-        workspaces: [
-          {
-            id: "ws_new",
-            name: "New Space",
-            lifecycle: "active",
-            role: null,
-            available_actions: [],
-          },
-        ],
-      });
-    const createWorkspace = vi.fn().mockResolvedValue({
-      id: "ws_new",
-      name: "New Space",
-      lifecycle: "active",
-      created_by_user_id: "usr_a",
-    });
+  async function openCreateDialog(
+    user: ReturnType<typeof userEvent.setup>,
+    createWorkspace = vi.fn(),
+    listWorkspaces = vi.fn().mockResolvedValue({
+      available_actions: ["create_workspace"],
+      workspaces: [],
+    }),
+  ): Promise<{
+    createWorkspace: ReturnType<typeof vi.fn>;
+    listWorkspaces: ReturnType<typeof vi.fn>;
+  }> {
     render(
       <WorkspacesPanel
         apiBaseUrl=""
@@ -356,13 +341,45 @@ describe("WorkspacesPanel create (#583)", () => {
     expect(
       screen.getByRole("heading", { name: /create workspace/i }),
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/^workspace id$/i), "ws_new");
+    expect(screen.getByLabelText(/^name$/i)).toHaveFocus();
+    return { createWorkspace, listWorkspaces };
+  }
+
+  it("auto-generates workspace id from name and submits successfully", async () => {
+    const user = userEvent.setup();
+    const listWorkspaces = vi
+      .fn()
+      .mockResolvedValueOnce({
+        available_actions: ["create_workspace"],
+        workspaces: [],
+      })
+      .mockResolvedValueOnce({
+        available_actions: ["create_workspace"],
+        workspaces: [
+          {
+            id: "new-space",
+            name: "New Space",
+            lifecycle: "active",
+            role: null,
+            available_actions: [],
+          },
+        ],
+      });
+    const createWorkspace = vi.fn().mockResolvedValue({
+      id: "new-space",
+      name: "New Space",
+      lifecycle: "active",
+      created_by_user_id: "usr_a",
+    });
+    await openCreateDialog(user, createWorkspace, listWorkspaces);
     await user.type(screen.getByLabelText(/^name$/i), "New Space");
+    await user.click(screen.getByText(/^advanced$/i));
+    expect(screen.getByLabelText(/^workspace id$/i)).toHaveValue("new-space");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(createWorkspace).toHaveBeenCalledWith(
         "csrf-token",
-        { workspace_id: "ws_new", name: "New Space" },
+        { workspace_id: "new-space", name: "New Space" },
         expect.objectContaining({ baseUrl: "" }),
       );
       expect(screen.getByText("New Space")).toBeInTheDocument();
@@ -370,7 +387,78 @@ describe("WorkspacesPanel create (#583)", () => {
     expect(listWorkspaces).toHaveBeenCalledTimes(2);
   });
 
-  it("maps create conflict to dialog error", async () => {
+  it("normalizes unicode names into a url-safe slug while preserving display name", async () => {
+    const user = userEvent.setup();
+    const createWorkspace = vi.fn().mockResolvedValue({
+      id: "cafe-lab",
+      name: "Café Lab",
+      lifecycle: "active",
+      created_by_user_id: "usr_a",
+    });
+    await openCreateDialog(user, createWorkspace);
+    await user.type(screen.getByLabelText(/^name$/i), "Café Lab");
+    await user.click(screen.getByText(/^advanced$/i));
+    expect(screen.getByLabelText(/^workspace id$/i)).toHaveValue("cafe-lab");
+    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Café Lab");
+    await user.click(screen.getByRole("button", { name: /^create$/i }));
+    await waitFor(() => {
+      expect(createWorkspace).toHaveBeenCalledWith(
+        "csrf-token",
+        { workspace_id: "cafe-lab", name: "Café Lab" },
+        expect.objectContaining({ baseUrl: "" }),
+      );
+    });
+  });
+
+  it("stops overwriting workspace id after manual edit", async () => {
+    const user = userEvent.setup();
+    await openCreateDialog(user);
+    await user.type(screen.getByLabelText(/^name$/i), "Alpha");
+    await user.click(screen.getByText(/^advanced$/i));
+    const idInput = screen.getByLabelText(/^workspace id$/i);
+    expect(idInput).toHaveValue("alpha");
+    await user.clear(idInput);
+    await user.type(idInput, "custom_id");
+    await user.clear(screen.getByLabelText(/^name$/i));
+    await user.type(screen.getByLabelText(/^name$/i), "Beta Team");
+    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Beta Team");
+    expect(idInput).toHaveValue("custom_id");
+  });
+
+  it("shows inline validation for empty generated workspace id", async () => {
+    const user = userEvent.setup();
+    const createWorkspace = vi.fn();
+    await openCreateDialog(user, createWorkspace);
+    await user.type(screen.getByLabelText(/^name$/i), "!!!");
+    await user.click(screen.getByRole("button", { name: /^create$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /workspace id is required/i,
+      );
+    });
+    expect(screen.getByLabelText(/^workspace id$/i)).toBeVisible();
+    expect(createWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("shows inline validation for invalid workspace id", async () => {
+    const user = userEvent.setup();
+    const createWorkspace = vi.fn();
+    await openCreateDialog(user, createWorkspace);
+    await user.type(screen.getByLabelText(/^name$/i), "Valid Name");
+    await user.click(screen.getByText(/^advanced$/i));
+    const idInput = screen.getByLabelText(/^workspace id$/i);
+    await user.clear(idInput);
+    await user.type(idInput, "Bad Id!");
+    await user.click(screen.getByRole("button", { name: /^create$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /letters, numbers, hyphens, or underscores/i,
+      );
+    });
+    expect(createWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("maps create conflict to inline workspace id error", async () => {
     const user = userEvent.setup();
     const createWorkspace = vi.fn().mockRejectedValue(
       new ApiError({
@@ -380,31 +468,18 @@ describe("WorkspacesPanel create (#583)", () => {
         code: "conflict",
       }),
     );
-    render(
-      <WorkspacesPanel
-        apiBaseUrl=""
-        listWorkspaces={vi.fn().mockResolvedValue({
-          available_actions: ["create_workspace"],
-          workspaces: [],
-        })}
-        createWorkspace={createWorkspace}
-      />,
-    );
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /^create workspace$/i }),
-      ).toBeInTheDocument();
-    });
-    await user.click(
-      screen.getByRole("button", { name: /^create workspace$/i }),
-    );
-    await user.type(screen.getByLabelText(/^workspace id$/i), "ws_dup");
+    await openCreateDialog(user, createWorkspace);
     await user.type(screen.getByLabelText(/^name$/i), "Dup");
+    await user.click(screen.getByText(/^advanced$/i));
+    const idInput = screen.getByLabelText(/^workspace id$/i);
+    await user.clear(idInput);
+    await user.type(idInput, "ws_dup");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         /workspace id is already taken/i,
       );
     });
+    expect(screen.getByLabelText(/^workspace id$/i)).toBeVisible();
   });
 });

@@ -25,6 +25,10 @@ import {
 import { LoadingState } from "@/components/states/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { DialogFrame } from "@/components/ui/DialogFrame";
+import {
+  slugifyWorkspaceId,
+  workspaceIdValidationError,
+} from "@/lib/workspaces/workspace-id";
 
 type ListWorkspacesFn = typeof listWorkspacesRequest;
 type SelectWorkspaceFn = typeof selectWorkspaceRequest;
@@ -119,9 +123,13 @@ export function WorkspacesPanel({
   const createTitleId = useId();
   const createDescriptionId = useId();
   const createWorkspaceIdFieldId = useId();
+  const createWorkspaceIdHintId = useId();
+  const createWorkspaceIdErrorId = useId();
   const createNameFieldId = useId();
+  const createNameErrorId = useId();
+  const createFormErrorId = useId();
   const createButtonRef = useRef<HTMLButtonElement>(null);
-  const createWorkspaceIdRef = useRef<HTMLInputElement>(null);
+  const createNameRef = useRef<HTMLInputElement>(null);
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getAuthSession,
@@ -138,8 +146,14 @@ export function WorkspacesPanel({
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [workspaceIdError, setWorkspaceIdError] = useState<string | null>(
+    null,
+  );
   const [newWorkspaceId, setNewWorkspaceId] = useState("");
   const [newName, setNewName] = useState("");
+  const [workspaceIdManual, setWorkspaceIdManual] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   async function reloadList(signal?: AbortSignal): Promise<void> {
     const data = await listWorkspaces({
@@ -223,11 +237,36 @@ export function WorkspacesPanel({
     }
   }
 
-  function openCreateDialog(): void {
+  function resetCreateForm(): void {
     setCreateError(null);
+    setNameError(null);
+    setWorkspaceIdError(null);
     setNewWorkspaceId("");
     setNewName("");
+    setWorkspaceIdManual(false);
+    setAdvancedOpen(false);
+  }
+
+  function openCreateDialog(): void {
+    resetCreateForm();
     setCreateOpen(true);
+  }
+
+  function handleNameChange(value: string): void {
+    setNewName(value);
+    setNameError(null);
+    setCreateError(null);
+    if (!workspaceIdManual) {
+      setNewWorkspaceId(slugifyWorkspaceId(value));
+      setWorkspaceIdError(null);
+    }
+  }
+
+  function handleWorkspaceIdChange(value: string): void {
+    setWorkspaceIdManual(true);
+    setNewWorkspaceId(value);
+    setWorkspaceIdError(null);
+    setCreateError(null);
   }
 
   async function handleCreate(event: FormEvent): Promise<void> {
@@ -240,20 +279,41 @@ export function WorkspacesPanel({
       setCreateError("Could not create workspace. Sign in again.");
       return;
     }
-    setCreating(true);
+
+    const trimmedName = newName.trim();
+    const trimmedId = newWorkspaceId.trim();
+    let nextNameError: string | null = null;
+    if (!trimmedName) {
+      nextNameError = "Name is required.";
+    }
+    const nextIdError = workspaceIdValidationError(trimmedId);
+    setNameError(nextNameError);
+    setWorkspaceIdError(nextIdError);
     setCreateError(null);
+    if (nextIdError) {
+      setAdvancedOpen(true);
+    }
+    if (nextNameError || nextIdError) {
+      return;
+    }
+
+    setCreating(true);
     try {
       await createWorkspace(
         csrf,
-        { workspace_id: newWorkspaceId, name: newName },
+        { workspace_id: trimmedId, name: trimmedName },
         { baseUrl: apiBaseUrl },
       );
       await reloadList();
       setCreateOpen(false);
-      setNewWorkspaceId("");
-      setNewName("");
+      resetCreateForm();
     } catch (caught) {
-      setCreateError(createErrorMessage(caught));
+      const message = createErrorMessage(caught);
+      setCreateError(message);
+      if (caught instanceof ApiError && caught.status === 409) {
+        setWorkspaceIdError(message);
+        setAdvancedOpen(true);
+      }
     } finally {
       setCreating(false);
     }
@@ -462,7 +522,7 @@ export function WorkspacesPanel({
         open={createOpen}
         titleId={createTitleId}
         descriptionId={createDescriptionId}
-        initialFocusRef={createWorkspaceIdRef}
+        initialFocusRef={createNameRef}
         restoreFocusRef={createButtonRef}
         dismissDisabled={creating}
         onDismiss={() => {
@@ -479,8 +539,9 @@ export function WorkspacesPanel({
                 Create workspace
               </h2>
               <p id={createDescriptionId} className="kern-dialog-body">
-                Choose a unique workspace id and a display name. Creating does
-                not add you as a member.
+                Enter a display name. A workspace id is generated for you and
+                can be adjusted under Advanced. Creating does not add you as a
+                member.
               </p>
             </div>
             <button
@@ -501,25 +562,12 @@ export function WorkspacesPanel({
             <form
               className="kern-settings-stack kern-admin-create__form"
               onSubmit={(event) => void handleCreate(event)}
+              noValidate
             >
-              <div className="kern-settings-field">
-                <label htmlFor={createWorkspaceIdFieldId}>Workspace id</label>
-                <input
-                  ref={createWorkspaceIdRef}
-                  id={createWorkspaceIdFieldId}
-                  className="kern-settings-input"
-                  type="text"
-                  name="workspace_id"
-                  autoComplete="off"
-                  maxLength={64}
-                  value={newWorkspaceId}
-                  onChange={(event) => setNewWorkspaceId(event.target.value)}
-                  required
-                />
-              </div>
               <div className="kern-settings-field">
                 <label htmlFor={createNameFieldId}>Name</label>
                 <input
+                  ref={createNameRef}
                   id={createNameFieldId}
                   className="kern-settings-input"
                   type="text"
@@ -527,12 +575,76 @@ export function WorkspacesPanel({
                   autoComplete="off"
                   maxLength={128}
                   value={newName}
-                  onChange={(event) => setNewName(event.target.value)}
+                  onChange={(event) => handleNameChange(event.target.value)}
+                  aria-invalid={nameError ? true : undefined}
+                  aria-describedby={
+                    nameError ? createNameErrorId : undefined
+                  }
                   required
                 />
+                {nameError ? (
+                  <p
+                    id={createNameErrorId}
+                    className="kern-settings-error"
+                    role="alert"
+                  >
+                    {nameError}
+                  </p>
+                ) : null}
               </div>
-              {createError ? (
-                <p className="kern-settings-error" role="alert">
+              <details
+                className="kern-settings-field"
+                open={advancedOpen}
+                onToggle={(event) => {
+                  setAdvancedOpen(event.currentTarget.open);
+                }}
+              >
+                <summary>Advanced</summary>
+                <div className="kern-settings-field">
+                  <label htmlFor={createWorkspaceIdFieldId}>Workspace id</label>
+                  <p
+                    id={createWorkspaceIdHintId}
+                    className="kern-dialog-body"
+                  >
+                    Lowercase letters, numbers, hyphens, or underscores (max
+                    64). Generated from the name until you edit it.
+                  </p>
+                  <input
+                    id={createWorkspaceIdFieldId}
+                    className="kern-settings-input"
+                    type="text"
+                    name="workspace_id"
+                    autoComplete="off"
+                    maxLength={64}
+                    value={newWorkspaceId}
+                    onChange={(event) =>
+                      handleWorkspaceIdChange(event.target.value)
+                    }
+                    aria-invalid={workspaceIdError ? true : undefined}
+                    aria-describedby={
+                      workspaceIdError
+                        ? `${createWorkspaceIdHintId} ${createWorkspaceIdErrorId}`
+                        : createWorkspaceIdHintId
+                    }
+                    required
+                  />
+                  {workspaceIdError ? (
+                    <p
+                      id={createWorkspaceIdErrorId}
+                      className="kern-settings-error"
+                      role="alert"
+                    >
+                      {workspaceIdError}
+                    </p>
+                  ) : null}
+                </div>
+              </details>
+              {createError && !workspaceIdError ? (
+                <p
+                  id={createFormErrorId}
+                  className="kern-settings-error"
+                  role="alert"
+                >
                   {createError}
                 </p>
               ) : null}
