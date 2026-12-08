@@ -77,7 +77,7 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
    Every `/api/v1/system/ai/*` route (admin reads and mutations) requires this
    permission at `AuthScope.system()`. Covered mutations include provider
    connection create/update, credential **rotate**, provider **disable/enable**,
-   model allowlist add/toggle/remove, catalog rediscover/refresh, and
+   model allowlist add/toggle/remove, catalog refresh, and
    chat/embedding defaults. **Disable is reversible and is not revocation**;
    an explicit credential revoke HTTP operation is deferred—do not equate
    disable with revoke. UI hiding of Admin Settings is UX only; FastAPI is

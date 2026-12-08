@@ -25,7 +25,6 @@ __all__ = [
     "DetectAndUpdateAiConnection",
     "DetectAndUpdateAiConnectionRequest",
     "DetectAiConnectionResult",
-    "RediscoverProviderModels",
     "UnsupportedAiServiceError",
 ]
 
@@ -179,25 +178,6 @@ class DetectAndUpdateAiConnection:
                 provider=provider,
                 card=card,
             )
-        )
-
-
-class RediscoverProviderModels:
-    """Thin alias of catalog refresh (legacy route compatibility)."""
-
-    def __init__(
-        self,
-        *,
-        catalog_refresh: _CatalogRefresh,
-    ) -> None:
-        self._catalog_refresh = catalog_refresh
-
-    def execute(self, provider: str) -> DetectAiConnectionResult:
-        known = provider.strip().lower()
-        if not known:
-            raise UnsupportedAiServiceError()
-        return DetectAiConnectionResult(
-            card=self._catalog_refresh.execute(known).card
         )
 
 

@@ -23,7 +23,6 @@ import {
   listEligibleProviderModels,
   listProviderModels,
   listSystemAiProviders,
-  rediscoverProviderModels,
   refreshProviderModels,
   setProviderModelEnabled,
   updateAiConnection,
@@ -47,7 +46,6 @@ export type AiProvidersPanelProps = {
   ) => Promise<ProviderCard[]>;
   connectProvider?: typeof connectAiProvider;
   updateConnection?: typeof updateAiConnection;
-  rediscoverModels?: typeof rediscoverProviderModels;
   refreshModels?: typeof refreshProviderModels;
   listModels?: typeof listProviderModels;
   listEligibleModels?: typeof listEligibleProviderModels;
@@ -135,7 +133,6 @@ export function AiProvidersPanel({
   listProviders = listSystemAiProviders,
   connectProvider = connectAiProvider,
   updateConnection = updateAiConnection,
-  rediscoverModels = rediscoverProviderModels,
   refreshModels = refreshProviderModels,
   listModels = listProviderModels,
   listEligibleModels = listEligibleProviderModels,
@@ -338,15 +335,9 @@ export function AiProvidersPanel({
                       disabled={retryingProvider === card.provider}
                       onClick={() => {
                         setRetryingProvider(card.provider);
-                        const retry =
-                          card.provider === "openrouter"
-                            ? refreshModels(csrf, card.provider, {
-                                baseUrl: apiBaseUrl,
-                              })
-                            : rediscoverModels(csrf, card.provider, {
-                                baseUrl: apiBaseUrl,
-                              });
-                        void retry
+                        void refreshModels(csrf, card.provider, {
+                          baseUrl: apiBaseUrl,
+                        })
                           .then(async () => {
                             setError(null);
                             await reload();

@@ -1,11 +1,10 @@
-"""Composition wiring for AI connection detect / update / rediscover (#465/#549)."""
+"""Composition wiring for AI connection detect / update (#465/#549)."""
 
 from __future__ import annotations
 
 from application.providers.detect_ai_connection import (
     DetectAndCreateAiConnection,
     DetectAndUpdateAiConnection,
-    RediscoverProviderModels,
 )
 from composition.providers.system_ai_providers_wiring import (
     build_system_ai_providers_repository,
@@ -54,11 +53,5 @@ def build_detect_and_update_ai_connection(
         repository=build_system_ai_providers_repository(settings),
         detector=AiConnectionDetector(),
         resolve_api_key=_resolve_api_key(settings),
-        catalog_refresh=_catalog_refresh(settings),
-    )
-
-
-def build_rediscover_provider_models(settings: Settings) -> RediscoverProviderModels:
-    return RediscoverProviderModels(
         catalog_refresh=_catalog_refresh(settings),
     )

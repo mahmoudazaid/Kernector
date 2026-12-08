@@ -340,31 +340,6 @@ def update_ai_connection(
         raise _map_error(error, secret=secret) from error
 
 
-@router.post(
-    "/providers/{provider}/models/rediscover",
-    response_model=ProviderCardResponse,
-    responses=problem_responses(400, 401, 403, 409, 422, 503),
-)
-def rediscover_provider_models(
-    provider: ProviderIdLiteral,
-    session: AuthenticatedSessionDep,
-    response: Response,
-    x_csrf_token: Annotated[str | None, Header(alias=CSRF_HEADER)] = None,
-) -> ProviderCardResponse:
-    _require_manage(session)
-    _require_csrf(session, x_csrf_token)
-    with_no_store(response)
-    try:
-        from composition.providers.ai_connection_wiring import (
-            build_rediscover_provider_models,
-        )
-
-        result = build_rediscover_provider_models(get_settings()).execute(provider)
-        return _card(result.card)
-    except Exception as error:
-        raise _map_error(error) from error
-
-
 @router.put(
     "/providers/openrouter",
     response_model=ProviderCardResponse,
