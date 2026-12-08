@@ -103,7 +103,7 @@ class SqlSystemAiProvidersRepository:
         self, provider_id: str, *, purpose: str
     ) -> tuple[ProviderModelView, ...]:
         known = _require_provider_id(provider_id)
-        if purpose not in {"chat", "embedding"}:
+        if purpose not in {"chat", "embedding", "judge"}:
             raise ProfileValidationError("purpose is invalid")
         with self._connect(write=False) as connection:
             connection_row = connection.execute(
@@ -155,6 +155,8 @@ class SqlSystemAiProvidersRepository:
                 chat_model=row["chat_model"],
                 embedding_provider=row["embedding_provider"],
                 embedding_model=row["embedding_model"],
+                judge_provider=_row_optional_str(row, "judge_provider"),  # type: ignore[arg-type]
+                judge_model=_row_optional_str(row, "judge_model"),
                 configuration_requires_attention=attention,
             )
 
@@ -534,11 +536,11 @@ class SqlSystemAiProvidersRepository:
         chat_model: str | None,
         embedding_provider: str | None,
         embedding_model: str | None,
+        judge_update: tuple[str | None, str | None] | None = None,
     ) -> SystemAiDefaults:
         with self._connect(write=True) as connection:
             prior = connection.execute(
-                "SELECT chat_provider, chat_model, embedding_provider, embedding_model, "
-                "created_at, updated_at FROM system_ai_defaults WHERE id = 1"
+                "SELECT * FROM system_ai_defaults WHERE id = 1"
             ).fetchone()
             try:
                 chat_p, chat_m = self._validate_default_pair(
@@ -553,30 +555,90 @@ class SqlSystemAiProvidersRepository:
                     model=embedding_model,
                     purpose="embedding",
                 )
+                if judge_update is None:
+                    judge_p = (
+                        _row_optional_str(prior, "judge_provider")
+                        if prior is not None
+                        else None
+                    )
+                    judge_m = (
+                        _row_optional_str(prior, "judge_model")
+                        if prior is not None
+                        else None
+                    )
+                else:
+                    judge_p, judge_m = self._validate_default_pair(
+                        connection,
+                        provider=judge_update[0],
+                        model=judge_update[1],
+                        purpose="judge",
+                    )
             except ProfileValidationError:
                 # Leave prior row unchanged (transaction rolls back on raise).
                 raise
             now = now_iso()
             created_at = prior["created_at"] if prior is not None else now
-            connection.execute(
-                "INSERT INTO system_ai_defaults ("
-                "id, chat_provider, chat_model, embedding_provider, embedding_model, "
-                "created_at, updated_at, configuration_requires_attention"
-                ") VALUES (1, ?, ?, ?, ?, ?, ?, 0) "
-                "ON CONFLICT(id) DO UPDATE SET "
-                "chat_provider = excluded.chat_provider, "
-                "chat_model = excluded.chat_model, "
-                "embedding_provider = excluded.embedding_provider, "
-                "embedding_model = excluded.embedding_model, "
-                "updated_at = excluded.updated_at, "
-                "configuration_requires_attention = 0",
-                (chat_p, chat_m, emb_p, emb_m, created_at, now),
-            )
+            if judge_update is None:
+                # Omit judge columns from UPDATE so concurrent Chat/Embedding
+                # saves cannot overwrite a Judge update (#576).
+                connection.execute(
+                    "INSERT INTO system_ai_defaults ("
+                    "id, chat_provider, chat_model, embedding_provider, embedding_model, "
+                    "judge_provider, judge_model, created_at, updated_at, "
+                    "configuration_requires_attention"
+                    ") VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 0) "
+                    "ON CONFLICT(id) DO UPDATE SET "
+                    "chat_provider = excluded.chat_provider, "
+                    "chat_model = excluded.chat_model, "
+                    "embedding_provider = excluded.embedding_provider, "
+                    "embedding_model = excluded.embedding_model, "
+                    "updated_at = excluded.updated_at, "
+                    "configuration_requires_attention = 0",
+                    (
+                        chat_p,
+                        chat_m,
+                        emb_p,
+                        emb_m,
+                        judge_p,
+                        judge_m,
+                        created_at,
+                        now,
+                    ),
+                )
+            else:
+                connection.execute(
+                    "INSERT INTO system_ai_defaults ("
+                    "id, chat_provider, chat_model, embedding_provider, embedding_model, "
+                    "judge_provider, judge_model, created_at, updated_at, "
+                    "configuration_requires_attention"
+                    ") VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 0) "
+                    "ON CONFLICT(id) DO UPDATE SET "
+                    "chat_provider = excluded.chat_provider, "
+                    "chat_model = excluded.chat_model, "
+                    "embedding_provider = excluded.embedding_provider, "
+                    "embedding_model = excluded.embedding_model, "
+                    "judge_provider = excluded.judge_provider, "
+                    "judge_model = excluded.judge_model, "
+                    "updated_at = excluded.updated_at, "
+                    "configuration_requires_attention = 0",
+                    (
+                        chat_p,
+                        chat_m,
+                        emb_p,
+                        emb_m,
+                        judge_p,
+                        judge_m,
+                        created_at,
+                        now,
+                    ),
+                )
             return SystemAiDefaults(
                 chat_provider=chat_p,
                 chat_model=chat_m,
                 embedding_provider=emb_p,
                 embedding_model=emb_m,
+                judge_provider=judge_p,  # type: ignore[arg-type]
+                judge_model=judge_m,
                 configuration_requires_attention=False,
             )
 
@@ -638,12 +700,12 @@ class SqlSystemAiProvidersRepository:
         self, connection: sqlite3.Connection, provider: str
     ) -> None:
         defaults = connection.execute(
-            "SELECT chat_provider, embedding_provider FROM system_ai_defaults "
-            "WHERE id = 1"
+            "SELECT * FROM system_ai_defaults WHERE id = 1"
         ).fetchone()
         if defaults is not None and (
             defaults["chat_provider"] == provider
             or defaults["embedding_provider"] == provider
+            or _row_optional_str(defaults, "judge_provider") == provider
         ):
             raise ProfileConflictError(
                 "provider is used by AI defaults; change defaults before disabling"
@@ -656,8 +718,7 @@ class SqlSystemAiProvidersRepository:
         model_id: str,
     ) -> bool:
         defaults = connection.execute(
-            "SELECT chat_provider, chat_model, embedding_provider, embedding_model "
-            "FROM system_ai_defaults WHERE id = 1"
+            "SELECT * FROM system_ai_defaults WHERE id = 1"
         ).fetchone()
         return defaults is not None and (
             (
@@ -667,6 +728,10 @@ class SqlSystemAiProvidersRepository:
             or (
                 defaults["embedding_provider"] == provider
                 and defaults["embedding_model"] == model_id
+            )
+            or (
+                _row_optional_str(defaults, "judge_provider") == provider
+                and _row_optional_str(defaults, "judge_model") == model_id
             )
         )
 

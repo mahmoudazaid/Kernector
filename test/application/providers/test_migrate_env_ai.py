@@ -315,6 +315,7 @@ class FakeSystemAiProvidersRepository:
         chat_model: str | None,
         embedding_provider: str | None,
         embedding_model: str | None,
+        judge_update: tuple[str | None, str | None] | None = None,
     ) -> SystemAiDefaults:
         self.save_defaults_calls.append(
             {
@@ -322,6 +323,7 @@ class FakeSystemAiProvidersRepository:
                 "chat_model": chat_model,
                 "embedding_provider": embedding_provider,
                 "embedding_model": embedding_model,
+                "judge_update": judge_update,
             }
         )
         for purpose, provider, model in (
@@ -352,11 +354,18 @@ class FakeSystemAiProvidersRepository:
                 purpose=purpose,  # type: ignore[arg-type]
             ):
                 raise ProfileValidationError(f"{purpose} model is not eligible")
+        if judge_update is None:
+            judge_provider = self.defaults.judge_provider
+            judge_model = self.defaults.judge_model
+        else:
+            judge_provider, judge_model = judge_update
         self.defaults = SystemAiDefaults(
             chat_provider=chat_provider,  # type: ignore[arg-type]
             chat_model=chat_model,
             embedding_provider=embedding_provider,  # type: ignore[arg-type]
             embedding_model=embedding_model,
+            judge_provider=judge_provider,  # type: ignore[arg-type]
+            judge_model=judge_model,
             configuration_requires_attention=False,
         )
         return self.defaults

@@ -10,7 +10,7 @@ from typing import Literal
 
 from domain.providers.model_capabilities import CapabilityStatus, ModelAvailability
 
-DefaultsPurpose = Literal["chat", "embedding"]
+DefaultsPurpose = Literal["chat", "embedding", "judge"]
 
 
 def is_eligible_for_default(
@@ -32,7 +32,7 @@ def is_eligible_for_default(
         return False
     if capability_status != "verified":
         return False
-    if purpose == "chat":
+    if purpose in {"chat", "judge"}:
         return supports_chat
     return supports_embedding
 

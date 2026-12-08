@@ -171,7 +171,10 @@ describe("system AI providers API client", () => {
       embedding_provider: null,
       embedding_model: null,
       rewrite_note: "Uses the Chat provider and model in v1",
-      judge_note: "Not available in v1",
+      judge_provider: null,
+      judge_model: null,
+      judge_note:
+        "Optional deployment default Judge. Workflows that request the judge purpose use this Settings selection; rubric and scoring stay with each workflow owner.",
       embedding_reindex_note: "Changing the embedding model can require reindexing all Workspaces.",
     });
     await putSystemAiDefaults(
@@ -181,6 +184,8 @@ describe("system AI providers API client", () => {
         chat_model: "openai/gpt-4o-mini",
         embedding_provider: null,
         embedding_model: null,
+        judge_provider: null,
+        judge_model: null,
       },
       { baseUrl: "", request },
     );

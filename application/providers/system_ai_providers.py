@@ -50,6 +50,7 @@ class SaveSystemAiDefaultsRequest:
     chat_model: str | None
     embedding_provider: str | None
     embedding_model: str | None
+    judge_update: tuple[str | None, str | None] | None = None
 
 
 class ListSystemAiProviders:
@@ -169,4 +170,5 @@ class SaveSystemAiDefaults:
             chat_model=request.chat_model,
             embedding_provider=request.embedding_provider,
             embedding_model=request.embedding_model,
+            judge_update=request.judge_update,
         )

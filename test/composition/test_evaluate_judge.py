@@ -40,10 +40,12 @@ def test_auto_never_fakes(env: pytest.MonkeyPatch) -> None:
         run_rag_judge("auto", (), settings=settings)
 
 
-def test_build_judge_chat_model_maps_judge_unavailable_to_configuration_error(
+def test_build_judge_chat_model_env_only_ready_still_fails_settings_closed(
     env: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """Env-only RAG_JUDGE_* readiness must never construct an env-backed Judge."""
     from composition.evaluate import build_judge_chat_model
+    from infrastructure.config import judge_config_ready
 
     catalog = tmp_path / "catalog.sqlite"
     catalog.touch()
@@ -51,10 +53,88 @@ def test_build_judge_chat_model_maps_judge_unavailable_to_configuration_error(
     env.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_eval")
     env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
     env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
+    env.setenv("OPENROUTER_API_KEY", "sk-judge-env")
+    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     env.setenv("WORKSPACE_AI_ENV_FALLBACK", "1")
     settings = load_settings()
-    with pytest.raises(ConfigurationError, match="judge purpose is unavailable"):
+    assert judge_config_ready(settings) is True
+    with pytest.raises(ConfigurationError, match="Configure the default Judge"):
         build_judge_chat_model(settings)
+
+
+def test_run_rag_judge_live_wraps_ineligible_settings_as_configuration_error(
+    env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Ineligible saved Judge must not escape as ProfileActivationError (#576)."""
+    import base64
+    import sqlite3
+
+    from domain.providers.model_capabilities import ModelCapability
+    from infrastructure.config import judge_config_ready
+    from infrastructure.providers.secret_crypto import SecretCrypto
+    from infrastructure.providers.sql_system_ai_providers import (
+        SqlSystemAiProvidersRepository,
+    )
+    from test.infrastructure.providers.catalog_refresh_fixture import (
+        seed_catalog_models,
+    )
+
+    catalog = tmp_path / "catalog.sqlite"
+    env.setenv("DOCUMENT_CATALOG_SQL_PATH", str(catalog))
+    env.setenv("DOCUMENT_CATALOG_WORKSPACE_ID", "ws_eval")
+    env.setenv(
+        "WORKSPACE_CREDENTIAL_MASTER_KEY",
+        base64.b64encode(b"\x55" * 32).decode(),
+    )
+    env.setenv("WORKSPACE_CREDENTIAL_MASTER_KEY_VERSION", "1")
+    # Env leg keeps readiness True so auto/live does not skip as "not ready".
+    env.setenv("RAG_JUDGE_PROVIDER", "openrouter")
+    env.setenv("RAG_JUDGE_MODEL", "openai/gpt-4o-mini")
+    env.setenv("OPENROUTER_API_KEY", "sk-judge-env")
+    env.setenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+
+    settings = load_settings()
+    repo = SqlSystemAiProvidersRepository(
+        catalog,
+        crypto=SecretCrypto(
+            master_key=settings.credential_vault.master_key,
+            key_version=settings.credential_vault.key_version,
+        ),
+    )
+    repo.upsert_openrouter(
+        base_url=None,
+        request_timeout=60,
+        api_key="sk-settings",
+        actor_user_id="usr_admin",
+    )
+    seed_catalog_models(
+        repo,
+        "openrouter",
+        [("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT}))],
+        enabled=True,
+    )
+    repo.save_defaults(
+        chat_provider=None,
+        chat_model=None,
+        embedding_provider=None,
+        embedding_model=None,
+        judge_update=("openrouter", "openai/gpt-4o-mini"),
+    )
+    connection = sqlite3.connect(catalog)
+    try:
+        connection.execute(
+            "UPDATE deployment_ai_provider_models SET enabled = 0 "
+            "WHERE provider = ? AND model_id = ?",
+            ("openrouter", "openai/gpt-4o-mini"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    settings = load_settings()
+    assert judge_config_ready(settings) is True  # env leg
+    with pytest.raises(ConfigurationError, match="no longer eligible|requires attention"):
+        run_rag_judge("live", (), settings=settings)
 
 
 def test_load_baseline_rejects_non_utf8(tmp_path: Path) -> None:

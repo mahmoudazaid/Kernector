@@ -235,6 +235,15 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
         "openai/gpt-4o-mini",
         "anthropic/claude-sonnet-4.5",
     }
+    judge_eligible = client.get(
+        "/api/v1/system/ai/providers/openrouter/models/eligible",
+        params={"purpose": "judge"},
+    )
+    assert judge_eligible.status_code == 200
+    assert {item["model_id"] for item in judge_eligible.json()} == {
+        "openai/gpt-4o-mini",
+        "anthropic/claude-sonnet-4.5",
+    }
 
     # Chat-only model cannot be selected as embedding default even if bypassed.
     bad_embed_default = client.put(
@@ -262,7 +271,9 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     )
     assert saved.status_code == 200, saved.text
     assert saved.json()["rewrite_note"].startswith("Uses the Chat")
-    assert saved.json()["judge_note"].startswith("Not available")
+    assert "Judge" in saved.json()["judge_note"]
+    assert saved.json()["judge_provider"] is None
+    assert saved.json()["judge_model"] is None
     assert saved.json()["embedding_provider"] == "openrouter"
     assert saved.json()["embedding_model"] == "openai/text-embedding-3-small"
 
@@ -322,6 +333,104 @@ def test_models_defaults_and_disable_guard(auth_env) -> None:
     assert enabled.status_code == 200, enabled.text
     assert enabled.json()["status"] == "active"
     assert enabled.json()["credential_status"] == "active"
+
+
+def test_defaults_judge_put_omit_clear_and_validation(auth_env) -> None:
+    from domain.providers.model_capabilities import ModelCapability
+    from test.infrastructure.providers.system_ai_providers_contract import (
+        _verify_models,
+    )
+
+    client, csrf = _admin(auth_env)
+    assert (
+        client.put(
+            "/api/v1/system/ai/providers/openrouter",
+            json={"api_key": _SECRET, "request_timeout": 60},
+            headers={"X-CSRF-Token": csrf},
+        ).status_code
+        == 200
+    )
+    repo = _catalog_repo()
+    _verify_models(
+        repo,
+        "openrouter",
+        [
+            ("openai/gpt-4o-mini", frozenset({ModelCapability.CHAT})),
+            (
+                "openai/text-embedding-3-small",
+                frozenset({ModelCapability.EMBEDDING}),
+            ),
+        ],
+    )
+    for model_id in ("openai/gpt-4o-mini", "openai/text-embedding-3-small"):
+        _enable_model(client, csrf, "openrouter", model_id)
+
+    base = {
+        "chat_provider": "openrouter",
+        "chat_model": "openai/gpt-4o-mini",
+        "embedding_provider": "openrouter",
+        "embedding_model": "openai/text-embedding-3-small",
+    }
+    set_judge = client.put(
+        "/api/v1/system/ai/defaults",
+        json={
+            **base,
+            "judge_provider": "openrouter",
+            "judge_model": "openai/gpt-4o-mini",
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert set_judge.status_code == 200, set_judge.text
+    assert set_judge.json()["judge_provider"] == "openrouter"
+    assert set_judge.json()["judge_model"] == "openai/gpt-4o-mini"
+
+    omit = client.put(
+        "/api/v1/system/ai/defaults",
+        json={
+            **base,
+            "chat_model": "openai/gpt-4o-mini",
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert omit.status_code == 200, omit.text
+    assert omit.json()["judge_provider"] == "openrouter"
+    assert omit.json()["judge_model"] == "openai/gpt-4o-mini"
+
+    one_key = client.put(
+        "/api/v1/system/ai/defaults",
+        json={**base, "judge_provider": "openrouter"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert one_key.status_code == 422
+    mixed = client.put(
+        "/api/v1/system/ai/defaults",
+        json={**base, "judge_provider": "openrouter", "judge_model": None},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert mixed.status_code == 422
+    ineligible = client.put(
+        "/api/v1/system/ai/defaults",
+        json={
+            **base,
+            "judge_provider": "openrouter",
+            "judge_model": "openai/text-embedding-3-small",
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert ineligible.status_code == 422
+    assert client.get("/api/v1/system/ai/defaults").json()["judge_model"] == (
+        "openai/gpt-4o-mini"
+    )
+
+    cleared = client.put(
+        "/api/v1/system/ai/defaults",
+        json={**base, "judge_provider": None, "judge_model": None},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["judge_provider"] is None
+    assert cleared.json()["judge_model"] is None
+    assert cleared.json()["chat_model"] == "openai/gpt-4o-mini"
 
 
 def test_ollama_catalog_refresh_is_supported(auth_env, monkeypatch: pytest.MonkeyPatch) -> None:
