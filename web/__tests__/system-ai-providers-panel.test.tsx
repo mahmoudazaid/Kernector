@@ -477,16 +477,16 @@ describe("AI Providers UX", () => {
     expect(after.height).toBe(before.height);
   });
 
-  it("shows models unavailable state with Retry on the provider card", async () => {
+  it("failed-catalog Retry calls refreshModels for every provider", async () => {
     const user = userEvent.setup();
     asAdmin();
     const unavailable: ProviderCard = {
-      ...OPENROUTER,
+      ...OLLAMA,
       catalog_refresh_health: "unavailable",
       catalog_refresh_attempted_at: "2026-03-01T00:00:00+00:00",
     };
     const refreshModels = vi.fn().mockResolvedValue({
-      ...OPENROUTER,
+      ...OLLAMA,
       catalog_refresh_health: "ok",
       catalog_refresh_succeeded_at: "2026-03-01T00:05:00+00:00",
       allowed_model_count: 2,
@@ -496,7 +496,7 @@ describe("AI Providers UX", () => {
       .mockResolvedValueOnce([unavailable])
       .mockResolvedValueOnce([
         {
-          ...OPENROUTER,
+          ...OLLAMA,
           catalog_refresh_health: "ok",
           allowed_model_count: 2,
         },
@@ -515,7 +515,7 @@ describe("AI Providers UX", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(refreshModels).toHaveBeenCalled());
-    expect(refreshModels.mock.calls[0][1]).toBe("openrouter");
+    expect(refreshModels.mock.calls[0][1]).toBe("ollama");
   });
 
   it("ignores legacy models_discovery_status when catalog health is ok", async () => {

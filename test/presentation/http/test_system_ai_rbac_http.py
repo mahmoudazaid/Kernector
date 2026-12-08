@@ -195,17 +195,6 @@ def _stub_connect_update(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     )
 
 
-def _stub_rediscover(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    from application.providers.detect_ai_connection import DetectAiConnectionResult
-
-    return _stub_builder(
-        monkeypatch,
-        module="composition.providers.ai_connection_wiring",
-        name="build_rediscover_provider_models",
-        result=DetectAiConnectionResult(card=_FAKE_CARD),
-    )
-
-
 def _stub_refresh(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     from application.providers.refresh_provider_model_catalog import (
         RefreshProviderModelCatalogResult,
@@ -359,15 +348,6 @@ _ROUTES: tuple[_Route, ...] = (
         {"base_url": "https://openrouter.ai/api/v1", "api_key": _SECRET},
         True,
         _stub_connect_update,
-        200,
-    ),
-    _Route(
-        "rediscover",
-        "POST",
-        "/api/v1/system/ai/providers/openrouter/models/rediscover",
-        None,
-        True,
-        _stub_rediscover,
         200,
     ),
     _Route(

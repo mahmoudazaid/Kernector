@@ -149,23 +149,7 @@ export async function updateAiConnection(
   } satisfies ApiRequestOptions);
 }
 
-export async function rediscoverProviderModels(
-  csrfToken: string,
-  provider: SystemAiProviderId,
-  options: SystemAiProvidersApiOptions,
-): Promise<ProviderCard> {
-  const request = options.request ?? apiRequest;
-  return request<ProviderCard>({
-    baseUrl: options.baseUrl,
-    path: `/api/v1/system/ai/providers/${provider}/models/rediscover`,
-    method: "POST",
-    signal: options.signal,
-    timeoutMs: options.timeoutMs,
-    headers: csrfHeaders(csrfToken),
-  } satisfies ApiRequestOptions);
-}
-
-/** Catalog evidence refresh (#533) — OpenRouter and future catalog adapters. */
+/** Catalog evidence refresh for connected AI providers. */
 export async function refreshProviderModels(
   csrfToken: string,
   provider: SystemAiProviderId,

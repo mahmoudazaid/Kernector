@@ -7,7 +7,6 @@ import {
   putOllamaProvider,
   putOpenRouterProvider,
   putSystemAiDefaults,
-  rediscoverProviderModels,
   refreshProviderModels,
   setProviderModelEnabled,
   updateAiConnection,
@@ -71,13 +70,13 @@ describe("system AI providers API client", () => {
         body: { base_url: "https://openrouter.ai/api/v1" },
       }),
     );
-    await rediscoverProviderModels("csrf-token", "ollama", {
+    await refreshProviderModels("csrf-token", "ollama", {
       baseUrl: "",
       request,
     });
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "/api/v1/system/ai/providers/ollama/models/rediscover",
+        path: "/api/v1/system/ai/providers/ollama/models/refresh",
         method: "POST",
       }),
     );
