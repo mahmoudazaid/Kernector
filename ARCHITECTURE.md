@@ -3,6 +3,12 @@
 Kernector is organised into layered packages so that UI frameworks cannot own
 business logic and the UI stays replaceable.
 
+**Governance:** Significant architecture, contracts, and extension patterns are
+governed by [ADR 0017](docs/adr/0017-architecture-governance-and-extension-standards.md).
+Decision index: [docs/adr/README.md](docs/adr/README.md). AI agents must follow
+root [AGENTS.md](AGENTS.md) and discover applicable ADRs before planning,
+implementing, or reviewing changes.
+
 ## Layers
 
 | Layer | Responsibility | May import |
