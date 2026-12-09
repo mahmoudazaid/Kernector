@@ -20,6 +20,7 @@ from domain.test_management.xray import (
     XrayTestPatch,
     XrayTestStep,
 )
+from infrastructure.connectors.jira.meta_fields import MetaField, parse_edit_fields
 from infrastructure.connectors.xray.details import (
     Unreadable,
     is_text,
@@ -186,25 +187,26 @@ def steps_value(steps: tuple[XrayTestStep, ...]) -> dict[str, object]:
 
 
 def _target(edit: Mapping[str, object]) -> EditTarget:
-    by_custom: dict[str, tuple[str, Mapping[str, object]]] = {}
-    for field_id, meta in edit.items():
-        custom = mapping(mapping(meta).get("schema")).get("custom")
-        if isinstance(custom, str) and _can(meta, "set"):
-            by_custom.setdefault(custom, (field_id, mapping(meta)))
+    parsed = parse_edit_fields(edit)
+    by_id = {field.field_id: field for field in parsed}
+    by_custom: dict[str, MetaField] = {}
+    for field in parsed:
+        if field.schema_custom is not None and field.can("set"):
+            by_custom.setdefault(field.schema_custom, field)
     test_type = by_custom.get(TEST_TYPE_FIELD)
     cucumber_type = by_custom.get(CUCUMBER_TYPE_FIELD)
     return EditTarget(
-        test_type_field=test_type[0] if test_type else None,
+        test_type_field=_field_id(test_type),
         manual_option=_option(test_type, "manual"),
         cucumber_option=_option(test_type, "cucumber"),
         steps_field=_field_id(by_custom.get(MANUAL_STEPS_FIELD)),
-        cucumber_type_field=cucumber_type[0] if cucumber_type else None,
+        cucumber_type_field=_field_id(cucumber_type),
         scenario_option=_option(cucumber_type, "scenario"),
         outline_option=_option(cucumber_type, "scenario outline"),
         scenario_field=_field_id(by_custom.get(SCENARIO_FIELD)),
-        summary=_can(edit.get("summary"), "set"),
-        components=_can(edit.get("components"), "add"),
-        issuelinks=_can(edit.get("issuelinks"), "add"),
+        summary=_can(by_id.get("summary"), "set"),
+        components=_can(by_id.get("components"), "add"),
+        issuelinks=_can(by_id.get("issuelinks"), "add"),
     )
 
 
@@ -277,22 +279,18 @@ def _count(value: object) -> int:
     return len(value)
 
 
-def _option(field: tuple[str, Mapping[str, object]] | None, label: str) -> str | None:
-    options = field[1].get("allowedValues") if field else None
-    if not isinstance(options, list):
-        return None
-    for option in options:
-        option_map = mapping(option)
-        value = option_map.get("value")
-        if is_text(value) and str(value).strip().casefold() == label and is_text(option_map.get("id")):
-            return str(option_map["id"])
+def _option(field: MetaField | None, label: str) -> str | None:
+    options = field.allowed_raw if field is not None else None
+    for option in options or ():
+        value = option.get("value")
+        if is_text(value) and str(value).strip().casefold() == label and is_text(option.get("id")):
+            return str(option["id"])
     return None
 
 
-def _field_id(field: tuple[str, Mapping[str, object]] | None) -> str | None:
-    return field[0] if field else None
+def _field_id(field: MetaField | None) -> str | None:
+    return field.field_id if field is not None else None
 
 
-def _can(meta: object, operation: str) -> bool:
-    operations = mapping(meta).get("operations")
-    return isinstance(operations, list) and operation in operations
+def _can(field: MetaField | None, operation: str) -> bool:
+    return field is not None and field.can(operation)

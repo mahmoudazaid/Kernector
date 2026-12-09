@@ -3,8 +3,9 @@
 Tokens stay on disk. This module never logs codes, tokens, or client secrets.
 
 Requested scopes (least privilege): ``read:jira-work`` for project listing and
-issue search, ``read:me`` for the connected account label, and
-``offline_access`` for rotating refresh tokens.
+issue search, ``read:jira-user`` for assignable-user search, ``read:me`` for
+the connected account label, and ``offline_access`` for rotating refresh
+tokens.
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ _TOKEN_ENDPOINT = "https://auth.atlassian.com/oauth/token"
 _RESOURCES_ENDPOINT = "https://api.atlassian.com/oauth/token/accessible-resources"
 _ME_ENDPOINT = "https://api.atlassian.com/me"
 _JIRA_READ_SCOPE = "read:jira-work"
-JIRA_OAUTH_SCOPE = "read:jira-work read:me offline_access"
+JIRA_OAUTH_SCOPE = "read:jira-work read:jira-user read:me offline_access"
 _HTTP_TIMEOUT_SECONDS = 20.0
 _REDACTED = "***"
 _REJECTED_STATUSES = frozenset({400, 401, 403})

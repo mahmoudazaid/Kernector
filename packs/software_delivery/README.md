@@ -511,6 +511,49 @@ Composition wiring: [`composition/mcp/project_profile.py`](../../composition/mcp
 Grant `software_delivery.project_profile` on the profile allowlist (Admin UI
 `/settings/mcp` or `PUT /api/v1/admin/mcp/profiles/{id}/allowlist`).
 
+## Work item configuration discovery (#410)
+
+`software_delivery.discover_work_item_configuration` is one read-only MCP tool
+(no approval) that describes what the workspace's connected tracker accepts.
+Required `context` selects the question; each context accepts only its own
+inputs (anything else is a `validation_error`, including any `workspace_id`,
+which is always the authenticated caller's).
+
+| `context` | Inputs | Answer |
+| --- | --- | --- |
+| `project` | `project` | work item types, components, link types |
+| `create` | `project`, `work_item_type` (`provider_key` or name), optional `search` | required/optional fields, defaults, allowed values, custom fields, project-scoped assignable users |
+| `edit` | `work_item`, optional `search` | editable fields and assignable users; the owning project is resolved and authorized first |
+| `transition` | `work_item` | available transitions with their target state and transition-specific fields |
+
+Results use neutral wrappers (`provider_key`, `display_name`, `kind`,
+`supported_operations`, opaque `provider_metadata`) in `{supported, truncated,
+items}` sections: a supported empty list, an unsupported capability and a
+failure are three different outcomes. Provider text is untrusted
+(`untrusted_provider_text: true`). Failures use distinct codes:
+`unsupported_capability`, `missing_configuration`, `permission_denied`,
+`rate_limited`, `connection_failed`, `temporarily_unavailable` (plus
+`not_found`).
+
+Jira Cloud and Data Center are served through the Hub edition routing; the
+Jira project must be in the workspace's saved project selection. Pagination
+fails closed: empty non-terminal pages, repeated or missing Cloud
+`nextPageToken`s and exhausted page budgets raise `temporarily_unavailable`
+instead of returning partial data. Assignable-user search is bounded and
+reports `truncated: true` when it stops at its budget.
+
+Investigation limits: the external `@atlassian-dc-mcp/jira` server returned
+HTTP 429 against Data Center and no Cloud MCP server was tried, so Kernector
+does not depend on either at runtime. Behavior is verified only by offline
+contract tests (`test/composition/work_item_config_contract/`); it has not been
+verified against live Jira Cloud or Data Center. Xray-specific discovery stays
+with #402; this tool never mutates.
+
+Composition wiring: [`composition/mcp/work_item_config.py`](../../composition/mcp/work_item_config.py)
+and [`composition/jira/work_item_config.py`](../../composition/jira/work_item_config.py).
+Grant `software_delivery.discover_work_item_configuration` on the profile
+allowlist.
+
 ## Test Design over MCP (#338)
 
 [`tools/test_design_mcp.py`](tools/test_design_mcp.py) exposes the same
