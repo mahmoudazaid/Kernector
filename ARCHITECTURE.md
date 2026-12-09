@@ -1031,6 +1031,44 @@ the agents; Kernector supplies evidence and allowlisted tools.
   suggestions (`XRAY_NEW_FILE_NAME_TEMPLATE` / optional `new_file_paths`) and
   existing story-tagged inventory files win over new files. `dry_run` returns
   planned statuses without file proposals.
+- Work item configuration discovery (#410): the single read-only tool
+  `software_delivery.discover_work_item_configuration` takes a required
+  `context` (`project`, `create`, `edit`, `transition`) and is contributed
+  with a `work_item_config_binding` whenever `software-delivery` is enabled.
+  It needs no approval and is also usable by read-only callers. Boundaries:
+  - `application/work_items/` (not `domain`) owns the neutral models
+    (`provider_key`, `display_name`, `kind`, `supported_operations`, opaque
+    `provider_metadata`), the `WorkItemConfigurationDiscovery` and
+    `WorkItemAccessAuthorizer` ports, and `DiscoverWorkItemConfiguration`:
+    context dispatch, workspace membership + project authorization,
+    owning-project resolution for `edit`/`transition` before any metadata
+    call, and failure normalization into seven distinct types (unsupported
+    capability, missing configuration, permission denied, rate limited,
+    connection failed, temporarily unavailable, not found). A failed
+    discovery is never downgraded to empty or unsupported; supported-empty
+    and unsupported are separate `Section.supported` states.
+  - `infrastructure/connectors/jira/` holds the shared helpers extracted from
+    Xray: `meta_paging.py` (bounded `startAt`/`isLast` and Cloud
+    `nextPageToken` paging that fails closed on empty non-terminal pages,
+    repeated or missing tokens, and page-budget exhaustion), `meta_fields.py`
+    (createmeta/editmeta/transition field parsing) and `work_item_meta.py`
+    (read-only Cloud/Data Center reader). Xray Server keeps only its
+    Manual/Cucumber mappings (#402 owns Xray-specific discovery).
+    Infrastructure cannot import `application`, so
+    `composition/jira/work_item_config.py` adapts the reader to the port.
+  - Composition resolves edition, site, credentials and project selection
+    only from the trusted Hub workspace row (#496); a project is authorized
+    when it is in the workspace's saved Jira selection and the caller has an
+    active membership. `composition/mcp/work_item_config.py` owns the strict
+    schemas: `workspace_id` and any other unknown argument are rejected, and
+    the workspace always comes from the authenticated MCP caller.
+  - Assignable users are always project-scoped, searchable, and bounded
+    (`truncated` marks a budget stop; never an unmarked partial list).
+  - Investigation limits: the external `@atlassian-dc-mcp/jira` server hit
+    HTTP 429 against Data Center and no Cloud MCP server was exercised, so
+    there is no runtime dependency on either. REST shapes are covered by
+    offline contract tests only (`test/composition/work_item_config_contract/`);
+    live Cloud/DC verification is not claimed.
 - Prompts and instructions: the server sends fixed, tool-neutral
   `instructions` (clients read files themselves and send exact text). A tool
   may carry an optional `mcp_prompt` (`McpToolPrompt`, read via `getattr`);

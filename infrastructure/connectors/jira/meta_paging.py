@@ -1,0 +1,122 @@
+"""Bounded, fail-closed paging for Jira metadata endpoints (#410).
+
+Shared by Xray Server discovery and work-item configuration discovery. A page
+sequence that cannot be proven complete never returns a partial list: it raises
+``ConnectorUnavailableError`` so callers cannot mistake it for an empty result.
+
+Termination rules (Data Center ``startAt`` / ``maxResults``):
+
+* ``isLast`` is true, or absent: the sequence is complete.
+* An empty page that is not terminal fails closed.
+* Exhausting the page budget fails closed.
+
+Cloud may answer with ``nextPageToken`` (``allow_tokens=True``): a token that is
+repeated, or a non-terminal page without a token once token paging started,
+fails closed.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+
+from domain.errors import ConnectorError, ConnectorUnavailableError
+
+PAGE_SIZE = 100
+MAX_PAGES = 20
+DEFAULT_FAILED_MESSAGE = "The Jira request failed."
+DEFAULT_UNAVAILABLE_MESSAGE = "Jira is temporarily unavailable."
+
+PageRequest = Callable[[Mapping[str, str]], object]
+
+
+def paged_values(
+    request: PageRequest,
+    *,
+    page_size: int = PAGE_SIZE,
+    max_pages: int = MAX_PAGES,
+    allow_tokens: bool = False,
+    failed_message: str = DEFAULT_FAILED_MESSAGE,
+    unavailable_message: str = DEFAULT_UNAVAILABLE_MESSAGE,
+) -> list[Mapping[str, object]]:
+    """Collect every ``values`` entry of a paged Jira listing.
+
+    Args:
+        request: Performs one GET with the supplied query parameters and
+            returns the decoded JSON body.
+        page_size: ``maxResults`` sent with each request.
+        max_pages: Page budget; exceeding it fails closed.
+        allow_tokens: Follow ``nextPageToken`` (Cloud) when the server sends one.
+        failed_message: Message for a malformed body.
+        unavailable_message: Message for an incomplete page sequence.
+
+    Raises:
+        ConnectorError: A page was not an object or ``values`` was not a list.
+        ConnectorUnavailableError: The sequence could not be proven complete.
+    """
+    values: list[Mapping[str, object]] = []
+    start_at = 0
+    token: str | None = None
+    seen_tokens: set[str] = set()
+    for _ in range(max_pages):
+        params: dict[str, str] = {"maxResults": str(page_size)}
+        if token is None:
+            params["startAt"] = str(start_at)
+        else:
+            params["nextPageToken"] = token
+        payload = request(params)
+        if not isinstance(payload, Mapping):
+            raise ConnectorError(failed_message)
+        page = payload.get("values")
+        if not isinstance(page, list):
+            raise ConnectorError(failed_message)
+        values.extend(v for v in page if isinstance(v, Mapping))
+        if payload.get("isLast", True) is True:
+            return values
+        next_token = payload.get("nextPageToken") if allow_tokens else None
+        if isinstance(next_token, str) and next_token:
+            if next_token in seen_tokens or not page:
+                break
+            seen_tokens.add(next_token)
+            token = next_token
+            continue
+        if token is not None or not page:
+            break
+        start_at += len(page)
+    raise ConnectorUnavailableError(unavailable_message)
+
+
+def paged_array(
+    request: PageRequest,
+    *,
+    page_size: int = PAGE_SIZE,
+    max_pages: int = MAX_PAGES,
+    max_items: int | None = None,
+    failed_message: str = DEFAULT_FAILED_MESSAGE,
+) -> tuple[list[Mapping[str, object]], bool]:
+    """Collect a bare-array listing paged by ``startAt`` / ``maxResults``.
+
+    Such listings (for example assignable users) carry no ``isLast`` marker: a
+    page shorter than ``page_size`` ends the sequence. Hitting the page or item
+    budget while pages are still full is reported as ``truncated=True``; it is
+    a bounded search result, never an unmarked partial one.
+
+    Returns:
+        The collected entries and whether the budget truncated the listing.
+
+    Raises:
+        ConnectorError: A page was not a list.
+    """
+    items: list[Mapping[str, object]] = []
+    start_at = 0
+    for _ in range(max_pages):
+        payload = request({"startAt": str(start_at), "maxResults": str(page_size)})
+        if not isinstance(payload, list):
+            raise ConnectorError(failed_message)
+        entries = [v for v in payload if isinstance(v, Mapping)]
+        items.extend(entries)
+        if max_items is not None and len(items) >= max_items:
+            return items[:max_items], len(items) > max_items or len(payload) >= page_size
+        if len(payload) < page_size:
+            return items, False
+        start_at += len(payload)
+    return items, True
