@@ -170,6 +170,26 @@ class ToolTemporarilyUnavailableError(ToolFailureError):
     """Provider metadata was incomplete, malformed, or temporarily unavailable."""
 
 
+class ToolMetadataInsufficientError(ToolFailureError):
+    """Create metadata cannot support the requested validation or write."""
+
+
+class ToolApprovalRequiredError(ToolFailureError):
+    """A mutating tool requires approval before execution."""
+
+
+class ToolApprovalInvalidatedError(ToolFailureError):
+    """A prior approval no longer matches the payload or metadata."""
+
+
+class ToolAmbiguousWriteError(ToolFailureError):
+    """A write outcome is ambiguous; surfaces must not advise retry."""
+
+
+class ToolDuplicateSuspectedError(ToolFailureError):
+    """A write may have duplicated an existing resource."""
+
+
 class ConnectorError(RuntimeError):
     """A connector adapter failed without exposing provider details."""
 

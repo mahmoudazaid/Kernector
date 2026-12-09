@@ -13,11 +13,16 @@ from pydantic import ValidationError
 
 from composition.mcp.access import McpAccessPolicy, McpCallerContext
 from domain.errors import (
+    ToolAmbiguousWriteError,
+    ToolApprovalInvalidatedError,
+    ToolApprovalRequiredError,
     ToolArgumentValidationError,
     ToolConnectionFailedError,
+    ToolDuplicateSuspectedError,
     ToolEvidenceChangedError,
     ToolFailureError,
     ToolInsufficientEvidenceError,
+    ToolMetadataInsufficientError,
     ToolMissingConfigurationError,
     ToolPermissionDeniedError,
     ToolRateLimitedError,
@@ -131,6 +136,26 @@ _SAFE_FAILURES: Mapping[type[ToolFailureError], tuple[str, str]] = {
     ToolTemporarilyUnavailableError: (
         "temporarily_unavailable",
         "Provider metadata is temporarily unavailable or incomplete; retry later",
+    ),
+    ToolMetadataInsufficientError: (
+        "metadata_insufficient",
+        "Create metadata is insufficient for this request",
+    ),
+    ToolApprovalRequiredError: (
+        APPROVAL_REQUIRED_CODE,
+        "Approval is required before this write can run",
+    ),
+    ToolApprovalInvalidatedError: (
+        "approval_invalidated",
+        "A prior approval is no longer valid for this request",
+    ),
+    ToolAmbiguousWriteError: (
+        "ambiguous_write",
+        "Write result is ambiguous; do not retry",
+    ),
+    ToolDuplicateSuspectedError: (
+        "duplicate_suspected",
+        "A duplicate write may have occurred",
     ),
 }
 

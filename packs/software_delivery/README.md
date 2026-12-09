@@ -554,6 +554,26 @@ and [`composition/jira/work_item_config.py`](../../composition/jira/work_item_co
 Grant `software_delivery.discover_work_item_configuration` on the profile
 allowlist.
 
+## Work item creation contract (#648)
+
+Feature #610 defines a provider-agnostic create contract in
+`application/work_items/` (models, pure validator, ports, native +
+client-supplied metadata). This Story does **not** add a pack create tool;
+execution (#653), approval (#651), AI (#650), and client-mediated MCP (#655)
+come later.
+
+| Piece | Role |
+| --- | --- |
+| `CreateWorkItemPayload` / `FieldValue` / `CreateOutcome` | Frozen create shapes; verified success only via `created` + `is_verified_success` |
+| `CreateMetadata` | Provenance `native_discovery` \| `client_supplied`; types, fields, users, components, link types |
+| `validate_create_payload` | Pure; collects all issues; binds payload to metadata; rejects managed writes on client metadata |
+| `NativeCreateMetadataSource` | Thin wrapper over #410 discovery; failures surface as the same seven categories |
+| `parse_client_supplied_create_metadata` | Versioned `v1` with strict bounds and secret-key rejection |
+| `to_tool_failure` | Single #410 + create → domain tool taxonomy map |
+
+Execution modes: `kernector_managed` (Kernector writes) and `client_mediated`
+(external client reports). #649 may adjust client-mediated handoff details.
+
 ## Test Design over MCP (#338)
 
 [`tools/test_design_mcp.py`](tools/test_design_mcp.py) exposes the same
