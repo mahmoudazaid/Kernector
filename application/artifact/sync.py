@@ -30,7 +30,9 @@ class RelationshipRecorder(Protocol):
 
     def needs_record(self, source: SourceDocument, *, revision: str) -> bool: ...
 
-    def execute(self, source: SourceDocument, *, revision: str) -> None: ...
+    def execute(
+        self, source: SourceDocument, *, revision: str
+    ) -> frozenset[str] | None: ...
 
     def needs_retry(
         self,
@@ -47,6 +49,27 @@ class RelationshipRecorder(Protocol):
     def resolve_arriving(self, source: SourceDocument) -> None: ...
 
     def supports(self, reference: SourceReference) -> bool: ...
+
+
+class RelationshipReconciler(Protocol):
+    """Optional post-outcome reconcile (#376); invalidation / checkpoints only."""
+
+    def after_provider_record(
+        self,
+        source: SourceReference,
+        *,
+        revision: str,
+        keep_relationship_ids: frozenset[str],
+        links_fingerprint: str | None = None,
+    ) -> object: ...
+
+    def on_source_removed(self, source: SourceReference) -> object: ...
+
+    def on_metadata_updated(
+        self, source: SourceReference, *, revision: str
+    ) -> object: ...
+
+    def drain_pending(self) -> object: ...
 
 
 class ArtifactSyncHook(Protocol):
@@ -74,6 +97,7 @@ class SyncArtifactDescriptors:
         facts_for: FactsForSource | None = None,
         component_ids_for: ComponentIdsForSource | None = None,
         relationships: RelationshipRecorder | None = None,
+        reconcile: RelationshipReconciler | None = None,
     ) -> None:
         self._extractor = extractor
         self._index = index
@@ -82,6 +106,7 @@ class SyncArtifactDescriptors:
         self._facts_for = facts_for
         self._component_ids_for = component_ids_for
         self._relationships = relationships
+        self._reconcile = reconcile
 
     def has_descriptor(self, reference: SourceReference) -> bool:
         """Return whether ``reference`` already has a stored descriptor."""
@@ -140,8 +165,22 @@ class SyncArtifactDescriptors:
         """Delete the descriptor when the catalog source is removed."""
         self._index.remove(reference)
         self._apply_catalogue_remove(reference)
-        if self._relationships is not None:
+        if self._reconcile is not None:
+            self._reconcile.on_source_removed(reference)
+        elif self._relationships is not None:
             self._relationships.clear_watermark(reference)
+
+    def on_metadata_updated(
+        self, reference: SourceReference, *, revision: str
+    ) -> None:
+        """Locator/metadata rematch only — no content re-extract (#376)."""
+        if self._reconcile is not None:
+            self._reconcile.on_metadata_updated(reference, revision=revision)
+
+    def drain_pending(self) -> None:
+        """Drain durable PENDING reconcile checkpoints after sync outcomes."""
+        if self._reconcile is not None:
+            self._reconcile.drain_pending()
 
     def _apply_catalogue_upsert(self, descriptor: ArtifactDescriptor) -> None:
         if self._relationships is None:
@@ -162,7 +201,16 @@ class SyncArtifactDescriptors:
             return
         try:
             if self._relationships.needs_record(source, revision=revision):
-                self._relationships.execute(source, revision=revision)
+                keep = self._relationships.execute(source, revision=revision)
+                if self._reconcile is not None and isinstance(keep, frozenset):
+                    from application.relationship.record import links_fingerprint_for
+
+                    self._reconcile.after_provider_record(
+                        source.reference,
+                        revision=revision,
+                        keep_relationship_ids=keep,
+                        links_fingerprint=links_fingerprint_for(source),
+                    )
             else:
                 # Arrival resolution must still run when recording is skipped
                 # (for example a target with no project association).

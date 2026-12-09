@@ -56,6 +56,7 @@ class RelationshipView:
     evidence: tuple[RelationshipEvidenceView, ...]
     decision_actor: str | None
     decision_at: str | None
+    needs_reconfirmation: bool = False
 
 
 class ListArtifactRelationships:
@@ -217,6 +218,7 @@ class ListArtifactRelationships:
             ),
             decision_actor=edge.decision_actor,
             decision_at=edge.decision_at,
+            needs_reconfirmation=edge.needs_reconfirmation,
         )
 
     def _endpoint_view(

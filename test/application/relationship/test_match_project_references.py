@@ -522,6 +522,70 @@ def test_fanout_failure_isolation(tmp_path: Path) -> None:
     assert len(edges) == 1
 
 
+def test_fanout_unions_provider_keep_set_when_match_fails(tmp_path: Path) -> None:
+    store, index, catalog, membership, _match = _harness(tmp_path, _story("PROJ-123"))
+    source_id = "inst/PROJ:PROJ-140"
+    subject = ArtifactDescriptor(
+        reference=SourceReference(source_id, "jira"),
+        revision="rev1",
+        kind=ArtifactKind.STORY,
+        contexts=(ContextAssignment("business", "role_default"),),
+        external_keys=("PROJ-140",),
+        title="PROJ-140",
+    )
+    _register_subject(index, catalog, membership, subject)
+    source = _source(source_id, "body")
+
+    class _RecordKeep:
+        def supports(self, reference: SourceReference) -> bool:
+            return True
+
+        def needs_record(self, source: SourceDocument, *, revision: str) -> bool:
+            return True
+
+        def execute(self, source: SourceDocument, *, revision: str) -> frozenset[str]:
+            return frozenset({"kept-a", "kept-b"})
+
+        def needs_retry(self, reference, *, revision, links_fingerprint=None):  # noqa: ANN001
+            return False
+
+        def missing_watermark(self, reference: SourceReference) -> bool:
+            return False
+
+        def clear_watermark(self, reference: SourceReference) -> None:
+            return None
+
+        def resolve_arriving(self, source: SourceDocument) -> None:
+            return None
+
+    class _MatchBoom:
+        def supports(self, reference: SourceReference) -> bool:
+            return True
+
+        def needs_record(self, source: SourceDocument, *, revision: str) -> bool:
+            return True
+
+        def execute(self, source: SourceDocument, *, revision: str) -> None:
+            raise RuntimeError("match failed")
+
+        def needs_retry(self, reference, *, revision, links_fingerprint=None):  # noqa: ANN001
+            return True
+
+        def missing_watermark(self, reference: SourceReference) -> bool:
+            return True
+
+        def clear_watermark(self, reference: SourceReference) -> None:
+            return None
+
+        def resolve_arriving(self, source: SourceDocument) -> None:
+            return None
+
+    fanout = FanOutRelationshipRecorder((_RecordKeep(), _MatchBoom()))
+    keep = fanout.execute(source, revision="rev1")
+
+    assert keep == frozenset({"kept-a", "kept-b"})
+
+
 def test_catalogue_overflow_watermark_is_stable(tmp_path: Path) -> None:
     tight = MatchLimits(
         max_content_bytes=1_048_576,

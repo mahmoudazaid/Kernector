@@ -22,6 +22,7 @@ from application.project.resolve import ResolveProjectsForSource
 from composition.project.connectors import ConfiguredConnectorScopeKinds
 from composition.project.vocabulary import build_context_vocabulary
 from domain.knowledge import SourceType
+from domain.project.models import ComponentResolutionStatus
 from domain.project.ports import SourceScopeResolver
 from infrastructure.config import Settings
 from infrastructure.connectors.google_drive.project_scope import (
@@ -99,7 +100,18 @@ def build_project_use_cases(
     settings: Settings, *, workspace_id: str | None = None
 ) -> ProjectUseCases:
     """Wire the project use cases for HTTP and MCP."""
-    from composition.container import _require_workspace_id
+    from application.artifact.components import RefreshArtifactComponents
+    from application.project.resolve import scope_token, sources_for_scope
+    from composition.artifact.container import build_artifact_index
+    from composition.container import (
+        _require_workspace_id,
+        build_document_catalog,
+        build_source_identity_store,
+    )
+    from composition.relationship.container import (
+        build_reconcile_project_relationships,
+    )
+    from domain.project.models import SourceScope
 
     store = build_project_store(settings, workspace_id=workspace_id)
     bound = (
@@ -108,11 +120,52 @@ def build_project_use_cases(
         else _require_workspace_id(settings)
     )
     vocabulary = build_context_vocabulary(settings)
-    resolvers = build_scope_resolvers()
+    resolvers = build_scope_resolvers(
+        drive_identity_store=build_source_identity_store(settings)
+    )
     connectors = ConfiguredConnectorScopeKinds(
         settings, resolvers, workspace_id=bound
     )
     kinds = component_forming_kinds(resolvers)
+    catalog = (
+        build_document_catalog(settings)
+        if workspace_id is None
+        else build_document_catalog(settings, workspace_id=workspace_id)
+    )
+    reconcile = build_reconcile_project_relationships(
+        settings, workspace_id=workspace_id
+    )
+    resolve_components = build_resolve_components_for_source(
+        settings, workspace_id=workspace_id
+    )
+
+    def component_ids_for(reference):
+        ids: list[str] = []
+        for resolution in resolve_components.execute(reference):
+            if resolution.status is ComponentResolutionStatus.RESOLVED:
+                ids.extend(resolution.component_ids)
+        return tuple(ids)
+
+    refresh = RefreshArtifactComponents(
+        build_artifact_index(settings, workspace_id=workspace_id),
+        component_ids_for=component_ids_for,
+    )
+
+    def after_confirm(project_id: str, scope: SourceScope) -> None:
+        token = scope_token(scope)
+        reconcile.on_association_confirmed(project_id, scope_token=token)
+        for reference in sources_for_scope(catalog, scope, resolvers):
+            refresh.execute(reference)
+
+    def after_remove(project_id: str, scope: SourceScope) -> None:
+        token = scope_token(scope)
+        sources = sources_for_scope(catalog, scope, resolvers)
+        reconcile.on_association_removed(
+            project_id, sources, scope_token=token
+        )
+        for reference in sources:
+            refresh.execute(reference)
+
     return ProjectUseCases(
         create=CreateProject(store=store),
         list=ListProjects(store=store),
@@ -128,8 +181,9 @@ def build_project_use_cases(
             vocabulary=vocabulary,
             connectors=connectors,
             component_forming_kinds=kinds,
+            after_confirm=after_confirm,
         ),
-        remove=RemoveAssociation(store=store),
+        remove=RemoveAssociation(store=store, after_remove=after_remove),
         coverage=ProjectContextCoverage(store=store, vocabulary=vocabulary),
     )
 

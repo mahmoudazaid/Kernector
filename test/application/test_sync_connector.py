@@ -358,6 +358,8 @@ class _RecordingArtifactSync:
         self._known = set(known)
         self.ready: list[tuple[SourceDocument, str]] = []
         self.skipped: list[SourceReference] = []
+        self.drains = 0
+        self.metadata: list[tuple[SourceReference, str]] = []
 
     def has_descriptor(self, reference: SourceReference) -> bool:
         return reference in self._known
@@ -371,6 +373,23 @@ class _RecordingArtifactSync:
 
     def on_removed(self, reference: SourceReference) -> None:
         self._known.discard(reference)
+
+    def on_metadata_updated(
+        self, reference: SourceReference, *, revision: str
+    ) -> None:
+        self.metadata.append((reference, revision))
+
+    def drain_pending(self) -> None:
+        self.drains += 1
+
+
+def test_sync_drains_reconcile_pending_after_outcomes() -> None:
+    connector = RecordingConnector(())
+    sync = _RecordingArtifactSync()
+
+    _use_case(connector, InMemoryDocumentCatalog(), artifact_sync=sync).execute()
+
+    assert sync.drains == 1
 
 
 def test_skip_backfills_missing_artifact_descriptor_without_reingest() -> None:

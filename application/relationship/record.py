@@ -174,16 +174,23 @@ class RecordExplicitRelationships:
             return
         self._resolve_arriving_artifact(source=source, seen_at=self._now())
 
-    def execute(self, source: SourceDocument, *, revision: str) -> None:
-        """Record links for ``source``; set watermark only after full success."""
+    def execute(self, source: SourceDocument, *, revision: str) -> frozenset[str] | None:
+        """Record links for ``source``; set watermark only after full success.
+
+        Returns the keep-set of ``relationship_id`` values upserted in this pass
+        when a provider watermark is written, or ``None`` when unsupported /
+        no project association (no orphan-close).
+        """
         extractor = self._extractors.get(str(source.reference.source_type))
         if extractor is None:
-            return
+            return None
         project_ids = self._project_ids_for(source.reference)
         fingerprint = links_fingerprint_for(source)
         seen_at = self._now()
         instance_prefix = _source_instance_prefix(source.reference.source_id)
         watermark: str | None = None
+        keep_ids: set[str] = set()
+        recorded = False
         if project_ids:
             watermark = encode_record_watermark(
                 fingerprint,
@@ -192,6 +199,7 @@ class RecordExplicitRelationships:
                 mapping_fingerprint=self._mapping_fingerprint,
             )
             if self._store.get_record_watermark(source.reference) != watermark:
+                recorded = True
                 raw = self._raw_from_document(source)
                 links: tuple[ProviderLink, ...] = ()
                 if raw is not None:
@@ -214,7 +222,7 @@ class RecordExplicitRelationships:
                             locator=link.locator,
                             extractor_id=self._extractor_id,
                         )
-                        self._store.upsert_from_evidence(
+                        edge = self._store.upsert_from_evidence(
                             project_id=project_id,
                             subject=subject,
                             relation_type=link.relation_type,
@@ -228,11 +236,14 @@ class RecordExplicitRelationships:
                             subject_aliases=subject_aliases,
                             object_aliases=object_aliases,
                         )
+                        keep_ids.add(edge.relationship_id)
         # Resolve pending unresolved ends across the workspace even when this
         # source has no project association of its own.
         self._resolve_arriving_artifact(source=source, seen_at=seen_at)
-        if watermark is not None:
+        if watermark is not None and recorded:
             self._store.set_record_watermark(source.reference, watermark)
+            return frozenset(keep_ids)
+        return None
 
     def _needs_arrival_resolve(self, reference: SourceReference) -> bool:
         descriptor = self._index.get(reference)

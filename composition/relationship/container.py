@@ -1,4 +1,4 @@
-"""Build relationship store and use cases (#374, #375)."""
+"""Build relationship store and use cases (#374, #375, #376)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from application.artifact.fanout_recorder import FanOutRelationshipRecorder
 from application.relationship.list import ListArtifactRelationships
 from application.relationship.match import MatchProjectReferences
 from application.relationship.record import RecordExplicitRelationships
+from application.relationship.reconcile import ReconcileProjectRelationships
 from domain.knowledge import SourceDocument, SourceType
 from domain.project.errors import ProjectNotFoundError
 from domain.relationship.matching import MatchLimits
@@ -182,6 +183,16 @@ def build_relationship_recorders(
                 )
             )
     return FanOutRelationshipRecorder(children)
+
+
+def build_reconcile_project_relationships(
+    settings: Settings,
+    *,
+    workspace_id: str | None = None,
+) -> ReconcileProjectRelationships:
+    """Wire post-outcome reconcile (sink=None by default; #376, not #344)."""
+    store = build_relationship_store(settings, workspace_id=workspace_id)
+    return ReconcileProjectRelationships(store, sink=None)
 
 
 def build_list_artifact_relationships(

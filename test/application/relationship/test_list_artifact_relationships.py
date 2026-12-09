@@ -243,3 +243,68 @@ def test_rejects_unknown_project_and_invisible_key(
         use_case.execute("prj_missing", "PROJ-123")
     with pytest.raises(ArtifactNotVisibleError):
         use_case.execute("prj_orders", "PROJ-123")
+
+
+def test_verified_current_filter_excludes_stale_and_flagged(
+    index: SqlArtifactIndex, store: SqlRelationshipStore
+) -> None:
+    index.upsert(_descriptor("inst/PROJ:PROJ-140", "PROJ-140"))
+    index.upsert(_descriptor("inst/PROJ:PROJ-123", "PROJ-123"))
+    index.upsert(_descriptor("inst/PROJ:PROJ-456", "PROJ-456"))
+    index.upsert(_descriptor("inst/PROJ:PROJ-789", "PROJ-789"))
+    source = SourceReference("inst/PROJ:PROJ-140", "jira")
+
+    def _edge(object_id: str, locator: str):
+        return store.upsert_from_evidence(
+            project_id="prj_orders",
+            subject=ArtifactRef(source),
+            relation_type="tests",
+            object=ArtifactRef(SourceReference(object_id, "jira")),
+            origin=ORIGIN_PROVIDER_DECLARED,
+            verification=VERIFICATION_VERIFIED,
+            confidence=1.0,
+            freshness="current",
+            evidence=EvidenceRef(
+                source=source,
+                revision="r1",
+                locator=locator,
+                extractor_id="jira_explicit_links",
+            ),
+            seen_at="2026-10-01T12:00:00Z",
+        )
+
+    current = _edge("inst/PROJ:PROJ-123", "link=current")
+    stale = _edge("inst/PROJ:PROJ-456", "link=stale")
+    flagged = _edge("inst/PROJ:PROJ-789", "link=flagged")
+    store.invalidate_provider_orphans(
+        source=source,
+        revision="r1",
+        keep_relationship_ids=frozenset({current.relationship_id}),
+        human_confirmed_ids=frozenset({flagged.relationship_id}),
+    )
+
+    use_case = ListArtifactRelationships(
+        store,
+        index,
+        project_exists=lambda project_id: project_id == "prj_orders",
+        project_ids_for=lambda _ref: ("prj_orders",),
+        inverse_names={"tests": "tested_by"},
+    )
+
+    default_views = use_case.execute("prj_orders", "PROJ-140")
+    assert {view.relationship_id for view in default_views} == {
+        current.relationship_id,
+        stale.relationship_id,
+        flagged.relationship_id,
+    }
+    by_id = {view.relationship_id: view for view in default_views}
+    assert by_id[current.relationship_id].freshness == "current"
+    assert by_id[stale.relationship_id].freshness == "stale"
+    assert by_id[flagged.relationship_id].needs_reconfirmation is True
+
+    verified = use_case.execute(
+        "prj_orders", "PROJ-140", filters={"verified_current": "true"}
+    )
+    assert [view.relationship_id for view in verified] == [current.relationship_id]
+    assert verified[0].needs_reconfirmation is False
+    assert verified[0].freshness == "current"

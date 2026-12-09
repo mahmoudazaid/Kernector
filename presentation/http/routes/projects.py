@@ -287,6 +287,14 @@ def list_artifact_relationships(
     origin: str | None = Query(default=None),
     verification: str | None = Query(default=None),
     freshness: str | None = Query(default=None),
+    needs_reconfirmation: bool | None = Query(default=None),
+    verified_current: bool | None = Query(
+        default=None,
+        description=(
+            "When true, keep only verification=verified, freshness=current, "
+            "needs_reconfirmation=false (#376)."
+        ),
+    ),
 ) -> list[RelationshipResponse]:
     """List evidence-backed relationships for an artifact key in a project."""
     _require_project_permission(
@@ -306,6 +314,12 @@ def list_artifact_relationships(
         )
         if value is not None
     }
+    if needs_reconfirmation is not None:
+        filters["needs_reconfirmation"] = (
+            "true" if needs_reconfirmation else "false"
+        )
+    if verified_current:
+        filters["verified_current"] = "true"
     views = list_relationships.execute(
         project_id, key, filters=filters or None
     )

@@ -160,3 +160,82 @@ def test_index_write_failure_after_retry_raises() -> None:
 
     assert index.get(source.reference) is None
     assert index.upserts == 2
+
+
+class _Reconcile:
+    def __init__(self) -> None:
+        self.removed: list[SourceReference] = []
+        self.metadata: list[tuple[SourceReference, str]] = []
+        self.provider: list[tuple[SourceReference, str, frozenset[str], str]] = []
+        self.drains = 0
+
+    def on_source_removed(self, reference: SourceReference) -> None:
+        self.removed.append(reference)
+
+    def on_metadata_updated(
+        self, reference: SourceReference, *, revision: str
+    ) -> None:
+        self.metadata.append((reference, revision))
+
+    def after_provider_record(
+        self,
+        reference: SourceReference,
+        *,
+        revision: str,
+        keep_relationship_ids: frozenset[str],
+        links_fingerprint: str,
+    ) -> None:
+        self.provider.append(
+            (reference, revision, keep_relationship_ids, links_fingerprint)
+        )
+
+    def drain_pending(self) -> None:
+        self.drains += 1
+
+
+class _KeepRecorder:
+    def supports(self, reference: SourceReference) -> bool:
+        return True
+
+    def needs_record(self, source: SourceDocument, *, revision: str) -> bool:
+        return True
+
+    def execute(self, source: SourceDocument, *, revision: str) -> frozenset[str]:
+        return frozenset({"rel-1"})
+
+    def needs_retry(self, reference, *, revision, links_fingerprint=None):  # noqa: ANN001
+        return False
+
+    def missing_watermark(self, reference: SourceReference) -> bool:
+        return False
+
+    def clear_watermark(self, reference: SourceReference) -> None:
+        return None
+
+    def resolve_arriving(self, source: SourceDocument) -> None:
+        return None
+
+
+def test_reconcile_hooks_forward_remove_metadata_and_keep_set() -> None:
+    source = _source()
+    index = _Index()
+    reconcile = _Reconcile()
+    sync = SyncArtifactDescriptors(
+        _Extractor(_descriptor_for(source)),
+        index,
+        relationships=_KeepRecorder(),
+        reconcile=reconcile,
+    )
+
+    sync.on_ready(source, revision="rev-1")
+    sync.on_metadata_updated(source.reference, revision="rev-meta")
+    sync.on_removed(source.reference)
+    sync.drain_pending()
+
+    assert len(reconcile.provider) == 1
+    assert reconcile.provider[0][0] == source.reference
+    assert reconcile.provider[0][1] == "rev-1"
+    assert reconcile.provider[0][2] == frozenset({"rel-1"})
+    assert reconcile.metadata == [(source.reference, "rev-meta")]
+    assert reconcile.removed == [source.reference]
+    assert reconcile.drains == 1

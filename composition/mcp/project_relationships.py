@@ -15,7 +15,8 @@ from domain.relationship.errors import ArtifactNotVisibleError
 TOOL_NAME = "core.project_relationships"
 TOOL_DESCRIPTION = (
     "List evidence-backed relationships for an artifact key in the caller's "
-    "project (origin, verification, freshness, evidence). Read-only."
+    "project (origin, verification, freshness, needs_reconfirmation, evidence). "
+    "Read-only. Pass verified_current=true for verified+current+unflagged edges."
 )
 
 
@@ -24,6 +25,11 @@ class ProjectRelationshipsArgs(BaseModel):
 
     key: str = Field(min_length=1, max_length=256)
     project_id: str | None = Field(default=None, max_length=64)
+    verified_current: bool = False
+    needs_reconfirmation: bool | None = None
+    origin: str | None = None
+    verification: str | None = None
+    freshness: str | None = None
 
 
 class RelationshipEndpointOut(BaseModel):
@@ -63,6 +69,7 @@ class RelationshipOut(BaseModel):
     evidence: list[RelationshipEvidenceOut]
     decision_actor: str | None = None
     decision_at: str | None = None
+    needs_reconfirmation: bool = False
 
 
 class ProjectRelationshipsResult(BaseModel):
@@ -106,8 +113,25 @@ class ProjectRelationshipsTool:
             raise ToolArgumentValidationError(
                 "project_id does not match the caller project"
             )
+        filters: dict[str, str] = {}
+        if args.origin is not None:
+            filters["origin"] = args.origin
+        if args.verification is not None:
+            filters["verification"] = args.verification
+        if args.freshness is not None:
+            filters["freshness"] = args.freshness
+        if args.needs_reconfirmation is not None:
+            filters["needs_reconfirmation"] = (
+                "true" if args.needs_reconfirmation else "false"
+            )
+        if args.verified_current:
+            filters["verified_current"] = "true"
         try:
-            views = self._list_relationships.execute(caller.project_id, args.key)
+            views = self._list_relationships.execute(
+                caller.project_id,
+                args.key,
+                filters=filters or None,
+            )
         except (ProjectNotFoundError, ArtifactNotVisibleError) as exc:
             raise ToolArgumentValidationError(str(exc)) from exc
         result = ProjectRelationshipsResult(
@@ -149,6 +173,7 @@ class ProjectRelationshipsTool:
                     ],
                     decision_actor=view.decision_actor,
                     decision_at=view.decision_at,
+                    needs_reconfirmation=view.needs_reconfirmation,
                 )
                 for view in views
             ]

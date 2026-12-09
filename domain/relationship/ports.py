@@ -24,6 +24,9 @@ __all__ = (
     "ExplicitLinkExtractor",
     "MatchOutcome",
     "MatchRequest",
+    "RECONCILE_CHECKPOINT_COMPLETED",
+    "RECONCILE_CHECKPOINT_PENDING",
+    "ReconcileCheckpoint",
     "RelationshipListFilters",
     "RelationshipStore",
     "WATERMARK_KIND_DETERMINISTIC",
@@ -32,6 +35,30 @@ __all__ = (
 
 WATERMARK_KIND_PROVIDER_DECLARED = "provider_declared"
 WATERMARK_KIND_DETERMINISTIC = "deterministic"
+
+RECONCILE_CHECKPOINT_PENDING = "pending"
+RECONCILE_CHECKPOINT_COMPLETED = "completed"
+
+RECONCILE_KIND_PROVIDER_ORPHAN = "provider_orphan"
+RECONCILE_KIND_SOURCE_REMOVED = "source_removed"
+RECONCILE_KIND_ASSOCIATION = "association"
+RECONCILE_KIND_METADATA = "metadata_updated"
+
+
+@dataclass(frozen=True, slots=True)
+class ReconcileCheckpoint:
+    """Durable pending/completed reconcile work item (#376)."""
+
+    checkpoint_key: str
+    status: str
+    revision: str | None = None
+    links_fingerprint: str | None = None
+    project_id: str | None = None
+    source_type: str | None = None
+    source_id: str | None = None
+    kind: str | None = None
+    payload: str | None = None
+    updated_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +116,67 @@ class RelationshipStore(Protocol):
         self, source_ref: SourceReference, revision: str
     ) -> None:
         """Mark edges that cite ``source_ref`` with no evidence at ``revision`` stale."""
+
+    def invalidate_provider_orphans(
+        self,
+        *,
+        source: SourceReference,
+        revision: str,
+        keep_relationship_ids: frozenset[str],
+        human_confirmed_ids: frozenset[str] | None = None,
+        loss: str = "provider_orphan",
+        project_id: str | None = None,
+    ) -> None:
+        """Selectively invalidate provider evidence from ``source`` not in keep-set.
+
+        Roll up freshness from remaining evidence so multi-source survivors stay
+        ``current``. Same-revision fingerprint orphans are a first-class case.
+        ``loss`` selects freshness policy (``provider_orphan``, ``source_removed``,
+        or ``association``). When ``project_id`` is set, only edges in that
+        project are touched (association-scoped reconcile).
+        """
+
+    def list_for_project(self, project_id: str) -> tuple[Relationship, ...]:
+        """Return every relationship row for ``project_id`` in this workspace."""
+
+    def reconfirm_decision(
+        self,
+        relationship_id: str,
+        *,
+        actor: str,
+        at: datetime,
+        expected_version: int,
+        expected_evidence_fingerprint: str,
+    ) -> Relationship:
+        """CAS on ``decision_version`` and evidence fingerprint; refuse without current evidence."""
+
+    def evidence_fingerprint(self, relationship_id: str) -> str:
+        """Stable fingerprint of evidence rows for reconfirm CAS."""
+
+    def put_reconcile_checkpoint(
+        self,
+        *,
+        checkpoint_key: str,
+        status: str,
+        revision: str | None = None,
+        links_fingerprint: str | None = None,
+        project_id: str | None = None,
+        source_type: str | None = None,
+        source_id: str | None = None,
+        kind: str | None = None,
+        payload: str | None = None,
+    ) -> None:
+        """Upsert a pending or completed reconcile checkpoint."""
+
+    def get_reconcile_checkpoint(
+        self, checkpoint_key: str
+    ) -> ReconcileCheckpoint | None:
+        """Return one checkpoint by key, or ``None``."""
+
+    def list_reconcile_checkpoints(
+        self, *, status: str | None = None
+    ) -> tuple[ReconcileCheckpoint, ...]:
+        """List checkpoints, optionally filtered by status."""
 
     def list_for_artifact(
         self,

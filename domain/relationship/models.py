@@ -241,6 +241,7 @@ class Relationship:
     decision_actor: str | None = None
     decision_at: str | None = None
     decision_version: int = 1
+    needs_reconfirmation: bool = False
 
     def __post_init__(self) -> None:
         _require_identifier(self.relationship_id, "relationship_id")
@@ -288,6 +289,8 @@ class Relationship:
             raise RelationshipInputError("decision_version must be an integer")
         if self.decision_version < 1:
             raise RelationshipInputError("decision_version must be at least 1")
+        if not isinstance(self.needs_reconfirmation, bool):
+            raise RelationshipInputError("needs_reconfirmation must be a boolean")
         if origin in _START_VERIFIED and verification == VERIFICATION_UNVERIFIED:
             raise RelationshipInputError(
                 f"{origin} relationships must start verified, not unverified"
@@ -317,6 +320,7 @@ class Relationship:
             decision_actor=actor_text,
             decision_at=decided_at,
             last_verified_at=decided_at,
+            needs_reconfirmation=False,
         )
 
     def reject(self, *, actor: str, at: datetime) -> Relationship:
@@ -335,6 +339,33 @@ class Relationship:
             verification=VERIFICATION_REJECTED,
             decision_actor=actor_text,
             decision_at=decided_at,
+            needs_reconfirmation=False,
+        )
+
+    def reconfirm(self, *, actor: str, at: datetime) -> Relationship:
+        """Clear needs_reconfirmation after authorized reconfirm with current evidence.
+
+        Overwrites current decision metadata (actor/at) the same way as confirm;
+        preserves first_seen_at and origin. Callers must refuse when evidence is
+        not current (#376).
+        """
+        actor_text = _require_text(actor, "actor")
+        decided_at = _format_decision_at(at)
+        if not self.needs_reconfirmation:
+            raise RelationshipInputError(
+                "reconfirm requires needs_reconfirmation to be true"
+            )
+        if self.verification != VERIFICATION_VERIFIED:
+            raise RelationshipInputError(
+                "reconfirm requires verified verification"
+            )
+        return replace(
+            self,
+            freshness=FRESHNESS_CURRENT,
+            needs_reconfirmation=False,
+            decision_actor=actor_text,
+            decision_at=decided_at,
+            last_verified_at=decided_at,
         )
 
 
