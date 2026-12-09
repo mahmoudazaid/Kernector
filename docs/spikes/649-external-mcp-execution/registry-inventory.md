@@ -6,13 +6,13 @@ capability catalog. Governing rule: [ADR 0017](../../adr/0017-architecture-gover
 
 | Existing seam | Path | Role | Fit for external tracker MCP? |
 | --- | --- | --- | --- |
-| Hub `ToolRegistry` | `application/invoke_tool.py` | Kernector `domain.ports.Tool` dispatch | **No** — Kernector-owned tools only |
+| Hub `ToolRegistry` | `application/invoke_tool.py` (class); `composition/tools/registry.py` (`build_tool_registry`) | Kernector `domain.ports.Tool` dispatch for chat/`InvokeTool` | **No** — Kernector-owned tools only |
 | Pack `build_tools` / `build_mcp_tools` | `packs/software_delivery/registration.py` | Pack Hub + MCP contributions | **No** — Kernector-exposed surface; external Jira MCP stays client-side |
-| `McpToolRegistry` | `composition/mcp/tool_registry.py` | Allowlisted Kernector MCP tools; HITL (ADR 0010) | **Reuse patterns** (allowlist ≠ approval, fail-closed). **Do not** register external tracker tools here |
-| MCP wiring allowlist | `composition/mcp/wiring.py` | Pack MCP entrypoints | Kernector presentation only |
-| Provider `CapabilityStatus` | `domain/providers/model_capabilities.py` | `verified` / `unverified` for AI models | **Reuse vocabulary/tiers** (ADR 0017 §5); different domain |
-| Work-item create contracts (#648) | Documented in `ARCHITECTURE.md`; models on feat/648 branch (`application/work_items/create_*.py`) | Create metadata provenance + outcomes | **Reuse** for create-path trust/outcome semantics; not a general external-tool catalog |
-| #410 discovery | `ARCHITECTURE.md` work-item config section; composition work_item_config | Native Jira create-meta | Optional native supplement; DC MCP gaps already noted |
+| `McpToolRegistry` | `composition/mcp/tool_registry.py`; wired via `composition/mcp/wiring.py` | Allowlisted Kernector MCP tools; HITL ([ADR 0010](../../adr/0010-mcp-side-effect-tools-shared-registry-hitl.md)) | **Reuse patterns** (allowlist ≠ approval, fail-closed). **Do not** register external tracker tools here |
+| MCP wiring allowlist | `composition/mcp/wiring.py` | Pack MCP entrypoints (`SUPPORTED_MCP_TOOL_PACKS`) | Kernector presentation only |
+| Provider `CapabilityStatus` | `domain/providers/model_capabilities.py` | `verified` \| `unverified` for AI models | **Reuse vocabulary/tiers** (ADR 0017 §5); different domain |
+| Work-item create contracts (#648) | `application/work_items/create_models.py`, `create_validator.py`, `create_metadata.py`, `create_native_source.py`, `create_ports.py` | Provenance `native_discovery` \| `client_supplied`; outcomes include `handed_off` / `client_reported`; verified success only via `created` + `is_verified_success` | **Reuse** for create-path trust/outcome semantics; not a general external-tool catalog |
+| #410 discovery | `packs/software_delivery/README.md` (§ discovery); `composition/mcp/work_item_config.py` | Native Jira create-meta; external DC MCP historically HTTP 429; no Cloud MCP runtime dependency | Optional native supplement; DC MCP gaps already noted |
 
 ## Decision (spike)
 
