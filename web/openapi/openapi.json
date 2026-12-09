@@ -4418,6 +4418,11 @@
             "title": "Freshness",
             "type": "string"
           },
+          "needs_reconfirmation": {
+            "default": false,
+            "title": "Needs Reconfirmation",
+            "type": "boolean"
+          },
           "object": {
             "$ref": "#/components/schemas/RelationshipEndpointResponse"
           },
@@ -10741,6 +10746,40 @@
                 }
               ],
               "title": "Freshness"
+            }
+          },
+          {
+            "in": "query",
+            "name": "needs_reconfirmation",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Needs Reconfirmation"
+            }
+          },
+          {
+            "description": "When true, keep only verification=verified, freshness=current, needs_reconfirmation=false (#376).",
+            "in": "query",
+            "name": "verified_current",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When true, keep only verification=verified, freshness=current, needs_reconfirmation=false (#376).",
+              "title": "Verified Current"
             }
           }
         ],

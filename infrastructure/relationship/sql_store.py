@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import uuid
 from collections.abc import Mapping, Sequence
@@ -11,11 +12,13 @@ from pathlib import Path
 from domain.artifact.models import ArtifactRef
 from domain.knowledge import SourceReference
 from domain.relationship.errors import RelationshipInputError
+from domain.relationship.freshness import EvidenceSupport, decide_freshness
 from domain.relationship.models import (
     FRESHNESS_CURRENT,
     FRESHNESS_REMOVED,
     FRESHNESS_STALE,
     ORIGIN_DETERMINISTIC,
+    ORIGIN_PROVIDER_DECLARED,
     VERIFICATION_REJECTED,
     VERIFICATION_VERIFIED,
     EvidenceRef,
@@ -23,9 +26,12 @@ from domain.relationship.models import (
     UnresolvedKey,
 )
 from domain.relationship.ports import (
+    RECONCILE_CHECKPOINT_COMPLETED,
+    RECONCILE_CHECKPOINT_PENDING,
     WATERMARK_KIND_DETERMINISTIC,
     WATERMARK_KIND_PROVIDER_DECLARED,
     DeterministicEdgeWrite,
+    ReconcileCheckpoint,
 )
 from infrastructure.catalog import _connection
 from infrastructure.catalog.sql_schema import apply_migrations
@@ -33,6 +39,7 @@ from infrastructure.catalog.workspace import require_workspace_id
 
 _KIND_REF = "ref"
 _KIND_UNRESOLVED = "unresolved"
+_ORPHAN_INVALIDATED_REVISION = "invalidated"
 
 
 def _now() -> str:
@@ -218,6 +225,12 @@ class SqlRelationshipStore:
                     self._merge_into(
                         connection, keep_id=keep_id, drop_id=row["relationship_id"]
                     )
+                # Evidence returning never auto-clears needs_reconfirmation;
+                # keep flagged edges stale until explicit reconfirm (#376).
+                keep_flagged = bool(int(survivor["needs_reconfirmation"] or 0))
+                effective_freshness = (
+                    FRESHNESS_STALE if keep_flagged else freshness
+                )
                 self._rewrite_endpoints(
                     connection,
                     relationship_id=keep_id,
@@ -225,8 +238,17 @@ class SqlRelationshipStore:
                     relation_type=relation_type,
                     subject=merged_subject,
                     object=merged_object,
-                    freshness=freshness,
+                    freshness=effective_freshness,
                 )
+                if keep_flagged:
+                    connection.execute(
+                        """
+                        UPDATE relationships
+                        SET needs_reconfirmation = 1, freshness = ?
+                        WHERE workspace_id = ? AND relationship_id = ?
+                        """,
+                        (FRESHNESS_STALE, self._workspace_id, keep_id),
+                    )
                 if verification == VERIFICATION_VERIFIED:
                     connection.execute(
                         """
@@ -324,6 +346,414 @@ class SqlRelationshipStore:
         finally:
             connection.close()
 
+    def invalidate_provider_orphans(
+        self,
+        *,
+        source: SourceReference,
+        revision: str,
+        keep_relationship_ids: frozenset[str],
+        human_confirmed_ids: frozenset[str] | None = None,
+        loss: str = "provider_orphan",
+        project_id: str | None = None,
+    ) -> None:
+        """Selectively invalidate provider evidence from ``source`` not in keep-set."""
+        del revision  # keep-set is authoritative for same-revision fingerprint orphans
+        if loss not in {"provider_orphan", "source_removed", "association"}:
+            raise RelationshipInputError(f"unknown loss kind: {loss}")
+        confirmed = human_confirmed_ids or frozenset()
+        connection = _connection.connect(self._path)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            rows = connection.execute(
+                """
+                SELECT DISTINCT relationship_id
+                FROM relationship_evidence
+                WHERE workspace_id = ?
+                  AND source_type = ?
+                  AND source_id = ?
+                """,
+                (
+                    self._workspace_id,
+                    source.source_type,
+                    source.source_id,
+                ),
+            ).fetchall()
+            candidate_ids = {str(row["relationship_id"]) for row in rows}
+            for relationship_id in sorted(candidate_ids):
+                if relationship_id in keep_relationship_ids:
+                    continue
+                edge_row = connection.execute(
+                    """
+                    SELECT * FROM relationships
+                    WHERE workspace_id = ? AND relationship_id = ?
+                    """,
+                    (self._workspace_id, relationship_id),
+                ).fetchone()
+                if edge_row is None:
+                    continue
+                if project_id is not None and edge_row["project_id"] != project_id:
+                    continue
+                # Provider orphan-close must not wipe deterministic Match edges.
+                if (
+                    loss == "provider_orphan"
+                    and edge_row["origin"] != ORIGIN_PROVIDER_DECLARED
+                ):
+                    continue
+                evidence_rows = connection.execute(
+                    """
+                    SELECT * FROM relationship_evidence
+                    WHERE workspace_id = ? AND relationship_id = ?
+                    """,
+                    (self._workspace_id, relationship_id),
+                ).fetchall()
+                source_rows = [
+                    item
+                    for item in evidence_rows
+                    if item["source_type"] == source.source_type
+                    and item["source_id"] == source.source_id
+                ]
+                other_rows = [
+                    item
+                    for item in evidence_rows
+                    if not (
+                        item["source_type"] == source.source_type
+                        and item["source_id"] == source.source_id
+                    )
+                ]
+                prior_extractor = next(
+                    (
+                        str(item["extractor_id"])
+                        for item in source_rows
+                        if item["revision"] != _ORPHAN_INVALIDATED_REVISION
+                        and item["extractor_id"]
+                    ),
+                    "orphaned",
+                )
+                if other_rows:
+                    connection.execute(
+                        """
+                        DELETE FROM relationship_evidence
+                        WHERE workspace_id = ?
+                          AND relationship_id = ?
+                          AND source_type = ?
+                          AND source_id = ?
+                        """,
+                        (
+                            self._workspace_id,
+                            relationship_id,
+                            source.source_type,
+                            source.source_id,
+                        ),
+                    )
+                    remaining = tuple(
+                        EvidenceSupport(
+                            source=SourceReference(
+                                item["source_id"], item["source_type"]
+                            ),
+                            extractor_id=item["extractor_id"],
+                            locator=item["locator"],
+                            current=item["revision"] != _ORPHAN_INVALIDATED_REVISION,
+                        )
+                        for item in other_rows
+                    )
+                else:
+                    # Retain last evidence for non-empty invariant; mark invalidated.
+                    connection.execute(
+                        """
+                        DELETE FROM relationship_evidence
+                        WHERE workspace_id = ?
+                          AND relationship_id = ?
+                          AND source_type = ?
+                          AND source_id = ?
+                        """,
+                        (
+                            self._workspace_id,
+                            relationship_id,
+                            source.source_type,
+                            source.source_id,
+                        ),
+                    )
+                    connection.execute(
+                        """
+                        INSERT INTO relationship_evidence (
+                            workspace_id, relationship_id, source_type, source_id,
+                            revision, locator, extractor_id, recorded_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            self._workspace_id,
+                            relationship_id,
+                            source.source_type,
+                            source.source_id,
+                            _ORPHAN_INVALIDATED_REVISION,
+                            "orphaned",
+                            prior_extractor,
+                            _now(),
+                        ),
+                    )
+                    remaining = ()
+                is_human = relationship_id in confirmed or (
+                    edge_row["verification"] == VERIFICATION_VERIFIED
+                    and edge_row["decision_actor"] is not None
+                )
+                decision = decide_freshness(
+                    origin=edge_row["origin"],
+                    verification=edge_row["verification"],
+                    needs_reconfirmation=bool(
+                        int(edge_row["needs_reconfirmation"] or 0)
+                    ),
+                    remaining=remaining,
+                    loss=loss,  # type: ignore[arg-type]
+                    human_confirmed=is_human,
+                )
+                connection.execute(
+                    """
+                    UPDATE relationships
+                    SET freshness = ?, needs_reconfirmation = ?
+                    WHERE workspace_id = ? AND relationship_id = ?
+                    """,
+                    (
+                        decision.freshness,
+                        1 if decision.needs_reconfirmation else 0,
+                        self._workspace_id,
+                        relationship_id,
+                    ),
+                )
+                if decision.verification is not None:
+                    connection.execute(
+                        """
+                        UPDATE relationships
+                        SET verification = ?
+                        WHERE workspace_id = ? AND relationship_id = ?
+                        """,
+                        (
+                            decision.verification,
+                            self._workspace_id,
+                            relationship_id,
+                        ),
+                    )
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def evidence_fingerprint(self, relationship_id: str) -> str:
+        connection = _connection.connect(self._path)
+        try:
+            return self._evidence_fingerprint(connection, relationship_id)
+        finally:
+            connection.close()
+
+    def reconfirm_decision(
+        self,
+        relationship_id: str,
+        *,
+        actor: str,
+        at: datetime,
+        expected_version: int,
+        expected_evidence_fingerprint: str,
+    ) -> Relationship:
+        if not isinstance(expected_version, int) or isinstance(expected_version, bool):
+            raise RelationshipInputError("expected_version must be an integer")
+        if expected_version < 1:
+            raise RelationshipInputError("expected_version must be at least 1")
+        connection = _connection.connect(self._path)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                """
+                SELECT * FROM relationships
+                WHERE workspace_id = ? AND relationship_id = ?
+                """,
+                (self._workspace_id, relationship_id),
+            ).fetchone()
+            if row is None:
+                raise RelationshipInputError(
+                    f"relationship not found: {relationship_id}"
+                )
+            current = self._relationship_from_row(connection, row)
+            fingerprint = self._evidence_fingerprint(connection, relationship_id)
+            usable = any(
+                item.revision != _ORPHAN_INVALIDATED_REVISION
+                for item in current.evidence
+            )
+            if not usable:
+                raise RelationshipInputError(
+                    "reconfirm requires current evidence"
+                )
+            if expected_evidence_fingerprint != fingerprint:
+                raise RelationshipInputError(
+                    "reconfirm requires current evidence"
+                )
+            if int(row["decision_version"]) != expected_version:
+                raise RelationshipInputError(
+                    "relationship decision conflict: concurrent update"
+                )
+            updated = current.reconfirm(actor=actor, at=at)
+            cursor = connection.execute(
+                """
+                UPDATE relationships
+                SET freshness = ?, needs_reconfirmation = ?,
+                    decision_actor = ?, decision_at = ?,
+                    last_verified_at = ?, decision_version = ?
+                WHERE workspace_id = ? AND relationship_id = ?
+                  AND decision_version = ?
+                """,
+                (
+                    updated.freshness,
+                    0,
+                    updated.decision_actor,
+                    updated.decision_at,
+                    updated.last_verified_at,
+                    expected_version + 1,
+                    self._workspace_id,
+                    relationship_id,
+                    expected_version,
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise RelationshipInputError(
+                    "relationship decision conflict: concurrent update"
+                )
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+        loaded = self.get(relationship_id)
+        if loaded is None:
+            raise RelationshipInputError("relationship reconfirm failed to persist")
+        return loaded
+
+    def put_reconcile_checkpoint(
+        self,
+        *,
+        checkpoint_key: str,
+        status: str,
+        revision: str | None = None,
+        links_fingerprint: str | None = None,
+        project_id: str | None = None,
+        source_type: str | None = None,
+        source_id: str | None = None,
+        kind: str | None = None,
+        payload: str | None = None,
+    ) -> None:
+        if status not in {
+            RECONCILE_CHECKPOINT_PENDING,
+            RECONCILE_CHECKPOINT_COMPLETED,
+        }:
+            raise RelationshipInputError(
+                "checkpoint status must be pending or completed"
+            )
+        connection = _connection.connect(self._path)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                INSERT INTO relationship_reconcile_checkpoints (
+                    workspace_id, checkpoint_key, status, revision,
+                    links_fingerprint, project_id, source_type, source_id,
+                    kind, payload, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(workspace_id, checkpoint_key) DO UPDATE SET
+                    status = excluded.status,
+                    revision = excluded.revision,
+                    links_fingerprint = excluded.links_fingerprint,
+                    project_id = excluded.project_id,
+                    source_type = excluded.source_type,
+                    source_id = excluded.source_id,
+                    kind = excluded.kind,
+                    payload = excluded.payload,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    self._workspace_id,
+                    checkpoint_key,
+                    status,
+                    revision,
+                    links_fingerprint,
+                    project_id,
+                    source_type,
+                    source_id,
+                    kind,
+                    payload,
+                    _now(),
+                ),
+            )
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def clear_reconcile_checkpoint(self, checkpoint_key: str) -> None:
+        """Drop a reconcile checkpoint so a later episode can run again."""
+        connection = _connection.connect(self._path)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                DELETE FROM relationship_reconcile_checkpoints
+                WHERE workspace_id = ? AND checkpoint_key = ?
+                """,
+                (self._workspace_id, checkpoint_key),
+            )
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def get_reconcile_checkpoint(
+        self, checkpoint_key: str
+    ) -> ReconcileCheckpoint | None:
+        connection = _connection.connect(self._path)
+        try:
+            row = connection.execute(
+                """
+                SELECT * FROM relationship_reconcile_checkpoints
+                WHERE workspace_id = ? AND checkpoint_key = ?
+                """,
+                (self._workspace_id, checkpoint_key),
+            ).fetchone()
+            if row is None:
+                return None
+            return self._checkpoint_from_row(row)
+        finally:
+            connection.close()
+
+    def list_reconcile_checkpoints(
+        self, *, status: str | None = None
+    ) -> tuple[ReconcileCheckpoint, ...]:
+        connection = _connection.connect(self._path)
+        try:
+            if status is None:
+                rows = connection.execute(
+                    """
+                    SELECT * FROM relationship_reconcile_checkpoints
+                    WHERE workspace_id = ?
+                    ORDER BY checkpoint_key COLLATE BINARY
+                    """,
+                    (self._workspace_id,),
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    """
+                    SELECT * FROM relationship_reconcile_checkpoints
+                    WHERE workspace_id = ? AND status = ?
+                    ORDER BY checkpoint_key COLLATE BINARY
+                    """,
+                    (self._workspace_id, status),
+                ).fetchall()
+            return tuple(self._checkpoint_from_row(row) for row in rows)
+        finally:
+            connection.close()
+
     def list_for_artifact(
         self,
         project_id: str,
@@ -368,8 +798,45 @@ class SqlRelationshipStore:
                         and edge.freshness != filters["freshness"]
                     ):
                         continue
+                    if "needs_reconfirmation" in filters:
+                        want = filters["needs_reconfirmation"]
+                        if isinstance(want, str):
+                            want_flag = want.casefold() in ("1", "true", "yes")
+                        else:
+                            want_flag = bool(want)
+                        if edge.needs_reconfirmation is not want_flag:
+                            continue
+                    if filters.get("verified_current") in (
+                        "1",
+                        "true",
+                        "yes",
+                        True,
+                    ):
+                        if (
+                            edge.verification != "verified"
+                            or edge.freshness != "current"
+                            or edge.needs_reconfirmation
+                        ):
+                            continue
                 relationships.append(edge)
             return tuple(relationships)
+        finally:
+            connection.close()
+
+    def list_for_project(self, project_id: str) -> tuple[Relationship, ...]:
+        connection = _connection.connect(self._path)
+        try:
+            rows = connection.execute(
+                """
+                SELECT * FROM relationships
+                WHERE workspace_id = ? AND project_id = ?
+                ORDER BY relationship_id COLLATE BINARY
+                """,
+                (self._workspace_id, project_id),
+            ).fetchall()
+            return tuple(
+                self._relationship_from_row(connection, row) for row in rows
+            )
         finally:
             connection.close()
 
@@ -524,7 +991,8 @@ class SqlRelationshipStore:
                 """
                 UPDATE relationships
                 SET verification = ?, decision_actor = ?, decision_at = ?,
-                    last_verified_at = ?, decision_version = ?
+                    last_verified_at = ?, decision_version = ?,
+                    needs_reconfirmation = ?
                 WHERE workspace_id = ? AND relationship_id = ?
                   AND decision_version = ?
                 """,
@@ -534,6 +1002,7 @@ class SqlRelationshipStore:
                     updated.decision_at,
                     updated.last_verified_at,
                     expected_version + 1,
+                    1 if updated.needs_reconfirmation else 0,
                     self._workspace_id,
                     relationship_id,
                     expected_version,
@@ -1349,6 +1818,55 @@ class SqlRelationshipStore:
                 ),
             )
 
+    def _evidence_fingerprint(
+        self, connection: sqlite3.Connection, relationship_id: str
+    ) -> str:
+        rows = connection.execute(
+            """
+            SELECT source_type, source_id, revision, locator, extractor_id
+            FROM relationship_evidence
+            WHERE workspace_id = ? AND relationship_id = ?
+              AND revision != ?
+            ORDER BY source_type, source_id, revision, locator, extractor_id
+            """,
+            (
+                self._workspace_id,
+                relationship_id,
+                _ORPHAN_INVALIDATED_REVISION,
+            ),
+        ).fetchall()
+        if not rows:
+            return "empty"
+        digest = hashlib.sha256()
+        for row in rows:
+            digest.update(
+                "|".join(
+                    (
+                        str(row["source_type"]),
+                        str(row["source_id"]),
+                        str(row["revision"]),
+                        str(row["locator"]),
+                        str(row["extractor_id"]),
+                    )
+                ).encode("utf-8")
+            )
+            digest.update(b"\n")
+        return digest.hexdigest()
+
+    def _checkpoint_from_row(self, row: sqlite3.Row) -> ReconcileCheckpoint:
+        return ReconcileCheckpoint(
+            checkpoint_key=str(row["checkpoint_key"]),
+            status=str(row["status"]),
+            revision=row["revision"],
+            links_fingerprint=row["links_fingerprint"],
+            project_id=row["project_id"],
+            source_type=row["source_type"],
+            source_id=row["source_id"],
+            kind=row["kind"],
+            payload=row["payload"],
+            updated_at=row["updated_at"],
+        )
+
     def _relationship_from_row(
         self, connection: sqlite3.Connection, row: sqlite3.Row
     ) -> Relationship:
@@ -1369,6 +1887,9 @@ class SqlRelationshipStore:
             )
             for item in evidence_rows
         )
+        flagged = False
+        if "needs_reconfirmation" in row.keys():
+            flagged = bool(int(row["needs_reconfirmation"] or 0))
         return Relationship(
             relationship_id=row["relationship_id"],
             project_id=row["project_id"],
@@ -1385,4 +1906,5 @@ class SqlRelationshipStore:
             decision_actor=row["decision_actor"],
             decision_at=row["decision_at"],
             decision_version=int(row["decision_version"]),
+            needs_reconfirmation=flagged,
         )

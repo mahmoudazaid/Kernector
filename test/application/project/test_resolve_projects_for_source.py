@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import pytest
 
-from application.project.resolve import ResolveProjectsForSource
+from application.project.resolve import (
+    ResolveProjectsForSource,
+    scope_token,
+    sources_for_scope,
+)
 from domain.knowledge import SourceReference
 from domain.project.models import SourceScope
 from infrastructure.connectors.github.project_scope import GitHubSourceScopeResolver
@@ -147,3 +151,20 @@ def test_resolvers_expose_scope_and_path() -> None:
     assert jira.scope_kinds == frozenset({"project_key"})
     assert github.component_forming_scope_kinds == frozenset({"repo"})
     assert jira.component_forming_scope_kinds == frozenset()
+
+
+def test_sources_for_scope_lists_catalog_documents_under_scope() -> None:
+    catalog = InMemoryDocumentCatalog()
+    for source_id, source_type, connector_id in DOCUMENTS.values():
+        catalog.upsert(catalog_document(source_id, source_type, connector_id))
+    resolvers = {
+        "github": GitHubSourceScopeResolver(),
+        "jira": JiraSourceScopeResolver(),
+    }
+
+    assert scope_token(ORDERS) == "gh-1/repo/acme/proj-orders"
+    refs = sources_for_scope(catalog, ORDERS, resolvers)
+    assert _ref("orders_file") in refs
+    assert _ref("colon_path") in refs
+    assert _ref("lib_file") not in refs
+    assert _ref("proj_story") not in refs

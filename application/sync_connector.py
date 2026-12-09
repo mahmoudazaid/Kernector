@@ -203,10 +203,12 @@ class SyncConnectorDocuments:
                 for document in documents
             ]
             removals = self._reconcile(documents, existing, outcomes)
+            self._drain_reconcile_pending()
             return ConnectorSyncResponse(outcomes=(*outcomes, *removals))
 
         outcomes = self._sync_with_identities(documents, existing)
         removals = self._reconcile(documents, existing, outcomes)
+        self._drain_reconcile_pending()
         return ConnectorSyncResponse(outcomes=(*outcomes, *removals))
 
     def _sync_with_identities(
@@ -598,10 +600,13 @@ class SyncConnectorDocuments:
         )
         if self._artifact_sync is not None:
             try:
-                self._artifact_sync.on_ready(
-                    SourceDocument(metadata, "."),
-                    revision=document.revision,
-                )
+                on_meta = getattr(self._artifact_sync, "on_metadata_updated", None)
+                if callable(on_meta):
+                    # Metadata stub: descriptor + provider Record; Match skipped.
+                    on_meta(
+                        SourceDocument(metadata, "."),
+                        revision=document.revision,
+                    )
             except Exception as error:
                 return _failed_outcome(document, error)
         return ConnectorSyncOutcome(
@@ -714,6 +719,14 @@ class SyncConnectorDocuments:
             chunks_embedded=response.chunks_embedded,
             chunks_reused=response.chunks_reused,
         )
+
+    def _drain_reconcile_pending(self) -> None:
+        """Replay durable PENDING relationship reconcile checkpoints (#376)."""
+        if self._artifact_sync is None:
+            return
+        drain = getattr(self._artifact_sync, "drain_pending", None)
+        if callable(drain):
+            drain()
 
     def _reconcile(
         self,

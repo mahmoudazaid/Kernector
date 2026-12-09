@@ -153,7 +153,10 @@ def build_artifact_sync(
         rules = SOFTWARE_DELIVERY_CONTEXT_RULES
         facts_for = structural_facts_for
 
-    from composition.relationship.container import build_relationship_recorders
+    from composition.relationship.container import (
+        build_reconcile_project_relationships,
+        build_relationship_recorders,
+    )
 
     return SyncArtifactDescriptors(
         build_artifact_extractor(),
@@ -163,6 +166,9 @@ def build_artifact_sync(
         facts_for=facts_for,
         component_ids_for=component_ids_for,
         relationships=build_relationship_recorders(
+            settings, workspace_id=workspace_id
+        ),
+        reconcile=build_reconcile_project_relationships(
             settings, workspace_id=workspace_id
         ),
     )
