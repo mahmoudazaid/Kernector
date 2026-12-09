@@ -23,16 +23,10 @@ from pydantic_core import PydanticCustomError
 
 from application.work_items.discover import DiscoverWorkItemConfiguration
 from application.work_items.errors import (
-    ConnectionFailedError,
-    MissingConfigurationError,
-    PermissionDeniedError,
-    RateLimitedError,
-    TemporarilyUnavailableError,
-    UnsupportedCapabilityError,
     WorkItemConfigurationError,
     WorkItemConfigurationInputError,
-    WorkItemNotFoundError,
 )
+from application.work_items.tool_errors import to_tool_failure
 from application.work_items.models import (
     AssignableUser,
     ConfigurationField,
@@ -53,15 +47,7 @@ from application.work_items.models import (
 from composition.mcp.tool_registry import SAFE_VALIDATION_ERROR_TYPE
 from domain.errors import (
     ToolArgumentValidationError,
-    ToolConnectionFailedError,
-    ToolFailureError,
-    ToolMissingConfigurationError,
-    ToolPermissionDeniedError,
-    ToolRateLimitedError,
-    ToolTargetNotFoundError,
-    ToolTemporarilyUnavailableError,
     ToolUnavailableError,
-    ToolUnsupportedCapabilityError,
 )
 from infrastructure.config import Settings
 
@@ -226,16 +212,6 @@ class WorkItemConfigurationResult(_Strict):
 
 UseCaseFactory = Callable[[str], DiscoverWorkItemConfiguration]
 
-_FAILURES: tuple[tuple[type[WorkItemConfigurationError], type[ToolFailureError]], ...] = (
-    (UnsupportedCapabilityError, ToolUnsupportedCapabilityError),
-    (MissingConfigurationError, ToolMissingConfigurationError),
-    (PermissionDeniedError, ToolPermissionDeniedError),
-    (RateLimitedError, ToolRateLimitedError),
-    (ConnectionFailedError, ToolConnectionFailedError),
-    (TemporarilyUnavailableError, ToolTemporarilyUnavailableError),
-    (WorkItemNotFoundError, ToolTargetNotFoundError),
-)
-
 
 class McpWorkItemConfigurationWorkflow:
     """Caller-bound discovery for one MCP invocation."""
@@ -309,11 +285,8 @@ def _request(args: DiscoverWorkItemConfigurationArgs) -> DiscoveryRequest:
     return TransitionRequest(work_item=str(args.work_item))
 
 
-def _tool_failure(error: WorkItemConfigurationError) -> ToolFailureError:
-    for application_type, tool_type in _FAILURES:
-        if isinstance(error, application_type):
-            return tool_type()
-    return ToolFailureError()
+def _tool_failure(error: WorkItemConfigurationError):
+    return to_tool_failure(error)
 
 
 def _project(

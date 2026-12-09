@@ -116,6 +116,10 @@ def test_create_context_describes_fields_defaults_and_allowed_values(harness) ->
     fields = {f.provider_key: f for f in result.fields.items}
     assert fields["summary"].required and fields["summary"].kind == "text"
     assert fields["summary"].allowed_values is None
+    assert fields["assignee"].kind == "user"
+    assert fields["assignee"].provider_metadata.get("is_assignee") is True
+    assert fields["reporter"].kind == "user"
+    assert "is_assignee" not in fields["reporter"].provider_metadata
     priority = fields["priority"]
     assert priority.has_default and priority.default.display_name == "Medium"
     assert [o.display_name for o in priority.allowed_values] == ["High", "Medium"]
