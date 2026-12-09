@@ -37,6 +37,7 @@ CreateOutcomeTag = Literal[
 ]
 
 MAX_DISPLAY_NAME_CHARS: Final = 256
+MAX_TEXT_CHARS: Final = 32_767
 MAX_RATIONALE_CHARS: Final = 512
 MAX_EVIDENCE_REFS: Final = 16
 MAX_SUGGESTION_LABEL_CHARS: Final = 64
@@ -47,6 +48,7 @@ MAX_CLIENT_FIELDS: Final = 200
 MAX_CLIENT_METADATA_BYTES: Final = 65_536
 MAX_CLIENT_DEPTH: Final = 8
 CLIENT_SUPPLIED_SCHEMA_VERSION: Final = 1
+_TEXT_ALLOWED_CONTROLS: Final[frozenset[str]] = frozenset({"\n", "\r", "\t"})
 
 _MAPPED_KINDS: Final[frozenset[str]] = frozenset(
     {
@@ -71,7 +73,7 @@ class TextValue:
     text: str
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "text", _bounded_text(self.text, "text"))
+        object.__setattr__(self, "text", _free_text(self.text, "text"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,6 +236,7 @@ class CreateFieldSpec:
     allowed_values_mode: AllowedValuesMode = "none"
     allowed_values_truncated: bool = False
     custom: bool = False
+    is_assignee: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -413,4 +416,17 @@ def _bounded_text(value: str, label: str, *, max_chars: int = MAX_REFERENCE_CHAR
     cleaned = value.strip() if isinstance(value, str) else ""
     if not cleaned or len(cleaned) > max_chars or not cleaned.isprintable():
         raise WorkItemConfigurationInputError(f"{label} is required and must be short text.")
+    return cleaned
+
+
+def _free_text(value: str, label: str, *, max_chars: int = MAX_TEXT_CHARS) -> str:
+    """Bound free-form field text; newlines and tabs are allowed."""
+    cleaned = value.strip() if isinstance(value, str) else ""
+    if not cleaned or len(cleaned) > max_chars:
+        raise WorkItemConfigurationInputError(f"{label} is required and must be bounded text.")
+    if any(
+        (ord(ch) < 32 and ch not in _TEXT_ALLOWED_CONTROLS) or ord(ch) == 127
+        for ch in cleaned
+    ):
+        raise WorkItemConfigurationInputError(f"{label} is required and must be bounded text.")
     return cleaned

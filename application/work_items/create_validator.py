@@ -42,10 +42,15 @@ def validate_create_payload(
         issues.append(CreateValidationIssue(None, "metadata_insufficient"))
         return _report(issues)
 
+    if metadata.fields.truncated:
+        # Cap may hide required fields or accept keys that belong beyond the list.
+        issues.append(CreateValidationIssue(None, "metadata_insufficient"))
+
     by_key = {field.provider_key: field for field in metadata.fields.items}
     for key in payload.fields:
         if key not in by_key:
-            issues.append(CreateValidationIssue(key, "unknown_field"))
+            code = "unverified_value" if metadata.fields.truncated else "unknown_field"
+            issues.append(CreateValidationIssue(key, code))
 
     for field in metadata.fields.items:
         if field.required and not field.has_default and field.provider_key not in payload.fields:
@@ -94,7 +99,12 @@ def _validate_field_value(
         return
 
     if isinstance(value, UserValue):
-        _validate_assignee(key, value, metadata, issues)
+        if field.is_assignee:
+            _validate_assignee(key, value, metadata, issues)
+        else:
+            # Assignable listing is project-assignee scoped; other user fields
+            # are shape-checked only.
+            issues.append(CreateValidationIssue(key, "unverified_value"))
         return
 
     if field.allowed_values_mode == "none":

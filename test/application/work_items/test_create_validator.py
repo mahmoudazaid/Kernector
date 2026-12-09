@@ -38,6 +38,7 @@ def _field(
     mode: str = "none",
     allowed: tuple[ProviderOption, ...] | None = None,
     truncated: bool = False,
+    is_assignee: bool | None = None,
 ) -> CreateFieldSpec:
     return CreateFieldSpec(
         provider_key=key,
@@ -48,6 +49,7 @@ def _field(
         allowed_values=allowed,
         allowed_values_mode=mode,  # type: ignore[arg-type]
         allowed_values_truncated=truncated,
+        is_assignee=key == "assignee" if is_assignee is None else is_assignee,
     )
 
 
@@ -326,6 +328,82 @@ def test_assignee_unsupported_capability() -> None:
         meta,
     )
     assert any(i.code == "unsupported_capability" for i in report.issues)
+
+
+def test_non_assignee_user_fields_are_unverified_not_assignable() -> None:
+    users = Section.of((AssignableUser(provider_key="acc-dev", display_name="Dev"),))
+    meta = _meta(
+        fields=Section.of(
+            (
+                _field("summary", required=True),
+                _field("assignee", kind="user"),
+                _field("reporter", kind="user"),
+                _field("customfield_10100", kind="user"),
+            )
+        ),
+        users=users,
+    )
+    report = validate_create_payload(
+        _payload(
+            fields={
+                "summary": TextValue("t"),
+                "assignee": UserValue("acc-dev"),
+                "reporter": UserValue("acc-stakeholder"),
+                "customfield_10100": UserValue("acc-qa"),
+            }
+        ),
+        meta,
+    )
+    assert report.is_valid
+    assert {i.field_key for i in report.issues if i.code == "unverified_value"} == {
+        "reporter",
+        "customfield_10100",
+    }
+    assert not any(i.code == "not_assignable" for i in report.issues)
+
+    unsupported_users = _meta(
+        fields=Section.of(
+            (
+                _field("summary", required=True),
+                _field("reporter", kind="user"),
+            )
+        ),
+        users=Section.unsupported(),
+    )
+    report2 = validate_create_payload(
+        _payload(
+            fields={
+                "summary": TextValue("t"),
+                "reporter": UserValue("acc-stakeholder"),
+            }
+        ),
+        unsupported_users,
+    )
+    assert report2.is_valid
+    assert any(
+        i.code == "unverified_value" and i.field_key == "reporter" for i in report2.issues
+    )
+    assert not any(i.code == "unsupported_capability" for i in report2.issues)
+
+
+def test_truncated_fields_section_is_metadata_insufficient() -> None:
+    meta = _meta(
+        fields=Section.of((_field("summary", required=True),), truncated=True),
+    )
+    report = validate_create_payload(_payload(), meta)
+    assert any(i.code == "metadata_insufficient" for i in report.issues)
+    assert not report.is_valid
+
+    unknown_beyond_cap = validate_create_payload(
+        _payload(fields={"summary": TextValue("t"), "hidden_required": TextValue("x")}),
+        meta,
+    )
+    assert any(i.code == "metadata_insufficient" for i in unknown_beyond_cap.issues)
+    assert any(
+        i.code == "unverified_value" and i.field_key == "hidden_required"
+        for i in unknown_beyond_cap.issues
+    )
+    assert not any(i.code == "unknown_field" for i in unknown_beyond_cap.issues)
 
 
 def test_relationships_rules() -> None:

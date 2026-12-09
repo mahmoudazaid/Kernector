@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from application.work_items.create_models import (
+    MAX_TEXT_CHARS,
     CreateOutcome,
     CreateWorkItemPayload,
     DateTimeValue,
@@ -19,6 +20,7 @@ from application.work_items.create_models import (
     field_value_compatible,
     is_verified_success,
 )
+from application.work_items.errors import WorkItemConfigurationInputError
 
 
 def test_created_requires_identifier_and_verification() -> None:
@@ -96,6 +98,18 @@ def test_payload_fields_are_deeply_immutable() -> None:
 )
 def test_field_value_kind_table(value: object, kind: str, ok: bool) -> None:
     assert field_value_compatible(value, kind) is ok
+
+
+def test_text_value_allows_multiline_and_jira_summary_length() -> None:
+    multiline = TextValue("Steps:\n1. open\n2. click")
+    assert "\n" in multiline.text
+    long_summary = TextValue("x" * 255)
+    assert len(long_summary.text) == 255
+    assert TextValue("y" * MAX_TEXT_CHARS).text == "y" * MAX_TEXT_CHARS
+    with pytest.raises(WorkItemConfigurationInputError):
+        TextValue("z" * (MAX_TEXT_CHARS + 1))
+    with pytest.raises(WorkItemConfigurationInputError):
+        TextValue("bad\x00null")
 
 
 def test_suggestion_needs_input_xor_proposed_value() -> None:

@@ -115,6 +115,38 @@ def test_map_native_lifts_truncation_and_forces_provenance() -> None:
     assert meta.link_types.items[0].provider_key == "relates"
 
 
+def test_map_native_marks_assignee_field() -> None:
+    create = _create(
+        fields=Section.of(
+            (
+                ConfigurationField(
+                    provider_key="summary",
+                    display_name="Summary",
+                    kind="text",
+                    required=True,
+                    allowed_values_mode="none",
+                ),
+                ConfigurationField(
+                    provider_key="assignee",
+                    display_name="Assignee",
+                    kind="user",
+                    allowed_values_mode="none",
+                ),
+                ConfigurationField(
+                    provider_key="reporter",
+                    display_name="Reporter",
+                    kind="user",
+                    allowed_values_mode="none",
+                ),
+            )
+        )
+    )
+    meta = map_native_create_metadata("jira", _project(), create)
+    by_key = {field.provider_key: field for field in meta.fields.items}
+    assert by_key["assignee"].is_assignee is True
+    assert by_key["reporter"].is_assignee is False
+
+
 def test_map_native_project_mismatch_raises() -> None:
     with pytest.raises(TemporarilyUnavailableError):
         map_native_create_metadata("jira", _project(project="ENG"), _create(project="OPS"))
@@ -282,6 +314,92 @@ def test_parse_rejects_bearer_values_and_depth() -> None:
     with pytest.raises(ClientMetadataRejectedError):
         parse_client_supplied_create_metadata(
             json.dumps(_client_skeleton(fields=deep_fields))
+        )
+
+
+def test_parse_rejects_json_recursion_error_as_client_metadata_rejected() -> None:
+    nested = '{"fields":' + ("[" * 10_000) + ("]" * 10_000) + "}"
+    with pytest.raises(ClientMetadataRejectedError):
+        parse_client_supplied_create_metadata(nested)
+
+
+def test_parse_rejects_coerced_bool_and_schema_version_true() -> None:
+    with pytest.raises(ClientMetadataRejectedError):
+        parse_client_supplied_create_metadata(
+            json.dumps(_client_skeleton(schema_version=True))
+        )
+    bad_required = [
+        {
+            "provider_key": "summary",
+            "display_name": "Summary",
+            "kind": "text",
+            "required": "false",
+            "has_default": False,
+            "allowed_values_mode": "none",
+            "allowed_values_truncated": False,
+            "custom": False,
+        }
+    ]
+    with pytest.raises(ClientMetadataRejectedError):
+        parse_client_supplied_create_metadata(
+            json.dumps(_client_skeleton(fields=bad_required))
+        )
+    bad_truncated = [
+        {
+            "provider_key": "priority",
+            "display_name": "Priority",
+            "kind": "choice",
+            "required": False,
+            "has_default": False,
+            "allowed_values_mode": "inline",
+            "allowed_values": [{"provider_key": "1", "display_name": "One"}],
+            "allowed_values_truncated": "false",
+            "custom": False,
+        }
+    ]
+    with pytest.raises(ClientMetadataRejectedError):
+        parse_client_supplied_create_metadata(
+            json.dumps(_client_skeleton(fields=bad_truncated))
+        )
+
+
+def test_parse_allows_basic_support_labels_rejects_basic_auth() -> None:
+    fields = [
+        {
+            "provider_key": "tier",
+            "display_name": "Tier",
+            "kind": "choice",
+            "required": False,
+            "has_default": False,
+            "allowed_values_mode": "inline",
+            "allowed_values": [
+                {"provider_key": "basic", "display_name": "Basic support"},
+                {"provider_key": "premium", "display_name": "Premium support"},
+            ],
+            "allowed_values_truncated": False,
+            "custom": False,
+        }
+    ]
+    meta = parse_client_supplied_create_metadata(json.dumps(_client_skeleton(fields=fields)))
+    assert meta.fields.items[0].allowed_values is not None
+    assert meta.fields.items[0].allowed_values[0].display_name == "Basic support"
+
+    secret_fields = [
+        {
+            "provider_key": "summary",
+            "display_name": "Summary",
+            "kind": "text",
+            "required": False,
+            "has_default": False,
+            "allowed_values_mode": "none",
+            "allowed_values_truncated": False,
+            "custom": False,
+            "provider_metadata": {"note": "Basic dXNlcjpwYXNzd29yZA=="},
+        }
+    ]
+    with pytest.raises(ClientMetadataRejectedError):
+        parse_client_supplied_create_metadata(
+            json.dumps(_client_skeleton(fields=secret_fields))
         )
 
 

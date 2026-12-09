@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -60,6 +62,7 @@ _FIELD_KEYS = frozenset(
         "allowed_values_mode",
         "allowed_values_truncated",
         "custom",
+        "is_assignee",
         "provider_metadata",
     }
 )
@@ -78,6 +81,7 @@ _SECRET_KEY_FRAGMENTS = (
     "bearer",
 )
 _ALLOWED_MODES = frozenset({"inline", "search_required", "none"})
+_ASSIGNEE_FIELD_KEY = "assignee"
 
 
 def map_native_create_metadata(
@@ -141,13 +145,15 @@ def parse_client_supplied_create_metadata(raw: str | bytes) -> CreateMetadata:
         if text is None:
             text = raw_bytes.decode("utf-8")
         loaded = json.loads(text)
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError):
         raise ClientMetadataRejectedError() from None
     if not isinstance(loaded, dict):
         raise ClientMetadataRejectedError()
     _walk_security(loaded, depth=0)
     _reject_unknown_keys(loaded, _ROOT_KEYS)
     schema_version = loaded.get("schema_version")
+    if isinstance(schema_version, bool) or not isinstance(schema_version, int):
+        raise ClientMetadataRejectedError()
     if schema_version != CLIENT_SUPPLIED_SCHEMA_VERSION:
         raise ClientMetadataRejectedError()
     provider_kind = _req_ref(loaded, "provider_kind")
@@ -202,6 +208,7 @@ def _map_field(field: ConfigurationField) -> CreateFieldSpec:
         allowed_values_mode=field.allowed_values_mode,
         allowed_values_truncated=truncated,
         custom=field.custom,
+        is_assignee=field.provider_key == _ASSIGNEE_FIELD_KEY,
     )
 
 
@@ -225,8 +232,16 @@ def _display_name(value: object) -> str:
         or not cleaned.isprintable()
     ):
         raise ClientMetadataRejectedError()
-    _reject_secret_string(cleaned)
     return cleaned
+
+
+def _req_bool(data: Mapping[str, Any], key: str, *, default: bool = False) -> bool:
+    if key not in data:
+        return default
+    value = data[key]
+    if not isinstance(value, bool):
+        raise ClientMetadataRejectedError()
+    return value
 
 
 def _parse_options(
@@ -295,14 +310,13 @@ def _parse_fields(value: object) -> Section[CreateFieldSpec]:
                 provider_key=_req_ref(entry, "provider_key"),
                 display_name=_display_name(entry.get("display_name")),
                 kind=kind.strip()[:MAX_REFERENCE_CHARS],
-                required=bool(entry.get("required", False)),
-                has_default=bool(entry.get("has_default", False)),
+                required=_req_bool(entry, "required"),
+                has_default=_req_bool(entry, "has_default"),
                 allowed_values=allowed,
                 allowed_values_mode=mode,  # type: ignore[arg-type]
-                allowed_values_truncated=bool(
-                    entry.get("allowed_values_truncated", False)
-                ),
-                custom=bool(entry.get("custom", False)),
+                allowed_values_truncated=_req_bool(entry, "allowed_values_truncated"),
+                custom=_req_bool(entry, "custom"),
+                is_assignee=_req_bool(entry, "is_assignee"),
             )
         )
     return Section.of(tuple(items))
@@ -351,9 +365,27 @@ def _reject_secret_key(key: str) -> None:
 
 
 def _reject_secret_string(value: str) -> None:
+    """Reject credential-shaped free-form bag values, not ordinary labels."""
     stripped = value.lstrip()
-    if stripped.startswith(("Bearer ", "Basic ")):
+    if stripped.startswith("Bearer ") and stripped[7:].strip():
         raise ClientMetadataRejectedError()
+    if _looks_like_basic_auth(stripped):
+        raise ClientMetadataRejectedError()
+
+
+def _looks_like_basic_auth(value: str) -> bool:
+    """True only for ``Basic`` + base64 that decodes to a ``user:password`` blob."""
+    if not value.startswith("Basic "):
+        return False
+    token = value[6:].strip()
+    if not token or any(ch.isspace() for ch in token):
+        return False
+    pad = (-len(token)) % 4
+    try:
+        decoded = base64.b64decode(token + ("=" * pad), validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return b":" in decoded
 
 
 def _walk_security(node: object, *, depth: int) -> None:
