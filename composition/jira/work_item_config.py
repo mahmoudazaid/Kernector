@@ -447,6 +447,7 @@ def _field(field: MetaField) -> ConfigurationField:
             schema_items=field.schema_items,
             schema_custom=field.schema_custom,
             allowed_values_truncated=True if truncated else None,
+            is_assignee=True if field.schema_system == "assignee" else None,
         ),
     )
 

@@ -81,7 +81,6 @@ _SECRET_KEY_FRAGMENTS = (
     "bearer",
 )
 _ALLOWED_MODES = frozenset({"inline", "search_required", "none"})
-_ASSIGNEE_FIELD_KEY = "assignee"
 
 
 def map_native_create_metadata(
@@ -208,7 +207,7 @@ def _map_field(field: ConfigurationField) -> CreateFieldSpec:
         allowed_values_mode=field.allowed_values_mode,
         allowed_values_truncated=truncated,
         custom=field.custom,
-        is_assignee=field.provider_key == _ASSIGNEE_FIELD_KEY,
+        is_assignee=field.provider_metadata.get("is_assignee") is True,
     )
 
 

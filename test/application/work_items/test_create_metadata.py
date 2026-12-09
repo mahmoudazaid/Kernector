@@ -127,8 +127,15 @@ def test_map_native_marks_assignee_field() -> None:
                     allowed_values_mode="none",
                 ),
                 ConfigurationField(
+                    provider_key="System.AssignedTo",
+                    display_name="Assigned To",
+                    kind="user",
+                    allowed_values_mode="none",
+                    provider_metadata={"is_assignee": True},
+                ),
+                ConfigurationField(
                     provider_key="assignee",
-                    display_name="Assignee",
+                    display_name="Assignee key without marker",
                     kind="user",
                     allowed_values_mode="none",
                 ),
@@ -143,7 +150,8 @@ def test_map_native_marks_assignee_field() -> None:
     )
     meta = map_native_create_metadata("jira", _project(), create)
     by_key = {field.provider_key: field for field in meta.fields.items}
-    assert by_key["assignee"].is_assignee is True
+    assert by_key["System.AssignedTo"].is_assignee is True
+    assert by_key["assignee"].is_assignee is False
     assert by_key["reporter"].is_assignee is False
 
 

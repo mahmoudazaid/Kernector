@@ -47,6 +47,8 @@ def test_native_source_maps_create_metadata_for_edition(harness) -> None:  # noq
     assert {t.provider_key for t in meta.work_item_types.items} >= {"10001", "10002"}
     fields = {f.provider_key: f for f in meta.fields.items}
     assert fields["summary"].required is True
+    assert fields["assignee"].is_assignee is True
+    assert fields["reporter"].is_assignee is False
     assert fields["priority"].allowed_values_mode == "inline"
     assert fields["customfield_10200"].allowed_values_mode == "search_required"
     assert meta.assignable_users.supported is True
