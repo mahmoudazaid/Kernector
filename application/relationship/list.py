@@ -151,8 +151,11 @@ class ListArtifactRelationships:
                 for edge in edges:
                     if edge.relationship_id in seen:
                         continue
+                    # Hide when every evidence source (incl. placeholders) left the project.
+                    if not self._any_evidence_source_associated(edge, project_id):
+                        continue
                     kept_evidence = self._visible_evidence(edge, project_id)
-                    # Orphan placeholders are hidden; still list stale / flagged edges.
+                    # Orphan placeholders stay listed as stale/flagged with empty evidence.
                     if (
                         not kept_evidence
                         and edge.freshness == FRESHNESS_CURRENT
@@ -170,6 +173,14 @@ class ListArtifactRelationships:
                         )
                     )
         return tuple(views)
+
+    def _any_evidence_source_associated(
+        self, edge: Relationship, project_id: str
+    ) -> bool:
+        """True when at least one evidence source (live or placeholder) is associated."""
+        return any(
+            project_id in self._project_ids_for(item.source) for item in edge.evidence
+        )
 
     def _visible_evidence(
         self, edge: Relationship, project_id: str
