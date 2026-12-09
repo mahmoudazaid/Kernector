@@ -11,11 +11,17 @@ from domain.artifact.ports import ArtifactIndex
 from domain.knowledge import SourceReference
 from domain.project.errors import ProjectNotFoundError
 from domain.relationship.errors import ArtifactNotVisibleError
-from domain.relationship.models import EvidenceRef, Relationship, UnresolvedKey
+from domain.relationship.models import (
+    FRESHNESS_CURRENT,
+    EvidenceRef,
+    Relationship,
+    UnresolvedKey,
+)
 from domain.relationship.ports import RelationshipStore
 
 ProjectIdsForSource = Callable[[SourceReference], tuple[str, ...]]
 ProjectExists = Callable[[str], bool]
+_INVALIDATED_EVIDENCE_REVISION = "invalidated"
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +62,7 @@ class RelationshipView:
     evidence: tuple[RelationshipEvidenceView, ...]
     decision_actor: str | None
     decision_at: str | None
+    needs_reconfirmation: bool = False
 
 
 class ListArtifactRelationships:
@@ -144,8 +151,16 @@ class ListArtifactRelationships:
                 for edge in edges:
                     if edge.relationship_id in seen:
                         continue
+                    # Hide when every evidence source (incl. placeholders) left the project.
+                    if not self._any_evidence_source_associated(edge, project_id):
+                        continue
                     kept_evidence = self._visible_evidence(edge, project_id)
-                    if not kept_evidence:
+                    # Orphan placeholders stay listed as stale/flagged with empty evidence.
+                    if (
+                        not kept_evidence
+                        and edge.freshness == FRESHNESS_CURRENT
+                        and not edge.needs_reconfirmation
+                    ):
                         continue
                     seen.add(edge.relationship_id)
                     views.append(
@@ -159,14 +174,23 @@ class ListArtifactRelationships:
                     )
         return tuple(views)
 
+    def _any_evidence_source_associated(
+        self, edge: Relationship, project_id: str
+    ) -> bool:
+        """True when at least one evidence source (live or placeholder) is associated."""
+        return any(
+            project_id in self._project_ids_for(item.source) for item in edge.evidence
+        )
+
     def _visible_evidence(
         self, edge: Relationship, project_id: str
     ) -> tuple[EvidenceRef, ...]:
-        """Keep evidence whose source is still associated with ``project_id``."""
+        """Keep live evidence whose source is still associated with ``project_id``."""
         return tuple(
             item
             for item in edge.evidence
-            if project_id in self._project_ids_for(item.source)
+            if item.revision != _INVALIDATED_EVIDENCE_REVISION
+            and project_id in self._project_ids_for(item.source)
         )
 
     def _contexts_for(self, endpoint: ArtifactRef | UnresolvedKey) -> tuple[str, ...]:
@@ -217,6 +241,7 @@ class ListArtifactRelationships:
             ),
             decision_actor=edge.decision_actor,
             decision_at=edge.decision_at,
+            needs_reconfirmation=edge.needs_reconfirmation,
         )
 
     def _endpoint_view(

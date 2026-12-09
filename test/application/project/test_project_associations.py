@@ -229,3 +229,41 @@ def test_confirm_rejects_a_scope_its_connector_does_not_accept(
 
     with store.read() as tx:
         assert tx.associations.get(proj, unknown) == suggested
+
+
+def test_confirm_invokes_after_confirm_after_commit(
+    store: InMemoryProjectStore,
+) -> None:
+    proj = _create(store, "proj")
+    suggested = SourceAssociation(
+        proj, ORDERS, (), AssociationState.SUGGESTED, (), "pack", 1
+    )
+    with store.transaction() as tx:
+        tx.associations.add(suggested)
+    seen: list[tuple[str, SourceScope]] = []
+
+    confirm = ConfirmAssociation(
+        store=store,
+        after_confirm=lambda project_id, scope: seen.append((project_id, scope)),
+    )
+    confirm.execute(ConfirmAssociationRequest(proj, ORDERS, expected_version=1))
+
+    assert seen == [(proj, ORDERS)]
+
+
+def test_remove_invokes_after_remove_after_commit(
+    store: InMemoryProjectStore,
+) -> None:
+    proj = _create(store, "proj")
+    _associate(store, proj, ORDERS)
+    seen: list[tuple[str, SourceScope]] = []
+
+    remove = RemoveAssociation(
+        store=store,
+        after_remove=lambda project_id, scope: seen.append((project_id, scope)),
+    )
+    remove.execute(RemoveAssociationRequest(proj, ORDERS, expected_version=1))
+
+    assert seen == [(proj, ORDERS)]
+    with store.read() as tx:
+        assert tx.associations.get(proj, ORDERS) is None

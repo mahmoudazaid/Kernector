@@ -1497,6 +1497,7 @@ class RelationshipResponse(BaseModel):
     evidence: list[RelationshipEvidenceResponse]
     decision_actor: str | None = None
     decision_at: str | None = None
+    needs_reconfirmation: bool = False
 
 
 def relationship_response(view: object) -> RelationshipResponse:
@@ -1542,4 +1543,5 @@ def relationship_response(view: object) -> RelationshipResponse:
         ],
         decision_actor=view.decision_actor,
         decision_at=view.decision_at,
+        needs_reconfirmation=view.needs_reconfirmation,
     )

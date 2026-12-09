@@ -182,12 +182,14 @@ class ConfirmAssociation:
         connectors: ConnectorScopeKinds | None = None,
         component_forming_kinds: frozenset[str] = frozenset(),
         new_component_id: Callable[[], str] = new_component_id,
+        after_confirm: Callable[[str, SourceScope], None] | None = None,
     ) -> None:
         self._store = store
         self._vocabulary = vocabulary
         self._connectors = connectors
         self._component_forming_kinds = component_forming_kinds
         self._new_component_id = new_component_id
+        self._after_confirm = after_confirm
 
     def execute(self, request: ConfirmAssociationRequest) -> SourceAssociation:
         """Raises:
@@ -232,14 +234,22 @@ class ConfirmAssociation:
                 self._component_forming_kinds,
                 self._new_component_id,
             )
-            return stored
+        if self._after_confirm is not None:
+            self._after_confirm(request.project_id, request.scope)
+        return stored
 
 
 class RemoveAssociation:
     """Remove an association; its evidence leaves project reads immediately."""
 
-    def __init__(self, *, store: ProjectUnitOfWork) -> None:
+    def __init__(
+        self,
+        *,
+        store: ProjectUnitOfWork,
+        after_remove: Callable[[str, SourceScope], None] | None = None,
+    ) -> None:
         self._store = store
+        self._after_remove = after_remove
 
     def execute(self, request: RemoveAssociationRequest) -> None:
         """Raises:
@@ -254,3 +264,5 @@ class RemoveAssociation:
                 expected_version=request.expected_version,
             )
             remove_scope_members(tx, request.project_id, request.scope)
+        if self._after_remove is not None:
+            self._after_remove(request.project_id, request.scope)

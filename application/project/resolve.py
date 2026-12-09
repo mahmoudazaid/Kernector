@@ -26,6 +26,24 @@ def document_scopes(
     )
 
 
+def scope_token(scope: SourceScope) -> str:
+    """Stable token for association reconcile checkpoints (#376)."""
+    return f"{scope.connector_id}/{scope.scope_kind}/{scope.scope_value}"
+
+
+def sources_for_scope(
+    catalog: DocumentCatalog,
+    scope: SourceScope,
+    resolvers: Mapping[str, SourceScopeResolver],
+) -> tuple[SourceReference, ...]:
+    """Return catalog sources currently under ``scope`` (reverse lookup)."""
+    refs: list[SourceReference] = []
+    for document in catalog.all():
+        if scope in document_scopes(document, resolvers):
+            refs.append(document.reference)
+    return tuple(refs)
+
+
 class ResolveProjectsForSource:
     """Map a catalog document to every project with a confirmed association."""
 
