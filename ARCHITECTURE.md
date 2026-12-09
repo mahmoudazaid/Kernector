@@ -1048,14 +1048,19 @@ the agents; Kernector supplies evidence and allowlisted tools.
     discovery is never downgraded to empty or unsupported; supported-empty
     and unsupported are separate `Section.supported` states.
   - `infrastructure/connectors/jira/` holds the shared helpers extracted from
-    Xray: `meta_paging.py` (bounded `startAt`/`isLast` and Cloud
-    `nextPageToken` paging that fails closed on empty non-terminal pages,
-    repeated or missing tokens, and page-budget exhaustion), `meta_fields.py`
-    (createmeta/editmeta/transition field parsing) and `work_item_meta.py`
-    (read-only Cloud/Data Center reader). Xray Server keeps only its
-    Manual/Cucumber mappings (#402 owns Xray-specific discovery).
-    Infrastructure cannot import `application`, so
-    `composition/jira/work_item_config.py` adapts the reader to the port.
+    Xray: `meta_paging.py` (Data Center `values`/`isLast` and optional Cloud
+    `nextPageToken` for listings that use them; Cloud createmeta pages via
+    `issueTypes`/`fields` with `startAt`/`total`; bare-array assignable
+    search that advances by `maxResults` on Cloud so a short page is not
+    treated as terminal), `meta_fields.py` (createmeta/editmeta/transition
+    field parsing) and `work_item_meta.py` (read-only Cloud/Data Center
+    reader). Xray Server keeps only its Manual/Cucumber mappings (#402 owns
+    Xray-specific discovery). Infrastructure cannot import `application`, so
+    `composition/jira/work_item_config.py` adapts the reader to the port;
+    Hub refresh/`JiraConnectorError` failures map to `connection_failed`,
+    and assignable-user `ConnectorAuthError` maps to `permission_denied`
+    without wiping the workspace OAuth grant. Cloud OAuth requests
+    `read:jira-user` for assignable search.
   - Composition resolves edition, site, credentials and project selection
     only from the trusted Hub workspace row (#496); a project is authorized
     when it is in the workspace's saved Jira selection and the caller has an

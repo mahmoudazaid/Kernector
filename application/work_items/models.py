@@ -60,7 +60,7 @@ class ConfigurationField:
     kind: str
     required: bool = False
     has_default: bool = False
-    default: ProviderOption | ProviderValue = None
+    default: ProviderOption | tuple[ProviderOption, ...] | ProviderValue = None
     supported_operations: tuple[str, ...] = ()
     allowed_values: tuple[ProviderOption, ...] | None = None
     allowed_values_mode: Literal["inline", "search_required", "none"] = "none"

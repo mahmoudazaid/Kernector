@@ -68,6 +68,22 @@ def _seed(jira, project: str, issue: str) -> None:  # noqa: ANN001
                     ],
                 },
                 {
+                    "fieldId": "labels",
+                    "name": "Labels",
+                    "required": False,
+                    "hasDefaultValue": True,
+                    "defaultValue": [
+                        {"id": "10", "name": "backend"},
+                        {"id": "11", "name": "urgent"},
+                    ],
+                    "operations": ["add", "set", "remove"],
+                    "schema": {"type": "array", "items": "string", "system": "labels"},
+                    "allowedValues": [
+                        {"id": "10", "name": "backend"},
+                        {"id": "11", "name": "urgent"},
+                    ],
+                },
+                {
                     "fieldId": "customfield_10100",
                     "name": "Team",
                     "required": True,

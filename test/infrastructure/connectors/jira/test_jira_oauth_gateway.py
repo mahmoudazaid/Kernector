@@ -51,7 +51,7 @@ def test_authorization_url_follows_atlassian_3lo_contract(tmp_path: Path) -> Non
     assert parse_qs(parts.query) == {
         "audience": ["api.atlassian.com"],
         "client_id": ["client-id"],
-        "scope": ["read:jira-work read:me offline_access"],
+        "scope": ["read:jira-work read:jira-user read:me offline_access"],
         "redirect_uri": ["http://localhost:8000/api/v1/connectors/jira/oauth/callback"],
         "state": ["state-123"],
         "response_type": ["code"],
@@ -75,7 +75,7 @@ def test_exchange_code_posts_json_and_returns_grant(tmp_path: Path) -> None:
                 "access_token": SECRET_ACCESS,
                 "refresh_token": SECRET_REFRESH,
                 "expires_in": 3600,
-                "scope": "read:jira-work read:me offline_access",
+                "scope": "read:jira-work read:jira-user read:me offline_access",
             },
         )
 
@@ -148,7 +148,7 @@ def test_refresh_rejection_raises_invalid_grant_without_tokens(
     assert CLIENT_SECRET not in str(caught.value)
 
 
-JIRA_SCOPES = ["read:jira-work", "read:me"]
+JIRA_SCOPES = ["read:jira-work", "read:jira-user", "read:me"]
 CONFLUENCE_SCOPES = ["read:confluence-content.all"]
 
 
@@ -180,7 +180,7 @@ def test_fetch_accessible_resources_parses_containers(tmp_path: Path) -> None:
             id="cloud-1",
             name="Acme",
             url="https://acme.atlassian.net",
-            scopes=("read:jira-work", "read:me"),
+            scopes=("read:jira-work", "read:jira-user", "read:me"),
         ),
     )
 

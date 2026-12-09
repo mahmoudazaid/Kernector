@@ -12,7 +12,7 @@ from urllib.parse import unquote
 
 from domain.errors import ConnectorNotFoundError
 
-Broken = Literal["empty_non_terminal", "looping_token", "endless"] | None
+Broken = Literal["empty_non_terminal", "endless"] | None
 
 
 class ScriptedJira:
@@ -102,39 +102,57 @@ class ScriptedJira:
     def _createmeta(self, rest: list[str], query: dict[str, str]) -> object:
         project = self._project(rest[0])
         if len(rest) == 2 and rest[1] == "issuetypes":
-            return self._page(list(project["types"]), query)  # type: ignore[arg-type]
+            return self._page(list(project["types"]), query, items_key="issueTypes")  # type: ignore[arg-type]
         if len(rest) == 3 and rest[1] == "issuetypes":
             fields = project["fields"].get(rest[2])  # type: ignore[union-attr]
             if fields is None:
                 raise ConnectorNotFoundError("missing type")
-            return self._page(list(fields), query)
+            return self._page(list(fields), query, items_key="fields")
         raise AssertionError(f"unscripted createmeta path {rest}")
 
-    def _page(self, values: list[dict[str, object]], query: dict[str, str]) -> object:
+    def _page(
+        self, values: list[dict[str, object]], query: dict[str, str], *, items_key: str
+    ) -> object:
         if self.broken == "empty_non_terminal":
+            if self.edition == "cloud":
+                return {
+                    items_key: [],
+                    "startAt": 0,
+                    "maxResults": self.page_size,
+                    "total": 1,
+                }
             return {"values": [], "isLast": False}
         if self.broken == "endless":
+            if self.edition == "cloud":
+                start = int(query.get("startAt", "0"))
+                return {
+                    items_key: [{"id": "x", "name": "x"}],
+                    "startAt": start,
+                    "maxResults": self.page_size,
+                    "total": 10**9,
+                }
             return {"values": [{"id": "x", "name": "x"}], "isLast": False}
-        token_mode = self.edition == "cloud"
-        if "nextPageToken" in query:
-            token = query["nextPageToken"]
-            start = self.page_size if token == "loop" else int(token)
-        else:
-            start = int(query.get("startAt", "0"))
+        start = int(query.get("startAt", "0"))
         size = min(int(query.get("maxResults", "50")), self.page_size)
         chunk = values[start : start + size]
+        if self.edition == "cloud":
+            return {
+                items_key: chunk,
+                "startAt": start,
+                "maxResults": size,
+                "total": len(values),
+            }
         is_last = start + len(chunk) >= len(values)
-        payload: dict[str, object] = {"values": chunk, "isLast": is_last, "startAt": start}
-        if token_mode and not is_last:
-            payload["nextPageToken"] = (
-                "loop" if self.broken == "looping_token" else str(start + len(chunk))
-            )
-        return payload
+        return {"values": chunk, "isLast": is_last, "startAt": start}
 
     def _users(self, query: dict[str, str]) -> list[dict[str, object]]:
         project = query.get("project")
         assert project is not None, "assignable users must be project-scoped"
-        term = (query.get("query") if self.edition == "cloud" else query.get("username")) or ""
+        if self.edition == "cloud":
+            assert "query" in query, "Cloud assignable search always sends query"
+            term = query["query"]
+        else:
+            term = query.get("username") or ""
         users = [
             u
             for u in self.users.get(project, [])

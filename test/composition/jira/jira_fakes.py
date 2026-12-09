@@ -33,7 +33,7 @@ from infrastructure.connectors.jira.sql_oauth import (
 )
 
 SECRET = "atl-secret-token-value"
-READ = ("read:jira-work", "read:me")
+READ = ("read:jira-work", "read:jira-user", "read:me")
 DEFAULT_WORKSPACE_ID = "ws_a"
 
 ACME = JiraSite(cloud_id="cloud-acme", site_url="https://acme.atlassian.net", name="Acme")

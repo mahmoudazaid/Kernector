@@ -27,6 +27,7 @@ from infrastructure.connectors.jira.meta_fields import (
 from infrastructure.connectors.jira.meta_paging import (
     PAGE_SIZE,
     paged_array,
+    paged_createmeta,
     paged_values,
 )
 
@@ -93,7 +94,10 @@ class JiraWorkItemMetaReader:
         self._edition = edition
 
     def issue_types(self, project_key: str) -> tuple[IssueTypeMeta, ...]:
-        entries = self._paged(f"/issue/createmeta/{_seg(project_key)}/issuetypes")
+        entries = self._paged(
+            f"/issue/createmeta/{_seg(project_key)}/issuetypes",
+            cloud_keys=("issueTypes",),
+        )
         types: list[IssueTypeMeta] = []
         for entry in entries:
             type_id, name = _text(entry.get("id")), _text(entry.get("name"))
@@ -139,7 +143,8 @@ class JiraWorkItemMetaReader:
 
     def create_fields(self, project_key: str, issue_type_id: str) -> tuple[MetaField, ...]:
         entries = self._paged(
-            f"/issue/createmeta/{_seg(project_key)}/issuetypes/{_seg(issue_type_id)}"
+            f"/issue/createmeta/{_seg(project_key)}/issuetypes/{_seg(issue_type_id)}",
+            cloud_keys=("fields", "results"),
         )
         return parse_create_fields(entries)
 
@@ -203,8 +208,8 @@ class JiraWorkItemMetaReader:
         )
         term = (search or "").strip()
         if self._edition == "cloud":
-            if term:
-                scope["query"] = term
+            # Cloud always requires ``query`` (empty string is allowed).
+            scope["query"] = term
         else:
             scope["username"] = term or "."
 
@@ -213,6 +218,9 @@ class JiraWorkItemMetaReader:
             page_size=_USER_PAGE_SIZE,
             max_pages=_USER_MAX_PAGES,
             max_items=MAX_ASSIGNABLE_USERS,
+            # Cloud filters assignable users after the window, so a short page
+            # is not terminal; advance by maxResults and stop on empty/budget.
+            stop_on_short_page=self._edition != "cloud",
             failed_message=_MSG_FAILED,
         )
         users: list[UserMeta] = []
@@ -223,11 +231,22 @@ class JiraWorkItemMetaReader:
                 users.append(UserMeta(ref, display, entry.get("active") is not False))
         return tuple(users), truncated
 
-    def _paged(self, path: str) -> list[Mapping[str, object]]:
+    def _paged(
+        self, path: str, *, cloud_keys: tuple[str, ...]
+    ) -> list[Mapping[str, object]]:
+        def request(params: Mapping[str, str]) -> object:
+            return self._get(path, params)
+
+        if self._edition == "cloud":
+            return paged_createmeta(
+                request,
+                items_keys=cloud_keys,
+                page_size=PAGE_SIZE,
+                failed_message=_MSG_FAILED,
+            )
         return paged_values(
-            lambda params: self._get(path, params),
+            request,
             page_size=PAGE_SIZE,
-            allow_tokens=self._edition == "cloud",
             failed_message=_MSG_FAILED,
         )
 

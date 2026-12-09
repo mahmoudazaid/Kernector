@@ -16,6 +16,7 @@ from typing import TypeVar
 from application.errors import JiraNotConnectedError
 from application.work_items.discover import DiscoverWorkItemConfiguration
 from application.work_items.errors import (
+    ConnectionFailedError,
     MissingConfigurationError,
     PermissionDeniedError,
     UnsupportedCapabilityError,
@@ -35,7 +36,7 @@ from application.work_items.models import (
 )
 from composition.jira.edition import require_workspace_jira_edition
 from domain.auth.ports import MembershipStore
-from domain.errors import ConnectorNotFoundError
+from domain.errors import ConnectorAuthError, ConnectorNotFoundError
 from domain.jira.ports import WorkspaceJiraConfigStore
 from infrastructure.config import Settings
 from infrastructure.connectors.jira.meta_fields import (
@@ -280,25 +281,32 @@ def build_work_item_config_discovery(
         memberships = build_auth_store(settings)
 
     def run(operation: Callable[[JiraWorkItemMetaReader], _T]) -> _T:
-        edition: Edition = require_workspace_jira_edition(
-            settings, workspace_id=workspace_id, config_store=config_store
-        )
-        if edition == "data_center":
-            return _run_data_center(
+        from composition.errors import JiraConnectorError
+
+        try:
+            edition: Edition = require_workspace_jira_edition(
+                settings, workspace_id=workspace_id, config_store=config_store
+            )
+            if edition == "data_center":
+                return _run_data_center(
+                    settings,
+                    workspace_id,
+                    operation,
+                    credential_store=dc_credential_store,
+                    client_factory=dc_client_factory,
+                )
+            return _run_cloud(
                 settings,
                 workspace_id,
                 operation,
-                credential_store=dc_credential_store,
-                client_factory=dc_client_factory,
+                connection_store=cloud_connection_store,
+                gateway=cloud_gateway,
+                client_factory=cloud_client_factory,
             )
-        return _run_cloud(
-            settings,
-            workspace_id,
-            operation,
-            connection_store=cloud_connection_store,
-            gateway=cloud_gateway,
-            client_factory=cloud_client_factory,
-        )
+        except JiraConnectorError as error:
+            # Refresh / transport failures from Hub Cloud or DC must surface as
+            # connection_failed, not escape the discovery taxonomy.
+            raise ConnectionFailedError() from error
 
     def selected_keys() -> tuple[str, ...]:
         return workspace_jira_selection(
@@ -383,6 +391,11 @@ def _users(
         users, truncated = reader.assignable_users(project_key=project, search=search)
     except ConnectorNotFoundError:
         return Section.unsupported()
+    except ConnectorAuthError as error:
+        # Missing ``read:jira-user`` (or a project-level deny) is permission
+        # denied for this search — do not re-raise into ``_with_access_token``,
+        # which would wipe the workspace grant on retry.
+        raise PermissionDeniedError() from error
     return Section.of(tuple(_user(u) for u in users), truncated=truncated)
 
 
@@ -451,9 +464,21 @@ def _allowed_option(option: Mapping[str, object]) -> ProviderOption | None:
     return ProviderOption(identity, option_label(option) or identity, "allowed_value")
 
 
-def _default(value: object) -> ProviderOption | str | int | float | bool | None:
+def _default(
+    value: object,
+) -> ProviderOption | tuple[ProviderOption, ...] | str | int | float | bool | None:
     if isinstance(value, Mapping):
         return _allowed_option(value)
+    if isinstance(value, list | tuple):
+        options = tuple(
+            option
+            for option in (
+                _allowed_option(entry) if isinstance(entry, Mapping) else None
+                for entry in value
+            )
+            if option is not None
+        )
+        return options or None
     if isinstance(value, str | int | float | bool):
         return value
     return None

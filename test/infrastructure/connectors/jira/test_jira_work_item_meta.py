@@ -72,9 +72,11 @@ def test_assignable_users_need_exactly_one_scope_and_use_edition_parameters() ->
     reader_dc = JiraWorkItemMetaReader(dc, "data_center")
 
     reader_cloud.assignable_users(project_key="ENG", search="ada")
+    reader_cloud.assignable_users(project_key="ENG")
     reader_dc.assignable_users(project_key="ENG")
 
     assert cloud.calls[0][1]["query"] == "ada" and "username" not in cloud.calls[0][1]
+    assert cloud.calls[1][1]["query"] == "" and "username" not in cloud.calls[1][1]
     assert dc.calls[0][1]["username"] == "." and "query" not in dc.calls[0][1]
     for reader in (reader_cloud, reader_dc):
         with pytest.raises(ConnectorError):
@@ -115,6 +117,26 @@ def test_assignable_users_are_capped() -> None:
     )
 
     assert len(users) == MAX_ASSIGNABLE_USERS and truncated is True
+
+
+def test_cloud_assignable_users_continue_after_a_short_page() -> None:
+    pages = {
+        0: [{"accountId": "a1", "displayName": "Ada"}],
+        50: [{"accountId": "a2", "displayName": "Bob"}, {"accountId": "a3", "displayName": "Cy"}],
+        100: [],
+    }
+
+    class _ShortThenMore:
+        def get_json(self, path, *, params=None):  # noqa: ANN001, ANN201
+            start = int(params["startAt"])  # type: ignore[index]
+            return pages[start]
+
+    users, truncated = JiraWorkItemMetaReader(_ShortThenMore(), "cloud").assignable_users(
+        project_key="ENG"
+    )
+
+    assert [u.user_ref for u in users] == ["a1", "a2", "a3"]
+    assert truncated is False
 
 
 # -- real clients: get_json uses the shared secret-free error mapping --------

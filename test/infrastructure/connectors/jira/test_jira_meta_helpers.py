@@ -13,7 +13,11 @@ from infrastructure.connectors.jira.meta_fields import (
     parse_create_fields,
     parse_edit_fields,
 )
-from infrastructure.connectors.jira.meta_paging import paged_array, paged_values
+from infrastructure.connectors.jira.meta_paging import (
+    paged_array,
+    paged_createmeta,
+    paged_values,
+)
 
 
 def _script(*pages: object):
@@ -128,6 +132,90 @@ def test_paged_array_stops_on_a_short_page() -> None:
     assert [i["a"] for i in items] == [1, 2, 3]
     assert truncated is False
     assert [c["startAt"] for c in calls] == ["0", "2"]
+
+
+def test_paged_array_cloud_short_page_is_not_terminal() -> None:
+    request, calls = _script(
+        [{"a": 1}],
+        [{"a": 2}, {"a": 3}],
+        [],
+    )
+
+    items, truncated = paged_array(request, page_size=2, stop_on_short_page=False)
+
+    assert [i["a"] for i in items] == [1, 2, 3]
+    assert truncated is False
+    assert [c["startAt"] for c in calls] == ["0", "2", "4"]
+
+
+def test_paged_createmeta_pages_by_total_and_item_key() -> None:
+    request, calls = _script(
+        {
+            "startAt": 0,
+            "maxResults": 2,
+            "total": 3,
+            "issueTypes": [{"id": "1"}, {"id": "2"}],
+        },
+        {
+            "startAt": 2,
+            "maxResults": 2,
+            "total": 3,
+            "issueTypes": [{"id": "3"}],
+        },
+    )
+
+    values = paged_createmeta(request, items_keys=("issueTypes",), page_size=2)
+
+    assert [v["id"] for v in values] == ["1", "2", "3"]
+    assert [c["startAt"] for c in calls] == ["0", "2"]
+
+
+def test_paged_createmeta_honours_server_capped_max_results() -> None:
+    request, calls = _script(
+        {
+            "startAt": 0,
+            "maxResults": 2,
+            "total": 5,
+            "issueTypes": [{"id": "1"}, {"id": "2"}],
+        },
+        {
+            "startAt": 2,
+            "maxResults": 2,
+            "total": 5,
+            "issueTypes": [{"id": "3"}, {"id": "4"}],
+        },
+        {
+            "startAt": 4,
+            "maxResults": 2,
+            "total": 5,
+            "issueTypes": [{"id": "5"}],
+        },
+    )
+
+    values = paged_createmeta(request, items_keys=("issueTypes",), page_size=100)
+
+    assert [v["id"] for v in values] == ["1", "2", "3", "4", "5"]
+    assert [c["startAt"] for c in calls] == ["0", "2", "4"]
+    assert all(c["maxResults"] == "100" for c in calls)
+
+
+def test_paged_createmeta_accepts_fields_or_results_alias() -> None:
+    request, _ = _script(
+        {"startAt": 0, "maxResults": 1, "total": 1, "results": [{"id": "f1"}]}
+    )
+
+    values = paged_createmeta(request, items_keys=("fields", "results"), page_size=1)
+
+    assert [v["id"] for v in values] == ["f1"]
+
+
+def test_paged_createmeta_empty_non_terminal_fails_closed() -> None:
+    request, _ = _script(
+        {"startAt": 0, "maxResults": 2, "total": 4, "issueTypes": []}
+    )
+
+    with pytest.raises(ConnectorUnavailableError):
+        paged_createmeta(request, items_keys=("issueTypes",), page_size=2)
 
 
 def test_paged_array_reports_truncation_at_the_page_budget() -> None:

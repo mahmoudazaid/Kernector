@@ -154,7 +154,15 @@ class FieldOut(_Strict):
     kind: str
     required: bool
     has_default: bool
-    default: ProviderOptionOut | str | int | float | bool | None
+    default: (
+        ProviderOptionOut
+        | list[ProviderOptionOut]
+        | str
+        | int
+        | float
+        | bool
+        | None
+    )
     supported_operations: list[str]
     allowed_values: list[ProviderOptionOut] | None
     allowed_values_mode: Literal["inline", "search_required", "none"]
@@ -370,13 +378,21 @@ def _options(section: Section[ProviderOption]) -> OptionSection:
 
 def _field(field: ConfigurationField) -> FieldOut:
     default = field.default
+    if isinstance(default, ProviderOption):
+        mapped_default: (
+            ProviderOptionOut | list[ProviderOptionOut] | str | int | float | bool | None
+        ) = _option(default)
+    elif isinstance(default, tuple):
+        mapped_default = [_option(entry) for entry in default]
+    else:
+        mapped_default = default
     return FieldOut(
         provider_key=field.provider_key,
         display_name=field.display_name,
         kind=field.kind,
         required=field.required,
         has_default=field.has_default,
-        default=_option(default) if isinstance(default, ProviderOption) else default,
+        default=mapped_default,
         supported_operations=list(field.supported_operations),
         allowed_values=(
             None

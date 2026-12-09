@@ -77,10 +77,9 @@ def test_pagination_markers_follow_the_edition(harness) -> None:  # noqa: ANN001
 
     type_calls = [q for p, q in harness.jira_a.calls if p.endswith("/issuetypes")]
     assert len(type_calls) == 3
-    if harness.edition == "cloud":
-        assert "nextPageToken" in type_calls[1] and "startAt" not in type_calls[1]
-    else:
-        assert [q["startAt"] for q in type_calls] == ["0", "2", "4"]
+    # Cloud createmeta and Data Center both page with startAt / maxResults.
+    assert [q["startAt"] for q in type_calls] == ["0", "2", "4"]
+    assert all("nextPageToken" not in q for q in type_calls)
 
 
 def test_supported_empty_is_distinct_from_unsupported(harness) -> None:  # noqa: ANN001
@@ -121,6 +120,9 @@ def test_create_context_describes_fields_defaults_and_allowed_values(harness) ->
     assert priority.has_default and priority.default.display_name == "Medium"
     assert [o.display_name for o in priority.allowed_values] == ["High", "Medium"]
     assert priority.allowed_values_mode == "inline"
+    labels = fields["labels"]
+    assert labels.has_default and labels.kind == "multi_text"
+    assert [o.display_name for o in labels.default] == ["backend", "urgent"]
     team = fields["customfield_10100"]
     assert team.custom is True and team.required is True
     assert team.kind == "choice"
@@ -185,15 +187,6 @@ def test_incomplete_page_sequences_fail_closed(harness, broken: str) -> None:  #
         _project(harness)
     with pytest.raises(TemporarilyUnavailableError):
         _create(harness)
-
-
-def test_looping_cloud_tokens_fail_closed(harness) -> None:  # noqa: ANN001
-    if harness.edition != "cloud":
-        pytest.skip("token paging is a Cloud behavior")
-    harness.jira_a.broken = "looping_token"
-
-    with pytest.raises(TemporarilyUnavailableError):
-        _project(harness)
 
 
 # -- edit context ------------------------------------------------------

@@ -10,14 +10,16 @@ Termination rules (Data Center ``startAt`` / ``maxResults``):
 * An empty page that is not terminal fails closed.
 * Exhausting the page budget fails closed.
 
-Cloud may answer with ``nextPageToken`` (``allow_tokens=True``): a token that is
-repeated, or a non-terminal page without a token once token paging started,
-fails closed.
+Cloud createmeta uses ``issueTypes`` / ``fields`` (optional ``results`` alias)
+with ``startAt`` / ``total`` — see :func:`paged_createmeta`. Cloud may also
+answer other listings with ``nextPageToken`` (``allow_tokens=True``): a token
+that is repeated, or a non-terminal page without a token once token paging
+started, fails closed.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 
 from domain.errors import ConnectorError, ConnectorUnavailableError
 
@@ -85,20 +87,77 @@ def paged_values(
     raise ConnectorUnavailableError(unavailable_message)
 
 
+def paged_createmeta(
+    request: PageRequest,
+    *,
+    items_keys: Sequence[str],
+    page_size: int = PAGE_SIZE,
+    max_pages: int = MAX_PAGES,
+    failed_message: str = DEFAULT_FAILED_MESSAGE,
+    unavailable_message: str = DEFAULT_UNAVAILABLE_MESSAGE,
+) -> list[Mapping[str, object]]:
+    """Collect Cloud createmeta pages keyed by ``issueTypes`` or ``fields``.
+
+    Cloud returns ``startAt`` / ``maxResults`` / ``total`` and the items under
+    ``issueTypes`` (type listing) or ``fields`` / ``results`` (per-type fields).
+    There is no ``values`` / ``isLast`` / ``nextPageToken`` on these endpoints.
+
+    Raises:
+        ConnectorError: Malformed body or missing items list / total.
+        ConnectorUnavailableError: Empty non-terminal page or budget exhaustion.
+    """
+    values: list[Mapping[str, object]] = []
+    start_at = 0
+    for _ in range(max_pages):
+        payload = request({"startAt": str(start_at), "maxResults": str(page_size)})
+        if not isinstance(payload, Mapping):
+            raise ConnectorError(failed_message)
+        page: list[object] | None = None
+        for key in items_keys:
+            candidate = payload.get(key)
+            if isinstance(candidate, list):
+                page = candidate
+                break
+        if page is None:
+            raise ConnectorError(failed_message)
+        total = payload.get("total")
+        if not isinstance(total, int) or total < 0:
+            raise ConnectorError(failed_message)
+        values.extend(v for v in page if isinstance(v, Mapping))
+        if start_at + len(page) >= total:
+            return values
+        if not page:
+            raise ConnectorUnavailableError(unavailable_message)
+        # Prefer the server's applied window so a lowered maxResults cannot skip
+        # rows (common when a gateway or fixture caps below the requested size).
+        applied = payload.get("maxResults")
+        step = applied if isinstance(applied, int) and applied > 0 else len(page)
+        if step <= 0:
+            raise ConnectorUnavailableError(unavailable_message)
+        start_at += step
+    raise ConnectorUnavailableError(unavailable_message)
+
+
 def paged_array(
     request: PageRequest,
     *,
     page_size: int = PAGE_SIZE,
     max_pages: int = MAX_PAGES,
     max_items: int | None = None,
+    stop_on_short_page: bool = True,
     failed_message: str = DEFAULT_FAILED_MESSAGE,
 ) -> tuple[list[Mapping[str, object]], bool]:
     """Collect a bare-array listing paged by ``startAt`` / ``maxResults``.
 
-    Such listings (for example assignable users) carry no ``isLast`` marker: a
-    page shorter than ``page_size`` ends the sequence. Hitting the page or item
-    budget while pages are still full is reported as ``truncated=True``; it is
-    a bounded search result, never an unmarked partial one.
+    Data Center listings (for example assignable users) carry no ``isLast``
+    marker: a page shorter than ``page_size`` ends the sequence. Cloud
+    assignable search may return a short page even when more users exist, so
+    callers pass ``stop_on_short_page=False`` and advance by ``page_size``,
+    stopping only on an empty page or the budget.
+
+    Hitting the page or item budget while more results may remain is reported
+    as ``truncated=True``; it is a bounded search result, never an unmarked
+    partial one.
 
     Returns:
         The collected entries and whether the budget truncated the listing.
@@ -116,7 +175,12 @@ def paged_array(
         items.extend(entries)
         if max_items is not None and len(items) >= max_items:
             return items[:max_items], len(items) > max_items or len(payload) >= page_size
-        if len(payload) < page_size:
-            return items, False
-        start_at += len(payload)
+        if stop_on_short_page:
+            if len(payload) < page_size:
+                return items, False
+            start_at += len(payload)
+        else:
+            if len(payload) == 0:
+                return items, False
+            start_at += page_size
     return items, True

@@ -535,8 +535,8 @@ There is no CLI or API-token path. Tokens stay on the server.
 ### Setup
 
 1. In the [Atlassian developer console](https://developer.atlassian.com/console/myapps/),
-   create an OAuth 2.0 integration. Add the Jira API scopes `read:jira-work`
-   and `read:me`, and set the callback URL to the **Hub** origin
+   create an OAuth 2.0 integration. Add the Jira API scopes `read:jira-work`,
+   `read:jira-user`, and `read:me`, and set the callback URL to the **Hub** origin
    `http://localhost:3000/api/v1/connectors/jira/oauth/callback`
    (or your deployed Hub URL). The Hub BFF forwards the session cookie; do not
    point the provider at `:8000` directly. Re-register the URI after changes.
