@@ -72,11 +72,17 @@ def test_assignable_users_need_exactly_one_scope_and_use_edition_parameters() ->
     reader_dc = JiraWorkItemMetaReader(dc, "data_center")
 
     reader_cloud.assignable_users(project_key="ENG", search="ada")
+    first_cloud_pages = len(cloud.calls)
     reader_cloud.assignable_users(project_key="ENG")
     reader_dc.assignable_users(project_key="ENG")
 
+    # Cloud scans every startAt window through the 1,000-user ceiling; assert
+    # edition params on the first page of each assignable_users invocation.
     assert cloud.calls[0][1]["query"] == "ada" and "username" not in cloud.calls[0][1]
-    assert cloud.calls[1][1]["query"] == "" and "username" not in cloud.calls[1][1]
+    assert cloud.calls[first_cloud_pages][1]["query"] == "" and (
+        "username" not in cloud.calls[first_cloud_pages][1]
+    )
+    assert first_cloud_pages == 20
     assert dc.calls[0][1]["username"] == "." and "query" not in dc.calls[0][1]
     for reader in (reader_cloud, reader_dc):
         with pytest.raises(ConnectorError):
@@ -123,13 +129,14 @@ def test_cloud_assignable_users_continue_after_a_short_page() -> None:
     pages = {
         0: [{"accountId": "a1", "displayName": "Ada"}],
         50: [{"accountId": "a2", "displayName": "Bob"}, {"accountId": "a3", "displayName": "Cy"}],
-        100: [],
     }
+    starts: list[int] = []
 
     class _ShortThenMore:
         def get_json(self, path, *, params=None):  # noqa: ANN001, ANN201
             start = int(params["startAt"])  # type: ignore[index]
-            return pages[start]
+            starts.append(start)
+            return pages.get(start, [])
 
     users, truncated = JiraWorkItemMetaReader(_ShortThenMore(), "cloud").assignable_users(
         project_key="ENG"
@@ -137,6 +144,30 @@ def test_cloud_assignable_users_continue_after_a_short_page() -> None:
 
     assert [u.user_ref for u in users] == ["a1", "a2", "a3"]
     assert truncated is False
+    assert starts == list(range(0, 1000, 50))
+
+
+def test_cloud_assignable_users_continue_after_an_empty_page() -> None:
+    pages = {
+        0: [],
+        50: [{"accountId": "a1", "displayName": "Ada"}],
+        100: [],
+    }
+    starts: list[int] = []
+
+    class _EmptyThenMore:
+        def get_json(self, path, *, params=None):  # noqa: ANN001, ANN201
+            start = int(params["startAt"])  # type: ignore[index]
+            starts.append(start)
+            return pages.get(start, [])
+
+    users, truncated = JiraWorkItemMetaReader(_EmptyThenMore(), "cloud").assignable_users(
+        project_key="ENG"
+    )
+
+    assert [u.user_ref for u in users] == ["a1"]
+    assert truncated is False
+    assert starts == list(range(0, 1000, 50))
 
 
 # -- real clients: get_json uses the shared secret-free error mapping --------

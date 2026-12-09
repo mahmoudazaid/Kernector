@@ -134,18 +134,87 @@ def test_paged_array_stops_on_a_short_page() -> None:
     assert [c["startAt"] for c in calls] == ["0", "2"]
 
 
+def _windowed_request(pages: dict[int, list[Mapping[str, object]]]):
+    calls: list[Mapping[str, str]] = []
+
+    def request(params: Mapping[str, str]) -> object:
+        calls.append(dict(params))
+        return pages.get(int(params["startAt"]), [])
+
+    return request, calls
+
+
 def test_paged_array_cloud_short_page_is_not_terminal() -> None:
-    request, calls = _script(
-        [{"a": 1}],
-        [{"a": 2}, {"a": 3}],
-        [],
+    request, calls = _windowed_request(
+        {
+            0: [{"a": 1}],
+            2: [{"a": 2}, {"a": 3}],
+        }
     )
 
-    items, truncated = paged_array(request, page_size=2, stop_on_short_page=False)
+    items, truncated = paged_array(
+        request,
+        page_size=2,
+        max_pages=5,
+        stop_on_short_page=False,
+        window_cap=10,
+    )
 
     assert [i["a"] for i in items] == [1, 2, 3]
     assert truncated is False
+    assert [c["startAt"] for c in calls] == ["0", "2", "4", "6", "8"]
+
+
+def test_paged_array_cloud_empty_page_is_not_terminal() -> None:
+    request, calls = _windowed_request(
+        {
+            0: [],
+            2: [{"a": 1}],
+            4: [],
+        }
+    )
+
+    items, truncated = paged_array(
+        request,
+        page_size=2,
+        max_pages=5,
+        stop_on_short_page=False,
+        window_cap=6,
+    )
+
+    assert [i["a"] for i in items] == [1]
+    assert truncated is False
     assert [c["startAt"] for c in calls] == ["0", "2", "4"]
+
+
+def test_paged_array_cloud_max_items_marks_truncated() -> None:
+    request, _calls = _script([{"a": 1}, {"a": 2}])
+
+    items, truncated = paged_array(
+        request,
+        page_size=2,
+        max_items=1,
+        stop_on_short_page=False,
+    )
+
+    assert [i["a"] for i in items] == [1]
+    assert truncated is True
+
+
+def test_paged_array_cloud_page_budget_marks_truncated() -> None:
+    request, calls = _windowed_request({0: [{"a": 1}]})
+
+    items, truncated = paged_array(
+        request,
+        page_size=2,
+        max_pages=2,
+        stop_on_short_page=False,
+        window_cap=100,
+    )
+
+    assert [i["a"] for i in items] == [1]
+    assert truncated is True
+    assert [c["startAt"] for c in calls] == ["0", "2"]
 
 
 def test_paged_createmeta_pages_by_total_and_item_key() -> None:

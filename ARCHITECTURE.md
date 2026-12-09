@@ -1051,8 +1051,9 @@ the agents; Kernector supplies evidence and allowlisted tools.
     Xray: `meta_paging.py` (Data Center `values`/`isLast` and optional Cloud
     `nextPageToken` for listings that use them; Cloud createmeta pages via
     `issueTypes`/`fields` with `startAt`/`total`; bare-array assignable
-    search that advances by `maxResults` on Cloud so a short page is not
-    treated as terminal), `meta_fields.py` (createmeta/editmeta/transition
+    search that advances by `maxResults` on Cloud through Atlassian's
+    1,000-user window so a short or empty page is not treated as terminal),
+    `meta_fields.py` (createmeta/editmeta/transition
     field parsing) and `work_item_meta.py` (read-only Cloud/Data Center
     reader). Xray Server keeps only its Manual/Cucumber mappings (#402 owns
     Xray-specific discovery). Infrastructure cannot import `application`, so

@@ -34,8 +34,13 @@ from infrastructure.connectors.jira.meta_paging import (
 Edition = Literal["cloud", "data_center"]
 
 MAX_ASSIGNABLE_USERS = 200
+# Cloud assignable search filters each startAt/maxResults window after the
+# fact (Atlassian caps the searchable window at 1,000 users). Scan every
+# window through that ceiling so an empty/short page is never mistaken for
+# the end of the listing.
 _USER_PAGE_SIZE = 50
-_USER_MAX_PAGES = 6
+CLOUD_ASSIGNABLE_WINDOW_CAP = 1000
+_USER_MAX_PAGES = CLOUD_ASSIGNABLE_WINDOW_CAP // _USER_PAGE_SIZE
 _MSG_FAILED = "The Jira request failed."
 
 
@@ -213,14 +218,17 @@ class JiraWorkItemMetaReader:
         else:
             scope["username"] = term or "."
 
+        cloud = self._edition == "cloud"
         entries, truncated = paged_array(
             lambda page: self._get("/user/assignable/search", {**scope, **page}),
             page_size=_USER_PAGE_SIZE,
             max_pages=_USER_MAX_PAGES,
             max_items=MAX_ASSIGNABLE_USERS,
-            # Cloud filters assignable users after the window, so a short page
-            # is not terminal; advance by maxResults and stop on empty/budget.
-            stop_on_short_page=self._edition != "cloud",
+            # Cloud filters assignable users after the window, so short/empty
+            # pages are inconclusive; scan every window through the 1,000-user
+            # ceiling and mark truncated unless that ceiling was reached.
+            stop_on_short_page=not cloud,
+            window_cap=CLOUD_ASSIGNABLE_WINDOW_CAP if cloud else None,
             failed_message=_MSG_FAILED,
         )
         users: list[UserMeta] = []

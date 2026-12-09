@@ -145,19 +145,23 @@ def paged_array(
     max_pages: int = MAX_PAGES,
     max_items: int | None = None,
     stop_on_short_page: bool = True,
+    window_cap: int | None = None,
     failed_message: str = DEFAULT_FAILED_MESSAGE,
 ) -> tuple[list[Mapping[str, object]], bool]:
     """Collect a bare-array listing paged by ``startAt`` / ``maxResults``.
 
     Data Center listings (for example assignable users) carry no ``isLast``
     marker: a page shorter than ``page_size`` ends the sequence. Cloud
-    assignable search may return a short page even when more users exist, so
-    callers pass ``stop_on_short_page=False`` and advance by ``page_size``,
-    stopping only on an empty page or the budget.
+    assignable search filters each ``startAt``/``maxResults`` window after
+    the fact, so a short or empty page is inconclusive — callers pass
+    ``stop_on_short_page=False`` and advance by ``page_size`` through every
+    window until ``window_cap`` (Atlassian's 1,000-user search ceiling) or
+    the page budget.
 
     Hitting the page or item budget while more results may remain is reported
     as ``truncated=True``; it is a bounded search result, never an unmarked
-    partial one.
+    partial one. Completing a full ``window_cap`` scan reports
+    ``truncated=False``.
 
     Returns:
         The collected entries and whether the budget truncated the listing.
@@ -174,13 +178,17 @@ def paged_array(
         entries = [v for v in payload if isinstance(v, Mapping)]
         items.extend(entries)
         if max_items is not None and len(items) >= max_items:
-            return items[:max_items], len(items) > max_items or len(payload) >= page_size
+            # Filter-window mode cannot infer "no more users" from page length.
+            more = True if not stop_on_short_page else (
+                len(items) > max_items or len(payload) >= page_size
+            )
+            return items[:max_items], more
         if stop_on_short_page:
             if len(payload) < page_size:
                 return items, False
             start_at += len(payload)
-        else:
-            if len(payload) == 0:
-                return items, False
-            start_at += page_size
+            continue
+        start_at += page_size
+        if window_cap is not None and start_at >= window_cap:
+            return items, False
     return items, True
