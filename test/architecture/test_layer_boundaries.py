@@ -36,6 +36,8 @@ IO_PACKAGES = {
     "langchain_google_genai",
     "langchain_openai",
     "langgraph",
+    "langsmith",
+    "langfuse",
     "openai",
     "anthropic",
     "ollama",

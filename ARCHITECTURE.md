@@ -1075,6 +1075,34 @@ the agents; Kernector supplies evidence and allowlisted tools.
     there is no runtime dependency on either. REST shapes are covered by
     offline contract tests only (`test/composition/work_item_config_contract/`);
     live Cloud/DC verification is not claimed.
+- Work item creation contract (#648 / Feature #610): provider-agnostic create
+  models, a pure validator, ports, and metadata sources live in
+  `application/work_items/` (`create_models.py`, `create_validator.py`,
+  `create_ports.py`, `create_metadata.py`, `create_native_source.py`). No
+  provider writes, AI, or MCP create tools ship in this Story.
+  - `CreateWorkItemPayload` is deeply immutable and carries
+    `execution_mode` (`kernector_managed` | `client_mediated`). Caller
+    identity stays on `WorkItemCaller`. Field values map only to the #410
+    kinds Kernector actually emits; other kinds surface as
+    `unsupported_field_kind`.
+  - `CreateMetadata` is a single normalized document (project + create
+    sections, provenance `native_discovery` | `client_supplied`, capability
+    flags). Provenance is set by the code path, never read from input.
+    Native path: `NativeCreateMetadataSource` calls
+    `DiscoverWorkItemConfiguration` and `map_native_create_metadata`; every
+    #410 failure class propagates unchanged. Client path:
+    `parse_client_supplied_create_metadata` (versioned `v1`, byte/depth/
+    collection caps, strict key allowlist).
+  - `validate_create_payload` is pure and collects every issue (stable
+    order). `kernector_managed` against `client_supplied` metadata is
+    rejected. `CreateOutcome.created` requires identifier +
+    `verification_source`; `is_verified_success` is true only for `created`.
+    `client_reported` is never success. #649 may refine client-mediated
+    handoff details later.
+  - Create errors are a separate taxonomy from discovery
+    (`WorkItemCreateError`). `application/work_items/tool_errors.py`
+    `to_tool_failure` is the single map for #410 and create errors into the
+    domain tool taxonomy; MCP discovery `_tool_failure` delegates to it.
 - Prompts and instructions: the server sends fixed, tool-neutral
   `instructions` (clients read files themselves and send exact text). A tool
   may carry an optional `mcp_prompt` (`McpToolPrompt`, read via `getattr`);

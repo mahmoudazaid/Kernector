@@ -55,6 +55,22 @@ def _seed(jira, project: str, issue: str) -> None:  # noqa: ANN001
                     "schema": {"type": "string", "system": "summary"},
                 },
                 {
+                    "fieldId": "assignee",
+                    "name": "Assignee",
+                    "required": False,
+                    "hasDefaultValue": False,
+                    "operations": ["set"],
+                    "schema": {"type": "user", "system": "assignee"},
+                },
+                {
+                    "fieldId": "reporter",
+                    "name": "Reporter",
+                    "required": False,
+                    "hasDefaultValue": False,
+                    "operations": ["set"],
+                    "schema": {"type": "user", "system": "reporter"},
+                },
+                {
                     "fieldId": "priority",
                     "name": "Priority",
                     "required": False,
