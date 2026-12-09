@@ -171,6 +171,21 @@ class HttpJiraClient:
             params={"fields": ",".join(fields)},
         )
 
+    def get_json(
+        self, path: str, *, params: Mapping[str, str] | None = None
+    ) -> object:
+        """GET ``path`` under the Cloud REST base and return the decoded JSON body.
+
+        Read-only escape hatch for metadata endpoints; failures use the same
+        secret-free mapping as every other call.
+        """
+        try:
+            response = self._client.request("GET", path, params=params)
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            raise map_httpx_error(error, self._httpx) from None
+
     def _request_json(
         self,
         method: str,

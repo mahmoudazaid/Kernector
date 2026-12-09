@@ -535,12 +535,17 @@ There is no CLI or API-token path. Tokens stay on the server.
 ### Setup
 
 1. In the [Atlassian developer console](https://developer.atlassian.com/console/myapps/),
-   create an OAuth 2.0 integration. Add the Jira API scopes `read:jira-work`
-   and `read:me`, and set the callback URL to the **Hub** origin
+   create an OAuth 2.0 integration. Add the Jira API scopes `read:jira-work`,
+   `read:jira-user`, and `read:me`, and set the callback URL to the **Hub** origin
    `http://localhost:3000/api/v1/connectors/jira/oauth/callback`
    (or your deployed Hub URL). The Hub BFF forwards the session cookie; do not
    point the provider at `:8000` directly. Re-register the URI after changes.
-   Kernector also requests `offline_access` to get a refresh token.
+   Kernector also requests `offline_access` to get a refresh token. List every
+   requested scope on the Atlassian app before connecting — Atlassian only
+   allows scopes already added to the app. Existing Cloud deployments that
+   predate `read:jira-user` must add that scope to the app, then **reconnect**
+   Jira in each Cloud workspace so create/edit discovery can read assignable
+   users; older grants do not pick up the scope until re-consent.
 2. Configure the Cloud OAuth application as a System Admin under
    **Settings → Jira** (`/settings/jira`). For existing env deployments, import
    with `uv run python -m presentation.cli.migrate_env_jira_oauth` (fill-gaps

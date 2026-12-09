@@ -206,6 +206,37 @@ def test_unbounded_create_metadata_paging_is_unavailable() -> None:
         _importer(handler).schema()
 
 
+def test_empty_non_terminal_create_metadata_page_is_unavailable() -> None:
+    """Empty page with isLast=false must fail closed (not succeed as empty)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"values": [], "isLast": False})
+
+    with pytest.raises(ConnectorUnavailableError):
+        _importer(handler).schema()
+
+
+def test_create_metadata_values_must_be_a_list() -> None:
+    from domain.errors import ConnectorError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"values": {"id": "1"}, "isLast": True})
+
+    with pytest.raises(ConnectorError):
+        _importer(handler).schema()
+
+
+def test_missing_is_last_is_treated_as_terminal() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/issuetypes"):
+            return httpx.Response(
+                200, json={"values": [{"id": "10100", "name": "Test"}]}
+            )
+        return httpx.Response(200, json={"values": xray_fields()})
+
+    assert _importer(handler).schema().supports_manual is True
+
+
 def test_schema_is_reused_from_the_cache_without_metadata_calls() -> None:
     cache = XraySchemaCache()
     _importer(_Jira(), cache=cache).schema()

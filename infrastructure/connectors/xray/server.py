@@ -36,6 +36,8 @@ from domain.test_management.xray import (
     XrayUpdateRejectedError,
     XrayUpdateUncertainError,
 )
+from infrastructure.connectors.jira.meta_fields import MetaField, parse_create_fields
+from infrastructure.connectors.jira.meta_paging import MAX_PAGES, PAGE_SIZE, paged_values
 from infrastructure.connectors.xray.batch import create_each
 from infrastructure.connectors.xray.errors import (
     MSG_AUTH,
@@ -71,8 +73,8 @@ _HANDLED_SYSTEM_FIELDS = frozenset(
     {"project", "summary", "issuetype", "reporter", "description", "issuelinks"}
 )
 _LABEL_KEYS = ("name", "value")
-_PAGE_SIZE = 100
-_MAX_PAGES = 20
+_PAGE_SIZE = PAGE_SIZE
+_MAX_PAGES = MAX_PAGES
 _UNREADABLE = object()
 
 
@@ -562,24 +564,13 @@ class XrayServerImporter:
         return field_id
 
     def _paged(self, path: str) -> list[Mapping[str, object]]:
-        values: list[Mapping[str, object]] = []
-        start_at = 0
-        for _ in range(_MAX_PAGES):
-            payload = self._request(
-                "GET", path, params={"startAt": str(start_at), "maxResults": str(_PAGE_SIZE)}
-            )
-            if not isinstance(payload, Mapping):
-                raise ConnectorError(MSG_REQUEST_FAILED)
-            page = payload.get("values")
-            if not isinstance(page, list):
-                raise ConnectorError(MSG_REQUEST_FAILED)
-            values.extend(v for v in page if isinstance(v, Mapping))
-            if payload.get("isLast", True) is True:
-                return values
-            if not page:
-                break
-            start_at += len(page)
-        raise ConnectorUnavailableError(MSG_UNAVAILABLE)
+        return paged_values(
+            lambda params: self._request("GET", path, params=params),
+            page_size=_PAGE_SIZE,
+            max_pages=_MAX_PAGES,
+            failed_message=MSG_REQUEST_FAILED,
+            unavailable_message=MSG_UNAVAILABLE,
+        )
 
     def _request(
         self,
@@ -676,31 +667,26 @@ def _epic_from_parent(parent: object) -> tuple[str, str] | None:
 
 
 def _mapping(issue_type_id: str, fields: list[Mapping[str, object]]) -> ServerFieldMapping:
-    by_type: dict[str, Mapping[str, object]] = {}
+    by_type: dict[str, MetaField] = {}
     required: list[RequiredField] = []
     has_issue_links = False
-    for field in fields:
-        field_id = field.get("fieldId")
-        if not isinstance(field_id, str):
-            continue
-        schema = field.get("schema")
-        custom = schema.get("custom") if isinstance(schema, Mapping) else None
-        if field_id == "issuelinks":
+    for field in parse_create_fields(fields):
+        if field.field_id == "issuelinks":
             has_issue_links = True
-        if isinstance(custom, str) and custom in {
+        if field.schema_custom in {
             TEST_TYPE_FIELD,
             MANUAL_STEPS_FIELD,
             CUCUMBER_TYPE_FIELD,
             SCENARIO_FIELD,
         }:
-            by_type.setdefault(custom, field)
+            by_type.setdefault(str(field.schema_custom), field)
             continue
         if (
-            field.get("required") is True
-            and field.get("hasDefaultValue") is not True
-            and field_id not in _HANDLED_SYSTEM_FIELDS
+            field.required
+            and not field.has_default
+            and field.field_id not in _HANDLED_SYSTEM_FIELDS
         ):
-            required.append(_required_field(field_id, field, schema))
+            required.append(_required_field(field))
     test_type = by_type.get(TEST_TYPE_FIELD)
     cucumber_type = by_type.get(CUCUMBER_TYPE_FIELD)
     return ServerFieldMapping(
@@ -718,20 +704,12 @@ def _mapping(issue_type_id: str, fields: list[Mapping[str, object]]) -> ServerFi
     )
 
 
-def _required_field(
-    field_id: str, field: Mapping[str, object], schema: object
-) -> RequiredField:
-    name = field.get("name")
-    options = field.get("allowedValues")
+def _required_field(field: MetaField) -> RequiredField:
     return RequiredField(
-        field_id=field_id,
-        name=name if isinstance(name, str) and name.strip() else field_id,
-        is_array=isinstance(schema, Mapping) and schema.get("type") == "array",
-        allowed=(
-            tuple(o for o in options if isinstance(o, Mapping))
-            if isinstance(options, list)
-            else None
-        ),
+        field_id=field.field_id,
+        name=field.name,
+        is_array=field.is_array,
+        allowed=field.allowed_raw,
     )
 
 
@@ -789,16 +767,16 @@ def _option_reference(option: Mapping[str, object]) -> dict[str, object] | None:
     return None
 
 
-def _field_id(field: Mapping[str, object] | None) -> str | None:
-    return str(field["fieldId"]) if field is not None else None
+def _field_id(field: MetaField | None) -> str | None:
+    return field.field_id if field is not None else None
 
 
-def _option_id(field: Mapping[str, object] | None, value: str) -> str | None:
-    options = field.get("allowedValues") if field is not None else None
-    if not isinstance(options, list):
+def _option_id(field: MetaField | None, value: str) -> str | None:
+    options = field.allowed_raw if field is not None else None
+    if options is None:
         return None
     for option in options:
-        if isinstance(option, Mapping) and option.get("value") == value:
+        if option.get("value") == value:
             option_id = option.get("id")
             return str(option_id) if option_id is not None else None
     return None
