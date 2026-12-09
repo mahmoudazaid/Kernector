@@ -103,10 +103,29 @@ class FanOutRelationshipRecorder:
         close). An empty frozenset means provider Record succeeded with no
         surviving links.
         """
+        return self._execute_children(source, revision=revision, provider_only=False)
+
+    def execute_provider_record(
+        self, source: SourceDocument, *, revision: str
+    ) -> frozenset[str] | None:
+        """Run provider Record children only (skip Match on metadata stubs)."""
+        return self._execute_children(source, revision=revision, provider_only=True)
+
+    def _execute_children(
+        self,
+        source: SourceDocument,
+        *,
+        revision: str,
+        provider_only: bool,
+    ) -> frozenset[str] | None:
         keep: set[str] = set()
         saw_keep = False
         for child in self._recorders:
             if not child.supports(source.reference):
+                continue
+            if provider_only and not getattr(
+                child, "records_provider_declared", False
+            ):
                 continue
             try:
                 if child.needs_record(source, revision=revision):

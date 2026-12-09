@@ -3765,6 +3765,11 @@ export interface components {
       evidence: components["schemas"]["RelationshipEvidenceResponse"][];
       /** Freshness */
       freshness: string;
+      /**
+       * Needs Reconfirmation
+       * @default false
+       */
+      needs_reconfirmation: boolean;
       object: components["schemas"]["RelationshipEndpointResponse"];
       /** Origin */
       origin: string;
@@ -8196,6 +8201,9 @@ export interface operations {
         origin?: string | null;
         verification?: string | null;
         freshness?: string | null;
+        needs_reconfirmation?: boolean | null;
+        /** @description When true, keep only verification=verified, freshness=current, needs_reconfirmation=false (#376). */
+        verified_current?: boolean | null;
       };
       header?: never;
       path: {

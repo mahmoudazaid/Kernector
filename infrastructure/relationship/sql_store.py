@@ -18,6 +18,7 @@ from domain.relationship.models import (
     FRESHNESS_REMOVED,
     FRESHNESS_STALE,
     ORIGIN_DETERMINISTIC,
+    ORIGIN_PROVIDER_DECLARED,
     VERIFICATION_REJECTED,
     VERIFICATION_VERIFIED,
     EvidenceRef,
@@ -392,6 +393,12 @@ class SqlRelationshipStore:
                     continue
                 if project_id is not None and edge_row["project_id"] != project_id:
                     continue
+                # Provider orphan-close must not wipe deterministic Match edges.
+                if (
+                    loss == "provider_orphan"
+                    and edge_row["origin"] != ORIGIN_PROVIDER_DECLARED
+                ):
+                    continue
                 evidence_rows = connection.execute(
                     """
                     SELECT * FROM relationship_evidence
@@ -399,6 +406,12 @@ class SqlRelationshipStore:
                     """,
                     (self._workspace_id, relationship_id),
                 ).fetchall()
+                source_rows = [
+                    item
+                    for item in evidence_rows
+                    if item["source_type"] == source.source_type
+                    and item["source_id"] == source.source_id
+                ]
                 other_rows = [
                     item
                     for item in evidence_rows
@@ -407,6 +420,15 @@ class SqlRelationshipStore:
                         and item["source_id"] == source.source_id
                     )
                 ]
+                prior_extractor = next(
+                    (
+                        str(item["extractor_id"])
+                        for item in source_rows
+                        if item["revision"] != _ORPHAN_INVALIDATED_REVISION
+                        and item["extractor_id"]
+                    ),
+                    "orphaned",
+                )
                 if other_rows:
                     connection.execute(
                         """
@@ -465,7 +487,7 @@ class SqlRelationshipStore:
                             source.source_id,
                             _ORPHAN_INVALIDATED_REVISION,
                             "orphaned",
-                            "jira_explicit_links",
+                            prior_extractor,
                             _now(),
                         ),
                     )
@@ -660,6 +682,25 @@ class SqlRelationshipStore:
                     payload,
                     _now(),
                 ),
+            )
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def clear_reconcile_checkpoint(self, checkpoint_key: str) -> None:
+        """Drop a reconcile checkpoint so a later episode can run again."""
+        connection = _connection.connect(self._path)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                DELETE FROM relationship_reconcile_checkpoints
+                WHERE workspace_id = ? AND checkpoint_key = ?
+                """,
+                (self._workspace_id, checkpoint_key),
             )
             connection.execute("COMMIT")
         except Exception:

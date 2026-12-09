@@ -165,12 +165,16 @@ def test_index_write_failure_after_retry_raises() -> None:
 class _Reconcile:
     def __init__(self) -> None:
         self.removed: list[SourceReference] = []
+        self.restored: list[SourceReference] = []
         self.metadata: list[tuple[SourceReference, str]] = []
         self.provider: list[tuple[SourceReference, str, frozenset[str], str]] = []
         self.drains = 0
 
     def on_source_removed(self, reference: SourceReference) -> None:
         self.removed.append(reference)
+
+    def on_source_restored(self, reference: SourceReference) -> None:
+        self.restored.append(reference)
 
     def on_metadata_updated(
         self, reference: SourceReference, *, revision: str
@@ -194,6 +198,8 @@ class _Reconcile:
 
 
 class _KeepRecorder:
+    records_provider_declared = True
+
     def supports(self, reference: SourceReference) -> bool:
         return True
 
@@ -216,26 +222,64 @@ class _KeepRecorder:
         return None
 
 
+class _MatchOnlyRecorder:
+    """Simulates Match: no provider keep-set, must not run on metadata path."""
+
+    records_provider_declared = False
+    calls = 0
+
+    def supports(self, reference: SourceReference) -> bool:
+        return True
+
+    def needs_record(self, source: SourceDocument, *, revision: str) -> bool:
+        return True
+
+    def execute(self, source: SourceDocument, *, revision: str) -> None:
+        type(self).calls += 1
+        return None
+
+    def needs_retry(self, reference, *, revision, links_fingerprint=None):  # noqa: ANN001
+        return False
+
+    def missing_watermark(self, reference: SourceReference) -> bool:
+        return False
+
+    def clear_watermark(self, reference: SourceReference) -> None:
+        return None
+
+    def resolve_arriving(self, source: SourceDocument) -> None:
+        return None
+
+
 def test_reconcile_hooks_forward_remove_metadata_and_keep_set() -> None:
     source = _source()
     index = _Index()
     reconcile = _Reconcile()
+    _MatchOnlyRecorder.calls = 0
+    from application.artifact.fanout_recorder import FanOutRelationshipRecorder
+
     sync = SyncArtifactDescriptors(
         _Extractor(_descriptor_for(source)),
         index,
-        relationships=_KeepRecorder(),
+        relationships=FanOutRelationshipRecorder(
+            (_KeepRecorder(), _MatchOnlyRecorder())
+        ),
         reconcile=reconcile,
     )
 
     sync.on_ready(source, revision="rev-1")
-    sync.on_metadata_updated(source.reference, revision="rev-meta")
+    sync.on_metadata_updated(source, revision="rev-meta")
     sync.on_removed(source.reference)
     sync.drain_pending()
 
-    assert len(reconcile.provider) == 1
+    assert reconcile.restored == [source.reference]
+    assert len(reconcile.provider) == 2
     assert reconcile.provider[0][0] == source.reference
     assert reconcile.provider[0][1] == "rev-1"
     assert reconcile.provider[0][2] == frozenset({"rel-1"})
+    assert reconcile.provider[1][1] == "rev-meta"
     assert reconcile.metadata == [(source.reference, "rev-meta")]
     assert reconcile.removed == [source.reference]
     assert reconcile.drains == 1
+    # Match runs on ready, not on metadata-only path.
+    assert _MatchOnlyRecorder.calls == 1

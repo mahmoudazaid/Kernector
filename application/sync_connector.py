@@ -602,7 +602,11 @@ class SyncConnectorDocuments:
             try:
                 on_meta = getattr(self._artifact_sync, "on_metadata_updated", None)
                 if callable(on_meta):
-                    on_meta(document.reference, revision=document.revision)
+                    # Metadata stub: descriptor + provider Record; Match skipped.
+                    on_meta(
+                        SourceDocument(metadata, "."),
+                        revision=document.revision,
+                    )
             except Exception as error:
                 return _failed_outcome(document, error)
         return ConnectorSyncOutcome(

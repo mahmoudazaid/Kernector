@@ -270,7 +270,7 @@ class ReconcileProjectRelationships:
         *,
         revision: str,
     ) -> ReconcileCounters:
-        """Path/locator rematch only — no content re-extract / Record / Match."""
+        """Mark metadata outcome reconciled (Record runs via sync hook)."""
         key = metadata_checkpoint_key(source, revision=revision)
         existing = self._store.get_reconcile_checkpoint(key)
         if (
@@ -351,6 +351,8 @@ class ReconcileProjectRelationships:
                 loss="association",
                 project_id=project_id,
             )
+            # Force Record + Match to re-run when the association returns.
+            self._store.clear_record_watermark(source)
         self._store.put_reconcile_checkpoint(
             checkpoint_key=key,
             status=RECONCILE_CHECKPOINT_COMPLETED,
@@ -372,10 +374,17 @@ class ReconcileProjectRelationships:
     def on_association_confirmed(
         self,
         project_id: str,
+        sources: Sequence[SourceReference] = (),
         *,
         scope_token: str,
     ) -> ReconcileCounters:
-        """Durable pending for association confirm; content sync records edges."""
+        """Clear prior removal episode + watermarks so sync can re-record."""
+        # Allow a later remove of the same scope to run (not a COMPLETED no-op).
+        self._store.clear_reconcile_checkpoint(
+            association_checkpoint_key(project_id, scope_token=scope_token)
+        )
+        for source in sources:
+            self._store.clear_record_watermark(source)
         key = association_checkpoint_key(
             project_id, scope_token=f"confirm:{scope_token}"
         )
@@ -390,6 +399,10 @@ class ReconcileProjectRelationships:
             ),
         )
         return ReconcileCounters()
+
+    def on_source_restored(self, source: SourceReference) -> None:
+        """Clear a prior source_removed COMPLETED so a later removal can run."""
+        self._store.clear_reconcile_checkpoint(source_removed_checkpoint_key(source))
 
     def drain_pending(self) -> ReconcileCounters:
         """Replay PENDING checkpoints (e.g. after ``skipped`` sync)."""

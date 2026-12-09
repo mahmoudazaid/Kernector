@@ -173,6 +173,9 @@ class RelationshipStore(Protocol):
     ) -> ReconcileCheckpoint | None:
         """Return one checkpoint by key, or ``None``."""
 
+    def clear_reconcile_checkpoint(self, checkpoint_key: str) -> None:
+        """Delete a checkpoint so a later removal/association episode can run."""
+
     def list_reconcile_checkpoints(
         self, *, status: str | None = None
     ) -> tuple[ReconcileCheckpoint, ...]:

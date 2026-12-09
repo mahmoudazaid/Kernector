@@ -375,9 +375,9 @@ class _RecordingArtifactSync:
         self._known.discard(reference)
 
     def on_metadata_updated(
-        self, reference: SourceReference, *, revision: str
+        self, source: SourceDocument, *, revision: str
     ) -> None:
-        self.metadata.append((reference, revision))
+        self.metadata.append((source.reference, revision))
 
     def drain_pending(self) -> None:
         self.drains += 1

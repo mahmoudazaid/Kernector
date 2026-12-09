@@ -153,8 +153,11 @@ def build_project_use_cases(
 
     def after_confirm(project_id: str, scope: SourceScope) -> None:
         token = scope_token(scope)
-        reconcile.on_association_confirmed(project_id, scope_token=token)
-        for reference in sources_for_scope(catalog, scope, resolvers):
+        sources = sources_for_scope(catalog, scope, resolvers)
+        reconcile.on_association_confirmed(
+            project_id, sources, scope_token=token
+        )
+        for reference in sources:
             refresh.execute(reference)
 
     def after_remove(project_id: str, scope: SourceScope) -> None:

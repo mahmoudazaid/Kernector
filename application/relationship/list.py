@@ -11,11 +11,17 @@ from domain.artifact.ports import ArtifactIndex
 from domain.knowledge import SourceReference
 from domain.project.errors import ProjectNotFoundError
 from domain.relationship.errors import ArtifactNotVisibleError
-from domain.relationship.models import EvidenceRef, Relationship, UnresolvedKey
+from domain.relationship.models import (
+    FRESHNESS_CURRENT,
+    EvidenceRef,
+    Relationship,
+    UnresolvedKey,
+)
 from domain.relationship.ports import RelationshipStore
 
 ProjectIdsForSource = Callable[[SourceReference], tuple[str, ...]]
 ProjectExists = Callable[[str], bool]
+_INVALIDATED_EVIDENCE_REVISION = "invalidated"
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,7 +152,12 @@ class ListArtifactRelationships:
                     if edge.relationship_id in seen:
                         continue
                     kept_evidence = self._visible_evidence(edge, project_id)
-                    if not kept_evidence:
+                    # Orphan placeholders are hidden; still list stale / flagged edges.
+                    if (
+                        not kept_evidence
+                        and edge.freshness == FRESHNESS_CURRENT
+                        and not edge.needs_reconfirmation
+                    ):
                         continue
                     seen.add(edge.relationship_id)
                     views.append(
@@ -163,11 +174,12 @@ class ListArtifactRelationships:
     def _visible_evidence(
         self, edge: Relationship, project_id: str
     ) -> tuple[EvidenceRef, ...]:
-        """Keep evidence whose source is still associated with ``project_id``."""
+        """Keep live evidence whose source is still associated with ``project_id``."""
         return tuple(
             item
             for item in edge.evidence
-            if project_id in self._project_ids_for(item.source)
+            if item.revision != _INVALIDATED_EVIDENCE_REVISION
+            and project_id in self._project_ids_for(item.source)
         )
 
     def _contexts_for(self, endpoint: ArtifactRef | UnresolvedKey) -> tuple[str, ...]:

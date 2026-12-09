@@ -83,7 +83,13 @@ def parse_record_watermark(
 
 
 class RecordExplicitRelationships:
-    """Upsert canonical provider-declared edges for one ready source document."""
+    """Upsert canonical provider-declared edges for one ready source document.
+
+    ``records_provider_declared`` marks this collaborator for metadata-only
+    FanOut paths that must skip Match.
+    """
+
+    records_provider_declared = True
 
     def __init__(
         self,

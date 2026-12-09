@@ -20,6 +20,7 @@ from application.relationship.reconcile import (
 from domain.artifact.models import ArtifactRef
 from domain.knowledge import SourceDocument, SourceMetadata, SourceReference
 from domain.relationship.models import (
+    ORIGIN_DETERMINISTIC,
     ORIGIN_PROVIDER_DECLARED,
     VERIFICATION_VERIFIED,
     EvidenceRef,
@@ -267,21 +268,140 @@ def test_on_metadata_updated_no_content_reextract(
     assert store.get_reconcile_checkpoint(key).status == RECONCILE_CHECKPOINT_COMPLETED
 
 
-def test_association_confirmed_writes_completed_checkpoint(
+def test_association_confirmed_clears_removal_and_watermarks(
     store: SqlRelationshipStore,
 ) -> None:
+    source = SourceReference("inst/PROJ:PROJ-140", "jira")
+    store.set_record_watermark(source, _watermark("fp", "rev-1", "prj_orders"))
     reconcile = ReconcileProjectRelationships(store)
+    remove_key = association_checkpoint_key(
+        "prj_orders", scope_token="gh-1/repo/acme/lib"
+    )
+    store.put_reconcile_checkpoint(
+        checkpoint_key=remove_key,
+        status=RECONCILE_CHECKPOINT_COMPLETED,
+        project_id="prj_orders",
+        kind="association",
+    )
 
     counters = reconcile.on_association_confirmed(
         "prj_orders",
+        (source,),
         scope_token="gh-1/repo/acme/lib",
     )
 
     assert counters == ReconcileCounters()
+    assert store.get_reconcile_checkpoint(remove_key) is None
+    assert store.get_record_watermark(source) is None
     key = association_checkpoint_key(
         "prj_orders", scope_token="confirm:gh-1/repo/acme/lib"
     )
     assert store.get_reconcile_checkpoint(key).status == RECONCILE_CHECKPOINT_COMPLETED
+    # Second remove of the same scope must run again.
+    edge = store.upsert_from_evidence(
+        project_id="prj_orders",
+        subject=_ref("inst/PROJ:PROJ-140"),
+        relation_type="tests",
+        object=_ref("inst/PROJ:PROJ-123"),
+        origin=ORIGIN_PROVIDER_DECLARED,
+        verification=VERIFICATION_VERIFIED,
+        confidence=1.0,
+        freshness="current",
+        evidence=_evidence("inst/PROJ:PROJ-140", locator="link=1"),
+        seen_at="2026-10-01T12:00:00Z",
+    )
+    again = reconcile.on_association_removed(
+        "prj_orders", (source,), scope_token="gh-1/repo/acme/lib"
+    )
+    assert again.association_scoped == 1
+    assert store.get(edge.relationship_id).freshness == "stale"
+
+
+def test_source_restored_allows_second_removal(
+    store: SqlRelationshipStore,
+) -> None:
+    source = SourceReference("inst/PROJ:PROJ-140", "jira")
+    reconcile = ReconcileProjectRelationships(store)
+    edge = store.upsert_from_evidence(
+        project_id="prj_orders",
+        subject=_ref("inst/PROJ:PROJ-140"),
+        relation_type="tests",
+        object=_ref("inst/PROJ:PROJ-123"),
+        origin=ORIGIN_PROVIDER_DECLARED,
+        verification=VERIFICATION_VERIFIED,
+        confidence=1.0,
+        freshness="current",
+        evidence=_evidence("inst/PROJ:PROJ-140", locator="link=1"),
+        seen_at="2026-10-01T12:00:00Z",
+    )
+    first = reconcile.on_source_removed(source)
+    assert first.source_removed == 1
+    reconcile.on_source_restored(source)
+    store.upsert_from_evidence(
+        project_id="prj_orders",
+        subject=_ref("inst/PROJ:PROJ-140"),
+        relation_type="tests",
+        object=_ref("inst/PROJ:PROJ-123"),
+        origin=ORIGIN_PROVIDER_DECLARED,
+        verification=VERIFICATION_VERIFIED,
+        confidence=1.0,
+        freshness="current",
+        evidence=_evidence("inst/PROJ:PROJ-140", locator="link=1"),
+        seen_at="2026-10-01T12:00:00Z",
+    )
+    second = reconcile.on_source_removed(source)
+    assert second.source_removed == 1
+    assert store.get(edge.relationship_id).freshness == "removed"
+
+
+def test_provider_orphan_spares_deterministic_match_edges(
+    store: SqlRelationshipStore,
+) -> None:
+    source = SourceReference("inst/PROJ:PROJ-140", "jira")
+    provider = store.upsert_from_evidence(
+        project_id="prj_orders",
+        subject=_ref("inst/PROJ:PROJ-140"),
+        relation_type="tests",
+        object=_ref("inst/PROJ:PROJ-999"),
+        origin=ORIGIN_PROVIDER_DECLARED,
+        verification=VERIFICATION_VERIFIED,
+        confidence=1.0,
+        freshness="current",
+        evidence=_evidence("inst/PROJ:PROJ-140", locator="link=gone"),
+        seen_at="2026-10-01T12:00:00Z",
+    )
+    match = store.upsert_from_evidence(
+        project_id="prj_orders",
+        subject=_ref("inst/PROJ:PROJ-140"),
+        relation_type="implements",
+        object=_ref("gh-1/repo/acme/lib:path/File.robot"),
+        origin=ORIGIN_DETERMINISTIC,
+        verification=VERIFICATION_VERIFIED,
+        confidence=1.0,
+        freshness="current",
+        evidence=EvidenceRef(
+            source=source,
+            revision="rev-1",
+            locator="match=key",
+            extractor_id="match_project_references",
+        ),
+        seen_at="2026-10-01T12:00:00Z",
+    )
+    store.set_record_watermark(source, _watermark("fp", "rev-1", "prj_orders"))
+    reconcile = ReconcileProjectRelationships(store)
+    counters = reconcile.after_provider_record(
+        source,
+        revision="rev-1",
+        keep_relationship_ids=frozenset(),
+        links_fingerprint="fp",
+    )
+    assert counters.orphan_closed == 1
+    assert store.get(provider.relationship_id).freshness == "stale"
+    assert store.get(match.relationship_id).freshness == "current"
+    placeholder = store.get(provider.relationship_id).evidence
+    assert len(placeholder) == 1
+    assert placeholder[0].revision == "invalidated"
+    assert placeholder[0].extractor_id == "jira_explicit_links"
 
 
 def test_association_remove_scopes_project_and_writes_pending(
@@ -312,6 +432,7 @@ def test_association_remove_scopes_project_and_writes_pending(
         evidence=_evidence("inst/PROJ:PROJ-140", locator="link=2"),
         seen_at="2026-10-01T12:00:00Z",
     )
+    store.set_record_watermark(source, _watermark("fp", "rev-1", "prj_orders"))
     reconcile = ReconcileProjectRelationships(store)
 
     counters = reconcile.on_association_removed(
@@ -323,6 +444,7 @@ def test_association_remove_scopes_project_and_writes_pending(
     assert counters.association_scoped == 1
     assert store.get(in_project.relationship_id).freshness == "stale"
     assert store.get(other.relationship_id).freshness == "current"
+    assert store.get_record_watermark(source) is None
     key = association_checkpoint_key("prj_orders", scope_token="gh-1/repo/acme/lib")
     assert store.get_reconcile_checkpoint(key).status == RECONCILE_CHECKPOINT_COMPLETED
 
