@@ -47,6 +47,10 @@ from packs.software_delivery.tools.test_design_mcp import (
     TEST_DESIGN_MCP_TOOLS,
     TestDesignMcpBinding,
 )
+from packs.software_delivery.tools.discover_work_item_configuration import (
+    DISCOVER_WORK_ITEM_CONFIGURATION_MCP_TOOLS,
+    WorkItemConfigurationMcpBinding,
+)
 from packs.software_delivery.tools.project_profile_mcp import (
     PROJECT_PROFILE_MCP_TOOLS,
     ProjectProfileMcpBinding,
@@ -146,6 +150,7 @@ def build_mcp_tools(
     chat_model_factory: Callable[[], ChatModel] | None = None,
     test_design_binding: TestDesignMcpBinding | None = None,
     project_profile_binding: ProjectProfileMcpBinding | None = None,
+    work_item_config_binding: WorkItemConfigurationMcpBinding | None = None,
     xray_binding: XrayMcpBinding | None = None,
     test_file_binding: TestFilePreviewMcpBinding | None = None,
     xray_file_binding: XrayFileBinding | None = None,
@@ -154,7 +159,9 @@ def build_mcp_tools(
 
     Test Design tools (#338) are contributed only when composition supplies a
     workspace-bound ``test_design_binding``. Project profile (#387) is
-    contributed with a ``project_profile_binding``. Xray test creation (#199) is
+    contributed with a ``project_profile_binding``. Read-only work item
+    configuration discovery (#410) is contributed with a
+    ``work_item_config_binding`` and needs no approval. Xray test creation (#199) is
     contributed only with an ``xray_binding``; the registry gates it behind
     human approval (ADR 0010). The read-only test file preview (#396) and
     Xray key write-back (#399) are contributed with a ``test_file_binding``
@@ -176,6 +183,12 @@ def build_mcp_tools(
         tools.extend(
             (tool_id, lambda tool_cls=tool_cls: tool_cls(profile_binding))
             for tool_id, tool_cls in PROJECT_PROFILE_MCP_TOOLS
+        )
+    if work_item_config_binding is not None:
+        discovery_binding = work_item_config_binding
+        tools.extend(
+            (tool_id, lambda tool_cls=tool_cls: tool_cls(discovery_binding))
+            for tool_id, tool_cls in DISCOVER_WORK_ITEM_CONFIGURATION_MCP_TOOLS
         )
     if xray_binding is not None:
         xray = xray_binding
