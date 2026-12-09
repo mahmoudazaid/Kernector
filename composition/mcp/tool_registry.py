@@ -14,17 +14,23 @@ from pydantic import ValidationError
 from composition.mcp.access import McpAccessPolicy, McpCallerContext
 from domain.errors import (
     ToolArgumentValidationError,
-    TrustedToolValidationError,
+    ToolConnectionFailedError,
     ToolEvidenceChangedError,
     ToolFailureError,
     ToolInsufficientEvidenceError,
+    ToolMissingConfigurationError,
+    ToolPermissionDeniedError,
+    ToolRateLimitedError,
     ToolSourceNotConnectedError,
     ToolSourceProviderMismatchError,
     ToolTargetNotFoundError,
+    ToolTemporarilyUnavailableError,
     ToolUnavailableError,
+    ToolUnsupportedCapabilityError,
     ToolUnsupportedSourceError,
     ToolVectorStoreOutOfSyncError,
     ToolVersionConflictError,
+    TrustedToolValidationError,
 )
 from domain.ports import Tool
 from domain.tool_approval import (
@@ -49,6 +55,7 @@ _READ_ONLY_MCP_TOOLS = frozenset(
         "core.search_knowledge",
         "core.project_list",
         "core.project_relationships",
+        "software_delivery.discover_work_item_configuration",
     }
 )
 # A tool may set an optional ``approval_hints(arguments)`` method (not on the
@@ -100,6 +107,30 @@ _SAFE_FAILURES: Mapping[type[ToolFailureError], tuple[str, str]] = {
     ToolVectorStoreOutOfSyncError: (
         "vector_store_out_of_sync",
         "Catalog READY status does not match workspace vectors; re-sync or reindex",
+    ),
+    ToolUnsupportedCapabilityError: (
+        "unsupported_capability",
+        "The connected provider does not support this configuration discovery",
+    ),
+    ToolMissingConfigurationError: (
+        "missing_configuration",
+        "The provider is not configured for this workspace",
+    ),
+    ToolPermissionDeniedError: (
+        "permission_denied",
+        "Not authorized to discover this configuration",
+    ),
+    ToolRateLimitedError: (
+        "rate_limited",
+        "The provider rate limit was exceeded; retry later",
+    ),
+    ToolConnectionFailedError: (
+        "connection_failed",
+        "The provider could not be reached; retry later",
+    ),
+    ToolTemporarilyUnavailableError: (
+        "temporarily_unavailable",
+        "Provider metadata is temporarily unavailable or incomplete; retry later",
     ),
 }
 

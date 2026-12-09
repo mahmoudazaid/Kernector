@@ -146,6 +146,30 @@ class ToolVectorStoreOutOfSyncError(ToolFailureError):
     """Catalog READY status does not match workspace vectors for a source."""
 
 
+class ToolUnsupportedCapabilityError(ToolFailureError):
+    """The connected provider cannot describe the requested configuration."""
+
+
+class ToolMissingConfigurationError(ToolFailureError):
+    """The workspace has no usable provider connection or selection."""
+
+
+class ToolPermissionDeniedError(ToolFailureError):
+    """The caller, project, or provider credentials are not authorized."""
+
+
+class ToolRateLimitedError(ToolFailureError):
+    """The connected provider throttled the request."""
+
+
+class ToolConnectionFailedError(ToolFailureError):
+    """The connected provider could not be reached."""
+
+
+class ToolTemporarilyUnavailableError(ToolFailureError):
+    """Provider metadata was incomplete, malformed, or temporarily unavailable."""
+
+
 class ConnectorError(RuntimeError):
     """A connector adapter failed without exposing provider details."""
 

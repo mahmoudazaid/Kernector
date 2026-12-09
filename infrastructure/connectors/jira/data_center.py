@@ -135,6 +135,12 @@ class HttpJiraDataCenterClient:
             params={"fields": ",".join(fields)},
         )
 
+    def get_json(
+        self, path: str, *, params: Mapping[str, str] | None = None
+    ) -> object:
+        """GET ``path`` under ``/rest/api/2`` and return the decoded JSON body."""
+        return self._request("GET", path, params=params)
+
     def myself(self) -> Mapping[str, object]:
         """Return the authenticated account from ``GET /myself`` (proves the PAT/user)."""
         return self._request_json("GET", "/myself")

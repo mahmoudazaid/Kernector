@@ -69,6 +69,47 @@ def authorize_xray_destination(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class WorkspaceJiraSelection:
+    """Hub-selected Jira site and project keys for one workspace."""
+
+    edition: str
+    site_id: str
+    site_url: str
+    project_keys: tuple[str, ...]
+
+
+def workspace_jira_selection(
+    settings: Settings,
+    *,
+    workspace_id: str,
+    config_store: WorkspaceJiraConfigStore | None = None,
+) -> WorkspaceJiraSelection:
+    """Return the Hub-selected site and project keys, failing closed when unset.
+
+    Raises:
+        JiraEditionNotSelectedError: The workspace has no Jira edition.
+        JiraSetupRequiredError / SourceNotConnectedError: Edition set but the
+            base URL or credential is missing.
+    """
+    edition = resolve_workspace_jira_edition(
+        settings, workspace_id=workspace_id, config_store=config_store
+    )
+    if edition is None:
+        raise JiraEditionNotSelectedError(
+            "Select a Jira edition for this workspace before continuing."
+        )
+    if edition == "data_center":
+        site_id, site_url, selected = _data_center_selection(
+            settings, workspace_id=workspace_id, config_store=config_store
+        )
+    else:
+        site_id, site_url, selected = _cloud_selection(
+            settings, workspace_id=workspace_id
+        )
+    return WorkspaceJiraSelection(edition, site_id, site_url, selected)
+
+
 def _cloud_selection(
     settings: Settings, *, workspace_id: str
 ) -> tuple[str, str, tuple[str, ...]]:
