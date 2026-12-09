@@ -1,0 +1,59 @@
+{
+  "tool_key": "jira_dc_mcp",
+  "server_identity": "@atlassian-dc-mcp/jira",
+  "server_version": "0.43.2",
+  "protocol_version": "2024-11-05",
+  "client_version": "reference-scripted-poc",
+  "explicit_mappings": {
+    "create_work_item": "jira_create_issue",
+    "update_work_item": "jira_update_issue",
+    "search_work_items": "jira_search",
+    "discover_link_types": "jira_get_link_types",
+    "discover_transitions": "jira_get_transitions"
+  },
+  "declared_unsupported": {
+    "discover_create_fields": "create-meta not exposed via DC MCP tools/list (#410)",
+    "discover_issue_types": "issue-type catalog not MCP-exposed (#410)",
+    "discover_assignable_users": "assignable users not MCP-exposed; investigate separately",
+    "discover_priorities": "not MCP-exposed in inspected DC package",
+    "discover_severities": "not MCP-exposed in inspected DC package",
+    "discover_components": "not MCP-exposed in inspected DC package",
+    "discover_custom_field_allowed_values": "not MCP-exposed in inspected DC package",
+    "discover_metadata": "partial — no unified create-meta tool"
+  },
+  "tools": [
+    {
+      "name": "jira_create_issue",
+      "description": "Create a Jira issue in a project",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectKey": {"type": "string"},
+          "summary": {"type": "string"},
+          "issueType": {"type": "string"},
+          "authorization": {"type": "string"}
+        }
+      }
+    },
+    {
+      "name": "jira_update_issue",
+      "description": "Update an existing Jira issue",
+      "inputSchema": {"type": "object", "properties": {"issueKey": {"type": "string"}}}
+    },
+    {
+      "name": "jira_search",
+      "description": "Search issues with JQL",
+      "inputSchema": {"type": "object", "properties": {"jql": {"type": "string"}}}
+    },
+    {
+      "name": "jira_get_link_types",
+      "description": "List issue link types",
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "jira_get_transitions",
+      "description": "List workflow transitions for an issue",
+      "inputSchema": {"type": "object", "properties": {"issueKey": {"type": "string"}}}
+    }
+  ]
+}

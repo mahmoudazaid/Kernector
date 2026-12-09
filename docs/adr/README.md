@@ -32,6 +32,7 @@ work, read ADR 0017 and every ADR listed as applicable. See root
 | [0015](0015-workspace-scoped-vector-lexical.md) | Workspace-scoped Chroma and lexical retrieval | Accepted |
 | [0016](0016-permission-catalog-and-rbac.md) | Permission catalog and scoped RBAC | Accepted |
 | [0017](0017-architecture-governance-and-extension-standards.md) | Architecture governance and extension standards | Accepted |
+| [0018](0018-client-mediated-work-item-execution.md) | Client-mediated work-item execution + external MCP capability verification | Accepted |
 
 `0007` is used by two files (historical). New ADRs take the next free number
 and do not renumber existing files.

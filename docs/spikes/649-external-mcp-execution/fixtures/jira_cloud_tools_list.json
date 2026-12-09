@@ -1,0 +1,52 @@
+{
+  "tool_key": "jira_cloud_mcp",
+  "server_identity": "atlassian-jira-cloud-mcp",
+  "server_version": "unverified-package",
+  "protocol_version": "2024-11-05",
+  "client_version": "reference-scripted-poc",
+  "notes": "RQ-6: exact Cloud MCP package identity still research-open; fixture is schema-shaped only.",
+  "explicit_mappings": {
+    "create_work_item": "createJiraIssue",
+    "search_work_items": "searchJiraIssuesUsingJql",
+    "discover_create_fields": "getCreateIssueMeta",
+    "discover_issue_types": "getCreateIssueMeta",
+    "discover_assignable_users": "lookupJiraAccountId"
+  },
+  "declared_unsupported": {
+    "discover_severities": "severity often custom-field; untested for Cloud MCP"
+  },
+  "tools": [
+    {
+      "name": "createJiraIssue",
+      "description": "Create a Jira Cloud issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectKey": {"type": "string"},
+          "summary": {"type": "string"},
+          "issueTypeName": {"type": "string"}
+        }
+      }
+    },
+    {
+      "name": "getCreateIssueMeta",
+      "description": "Fetch create metadata including issue types and fields",
+      "inputSchema": {"type": "object", "properties": {"projectKeyOrId": {"type": "string"}}}
+    },
+    {
+      "name": "lookupJiraAccountId",
+      "description": "Lookup assignable account ids",
+      "inputSchema": {"type": "object", "properties": {"searchString": {"type": "string"}}}
+    },
+    {
+      "name": "searchJiraIssuesUsingJql",
+      "description": "Search Jira issues using JQL",
+      "inputSchema": {"type": "object", "properties": {"jql": {"type": "string"}}}
+    },
+    {
+      "name": "getTransitionsForJiraIssue",
+      "description": "Get transitions for an issue",
+      "inputSchema": {"type": "object", "properties": {"issueIdOrKey": {"type": "string"}}}
+    }
+  ]
+}

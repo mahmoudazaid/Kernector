@@ -1,0 +1,60 @@
+{
+  "tool_key": "ado_tfs_mcp_fixture",
+  "server_identity": "azure-devops-mcp-fixture",
+  "server_version": "fixture-0.1",
+  "protocol_version": "2024-11-05",
+  "client_version": "reference-scripted-poc",
+  "notes": "Offline compatibility demo only — no live Azure DevOps MCP verification (RQ-1).",
+  "explicit_mappings": {
+    "create_work_item": "wit_create_work_item",
+    "update_work_item": "wit_update_work_item",
+    "search_work_items": "wit_query_work_items",
+    "discover_issue_types": "wit_list_work_item_types",
+    "discover_create_fields": "wit_get_work_item_type_fields"
+  },
+  "declared_unsupported": {
+    "discover_transitions": "ADO state transitions differ; not mapped in fixture",
+    "discover_link_types": "relation types unmapped in fixture",
+    "discover_assignable_users": "identity search not included in fixture"
+  },
+  "tools": [
+    {
+      "name": "wit_create_work_item",
+      "description": "Create an Azure DevOps work item",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {"type": "string"},
+          "type": {"type": "string"},
+          "title": {"type": "string"}
+        }
+      }
+    },
+    {
+      "name": "wit_update_work_item",
+      "description": "Update an Azure DevOps work item",
+      "inputSchema": {"type": "object", "properties": {"id": {"type": "integer"}}}
+    },
+    {
+      "name": "wit_query_work_items",
+      "description": "Search work items with WIQL",
+      "inputSchema": {"type": "object", "properties": {"wiql": {"type": "string"}}}
+    },
+    {
+      "name": "wit_list_work_item_types",
+      "description": "List work item types for a project",
+      "inputSchema": {"type": "object", "properties": {"project": {"type": "string"}}}
+    },
+    {
+      "name": "wit_get_work_item_type_fields",
+      "description": "List fields for a work item type",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {"type": "string"},
+          "type": {"type": "string"}
+        }
+      }
+    }
+  ]
+}
