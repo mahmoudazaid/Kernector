@@ -645,7 +645,8 @@ def _policy_implementation_context() -> ContextSelectionPolicy:
                         direction="inward",
                         endpoint_contexts=frozenset({"frontend", "backend"}),
                     ),
-                )
+                ),
+                anchor_contexts=frozenset({"business"}),
             ),
         ),
         derived_sections=("technology_profile",),
@@ -1024,19 +1025,33 @@ def test_declared_two_hop_path_from_anchors_only() -> None:
     )
     from domain.relationship.models import FRESHNESS_CURRENT, VERIFICATION_VERIFIED
 
-    def endpoint(key, source_id, contexts, source_type="repo"):
+    def endpoint(
+        source_id,
+        contexts,
+        *,
+        source_type="repo",
+        key=None,
+        part_key=None,
+    ):
+        # Match ListArtifactRelationships: resolved artifacts have key=None.
         return RelationshipEndpointView(
             kind="artifact",
             key=key,
             source_type=source_type,
             source_id=source_id,
-            part_key=None,
+            part_key=part_key,
             contexts=contexts,
         )
 
-    story_ep = endpoint("PROJ-123", "jira:PROJ-123", ("business",), "jira")
-    api_ep = endpoint("cancelOrder", "repo:openapi.yaml#cancelOrder", ("api_contract",))
-    fe_ep = endpoint("lib/api/orders.ts", "repo:lib/api/orders.ts", ("frontend",))
+    story_ep = endpoint(
+        "jira:PROJ-123", ("business",), source_type="jira", key="PROJ-123"
+    )
+    api_ep = endpoint(
+        "repo:openapi.yaml#cancelOrder",
+        ("api_contract",),
+        part_key="cancelOrder",
+    )
+    fe_ep = endpoint("repo:lib/api/orders.ts", ("frontend",))
 
     hop1 = RelationshipView(
         relationship_id="rel-story-api",
@@ -1099,7 +1114,7 @@ def test_declared_two_hop_path_from_anchors_only() -> None:
     index.upsert(other)
     catalog.upsert(_catalog_doc(other.reference))
     chunks.texts[other.reference] = "deep"
-    deep_ep = endpoint("deep.ts", "repo:deep.ts", ("frontend",))
+    deep_ep = endpoint("repo:deep.ts", ("frontend",))
     third = RelationshipView(
         relationship_id="rel-deep",
         project_id="prj_proj",
@@ -1127,7 +1142,8 @@ def test_declared_two_hop_path_from_anchors_only() -> None:
     rels = _RecordingRels(
         views_by_key={
             "PROJ-123": (hop1,),
-            "cancelOrder": (hop1, hop2),
+            # Second hop is listed by midpoint part_key (production path).
+            "cancelOrder": (hop2,),
             "lib/api/orders.ts": (hop2, third),
         }
     )
@@ -1286,3 +1302,450 @@ def test_two_hop_not_followed_without_policy_path() -> None:
     ids = {item.source_id for item in (*bundle.anchors, *bundle.verified_related)}
     assert "repo:openapi.yaml#cancelOrder" in ids
     assert "repo:lib/api/orders.ts" not in ids
+
+
+def test_answer_preserves_retrieval_order_under_equal_weights() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = _descriptor("jira:PROJ-123", "PROJ-123")
+    hits = []
+    for source_id, score in (
+        ("repo:z_best.md", 0.95),
+        ("repo:m_mid.md", 0.5),
+        ("repo:a_worst.md", 0.1),
+    ):
+        ref = _ref(source_id, "repo")
+        descriptor = ArtifactDescriptor(
+            reference=ref,
+            revision="r1",
+            kind=ArtifactKind.DOCUMENT,
+            contexts=(ContextAssignment("documentation", "role_default"),),
+            external_keys=(source_id.split(":", 1)[1],),
+            title=source_id,
+        )
+        index.upsert(descriptor)
+        catalog.upsert(_catalog_doc(ref))
+        chunks.texts[ref] = "x" * 400
+        hits.append((ref, score, "x" * 400))
+    index.upsert(story)
+    catalog.upsert(_catalog_doc(story.reference))
+    chunks.texts[story.reference] = "story"
+    from domain.knowledge import DocumentChunk, ScoredChunk, SourceMetadata
+    from domain.project.context_bundle import (
+        SECTION_ANCHORS,
+        SECTION_APPROVED_MEMORY,
+        SECTION_INFERRED_RELATED,
+        SECTION_RETRIEVED_EVIDENCE,
+        SECTION_VERIFIED_RELATED,
+    )
+
+    retrieve = _RecordingRetrieve(
+        hits=tuple(
+            ScoredChunk(
+                chunk=DocumentChunk(
+                    metadata=SourceMetadata(ref, title=ref.source_id),
+                    index=0,
+                    content=text,
+                ),
+                score=score,
+            )
+            for ref, score, text in hits
+        )
+    )
+    use_case, *_ = _build_with_registry(
+        ContextSelectionPolicyRegistry(policies={}),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        retrieve=retrieve,
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose=BUILT_IN_PURPOSE_ANSWER,
+            query="cancel",
+            # ~100 tokens/hit; retrieved share ≈ 200 → keep best two only.
+            token_budget=250,
+            section_weights={
+                SECTION_ANCHORS: 0.05,
+                SECTION_VERIFIED_RELATED: 0.05,
+                SECTION_RETRIEVED_EVIDENCE: 0.9,
+                SECTION_APPROVED_MEMORY: 0.0,
+                SECTION_INFERRED_RELATED: 0.0,
+            },
+        )
+    )
+    retrieved_ids = [item.source_id for item in bundle.retrieved_evidence]
+    assert retrieved_ids == ["repo:z_best.md", "repo:m_mid.md"]
+
+
+def test_inward_implements_uses_canonical_relation_for_assertion() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = _descriptor("jira:PROJ-123", "PROJ-123")
+    code = ArtifactDescriptor(
+        reference=_ref("repo:orders/impl.py", "repo"),
+        revision="r1",
+        kind=ArtifactKind.DOCUMENT,
+        contexts=(ContextAssignment("backend", "role_default"),),
+        external_keys=("orders/impl.py",),
+        title="impl",
+    )
+    index.upsert(story)
+    index.upsert(code)
+    for descriptor in (story, code):
+        catalog.upsert(_catalog_doc(descriptor.reference))
+        chunks.texts[descriptor.reference] = "code"
+    from application.relationship.list import (
+        RelationshipEndpointView,
+        RelationshipEvidenceView,
+        RelationshipView,
+    )
+    from domain.relationship.models import FRESHNESS_CURRENT, VERIFICATION_VERIFIED
+
+    story_ep = RelationshipEndpointView(
+        kind="artifact",
+        key=None,
+        source_type="jira",
+        source_id="jira:PROJ-123",
+        part_key=None,
+        contexts=("business",),
+    )
+    code_ep = RelationshipEndpointView(
+        kind="artifact",
+        key=None,
+        source_type="repo",
+        source_id="repo:orders/impl.py",
+        part_key=None,
+        contexts=("backend",),
+    )
+    # Display name is the inverse; canonical stays implements.
+    view = RelationshipView(
+        relationship_id="rel-impl",
+        project_id="prj_proj",
+        relation_type="inverse_of:implements",
+        direction="inward",
+        subject=code_ep,
+        object=story_ep,
+        origin="provider_declared",
+        verification=VERIFICATION_VERIFIED,
+        freshness=FRESHNESS_CURRENT,
+        confidence=1.0,
+        evidence=(
+            RelationshipEvidenceView(
+                source_type="repo",
+                source_id="repo:orders/impl.py",
+                revision="r1",
+                locator="link",
+                extractor_id="x",
+            ),
+        ),
+        decision_actor=None,
+        decision_at=None,
+        canonical_relation_type="implements",
+    )
+    use_case, *_ = _build_with_registry(
+        _registry(_policy_requirement_status()),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        rels=_RecordingRels(views_by_key={"PROJ-123": (view,)}),
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose="requirement_status",
+        )
+    )
+    related = [
+        item
+        for item in bundle.verified_related
+        if item.source_id == "repo:orders/impl.py"
+    ]
+    assert related
+    assert related[0].assertion == "implementation_evidence"
+    assert related[0].relation_type == "inverse_of:implements"
+
+
+def test_pack_purpose_keeps_approved_memory() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = _descriptor("jira:PROJ-123", "PROJ-123")
+    index.upsert(story)
+    catalog.upsert(_catalog_doc(story.reference))
+    chunks.texts[story.reference] = "story"
+    from domain.project.ports import ApprovedMemoryItem
+    from test.application.project.test_assemble_context import _FakeMemory
+
+    memory = _FakeMemory(
+        items=(
+            ApprovedMemoryItem(
+                item_id="mem-1",
+                text="approved decision",
+                review_state="current",
+            ),
+        )
+    )
+    use_case, *_ = _build_with_registry(
+        _registry(_policy_test_design()),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        memory=memory,
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose="test_design",
+            token_budget=10_000,
+        )
+    )
+    assert len(bundle.approved_memory) == 1
+    assert bundle.approved_memory[0].item_id == "mem-1"
+    assert bundle.approved_memory[0].assertion is None
+    assert bundle.anchors[0].assertion is None
+
+
+def test_unverified_first_hop_skipped_without_include_inferred() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = ArtifactDescriptor(
+        reference=_ref("jira:PROJ-123", "jira"),
+        revision="r1",
+        kind=ArtifactKind.STORY,
+        contexts=(ContextAssignment("business", "role_default"),),
+        external_keys=("PROJ-123",),
+        title="story",
+    )
+    api = ArtifactDescriptor(
+        reference=_ref("repo:openapi.yaml#cancelOrder", "repo"),
+        revision="r1",
+        kind=ArtifactKind.DOCUMENT,
+        contexts=(ContextAssignment("api_contract", "openapi_to_api_contract"),),
+        external_keys=("cancelOrder",),
+        title="cancelOrder",
+    )
+    frontend = ArtifactDescriptor(
+        reference=_ref("repo:lib/api/orders.ts", "repo"),
+        revision="r1",
+        kind=ArtifactKind.DOCUMENT,
+        contexts=(ContextAssignment("frontend", "role_default"),),
+        external_keys=("lib/api/orders.ts",),
+        title="orders.ts",
+    )
+    for descriptor in (story, api, frontend):
+        index.upsert(descriptor)
+        catalog.upsert(_catalog_doc(descriptor.reference))
+        chunks.texts[descriptor.reference] = "x"
+    from application.relationship.list import (
+        RelationshipEndpointView,
+        RelationshipEvidenceView,
+        RelationshipView,
+    )
+    from domain.relationship.models import (
+        FRESHNESS_CURRENT,
+        VERIFICATION_UNVERIFIED,
+        VERIFICATION_VERIFIED,
+    )
+
+    story_ep = RelationshipEndpointView(
+        kind="artifact",
+        key=None,
+        source_type="jira",
+        source_id="jira:PROJ-123",
+        part_key=None,
+        contexts=("business",),
+    )
+    api_ep = RelationshipEndpointView(
+        kind="artifact",
+        key=None,
+        source_type="repo",
+        source_id="repo:openapi.yaml#cancelOrder",
+        part_key="cancelOrder",
+        contexts=("api_contract",),
+    )
+    fe_ep = RelationshipEndpointView(
+        kind="artifact",
+        key=None,
+        source_type="repo",
+        source_id="repo:lib/api/orders.ts",
+        part_key=None,
+        contexts=("frontend",),
+    )
+    hop1 = RelationshipView(
+        relationship_id="rel-story-api",
+        project_id="prj_proj",
+        relation_type="references",
+        direction="outward",
+        subject=story_ep,
+        object=api_ep,
+        origin="inferred",
+        verification=VERIFICATION_UNVERIFIED,
+        freshness=FRESHNESS_CURRENT,
+        confidence=0.4,
+        evidence=(
+            RelationshipEvidenceView(
+                source_type="jira",
+                source_id="jira:PROJ-123",
+                revision="r1",
+                locator="link",
+                extractor_id="x",
+            ),
+        ),
+        decision_actor=None,
+        decision_at=None,
+        canonical_relation_type="references",
+    )
+    hop2 = RelationshipView(
+        relationship_id="rel-fe-api",
+        project_id="prj_proj",
+        relation_type="references",
+        direction="inward",
+        subject=fe_ep,
+        object=api_ep,
+        origin="provider_declared",
+        verification=VERIFICATION_VERIFIED,
+        freshness=FRESHNESS_CURRENT,
+        confidence=1.0,
+        evidence=(
+            RelationshipEvidenceView(
+                source_type="repo",
+                source_id="repo:lib/api/orders.ts",
+                revision="r1",
+                locator="link",
+                extractor_id="x",
+            ),
+        ),
+        decision_actor=None,
+        decision_at=None,
+        canonical_relation_type="references",
+    )
+    use_case, *_ = _build_with_registry(
+        _registry(_policy_implementation_context()),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        rels=_RecordingRels(
+            views_by_key={"PROJ-123": (hop1,), "cancelOrder": (hop2,)}
+        ),
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose="implementation_context",
+            include_inferred=False,
+        )
+    )
+    ids = {item.source_id for item in (*bundle.verified_related, *bundle.inferred_related)}
+    assert "repo:lib/api/orders.ts" not in ids
+
+
+def test_merged_edges_keep_per_edge_assertion_label() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = _descriptor("jira:PROJ-123", "PROJ-123")
+    code = ArtifactDescriptor(
+        reference=_ref("repo:orders/cancel.py", "repo"),
+        revision="r1",
+        kind=ArtifactKind.DOCUMENT,
+        contexts=(ContextAssignment("backend", "role_default"),),
+        external_keys=("orders/cancel.py",),
+        title="cancel",
+    )
+    index.upsert(story)
+    index.upsert(code)
+    for descriptor in (story, code):
+        catalog.upsert(_catalog_doc(descriptor.reference))
+        chunks.texts[descriptor.reference] = "code"
+    from application.relationship.list import (
+        RelationshipEndpointView,
+        RelationshipEvidenceView,
+        RelationshipView,
+    )
+    from domain.relationship.models import FRESHNESS_CURRENT, VERIFICATION_VERIFIED
+
+    story_ep = RelationshipEndpointView(
+        kind="artifact",
+        key=None,
+        source_type="jira",
+        source_id="jira:PROJ-123",
+        part_key=None,
+        contexts=("business",),
+    )
+    code_ep = RelationshipEndpointView(
+        kind="artifact",
+        key=None,
+        source_type="repo",
+        source_id="repo:orders/cancel.py",
+        part_key=None,
+        contexts=("backend",),
+    )
+
+    def edge(relationship_id, relation_type, origin):
+        return RelationshipView(
+            relationship_id=relationship_id,
+            project_id="prj_proj",
+            relation_type=relation_type,
+            direction="outward",
+            subject=story_ep,
+            object=code_ep,
+            origin=origin,
+            verification=VERIFICATION_VERIFIED,
+            freshness=FRESHNESS_CURRENT,
+            confidence=1.0,
+            evidence=(
+                RelationshipEvidenceView(
+                    source_type="jira",
+                    source_id="jira:PROJ-123",
+                    revision="r1",
+                    locator="link",
+                    extractor_id="x",
+                ),
+            ),
+            decision_actor=None,
+            decision_at=None,
+            canonical_relation_type=relation_type,
+        )
+
+    use_case, *_ = _build_with_registry(
+        _registry(_policy_requirement_status()),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        rels=_RecordingRels(
+            views_by_key={
+                "PROJ-123": (
+                    edge("rel-impl", "implements", "inferred"),
+                    edge("rel-ref", "references", "deterministic"),
+                )
+            }
+        ),
+    )
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose="requirement_status",
+        )
+    )
+    related = [
+        item
+        for item in bundle.verified_related
+        if item.source_id == "repo:orders/cancel.py"
+    ]
+    assert len(related) == 1
+    assert related[0].assertion == "implementation_evidence"

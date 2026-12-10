@@ -84,13 +84,18 @@ class TwoHopPathStep:
 
 @dataclass(frozen=True, slots=True)
 class TwoHopPath:
-    """Exactly two hops, followed only from anchors (#674)."""
+    """Exactly two hops, followed only from matching anchors (#674)."""
 
     steps: tuple[TwoHopPathStep, TwoHopPathStep]
+    anchor_contexts: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if len(self.steps) != 2:
             raise ProjectInputError("two-hop path must declare exactly two steps")
+        contexts = frozenset(
+            _require_token(item, "anchor_contexts") for item in self.anchor_contexts
+        )
+        object.__setattr__(self, "anchor_contexts", contexts)
 
 
 @dataclass(frozen=True, slots=True)

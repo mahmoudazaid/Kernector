@@ -1,16 +1,16 @@
 # Gold artifact → context assignments for Project Intelligence v1 (#371 / #674).
-# reason values follow classification: role_default or pack rule ids.
+# reason values follow classify_contexts + SOFTWARE_DELIVERY_CONTEXT_RULES.
 artifacts:
   - source_type: jira
     source_id: PROJ-123
     contexts:
       - context: business
-        reason: role_default
+        reason: jira_story_bug_to_business
   - source_type: jira
     source_id: PROJ-130
     contexts:
       - context: business
-        reason: role_default
+        reason: jira_story_bug_to_business
   - source_type: jira
     source_id: PROJ-140
     contexts:
@@ -20,7 +20,7 @@ artifacts:
     source_id: acme/proj-orders/orders/cancel.py
     contexts:
       - context: backend
-        reason: role_default
+        reason: role_default_ambiguous
   - source_type: repo
     source_id: acme/proj-orders/api/openapi.yaml
     contexts:
@@ -32,12 +32,14 @@ artifacts:
     source_id: acme/proj-orders/docs/orders.md
     contexts:
       - context: documentation
+        reason: docs_to_documentation
+      - context: backend
         reason: role_default
   - source_type: repo
     source_id: acme/proj-tests/tests/orders/cancel_order.robot
     contexts:
       - context: testing
-        reason: role_default
+        reason: test_paths_to_testing
   - source_type: repo
     source_id: acme/proj-web/lib/api/orders.ts
     contexts:
