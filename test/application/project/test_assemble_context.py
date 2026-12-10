@@ -494,7 +494,7 @@ def test_project_scoped_retrieve_and_dedupe() -> None:
     assert recording.last_request.project_id == "prj_proj"
     assert recording.last_request.identifiers == ()
     assert recording.last_request.retrieval_limit == 9
-    # First-chunk self-hit is dropped by `_dedupe`; anchors keep chunk 0.
+    # First-chunk self-hit is skipped before the retrieved limit.
     assert [item.source_id for item in bundle.anchors] == ["jira:PROJ-123"]
     assert bundle.retrieved_evidence == ()
 
@@ -990,6 +990,148 @@ def test_verified_neighbour_not_duplicated_in_retrieved() -> None:
     assert [item.source_id for item in bundle.verified_related] == [
         "jira:PROJ-140"
     ]
+    assert bundle.retrieved_evidence == ()
+
+
+def test_anchor_first_chunks_do_not_consume_retrieval_slots() -> None:
+    index = _Index()
+    anchors = [
+        _descriptor(f"jira:PROJ-{i}", f"PROJ-{i}", title=f"story-{i}")
+        for i in range(1, 9)
+    ]
+    others = [
+        _descriptor(f"jira:OTHER-{i}", f"OTHER-{i}", title=f"other-{i}")
+        for i in range(1, 6)
+    ]
+    for descriptor in (*anchors, *others):
+        index.upsert(descriptor)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (*anchors, *others):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    hits = tuple(
+        ScoredChunk(
+            chunk=DocumentChunk(
+                metadata=SourceMetadata(descriptor.reference, title=descriptor.title),
+                index=0,
+                content=descriptor.title or descriptor.reference.source_id,
+            ),
+            score=1.0 - (0.01 * offset),
+        )
+        for offset, descriptor in enumerate((*anchors, *others))
+    )
+    retrieve = _RecordingRetrieve(hits=hits)
+    use_case, _, recording, _ = _build(
+        index=index, catalog=catalog, retrieve=retrieve
+    )
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=tuple(f"PROJ-{i}" for i in range(1, 9)),
+            query="story",
+            token_budget=10_000,
+        )
+    )
+
+    assert recording.last_request is not None
+    assert recording.last_request.retrieval_limit == 16
+    assert [item.source_id for item in bundle.retrieved_evidence] == [
+        f"jira:OTHER-{i}" for i in range(1, 6)
+    ]
+
+
+def test_verified_relation_merges_onto_linked_anchor() -> None:
+    index = _Index()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="story")
+    linked = _descriptor("jira:PROJ-140", "PROJ-140", title="linked")
+    index.upsert(story)
+    index.upsert(linked)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (story, linked):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    edge = _view(
+        relationship_id="rel-tests",
+        relation_type="tested_by",
+        neighbour_id="jira:PROJ-140",
+        neighbour_key="PROJ-140",
+        direction="inward",
+    )
+    rels = _RecordingRels(
+        views_by_key={"PROJ-123": (edge,), "PROJ-140": (edge,)}
+    )
+    use_case, _, _, _ = _build(index=index, catalog=catalog, rels=rels)
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123", "PROJ-140"),
+            token_budget=10_000,
+        )
+    )
+
+    assert [item.source_id for item in bundle.anchors] == [
+        "jira:PROJ-123",
+        "jira:PROJ-140",
+    ]
+    linked_anchor = next(
+        item for item in bundle.anchors if item.source_id == "jira:PROJ-140"
+    )
+    assert linked_anchor.relation_types == ("tested_by",)
+    assert bundle.verified_related == ()
+
+
+def test_inferred_keeps_labelled_section_over_retrieved() -> None:
+    index = _Index()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="story")
+    neighbour = _descriptor("jira:PROJ-999", "PROJ-999", title="neighbour")
+    index.upsert(story)
+    index.upsert(neighbour)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (story, neighbour):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    rels = _RecordingRels(
+        views_by_key={
+            "PROJ-123": (
+                _view(
+                    relationship_id="rel-inf",
+                    relation_type="mentions",
+                    neighbour_id="jira:PROJ-999",
+                    neighbour_key="PROJ-999",
+                    verification=VERIFICATION_UNVERIFIED,
+                ),
+            )
+        }
+    )
+    hit = ScoredChunk(
+        chunk=DocumentChunk(
+            metadata=SourceMetadata(neighbour.reference, title="neighbour"),
+            index=0,
+            content="neighbour",
+        ),
+        score=1.0,
+    )
+    retrieve = _RecordingRetrieve(hits=(hit,))
+    use_case, _, _, _ = _build(
+        index=index, catalog=catalog, rels=rels, retrieve=retrieve
+    )
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="neighbour",
+            include_inferred=True,
+            token_budget=10_000,
+        )
+    )
+
+    assert [
+        (item.source_id, item.label, item.relation_type)
+        for item in bundle.inferred_related
+    ] == [("jira:PROJ-999", "inferred", "mentions")]
     assert bundle.retrieved_evidence == ()
 
 
