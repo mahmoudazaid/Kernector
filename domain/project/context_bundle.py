@@ -34,6 +34,15 @@ MEMORY_EMPTY = "empty"
 
 
 @dataclass(frozen=True, slots=True)
+class ContextEvidenceMembership:
+    """Per-context evidence roles for one bundle item (#674)."""
+
+    context: str
+    reason: str
+    evidence_roles: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class ContextBundleItem:
     """One evidence item in a context bundle section."""
 
@@ -50,6 +59,18 @@ class ContextBundleItem:
     review_state: str | None = None
     item_id: str | None = None
     label: str | None = None
+    context_evidence: tuple[ContextEvidenceMembership, ...] = ()
+    assertion: str | None = None
+    relation_origin: str | None = None
+    relation_verification: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ContextGroupEntry:
+    """Reference from a context group to a budgeted item (#674)."""
+
+    item_key: tuple[object, ...]
+    evidence_roles: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +99,7 @@ class ContextBundleTrace:
 
 @dataclass(frozen=True, slots=True)
 class ProjectContextBundle:
-    """Deterministic, project-scoped context for the built-in ``answer`` purpose."""
+    """Deterministic, project-scoped context bundle (#673 / #674)."""
 
     project_id: str
     purpose: str
@@ -89,3 +110,16 @@ class ProjectContextBundle:
     approved_memory: tuple[ContextBundleItem, ...]
     excluded: ExcludedCounts
     trace: ContextBundleTrace
+    context_groups: Mapping[str, tuple[ContextGroupEntry, ...]] = field(
+        default_factory=dict
+    )
+
+
+def item_identity_key(item: ContextBundleItem) -> tuple[object, ...]:
+    """Stable identity used for dedupe, budgeting and context-group refs."""
+    return (
+        item.source_type,
+        item.source_id,
+        item.chunk_index,
+        item.item_id,
+    )
