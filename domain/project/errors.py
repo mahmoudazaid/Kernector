@@ -21,6 +21,15 @@ class ProjectNotFoundError(ProjectError):
     """No project with this id exists in the workspace."""
 
 
+class ProjectAccessDeniedError(ProjectError):
+    """Caller may not read the project (sanitized as project-not-found).
+
+    Raised by context assembly before any lookup or retrieval (#673). Mapped to
+    the same 404 ``project_not_found`` Problem Details as
+    :class:`ProjectNotFoundError` (ADR 0016 §6).
+    """
+
+
 class AssociationNotFoundError(ProjectError):
     """The project has no association for this scope."""
 

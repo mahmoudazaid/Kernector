@@ -1,17 +1,23 @@
 """Behavior of RewriteAndRetrieveKnowledge, observed through ports only."""
 
+from __future__ import annotations
+
+from dataclasses import fields
 import logging
 
 import pytest
 
 from application import observability
-from application.contracts import RetrieveRequest
+from application.artifact.lookup import LookupArtifacts
+from application.contracts import RetrieveRequest, RetrieveResponse
 from application.errors import InputRejectedError
 from application.retrieve_knowledge import RetrieveKnowledge
 from application.rewrite_and_retrieve import (
     QueryRewriteFailure,
     RewriteAndRetrieveKnowledge,
 )
+from domain.artifact.kinds import ArtifactKind
+from domain.artifact.models import ArtifactDescriptor, ContextAssignment
 from domain.errors import ProviderAuthError, QueryRewriterError
 from domain.knowledge import (
     DocumentChunk,
@@ -20,11 +26,13 @@ from domain.knowledge import (
     SourceReference,
     SourceType,
 )
+from test.document_doubles import InMemoryDocumentCatalog
 from test.doubles import (
     BlankQueryRewriter,
     FailingQueryRewriter,
     InMemoryVectorStore,
     RecordingEmbeddingModel,
+    StubEmbeddingModel,
     StubQueryRewriter,
     vector_for,
 )
@@ -318,3 +326,209 @@ def test_rewrite_failure_logs_error_type_without_message(
     flat = flatten_log_record(records[0])
     assert leak not in flat
     assert "sk-live-secret" not in flat
+
+
+class _RecordingRetrieve:
+    """Capture the RetrieveRequest forwarded after rewrite (#673)."""
+
+    def __init__(self) -> None:
+        self.requests: list[RetrieveRequest] = []
+
+    def execute(self, request: RetrieveRequest) -> RetrieveResponse:
+        self.requests.append(request)
+        return RetrieveResponse(hits=())
+
+
+def test_rewrite_forwards_every_retrieve_request_field() -> None:
+    """Adding a RetrieveRequest field without forwarding it must fail (#673)."""
+    retrieve = _RecordingRetrieve()
+    rewriter = _RecordingRewriter("rewritten query")
+    use_case = RewriteAndRetrieveKnowledge(
+        rewriter,  # type: ignore[arg-type]
+        retrieve,  # type: ignore[arg-type]
+        max_input_length=10_000,
+    )
+    original = RetrieveRequest(
+        query="what broke?",
+        retrieval_limit=3,
+        metadata_filters={"doc_type": "runbook"},
+        project_id="prj_proj",
+        contexts=("business",),
+        identifiers=("PROJ-123",),
+    )
+
+    response = use_case.execute(original)
+
+    assert response.rewritten_query == "rewritten query"
+    assert len(retrieve.requests) == 1
+    forwarded = retrieve.requests[0]
+    for field in fields(RetrieveRequest):
+        if field.name == "query":
+            assert getattr(forwarded, field.name) == "rewritten query"
+            continue
+        assert getattr(forwarded, field.name) == getattr(original, field.name), (
+            f"RetrieveRequest.{field.name} was not forwarded after rewrite"
+        )
+
+
+def test_identifier_only_request_skips_rewriter_and_forwards_identifiers() -> None:
+    retrieve = _RecordingRetrieve()
+    rewriter = _RecordingRewriter("should-not-run")
+    use_case = RewriteAndRetrieveKnowledge(
+        rewriter,  # type: ignore[arg-type]
+        retrieve,  # type: ignore[arg-type]
+        max_input_length=10_000,
+    )
+
+    response = use_case.execute(
+        RetrieveRequest(
+            query="",
+            retrieval_limit=2,
+            project_id="prj_proj",
+            identifiers=("PROJ-123",),
+        )
+    )
+
+    assert rewriter.queries == []
+    assert response.original_query == ""
+    assert response.rewritten_query == ""
+    assert len(retrieve.requests) == 1
+    forwarded = retrieve.requests[0]
+    assert forwarded.query == ""
+    assert forwarded.identifiers == ("PROJ-123",)
+    assert forwarded.project_id == "prj_proj"
+
+
+class _KeyIndex:
+    def __init__(self, *descriptors: ArtifactDescriptor) -> None:
+        self._descriptors = {d.reference: d for d in descriptors}
+        self._by_key: dict[str, list[ArtifactDescriptor]] = {}
+        for descriptor in descriptors:
+            for key in descriptor.external_keys:
+                self._by_key.setdefault(key, []).append(descriptor)
+
+    def upsert(self, descriptor: ArtifactDescriptor) -> None: ...
+    def remove(self, reference: SourceReference) -> None: ...
+    def get(self, reference: SourceReference) -> ArtifactDescriptor | None:
+        return self._descriptors.get(reference)
+
+    def find_by_key(self, keys: tuple[str, ...]) -> tuple[ArtifactDescriptor, ...]:
+        found: list[ArtifactDescriptor] = []
+        seen: set[tuple[str, str]] = set()
+        for key in keys:
+            for descriptor in self._by_key.get(key, ()):
+                ref = (
+                    descriptor.reference.source_type,
+                    descriptor.reference.source_id,
+                )
+                if ref not in seen:
+                    seen.add(ref)
+                    found.append(descriptor)
+        return tuple(found)
+
+    def list_for_scope(
+        self, *, source_type: str | None = None
+    ) -> tuple[ArtifactDescriptor, ...]:
+        return tuple(self._descriptors.values())
+
+
+def test_rewritten_project_scoped_request_isolates_proj_from_pay() -> None:
+    """Overlapping content: project_id must survive rewrite (#673)."""
+    proj_ref = SourceReference("jira:PROJ-123", "jira")
+    pay_ref = SourceReference("jira:PAY-123", "jira")
+    proj = ArtifactDescriptor(
+        reference=proj_ref,
+        revision="1",
+        kind=ArtifactKind.STORY,
+        contexts=(ContextAssignment("business", "role_default"),),
+        external_keys=("PROJ-123",),
+        title="proj story",
+    )
+    pay = ArtifactDescriptor(
+        reference=pay_ref,
+        revision="1",
+        kind=ArtifactKind.STORY,
+        contexts=(ContextAssignment("business", "role_default"),),
+        external_keys=("PAY-123",),
+        title="pay story",
+    )
+    store = InMemoryVectorStore()
+    for source_id, body, reference in (
+        ("jira:PROJ-123", "cancel order payment failure", proj_ref),
+        ("jira:PAY-123", "cancel order payment failure", pay_ref),
+    ):
+        chunk = DocumentChunk(
+            metadata=SourceMetadata(reference, title=source_id),
+            index=0,
+            content=body,
+        )
+        store.upsert([EmbeddedChunk(chunk=chunk, vector=vector_for(body))])
+
+    membership = {
+        proj_ref: ("prj_proj",),
+        pay_ref: ("prj_pay",),
+    }
+    index = _KeyIndex(proj, pay)
+    lookup = LookupArtifacts(
+        index,
+        InMemoryDocumentCatalog(),
+        project_ids_for=lambda ref: membership.get(ref, ()),
+    )
+    retrieve = RetrieveKnowledge(
+        StubEmbeddingModel(),
+        store,
+        max_input_length=10_000,
+        artifact_lookup=lookup,
+        project_ids_for=lambda ref: membership.get(ref, ()),
+        descriptor_for=index.get,
+    )
+    use_case = RewriteAndRetrieveKnowledge(
+        StubQueryRewriter("cancel order payment failure"),
+        retrieve,
+        max_input_length=10_000,
+    )
+
+    response = use_case.execute(
+        RetrieveRequest(
+            query="what about cancel?",
+            retrieval_limit=5,
+            project_id="prj_proj",
+        )
+    )
+
+    assert [hit.chunk.source_id for hit in response.hits] == ["jira:PROJ-123"]
+
+
+def test_rewritten_project_scoped_request_returns_nothing_without_resolver() -> None:
+    store = InMemoryVectorStore()
+    chunk = DocumentChunk(
+        metadata=SourceMetadata(
+            SourceReference("jira:PROJ-123", "jira"), title="story"
+        ),
+        index=0,
+        content="cancel order payment failure",
+    )
+    store.upsert(
+        [EmbeddedChunk(chunk=chunk, vector=vector_for(chunk.content))]
+    )
+    retrieve = RetrieveKnowledge(
+        StubEmbeddingModel(),
+        store,
+        max_input_length=10_000,
+        project_ids_for=None,
+    )
+    use_case = RewriteAndRetrieveKnowledge(
+        StubQueryRewriter("cancel order payment failure"),
+        retrieve,
+        max_input_length=10_000,
+    )
+
+    response = use_case.execute(
+        RetrieveRequest(
+            query="what about cancel?",
+            retrieval_limit=5,
+            project_id="prj_proj",
+        )
+    )
+
+    assert response.hits == ()

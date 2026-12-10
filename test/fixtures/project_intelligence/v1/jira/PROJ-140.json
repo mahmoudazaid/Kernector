@@ -1,0 +1,7 @@
+{
+  "key": "PROJ-140",
+  "fields": {
+    "summary": "Cancel order test",
+    "issuetype": { "name": "Test" }
+  }
+}
