@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import yaml
 
@@ -12,11 +14,9 @@ from application.project.assemble_context import (
     AssembleProjectContext,
     AssembleProjectContextRequest,
 )
-from application.relationship.list import (
-    RelationshipEndpointView,
-    RelationshipEvidenceView,
-    RelationshipView,
-)
+from application.relationship.list import ListArtifactRelationships
+from application.relationship.match import MatchProjectReferences
+from application.relationship.record import RecordExplicitRelationships
 from domain.artifact.kinds import ArtifactKind
 from domain.artifact.models import ArtifactDescriptor, ContextAssignment
 from domain.auth.principal import Principal
@@ -25,6 +25,8 @@ from domain.knowledge import (
     CatalogStatus,
     ChunkPage,
     DocumentChunk,
+    ScoredChunk,
+    SourceDocument,
     SourceMetadata,
     SourceReference,
 )
@@ -34,12 +36,35 @@ from domain.project.models import (
     SourceAssociation,
     SourceScope,
 )
-from domain.relationship.models import FRESHNESS_CURRENT, VERIFICATION_VERIFIED
+from domain.relationship.matching import MatchLimits
+from infrastructure.artifact.sql_index import SqlArtifactIndex
+from infrastructure.connectors.jira.link_extractor import (
+    PROVIDER_LINKS_EXTRA_KEY,
+    JiraExplicitLinkExtractor,
+    build_provider_links_payload,
+    decode_provider_links_raw,
+    encode_provider_links,
+)
 from infrastructure.project.token_counter import CharacterTokenCounter
+from infrastructure.relationship.sql_store import SqlRelationshipStore
+from packs.software_delivery.relationship.matchers.doc import KeyMentionDocMatcher
+from packs.software_delivery.relationship.matchers.header import KeyMentionHeaderMatcher
+from packs.software_delivery.relationship.matchers.tag import KeyMentionTagMatcher
+from packs.software_delivery.relationship.types import (
+    CONTEXT_RELATIONS,
+    RELATION_INVERSE_NAMES,
+)
 from test.document_doubles import InMemoryDocumentCatalog
 from test.fixtures.project_intelligence.loader import fixture_path
 
 _NOW = datetime(2026, 10, 1, tzinfo=UTC)
+_PROJECT = "prj_proj"
+_LIMITS = MatchLimits(
+    max_content_bytes=1_048_576,
+    max_mentions=100,
+    max_catalogue_entries=10_000,
+    max_compiled_pattern_size=65_536,
+)
 
 
 def _catalog(reference: SourceReference, revision: str = "r1") -> CatalogDocument:
@@ -54,6 +79,7 @@ def _catalog(reference: SourceReference, revision: str = "r1") -> CatalogDocumen
         chunk_count=1,
         error=None,
         revision=revision,
+        connector_id="c1",
     )
 
 
@@ -64,39 +90,18 @@ def _desc(
     source_type: str,
     kind: ArtifactKind,
     title: str,
+    contexts: tuple[ContextAssignment, ...] = (
+        ContextAssignment("business", "role_default"),
+    ),
 ) -> ArtifactDescriptor:
     return ArtifactDescriptor(
         reference=SourceReference(source_id, source_type),
         revision="r1",
         kind=kind,
-        contexts=(ContextAssignment("business", "role_default"),),
+        contexts=contexts,
         external_keys=(key,),
         title=title,
     )
-
-
-class _Index:
-    def __init__(self, *items: ArtifactDescriptor) -> None:
-        self._items = {item.reference: item for item in items}
-        self._by_key: dict[str, ArtifactDescriptor] = {}
-        for item in items:
-            for key in item.external_keys:
-                self._by_key[key] = item
-
-    def upsert(self, descriptor: ArtifactDescriptor) -> None: ...
-    def remove(self, reference: SourceReference) -> None: ...
-    def get(self, reference: SourceReference) -> ArtifactDescriptor | None:
-        return self._items.get(reference)
-
-    def find_by_key(self, keys: tuple[str, ...]) -> tuple[ArtifactDescriptor, ...]:
-        return tuple(
-            self._by_key[key] for key in keys if key in self._by_key
-        )
-
-    def list_for_scope(
-        self, *, source_type: str | None = None
-    ) -> tuple[ArtifactDescriptor, ...]:
-        return tuple(self._items.values())
 
 
 class _Chunks:
@@ -118,75 +123,67 @@ class _Chunks:
         return ChunkPage(chunks=(chunk,), has_more=False)
 
 
-class _Rels:
-    def __init__(self, views: tuple[RelationshipView, ...]) -> None:
-        self._views = views
-
-    def execute(self, project_id, key, *, filters=None):  # type: ignore[no-untyped-def]
-        del project_id, filters
-        if key != "PROJ-123":
-            return ()
-        return self._views
-
-
 class _Retrieve:
+    def __init__(self, hits: tuple[ScoredChunk, ...] = ()) -> None:
+        self._hits = hits
+
     def execute(self, request):  # type: ignore[no-untyped-def]
         del request
-        return RetrieveResponse(hits=())
+        return RetrieveResponse(hits=self._hits)
 
 
-def _endpoint(source_id: str, key: str, source_type: str) -> RelationshipEndpointView:
-    return RelationshipEndpointView(
-        kind="artifact",
-        key=key,
-        source_type=source_type,
-        source_id=source_id,
-        part_key=None,
-        contexts=("business",),
-    )
-
-
-def _related(
-    *,
-    relationship_id: str,
-    relation_type: str,
-    source_id: str,
-    key: str,
-    source_type: str,
-    direction: str = "outward",
-) -> RelationshipView:
-    subject = _endpoint("jira:PROJ-123", "PROJ-123", "jira")
-    neighbour = _endpoint(source_id, key, source_type)
-    if direction == "inward":
-        subject, neighbour = neighbour, subject
-    return RelationshipView(
-        relationship_id=relationship_id,
-        project_id="prj_proj",
-        relation_type=relation_type,
-        direction=direction,
-        subject=subject,
-        object=neighbour,
-        origin="provider_declared",
-        verification=VERIFICATION_VERIFIED,
-        freshness=FRESHNESS_CURRENT,
-        confidence=1.0,
-        evidence=(
-            RelationshipEvidenceView(
-                source_type=source_type,
-                source_id=source_id,
-                revision="r1",
-                locator="fixture",
-                extractor_id="fixture",
-            ),
+def _jira_source(key: str, source_id: str, issue: dict[str, object]) -> SourceDocument:
+    fields = issue.get("fields")
+    if not isinstance(fields, dict):
+        fields = {}
+    payload = build_provider_links_payload(issue_key=key, fields=fields)
+    return SourceDocument(
+        SourceMetadata(
+            reference=SourceReference(source_id, "jira"),
+            title=key,
+            provider="jira",
+            content_format="json",
+            extra={
+                "jira_issue_key": key,
+                PROVIDER_LINKS_EXTRA_KEY: encode_provider_links(payload),
+            },
         ),
-        decision_actor=None,
-        decision_at=None,
-        canonical_relation_type=relation_type,
+        json.dumps(issue),
     )
 
 
-def test_ac1_bundle_matches_gold_context_proj_123() -> None:
+def _github_source(source_id: str, content: str) -> SourceDocument:
+    return SourceDocument(
+        SourceMetadata(
+            reference=SourceReference(source_id, "github"),
+            title=source_id.rsplit(":", 1)[-1],
+            provider="github",
+            content_format="text",
+        ),
+        content,
+    )
+
+
+def _related_key(item) -> str:  # type: ignore[no-untyped-def]
+    source_id = item.source_id
+    if item.source_type == "jira":
+        return source_id.rsplit(":", 1)[-1]
+    if "docs/orders.md" in source_id:
+        return "docs/orders.md"
+    if "cancel_order.robot" in source_id:
+        return "cancel_order.robot"
+    if "orders/cancel.py" in source_id:
+        return "orders/cancel.py"
+    return source_id.rsplit(":", 1)[-1]
+
+
+def test_ac1_bundle_matches_gold_context_proj_123(tmp_path: Path) -> None:
     gold = yaml.safe_load(fixture_path("gold", "context_PROJ-123.yaml").read_text())
+    db = tmp_path / "catalog.sqlite"
+    index = SqlArtifactIndex(db, "ws-a")
+    store = SqlRelationshipStore(db, "ws-a")
+    catalog = InMemoryDocumentCatalog()
+
     story = _desc(
         "jira:PROJ-123",
         "PROJ-123",
@@ -200,6 +197,7 @@ def test_ac1_bundle_matches_gold_context_proj_123() -> None:
         source_type="github",
         kind=ArtifactKind.DOCUMENT,
         title="orders.md",
+        contexts=(ContextAssignment("documentation", "path_rule"),),
     )
     test_issue = _desc(
         "jira:PROJ-140",
@@ -214,6 +212,7 @@ def test_ac1_bundle_matches_gold_context_proj_123() -> None:
         source_type="github",
         kind=ArtifactKind.AUTOMATED_TEST,
         title="cancel_order.robot",
+        contexts=(ContextAssignment("testing", "path_rule"),),
     )
     related = _desc(
         "jira:PROJ-130",
@@ -236,13 +235,13 @@ def test_ac1_bundle_matches_gold_context_proj_123() -> None:
         kind=ArtifactKind.STORY,
         title="PAY decoy",
     )
-    index = _Index(story, docs, test_issue, robot, related, code, pay)
-    catalog = InMemoryDocumentCatalog()
+
     texts: dict[SourceReference, str] = {}
     for item in (story, docs, test_issue, robot, related, code, pay):
+        index.upsert(item)
         catalog.upsert(_catalog(item.reference))
         texts[item.reference] = item.title or item.reference.source_id
-    # Seed file bodies from fixtures where present.
+
     texts[docs.reference] = fixture_path(
         "acme", "proj-orders", "docs", "orders.md"
     ).read_text(encoding="utf-8")
@@ -253,72 +252,79 @@ def test_ac1_bundle_matches_gold_context_proj_123() -> None:
         "acme", "proj-tests", "tests", "orders", "cancel_order.robot"
     ).read_text(encoding="utf-8")
 
-    views = (
-        _related(
-            relationship_id="r-docs",
-            relation_type="references",
-            source_id=docs.reference.source_id,
-            key="docs/orders.md",
-            source_type="github",
-        ),
-        _related(
-            relationship_id="r-140",
-            relation_type="tested_by",
-            source_id=test_issue.reference.source_id,
-            key="PROJ-140",
-            source_type="jira",
-            direction="inward",
-        ),
-        _related(
-            relationship_id="r-robot",
-            relation_type="tested_by",
-            source_id=robot.reference.source_id,
-            key="cancel_order.robot",
-            source_type="github",
-        ),
-        _related(
-            relationship_id="r-130",
-            relation_type="relates_to",
-            source_id=related.reference.source_id,
-            key="PROJ-130",
-            source_type="jira",
-        ),
-        _related(
-            relationship_id="r-code",
-            relation_type="references",
-            source_id=code.reference.source_id,
-            key="orders/cancel.py",
-            source_type="github",
-        ),
-        # Decoy edge that must not appear: neighbour outside project.
-        _related(
-            relationship_id="r-pay",
-            relation_type="relates_to",
-            source_id=pay.reference.source_id,
-            key="PAY-123",
-            source_type="jira",
-        ),
-    )
-
     proj_ids = {
-        story.reference: ("prj_proj",),
-        docs.reference: ("prj_proj",),
-        test_issue.reference: ("prj_proj",),
-        robot.reference: ("prj_proj",),
-        related.reference: ("prj_proj",),
-        code.reference: ("prj_proj",),
+        story.reference: (_PROJECT,),
+        docs.reference: (_PROJECT,),
+        test_issue.reference: (_PROJECT,),
+        robot.reference: (_PROJECT,),
+        related.reference: (_PROJECT,),
+        code.reference: (_PROJECT,),
         pay.reference: ("prj_pay",),
     }
-    lookup = LookupArtifacts(
+
+    def project_ids_for(reference: SourceReference) -> tuple[str, ...]:
+        return proj_ids.get(reference, ())
+
+    recorder = RecordExplicitRelationships(
+        store,
+        index,
+        project_ids_for=project_ids_for,
+        extractors={"jira": JiraExplicitLinkExtractor()},
+        raw_from_document=lambda document: decode_provider_links_raw(
+            document.metadata.extra
+        ),
+    )
+    issue_123 = json.loads(
+        fixture_path("jira", "PROJ-123.json").read_text(encoding="utf-8")
+    )
+    recorder.execute(
+        _jira_source("PROJ-123", story.reference.source_id, issue_123),
+        revision="r1",
+    )
+
+    match = MatchProjectReferences(
+        store,
         index,
         catalog,
-        project_ids_for=lambda ref: proj_ids.get(ref, ()),
+        project_ids_for=project_ids_for,
+        matchers=(
+            KeyMentionTagMatcher(),
+            KeyMentionHeaderMatcher(),
+            KeyMentionDocMatcher(),
+        ),
+        limits=_LIMITS,
+        rule_catalogue_version="software_delivery.matchers.v1",
+        context_relations=CONTEXT_RELATIONS,
+        now=lambda: "2026-10-01T12:00:00Z",
+    )
+    for reference, content in (
+        (docs.reference, texts[docs.reference]),
+        (code.reference, texts[code.reference]),
+        (robot.reference, texts[robot.reference]),
+    ):
+        match.execute(_github_source(reference.source_id, content), revision="r1")
+
+    list_relationships = ListArtifactRelationships(
+        store,
+        index,
+        project_exists=lambda project_id: project_id == _PROJECT,
+        project_ids_for=project_ids_for,
+        inverse_names=RELATION_INVERSE_NAMES,
+    )
+    lookup = LookupArtifacts(index, catalog, project_ids_for=project_ids_for)
+    pay_hit = ScoredChunk(
+        chunk=DocumentChunk(
+            metadata=SourceMetadata(pay.reference, title="PAY"),
+            index=0,
+            content="pay decoy",
+        ),
+        score=0.99,
     )
     use_case = AssembleProjectContext(
         read_check=lambda *_: True,
         lookup=lookup,
-        list_relationships=_Rels(views),  # type: ignore[arg-type]
-        retrieve=_Retrieve(),
+        list_relationships=list_relationships,
+        retrieve=_Retrieve(hits=(pay_hit,)),
         token_counter=CharacterTokenCounter(),
         index=index,
         catalog=catalog,
@@ -326,7 +332,7 @@ def test_ac1_bundle_matches_gold_context_proj_123() -> None:
         associations_for=lambda ref, _pid: (
             (
                 SourceAssociation(
-                    project_id="prj_proj",
+                    project_id=_PROJECT,
                     scope=SourceScope(
                         connector_id="c1",
                         scope_kind="project_key",
@@ -339,7 +345,7 @@ def test_ac1_bundle_matches_gold_context_proj_123() -> None:
                     version=1,
                 ),
             )
-            if ref in proj_ids and "prj_proj" in proj_ids[ref]
+            if ref in proj_ids and _PROJECT in proj_ids[ref]
             else ()
         ),
         max_input_length=10_000,
@@ -347,51 +353,37 @@ def test_ac1_bundle_matches_gold_context_proj_123() -> None:
 
     bundle = use_case.execute(
         AssembleProjectContextRequest(
-            project_id="prj_proj",
+            project_id=_PROJECT,
             caller=ProjectAccessCaller(
                 principal=Principal(user_id="usr_1", username="alice"),
                 workspace_id="ws-a",
             ),
             anchors=("PROJ-123",),
+            query="cancel order",
             token_budget=50_000,
         )
     )
 
     assert [item.source_id for item in bundle.anchors] == ["jira:PROJ-123"]
-    related_keys = {
-        item.source_id.split(":")[-1]
-        if item.source_type == "jira"
-        else item.source_id.split(":")[-1]
-        for item in bundle.verified_related
+    related_pairs = {
+        (_related_key(item), item.relation_type) for item in bundle.verified_related
     }
-    # Normalize to gold keys.
-    related_keys = set()
-    for item in bundle.verified_related:
-        for key in (
-            "docs/orders.md",
-            "PROJ-140",
-            "cancel_order.robot",
-            "PROJ-130",
-            "orders/cancel.py",
-            "PAY-123",
-        ):
-            if key in item.source_id or key == item.relation_type:
-                pass
-        if "orders.md" in item.source_id:
-            related_keys.add("docs/orders.md")
-        elif "PROJ-140" in item.source_id:
-            related_keys.add("PROJ-140")
-        elif "cancel_order.robot" in item.source_id:
-            related_keys.add("cancel_order.robot")
-        elif "PROJ-130" in item.source_id:
-            related_keys.add("PROJ-130")
-        elif "cancel.py" in item.source_id:
-            related_keys.add("orders/cancel.py")
-        elif "PAY-123" in item.source_id:
-            related_keys.add("PAY-123")
-
-    expected = {entry["key"] for entry in gold["verified_related"]}
-    assert related_keys == expected
-    assert "PAY-123" not in related_keys
+    expected = {
+        (entry["key"], entry["relation_type"]) for entry in gold["verified_related"]
+    }
+    assert related_pairs == expected
+    assert "PAY-123" not in {key for key, _ in related_pairs}
+    assert all(
+        "PAY-123" not in item.source_id
+        for section in (
+            bundle.anchors,
+            bundle.verified_related,
+            bundle.retrieved_evidence,
+            bundle.inferred_related,
+            bundle.approved_memory,
+        )
+        for item in section
+    )
+    assert bundle.excluded.reasons.get("cross_project", 0) >= 1
     assert all(item.untrusted for item in bundle.anchors)
     assert all(item.untrusted for item in bundle.verified_related)
