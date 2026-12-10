@@ -7,7 +7,7 @@ from typing import Any, Mapping
 
 from spikes.external_mcp_649.inventory import (
     classify_inventory,
-    downgrade_stale,
+    merge_preserved_evidence,
     schema_fingerprint,
 )
 from spikes.external_mcp_649.models import CapabilityEvidence, ExternalToolDescriptor
@@ -27,9 +27,14 @@ class ExternalCapabilityCatalog:
         discovered_tools: list[dict[str, Any]] | tuple[dict[str, Any], ...],
         explicit_mappings: Mapping[str, str],
         declared_unsupported: Mapping[str, str] | None = None,
+        declared_untested: Mapping[str, str] | None = None,
         server_version: str | None = None,
         protocol_version: str | None = None,
+        client_identity: str | None = None,
         client_version: str | None = None,
+        workspace_id: str | None = None,
+        project_ref: str | None = None,
+        destination: str | None = None,
         compatibility_range: str | None = None,
         revalidation_due_at: datetime | None = None,
         runtime_overrides: Mapping[str, CapabilityEvidence] | None = None,
@@ -38,22 +43,22 @@ class ExternalCapabilityCatalog:
             discovered_tools=discovered_tools,
             explicit_mappings=explicit_mappings,
             declared_unsupported=declared_unsupported,
+            declared_untested=declared_untested,
             server_version=server_version,
+            client_identity=client_identity,
             client_version=client_version,
+            workspace_id=workspace_id,
+            project_ref=project_ref,
+            destination=destination,
             runtime_overrides=runtime_overrides,
         )
         previous = self._tools.get(tool_key)
-        if previous is not None and previous.schema_fingerprint != fingerprint:
-            previously_verified = {
-                row.operation
-                for row in previous.evidence
-                if row.verification_status == "runtime_verified"
-            }
-            evidence = tuple(
-                downgrade_stale(row, force=row.operation in previously_verified)
-                if row.operation in previously_verified
-                else row
-                for row in evidence
+        if previous is not None:
+            evidence = merge_preserved_evidence(
+                fresh=evidence,
+                previous=previous.evidence,
+                fingerprint_changed=previous.schema_fingerprint != fingerprint,
+                version_changed=previous.server_version != server_version,
             )
 
         descriptor = ExternalToolDescriptor(
@@ -68,6 +73,10 @@ class ExternalCapabilityCatalog:
             schema_fingerprint=fingerprint,
             registered_at=datetime.now(timezone.utc),
             revalidation_due_at=revalidation_due_at,
+            client_identity=client_identity,
+            client_version=client_version,
+            workspace_id=workspace_id,
+            project_ref=project_ref,
             evidence=evidence,
         )
         self._tools[tool_key] = descriptor
@@ -104,6 +113,10 @@ class ExternalCapabilityCatalog:
             schema_fingerprint=current.schema_fingerprint,
             registered_at=current.registered_at,
             revalidation_due_at=current.revalidation_due_at,
+            client_identity=current.client_identity,
+            client_version=current.client_version,
+            workspace_id=current.workspace_id,
+            project_ref=current.project_ref,
             evidence=evidence,
         )
         self._tools[tool_key] = updated

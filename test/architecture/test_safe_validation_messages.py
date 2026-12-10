@@ -15,7 +15,7 @@ import pytest
 from test.architecture.raise_scan import repr_conversions_in_raises
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCANNED_DIRS = ("domain", "application", "packs", "presentation")
+SCANNED_DIRS = ("domain", "application", "packs", "presentation", "spikes")
 SCANNED_MODULES = [
     module
     for directory in SCANNED_DIRS

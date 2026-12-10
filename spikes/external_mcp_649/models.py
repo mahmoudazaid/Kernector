@@ -48,7 +48,20 @@ MetadataProvenance = Literal[
     "project_evidence_recommendation",
 ]
 
-# Kernector-facing operation ids (partial support is first-class).
+BLOCKING_STATUSES: Final[frozenset[str]] = frozenset(
+    {
+        "unsupported",
+        "unavailable",
+        "untested",
+        "auth_failed",
+        "rate_limited",
+        "runtime_blocked",
+        "stale",
+        "unmapped",
+        "unknown",
+    }
+)
+
 KNOWN_OPERATIONS: Final[tuple[str, ...]] = (
     "discover_metadata",
     "discover_assignable_users",
@@ -73,7 +86,7 @@ WRITE_OPERATIONS: Final[frozenset[str]] = frozenset(
 
 @dataclass(frozen=True, slots=True)
 class CapabilityEvidence:
-    """One external tool × operation evidence row (ADR 0017 tiers)."""
+    """One external tool × operation evidence row (ADR 0017 tiers / §4.1)."""
 
     operation: str
     tool_identity: str | None
@@ -84,8 +97,13 @@ class CapabilityEvidence:
     completeness: Completeness
     mapping_kind: MappingKind
     verified_at: datetime | None = None
+    failed_at: datetime | None = None
+    client_identity: str | None = None
     client_version: str | None = None
     server_version: str | None = None
+    workspace_id: str | None = None
+    project_ref: str | None = None
+    destination: str | None = None
     failure_reason: str | None = None
     runtime_verification: str | None = None
 
@@ -105,6 +123,10 @@ class ExternalToolDescriptor:
     schema_fingerprint: str
     registered_at: datetime
     revalidation_due_at: datetime | None
+    client_identity: str | None = None
+    client_version: str | None = None
+    workspace_id: str | None = None
+    project_ref: str | None = None
     evidence: tuple[CapabilityEvidence, ...] = ()
 
     def __post_init__(self) -> None:
@@ -133,6 +155,7 @@ class HandoffDescriptor:
     metadata_provenance: MetadataProvenance
     metadata_fetched_at: datetime
     capability_tool_key: str
+    capability_snapshot_hash: str
     destination: str
     expires_at: datetime
     execution_mode: Literal["client_mediated"] = "client_mediated"
@@ -141,7 +164,7 @@ class HandoffDescriptor:
 
 @dataclass(frozen=True, slots=True)
 class OutcomeRecord:
-    """Spike-local create outcome aligned with #648 semantics."""
+    """Spike-local create outcome aligned with intended #648/#655 semantics."""
 
     tag: OutcomeTag
     identifier: str | None = None
@@ -149,11 +172,20 @@ class OutcomeRecord:
     detail: str | None = None
     handoff_id: str | None = None
 
+    def __post_init__(self) -> None:
+        if (
+            self.tag == "created"
+            and self.verification_source == "external_client_report"
+        ):
+            raise ValueError("external_client_report_insufficient_for_created")
+
     @property
     def is_verified_success(self) -> bool:
-        return self.tag == "created" and bool(self.identifier) and bool(
-            self.verification_source
-        )
+        if self.tag != "created" or not self.identifier or not self.verification_source:
+            return False
+        if self.verification_source == "external_client_report":
+            return False
+        return self.verification_source in {"provider_response", "reconciliation"}
 
 
 @dataclass(frozen=True, slots=True)

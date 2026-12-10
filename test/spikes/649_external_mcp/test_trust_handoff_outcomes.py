@@ -8,7 +8,7 @@ import pytest
 
 from spikes.external_mcp_649.fixture_loader import load_fixture
 from spikes.external_mcp_649.handoff import HandoffStore, payload_hash
-from spikes.external_mcp_649.inventory import classify_inventory
+from spikes.external_mcp_649.inventory import classify_inventory, mark_runtime_verified
 from spikes.external_mcp_649.models import CapabilityEvidence
 from spikes.external_mcp_649.outcomes import (
     elevate_client_report,
@@ -25,8 +25,18 @@ def _create_evidence(status: str = "schema_supported") -> CapabilityEvidence:
     _s, _a, evidence, _fp = classify_inventory(
         discovered_tools=fixture["tools"],
         explicit_mappings=fixture["explicit_mappings"],
+        declared_untested=fixture.get("declared_untested"),
+        client_identity=fixture.get("client_identity"),
+        client_version=fixture.get("client_version"),
     )
     create = next(row for row in evidence if row.operation == "create_work_item")
+    if status == "runtime_verified":
+        return mark_runtime_verified(
+            create,
+            workspace_id="ws-1",
+            project_ref="PROJ",
+            destination="jira:PROJ:Story",
+        )
     if status == create.verification_status:
         return create
     return CapabilityEvidence(
@@ -38,14 +48,39 @@ def _create_evidence(status: str = "schema_supported") -> CapabilityEvidence:
         provenance=create.provenance,
         completeness=create.completeness,
         mapping_kind=create.mapping_kind,
+        client_identity=create.client_identity,
+        client_version=create.client_version,
+        workspace_id="ws-1",
+        project_ref="PROJ",
     )
+
+
+def test_schema_supported_create_blocks_handoff() -> None:
+    decision = evaluate_trust(
+        metadata_provenance="native_discovery",
+        metadata_complete=True,
+        create_evidence=_create_evidence("schema_supported"),
+    )
+    assert decision.draft_ok is True
+    assert decision.handoff_ok is False
+    assert any("not_runtime_verified" in reason for reason in decision.reasons)
+
+
+def test_runtime_verified_create_allows_handoff() -> None:
+    decision = evaluate_trust(
+        metadata_provenance="native_discovery",
+        metadata_complete=True,
+        create_evidence=_create_evidence("runtime_verified"),
+    )
+    assert decision.draft_ok is True
+    assert decision.handoff_ok is True
 
 
 def test_recommendations_never_authorize_handoff() -> None:
     decision = evaluate_trust(
         metadata_provenance="project_evidence_recommendation",
         metadata_complete=True,
-        create_evidence=_create_evidence(),
+        create_evidence=_create_evidence("runtime_verified"),
     )
     assert decision.draft_ok is True
     assert decision.handoff_ok is False
@@ -55,7 +90,7 @@ def test_incomplete_meta_blocks_handoff_not_draft() -> None:
     decision = evaluate_trust(
         metadata_provenance="native_discovery",
         metadata_complete=False,
-        create_evidence=_create_evidence(),
+        create_evidence=_create_evidence("runtime_verified"),
     )
     assert decision.draft_ok is True
     assert decision.handoff_ok is False
@@ -77,7 +112,7 @@ def test_conflict_blocks_handoff() -> None:
     decision = evaluate_trust(
         metadata_provenance="native_discovery",
         metadata_complete=True,
-        create_evidence=_create_evidence(),
+        create_evidence=_create_evidence("runtime_verified"),
         conflicting_sources=True,
     )
     assert decision.handoff_ok is False
@@ -87,7 +122,7 @@ def test_injection_like_metadata_blocks_draft() -> None:
     decision = evaluate_trust(
         metadata_provenance="client_supplied",
         metadata_complete=True,
-        create_evidence=_create_evidence(),
+        create_evidence=_create_evidence("runtime_verified"),
         injection_like_metadata=True,
     )
     assert decision.draft_ok is False
@@ -107,6 +142,7 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
         metadata_provenance="client_supplied",
         metadata_fetched_at=now,
         capability_tool_key="jira_cloud_mcp",
+        capability_snapshot_hash="abc123",
         destination="jira:PROJ:Story",
         now=now,
     )
@@ -118,6 +154,7 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
         now=now,
     )
     assert consumed.consumed is True
+    assert consumed.capability_snapshot_hash == "abc123"
     with pytest.raises(ValueError, match="handoff_already_consumed"):
         store.consume(
             handoff.handoff_id,
@@ -136,6 +173,7 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
         metadata_provenance="client_supplied",
         metadata_fetched_at=now,
         capability_tool_key="jira_cloud_mcp",
+        capability_snapshot_hash="abc123",
         destination="jira:PROJ:Story",
         ttl_seconds=1,
         now=now,

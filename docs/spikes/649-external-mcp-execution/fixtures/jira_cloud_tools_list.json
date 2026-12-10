@@ -1,19 +1,27 @@
 {
   "tool_key": "jira_cloud_mcp",
-  "server_identity": "atlassian-jira-cloud-mcp",
-  "server_version": "unverified-package",
+  "server_identity": "atlassian-rovo-mcp-server",
+  "server_version": "published-docs-snapshot",
   "protocol_version": "2024-11-05",
-  "client_version": "reference-scripted-poc",
-  "notes": "RQ-6: exact Cloud MCP package identity still research-open; fixture is schema-shaped only.",
+  "client_identity": "reference-scripted-poc",
+  "client_version": "0.1.0",
+  "source": "Tool names from Atlassian Rovo MCP supported-tools docs (https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/). Schemas are illustrative; live Cloud package identity remains RQ-6. Rows that need runtime confirmation stay untested until probed.",
   "explicit_mappings": {
     "create_work_item": "createJiraIssue",
+    "update_work_item": "editJiraIssue",
     "search_work_items": "searchJiraIssuesUsingJql",
-    "discover_create_fields": "getCreateIssueMeta",
-    "discover_issue_types": "getCreateIssueMeta",
-    "discover_assignable_users": "lookupJiraAccountId"
+    "discover_assignable_users": "listJiraIssueAssignableUsers",
+    "discover_issue_types": "listJiraProjectIssueTypesMetadata",
+    "discover_create_fields": "getJiraIssueTypeMetaWithFields",
+    "discover_link_types": "listJiraIssueLinkTypes",
+    "discover_transitions": "listJiraIssueTransitions"
   },
-  "declared_unsupported": {
-    "discover_severities": "severity often custom-field; untested for Cloud MCP"
+  "declared_untested": {
+    "discover_priorities": "not listed as a dedicated tool on the supported-tools page snapshot; needs live inventory",
+    "discover_severities": "often a custom field; untested for Cloud MCP",
+    "discover_components": "not listed as a dedicated tool on the supported-tools page snapshot; needs live inventory",
+    "discover_custom_field_allowed_values": "not listed as a dedicated tool; needs live inventory",
+    "discover_metadata": "no single unified meta tool; composed from type/field tools"
   },
   "tools": [
     {
@@ -29,24 +37,65 @@
       }
     },
     {
-      "name": "getCreateIssueMeta",
-      "description": "Fetch create metadata including issue types and fields",
-      "inputSchema": {"type": "object", "properties": {"projectKeyOrId": {"type": "string"}}}
+      "name": "editJiraIssue",
+      "description": "Edit an existing Jira Cloud issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issueIdOrKey": {"type": "string"}
+        }
+      }
     },
     {
-      "name": "lookupJiraAccountId",
-      "description": "Lookup assignable account ids",
-      "inputSchema": {"type": "object", "properties": {"searchString": {"type": "string"}}}
+      "name": "listJiraProjectIssueTypesMetadata",
+      "description": "List issue types metadata for a Jira project",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"projectIdOrKey": {"type": "string"}}
+      }
+    },
+    {
+      "name": "getJiraIssueTypeMetaWithFields",
+      "description": "Get issue type metadata including fields for create",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectIdOrKey": {"type": "string"},
+          "issueTypeId": {"type": "string"}
+        }
+      }
+    },
+    {
+      "name": "listJiraIssueAssignableUsers",
+      "description": "List users assignable to issues in a project",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {"type": "string"},
+          "query": {"type": "string"}
+        }
+      }
     },
     {
       "name": "searchJiraIssuesUsingJql",
       "description": "Search Jira issues using JQL",
-      "inputSchema": {"type": "object", "properties": {"jql": {"type": "string"}}}
+      "inputSchema": {
+        "type": "object",
+        "properties": {"jql": {"type": "string"}}
+      }
     },
     {
-      "name": "getTransitionsForJiraIssue",
-      "description": "Get transitions for an issue",
-      "inputSchema": {"type": "object", "properties": {"issueIdOrKey": {"type": "string"}}}
+      "name": "listJiraIssueTransitions",
+      "description": "List transitions for a Jira issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"issueIdOrKey": {"type": "string"}}
+      }
+    },
+    {
+      "name": "listJiraIssueLinkTypes",
+      "description": "List Jira issue link types",
+      "inputSchema": {"type": "object", "properties": {}}
     }
   ]
 }

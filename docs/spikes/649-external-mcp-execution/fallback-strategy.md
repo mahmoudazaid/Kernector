@@ -6,8 +6,8 @@
    successful.
 2. **client_supplied** (external MCP via authorized client) — untrusted claim;
    validate schema bounds; may support handoff only when create capability is
-   `schema_supported` or `runtime_verified` with **explicit** write mapping and
-   complete metadata (spike gate).
+   `runtime_verified` with **explicit** write mapping and complete metadata
+   (spike gate). `schema_supported` alone never authorizes create handoff.
 3. **user_supplied** — unverified unless independently validated (#655 docs).
 4. **project_evidence_recommendation** / AI suggestions (#650) — **never**
    authoritative configuration; draft OK, handoff blocked.
@@ -23,9 +23,10 @@ any future automation).
 | Condition | Draft | Handoff |
 | --- | --- | --- |
 | Incomplete metadata | Allowed | Blocked |
+| create op not `runtime_verified` (incl. schema_supported) | Allowed | Blocked |
 | create op unsupported / unmapped / untested / stale | Allowed | Blocked |
 | auth_failed / rate_limited / runtime_blocked | Allowed | Blocked; surface failure class |
-| Declared-only write mapping | Allowed | Blocked |
+| Declared-only / automatic write mapping | Allowed | Blocked |
 | Injection-like metadata content | Blocked | Blocked |
 
 ## Capability catalog interaction

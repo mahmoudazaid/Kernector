@@ -1,7 +1,7 @@
 # External MCP Tool Capability Registry and Verification Framework (#649)
 
-Spike-local research summary. Production code lives under
-`spikes/external_mcp_649/` (not registered in `McpToolRegistry`).
+Spike-local research summary. Spike code lives under
+`spikes/external_mcp_649/` (not registered in `McpToolRegistry`; not production).
 
 ## Contract
 
@@ -20,12 +20,13 @@ credentials.
 
 ## Mapping
 
-- **Automatic** — heuristic candidates from names/descriptions (Declared /
-  weak Schema only).
+- **Automatic** — name-heuristic **candidates only** (`declared` /
+  `untested`). Never `schema_supported` by itself.
 - **Explicit** — required for write ops (`create_work_item`,
-  `update_work_item`) before handoff guidance.
+  `update_work_item`); mapped tool must appear in sanitized inventory.
 
-Rejected: fully automatic production write mapping.
+Rejected: fully automatic production write mapping; explicit maps to missing
+tools.
 
 ## Verification harness
 
@@ -40,9 +41,11 @@ Rejected: fully automatic production write mapping.
 
 ## Safe defaults
 
-Unsupported / unknown / unverified / rate_limited / auth_failed → draft may
-continue; handoff for that write op is blocked. Never invent empty
-authoritative assignables.
+Unsupported / unknown / untested / schema_supported / rate_limited /
+auth_failed / stale → draft may continue; **create handoff requires
+`runtime_verified`**. Never invent empty authoritative assignables. Re-register
+preserves stale and probe-failure evidence until inventory/version change is
+revalidated.
 
 ## Lifecycle (ADR 0018)
 

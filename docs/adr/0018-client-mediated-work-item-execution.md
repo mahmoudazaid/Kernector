@@ -82,10 +82,17 @@ execution identity. Kernector can enforce single-use handoff **records**;
 provider-side dedupe requires client/provider cooperation
 (`guarantee-matrix.md`).
 
-Outcome tags align with #648: `client_reported` is never verified success;
-`created` requires identifier plus trustworthy `verification_source`
-(`provider_response` or `reconciliation`). Bare `external_client_report` is
-insufficient for `created`.
+Outcome tags align with intended #648 semantics: `client_reported` is never
+verified success; `created` requires identifier plus trustworthy
+`verification_source` (`provider_response` or `reconciliation`). Bare
+`external_client_report` is insufficient for `created`.
+
+**Gap (shipped #648):** today's `CreateOutcome` still accepts
+`verification_source="external_client_report"` and treats it as verified
+success. This ADR records the intended contract; closing the gap is owned by
+follow-up work under **#655** (client-mediated create path) — not by silently
+rewriting closed #648 in this spike. See `follow-up-tickets.md` and
+`downstream-deltas.md`.
 
 ### 6. Extension lifecycle (mandatory for future external tools)
 

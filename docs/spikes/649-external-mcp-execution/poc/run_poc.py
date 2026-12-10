@@ -4,7 +4,8 @@
 Demonstrates:
 1. Loading Jira DC + Azure DevOps fixtures into ExternalCapabilityCatalog
 2. Verification harness on both tools (partial support, no redesign)
-3. Trust gate + handoff issue/consume + client_reported vs created semantics
+3. Trust gate blocks schema_supported create; handoff only after runtime_verified
+4. client_reported vs created semantics
 
 Does not call Cursor/Claude APIs. Optional live probes: set
 KERNECTOR_649_LIVE_PROBE=1 and provide sanitized tools/list JSON via
@@ -27,6 +28,7 @@ if str(_REPO_ROOT) not in sys.path:
 from spikes.external_mcp_649.catalog import ExternalCapabilityCatalog
 from spikes.external_mcp_649.fixture_loader import load_fixture
 from spikes.external_mcp_649.handoff import HandoffStore, payload_hash
+from spikes.external_mcp_649.inventory import mark_runtime_verified
 from spikes.external_mcp_649.outcomes import (
     record_client_reported,
     record_handed_off,
@@ -46,8 +48,10 @@ def _register(catalog: ExternalCapabilityCatalog, fixture_name: str):
         discovered_tools=fixture["tools"],
         explicit_mappings=fixture.get("explicit_mappings", {}),
         declared_unsupported=fixture.get("declared_unsupported"),
+        declared_untested=fixture.get("declared_untested"),
         server_version=fixture.get("server_version"),
         protocol_version=fixture.get("protocol_version"),
+        client_identity=fixture.get("client_identity"),
         client_version=fixture.get("client_version"),
     )
 
@@ -65,6 +69,7 @@ def _print_matrix(catalog: ExternalCapabilityCatalog, tool_key: str) -> None:
 
 
 def main() -> int:
+    failures: list[str] = []
     catalog = ExternalCapabilityCatalog()
     _register(catalog, "jira_dc_tools_list.json")
     _register(catalog, "jira_cloud_tools_list.json")
@@ -73,51 +78,93 @@ def main() -> int:
     for key in catalog.list_keys():
         harness = run_verification_harness(catalog, key)
         print(f"harness[{key}] ok={harness.ok} failures={harness.failures}")
+        if not harness.ok:
+            failures.append(f"harness:{key}:{','.join(harness.failures)}")
         _print_matrix(catalog, key)
 
     multi = assert_second_tool_onboarding(catalog, "jira_dc_mcp", "ado_tfs_mcp_fixture")
     print(f"\nsecond_tool_onboarding ok={multi.ok} failures={multi.failures}")
+    if not multi.ok:
+        failures.append(f"second_tool:{','.join(multi.failures)}")
 
     create = catalog.evidence_for("jira_cloud_mcp", "create_work_item")
-    decision = evaluate_trust(
+    schema_decision = evaluate_trust(
         metadata_provenance="client_supplied",
         metadata_complete=True,
         create_evidence=create,
     )
-    print(f"\ntrust draft_ok={decision.draft_ok} handoff_ok={decision.handoff_ok} reasons={decision.reasons}")
+    print(
+        f"\ntrust(schema) draft_ok={schema_decision.draft_ok} "
+        f"handoff_ok={schema_decision.handoff_ok} reasons={schema_decision.reasons}"
+    )
+    if schema_decision.handoff_ok:
+        failures.append("schema_supported_create_must_block_handoff")
 
-    store = HandoffStore()
-    now = datetime.now(timezone.utc)
-    digest = payload_hash('{"summary":"spike poc","project":"DEMO"}')
-    handoff = store.issue(
+    # Demonstrate handoff protocol only after a scoped runtime_verified stamp.
+    assert create is not None
+    verified = mark_runtime_verified(
+        create,
+        detail="poc_simulated_probe",
         workspace_id="ws-spike",
-        user_id="user-spike",
         project_ref="DEMO",
-        approved_payload_hash=digest,
-        metadata_snapshot_ref="snap-1",
-        metadata_provenance="client_supplied",
-        metadata_fetched_at=now,
-        capability_tool_key="jira_cloud_mcp",
         destination="jira_cloud:DEMO:Story",
-        now=now,
     )
-    store.consume(
-        handoff.handoff_id,
-        workspace_id="ws-spike",
-        user_id="user-spike",
-        approved_payload_hash=digest,
-        now=now,
+    cloud = catalog.get("jira_cloud_mcp")
+    assert cloud is not None
+    catalog.replace_evidence(
+        "jira_cloud_mcp",
+        tuple(
+            verified if row.operation == "create_work_item" else row
+            for row in cloud.evidence
+        ),
     )
-    handed = record_handed_off(handoff.handoff_id)
-    reported = record_client_reported(
-        handoff_id=handoff.handoff_id,
-        claimed_identifier="DEMO-1",
-        detail="external client claim only",
+    runtime_decision = evaluate_trust(
+        metadata_provenance="client_supplied",
+        metadata_complete=True,
+        create_evidence=verified,
     )
     print(
-        f"outcomes handed_off.verified={handed.is_verified_success} "
-        f"client_reported.verified={reported.is_verified_success}"
+        f"trust(runtime) draft_ok={runtime_decision.draft_ok} "
+        f"handoff_ok={runtime_decision.handoff_ok} reasons={runtime_decision.reasons}"
     )
+    if not runtime_decision.handoff_ok:
+        failures.append("runtime_verified_create_should_allow_handoff")
+    else:
+        store = HandoffStore()
+        now = datetime.now(timezone.utc)
+        digest = payload_hash('{"summary":"spike poc","project":"DEMO"}')
+        handoff = store.issue(
+            workspace_id="ws-spike",
+            user_id="user-spike",
+            project_ref="DEMO",
+            approved_payload_hash=digest,
+            metadata_snapshot_ref="snap-1",
+            metadata_provenance="client_supplied",
+            metadata_fetched_at=now,
+            capability_tool_key="jira_cloud_mcp",
+            capability_snapshot_hash=cloud.schema_fingerprint,
+            destination="jira_cloud:DEMO:Story",
+            now=now,
+        )
+        store.consume(
+            handoff.handoff_id,
+            workspace_id="ws-spike",
+            user_id="user-spike",
+            approved_payload_hash=digest,
+            now=now,
+        )
+        handed = record_handed_off(handoff.handoff_id)
+        reported = record_client_reported(
+            handoff_id=handoff.handoff_id,
+            claimed_identifier="DEMO-1",
+            detail="external client claim only",
+        )
+        print(
+            f"outcomes handed_off.verified={handed.is_verified_success} "
+            f"client_reported.verified={reported.is_verified_success}"
+        )
+        if handed.is_verified_success or reported.is_verified_success:
+            failures.append("client_outcomes_must_not_be_verified_success")
 
     if os.environ.get("KERNECTOR_649_LIVE_PROBE") == "1":
         live_path = os.environ.get("KERNECTOR_649_LIVE_TOOLS_JSON")
@@ -132,11 +179,26 @@ def main() -> int:
                 discovered_tools=live["tools"],
                 explicit_mappings=live.get("explicit_mappings", {}),
                 declared_unsupported=live.get("declared_unsupported"),
+                declared_untested=live.get("declared_untested"),
                 server_version=live.get("server_version"),
+                client_identity=live.get("client_identity"),
+                client_version=live.get("client_version"),
             )
-            print(f"live inventory registered for {live['tool_key']} (sanitized).")
+            live_harness = run_verification_harness(catalog, live["tool_key"])
+            print(
+                f"live inventory registered for {live['tool_key']} "
+                f"harness.ok={live_harness.ok}"
+            )
+            if not live_harness.ok:
+                failures.append(f"live_harness:{','.join(live_harness.failures)}")
     else:
         print("\nLive probes skipped (set KERNECTOR_649_LIVE_PROBE=1 to enable).")
+
+    if failures:
+        print("\nPoC failed:")
+        for item in failures:
+            print(f"  - {item}")
+        return 1
 
     print("\nPoC completed successfully.")
     return 0

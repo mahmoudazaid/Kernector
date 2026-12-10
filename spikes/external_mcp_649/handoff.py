@@ -27,10 +27,13 @@ class HandoffStore:
         metadata_provenance: MetadataProvenance,
         metadata_fetched_at: datetime,
         capability_tool_key: str,
+        capability_snapshot_hash: str,
         destination: str,
         ttl_seconds: int = 900,
         now: datetime | None = None,
     ) -> HandoffDescriptor:
+        if not capability_snapshot_hash:
+            raise ValueError("capability_snapshot_hash_required")
         current = now or datetime.now(timezone.utc)
         handoff_id = secrets.token_urlsafe(16)
         descriptor = HandoffDescriptor(
@@ -43,6 +46,7 @@ class HandoffStore:
             metadata_provenance=metadata_provenance,
             metadata_fetched_at=metadata_fetched_at,
             capability_tool_key=capability_tool_key,
+            capability_snapshot_hash=capability_snapshot_hash,
             destination=destination,
             expires_at=current + timedelta(seconds=ttl_seconds),
             consumed=False,
@@ -85,6 +89,7 @@ class HandoffStore:
             metadata_provenance=record.metadata_provenance,
             metadata_fetched_at=record.metadata_fetched_at,
             capability_tool_key=record.capability_tool_key,
+            capability_snapshot_hash=record.capability_snapshot_hash,
             destination=record.destination,
             expires_at=record.expires_at,
             execution_mode="client_mediated",

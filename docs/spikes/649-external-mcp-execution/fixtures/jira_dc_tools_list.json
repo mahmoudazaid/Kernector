@@ -3,57 +3,98 @@
   "server_identity": "@atlassian-dc-mcp/jira",
   "server_version": "0.43.2",
   "protocol_version": "2024-11-05",
-  "client_version": "reference-scripted-poc",
+  "client_identity": "reference-scripted-poc",
+  "client_version": "0.1.0",
+  "source": "Regenerated from published @atlassian-dc-mcp/jira@0.43.2 package build/index.js + jira-service schemas (npm pack).",
   "explicit_mappings": {
-    "create_work_item": "jira_create_issue",
-    "update_work_item": "jira_update_issue",
-    "search_work_items": "jira_search",
-    "discover_link_types": "jira_get_link_types",
-    "discover_transitions": "jira_get_transitions"
+    "create_work_item": "jira_createIssue",
+    "update_work_item": "jira_updateIssue",
+    "search_work_items": "jira_searchIssues",
+    "discover_link_types": "jira_getIssueLinkTypes",
+    "discover_transitions": "jira_getTransitions"
   },
   "declared_unsupported": {
-    "discover_create_fields": "create-meta not exposed via DC MCP tools/list (#410)",
-    "discover_issue_types": "issue-type catalog not MCP-exposed (#410)",
-    "discover_assignable_users": "assignable users not MCP-exposed; investigate separately",
-    "discover_priorities": "not MCP-exposed in inspected DC package",
-    "discover_severities": "not MCP-exposed in inspected DC package",
-    "discover_components": "not MCP-exposed in inspected DC package",
-    "discover_custom_field_allowed_values": "not MCP-exposed in inspected DC package",
-    "discover_metadata": "partial — no unified create-meta tool"
+    "discover_create_fields": "create-meta / field catalog not registered in DC MCP 0.43.2 tools/list (#410)",
+    "discover_issue_types": "issue-type catalog not registered in DC MCP 0.43.2 tools/list (#410)",
+    "discover_assignable_users": "no assignable-user tool registered in DC MCP 0.43.2",
+    "discover_priorities": "not registered in DC MCP 0.43.2 tools/list",
+    "discover_severities": "not registered in DC MCP 0.43.2 tools/list",
+    "discover_components": "not registered in DC MCP 0.43.2 tools/list",
+    "discover_custom_field_allowed_values": "not registered in DC MCP 0.43.2 tools/list",
+    "discover_metadata": "no unified create-meta tool in DC MCP 0.43.2"
   },
   "tools": [
     {
-      "name": "jira_create_issue",
-      "description": "Create a Jira issue in a project",
+      "name": "jira_createIssue",
+      "description": "Create a new JIRA issue in the Data Center instance",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "projectKey": {"type": "string"},
-          "summary": {"type": "string"},
-          "issueType": {"type": "string"},
-          "authorization": {"type": "string"}
-        }
+          "projectId": {
+            "type": "string",
+            "description": "Project key (despite the parameter name, e.g. TEST)"
+          },
+          "summary": {"type": "string", "description": "Issue summary"},
+          "description": {
+            "type": "string",
+            "description": "Issue description in JIRA Wiki Markup"
+          },
+          "issueTypeId": {
+            "type": "string",
+            "description": "Issue type id (e.g. id of Task, Bug, Story)"
+          },
+          "customFields": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Optional fields merged into the JIRA create payload"
+          }
+        },
+        "required": ["projectId", "summary", "description", "issueTypeId"]
       }
     },
     {
-      "name": "jira_update_issue",
-      "description": "Update an existing Jira issue",
-      "inputSchema": {"type": "object", "properties": {"issueKey": {"type": "string"}}}
+      "name": "jira_updateIssue",
+      "description": "Update an existing JIRA issue in the Data Center instance",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issueKey": {"type": "string"},
+          "summary": {"type": "string"},
+          "description": {"type": "string"},
+          "issueTypeId": {"type": "string"},
+          "customFields": {"type": "object", "additionalProperties": true}
+        },
+        "required": ["issueKey"]
+      }
     },
     {
-      "name": "jira_search",
-      "description": "Search issues with JQL",
-      "inputSchema": {"type": "object", "properties": {"jql": {"type": "string"}}}
+      "name": "jira_searchIssues",
+      "description": "Search for JIRA issues using JQL",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jql": {"type": "string"},
+          "expand": {"type": "array", "items": {"type": "string"}},
+          "startAt": {"type": "integer"},
+          "maxResults": {"type": "integer"},
+          "fields": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["jql"]
+      }
     },
     {
-      "name": "jira_get_link_types",
-      "description": "List issue link types",
+      "name": "jira_getIssueLinkTypes",
+      "description": "Get the list of available issue link types",
       "inputSchema": {"type": "object", "properties": {}}
     },
     {
-      "name": "jira_get_transitions",
-      "description": "List workflow transitions for an issue",
-      "inputSchema": {"type": "object", "properties": {"issueKey": {"type": "string"}}}
+      "name": "jira_getTransitions",
+      "description": "Get available status transitions for a JIRA issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"issueKey": {"type": "string"}},
+        "required": ["issueKey"]
+      }
     }
   ]
 }

@@ -3,12 +3,13 @@
 Proposed clarifications only. Ticket bodies should be updated via issue comments
 after ADR 0018 merges (not silently rewritten mid-spike without notice).
 
-## #648 (create contract)
+## #648 (create contract) — closed; gap owned by #655
 
-- Clarify that `created` + `verification_source=external_client_report` requires
-  trustworthy provider evidence or reconciliation — bare `client_reported` must
-  not be treated as verified success (spike already rejects elevation without
-  `provider_response` / `reconciliation`).
+- Shipped #648 still allows `created` + `external_client_report` as verified
+  success. ADR 0018 + this spike reject that; **#655** (or a linked follow-up)
+  must align production `CreateOutcome` before client-mediated create ships.
+- Spike already rejects elevation without `provider_response` /
+  `reconciliation`.
 - Reserve handoff binding fields for #655 documentation cross-links.
 
 ## #650 (AI suggestions)
@@ -35,7 +36,8 @@ after ADR 0018 merges (not silently rewritten mid-spike without notice).
 
 - Blocked by #649 matrices + ADR 0018.
 - Must consult capability evidence before handoff; refuse create guidance when
-  create op is unsupported/unknown/unverified/stale per ADR.
+  create op is not `runtime_verified` (schema_supported / unsupported /
+  unknown / untested / stale / auth failures all block).
 - No server-to-server MCP; no external credential storage.
 - Must not implement an undocumented parallel mega-registry (use follow-up if
   persistence is required).
