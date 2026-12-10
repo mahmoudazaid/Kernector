@@ -1,0 +1,639 @@
+"""Assemble a deterministic project context bundle (#673 / ADR 0011 §7)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from application.artifact.lookup import LookupArtifacts
+from application.contracts import RetrieveRequest, RetrieveResponse
+from application.errors import ApplicationValidationError, InputRejectedError
+from application.input_safety import reject_unsafe_query
+from application.project.resolve import scope_token
+from application.relationship.list import ListArtifactRelationships, RelationshipView
+from domain.artifact.models import ArtifactDescriptor
+from domain.artifact.ports import ArtifactIndex
+from domain.knowledge import CatalogStatus, ChunkPage, SourceReference
+from domain.ports import DocumentCatalog
+from domain.project.access import ProjectAccessCaller
+from domain.project.context_bundle import (
+    BUILT_IN_PURPOSE_ANSWER,
+    DEFAULT_SECTION_WEIGHTS,
+    EXCLUDED_CROSS_PROJECT,
+    EXCLUDED_NON_CURRENT,
+    EXCLUDED_REMOVED,
+    EXCLUDED_STALE,
+    EXCLUDED_UNRESOLVED,
+    HISTORY_NOT_AVAILABLE,
+    MEMORY_ABSENT,
+    MEMORY_EMPTY,
+    SECTION_ANCHORS,
+    SECTION_APPROVED_MEMORY,
+    SECTION_INFERRED_RELATED,
+    SECTION_RETRIEVED_EVIDENCE,
+    SECTION_VERIFIED_RELATED,
+    ContextBundleItem,
+    ContextBundleTrace,
+    ExcludedCounts,
+    ProjectContextBundle,
+)
+from domain.project.errors import ProjectAccessDeniedError
+from domain.project.models import SourceAssociation
+from domain.project.ports import ApprovedMemoryPort, TokenCounter
+from domain.relationship.models import (
+    FRESHNESS_CURRENT,
+    FRESHNESS_REMOVED,
+    FRESHNESS_STALE,
+    VERIFICATION_REJECTED,
+    VERIFICATION_UNVERIFIED,
+    VERIFICATION_VERIFIED,
+)
+
+ProjectReadCheck = Callable[[ProjectAccessCaller, str], bool]
+AssociationsForSource = Callable[
+    [SourceReference, str], tuple[SourceAssociation, ...]
+]
+
+
+class RetrieveKnowledgeProtocol(Protocol):
+    """Model-free retrieval seam for context assembly (#673)."""
+
+    def execute(self, request: RetrieveRequest) -> RetrieveResponse: ...
+
+
+class SourceChunkReader(Protocol):
+    """Narrow read of stored source text for bundle items."""
+
+    def list_source_chunks(
+        self,
+        reference: SourceReference,
+        *,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> ChunkPage: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AssembleProjectContextRequest:
+    """Input for :class:`AssembleProjectContext`."""
+
+    project_id: str
+    caller: ProjectAccessCaller
+    anchors: tuple[str, ...] = ()
+    query: str = ""
+    purpose: str = BUILT_IN_PURPOSE_ANSWER
+    token_budget: int = 4_000
+    include_inferred: bool = False
+    include_history: bool = False
+    section_weights: Mapping[str, float] | None = None
+
+
+@dataclass
+class _ExclusionTally:
+    reasons: dict[str, int] = field(default_factory=dict)
+
+    def add(self, reason: str, count: int = 1) -> None:
+        self.reasons[reason] = self.reasons.get(reason, 0) + count
+
+    def freeze(self) -> ExcludedCounts:
+        return ExcludedCounts(reasons=dict(sorted(self.reasons.items())))
+
+
+class AssembleProjectContext:
+    """Build an ephemeral, project-scoped context bundle for ``answer``."""
+
+    def __init__(
+        self,
+        *,
+        read_check: ProjectReadCheck,
+        lookup: LookupArtifacts,
+        list_relationships: ListArtifactRelationships,
+        retrieve: RetrieveKnowledgeProtocol,
+        token_counter: TokenCounter,
+        index: ArtifactIndex,
+        catalog: DocumentCatalog,
+        chunk_reader: SourceChunkReader,
+        associations_for: AssociationsForSource,
+        memory: ApprovedMemoryPort | None = None,
+        max_input_length: int = 10_000,
+    ) -> None:
+        self._read_check = read_check
+        self._lookup = lookup
+        self._list_relationships = list_relationships
+        self._retrieve = retrieve
+        self._token_counter = token_counter
+        self._index = index
+        self._catalog = catalog
+        self._chunk_reader = chunk_reader
+        self._associations_for = associations_for
+        self._memory = memory
+        self._max_input_length = max_input_length
+
+    def execute(
+        self, request: AssembleProjectContextRequest
+    ) -> ProjectContextBundle:
+        """Assemble the bundle; deny before any port work when unauthorized."""
+        if not self._read_check(request.caller, request.project_id):
+            raise ProjectAccessDeniedError("project not found")
+        self._validate_request(request)
+
+        steps: list[str] = ["access_granted"]
+        excluded = _ExclusionTally()
+        history_status = (
+            HISTORY_NOT_AVAILABLE if request.include_history else None
+        )
+
+        anchors, unresolved = self._resolve_anchors(request)
+        steps.append("anchors_resolved")
+        verified: list[ContextBundleItem] = []
+        inferred: list[ContextBundleItem] = []
+        for anchor_key, match_item in anchors:
+            v, i = self._one_hop(
+                request.project_id,
+                anchor_key,
+                include_inferred=request.include_inferred,
+                excluded=excluded,
+            )
+            verified.extend(v)
+            inferred.extend(i)
+        steps.append("relationships_listed")
+
+        retrieved = self._retrieve_evidence(request, [item for _, item in anchors])
+        steps.append("retrieved")
+
+        memory_items, memory_status = self._load_memory(request.project_id)
+        steps.append("memory_loaded")
+
+        anchors_items = [item for _, item in anchors]
+        anchors_items, verified, inferred, retrieved, memory_items = (
+            self._exclude_non_current(
+                anchors_items, verified, inferred, retrieved, memory_items, excluded
+            )
+        )
+        steps.append("freshness_filtered")
+
+        anchors_items, verified, inferred, retrieved, memory_items = self._dedupe(
+            anchors_items, verified, inferred, retrieved, memory_items
+        )
+        steps.append("deduplicated")
+
+        (
+            anchors_items,
+            verified,
+            inferred,
+            retrieved,
+            memory_items,
+            used,
+            truncated,
+        ) = self._apply_budget(
+            request,
+            anchors_items,
+            verified,
+            inferred,
+            retrieved,
+            memory_items,
+        )
+        steps.append("budget_applied")
+
+        counts = {
+            "anchors": len(anchors_items),
+            "verified_related": len(verified),
+            "inferred_related": len(inferred),
+            "retrieved_evidence": len(retrieved),
+            "approved_memory": len(memory_items),
+            "excluded": excluded.freeze().total(),
+            "unresolved_anchors": len(unresolved),
+        }
+        return ProjectContextBundle(
+            project_id=request.project_id,
+            purpose=request.purpose,
+            anchors=tuple(anchors_items),
+            verified_related=tuple(verified),
+            inferred_related=tuple(inferred),
+            retrieved_evidence=tuple(retrieved),
+            approved_memory=tuple(memory_items),
+            excluded=excluded.freeze(),
+            trace=ContextBundleTrace(
+                steps=tuple(steps),
+                counts=counts,
+                budget_limit=request.token_budget,
+                budget_used=used,
+                truncated_sections=tuple(truncated),
+                unresolved_anchors=tuple(unresolved),
+                memory_status=memory_status,
+                history_status=history_status,
+            ),
+        )
+
+    def _validate_request(self, request: AssembleProjectContextRequest) -> None:
+        if request.purpose != BUILT_IN_PURPOSE_ANSWER:
+            raise ApplicationValidationError(
+                f"purpose {request.purpose!r} is not supported; only "
+                f"{BUILT_IN_PURPOSE_ANSWER!r} is available"
+            )
+        if not request.anchors and not request.query.strip():
+            raise ApplicationValidationError(
+                "anchors or query must be provided"
+            )
+        if request.token_budget < 1:
+            raise ApplicationValidationError(
+                "token_budget must be a positive integer"
+            )
+        query = request.query.strip()
+        if query:
+            if len(query) > self._max_input_length:
+                raise InputRejectedError(
+                    f"query must be at most {self._max_input_length} characters, "
+                    f"got {len(query)}"
+                )
+            reject_unsafe_query(query)
+
+    def _resolve_anchors(
+        self, request: AssembleProjectContextRequest
+    ) -> tuple[list[tuple[str, ContextBundleItem]], tuple[str, ...]]:
+        if not request.anchors:
+            return [], ()
+        matches = self._lookup.execute(
+            request.anchors, project_id=request.project_id
+        )
+        by_key: dict[str, ContextBundleItem] = {}
+        for match in matches:
+            item = self._item_from_descriptor(
+                match.descriptor, request.project_id
+            )
+            if item is None:
+                continue
+            by_key[match.matched_key] = item
+        resolved: list[tuple[str, ContextBundleItem]] = []
+        unresolved: list[str] = []
+        for key in request.anchors:
+            item = by_key.get(key)
+            if item is None:
+                unresolved.append(key)
+                continue
+            resolved.append((key, item))
+        return resolved, tuple(unresolved)
+
+    def _one_hop(
+        self,
+        project_id: str,
+        anchor_key: str,
+        *,
+        include_inferred: bool,
+        excluded: _ExclusionTally,
+    ) -> tuple[list[ContextBundleItem], list[ContextBundleItem]]:
+        # No freshness filter: assembler counts stale/removed itself.
+        views = self._list_relationships.execute(project_id, anchor_key, filters=None)
+        ranked = sorted(
+            views,
+            key=lambda view: (
+                -view.confidence,
+                view.canonical_relation_type or view.relation_type,
+                view.object.source_type or "",
+                view.object.source_id or "",
+                view.object.part_key or "",
+            ),
+        )
+        verified: list[ContextBundleItem] = []
+        inferred: list[ContextBundleItem] = []
+        for view in ranked:
+            if view.verification == VERIFICATION_REJECTED:
+                continue
+            if view.freshness == FRESHNESS_STALE:
+                excluded.add(EXCLUDED_STALE)
+                continue
+            if view.freshness == FRESHNESS_REMOVED:
+                excluded.add(EXCLUDED_REMOVED)
+                continue
+            if view.freshness != FRESHNESS_CURRENT:
+                excluded.add(EXCLUDED_NON_CURRENT)
+                continue
+            neighbour = self._neighbour_item(project_id, view, excluded=excluded)
+            if neighbour is None:
+                continue
+            if view.verification == VERIFICATION_VERIFIED:
+                verified.append(neighbour)
+            elif view.verification == VERIFICATION_UNVERIFIED and include_inferred:
+                inferred.append(
+                    ContextBundleItem(
+                        source_type=neighbour.source_type,
+                        source_id=neighbour.source_id,
+                        revision=neighbour.revision,
+                        association=neighbour.association,
+                        text=neighbour.text,
+                        untrusted=True,
+                        relation_type=neighbour.relation_type,
+                        direction=neighbour.direction,
+                        chunk_index=neighbour.chunk_index,
+                        label="inferred",
+                    )
+                )
+        return verified, inferred
+
+    def _neighbour_item(
+        self,
+        project_id: str,
+        view: RelationshipView,
+        *,
+        excluded: _ExclusionTally,
+    ) -> ContextBundleItem | None:
+        endpoint = view.object if view.direction == "outward" else view.subject
+        if endpoint.kind == "unresolved":
+            excluded.add(EXCLUDED_UNRESOLVED)
+            return None
+        if endpoint.source_type is None or endpoint.source_id is None:
+            excluded.add(EXCLUDED_UNRESOLVED)
+            return None
+        reference = SourceReference(endpoint.source_id, endpoint.source_type)
+        descriptor = self._index.get(reference)
+        if descriptor is None:
+            excluded.add(EXCLUDED_UNRESOLVED)
+            return None
+        associations = self._associations_for(reference, project_id)
+        if not associations:
+            excluded.add(EXCLUDED_CROSS_PROJECT)
+            return None
+        item = self._item_from_descriptor(
+            descriptor,
+            project_id,
+            relation_type=view.canonical_relation_type or view.relation_type,
+            direction=view.direction,
+            confidence=view.confidence,
+        )
+        return item
+
+    def _retrieve_evidence(
+        self,
+        request: AssembleProjectContextRequest,
+        anchor_items: Sequence[ContextBundleItem],
+    ) -> list[ContextBundleItem]:
+        parts: list[str] = []
+        if request.query.strip():
+            parts.append(request.query.strip())
+        for item in anchor_items:
+            title = item.text.strip()
+            if title:
+                parts.append(title[: self._max_input_length])
+        if not parts:
+            return []
+        query = " ".join(parts)
+        if len(query) > self._max_input_length:
+            query = query[: self._max_input_length]
+        response = self._retrieve.execute(
+            RetrieveRequest(
+                query=query,
+                retrieval_limit=request.token_budget,
+                project_id=request.project_id,
+                identifiers=tuple(request.anchors),
+            )
+        )
+        items: list[ContextBundleItem] = []
+        for hit in response.hits:
+            reference = hit.chunk.reference
+            association = self._association_token(reference, request.project_id)
+            items.append(
+                ContextBundleItem(
+                    source_type=reference.source_type,
+                    source_id=reference.source_id,
+                    revision=self._revision_for(reference),
+                    association=association,
+                    text=hit.chunk.content,
+                    untrusted=True,
+                    chunk_index=hit.chunk.index,
+                )
+            )
+        return items
+
+    def _load_memory(
+        self, project_id: str
+    ) -> tuple[list[ContextBundleItem], str]:
+        if self._memory is None:
+            return [], MEMORY_ABSENT
+        approved = self._memory.list_approved(project_id)
+        items = [
+            ContextBundleItem(
+                source_type=item.source_type or "project_memory",
+                source_id=item.source_id or item.item_id,
+                revision=item.revision or "",
+                association=item.association or "",
+                text=item.text,
+                untrusted=True,
+                review_state=item.review_state or "current",
+                item_id=item.item_id,
+            )
+            for item in approved
+        ]
+        status = MEMORY_EMPTY if not items else "available"
+        items.sort(key=lambda item: item.item_id or item.source_id)
+        return items, status
+
+    def _exclude_non_current(
+        self,
+        anchors: list[ContextBundleItem],
+        verified: list[ContextBundleItem],
+        inferred: list[ContextBundleItem],
+        retrieved: list[ContextBundleItem],
+        memory: list[ContextBundleItem],
+        excluded: _ExclusionTally,
+    ) -> tuple[
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+    ]:
+        def keep(items: list[ContextBundleItem]) -> list[ContextBundleItem]:
+            kept: list[ContextBundleItem] = []
+            for item in items:
+                reference = SourceReference(item.source_id, item.source_type)
+                if not self._is_current(reference, item.revision):
+                    excluded.add(EXCLUDED_NON_CURRENT)
+                    continue
+                kept.append(item)
+            return kept
+
+        return (
+            keep(anchors),
+            keep(verified),
+            keep(inferred),
+            keep(retrieved),
+            memory,
+        )
+
+    def _dedupe(
+        self,
+        anchors: list[ContextBundleItem],
+        verified: list[ContextBundleItem],
+        inferred: list[ContextBundleItem],
+        retrieved: list[ContextBundleItem],
+        memory: list[ContextBundleItem],
+    ) -> tuple[
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+    ]:
+        seen: set[tuple[str, str, int | None]] = set()
+
+        def filter_section(
+            items: list[ContextBundleItem],
+        ) -> list[ContextBundleItem]:
+            kept: list[ContextBundleItem] = []
+            for item in items:
+                key = (item.source_type, item.source_id, item.chunk_index)
+                if key in seen:
+                    continue
+                seen.add(key)
+                kept.append(item)
+            return kept
+
+        # First section in weight order wins: anchors, verified, retrieved,
+        # memory, inferred.
+        anchors = filter_section(anchors)
+        verified = filter_section(verified)
+        retrieved = filter_section(retrieved)
+        memory = filter_section(memory)
+        inferred = filter_section(inferred)
+        return anchors, verified, inferred, retrieved, memory
+
+    def _apply_budget(
+        self,
+        request: AssembleProjectContextRequest,
+        anchors: list[ContextBundleItem],
+        verified: list[ContextBundleItem],
+        inferred: list[ContextBundleItem],
+        retrieved: list[ContextBundleItem],
+        memory: list[ContextBundleItem],
+    ) -> tuple[
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        int,
+        list[str],
+    ]:
+        weights = dict(request.section_weights or DEFAULT_SECTION_WEIGHTS)
+        active: list[str] = [SECTION_ANCHORS, SECTION_VERIFIED_RELATED]
+        if retrieved:
+            active.append(SECTION_RETRIEVED_EVIDENCE)
+        elif SECTION_RETRIEVED_EVIDENCE in weights:
+            active.append(SECTION_RETRIEVED_EVIDENCE)
+        if self._memory is not None:
+            active.append(SECTION_APPROVED_MEMORY)
+        if request.include_inferred:
+            active.append(SECTION_INFERRED_RELATED)
+        # Always allocate retrieved slot even when empty so weights stay stable.
+        if SECTION_RETRIEVED_EVIDENCE not in active:
+            active.append(SECTION_RETRIEVED_EVIDENCE)
+        active_weights = {key: weights.get(key, 0.0) for key in active}
+        total = sum(active_weights.values()) or 1.0
+        budgets = {
+            key: int(request.token_budget * (value / total))
+            for key, value in active_weights.items()
+        }
+        # Give remainder to retrieved_evidence.
+        allocated = sum(budgets.values())
+        if allocated < request.token_budget:
+            budgets[SECTION_RETRIEVED_EVIDENCE] = (
+                budgets.get(SECTION_RETRIEVED_EVIDENCE, 0)
+                + (request.token_budget - allocated)
+            )
+
+        truncated: list[str] = []
+        used = 0
+
+        def take(
+            section: str, items: list[ContextBundleItem]
+        ) -> list[ContextBundleItem]:
+            nonlocal used
+            limit = budgets.get(section, 0)
+            kept: list[ContextBundleItem] = []
+            section_used = 0
+            for item in items:
+                cost = self._token_counter.count(item.text)
+                if section_used + cost > limit:
+                    truncated.append(section)
+                    break
+                kept.append(item)
+                section_used += cost
+            used += section_used
+            return kept
+
+        anchors = take(SECTION_ANCHORS, anchors)
+        verified = take(SECTION_VERIFIED_RELATED, verified)
+        retrieved = take(SECTION_RETRIEVED_EVIDENCE, retrieved)
+        memory = take(SECTION_APPROVED_MEMORY, memory)
+        inferred = take(SECTION_INFERRED_RELATED, inferred)
+        # Stable unique truncated labels.
+        truncated = list(dict.fromkeys(truncated))
+        return anchors, verified, inferred, retrieved, memory, used, truncated
+
+    def _item_from_descriptor(
+        self,
+        descriptor: ArtifactDescriptor,
+        project_id: str,
+        *,
+        relation_type: str | None = None,
+        direction: str | None = None,
+        confidence: float | None = None,
+    ) -> ContextBundleItem | None:
+        del confidence
+        association = self._association_token(descriptor.reference, project_id)
+        text = self._text_for(descriptor)
+        return ContextBundleItem(
+            source_type=descriptor.reference.source_type,
+            source_id=descriptor.reference.source_id,
+            revision=descriptor.revision,
+            association=association,
+            text=text,
+            untrusted=True,
+            relation_type=relation_type,
+            direction=direction,
+            chunk_index=0,
+        )
+
+    def _text_for(self, descriptor: ArtifactDescriptor) -> str:
+        page = self._chunk_reader.list_source_chunks(
+            descriptor.reference, limit=1
+        )
+        if page.chunks:
+            return page.chunks[0].content
+        return descriptor.title or descriptor.reference.source_id
+
+    def _association_token(
+        self, reference: SourceReference, project_id: str
+    ) -> str:
+        associations = self._associations_for(reference, project_id)
+        if not associations:
+            return ""
+        return scope_token(associations[0].scope)
+
+    def _revision_for(self, reference: SourceReference) -> str:
+        descriptor = self._index.get(reference)
+        if descriptor is not None:
+            return descriptor.revision
+        document = self._catalog.get(reference)
+        if document is not None:
+            return document.revision or ""
+        return ""
+
+    def _is_current(self, reference: SourceReference, revision: str) -> bool:
+        document = self._catalog.get(reference)
+        if document is None:
+            # Memory / synthetic items without catalog rows stay.
+            return True
+        if document.status is not CatalogStatus.READY:
+            return False
+        if revision and document.revision and revision != document.revision:
+            return False
+        descriptor = self._index.get(reference)
+        if (
+            descriptor is not None
+            and document.revision
+            and descriptor.revision != document.revision
+        ):
+            return False
+        return True

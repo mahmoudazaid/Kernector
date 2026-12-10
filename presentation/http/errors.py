@@ -113,6 +113,7 @@ from domain.project.errors import (
     AssociationExistsError,
     AssociationNotFoundError,
     ComponentNotFoundError,
+    ProjectAccessDeniedError,
     ProjectInputError,
     ProjectNotFoundError,
     ProjectRecordVersionConflictError,
@@ -152,6 +153,12 @@ _TEST_DESIGN_VERSION_CONFLICT_DETAIL = (
 _TEST_DESIGN_VALIDATION_DETAIL = "The test-design request was invalid."
 _PROJECT_PROBLEMS: dict[type[Exception], tuple[str, str, int, str]] = {
     ProjectNotFoundError: (
+        "project_not_found",
+        "Project not found",
+        404,
+        "The project was not found in this workspace.",
+    ),
+    ProjectAccessDeniedError: (
         "project_not_found",
         "Project not found",
         404,

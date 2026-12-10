@@ -758,8 +758,17 @@ class RewriteRetrieveResponse:
     hits: Sequence[ScoredChunk] = ()
 
     def __post_init__(self) -> None:
-        _require_text(self.original_query, "original_query")
-        _require_text(self.rewritten_query, "rewritten_query")
+        # Blank queries are allowed for identifier-only retrieve (#673).
+        if not isinstance(self.original_query, str):
+            raise ApplicationValidationError(
+                "original_query must be a string, "
+                f"got {type(self.original_query).__name__}"
+            )
+        if not isinstance(self.rewritten_query, str):
+            raise ApplicationValidationError(
+                "rewritten_query must be a string, "
+                f"got {type(self.rewritten_query).__name__}"
+            )
         hits = _require_sequence(self.hits, "hits")
         for index, item in enumerate(hits):
             if not isinstance(item, ScoredChunk):

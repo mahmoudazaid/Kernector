@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from domain.knowledge import CatalogDocument, SourceReference
 from domain.ports import DocumentCatalog
-from domain.project.models import AssociationState, SourceScope
+from domain.project.models import AssociationState, SourceAssociation, SourceScope
 from domain.project.ports import ProjectUnitOfWork, SourceScopeResolver
 
 
@@ -74,3 +74,38 @@ class ResolveProjectsForSource:
                 if association.state is AssociationState.CONFIRMED
             }
         return tuple(sorted(project_ids))
+
+
+class ResolveAssociationsForSource:
+    """Return confirmed associations for a source within one project (#673)."""
+
+    def __init__(
+        self,
+        *,
+        store: ProjectUnitOfWork,
+        catalog: DocumentCatalog,
+        resolvers: Mapping[str, SourceScopeResolver],
+    ) -> None:
+        self._store = store
+        self._catalog = catalog
+        self._resolvers = resolvers
+
+    def execute(
+        self, reference: SourceReference, project_id: str
+    ) -> tuple[SourceAssociation, ...]:
+        """Return confirmed associations linking *reference* to *project_id*."""
+        document = self._catalog.get(reference)
+        if document is None:
+            return ()
+        scopes = document_scopes(document, self._resolvers)
+        if not scopes:
+            return ()
+        with self._store.read() as tx:
+            matches = [
+                association
+                for scope in scopes
+                for association in tx.associations.for_scope(scope)
+                if association.project_id == project_id
+                and association.state is AssociationState.CONFIRMED
+            ]
+        return tuple(matches)

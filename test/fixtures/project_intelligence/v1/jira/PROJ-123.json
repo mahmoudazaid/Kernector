@@ -1,0 +1,21 @@
+{
+  "key": "PROJ-123",
+  "fields": {
+    "summary": "Cancel an order",
+    "issuetype": { "name": "Story" },
+    "issuelinks": [
+      {
+        "type": { "name": "Tests", "outward": "tests", "inward": "is tested by" },
+        "inwardIssue": { "key": "PROJ-140" }
+      },
+      {
+        "type": { "name": "Relates", "outward": "relates to", "inward": "relates to" },
+        "outwardIssue": { "key": "PROJ-130" }
+      },
+      {
+        "type": { "name": "Relates", "outward": "relates to", "inward": "relates to" },
+        "outwardIssue": { "key": "PAY-123" }
+      }
+    ]
+  }
+}
