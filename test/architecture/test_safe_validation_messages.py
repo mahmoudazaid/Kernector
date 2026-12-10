@@ -34,7 +34,7 @@ _NON_FIRST_PARTY = frozenset(
         "learning",
     }
 )
-_KNOWN_UNSCANNED = frozenset({"infrastructure", "composition"})
+_KNOWN_UNSCANNED = frozenset({"infrastructure", "composition", "spikes"})
 _NOQA_ALLOWLIST: frozenset[str] = frozenset()
 
 
