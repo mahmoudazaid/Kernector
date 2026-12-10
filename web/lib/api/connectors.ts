@@ -20,6 +20,13 @@ export const CONNECTOR_SYNC_TIMEOUT_MS = 300_000;
 /** PUT selection validates each Drive ID; 200 items can exceed the default 10s. */
 export const GOOGLE_DRIVE_SELECTION_TIMEOUT_MS = 120_000;
 
+/**
+ * Hub connect/list must outlive the server Jira budget so curated timeout
+ * Problem Details reach the browser (#669). PAT connect probes twice at 30s;
+ * list may refresh OAuth (20s) then call Jira (30s).
+ */
+export const JIRA_HUB_REQUEST_TIMEOUT_MS = 75_000;
+
 export const GOOGLE_DRIVE_SELECTION_ITEM_MAX = 100;
 
 export const GOOGLE_DRIVE_OAUTH_START_PATH =
@@ -503,7 +510,7 @@ export async function listJiraSites(
     path: "/api/v1/connectors/jira/sites",
     method: "GET",
     signal: options.signal,
-    timeoutMs: options.timeoutMs,
+    timeoutMs: options.timeoutMs ?? JIRA_HUB_REQUEST_TIMEOUT_MS,
   } satisfies ApiRequestOptions);
 }
 
@@ -533,7 +540,7 @@ export async function listJiraProjects(
     path: `/api/v1/connectors/jira/projects?start_at=${encodeURIComponent(String(startAt))}`,
     method: "GET",
     signal: options.signal,
-    timeoutMs: options.timeoutMs,
+    timeoutMs: options.timeoutMs ?? JIRA_HUB_REQUEST_TIMEOUT_MS,
   } satisfies ApiRequestOptions);
 }
 
@@ -608,7 +615,7 @@ export async function submitJiraPat(
     method: "POST",
     body: { pat: options.pat },
     signal: options.signal,
-    timeoutMs: options.timeoutMs,
+    timeoutMs: options.timeoutMs ?? JIRA_HUB_REQUEST_TIMEOUT_MS,
   } satisfies ApiRequestOptions);
 }
 

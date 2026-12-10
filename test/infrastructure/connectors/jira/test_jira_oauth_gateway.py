@@ -11,7 +11,12 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
-from domain.errors import ConnectorAuthError
+from domain.errors import (
+    ConnectorAuthError,
+    ConnectorNetworkError,
+    ConnectorProtocolError,
+    ConnectorUnavailableError,
+)
 from infrastructure.config import JiraOAuthSettings
 from infrastructure.connectors.jira.oauth import (
     AccessibleResource,
@@ -193,10 +198,13 @@ def test_fetch_accessible_resources_auth_failure_is_typed(tmp_path: Path) -> Non
 
 
 def test_fetch_accessible_resources_malformed_payload_is_transport_error(tmp_path: Path) -> None:
-    with pytest.raises(JiraOAuthTransportError):
+    with pytest.raises(JiraOAuthTransportError) as caught:
         _gateway(
             tmp_path, lambda request: httpx.Response(200, json={"not": "a list"})
         ).fetch_accessible_resources(SECRET_ACCESS)
+
+    assert isinstance(caught.value.failure, ConnectorProtocolError)
+    assert caught.value.__cause__ is None
 
 
 def _resource(rid: str, name: str, url: str, scopes: list[str]) -> AccessibleResource:
@@ -367,8 +375,16 @@ def test_state_is_single_use_and_expires(tmp_path: Path) -> None:
     assert expired.consume(expired.issue(user_id='usr_a', workspace_id='ws_a'), user_id='usr_a', workspace_id='ws_a') is False
 
 
-@pytest.mark.parametrize("failure", ["server", "network"])
-def test_refresh_transport_failure_raises_transport_error(tmp_path: Path, failure: str) -> None:
+@pytest.mark.parametrize(
+    ("failure", "expected"),
+    [
+        ("server", ConnectorUnavailableError),
+        ("network", ConnectorNetworkError),
+    ],
+)
+def test_refresh_transport_failure_raises_transport_error(
+    tmp_path: Path, failure: str, expected: type
+) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if failure == "network":
             raise httpx.ConnectError(f"cannot reach {SECRET_REFRESH}")
@@ -380,3 +396,4 @@ def test_refresh_transport_failure_raises_transport_error(tmp_path: Path, failur
     assert not isinstance(caught.value, JiraOAuthInvalidGrantError)
     assert SECRET_REFRESH not in str(caught.value)
     assert caught.value.__cause__ is None
+    assert isinstance(caught.value.failure, expected)

@@ -117,6 +117,55 @@ describe("JiraConnectWizard", () => {
     ).not.toBeChecked();
   });
 
+  it("restores the saved Base URL and drops unsaved edits on reopen", async () => {
+    const props = wizardProps({
+      configurationBaseUrl: "https://saved.example.com",
+    });
+    const { rerender } = render(<JiraConnectWizard {...props} />);
+    const user = userEvent.setup();
+
+    await selectEdition(user, /jira data center/i);
+    const url = screen.getByRole("textbox", { name: /base url/i });
+    expect(url).toHaveValue("https://saved.example.com");
+    await user.clear(url);
+    await user.type(url, "https://draft.example.com");
+    expect(url).toHaveValue("https://draft.example.com");
+    await user.type(
+      screen.getByLabelText(/^personal access token$/i),
+      "draft-pat",
+    );
+
+    rerender(<JiraConnectWizard {...props} open={false} />);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /connect jira/i }),
+      ).not.toBeInTheDocument(),
+    );
+
+    rerender(
+      <JiraConnectWizard
+        {...props}
+        open
+        configurationBaseUrl="https://saved.example.com"
+      />,
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: /connect jira/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /jira cloud/i })).not.toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: /jira data center/i }),
+    ).not.toBeChecked();
+    expect(screen.queryByRole("textbox", { name: /base url/i })).not.toBeInTheDocument();
+
+    await selectEdition(user, /jira data center/i);
+    expect(screen.getByRole("textbox", { name: /base url/i })).toHaveValue(
+      "https://saved.example.com",
+    );
+    expect(screen.getByLabelText(/^personal access token$/i)).toHaveValue("");
+  });
+
   it("shows Cloud OAuth explanation and Connect only", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
@@ -195,10 +244,11 @@ describe("JiraConnectWizard", () => {
   it("keeps entered values and hides the PAT after a connection error", async () => {
     const submitPat = vi.fn().mockRejectedValue(
       new ApiError({
-        status: 502,
-        title: "Bad Gateway",
-        detail: "Jira Data Center rejected the Hub credential.",
-        code: "jira_credentials_rejected",
+        status: 409,
+        title: "Jira reauthorization required",
+        detail:
+          "Jira rejected this token. Check that it is correct, has not expired and has the required permissions.",
+        code: "jira_reauthorization_required",
       }),
     );
     render(<JiraConnectWizard {...wizardProps({ submitPat })} />);
@@ -213,7 +263,9 @@ describe("JiraConnectWizard", () => {
     );
     await user.click(screen.getByRole("button", { name: "Connect" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/rejected/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Jira rejected this token/i,
+    );
     expect(url).toHaveValue("https://jira.example.com");
     expect(screen.getByLabelText(/^personal access token$/i)).toHaveValue(
       "secret-pat-value",
@@ -224,6 +276,78 @@ describe("JiraConnectWizard", () => {
     );
     expect(screen.queryByText("secret-pat-value")).not.toBeInTheDocument();
   });
+
+  it.each([
+    [
+      "jira_request_failed",
+      502,
+      "Jira is limiting requests from your account. Try again in 17 seconds. If this keeps happening, ask your Jira admin whether your account can use the REST API.",
+      /limiting requests/i,
+    ],
+    [
+      "jira_request_failed",
+      502,
+      "Jira took too long to respond. Try again.",
+      /took too long/i,
+    ],
+    [
+      "jira_request_failed",
+      502,
+      "Kernector can't reach Jira. Check the Jira URL and your VPN or network connection.",
+      /can't reach Jira/i,
+    ],
+    [
+      "jira_request_failed",
+      502,
+      "Jira is temporarily unavailable. Try again later.",
+      /temporarily unavailable/i,
+    ],
+    [
+      "jira_request_failed",
+      502,
+      "Jira returned a web page instead of API data. Check the Jira URL, or ask your Jira admin whether API access goes through SSO.",
+      /web page instead of API/i,
+    ],
+    [
+      "jira_base_url_invalid",
+      409,
+      "No Jira API was found at this URL. Enter the Jira base URL without `/rest`.",
+      /No Jira API was found/i,
+    ],
+    [
+      "unauthorized",
+      401,
+      "Authentication is required.",
+      /Kernector session has expired/i,
+    ],
+  ])(
+    "shows curated connect failure for %s: %s",
+    async (code, status, detail, expected) => {
+      const submitPat = vi.fn().mockRejectedValue(
+        new ApiError({
+          status,
+          title: "Error",
+          detail,
+          code,
+        }),
+      );
+      render(<JiraConnectWizard {...wizardProps({ submitPat })} />);
+      const user = userEvent.setup();
+      await selectEdition(user, /jira data center/i);
+      await user.type(
+        screen.getByRole("textbox", { name: /base url/i }),
+        "https://jira.example.com",
+      );
+      await user.type(
+        screen.getByLabelText(/^personal access token$/i),
+        "pat-token",
+      );
+      await user.click(screen.getByRole("button", { name: "Connect" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(expected);
+      expect(screen.queryByText("Authentication is required.")).not.toBeInTheDocument();
+    },
+  );
 
   it("disables Connect only while required fields are empty or the request is busy", async () => {
     let resolvePat: (value: JiraStatusResponse) => void = () => undefined;
@@ -318,15 +442,26 @@ describe("Jira connect modal layout regression", () => {
     expect(css).toContain("height: min(calc(100vh - 2rem), 560px);");
     expect(css).toContain(".kern-jira-connect-body");
     expect(css).toContain("overflow-y: auto;");
+    expect(css).toContain("padding: 6px 8px;");
+    expect(css).not.toContain(
+      ".kern-jira-connect .kern-settings-input:focus-visible",
+    );
+    expect(css).toMatch(
+      /\.kern-jira-wizard-option input\s*\{[^}]*box-sizing:\s*border-box/,
+    );
+    expect(css).toMatch(
+      /\.kern-jira-wizard-option\s*\{[^}]*overflow:\s*visible/,
+    );
 
     const submitPat = vi
       .fn()
       .mockRejectedValueOnce(
         new ApiError({
-          status: 502,
-          title: "Bad Gateway",
-          detail: "Jira Data Center rejected the Hub credential.",
-          code: "jira_credentials_rejected",
+          status: 409,
+          title: "Jira reauthorization required",
+          detail:
+            "Jira rejected this token. Check that it is correct, has not expired and has the required permissions.",
+          code: "jira_reauthorization_required",
         }),
       )
       .mockImplementationOnce(() => new Promise<JiraStatusResponse>(() => undefined));

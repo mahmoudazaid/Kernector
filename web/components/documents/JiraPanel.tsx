@@ -37,9 +37,10 @@ import {
   type SubmitJiraPatOptions,
   type SyncJiraOptions,
 } from "@/lib/api/connectors";
-import { ApiError, isAbortError } from "@/lib/api/errors";
+import { isAbortError } from "@/lib/api/errors";
 import { formatTimestamp } from "@/lib/format/timestamp";
 import { consumeJiraCallback } from "@/lib/documents/jira-callback";
+import { jiraHubErrorMessage } from "@/lib/documents/jira-error-message";
 
 export type JiraPanelProps = {
   apiBaseUrl: string;
@@ -107,13 +108,6 @@ const EMPTY_CONFIG: JiraConfigurationResponse = {
   url_provenance: null,
   http_grandfather_warning: false,
 };
-
-function actionErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    return error.detail;
-  }
-  return "The request failed. Please try again later.";
-}
 
 function statusHasGrandfatherWarning(status: JiraStatusResponse | null): boolean {
   return Boolean(status?.http_grandfather_warning);
@@ -220,7 +214,7 @@ export function JiraPanel({
       setView({ kind: "ready", status });
       return status;
     } catch (error) {
-      setView({ kind: "error", message: actionErrorMessage(error) });
+      setView({ kind: "error", message: jiraHubErrorMessage(error) });
       return null;
     }
   }
@@ -294,7 +288,7 @@ export function JiraPanel({
         void loadStatus();
         onCatalogChangeRef.current?.();
       } else {
-        setActionError(actionErrorMessage(error));
+        setActionError(jiraHubErrorMessage(error));
       }
     } finally {
       busyRef.current = false;
@@ -345,7 +339,7 @@ export function JiraPanel({
       try {
         await selectSite({ baseUrl: apiBaseUrl, cloudId });
       } catch (error) {
-        setPickerNotice(actionErrorMessage(error));
+        setPickerNotice(jiraHubErrorMessage(error));
         return;
       }
       await loadStatus();

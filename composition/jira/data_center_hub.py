@@ -15,6 +15,7 @@ from application.contracts import ConnectorSyncResponse
 from application.errors import (
     ConfigurationError,
     InputRejectedError,
+    JiraBaseUrlInvalidError,
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterHubCredentialModeError,
     JiraDataCenterInstanceRebindRequiredError,
@@ -24,6 +25,7 @@ from application.errors import (
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
     JiraSetupRequiredError,
+    JiraTokenRejectedError,
 )
 from application.sync_connector import SyncConnectorDocuments
 from composition import container as _container
@@ -33,6 +35,7 @@ from composition.errors import (
     JiraConnectorSyncError,
     JiraIssueLimitExceededError,
 )
+from composition.jira.request_errors import jira_request_error
 from composition.jira.cloud import (
     JiraProjectItem,
     JiraProjectPage,
@@ -61,12 +64,18 @@ logger = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
 
-_REQUEST_MESSAGE = "The Jira request failed."
 _SETUP_MESSAGE = (
     "Configure a Data Center base URL for this workspace before Hub connect."
 )
 _NOT_JIRA_MESSAGE = "The configured Jira Data Center URL is not a Jira REST API."
 _REJECTED_MESSAGE = "Jira Data Center rejected the Hub credential. Reconnect from the Hub."
+_TOKEN_REJECTED_MESSAGE = (
+    "Jira rejected this token. Check that it is correct, has not expired and has "
+    "the required permissions."
+)
+_BASE_URL_INVALID_MESSAGE = (
+    "No Jira API was found at this URL. Enter the Jira base URL without `/rest`."
+)
 _SYNC_MESSAGE = "The Jira connector sync failed."
 _ISSUE_LIMIT_MESSAGE = "The selected Jira projects exceed the configured issue limit."
 _REBIND_MESSAGE = (
@@ -404,7 +413,7 @@ def _refresh_hub_oauth(
             return winner.access_token
         raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
     except JiraDataCenterOAuthTransportError as error:
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+        raise jira_request_error(error) from error
 
     def _apply(current):
         if current is None or current.credential_type != "oauth":
@@ -549,10 +558,10 @@ def _probe_candidate_myself(client) -> str | None:
         payload = client.myself()
     except ConnectorError as error:
         if _is_auth_failure(error):
-            raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
+            raise JiraTokenRejectedError(_TOKEN_REJECTED_MESSAGE) from error
         if isinstance(error, ConnectorNotFoundError):
-            raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+            raise JiraBaseUrlInvalidError(_BASE_URL_INVALID_MESSAGE) from error
+        raise jira_request_error(error) from error
     return _account_name_from_myself(payload)
 
 
@@ -562,10 +571,10 @@ def _probe_candidate_server_info(client):
         return client.server_info()
     except ConnectorError as error:
         if _is_auth_failure(error):
-            raise JiraDataCenterCredentialsRejectedError(_REJECTED_MESSAGE) from error
+            raise JiraTokenRejectedError(_TOKEN_REJECTED_MESSAGE) from error
         if isinstance(error, ConnectorNotFoundError):
-            raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+            raise JiraBaseUrlInvalidError(_BASE_URL_INVALID_MESSAGE) from error
+        raise jira_request_error(error) from error
 
 
 def _apply_live_site_on_connect(
@@ -873,7 +882,7 @@ def validate_hub_credential(
     except JiraDataCenterCredentialsRejectedError:
         raise
     except ConnectorError as error:
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+        raise jira_request_error(error) from error
     refreshed = tokens.load()
     assert refreshed is not None
     return refreshed
@@ -1097,7 +1106,7 @@ def hub_list_projects(
     except JiraDataCenterCredentialsRejectedError:
         raise
     except ConnectorError as error:
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+        raise jira_request_error(error) from error
     return JiraProjectPage(
         items=tuple(JiraProjectItem(key=p.key, name=p.name) for p in page.items),
         next_start_at=None if page.is_last else page.next_start_at,
@@ -1162,7 +1171,7 @@ def hub_put_selection(
         except ConnectorNotFoundError as error:
             raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
         except ConnectorError as error:
-            raise JiraConnectorError(_REQUEST_MESSAGE) from error
+            raise jira_request_error(error) from error
         site = JiraDataCenterSite(
             instance_id=live.instance_id,
             site_url=live.site_url,

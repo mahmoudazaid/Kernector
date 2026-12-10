@@ -10,11 +10,13 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
+from domain.errors import ConnectorNetworkError, ConnectorUnavailableError
 from infrastructure.config import JiraDataCenterOAuthSettings
 from infrastructure.connectors.jira.data_center_oauth import (
     JiraDataCenterOAuthGrant,
     JiraDataCenterOAuthGateway,
     JiraDataCenterOAuthInvalidGrantError,
+    JiraDataCenterOAuthTransportError,
     authorization_url,
     generate_pkce_pair,
 )
@@ -156,3 +158,32 @@ def test_invalid_grant_raises_without_leaking_secrets() -> None:
         gateway.exchange_code("bad", code_verifier="v")
     assert CLIENT_SECRET not in str(caught.value)
     assert ACCESS not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected"),
+    [
+        ("server", ConnectorUnavailableError),
+        ("network", ConnectorNetworkError),
+    ],
+)
+def test_refresh_transport_failure_carries_typed_failure(
+    failure: str, expected: type
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if failure == "network":
+            raise httpx.ConnectError(f"cannot reach {REFRESH}")
+        return httpx.Response(503, text="unavailable")
+
+    gateway = JiraDataCenterOAuthGateway(
+        base_url=BASE,
+        oauth=_oauth(),
+        transport=httpx.MockTransport(handler),
+    )
+    with pytest.raises(JiraDataCenterOAuthTransportError) as caught:
+        gateway.refresh(REFRESH)
+
+    assert caught.value.__cause__ is None
+    assert isinstance(caught.value.failure, expected)
+    assert REFRESH not in str(caught.value)
+    assert CLIENT_SECRET not in str(caught.value)

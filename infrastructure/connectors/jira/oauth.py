@@ -20,13 +20,14 @@ from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlencode, urlsplit
 
-from domain.errors import ConnectorAuthError
+from domain.errors import ConnectorAuthError, ConnectorProtocolError
 from domain.jira.oauth import (
     DELETE_GRANT,
     ConnectionStoreDelete,
     JiraOAuthConnection,
 )
 from infrastructure.config import JiraOAuthSettings
+from infrastructure.connectors.jira.client import map_httpx_error
 from infrastructure.connectors.jira.json_file import (
     ExclusiveLock,
     atomic_write_json,
@@ -57,6 +58,12 @@ class JiraOAuthInvalidGrantError(JiraOAuthError):
 
 class JiraOAuthTransportError(JiraOAuthError):
     """Atlassian could not be reached or failed server-side; tokens unchanged."""
+
+    def __init__(
+        self, message: str, *, failure: BaseException | None = None
+    ) -> None:
+        super().__init__(message)
+        self.failure = failure
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,19 +185,38 @@ class HttpJiraOAuthGateway:
             response = self._client.get(
                 _RESOURCES_ENDPOINT, headers=_bearer_headers(access_token)
             )
-        except self._httpx.HTTPError:
+        except self._httpx.HTTPError as exc:
             _LOG.info("Atlassian accessible-resources transport error")
-            raise JiraOAuthTransportError("Atlassian site lookup failed") from None
+            raise JiraOAuthTransportError(
+                "Atlassian site lookup failed",
+                failure=map_httpx_error(exc, self._httpx),
+            ) from None
         if response.status_code in {401, 403}:
             raise ConnectorAuthError("Atlassian rejected the access token") from None
         if response.status_code >= 300:
-            raise JiraOAuthTransportError("Atlassian site lookup failed") from None
+            failure = map_httpx_error(
+                self._httpx.HTTPStatusError(
+                    "site lookup",
+                    request=response.request,
+                    response=response,
+                ),
+                self._httpx,
+            )
+            raise JiraOAuthTransportError(
+                "Atlassian site lookup failed", failure=failure
+            ) from None
         try:
             payload = response.json()
         except ValueError:
-            raise JiraOAuthTransportError("Atlassian site lookup failed") from None
+            raise JiraOAuthTransportError(
+                "Atlassian site lookup failed",
+                failure=ConnectorProtocolError("Jira returned a non-API response."),
+            ) from None
         if not isinstance(payload, list):
-            raise JiraOAuthTransportError("Atlassian site lookup failed")
+            raise JiraOAuthTransportError(
+                "Atlassian site lookup failed",
+                failure=ConnectorProtocolError("Jira returned a non-API response."),
+            )
         return tuple(
             resource
             for resource in (_resource_from_payload(item) for item in payload)
@@ -225,19 +251,38 @@ class HttpJiraOAuthGateway:
                 "Atlassian OAuth transport error type=%s",
                 type(exc).__name__,
             )
-            raise JiraOAuthTransportError("Atlassian OAuth request failed") from None
+            raise JiraOAuthTransportError(
+                "Atlassian OAuth request failed",
+                failure=map_httpx_error(exc, self._httpx),
+            ) from None
         if response.status_code in _REJECTED_STATUSES:
             _LOG.info("Atlassian OAuth rejected status=%s", response.status_code)
             raise JiraOAuthInvalidGrantError("Atlassian rejected the OAuth grant") from None
         if response.status_code >= 300:
             _LOG.info("Atlassian OAuth HTTP error status=%s", response.status_code)
-            raise JiraOAuthTransportError("Atlassian OAuth request failed") from None
+            failure = map_httpx_error(
+                self._httpx.HTTPStatusError(
+                    "oauth token",
+                    request=response.request,
+                    response=response,
+                ),
+                self._httpx,
+            )
+            raise JiraOAuthTransportError(
+                "Atlassian OAuth request failed", failure=failure
+            ) from None
         try:
             payload = response.json()
         except ValueError:
-            raise JiraOAuthTransportError("Atlassian OAuth response was not JSON") from None
+            raise JiraOAuthTransportError(
+                "Atlassian OAuth response was not JSON",
+                failure=ConnectorProtocolError("Jira returned a non-API response."),
+            ) from None
         if not isinstance(payload, Mapping):
-            raise JiraOAuthTransportError("Atlassian OAuth response was not an object")
+            raise JiraOAuthTransportError(
+                "Atlassian OAuth response was not an object",
+                failure=ConnectorProtocolError("Jira returned a non-API response."),
+            )
         return payload
 
 

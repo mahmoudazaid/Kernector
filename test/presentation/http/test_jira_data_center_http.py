@@ -52,6 +52,10 @@ class FakeJiraServer:
     def __init__(self) -> None:
         self.reject = False
         self.fail = False
+        self.myself_status: int | None = None
+        self.myself_headers: dict[str, str] = {}
+        self.myself_text: str | None = None
+        self.myself_json: object | None = None
         self.seen_auth: set[str] = set()
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -62,6 +66,22 @@ class FakeJiraServer:
             return httpx.Response(500, text=f"stack trace with {TOKEN}")
         path = request.url.path.removeprefix("/jira/rest/api/2")
         if path == "/myself":
+            if self.myself_status is not None:
+                if self.myself_text is not None:
+                    return httpx.Response(
+                        self.myself_status,
+                        headers=self.myself_headers,
+                        text=self.myself_text,
+                    )
+                if self.myself_json is not None:
+                    return httpx.Response(
+                        self.myself_status,
+                        headers=self.myself_headers,
+                        json=self.myself_json,
+                    )
+                return httpx.Response(
+                    self.myself_status, headers=self.myself_headers
+                )
             return httpx.Response(
                 200, json={"displayName": "Ada Lovelace", "name": "ada"}
             )
@@ -702,3 +722,56 @@ def test_grandfathered_http_configuration_put_then_pat_connect(
     )
     assert upgraded.status_code == 200, upgraded.text
     assert upgraded.json()["base_url"] == https_url
+
+
+@pytest.mark.parametrize(
+    ("myself_status", "headers", "text", "json_body", "status", "code", "detail_part"),
+    [
+        (
+            429,
+            {"Retry-After": "17"},
+            "rate limited",
+            None,
+            502,
+            "jira_request_failed",
+            "Try again in 17 seconds.",
+        ),
+        (
+            429,
+            {},
+            "rate limited",
+            None,
+            502,
+            "jira_request_failed",
+            "Wait a few minutes, then try again.",
+        ),
+        (503, {}, f"outage {TOKEN}", None, 502, "jira_request_failed", "temporarily unavailable"),
+        (404, {}, "missing", None, 409, "jira_base_url_invalid", "No Jira API was found"),
+        (401, {}, f"bad {TOKEN}", None, 409, "jira_reauthorization_required", "Jira rejected this token"),
+        (200, {}, "<html>SSO login</html>", None, 502, "jira_request_failed", "web page instead of API"),
+    ],
+)
+def test_pat_connect_maps_upstream_failures(
+    world,
+    myself_status: int,
+    headers: dict[str, str],
+    text: str | None,
+    json_body: object | None,
+    status: int,
+    code: str,
+    detail_part: str,
+) -> None:
+    _settings, server, _catalog, _ingest, client = world
+    server.myself_status = myself_status
+    server.myself_headers = headers
+    server.myself_text = text
+    server.myself_json = json_body
+
+    response = client.post(f"{BASE}/pat", json={"pat": TOKEN})
+
+    assert response.status_code == status
+    body = response.json()
+    assert body["code"] == code
+    assert detail_part in body["detail"]
+    assert TOKEN not in response.text
+    assert TOKEN not in body["detail"]

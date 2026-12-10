@@ -148,8 +148,16 @@ class JiraDataCenterCredentialsRejectedError(JiraReauthorizationRequiredError):
     """The Jira Data Center instance rejected the configured Personal Access Token."""
 
 
+class JiraTokenRejectedError(JiraDataCenterCredentialsRejectedError):
+    """Connect rejected a candidate PAT (401/403); distinct from stored-credential reauth."""
+
+
+class JiraBaseUrlInvalidError(ConfigurationError):
+    """Connect probe found no Jira REST API at the configured base URL."""
+
+
 class JiraSetupRequiredError(ConfigurationError):
-    """Jira Data Center base URL or token is missing, or the URL is not a Jira REST API."""
+    """Jira Data Center base URL or token is missing."""
 
 
 class JiraOAuthAppNotConfiguredError(ConfigurationError):

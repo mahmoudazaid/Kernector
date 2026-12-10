@@ -1440,6 +1440,7 @@ a {
   position: relative;
   display: block;
   width: 100%;
+  overflow: visible;
 }
 
 .kern-credential-mask {
@@ -1523,6 +1524,7 @@ a {
 .kern-credential-mask__action:focus-visible {
   outline: 2px solid var(--kern-accent);
   outline-offset: 2px;
+  z-index: 1;
 }
 
 .kern-credential-mask__action:disabled {
@@ -3323,11 +3325,14 @@ a.kern-btn {
 
 .kern-jira-connect-body {
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   display: grid;
   align-content: start;
   gap: var(--kern-space-3);
-  padding-right: 2px;
+  /* Keep option borders + input focus rings inside the scrollport so
+     WebKit does not clip the left/right strokes. */
+  padding: 6px 8px;
 }
 
 .kern-jira-connect-content {
@@ -3360,6 +3365,7 @@ a.kern-btn {
   border-radius: 16px;
   color: var(--kern-muted);
   background: transparent;
+  overflow: visible;
   cursor: pointer;
   transition:
     background-color var(--kern-duration) var(--kern-ease),
@@ -3379,18 +3385,23 @@ a.kern-btn {
 
 .kern-jira-wizard-option.is-selected {
   color: var(--kern-ink);
-  border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--kern-accent) 55%, var(--kern-line));
   background:
     var(--kern-control-sheen),
     var(--kern-accent-soft);
-  box-shadow: var(--kern-control-emboss);
+  box-shadow:
+    var(--kern-control-emboss),
+    0 0 0 1px color-mix(in srgb, var(--kern-accent) 28%, transparent);
 }
 
 .kern-jira-wizard-option input {
   appearance: none;
-  box-sizing: content-box;
-  width: 16px;
-  height: 16px;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
   margin: 2px 0 0;
   border: 1.5px solid color-mix(in srgb, var(--kern-muted) 55%, var(--kern-line));
   border-radius: 50%;
@@ -3408,11 +3419,12 @@ a.kern-btn {
   background:
     radial-gradient(
       circle at center,
-      var(--kern-accent) 0 38%,
-      transparent 42%
+      var(--kern-accent) 0 35%,
+      transparent 40%
     ),
     var(--kern-control-sheen),
     var(--kern-surface);
+  background-clip: padding-box;
 }
 
 .kern-jira-wizard-option input:focus-visible {
