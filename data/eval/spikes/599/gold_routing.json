@@ -1,8 +1,8 @@
 {
   "dataset_version": "kernector.spike599.v1",
-  "status": "approved",
+  "status": "validated_deterministic",
   "reviewer": "Mahmoud Abuzaid",
-  "reviewed_at": "2026-12-10",
+  "reviewed_at": "2026-12-11",
   "cases": [
     {
       "id": "c-ready-drive",
@@ -61,5 +61,5 @@
       "expected_ambiguous": false
     }
   ],
-  "approval_note": "Approved under #680/#599 plan implementation authorization. Offline RAG gold mirrors curated reference_answer correctness for frozen outputs; routing gold verified via TurnRouter; Test Design gold matches synthetic fixture."
+  "approval_note": "Re-executed classify_turn against routing_cases.json on 2026-12-11; all 8 cases matched expected kind/reason/hint/ambiguous. Deterministic only — no LLM."
 }
