@@ -117,6 +117,48 @@ describe("JiraConnectWizard", () => {
     ).not.toBeChecked();
   });
 
+  it("opens freshly without a cached Base URL after close and reopen", async () => {
+    const props = wizardProps({
+      configurationBaseUrl: "https://portail.agir.orange.com",
+    });
+    const { rerender } = render(<JiraConnectWizard {...props} />);
+    const user = userEvent.setup();
+
+    await selectEdition(user, /jira data center/i);
+    const url = screen.getByRole("textbox", { name: /base url/i });
+    expect(url).toHaveValue("");
+    await user.type(url, "https://jira.example.com");
+    expect(url).toHaveValue("https://jira.example.com");
+
+    rerender(<JiraConnectWizard {...props} open={false} />);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /connect jira/i }),
+      ).not.toBeInTheDocument(),
+    );
+
+    rerender(
+      <JiraConnectWizard
+        {...props}
+        open
+        configurationBaseUrl="https://portail.agir.orange.com"
+      />,
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: /connect jira/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /jira cloud/i })).not.toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: /jira data center/i }),
+    ).not.toBeChecked();
+    expect(screen.queryByRole("textbox", { name: /base url/i })).not.toBeInTheDocument();
+
+    await selectEdition(user, /jira data center/i);
+    expect(screen.getByRole("textbox", { name: /base url/i })).toHaveValue("");
+    expect(screen.getByLabelText(/^personal access token$/i)).toHaveValue("");
+  });
+
   it("shows Cloud OAuth explanation and Connect only", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
@@ -393,6 +435,12 @@ describe("Jira connect modal layout regression", () => {
     expect(css).toContain("height: min(calc(100vh - 2rem), 560px);");
     expect(css).toContain(".kern-jira-connect-body");
     expect(css).toContain("overflow-y: auto;");
+    expect(css).toMatch(
+      /\.kern-jira-wizard-option input\s*\{[^}]*box-sizing:\s*border-box/s,
+    );
+    expect(css).toMatch(
+      /\.kern-jira-wizard-option\s*\{[^}]*overflow:\s*visible/s,
+    );
 
     const submitPat = vi
       .fn()

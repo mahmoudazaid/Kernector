@@ -313,7 +313,32 @@ def test_shared_connector_problem_details_stay_provider_agnostic(
             JiraRequestRateLimitedError("x", retry_after_seconds=90),
             502,
             "jira_request_failed",
-            "Try again in 2 minutes.",
+            "Try again in 1 minute 30 seconds.",
+        ),
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=3661),
+            502,
+            "jira_request_failed",
+            "Try again in 1 hour 1 minute 1 second.",
+        ),
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=90061),
+            502,
+            "jira_request_failed",
+            "Try again in 1 day 1 hour 1 minute 1 second.",
+        ),
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=2 * 24 * 3600 + 3 * 3600),
+            502,
+            "jira_request_failed",
+            "Try again in 2 days 3 hours.",
+        ),
+        (
+            # INT64_MAX / garbage Retry-After must not surface as e+17 minutes.
+            JiraRequestRateLimitedError("x", retry_after_seconds=2**63 - 1),
+            502,
+            "jira_request_failed",
+            "Wait a few minutes, then try again.",
         ),
         (
             JiraRequestRateLimitedError("x", retry_after_seconds=None),

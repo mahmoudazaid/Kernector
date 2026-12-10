@@ -197,6 +197,16 @@ def test_rate_limit_exposes_retry_after_without_retrying() -> None:
     assert calls == 1
 
 
+def test_rate_limit_drops_absurd_retry_after() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, headers={"Retry-After": str(2**63 - 1)})
+
+    with pytest.raises(JiraRateLimitError) as caught:
+        _client(handler).search_issues("project = X", ("summary",), 10, None)
+
+    assert caught.value.retry_after_seconds is None
+
+
 @pytest.mark.parametrize(
     ("raised", "expected"),
     [

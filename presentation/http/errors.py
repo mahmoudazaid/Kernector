@@ -255,15 +255,34 @@ _JIRA_TOKEN_REJECTED_DETAIL = (
 _JIRA_REQUEST_FAILED_DETAIL = "The Jira request failed."
 
 
+# Cap Retry-After so garbage headers (e.g. INT64_MAX) never become e+17 minutes.
+_MAX_JIRA_RETRY_AFTER_SECONDS = 7 * 24 * 60 * 60
+
+
+def _format_duration_parts(total_seconds: int) -> str:
+    days, rem = divmod(total_seconds, 24 * 60 * 60)
+    hours, rem = divmod(rem, 60 * 60)
+    minutes, seconds = divmod(rem, 60)
+    parts: list[str] = []
+    for count, singular in (
+        (days, "day"),
+        (hours, "hour"),
+        (minutes, "minute"),
+        (seconds, "second"),
+    ):
+        if count <= 0:
+            continue
+        unit = singular if count == 1 else f"{singular}s"
+        parts.append(f"{count} {unit}")
+    return " ".join(parts)
+
+
 def _jira_rate_limit_detail(retry_after_seconds: int | None) -> str:
-    if isinstance(retry_after_seconds, int) and retry_after_seconds > 0:
-        if retry_after_seconds >= 60:
-            minutes = (retry_after_seconds + 59) // 60
-            unit = "minute" if minutes == 1 else "minutes"
-            wait = f"Try again in {minutes} {unit}."
-        else:
-            unit = "second" if retry_after_seconds == 1 else "seconds"
-            wait = f"Try again in {retry_after_seconds} {unit}."
+    if (
+        isinstance(retry_after_seconds, int)
+        and 0 < retry_after_seconds <= _MAX_JIRA_RETRY_AFTER_SECONDS
+    ):
+        wait = f"Try again in {_format_duration_parts(retry_after_seconds)}."
     else:
         wait = "Wait a few minutes, then try again."
     return (

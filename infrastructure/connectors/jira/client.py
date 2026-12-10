@@ -225,10 +225,17 @@ def parse_project(raw: object) -> JiraProject:
     return JiraProject(key=key, name=name)
 
 
+# Same bound as presentation: reject absurd Retry-After digit strings.
+_MAX_RETRY_AFTER_SECONDS = 7 * 24 * 60 * 60
+
+
 def _retry_after(raw: str | None) -> int | None:
     if raw is None or not raw.strip().isdigit():
         return None
-    return int(raw.strip())
+    value = int(raw.strip())
+    if value <= 0 or value > _MAX_RETRY_AFTER_SECONDS:
+        return None
+    return value
 
 
 def map_httpx_error(error: BaseException, httpx_module: object) -> ConnectorError:
