@@ -44,6 +44,7 @@ class ContextBundleItem:
     text: str
     untrusted: bool = True
     relation_type: str | None = None
+    relation_types: tuple[str, ...] = ()
     direction: str | None = None
     chunk_index: int | None = None
     review_state: str | None = None
