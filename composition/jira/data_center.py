@@ -28,6 +28,7 @@ from composition.errors import (
     JiraConnectorSyncError,
     JiraIssueLimitExceededError,
 )
+from composition.jira.request_errors import jira_request_error
 from composition.jira.cloud import (
     JiraProjectItem,
     JiraProjectPage,
@@ -50,7 +51,6 @@ logger = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
 
-_REQUEST_MESSAGE = "The Jira request failed."
 _SETUP_MESSAGE = "Set JIRA_DC_BASE_URL and JIRA_DC_TOKEN to a reachable Jira Data Center."
 _NOT_JIRA_MESSAGE = "The configured Jira Data Center URL is not a Jira REST API."
 _REJECTED_MESSAGE = "Jira Data Center rejected the configured token. Update JIRA_DC_TOKEN."
@@ -237,7 +237,7 @@ def list_projects(
     except ConnectorNotFoundError as error:
         raise JiraSetupRequiredError(_NOT_JIRA_MESSAGE) from error
     except ConnectorError as error:
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+        raise jira_request_error(error) from error
     return JiraProjectPage(
         items=tuple(JiraProjectItem(key=p.key, name=p.name) for p in page.items),
         next_start_at=None if page.is_last else page.next_start_at,
@@ -266,7 +266,7 @@ def _server_info(client):
     except ConnectorError as error:
         if _is_auth_failure(error):
             raise
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+        raise jira_request_error(error) from error
 
 
 def put_selection(

@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DialogFrame } from "@/components/ui/DialogFrame";
-import { ApiError, isAbortError } from "@/lib/api/errors";
 import {
   jiraOAuthStartUrl,
   type JiraConfigurationResponse,
@@ -11,6 +10,7 @@ import {
   type PutJiraConfigurationOptions,
   type SubmitJiraPatOptions,
 } from "@/lib/api/connectors";
+import { jiraHubErrorMessage } from "@/lib/documents/jira-error-message";
 
 export type JiraEdition = "cloud" | "data_center";
 /** @deprecated Kept for call-site compatibility; the connect modal is single-step. */
@@ -42,15 +42,6 @@ export type JiraConnectWizardProps = {
   onDismiss: () => void;
 };
 
-function actionErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    return error.detail;
-  }
-  if (isAbortError(error)) {
-    return "The request was cancelled.";
-  }
-  return "The request failed. Please try again later.";
-}
 
 function CloseGlyph() {
   return (
@@ -193,7 +184,7 @@ export function JiraConnectWizard({
       setRedirecting(true);
       window.location.assign(jiraOAuthStartUrl(apiBaseUrl));
     } catch (err) {
-      setError(actionErrorMessage(err));
+      setError(jiraHubErrorMessage(err));
       setLocalBusy(false);
     }
   }
@@ -220,7 +211,7 @@ export function JiraConnectWizard({
       setShowPat(false);
       onAuthenticated(status);
     } catch (err) {
-      setError(actionErrorMessage(err));
+      setError(jiraHubErrorMessage(err));
       setShowPat(false);
     } finally {
       setLocalBusy(false);
@@ -358,6 +349,8 @@ export function JiraConnectWizard({
                   className="kern-settings-input"
                   type="url"
                   name="jira-base-url"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={baseUrl}
                   disabled={isBusy}
                   placeholder="https://jira.example.com"

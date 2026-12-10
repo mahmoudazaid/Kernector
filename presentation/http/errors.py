@@ -19,6 +19,7 @@ from application.errors import (
     GoogleDriveSelectionRequiredError,
     InputRejectedError,
     InsufficientEvidenceError,
+    JiraBaseUrlInvalidError,
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterModeError,
     JiraDisconnectRequiredError,
@@ -28,6 +29,7 @@ from application.errors import (
     JiraReauthorizationRequiredError,
     JiraSelectionRequiredError,
     JiraSetupRequiredError,
+    JiraTokenRejectedError,
     JiraSiteSelectionRequiredError,
     JiraStaleConfigurationVersionError,
     MissingProviderCredentialsError,
@@ -59,6 +61,11 @@ from composition.errors import (
     JiraConnectorError,
     JiraConnectorSyncError,
     JiraIssueLimitExceededError,
+    JiraRequestRateLimitedError,
+    JiraRequestTimeoutError,
+    JiraUnexpectedResponseError,
+    JiraUnavailableError,
+    JiraUnreachableError,
     KnowledgeLoadError,
     MissingUploadContentError,
     PartialDocumentOperationError,
@@ -229,6 +236,60 @@ _CONNECTOR_TIMEOUT_DETAIL = "The connector request timed out."
 _CONNECTOR_NETWORK_DETAIL = "The connector network request failed."
 _CONNECTOR_UNAVAILABLE_DETAIL = "The connector is temporarily unavailable."
 _CONNECTOR_REQUEST_FAILED_DETAIL = "The connector request failed."
+_JIRA_TIMEOUT_DETAIL = "Jira took too long to respond. Try again."
+_JIRA_UNREACHABLE_DETAIL = (
+    "Kernector can't reach Jira. Check the Jira URL and your VPN or network connection."
+)
+_JIRA_UNAVAILABLE_DETAIL = "Jira is temporarily unavailable. Try again later."
+_JIRA_UNEXPECTED_RESPONSE_DETAIL = (
+    "Jira returned a web page instead of API data. Check the Jira URL, or ask your "
+    "Jira admin whether API access goes through SSO."
+)
+_JIRA_BASE_URL_INVALID_DETAIL = (
+    "No Jira API was found at this URL. Enter the Jira base URL without `/rest`."
+)
+_JIRA_TOKEN_REJECTED_DETAIL = (
+    "Jira rejected this token. Check that it is correct, has not expired and has "
+    "the required permissions."
+)
+_JIRA_REQUEST_FAILED_DETAIL = "The Jira request failed."
+
+
+# Cap Retry-After so garbage headers (e.g. INT64_MAX) never become e+17 minutes.
+_MAX_JIRA_RETRY_AFTER_SECONDS = 7 * 24 * 60 * 60
+
+
+def _format_duration_parts(total_seconds: int) -> str:
+    days, rem = divmod(total_seconds, 24 * 60 * 60)
+    hours, rem = divmod(rem, 60 * 60)
+    minutes, seconds = divmod(rem, 60)
+    parts: list[str] = []
+    for count, singular in (
+        (days, "day"),
+        (hours, "hour"),
+        (minutes, "minute"),
+        (seconds, "second"),
+    ):
+        if count <= 0:
+            continue
+        unit = singular if count == 1 else f"{singular}s"
+        parts.append(f"{count} {unit}")
+    return " ".join(parts)
+
+
+def _jira_rate_limit_detail(retry_after_seconds: int | None) -> str:
+    if (
+        isinstance(retry_after_seconds, int)
+        and 0 < retry_after_seconds <= _MAX_JIRA_RETRY_AFTER_SECONDS
+    ):
+        wait = f"Try again in {_format_duration_parts(retry_after_seconds)}."
+    else:
+        wait = "Wait a few minutes, then try again."
+    return (
+        "Jira is limiting requests from your account. "
+        f"{wait} If this keeps happening, ask your Jira admin whether your "
+        "account can use the REST API."
+    )
 _INTERNAL_FAILURE_DETAIL = "An unexpected error occurred."
 _VALIDATION_TITLE = "Request validation failed"
 _PROBLEM_BASE = "https://kernector.dev/problems"
@@ -821,6 +882,15 @@ def problem_from_exception(
             instance=instance,
             request_id=request_id,
         )
+    if isinstance(exc, JiraBaseUrlInvalidError):
+        return _problem(
+            code="jira_base_url_invalid",
+            title="Jira base URL invalid",
+            status=409,
+            detail=_JIRA_BASE_URL_INVALID_DETAIL,
+            instance=instance,
+            request_id=request_id,
+        )
     if isinstance(exc, JiraSetupRequiredError):
         return _problem(
             code="jira_setup_required",
@@ -833,6 +903,15 @@ def problem_from_exception(
                 "Admin configures the Cloud or Data Center OAuth app under "
                 "Settings → Jira when OAuth is required."
             ),
+            instance=instance,
+            request_id=request_id,
+        )
+    if isinstance(exc, JiraTokenRejectedError):
+        return _problem(
+            code="jira_reauthorization_required",
+            title="Jira reauthorization required",
+            status=409,
+            detail=_JIRA_TOKEN_REJECTED_DETAIL,
             instance=instance,
             request_id=request_id,
         )
@@ -864,11 +943,23 @@ def problem_from_exception(
             request_id=request_id,
         )
     if isinstance(exc, JiraConnectorError):
+        if isinstance(exc, JiraRequestRateLimitedError):
+            detail = _jira_rate_limit_detail(exc.retry_after_seconds)
+        elif isinstance(exc, JiraRequestTimeoutError):
+            detail = _JIRA_TIMEOUT_DETAIL
+        elif isinstance(exc, JiraUnreachableError):
+            detail = _JIRA_UNREACHABLE_DETAIL
+        elif isinstance(exc, JiraUnavailableError):
+            detail = _JIRA_UNAVAILABLE_DETAIL
+        elif isinstance(exc, JiraUnexpectedResponseError):
+            detail = _JIRA_UNEXPECTED_RESPONSE_DETAIL
+        else:
+            detail = _JIRA_REQUEST_FAILED_DETAIL
         return _problem(
             code="jira_request_failed",
             title="Jira request failed",
             status=502,
-            detail="The Jira request failed.",
+            detail=detail,
             instance=instance,
             request_id=request_id,
         )
