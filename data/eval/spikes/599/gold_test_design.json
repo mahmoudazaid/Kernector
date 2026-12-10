@@ -1,8 +1,8 @@
 {
   "dataset_version": "kernector.spike599.v1",
-  "status": "approved",
+  "status": "approved_synthetic_contract",
   "reviewer": "Mahmoud Abuzaid",
-  "reviewed_at": "2026-12-10",
+  "reviewed_at": "2026-12-11",
   "required_candidate_ids": [
     "cand-positive-expiry",
     "cand-negative-expired",
@@ -22,6 +22,6 @@
     "steps",
     "expected_result"
   ],
-  "notes": "Draft proposed for human approval. Scorers: recall/precision of candidate ids vs required_candidate_ids; required fields present on each generated case.",
-  "approval_note": "Approved under #680/#599 plan implementation authorization. Offline RAG gold mirrors curated reference_answer correctness for frozen outputs; routing gold verified via TurnRouter; Test Design gold matches synthetic fixture."
+  "notes": "Contract gold for code scorers against hand-authored synthetic draft/cases only. Does NOT prove live SuggestTestCandidates/GenerateTestCases output.",
+  "approval_note": "Validated 2026-12-11: selected candidates and generated cases match required_candidate_ids/fields. Live Test Design LLM path still pending."
 }

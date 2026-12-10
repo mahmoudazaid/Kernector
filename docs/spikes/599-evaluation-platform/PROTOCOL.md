@@ -1,11 +1,27 @@
 # Shared PoC protocol — evaluation platform (#599)
 
-**Status:** Frozen for #680 / #681 once the freeze commit SHA is posted on [#599](https://github.com/mahmoudazaid/Kernector/issues/599).  
+**Status:** Structure/BM25/routing freeze only — **not** cleared for independent LLM correctness claims.  
 **Dataset version:** `kernector.spike599.v1`  
 **Main SHA (branch point):** `a60e88739a4f0fb640e5cefe629db4a65930a732`  
 **Baseline SHA:** recorded in the #599 freeze comment (this file cannot contain its own freeze commit).  
 **Parent branch:** `spike/599-evaluation-platform`  
-**PoC branches:** `spike/evaluate-langfuse` (#680), `spike/evaluate-langsmith` (#681) — both from the **same baseline SHA**.
+**PoC branches:** `spike/680-evaluate-langfuse` (#680), `spike/evaluate-langsmith` (#681) — both from the **same baseline SHA**.  
+**Independent validation evidence:** `docs/spikes/599-evaluation-platform/evidence/dataset_validation_2026-12-11.json` (re-run via `uv run python -m spikes.shared_599.validate_datasets`).
+
+### Gate before treating #680 / #681 as evaluation of Kernector quality
+
+Vendor PoCs may exercise **platform plumbing** (datasets, scores, traces) against these fixtures. They must **not** claim validated RAG answers, Judge reliability, or live Test Design until all gates are true:
+
+| Gate | Meaning | Status (2026-12-11) |
+| --- | --- | --- |
+| Deterministic routing | `classify_turn` matches `gold_routing.json` | Pass |
+| BM25 smoke / repro | Offline retrieval covers expected sources; repro matches frozen hits | Pass |
+| Corpus grounding | Reference claims appear in corpus texts | Pass |
+| Independent LLM answers | Live ask path; answers ≠ `reference_answer` copies | **Fail** (offline capture only) |
+| Judge reliability | Live EvaluateRag 3×90 per PROTOCOL | **Fail** (not run) |
+| Live Test Design | Suggest/Generate vs synthetic contract | **Fail** (synthetic only) |
+
+`ready_for_vendor_poc_compare` remains **false** until the three Fail rows are closed.
 
 ## Mandatory requirements (binary, fail-closed)
 
@@ -82,20 +98,20 @@ Record exact System AI Settings IDs **before any live call** (operator step):
 - Dataset: `data/eval/cases.json` + `data/eval/corpus.json` (6 `kind=ask` cases)
 - Metrics: `context_relevance`, `faithfulness`, `answer_correctness`, `citation_accuracy`, `citation_completeness`
 - Scorer: Kernector Judge (`EvaluateRag`); platforms **record** scores
-- Gold: `data/eval/spikes/599/gold_rag.json` (human-approved)
+- Gold: `data/eval/spikes/599/gold_rag.json` (`draft_pending_live_capture` — not Judge-validated)
 
 ### B — Test Design (code scorers only)
 
 - Synthetic evidence: `data/eval/spikes/599/test_design_evidence.json`
 - Frozen draft/cases output: `data/eval/spikes/599/outputs/workload_b.json`
 - Scorers: coverage recall/precision vs gold + required-field checks (no Test Design Judge; rubric stays #341)
-- Gold: `data/eval/spikes/599/gold_test_design.json` (human-approved)
+- Gold: `data/eval/spikes/599/gold_test_design.json` (`approved_synthetic_contract` only)
 
 ### C — Turn routing (no model calls)
 
 - Queries: `data/eval/spikes/599/routing_cases.json`
 - Scorer: exact-match `RoutingKind` (+ reason where specified)
-- Gold: `data/eval/spikes/599/gold_routing.json` (human-approved labels)
+- Gold: `data/eval/spikes/599/gold_routing.json` (`validated_deterministic`, re-checked 2026-12-11)
 
 ## Judge reliability
 

@@ -1,0 +1,590 @@
+{
+  "dataset_version": "kernector.spike599.v1",
+  "validated_at": "2026-12-11",
+  "summary": {
+    "ok": 35,
+    "critical": 8
+  },
+  "gates": {
+    "deterministic_routing_pass": true,
+    "fixture_structure_pass": true,
+    "bm25_reproducible": true,
+    "corpus_grounds_reference_claims": true,
+    "independent_llm_answer": false,
+    "independent_judge_reliability": false,
+    "independent_test_design_llm": false,
+    "ready_for_vendor_poc_compare": false
+  },
+  "blocker_summary": [
+    "Workload A answers are reference_answer copies (offline), not Kernector LLM generations",
+    "gold_rag must not claim approved Judge/answer correctness until live capture + Judge reliability pass",
+    "Workload B Test Design is synthetic; live Suggest/Generate not run",
+    "Live Judge reliability (3\u00d790) not executed; record model IDs in PROTOCOL before live runs"
+  ],
+  "findings": [
+    {
+      "sev": "ok",
+      "id": "rag_case_map",
+      "detail": {
+        "map": [
+          "irrelevant-ask",
+          "conflicting-ask",
+          "unknown-source-kind-ask",
+          "citation-provenance-ask",
+          "cross-source-ask",
+          "sd-password-reset-ask"
+        ],
+        "cases": [
+          "irrelevant-ask",
+          "conflicting-ask",
+          "unknown-source-kind-ask",
+          "citation-provenance-ask",
+          "cross-source-ask",
+          "sd-password-reset-ask"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "workload_a_ids",
+      "detail": {
+        "obs": [
+          "irrelevant-ask",
+          "conflicting-ask",
+          "unknown-source-kind-ask",
+          "citation-provenance-ask",
+          "cross-source-ask",
+          "sd-password-reset-ask"
+        ],
+        "cases": [
+          "irrelevant-ask",
+          "conflicting-ask",
+          "unknown-source-kind-ask",
+          "citation-provenance-ask",
+          "cross-source-ask",
+          "sd-password-reset-ask"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "gold_rag_ids",
+      "detail": {
+        "gold": [
+          "irrelevant-ask",
+          "conflicting-ask",
+          "unknown-source-kind-ask",
+          "citation-provenance-ask",
+          "cross-source-ask",
+          "sd-password-reset-ask"
+        ],
+        "cases": [
+          "irrelevant-ask",
+          "conflicting-ask",
+          "unknown-source-kind-ask",
+          "citation-provenance-ask",
+          "cross-source-ask",
+          "sd-password-reset-ask"
+        ]
+      }
+    },
+    {
+      "sev": "critical",
+      "id": "answer_independence:irrelevant-ask",
+      "detail": {
+        "answer_source": "reference_answer",
+        "retrieval": "bm25_offline",
+        "mode": "offline"
+      }
+    },
+    {
+      "sev": "critical",
+      "id": "answer_independence:conflicting-ask",
+      "detail": {
+        "answer_source": "reference_answer",
+        "retrieval": "bm25_offline",
+        "mode": "offline"
+      }
+    },
+    {
+      "sev": "critical",
+      "id": "answer_independence:unknown-source-kind-ask",
+      "detail": {
+        "answer_source": "reference_answer",
+        "retrieval": "bm25_offline",
+        "mode": "offline"
+      }
+    },
+    {
+      "sev": "critical",
+      "id": "answer_independence:citation-provenance-ask",
+      "detail": {
+        "answer_source": "reference_answer",
+        "retrieval": "bm25_offline",
+        "mode": "offline"
+      }
+    },
+    {
+      "sev": "critical",
+      "id": "answer_independence:cross-source-ask",
+      "detail": {
+        "answer_source": "reference_answer",
+        "retrieval": "bm25_offline",
+        "mode": "offline"
+      }
+    },
+    {
+      "sev": "critical",
+      "id": "answer_independence:sd-password-reset-ask",
+      "detail": {
+        "answer_source": "reference_answer",
+        "retrieval": "bm25_offline",
+        "mode": "offline"
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_count",
+      "detail": {
+        "n_docs": 8,
+        "ids": [
+          "checkout-retry",
+          "inventory-sla-fast",
+          "inventory-sla-slow",
+          "password-reset-srs",
+          "password-reset-story",
+          "payment-timeout-a",
+          "payment-timeout-b",
+          "widget-sync"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "retrieval_frozen:irrelevant-ask",
+      "detail": {
+        "retrieved": []
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "retrieval_frozen:conflicting-ask",
+      "detail": {
+        "expected": [
+          "inventory-sla-fast",
+          "inventory-sla-slow"
+        ],
+        "retrieved": [
+          "inventory-sla-fast",
+          "inventory-sla-slow"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "retrieval_frozen:unknown-source-kind-ask",
+      "detail": {
+        "expected": [
+          "widget-sync"
+        ],
+        "retrieved": [
+          "widget-sync"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "retrieval_frozen:citation-provenance-ask",
+      "detail": {
+        "expected": [
+          "checkout-retry"
+        ],
+        "retrieved": [
+          "checkout-retry"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "retrieval_frozen:cross-source-ask",
+      "detail": {
+        "expected": [
+          "payment-timeout-a",
+          "payment-timeout-b"
+        ],
+        "retrieved": [
+          "payment-timeout-a",
+          "payment-timeout-b"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "retrieval_frozen:sd-password-reset-ask",
+      "detail": {
+        "expected": [
+          "password-reset-srs",
+          "password-reset-story"
+        ],
+        "retrieved": [
+          "password-reset-srs",
+          "password-reset-story"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "bm25_repro:irrelevant-ask",
+      "detail": {
+        "live": [],
+        "frozen": [],
+        "covers_expected": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "bm25_repro:conflicting-ask",
+      "detail": {
+        "live": [
+          "inventory-sla-fast",
+          "inventory-sla-slow"
+        ],
+        "frozen": [
+          "inventory-sla-fast",
+          "inventory-sla-slow"
+        ],
+        "covers_expected": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "bm25_repro:unknown-source-kind-ask",
+      "detail": {
+        "live": [
+          "widget-sync"
+        ],
+        "frozen": [
+          "widget-sync"
+        ],
+        "covers_expected": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "bm25_repro:citation-provenance-ask",
+      "detail": {
+        "live": [
+          "checkout-retry"
+        ],
+        "frozen": [
+          "checkout-retry"
+        ],
+        "covers_expected": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "bm25_repro:cross-source-ask",
+      "detail": {
+        "live": [
+          "payment-timeout-b",
+          "payment-timeout-a"
+        ],
+        "frozen": [
+          "payment-timeout-b",
+          "payment-timeout-a"
+        ],
+        "covers_expected": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "bm25_repro:sd-password-reset-ask",
+      "detail": {
+        "live": [
+          "password-reset-srs",
+          "password-reset-story"
+        ],
+        "frozen": [
+          "password-reset-srs",
+          "password-reset-story"
+        ],
+        "covers_expected": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "workload_b_sync"
+    },
+    {
+      "sev": "ok",
+      "id": "td_candidates",
+      "detail": {
+        "gold": [
+          "cand-edge-boundary",
+          "cand-negative-expired",
+          "cand-negative-reuse",
+          "cand-positive-expiry"
+        ],
+        "selected": [
+          "cand-edge-boundary",
+          "cand-negative-expired",
+          "cand-negative-reuse",
+          "cand-positive-expiry"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "td_generated",
+      "detail": {
+        "gold": [
+          "cand-edge-boundary",
+          "cand-negative-expired",
+          "cand-negative-reuse",
+          "cand-positive-expiry"
+        ],
+        "generated": [
+          "cand-edge-boundary",
+          "cand-negative-expired",
+          "cand-negative-reuse",
+          "cand-positive-expiry"
+        ]
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "td_categories",
+      "detail": {
+        "have": [
+          "edge_case",
+          "negative",
+          "positive"
+        ],
+        "need": [
+          "positive",
+          "negative",
+          "edge_case"
+        ]
+      }
+    },
+    {
+      "sev": "critical",
+      "id": "td_not_live",
+      "detail": "Test Design draft/cases are hand-authored synthetic fixtures; SuggestTestCandidates/GenerateTestCases not independently executed"
+    },
+    {
+      "sev": "critical",
+      "id": "judge_not_run",
+      "detail": "No live EvaluateRag Judge 3\u00d790 reliability run; gold_rag scores must not be treated as Judge-validated"
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_ground:citation-provenance-ask:checkout-retry",
+      "detail": {
+        "needle": "exponential backoff",
+        "found": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_ground:conflicting-ask:inventory-sla-fast",
+      "detail": {
+        "needle": "forty seconds",
+        "found": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_ground:conflicting-ask:inventory-sla-slow",
+      "detail": {
+        "needle": "four minutes",
+        "found": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_ground:sd-password-reset-ask:password-reset-srs",
+      "detail": {
+        "needle": "15 minutes",
+        "found": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_ground:cross-source-ask:payment-timeout-a",
+      "detail": {
+        "needle": "circuit breaker",
+        "found": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_ground:cross-source-ask:payment-timeout-b",
+      "detail": {
+        "needle": "fallback queue",
+        "found": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "corpus_ground:unknown-source-kind-ask:widget-sync",
+      "detail": {
+        "needle": "nonce",
+        "found": true
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-ready-drive",
+      "detail": {
+        "expected": {
+          "id": "c-ready-drive",
+          "expected_kind": "tool_workflow",
+          "expected_reason": "workflow_ready",
+          "expected_workflow_hint": "drive_export",
+          "expected_ambiguous": false
+        },
+        "got": {
+          "kind": "tool_workflow",
+          "reason": "workflow_ready",
+          "hint": "drive_export",
+          "ambiguous": false
+        }
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-incomplete-drive",
+      "detail": {
+        "expected": {
+          "id": "c-incomplete-drive",
+          "expected_kind": "clarification",
+          "expected_reason": "incomplete_workflow",
+          "expected_workflow_hint": "drive_export",
+          "expected_ambiguous": false
+        },
+        "got": {
+          "kind": "clarification",
+          "reason": "incomplete_workflow",
+          "hint": "drive_export",
+          "ambiguous": false
+        }
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-conflict",
+      "detail": {
+        "expected": {
+          "id": "c-conflict",
+          "expected_kind": "clarification",
+          "expected_reason": "conflicting_workflows",
+          "expected_workflow_hint": null,
+          "expected_ambiguous": true
+        },
+        "got": {
+          "kind": "clarification",
+          "reason": "conflicting_workflows",
+          "hint": null,
+          "ambiguous": true
+        }
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-project",
+      "detail": {
+        "expected": {
+          "id": "c-project",
+          "expected_kind": "grounded_answer",
+          "expected_reason": "project_cues",
+          "expected_workflow_hint": null,
+          "expected_ambiguous": false
+        },
+        "got": {
+          "kind": "grounded_answer",
+          "reason": "project_cues",
+          "hint": null,
+          "ambiguous": false
+        }
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-general",
+      "detail": {
+        "expected": {
+          "id": "c-general",
+          "expected_kind": "general_answer",
+          "expected_reason": "general_cues",
+          "expected_workflow_hint": null,
+          "expected_ambiguous": false
+        },
+        "got": {
+          "kind": "general_answer",
+          "reason": "general_cues",
+          "hint": null,
+          "ambiguous": false
+        }
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-mixed",
+      "detail": {
+        "expected": {
+          "id": "c-mixed",
+          "expected_kind": "clarification",
+          "expected_reason": "mixed_cues",
+          "expected_workflow_hint": null,
+          "expected_ambiguous": true
+        },
+        "got": {
+          "kind": "clarification",
+          "reason": "mixed_cues",
+          "hint": null,
+          "ambiguous": true
+        }
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-default",
+      "detail": {
+        "expected": {
+          "id": "c-default",
+          "expected_kind": "grounded_answer",
+          "expected_reason": "default_grounded",
+          "expected_workflow_hint": null,
+          "expected_ambiguous": false
+        },
+        "got": {
+          "kind": "grounded_answer",
+          "reason": "default_grounded",
+          "hint": null,
+          "ambiguous": false
+        }
+      }
+    },
+    {
+      "sev": "ok",
+      "id": "routing:c-tool-unavailable",
+      "detail": {
+        "expected": {
+          "id": "c-tool-unavailable",
+          "expected_kind": "clarification",
+          "expected_reason": "tool_unavailable",
+          "expected_workflow_hint": "drive_export",
+          "expected_ambiguous": false
+        },
+        "got": {
+          "kind": "clarification",
+          "reason": "tool_unavailable",
+          "hint": "drive_export",
+          "ambiguous": false
+        }
+      }
+    }
+  ]
+}
