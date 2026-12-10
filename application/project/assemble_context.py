@@ -549,10 +549,10 @@ class AssembleProjectContext:
         list[ContextBundleItem],
     ]:
         # Same key in every section: source + chunk (+ memory item_id).
-        # First claiming section wins. Verified relation types merge onto the
-        # kept earlier item (often an anchor); inferred must not merge that
-        # way or unlabelled/verified rows would look verified. Inferred is
-        # claimed before retrieved so AC2 labelled rows beat unlabelled hits.
+        # Verified relation types merge onto the kept earlier item. Inferred
+        # must not absorb onto earlier sections. Retrieved and inferred may
+        # both keep the same chunk until after budgeting, so a tight inferred
+        # budget does not delete the unlabelled copy still needed in retrieved.
         location: dict[tuple[object, ...], tuple[list[ContextBundleItem], int]] = {}
 
         def item_key(item: ContextBundleItem) -> tuple[object, ...]:
@@ -597,15 +597,15 @@ class AssembleProjectContext:
             for item in items:
                 key = item_key(item)
                 item = seed_types(item)
-                if key in location:
-                    if absorb_relations:
-                        section, idx = location[key]
-                        section[idx] = merge_relations(section[idx], item)
-                    continue
                 if key in local:
                     idx = local[key]
                     kept[idx] = merge_relations(kept[idx], item)
                     location[key] = (kept, idx)
+                    continue
+                if key in location:
+                    if absorb_relations:
+                        section, idx = location[key]
+                        section[idx] = merge_relations(section[idx], item)
                     continue
                 local[key] = len(kept)
                 kept.append(item)
@@ -614,9 +614,13 @@ class AssembleProjectContext:
 
         anchors = filter_section(anchors)
         verified = filter_section(verified, absorb_relations=True)
-        inferred = filter_section(inferred)
         retrieved = filter_section(retrieved)
         memory = filter_section(memory)
+        # Let inferred keep chunks also present in retrieved; `_apply_budget`
+        # drops the retrieved copies that survive in labelled sections.
+        for item in retrieved:
+            location.pop(item_key(item), None)
+        inferred = filter_section(inferred)
         return anchors, verified, inferred, retrieved, memory
 
     def _apply_budget(
@@ -685,9 +689,32 @@ class AssembleProjectContext:
 
         anchors = take(SECTION_ANCHORS, anchors)
         verified = take(SECTION_VERIFIED_RELATED, verified)
-        retrieved = take(SECTION_RETRIEVED_EVIDENCE, retrieved)
         memory = take(SECTION_APPROVED_MEMORY, memory)
+        # Budget inferred before retrieved so labelled rows keep their share;
+        # then drop retrieved copies of chunks that survived in labelled
+        # sections so overflow still fills retrieved_evidence.
         inferred = take(SECTION_INFERRED_RELATED, inferred)
+        labelled_keys = {
+            (
+                item.source_type,
+                item.source_id,
+                item.chunk_index,
+                item.item_id,
+            )
+            for item in (*anchors, *verified, *inferred)
+        }
+        retrieved = [
+            item
+            for item in retrieved
+            if (
+                item.source_type,
+                item.source_id,
+                item.chunk_index,
+                item.item_id,
+            )
+            not in labelled_keys
+        ]
+        retrieved = take(SECTION_RETRIEVED_EVIDENCE, retrieved)
         # Stable unique truncated labels.
         truncated = list(dict.fromkeys(truncated))
         return anchors, verified, inferred, retrieved, memory, used, truncated
