@@ -115,27 +115,27 @@ class LangfuseEvaluationRecorder:
 
     def record_run(self, run: RunRecord) -> str:
         client = self._langfuse()
-        # SDK v5: start_span / update_current_trace patterns vary; use create
-        # helpers when available, else start_as_current_observation.
-        if hasattr(client, "start_span"):
-            span = client.start_span(
-                name=run.name,
-                input=dict(run.input_payload),
-                metadata={**dict(run.metadata), "kernector_run_id": run.run_id},
+        metadata = {**dict(run.metadata), "kernector_run_id": run.run_id}
+        # Langfuse Python SDK 5.x: start_observation (not legacy .trace / .start_span).
+        start = getattr(client, "start_observation", None) or getattr(
+            client, "start_span", None
+        )
+        if start is None:
+            raise AttributeError(
+                "Langfuse client missing start_observation/start_span; "
+                "require langfuse>=5"
             )
+        span = start(
+            name=run.name,
+            input=dict(run.input_payload),
+            output=dict(run.output_payload),
+            metadata=metadata,
+        )
+        if hasattr(span, "update") and getattr(span, "output", None) is None:
             span.update(output=dict(run.output_payload))
-            trace_id = getattr(span, "trace_id", None) or run.run_id
-            if hasattr(span, "end"):
-                span.end()
-        else:
-            trace = client.trace(
-                id=run.run_id,
-                name=run.name,
-                input=dict(run.input_payload),
-                output=dict(run.output_payload),
-                metadata={**dict(run.metadata), "kernector_run_id": run.run_id},
-            )
-            trace_id = getattr(trace, "id", None) or run.run_id
+        trace_id = getattr(span, "trace_id", None) or run.run_id
+        if hasattr(span, "end"):
+            span.end()
         self._trace_ids[run.run_id] = str(trace_id)
         return str(trace_id)
 

@@ -30,7 +30,7 @@ class _FakeLangfuse:
         self.items: list[dict] = []
         self.flushed = False
 
-    def start_span(self, **kwargs):
+    def start_observation(self, **kwargs):
         self.spans.append(kwargs)
         return _FakeSpan()
 

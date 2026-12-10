@@ -77,7 +77,8 @@ services:
       LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
 
   clickhouse:
-    image: docker.io/clickhouse/clickhouse-server:24.8
+    # Pin with official Langfuse compose (langfuse:4 FTS migrations need CH ≥26).
+    image: docker.io/clickhouse/clickhouse-server:26.3.62.3
     environment:
       CLICKHOUSE_DB: default
       CLICKHOUSE_USER: clickhouse
