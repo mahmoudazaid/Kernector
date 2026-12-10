@@ -65,7 +65,8 @@ SOFTWARE_DELIVERY_IMPLEMENTATION_CONTEXT = ContextSelectionPolicy(
                     direction="inward",
                     endpoint_contexts=frozenset({"frontend", "backend"}),
                 ),
-            )
+            ),
+            anchor_contexts=frozenset({"business"}),
         ),
     ),
     derived_sections=("technology_profile",),
