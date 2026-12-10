@@ -1,12 +1,16 @@
-# Shared #599 capture helpers
+# Shared #599 helpers (vendor-neutral)
 
-Run with ``PYTHONPATH=.`` from the repo root (or ``uv run`` from repo root).
+**Status:** Pending Manual Dataset Rebuild — scripts still reference deleted
+`data/eval/spikes/599/` paths and will fail until those fixtures are recreated
+and approved file-by-file.
 
 ```bash
-export LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false
+# Do not run until operators approve rebuilt inputs:
 uv run python -m spikes.shared_599.validate_datasets
 uv run python -m spikes.shared_599.capture --mode offline
 ```
 
-``validate_datasets`` writes evidence under ``docs/spikes/599-evaluation-platform/evidence/``.
-Live ask capture (``--mode live``) still requires System AI Settings IDs recorded in PROTOCOL.
+`validate_datasets` previously wrote evidence under
+`docs/spikes/599-evaluation-platform/evidence/` (removed with the reset).
+
+Live capture still requires System AI chat credentials and PROTOCOL model IDs.

@@ -1,14 +1,17 @@
 # Evaluation platform spike (#599)
 
-Parent integration branch: `spike/599-evaluation-platform`.
+**Status:** Pending Manual Dataset Rebuild
 
-| Artifact | Path |
+| Asset | Location |
 | --- | --- |
-| Shared protocol | [PROTOCOL.md](PROTOCOL.md) |
-| Legacy audit | [legacy-audit.md](legacy-audit.md) |
-| Shared fixtures | `data/eval/spikes/599/` |
-| Capture script | `spikes/shared_599/capture.py` |
-| Langfuse PoC report | [langfuse.md](langfuse.md) (from #680) |
-| LangSmith PoC report | `langsmith.md` (from #681) |
+| Protocol (objectives, criteria, gates) | `docs/spikes/599-evaluation-platform/PROTOCOL.md` |
+| Legacy integration audit | `docs/spikes/599-evaluation-platform/legacy-audit.md` |
+| Shared spike fixtures | `data/eval/spikes/599/` _(empty — rebuild pending)_ |
+| Capture / validate helpers | `spikes/shared_599/` _(expect missing inputs until rebuild)_ |
+| Product eval corpus/cases (preserved) | `data/eval/corpus.json`, `data/eval/cases.json` |
 
-Experimental PoC code merges here only — never into `main` until the final ADR and approved docs land via #599.
+#680 (Langfuse) and #681 (LangSmith) stay blocked for comparative evaluation until
+new shared datasets and PROTOCOL freeze are explicitly approved.
+
+**Recovery of deleted fixtures:** tag `spike/599-datasets-pre-manual-rebuild`
+(commit `b5731a337f72066a3ca3d40ac8a0215e5eac8621`).

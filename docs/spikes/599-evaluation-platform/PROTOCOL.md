@@ -1,27 +1,39 @@
 # Shared PoC protocol — evaluation platform (#599)
 
-**Status:** Structure/BM25/routing freeze only — **not** cleared for independent LLM correctness claims.  
-**Dataset version:** `kernector.spike599.v1`  
+**Status:** Pending Manual Dataset Rebuild  
+**Dataset version:** _unset — previous `kernector.spike599.v1` fixtures removed_  
 **Main SHA (branch point):** `a60e88739a4f0fb640e5cefe629db4a65930a732`  
-**Baseline SHA:** recorded in the #599 freeze comment (this file cannot contain its own freeze commit).  
+**Baseline SHA:** _invalidated — awaiting new freeze after manual rebuild_  
 **Parent branch:** `spike/599-evaluation-platform`  
-**PoC branches:** `spike/680-evaluate-langfuse` (#680), `spike/evaluate-langsmith` (#681) — both from the **same baseline SHA**.  
-**Independent validation evidence:** `docs/spikes/599-evaluation-platform/evidence/dataset_validation_2026-12-11.json` (re-run via `uv run python -m spikes.shared_599.validate_datasets`).
+**PoC branches:** `spike/680-evaluate-langfuse` (#680), `spike/evaluate-langsmith` (#681)  
+**Prerequisite gate:** `ready_for_vendor_poc_compare` = **false** (blocked until new shared datasets and this protocol are explicitly approved)
+
+### Reset note (manual rebuild)
+
+All files under `data/eval/spikes/599/` (datasets, gold, mappings, hashes, outputs)
+and prior validation evidence under `docs/spikes/599-evaluation-platform/evidence/`
+were deleted for a controlled, file-by-file rebuild. Previous approvals, gold
+statuses (`approved`, `validated_deterministic`, `approved_synthetic_contract`,
+`draft_pending_live_capture`), freeze claims, and independent-validation reports
+are **invalid**. Restore the pre-reset tree only via Git history / tag
+`spike/599-datasets-pre-manual-rebuild` (commit `b5731a337f72066a3ca3d40ac8a0215e5eac8621`).
+
+#680 and #681 remain blocked from comparative evaluation until operators approve
+the rebuilt fixtures and re-freeze this protocol. Do not treat vendor PoC runs as
+Kernector quality evidence while this status stands.
 
 ### Gate before treating #680 / #681 as evaluation of Kernector quality
 
-Vendor PoCs may exercise **platform plumbing** (datasets, scores, traces) against these fixtures. They must **not** claim validated RAG answers, Judge reliability, or live Test Design until all gates are true:
-
-| Gate | Meaning | Status (2026-12-11) |
+| Gate | Meaning | Status |
 | --- | --- | --- |
-| Deterministic routing | `classify_turn` matches `gold_routing.json` | Pass |
-| BM25 smoke / repro | Offline retrieval covers expected sources; repro matches frozen hits | Pass |
-| Corpus grounding | Reference claims appear in corpus texts | Pass |
-| Independent LLM answers | Live ask path; answers ≠ `reference_answer` copies | **Fail** (offline capture only) |
-| Judge reliability | Live EvaluateRag 3×90 per PROTOCOL | **Fail** (not run) |
-| Live Test Design | Suggest/Generate vs synthetic contract | **Fail** (synthetic only) |
-
-`ready_for_vendor_poc_compare` remains **false** until the three Fail rows are closed.
+| Shared fixtures present | Manually rebuilt and reviewed `data/eval/spikes/599/` | **Pending** |
+| Protocol freeze | Baseline SHA + dataset version recorded after approval | **Pending** |
+| Deterministic routing | `classify_turn` matches approved routing gold | **Pending** |
+| Retrieval smoke / repro | Offline retrieval covers expected sources; hits reproducible | **Pending** |
+| Corpus grounding | Reference claims appear in approved corpus texts | **Pending** |
+| Independent LLM answers | Live ask path; answers ≠ reference copies | **Pending** |
+| Judge reliability | Live EvaluateRag 3×90 per this protocol | **Pending** |
+| Live Test Design | Suggest/Generate vs approved evidence contract | **Pending** |
 
 ## Mandatory requirements (binary, fail-closed)
 
@@ -83,35 +95,34 @@ Record exact System AI Settings IDs **before any live call** (operator step):
 | Embedding | System AI Settings / runtime | _operator fills before live capture_ |
 | Rewrite | System AI Settings / runtime | _operator fills before live capture_ |
 
-**Prompt versions:**
+**Prompt versions (paths remain; hashes re-recorded after rebuild):**
 
-- RAG Judge: `kernector.rag-judge.prompts.v1` (file hash recorded at freeze in `data/eval/spikes/599/hashes.json`)
-- Test Design suggest: `packs/software_delivery/test_design/prompts/suggest_tests.md` (hash in `hashes.json`)
-- Test Design generate: `packs/software_delivery/test_design/prompts/` generate prompt (hash in `hashes.json`)
+- RAG Judge: `kernector.rag-judge.prompts.v1`
+- Test Design suggest: `packs/software_delivery/test_design/prompts/suggest_tests.md`
+- Test Design generate: `packs/software_delivery/test_design/prompts/` generate prompt
 
-**Offline / no-key mode:** Workload A answers may be frozen from `reference_answer` + BM25 contexts via `spikes/shared_599/capture.py --mode offline`. Both PoCs must use the same `data/eval/spikes/599/outputs/` files.
+**Offline / no-key mode:** After fixtures exist, Workload A answers may be frozen via `spikes/shared_599/capture.py --mode offline`. Both PoCs must use identical approved `data/eval/spikes/599/outputs/` files. Do not run capture until operators approve the input datasets.
 
-## Workloads
+## Workloads (objectives — fixture paths TBD)
+
+Paths below are the **intended** layout after manual rebuild. None of these spike files exist until explicitly approved and created.
 
 ### A — RAG Judge
 
-- Dataset: `data/eval/cases.json` + `data/eval/corpus.json` (6 `kind=ask` cases)
+- Shared product eval inputs (preserved): `data/eval/cases.json` + `data/eval/corpus.json`
+- Spike corpus / maps / gold: under `data/eval/spikes/599/` _(pending)_
 - Metrics: `context_relevance`, `faithfulness`, `answer_correctness`, `citation_accuracy`, `citation_completeness`
 - Scorer: Kernector Judge (`EvaluateRag`); platforms **record** scores
-- Gold: `data/eval/spikes/599/gold_rag.json` (`draft_pending_live_capture` — not Judge-validated)
 
 ### B — Test Design (code scorers only)
 
-- Synthetic evidence: `data/eval/spikes/599/test_design_evidence.json`
-- Frozen draft/cases output: `data/eval/spikes/599/outputs/workload_b.json`
+- Evidence + frozen draft/cases + gold under `data/eval/spikes/599/` _(pending)_
 - Scorers: coverage recall/precision vs gold + required-field checks (no Test Design Judge; rubric stays #341)
-- Gold: `data/eval/spikes/599/gold_test_design.json` (`approved_synthetic_contract` only)
 
 ### C — Turn routing (no model calls)
 
-- Queries: `data/eval/spikes/599/routing_cases.json`
+- Queries + gold under `data/eval/spikes/599/` _(pending)_
 - Scorer: exact-match `RoutingKind` (+ reason where specified)
-- Gold: `data/eval/spikes/599/gold_routing.json` (`validated_deterministic`, re-checked 2026-12-11)
 
 ## Judge reliability
 
@@ -121,7 +132,7 @@ Run live Judge **3×** on captured Workload A answers (90 calls). Reuse those sc
 - **Agreement:** mean Judge within 0.20 of human gold in ≥ 80% of pairs
 - Judge failures count as misses; report separately
 
-When live Judge credentials are unavailable, mark reliability **unverified** and still run offline platform experiments on frozen outputs.
+When live Judge credentials are unavailable, mark reliability **unverified** and still run offline platform experiments only on **approved** frozen outputs.
 
 ## Cost methodology
 
@@ -149,11 +160,11 @@ Never commit secrets. Credentials and Langfuse project creation are manual opera
 
 ## #681 coordination
 
-1. Branch `spike/evaluate-langsmith` from the **same baseline SHA** as #680.
+1. Branch `spike/evaluate-langsmith` from the **same baseline SHA** as #680 (baseline TBA after rebuild freeze).
 2. Keep LangSmith dependencies in an isolated uv project (do not rewrite root `uv.lock`).
 3. Open PR into `spike/599-evaluation-platform` only — never `main`.
-4. Use identical `data/eval/spikes/599/` inputs, gold, and thresholds.
+4. Use identical approved `data/eval/spikes/599/` inputs, gold, and thresholds.
 
 ## Protocol change control
 
-Any change after freeze requires explicit approval and rerun of affected experiments before comparing #680 vs #681.
+No comparative #680 vs #681 claims until a new freeze is approved after the manual rebuild. Any later change requires explicit approval and rerun of affected experiments.
