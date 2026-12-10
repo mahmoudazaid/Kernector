@@ -443,7 +443,7 @@ describe("Jira connect modal layout regression", () => {
     expect(css).toContain(".kern-jira-connect-body");
     expect(css).toContain("overflow-y: auto;");
     expect(css).toContain("padding: 6px 8px;");
-    expect(css).toContain(
+    expect(css).not.toContain(
       ".kern-jira-connect .kern-settings-input:focus-visible",
     );
     expect(css).toMatch(

@@ -3449,23 +3449,6 @@ a.kern-btn {
   font-weight: 400;
 }
 
-/* Outline paints outside the box and is clipped by the scroll body; use
-   an inset ring that stays fully visible. */
-.kern-jira-connect .kern-settings-input:focus-visible {
-  outline: none;
-  border-color: color-mix(in srgb, var(--kern-focus) 55%, var(--kern-line));
-  box-shadow:
-    var(--kern-control-emboss),
-    0 0 0 2px color-mix(in srgb, var(--kern-focus) 35%, transparent);
-}
-
-.kern-jira-connect .kern-credential-mask__action:focus-visible {
-  outline: none;
-  box-shadow:
-    var(--kern-control-emboss),
-    0 0 0 2px color-mix(in srgb, var(--kern-focus) 35%, transparent);
-}
-
 .kern-jira-wizard-configure {
   display: grid;
   gap: var(--kern-space-3);
