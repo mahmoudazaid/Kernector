@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from application.artifact.lookup import LookupArtifacts
@@ -367,6 +367,7 @@ class AssembleProjectContext:
                         text=neighbour.text,
                         untrusted=True,
                         relation_type=neighbour.relation_type,
+                        relation_types=neighbour.relation_types,
                         direction=neighbour.direction,
                         chunk_index=neighbour.chunk_index,
                         label="inferred",
@@ -425,7 +426,8 @@ class AssembleProjectContext:
         query = " ".join(parts)
         if len(query) > self._max_input_length:
             query = query[: self._max_input_length]
-        # Over-fetch so anchor self-hits can be dropped before the final limit.
+        # Over-fetch so the first-chunk self-hit already in anchors can be
+        # dropped by `_dedupe` without starving later chunks / other hits.
         fetch_limit = _DEFAULT_RETRIEVAL_LIMIT + len(
             {(item.source_type, item.source_id) for item in anchor_items}
         )
@@ -436,14 +438,9 @@ class AssembleProjectContext:
                 project_id=request.project_id,
             )
         )
-        anchor_refs = {
-            (item.source_type, item.source_id) for item in anchor_items
-        }
         items: list[ContextBundleItem] = []
         for hit in response.hits:
             reference = hit.chunk.reference
-            if (reference.source_type, reference.source_id) in anchor_refs:
-                continue
             associations = self._associations_for(reference, request.project_id)
             if not associations:
                 excluded.add(EXCLUDED_CROSS_PROJECT)
@@ -541,36 +538,66 @@ class AssembleProjectContext:
         list[ContextBundleItem],
         list[ContextBundleItem],
     ]:
+        # Same key in every section: source + chunk (+ memory item_id).
+        # First section in weight order wins; within a section, merge
+        # relation types onto the single kept item (#673 / review).
         seen: set[tuple[object, ...]] = set()
+
+        def item_key(item: ContextBundleItem) -> tuple[object, ...]:
+            return (
+                item.source_type,
+                item.source_id,
+                item.chunk_index,
+                item.item_id,
+            )
+
+        def merge_relations(
+            existing: ContextBundleItem, incoming: ContextBundleItem
+        ) -> ContextBundleItem:
+            types: list[str] = []
+            for value in (
+                *existing.relation_types,
+                existing.relation_type,
+                *incoming.relation_types,
+                incoming.relation_type,
+            ):
+                if value and value not in types:
+                    types.append(value)
+            return replace(
+                existing,
+                relation_type=types[0] if types else existing.relation_type,
+                relation_types=tuple(types),
+                direction=existing.direction or incoming.direction,
+            )
 
         def filter_section(
             items: list[ContextBundleItem],
-            *,
-            include_relation: bool = False,
         ) -> list[ContextBundleItem]:
             kept: list[ContextBundleItem] = []
+            index_by_key: dict[tuple[object, ...], int] = {}
             for item in items:
-                key: tuple[object, ...] = (
-                    item.source_type,
-                    item.source_id,
-                    item.chunk_index,
-                    item.item_id,
-                )
-                if include_relation:
-                    key = (*key, item.relation_type, item.direction)
+                key = item_key(item)
                 if key in seen:
                     continue
-                seen.add(key)
-                kept.append(item)
+                if key in index_by_key:
+                    idx = index_by_key[key]
+                    kept[idx] = merge_relations(kept[idx], item)
+                    continue
+                seeded = item
+                if item.relation_type and not item.relation_types:
+                    seeded = replace(
+                        item, relation_types=(item.relation_type,)
+                    )
+                index_by_key[key] = len(kept)
+                kept.append(seeded)
+            seen.update(index_by_key)
             return kept
 
-        # First section in weight order wins: anchors, verified, retrieved,
-        # memory, inferred. Related sections keep distinct relation types.
         anchors = filter_section(anchors)
-        verified = filter_section(verified, include_relation=True)
+        verified = filter_section(verified)
         retrieved = filter_section(retrieved)
         memory = filter_section(memory)
-        inferred = filter_section(inferred, include_relation=True)
+        inferred = filter_section(inferred)
         return anchors, verified, inferred, retrieved, memory
 
     def _apply_budget(
@@ -658,6 +685,7 @@ class AssembleProjectContext:
         del confidence
         association = self._association_token(descriptor.reference, project_id)
         text = self._text_for(descriptor)
+        types = (relation_type,) if relation_type else ()
         return ContextBundleItem(
             source_type=descriptor.reference.source_type,
             source_id=descriptor.reference.source_id,
@@ -666,6 +694,7 @@ class AssembleProjectContext:
             text=text,
             untrusted=True,
             relation_type=relation_type,
+            relation_types=types,
             direction=direction,
             chunk_index=0,
         )

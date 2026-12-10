@@ -1,4 +1,10 @@
-"""GitHub repo files and issues → ArtifactDescriptor."""
+"""GitHub repo files and issues → ArtifactDescriptor.
+
+``.md`` / ``.markdown`` files classify as ``DOCUMENT``. Sync skips unchanged
+revisions without rewriting descriptors, so files already indexed as
+``code_file`` keep that kind until a content revision change triggers
+``on_ready`` (re-sync or otherwise bump the connector revision).
+"""
 
 from __future__ import annotations
 
@@ -97,7 +103,7 @@ class GitHubArtifactDescriptorExtractor:
             kind = ArtifactKind.TEST_SUPPORT
         elif "testing" in roles or _path_matches(path, self._test_globs):
             kind = ArtifactKind.AUTOMATED_TEST
-        elif suffix in {".md", ".markdown", ".rst", ".txt", ".adoc"}:
+        elif suffix in {".md", ".markdown"}:
             kind = ArtifactKind.DOCUMENT
         else:
             kind = ArtifactKind.CODE_FILE
