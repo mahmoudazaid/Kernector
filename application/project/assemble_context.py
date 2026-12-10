@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -49,6 +50,9 @@ from domain.relationship.models import (
     VERIFICATION_UNVERIFIED,
     VERIFICATION_VERIFIED,
 )
+
+_KNOWN_SECTION_WEIGHTS = frozenset(DEFAULT_SECTION_WEIGHTS)
+_DEFAULT_RETRIEVAL_LIMIT = 8
 
 ProjectReadCheck = Callable[[ProjectAccessCaller, str], bool]
 AssociationsForSource = Callable[
@@ -159,7 +163,11 @@ class AssembleProjectContext:
             inferred.extend(i)
         steps.append("relationships_listed")
 
-        retrieved = self._retrieve_evidence(request, [item for _, item in anchors])
+        retrieved = self._retrieve_evidence(
+            request,
+            [item for _, item in anchors],
+            excluded=excluded,
+        )
         steps.append("retrieved")
 
         memory_items, memory_status = self._load_memory(request.project_id)
@@ -229,8 +237,7 @@ class AssembleProjectContext:
     def _validate_request(self, request: AssembleProjectContextRequest) -> None:
         if request.purpose != BUILT_IN_PURPOSE_ANSWER:
             raise ApplicationValidationError(
-                f"purpose {request.purpose!r} is not supported; only "
-                f"{BUILT_IN_PURPOSE_ANSWER!r} is available"
+                "purpose is not supported; only 'answer' is available"
             )
         if not request.anchors and not request.query.strip():
             raise ApplicationValidationError(
@@ -240,6 +247,7 @@ class AssembleProjectContext:
             raise ApplicationValidationError(
                 "token_budget must be a positive integer"
             )
+        self._validate_section_weights(request.section_weights)
         query = request.query.strip()
         if query:
             if len(query) > self._max_input_length:
@@ -249,30 +257,57 @@ class AssembleProjectContext:
                 )
             reject_unsafe_query(query)
 
+    def _validate_section_weights(
+        self, weights: Mapping[str, float] | None
+    ) -> None:
+        if weights is None:
+            return
+        for name, value in weights.items():
+            if name not in _KNOWN_SECTION_WEIGHTS:
+                raise ApplicationValidationError(
+                    "section_weights contains an unknown section name"
+                )
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ApplicationValidationError(
+                    "section_weights values must be non-negative finite numbers"
+                )
+            if not math.isfinite(float(value)) or float(value) < 0:
+                raise ApplicationValidationError(
+                    "section_weights values must be non-negative finite numbers"
+                )
+
     def _resolve_anchors(
         self, request: AssembleProjectContextRequest
     ) -> tuple[list[tuple[str, ContextBundleItem]], tuple[str, ...]]:
         if not request.anchors:
             return [], ()
-        matches = self._lookup.execute(
-            request.anchors, project_id=request.project_id
-        )
-        by_key: dict[str, ContextBundleItem] = {}
-        for match in matches:
-            item = self._item_from_descriptor(
-                match.descriptor, request.project_id
-            )
-            if item is None:
+        normalized: list[str] = []
+        seen: set[str] = set()
+        for raw in request.anchors:
+            if not isinstance(raw, str):
                 continue
-            by_key[match.matched_key] = item
+            key = raw.strip()
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            normalized.append(key)
+        if not normalized:
+            return [], ()
         resolved: list[tuple[str, ContextBundleItem]] = []
         unresolved: list[str] = []
-        for key in request.anchors:
-            item = by_key.get(key)
-            if item is None:
+        for key in normalized:
+            matches = self._lookup.execute((key,), project_id=request.project_id)
+            found = False
+            for match in matches:
+                item = self._item_from_descriptor(
+                    match.descriptor, request.project_id
+                )
+                if item is None:
+                    continue
+                found = True
+                resolved.append((key, item))
+            if not found:
                 unresolved.append(key)
-                continue
-            resolved.append((key, item))
         return resolved, tuple(unresolved)
 
     def _one_hop(
@@ -357,7 +392,7 @@ class AssembleProjectContext:
         item = self._item_from_descriptor(
             descriptor,
             project_id,
-            relation_type=view.canonical_relation_type or view.relation_type,
+            relation_type=view.relation_type,
             direction=view.direction,
             confidence=view.confidence,
         )
@@ -367,6 +402,8 @@ class AssembleProjectContext:
         self,
         request: AssembleProjectContextRequest,
         anchor_items: Sequence[ContextBundleItem],
+        *,
+        excluded: _ExclusionTally,
     ) -> list[ContextBundleItem]:
         parts: list[str] = []
         if request.query.strip():
@@ -380,24 +417,34 @@ class AssembleProjectContext:
         query = " ".join(parts)
         if len(query) > self._max_input_length:
             query = query[: self._max_input_length]
+        identifiers = tuple(
+            dict.fromkeys(
+                key.strip()
+                for key in request.anchors
+                if isinstance(key, str) and key.strip()
+            )
+        )
         response = self._retrieve.execute(
             RetrieveRequest(
                 query=query,
-                retrieval_limit=request.token_budget,
+                retrieval_limit=_DEFAULT_RETRIEVAL_LIMIT,
                 project_id=request.project_id,
-                identifiers=tuple(request.anchors),
+                identifiers=identifiers,
             )
         )
         items: list[ContextBundleItem] = []
         for hit in response.hits:
             reference = hit.chunk.reference
-            association = self._association_token(reference, request.project_id)
+            associations = self._associations_for(reference, request.project_id)
+            if not associations:
+                excluded.add(EXCLUDED_CROSS_PROJECT)
+                continue
             items.append(
                 ContextBundleItem(
                     source_type=reference.source_type,
                     source_id=reference.source_id,
                     revision=self._revision_for(reference),
-                    association=association,
+                    association=scope_token(associations[0].scope),
                     text=hit.chunk.content,
                     untrusted=True,
                     chunk_index=hit.chunk.index,
@@ -475,14 +522,19 @@ class AssembleProjectContext:
         list[ContextBundleItem],
         list[ContextBundleItem],
     ]:
-        seen: set[tuple[str, str, int | None]] = set()
+        seen: set[tuple[str, str, int | None, str | None]] = set()
 
         def filter_section(
             items: list[ContextBundleItem],
         ) -> list[ContextBundleItem]:
             kept: list[ContextBundleItem] = []
             for item in items:
-                key = (item.source_type, item.source_id, item.chunk_index)
+                key = (
+                    item.source_type,
+                    item.source_id,
+                    item.chunk_index,
+                    item.item_id,
+                )
                 if key in seen:
                     continue
                 seen.add(key)

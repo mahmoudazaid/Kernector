@@ -1,4 +1,4 @@
-"""Cancel an order in the proj-orders service."""
+"""PROJ-123: cancel an order in the proj-orders service."""
 
 
 def cancel_order(order_id: str) -> None:

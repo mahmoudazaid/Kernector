@@ -758,7 +758,8 @@ class RewriteRetrieveResponse:
     hits: Sequence[ScoredChunk] = ()
 
     def __post_init__(self) -> None:
-        # Blank queries are allowed for identifier-only retrieve (#673).
+        # Both blank is allowed for identifier-only retrieve (#673); a single
+        # blank field is not.
         if not isinstance(self.original_query, str):
             raise ApplicationValidationError(
                 "original_query must be a string, "
@@ -769,6 +770,12 @@ class RewriteRetrieveResponse:
                 "rewritten_query must be a string, "
                 f"got {type(self.rewritten_query).__name__}"
             )
+        original_blank = not self.original_query.strip()
+        rewritten_blank = not self.rewritten_query.strip()
+        if original_blank and not rewritten_blank:
+            raise ApplicationValidationError("original_query must be non-empty")
+        if rewritten_blank and not original_blank:
+            raise ApplicationValidationError("rewritten_query must be non-empty")
         hits = _require_sequence(self.hits, "hits")
         for index, item in enumerate(hits):
             if not isinstance(item, ScoredChunk):

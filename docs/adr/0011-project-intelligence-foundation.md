@@ -521,8 +521,9 @@ Approved decisions stay in [#331], and history stays in [#344].
     the assembler; application ports-only imports
   - `test/architecture/test_project_intelligence_neutral.py` — pack/provider
     neutrality for project, artifact and relationship layers
-  - `test/presentation/http/test_problem_from_exception.py` — sanitized 404
-    for `ProjectAccessDeniedError`
+  - `test/application/project/test_assemble_context.py` —
+    `test_project_access_denied_maps_to_sanitized_404` for
+    `ProjectAccessDeniedError`
 
 ## End-to-end example
 

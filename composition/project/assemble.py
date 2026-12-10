@@ -21,6 +21,7 @@ from composition.auth.project_permission import may_access_project
 from composition.container import (
     build_chroma_vector_store,
     build_retrieve_knowledge,
+    build_source_identity_store,
     load_runtime_settings,
     _require_workspace_id,
 )
@@ -84,7 +85,11 @@ def build_assemble_project_context(
     associations = ResolveAssociationsForSource(
         store=project_store,
         catalog=catalog,
-        resolvers=build_scope_resolvers(),
+        resolvers=build_scope_resolvers(
+            drive_identity_store=build_source_identity_store(
+                resolved, workspace_id=bound
+            )
+        ),
     )
     if retrieve is None:
         retrieve = build_retrieve_knowledge(resolved, workspace_id=bound)

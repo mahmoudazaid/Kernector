@@ -492,6 +492,7 @@ def test_project_scoped_retrieve_and_dedupe() -> None:
     assert recording.calls == 1
     assert recording.last_request is not None
     assert recording.last_request.project_id == "prj_proj"
+    assert recording.last_request.retrieval_limit == 8
     # Dedupe: anchor wins over retrieved for same source+chunk.
     assert [item.source_id for item in bundle.anchors] == ["jira:PROJ-123"]
     assert bundle.retrieved_evidence == ()
@@ -703,4 +704,173 @@ def test_cross_project_neighbour_dropped() -> None:
     )
 
     assert bundle.verified_related == ()
+    assert bundle.excluded.reasons.get("cross_project") == 1
+
+
+def test_anchor_whitespace_and_multi_match_kept() -> None:
+    index = _Index()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="story")
+    openapi = ArtifactDescriptor(
+        reference=_ref("github:acme/api:openapi.yaml", "github"),
+        revision="r1",
+        kind=ArtifactKind.STORY,
+        contexts=(ContextAssignment("business", "role_default"),),
+        external_keys=("cancelOrder", "getOrder"),
+        title="openapi",
+    )
+    twin = _descriptor("jira:PROJ-123-b", "PROJ-123", title="twin")
+    index.upsert(story)
+    index.upsert(openapi)
+    index.upsert(twin)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (story, openapi, twin):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    use_case, _, _, rels = _build(index=index, catalog=catalog)
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=(" cancelOrder ", "getOrder", "PROJ-123", "PROJ-123"),
+            token_budget=10_000,
+        )
+    )
+
+    # Same artifact matched by two keys is kept for one-hop traversal, then
+    # collapsed once in the anchors section by dedupe.
+    assert [item.source_id for item in bundle.anchors] == [
+        "github:acme/api:openapi.yaml",
+        "jira:PROJ-123",
+        "jira:PROJ-123-b",
+    ]
+    assert bundle.trace.unresolved_anchors == ()
+    # One-hop runs per resolved (key, artifact) pair before section dedupe.
+    assert rels.calls == 4
+
+
+def test_memory_items_with_same_source_keep_distinct_item_ids() -> None:
+    index = _Index()
+    story = _descriptor("jira:PROJ-123", "PROJ-123")
+    index.upsert(story)
+    catalog = InMemoryDocumentCatalog()
+    catalog.upsert(_catalog_doc(story.reference, revision="r1"))
+    memory = _FakeMemory(
+        items=(
+            ApprovedMemoryItem(
+                item_id="mem-1",
+                text="first",
+                source_type="jira",
+                source_id="jira:PROJ-123",
+                review_state="current",
+            ),
+            ApprovedMemoryItem(
+                item_id="mem-2",
+                text="second",
+                source_type="jira",
+                source_id="jira:PROJ-123",
+                review_state="current",
+            ),
+        )
+    )
+    use_case, _, _, _ = _build(index=index, catalog=catalog, memory=memory)
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            token_budget=10_000,
+        )
+    )
+
+    assert [item.item_id for item in bundle.approved_memory] == ["mem-1", "mem-2"]
+
+
+def test_section_weights_reject_negative_unknown_and_non_finite() -> None:
+    use_case, lookup, retrieve, _ = _build()
+    with pytest.raises(ApplicationValidationError, match="section_weights"):
+        use_case.execute(
+            AssembleProjectContextRequest(
+                project_id="prj_proj",
+                caller=_caller(),
+                anchors=("PROJ-123",),
+                section_weights={SECTION_ANCHORS: -1.0},
+            )
+        )
+    with pytest.raises(ApplicationValidationError, match="section_weights"):
+        use_case.execute(
+            AssembleProjectContextRequest(
+                project_id="prj_proj",
+                caller=_caller(),
+                anchors=("PROJ-123",),
+                section_weights={"not_a_section": 1.0},
+            )
+        )
+    with pytest.raises(ApplicationValidationError, match="section_weights"):
+        use_case.execute(
+            AssembleProjectContextRequest(
+                project_id="prj_proj",
+                caller=_caller(),
+                anchors=("PROJ-123",),
+                section_weights={SECTION_ANCHORS: float("nan")},
+            )
+        )
+    assert lookup.calls == 0
+    assert retrieve.calls == 0
+
+
+def test_retrieved_cross_project_hit_excluded() -> None:
+    index = _Index()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="story")
+    pay = _descriptor("jira:PAY-123", "PAY-123", title="pay")
+    index.upsert(story)
+    index.upsert(pay)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (story, pay):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    pay_hit = ScoredChunk(
+        chunk=DocumentChunk(
+            metadata=SourceMetadata(pay.reference, title="pay"),
+            index=0,
+            content="pay leak",
+        ),
+        score=0.9,
+    )
+    retrieve = _RecordingRetrieve(hits=(pay_hit,))
+    use_case = AssembleProjectContext(
+        read_check=lambda *_: True,
+        lookup=_RecordingLookup(
+            inner=LookupArtifacts(
+                index,
+                catalog,
+                project_ids_for=lambda ref: (
+                    ("prj_proj",)
+                    if ref.source_id == "jira:PROJ-123"
+                    else ("prj_pay",)
+                ),
+            )
+        ),  # type: ignore[arg-type]
+        list_relationships=_RecordingRels(),  # type: ignore[arg-type]
+        retrieve=retrieve,
+        token_counter=CharacterTokenCounter(),
+        index=index,
+        catalog=catalog,
+        chunk_reader=_ChunkReader({story.reference: "story"}),
+        associations_for=lambda ref, _pid: (
+            (_assoc(),) if ref.source_id == "jira:PROJ-123" else ()
+        ),
+        max_input_length=100,
+    )
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="cancel",
+            token_budget=10_000,
+        )
+    )
+
+    assert bundle.retrieved_evidence == ()
     assert bundle.excluded.reasons.get("cross_project") == 1
