@@ -14,12 +14,12 @@
     "discover_issue_types": "listJiraProjectIssueTypesMetadata",
     "discover_create_fields": "getJiraIssueTypeMetaWithFields",
     "discover_link_types": "listJiraIssueLinkTypes",
-    "discover_transitions": "listJiraIssueTransitions"
+    "discover_transitions": "listJiraIssueTransitions",
+    "discover_components": "listJiraProjectComponents"
   },
   "declared_untested": {
     "discover_priorities": "not listed as a dedicated tool on the supported-tools page snapshot; needs live inventory",
     "discover_severities": "often a custom field; untested for Cloud MCP",
-    "discover_components": "not listed as a dedicated tool on the supported-tools page snapshot; needs live inventory",
     "discover_custom_field_allowed_values": "not listed as a dedicated tool; needs live inventory",
     "discover_metadata": "no single unified meta tool; composed from type/field tools"
   },
@@ -96,6 +96,14 @@
       "name": "listJiraIssueLinkTypes",
       "description": "List Jira issue link types",
       "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "listJiraProjectComponents",
+      "description": "List components for a Jira project",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"projectIdOrKey": {"type": "string"}}
+      }
     }
   ]
 }

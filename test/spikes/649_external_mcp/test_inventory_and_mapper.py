@@ -101,6 +101,8 @@ def test_ado_and_cloud_use_untested_not_unsupported_for_uninspected() -> None:
     assert by_op["discover_assignable_users"].tool_identity == (
         "listJiraIssueAssignableUsers"
     )
+    assert by_op["discover_components"].tool_identity == "listJiraProjectComponents"
+    assert by_op["discover_components"].verification_status == "schema_supported"
     assert by_op["discover_priorities"].verification_status == "untested"
 
 

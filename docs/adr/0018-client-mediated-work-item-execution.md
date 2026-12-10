@@ -78,9 +78,22 @@ freshness, and conflicts are tracked. Historical issues and AI recommendations
 
 Handoff binds trusted workspace/user identity (ADR 0014), approved payload hash
 (#651), metadata + capability snapshots, destination, expiration, and one-time
-execution identity. Kernector can enforce single-use handoff **records**;
-provider-side dedupe requires client/provider cooperation
-(`guarantee-matrix.md`).
+execution identity. Consume must re-check the bound `capability_snapshot_hash`.
+Kernector can enforce single-use handoff **records**; provider-side dedupe
+requires client/provider cooperation (`guarantee-matrix.md`).
+
+**Create handoff rule:** `evaluate_trust` may set `handoff_ok=True` for create
+only when evidence is for operation `create_work_item`, status
+`runtime_verified`, mapping `explicit`, and workspace/project/destination /
+freshness / revalidation-due checks pass. `schema_supported` alone never
+authorizes create handoff (ADR 0017 §5).
+
+**First create / bootstrap verification:** a disposable, scoped live create
+probe (authorized client + operator-approved project) may stamp
+`runtime_verified` after Kernector independently reconciles the provider id
+(`verification_source=reconciliation` / `provider_response`). Bare
+`client_reported` must not bootstrap verification. Until that probe exists for
+a destination, #655 may draft/schema-guide but must refuse create handoff.
 
 Outcome tags align with intended #648 semantics: `client_reported` is never
 verified success; `created` requires identifier plus trustworthy
@@ -100,7 +113,7 @@ rewriting closed #648 in this spike. See `follow-up-tickets.md` and
 2. Discover via sanitized `tools/list` / published schema  
 3. Map (auto candidates + explicit writes)  
 4. Validate with verification harness  
-5. Verify optionally via live probes; stamp status  
+5. Verify via live probes before create handoff; stamp `runtime_verified`  
 6. Register in catalog (fixture or future follow-up store)  
 7. Revalidate on version/fingerprint/TTL/failure  
 8. Deprecate obsolete server versions with migration notes  
@@ -114,16 +127,18 @@ unchanged for Kernector tools; pinning tests under
 
 ### Positive
 
-- Path B can proceed (#655) with clear matrices and trust rules.
+- Path B (#655) has clear matrices and fail-closed trust rules.
 - New external tools onboard via fixture + mappings + harness, not a new spike.
 - Aligns with ADR 0017 capability tiers and security fail-closed posture.
 
 ### Negative / follow-ups
 
+- Offline fixtures leave create rows at `schema_supported`, so create handoff
+  stays blocked until a scoped live probe stamps `runtime_verified` (#655).
 - Live Cloud/DC runtime verification remains environment-dependent; offline
   fixtures may lag package versions (RQ-6, RQ-7).
-- Exact metadata TTL and fingerprint revalidation policy remain research
-  questions (RQ-2, RQ-8) with documented defaults in the spike gate.
+- Exact production TTL defaults remain RQ-2 / RQ-8; spike gate uses a documented
+  default and enforces freshness / `revalidation_due_at` / scope mismatch.
 - Whether client-mediated creates can become verified `created` without native
   read-back is open (RQ-4).
 

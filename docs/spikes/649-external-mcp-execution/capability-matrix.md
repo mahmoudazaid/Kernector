@@ -52,7 +52,7 @@ page; schemas are illustrative. Live rows remain `untested` until probed.
 | discover_create_fields | schema_supported | schema_supported | explicit | getJiraIssueTypeMetaWithFields | Live untested |
 | discover_priorities | untested | declared | — | — | Not listed as dedicated tool on docs snapshot |
 | discover_severities | untested | declared | — | — | Often a custom field |
-| discover_components | untested | declared | — | — | Not listed as dedicated tool on docs snapshot |
+| discover_components | schema_supported | schema_supported | explicit | listJiraProjectComponents | Live untested |
 | discover_custom_field_allowed_values | untested | declared | — | — | Needs live inventory |
 | discover_link_types | schema_supported | schema_supported | explicit | listJiraIssueLinkTypes | Live untested |
 | discover_transitions | schema_supported | schema_supported | explicit | listJiraIssueTransitions | Live untested |

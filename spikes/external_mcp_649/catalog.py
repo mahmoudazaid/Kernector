@@ -59,6 +59,7 @@ class ExternalCapabilityCatalog:
                 previous=previous.evidence,
                 fingerprint_changed=previous.schema_fingerprint != fingerprint,
                 version_changed=previous.server_version != server_version,
+                server_identity_changed=previous.server_identity != server_identity,
             )
 
         descriptor = ExternalToolDescriptor(

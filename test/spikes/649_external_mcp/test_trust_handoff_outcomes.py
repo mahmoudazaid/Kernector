@@ -17,7 +17,11 @@ from spikes.external_mcp_649.outcomes import (
     record_created,
     record_handed_off,
 )
-from spikes.external_mcp_649.trust_gate import evaluate_trust, merge_conflict
+from spikes.external_mcp_649.trust_gate import (
+    evaluate_trust,
+    merge_conflict,
+    metadata_is_fresh,
+)
 
 
 def _create_evidence(status: str = "schema_supported") -> CapabilityEvidence:
@@ -28,6 +32,9 @@ def _create_evidence(status: str = "schema_supported") -> CapabilityEvidence:
         declared_untested=fixture.get("declared_untested"),
         client_identity=fixture.get("client_identity"),
         client_version=fixture.get("client_version"),
+        workspace_id="ws-1",
+        project_ref="PROJ",
+        destination="jira:PROJ:Story",
     )
     create = next(row for row in evidence if row.operation == "create_work_item")
     if status == "runtime_verified":
@@ -52,6 +59,7 @@ def _create_evidence(status: str = "schema_supported") -> CapabilityEvidence:
         client_version=create.client_version,
         workspace_id="ws-1",
         project_ref="PROJ",
+        destination="jira:PROJ:Story",
     )
 
 
@@ -67,13 +75,94 @@ def test_schema_supported_create_blocks_handoff() -> None:
 
 
 def test_runtime_verified_create_allows_handoff() -> None:
+    now = datetime.now(timezone.utc)
     decision = evaluate_trust(
         metadata_provenance="native_discovery",
         metadata_complete=True,
         create_evidence=_create_evidence("runtime_verified"),
+        expected_workspace_id="ws-1",
+        expected_project_ref="PROJ",
+        expected_destination="jira:PROJ:Story",
+        metadata_fetched_at=now,
+        revalidation_due_at=now + timedelta(hours=1),
+        now=now,
     )
     assert decision.draft_ok is True
     assert decision.handoff_ok is True
+
+
+def test_wrong_operation_evidence_blocks_handoff() -> None:
+    create = _create_evidence("runtime_verified")
+    search = CapabilityEvidence(
+        operation="search_work_items",
+        tool_identity=create.tool_identity,
+        schema_evidence=create.schema_evidence,
+        evidence_tier="runtime_verified",
+        verification_status="runtime_verified",
+        provenance="live_probe",
+        completeness="partial",
+        mapping_kind="explicit",
+        workspace_id="ws-1",
+        project_ref="PROJ",
+        destination="jira:PROJ:Story",
+    )
+    decision = evaluate_trust(
+        metadata_provenance="native_discovery",
+        metadata_complete=True,
+        create_evidence=search,
+    )
+    assert decision.handoff_ok is False
+    assert "create_evidence_wrong_operation" in decision.reasons
+
+
+def test_user_supplied_metadata_blocks_handoff() -> None:
+    decision = evaluate_trust(
+        metadata_provenance="user_supplied",
+        metadata_complete=True,
+        create_evidence=_create_evidence("runtime_verified"),
+    )
+    assert decision.draft_ok is True
+    assert decision.handoff_ok is False
+
+
+def test_scope_and_ttl_block_handoff() -> None:
+    now = datetime.now(timezone.utc)
+    decision = evaluate_trust(
+        metadata_provenance="native_discovery",
+        metadata_complete=True,
+        create_evidence=_create_evidence("runtime_verified"),
+        expected_workspace_id="other-ws",
+        now=now,
+    )
+    assert decision.handoff_ok is False
+    assert "create_evidence_workspace_mismatch" in decision.reasons
+
+    decision = evaluate_trust(
+        metadata_provenance="native_discovery",
+        metadata_complete=True,
+        create_evidence=_create_evidence("runtime_verified"),
+        expected_workspace_id="ws-1",
+        expected_project_ref="PROJ",
+        expected_destination="jira:PROJ:Story",
+        revalidation_due_at=now - timedelta(seconds=1),
+        now=now,
+    )
+    assert decision.handoff_ok is False
+    assert "capability_revalidation_due" in decision.reasons
+
+    decision = evaluate_trust(
+        metadata_provenance="native_discovery",
+        metadata_complete=True,
+        create_evidence=_create_evidence("runtime_verified"),
+        expected_workspace_id="ws-1",
+        expected_project_ref="PROJ",
+        expected_destination="jira:PROJ:Story",
+        metadata_fetched_at=now + timedelta(days=3650),
+        now=now,
+    )
+    assert decision.handoff_ok is False
+    assert "metadata_stale_or_future" in decision.reasons
+    assert metadata_is_fresh(now + timedelta(days=1), now=now) is False
 
 
 def test_recommendations_never_authorize_handoff() -> None:
@@ -133,6 +222,7 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
     store = HandoffStore()
     now = datetime.now(timezone.utc)
     digest = payload_hash('{"summary":"x"}')
+    snap = "abc123"
     handoff = store.issue(
         workspace_id="ws-1",
         user_id="user-1",
@@ -142,7 +232,7 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
         metadata_provenance="client_supplied",
         metadata_fetched_at=now,
         capability_tool_key="jira_cloud_mcp",
-        capability_snapshot_hash="abc123",
+        capability_snapshot_hash=snap,
         destination="jira:PROJ:Story",
         now=now,
     )
@@ -151,16 +241,41 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
         workspace_id="ws-1",
         user_id="user-1",
         approved_payload_hash=digest,
+        capability_snapshot_hash=snap,
         now=now,
     )
     assert consumed.consumed is True
-    assert consumed.capability_snapshot_hash == "abc123"
+    assert consumed.capability_snapshot_hash == snap
     with pytest.raises(ValueError, match="handoff_already_consumed"):
         store.consume(
             handoff.handoff_id,
             workspace_id="ws-1",
             user_id="user-1",
             approved_payload_hash=digest,
+            capability_snapshot_hash=snap,
+            now=now,
+        )
+
+    again = store.issue(
+        workspace_id="ws-1",
+        user_id="user-1",
+        project_ref="PROJ",
+        approved_payload_hash=digest,
+        metadata_snapshot_ref="meta-1",
+        metadata_provenance="client_supplied",
+        metadata_fetched_at=now,
+        capability_tool_key="jira_cloud_mcp",
+        capability_snapshot_hash=snap,
+        destination="jira:PROJ:Story",
+        now=now,
+    )
+    with pytest.raises(ValueError, match="handoff_capability_snapshot_mismatch"):
+        store.consume(
+            again.handoff_id,
+            workspace_id="ws-1",
+            user_id="user-1",
+            approved_payload_hash=digest,
+            capability_snapshot_hash="stale-snap",
             now=now,
         )
 
@@ -173,7 +288,7 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
         metadata_provenance="client_supplied",
         metadata_fetched_at=now,
         capability_tool_key="jira_cloud_mcp",
-        capability_snapshot_hash="abc123",
+        capability_snapshot_hash=snap,
         destination="jira:PROJ:Story",
         ttl_seconds=1,
         now=now,
@@ -184,6 +299,7 @@ def test_handoff_consume_once_and_reject_replay_expire_mismatch() -> None:
             workspace_id="ws-1",
             user_id="user-1",
             approved_payload_hash=digest,
+            capability_snapshot_hash=snap,
             now=now + timedelta(seconds=5),
         )
 

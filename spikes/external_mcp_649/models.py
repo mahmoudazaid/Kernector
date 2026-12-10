@@ -62,6 +62,12 @@ BLOCKING_STATUSES: Final[frozenset[str]] = frozenset(
     }
 )
 
+# Probe / revalidation outcomes preserved across same-inventory re-registration.
+# Classification statuses (unmapped/unsupported/untested) are always reclassified.
+PRESERVE_PROBE_STATUSES: Final[frozenset[str]] = frozenset(
+    {"auth_failed", "rate_limited", "runtime_blocked", "stale"}
+)
+
 KNOWN_OPERATIONS: Final[tuple[str, ...]] = (
     "discover_metadata",
     "discover_assignable_users",

@@ -5,17 +5,26 @@ from __future__ import annotations
 import re
 from typing import Any
 
-# Key names that almost always hold credentials (avoid matching author, tokenType).
-_SECRET_KEY_RE = re.compile(
-    r"(^|_)(password|passwd|secret|api[_-]?key|authorization|credential|"
-    r"bearer|cookie|private[_-]?key|access[_-]?token|refresh[_-]?token|"
-    r"client[_-]?secret|(?<![a-z])token(?![a-z]))(_|$)",
-    re.IGNORECASE,
+_SECRET_WORDS = frozenset(
+    {
+        "password",
+        "passwd",
+        "secret",
+        "authorization",
+        "credential",
+        "credentials",
+        "bearer",
+        "cookie",
+        "token",
+        "apikey",
+        "api_key",
+    }
 )
 
 _SECRET_VALUE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\bbearer\s+[a-z0-9._\-+=/]{8,}"),
-    re.compile(r"(?i)\bbasic\s+[a-z0-9+/=]{8,}"),
+    # Require long base64-ish payload so "basic information" is not scrubbed.
+    re.compile(r"(?i)\bbasic\s+[A-Za-z0-9+/]{16,}={0,2}\b"),
     re.compile(r"\bATATT[A-Za-z0-9_\-=]{20,}\b"),
     re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{10,}\b"),
     re.compile(r"\bsk-proj-[A-Za-z0-9_\-]{10,}\b"),
@@ -30,8 +39,45 @@ _SECRET_VALUE_PATTERNS: tuple[re.Pattern[str], ...] = (
 )
 
 
+def _key_words(key: str) -> list[str]:
+    """Split camelCase, snake_case, and hyphenated keys into lowercase words."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", key)
+    spaced = spaced.replace("-", " ").replace("_", " ")
+    return [part.lower() for part in spaced.split() if part]
+
+
 def _is_secret_key(key: str) -> bool:
-    return bool(_SECRET_KEY_RE.search(key))
+    words = _key_words(key)
+    if not words:
+        return False
+    joined = "".join(words)
+    if "password" in joined or "passwd" in joined:
+        return True
+    if joined in {
+        "apikey",
+        "xapikey",
+        "accesstoken",
+        "refreshtoken",
+        "privatekey",
+        "clientsecret",
+        "personalaccesstoken",
+    }:
+        return True
+    if "api" in words and "key" in words:
+        return True
+    if "auth" in words and ("token" in words or "key" in words):
+        return True
+    if any(word in _SECRET_WORDS for word in words):
+        # Avoid redacting pagination cursors like nextPageToken / tokenType.
+        if words[-1] == "token" and len(words) >= 2:
+            qualifier = words[-2]
+            if qualifier in {"type", "page", "next", "prev", "cursor", "offset"}:
+                return False
+        if words[-1] == "key" and "secret" not in words and "private" not in words:
+            # plain "key" / "issueKey" / "projectKey" are not credentials
+            return False
+        return True
+    return False
 
 
 def _scrub_string(value: str) -> str:

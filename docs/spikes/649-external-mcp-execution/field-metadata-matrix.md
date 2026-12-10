@@ -11,7 +11,7 @@ Kernector-managed path when available.
 | Required fields + defaults | schema_supported (`getJiraIssueTypeMetaWithFields`); live untested | unsupported via MCP | Native |
 | Priorities | untested in Cloud fixture | unsupported via MCP | Native |
 | Severities | untested (often custom) | unsupported via MCP | Native / custom field |
-| Components | untested in Cloud fixture | unsupported via MCP | Native |
+| Components | schema_supported (`listJiraProjectComponents`); live untested | unsupported via MCP | Native |
 | Custom fields + allowed values | untested in Cloud fixture | unsupported via MCP | Native |
 | Link types | schema_supported (`listJiraIssueLinkTypes`); live untested | schema_supported (`jira_getIssueLinkTypes`); runtime historically rate_limited | Native / MCP |
 | Workflow transitions | schema_supported (`listJiraIssueTransitions`); live untested | schema_supported (`jira_getTransitions`); runtime historically rate_limited | Native / MCP |

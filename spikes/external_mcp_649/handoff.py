@@ -64,6 +64,7 @@ class HandoffStore:
         workspace_id: str,
         user_id: str,
         approved_payload_hash: str,
+        capability_snapshot_hash: str,
         now: datetime | None = None,
     ) -> HandoffDescriptor:
         """Consume a handoff once. Mismatch / expiry / replay raise ValueError."""
@@ -79,6 +80,8 @@ class HandoffStore:
             raise ValueError("handoff_identity_mismatch")
         if record.approved_payload_hash != approved_payload_hash:
             raise ValueError("handoff_payload_hash_mismatch")
+        if record.capability_snapshot_hash != capability_snapshot_hash:
+            raise ValueError("handoff_capability_snapshot_mismatch")
         consumed = HandoffDescriptor(
             handoff_id=record.handoff_id,
             workspace_id=record.workspace_id,

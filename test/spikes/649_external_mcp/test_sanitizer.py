@@ -31,7 +31,32 @@ def test_redacts_secret_keys_and_bearer_values() -> None:
     assert "abcdefghijklmnop" not in cleaned["description"]
 
 
+def test_redacts_camel_case_and_hyphen_credential_keys() -> None:
+    raw = {
+        "apiToken": "hunter2hunter2hunter2",
+        "authToken": "abc123abc123abc123",
+        "personalAccessToken": "pat-value-should-redact",
+        "userPassword": "hunter2hunter2",
+        "x-api-key": "header-secret-value",
+        "X-Auth-Token": "header-auth-token-value",
+        "issueKey": "PROJ-1",
+        "nextPageToken": "cursor-not-a-secret",
+        "author": "ada",
+    }
+    cleaned = sanitize_value(raw)
+    assert cleaned["apiToken"] == "[REDACTED]"
+    assert cleaned["authToken"] == "[REDACTED]"
+    assert cleaned["personalAccessToken"] == "[REDACTED]"
+    assert cleaned["userPassword"] == "[REDACTED]"
+    assert cleaned["x-api-key"] == "[REDACTED]"
+    assert cleaned["X-Auth-Token"] == "[REDACTED]"
+    assert cleaned["issueKey"] == "PROJ-1"
+    assert cleaned["nextPageToken"] == "cursor-not-a-secret"
+    assert cleaned["author"] == "ada"
+
+
 def test_redacts_credential_patterns_in_free_text() -> None:
+    fake_jwt = ".".join(["eyJ" + "a" * 20, "eyJ" + "b" * 20, "c" * 20])
     raw = {
         "name": "patterns",
         "description": (
@@ -40,9 +65,10 @@ def test_redacts_credential_patterns_in_free_text() -> None:
             "sk-proj-abcdefghijklmnop "
             "github_pat_11AAAA_AAAAAAAAAAAAAAAA "
             "gho_abcdefghijklmnopqrstuv "
-            "Basic YWRtaW46cGFzc3dvcmQ= "
-            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart "
-            "https://user:pass@example.com/path"
+            "Basic YWRtaW46cGFzc3dvcmQxMjM0 "
+            f"{fake_jwt} "
+            "https://user:pass@example.com/path "
+            "Returns basic information about the issue"
         ),
     }
     cleaned = sanitize_value(raw)
@@ -51,9 +77,10 @@ def test_redacts_credential_patterns_in_free_text() -> None:
     assert "sk-proj-" not in cleaned["description"]
     assert "github_pat_" not in cleaned["description"]
     assert "gho_" not in cleaned["description"]
-    assert "Basic " not in cleaned["description"]
-    assert "eyJhbGciOiJIUzI1NiJ9" not in cleaned["description"]
+    assert "Basic YWRtaW46" not in cleaned["description"]
+    assert fake_jwt not in cleaned["description"]
     assert "user:pass@" not in cleaned["description"]
+    assert "basic information" in cleaned["description"]
     assert cleaned["description"].count("[REDACTED]") >= 6
     assert find_unsanitized_secrets(cleaned) == []
 

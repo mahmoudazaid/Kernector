@@ -13,8 +13,8 @@ from spikes.external_mcp_649.mapper import (
     resolve_mapping,
 )
 from spikes.external_mcp_649.models import (
-    BLOCKING_STATUSES,
     KNOWN_OPERATIONS,
+    PRESERVE_PROBE_STATUSES,
     WRITE_OPERATIONS,
     CapabilityEvidence,
     Completeness,
@@ -68,7 +68,6 @@ def _status_for_mapping(
         )
     if mapping_kind == "explicit":
         return "schema_supported", "schema_supported", "explicit_mapping", "partial", None
-    # Automatic matches are candidates only — never schema_supported alone.
     return "untested", "declared", "auto_mapping", "unknown", "auto_candidate_only"
 
 
@@ -185,7 +184,7 @@ def mark_probe_failure(
     at: datetime | None = None,
 ) -> CapabilityEvidence:
     """Record a failed live probe without inventing support."""
-    if status not in BLOCKING_STATUSES and status != "runtime_blocked":
+    if status not in PRESERVE_PROBE_STATUSES and status != "unavailable":
         raise ValueError("probe_failure_requires_blocking_status")
     when = at or datetime.now(timezone.utc)
     return CapabilityEvidence(
@@ -215,14 +214,12 @@ def downgrade_stale(
     *,
     reason: str = "schema_fingerprint_changed",
 ) -> CapabilityEvidence:
-    """Prior runtime_verified / preserved failure becomes stale after change."""
+    """Prior runtime_verified becomes stale after inventory/version/identity change."""
     return CapabilityEvidence(
         operation=evidence.operation,
         tool_identity=evidence.tool_identity,
         schema_evidence=evidence.schema_evidence,
-        evidence_tier="schema_supported"
-        if evidence.tool_identity
-        else "declared",
+        evidence_tier="schema_supported" if evidence.tool_identity else "declared",
         verification_status="stale",
         provenance=evidence.provenance,
         completeness=evidence.completeness,
@@ -240,55 +237,110 @@ def downgrade_stale(
     )
 
 
+def _scope_matches(old: CapabilityEvidence, new: CapabilityEvidence) -> bool:
+    for attr in ("workspace_id", "project_ref", "destination"):
+        old_v = getattr(old, attr)
+        new_v = getattr(new, attr)
+        if old_v != new_v:
+            return False
+    return True
+
+
+def _copy_status(
+    *,
+    template: CapabilityEvidence,
+    status_source: CapabilityEvidence,
+) -> CapabilityEvidence:
+    return CapabilityEvidence(
+        operation=template.operation,
+        tool_identity=template.tool_identity,
+        schema_evidence=template.schema_evidence,
+        evidence_tier=status_source.evidence_tier,
+        verification_status=status_source.verification_status,
+        provenance=status_source.provenance,
+        completeness=status_source.completeness,
+        mapping_kind=template.mapping_kind,
+        verified_at=status_source.verified_at,
+        failed_at=status_source.failed_at,
+        client_identity=template.client_identity or status_source.client_identity,
+        client_version=template.client_version or status_source.client_version,
+        server_version=template.server_version or status_source.server_version,
+        workspace_id=status_source.workspace_id or template.workspace_id,
+        project_ref=status_source.project_ref or template.project_ref,
+        destination=status_source.destination or template.destination,
+        failure_reason=status_source.failure_reason,
+        runtime_verification=status_source.runtime_verification,
+    )
+
+
 def merge_preserved_evidence(
     *,
     fresh: tuple[CapabilityEvidence, ...],
     previous: tuple[CapabilityEvidence, ...],
     fingerprint_changed: bool,
     version_changed: bool,
+    server_identity_changed: bool = False,
 ) -> tuple[CapabilityEvidence, ...]:
-    """Keep blocking/stale/runtime rows across re-registration when required."""
+    """Merge prior probe/runtime evidence into a fresh classification.
+
+    - ``unsupported`` / ``unmapped`` / ``untested`` always come from the new
+      inventory (so discover→map and declared_unsupported can win).
+    - Explicit ``runtime_overrides`` on the fresh row always win.
+    - ``runtime_verified`` carries forward only when tool, mapping kind, and
+      scope still match and inventory/version/server identity are unchanged.
+    - Only probe outcomes in ``PRESERVE_PROBE_STATUSES`` are preserved otherwise.
+    """
     prior = {row.operation: row for row in previous}
     out: list[CapabilityEvidence] = []
+    identity_changed = fingerprint_changed or version_changed or server_identity_changed
+
     for row in fresh:
         old = prior.get(row.operation)
         if old is None:
             out.append(row)
             continue
-        if fingerprint_changed or version_changed:
-            if old.verification_status == "runtime_verified":
-                out.append(downgrade_stale(row, reason="inventory_or_version_changed"))
-                continue
-            if old.verification_status in BLOCKING_STATUSES:
-                # Re-stamp stale when inventory/version moved under a prior block.
-                out.append(downgrade_stale(row, reason="inventory_or_version_changed"))
-                continue
+
+        # Fresh override / new classification that must not be erased.
+        if row.provenance == "live_probe" and row.verification_status in (
+            PRESERVE_PROBE_STATUSES | {"runtime_verified"}
+        ):
             out.append(row)
             continue
-        # Same fingerprint + version: preserve blocking / stale / runtime rows.
-        if old.verification_status in BLOCKING_STATUSES | {"runtime_verified"}:
-            out.append(
-                CapabilityEvidence(
-                    operation=row.operation,
-                    tool_identity=row.tool_identity or old.tool_identity,
-                    schema_evidence=row.schema_evidence or old.schema_evidence,
-                    evidence_tier=old.evidence_tier,
-                    verification_status=old.verification_status,
-                    provenance=old.provenance,
-                    completeness=old.completeness,
-                    mapping_kind=row.mapping_kind,
-                    verified_at=old.verified_at,
-                    failed_at=old.failed_at,
-                    client_identity=row.client_identity or old.client_identity,
-                    client_version=row.client_version or old.client_version,
-                    server_version=row.server_version or old.server_version,
-                    workspace_id=old.workspace_id or row.workspace_id,
-                    project_ref=old.project_ref or row.project_ref,
-                    destination=old.destination or row.destination,
-                    failure_reason=old.failure_reason,
-                    runtime_verification=old.runtime_verification,
-                )
-            )
+        if row.verification_status in {"unsupported", "unmapped", "untested"}:
+            out.append(row)
             continue
+
+        if identity_changed:
+            if old.verification_status == "runtime_verified":
+                out.append(downgrade_stale(row, reason="inventory_or_version_changed"))
+            else:
+                # Reclassify — do not turn unsupported/untested into stale.
+                out.append(row)
+            continue
+
+        # Same fingerprint + version + server identity.
+        if old.verification_status == "runtime_verified":
+            if (
+                old.tool_identity == row.tool_identity
+                and old.mapping_kind == row.mapping_kind
+                and _scope_matches(old, row)
+                and row.verification_status == "schema_supported"
+            ):
+                out.append(_copy_status(template=row, status_source=old))
+            else:
+                out.append(row)
+            continue
+
+        if old.verification_status in PRESERVE_PROBE_STATUSES:
+            if (
+                old.tool_identity == row.tool_identity
+                and old.mapping_kind == row.mapping_kind
+                and _scope_matches(old, row)
+            ):
+                out.append(_copy_status(template=row, status_source=old))
+            else:
+                out.append(row)
+            continue
+
         out.append(row)
     return tuple(out)

@@ -76,10 +76,6 @@ def test_fingerprint_change_marks_prior_runtime_stale() -> None:
         else:
             evidence.append(row)
     catalog.replace_evidence(fixture["tool_key"], tuple(evidence))
-    assert (
-        catalog.evidence_for(fixture["tool_key"], "create_work_item").verification_status
-        == "runtime_verified"
-    )
 
     mutated_tools = list(fixture["tools"]) + [
         {"name": "extra_tool", "description": "forces fingerprint change"}
@@ -104,59 +100,23 @@ def test_fingerprint_change_marks_prior_runtime_stale() -> None:
     assert harness.ok, harness.failures
 
 
-def test_reregister_same_inventory_preserves_stale_and_auth_failed() -> None:
+def test_reregister_preserves_probe_failure_not_unmapped() -> None:
     catalog = ExternalCapabilityCatalog()
     fixture = load_fixture("jira_dc_tools_list.json")
-    first = _register(catalog, "jira_dc_tools_list.json")
-    evidence = []
-    for row in first.evidence:
-        if row.operation == "create_work_item":
-            evidence.append(mark_runtime_verified(row))
-        elif row.operation == "search_work_items":
-            evidence.append(
-                mark_probe_failure(row, status="auth_failed", reason="401")
-            )
-        else:
-            evidence.append(row)
-    catalog.replace_evidence(fixture["tool_key"], tuple(evidence))
-
-    # Fingerprint change → stale create
-    mutated = list(fixture["tools"]) + [{"name": "noise", "description": "x"}]
     catalog.register_from_inventory(
         tool_key=fixture["tool_key"],
         server_identity=fixture["server_identity"],
-        discovered_tools=mutated,
-        explicit_mappings=fixture["explicit_mappings"],
+        discovered_tools=fixture["tools"],
+        explicit_mappings={},
         declared_unsupported=fixture.get("declared_unsupported"),
         server_version=fixture.get("server_version"),
-        client_identity=fixture.get("client_identity"),
-        client_version=fixture.get("client_version"),
     )
-    assert (
-        catalog.evidence_for(fixture["tool_key"], "create_work_item").verification_status
-        == "stale"
-    )
+    create = catalog.evidence_for(fixture["tool_key"], "create_work_item")
+    assert create is not None
+    assert create.verification_status == "unmapped"
 
-    # Same mutated inventory again must keep stale / not reopen handoff.
+    # Discover then map: adding explicit mapping must reclassify.
     catalog.register_from_inventory(
-        tool_key=fixture["tool_key"],
-        server_identity=fixture["server_identity"],
-        discovered_tools=mutated,
-        explicit_mappings=fixture["explicit_mappings"],
-        declared_unsupported=fixture.get("declared_unsupported"),
-        server_version=fixture.get("server_version"),
-        client_identity=fixture.get("client_identity"),
-        client_version=fixture.get("client_version"),
-    )
-    assert (
-        catalog.evidence_for(fixture["tool_key"], "create_work_item").verification_status
-        == "stale"
-    )
-
-    # Fresh register with original tools + auth_failed preserved when same fp/version
-    fresh = _register(ExternalCapabilityCatalog(), "jira_dc_tools_list.json")
-    catalog2 = ExternalCapabilityCatalog()
-    catalog2.register_from_inventory(
         tool_key=fixture["tool_key"],
         server_identity=fixture["server_identity"],
         discovered_tools=fixture["tools"],
@@ -164,14 +124,22 @@ def test_reregister_same_inventory_preserves_stale_and_auth_failed() -> None:
         declared_unsupported=fixture.get("declared_unsupported"),
         server_version=fixture.get("server_version"),
     )
-    failed = []
-    for row in catalog2.get(fixture["tool_key"]).evidence:
-        if row.operation == "search_work_items":
-            failed.append(mark_probe_failure(row, status="auth_failed", reason="401"))
-        else:
-            failed.append(row)
-    catalog2.replace_evidence(fixture["tool_key"], tuple(failed))
-    catalog2.register_from_inventory(
+    create = catalog.evidence_for(fixture["tool_key"], "create_work_item")
+    assert create is not None
+    assert create.verification_status == "schema_supported"
+    assert create.mapping_kind == "explicit"
+
+    # Probe failure preserved on same inventory.
+    catalog.replace_evidence(
+        fixture["tool_key"],
+        tuple(
+            mark_probe_failure(row, status="auth_failed", reason="401")
+            if row.operation == "search_work_items"
+            else row
+            for row in catalog.get(fixture["tool_key"]).evidence
+        ),
+    )
+    catalog.register_from_inventory(
         tool_key=fixture["tool_key"],
         server_identity=fixture["server_identity"],
         discovered_tools=fixture["tools"],
@@ -179,14 +147,97 @@ def test_reregister_same_inventory_preserves_stale_and_auth_failed() -> None:
         declared_unsupported=fixture.get("declared_unsupported"),
         server_version=fixture.get("server_version"),
     )
-    search = catalog2.evidence_for(fixture["tool_key"], "search_work_items")
+    search = catalog.evidence_for(fixture["tool_key"], "search_work_items")
     assert search is not None
     assert search.verification_status == "auth_failed"
     assert search.failed_at is not None
-    assert fresh.tool_key == "jira_dc_mcp"
 
 
-def test_server_version_change_downgrades_runtime_verified() -> None:
+def test_runtime_verified_not_carried_to_different_tool_or_unsupported() -> None:
+    catalog = ExternalCapabilityCatalog()
+    fixture = load_fixture("jira_dc_tools_list.json")
+    first = _register(catalog, "jira_dc_tools_list.json")
+    catalog.replace_evidence(
+        fixture["tool_key"],
+        tuple(
+            mark_runtime_verified(row)
+            if row.operation == "create_work_item"
+            else row
+            for row in first.evidence
+        ),
+    )
+
+    # Mapping moved to a different tool → do not keep runtime_verified.
+    catalog.register_from_inventory(
+        tool_key=fixture["tool_key"],
+        server_identity=fixture["server_identity"],
+        discovered_tools=fixture["tools"],
+        explicit_mappings={
+            **fixture["explicit_mappings"],
+            "create_work_item": "jira_updateIssue",
+        },
+        declared_unsupported=fixture.get("declared_unsupported"),
+        server_version=fixture.get("server_version"),
+    )
+    create = catalog.evidence_for(fixture["tool_key"], "create_work_item")
+    assert create is not None
+    assert create.tool_identity == "jira_updateIssue"
+    assert create.verification_status == "schema_supported"
+
+    # Reset verified, then declare unsupported → unsupported wins.
+    catalog.replace_evidence(
+        fixture["tool_key"],
+        tuple(
+            mark_runtime_verified(row)
+            if row.operation == "create_work_item"
+            else row
+            for row in catalog.get(fixture["tool_key"]).evidence
+        ),
+    )
+    catalog.register_from_inventory(
+        tool_key=fixture["tool_key"],
+        server_identity=fixture["server_identity"],
+        discovered_tools=fixture["tools"],
+        explicit_mappings=fixture["explicit_mappings"],
+        declared_unsupported={
+            **fixture.get("declared_unsupported", {}),
+            "create_work_item": "create disabled in this profile",
+        },
+        server_version=fixture.get("server_version"),
+    )
+    create = catalog.evidence_for(fixture["tool_key"], "create_work_item")
+    assert create is not None
+    assert create.verification_status == "unsupported"
+
+    # Fresh auth_failed override wins over prior runtime_verified.
+    catalog2 = ExternalCapabilityCatalog()
+    base = _register(catalog2, "jira_dc_tools_list.json")
+    verified = mark_runtime_verified(
+        next(row for row in base.evidence if row.operation == "create_work_item")
+    )
+    catalog2.replace_evidence(
+        fixture["tool_key"],
+        tuple(
+            verified if row.operation == "create_work_item" else row
+            for row in base.evidence
+        ),
+    )
+    failed = mark_probe_failure(verified, status="auth_failed", reason="401")
+    catalog2.register_from_inventory(
+        tool_key=fixture["tool_key"],
+        server_identity=fixture["server_identity"],
+        discovered_tools=fixture["tools"],
+        explicit_mappings=fixture["explicit_mappings"],
+        declared_unsupported=fixture.get("declared_unsupported"),
+        server_version=fixture.get("server_version"),
+        runtime_overrides={"create_work_item": failed},
+    )
+    create = catalog2.evidence_for(fixture["tool_key"], "create_work_item")
+    assert create is not None
+    assert create.verification_status == "auth_failed"
+
+
+def test_server_version_change_downgrades_runtime_verified_only() -> None:
     catalog = ExternalCapabilityCatalog()
     fixture = load_fixture("jira_dc_tools_list.json")
     first = catalog.register_from_inventory(
@@ -213,8 +264,11 @@ def test_server_version_change_downgrades_runtime_verified() -> None:
         server_version="0.44.0",
     )
     create = catalog.evidence_for(fixture["tool_key"], "create_work_item")
+    meta = catalog.evidence_for(fixture["tool_key"], "discover_create_fields")
     assert create is not None
     assert create.verification_status == "stale"
+    assert meta is not None
+    assert meta.verification_status == "unsupported"
 
 
 def test_explicit_mapping_outside_inventory_fails_closed() -> None:

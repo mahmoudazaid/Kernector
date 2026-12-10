@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Allow running as `python docs/spikes/.../poc/run_poc.py` from repo root.
@@ -88,10 +88,12 @@ def main() -> int:
         failures.append(f"second_tool:{','.join(multi.failures)}")
 
     create = catalog.evidence_for("jira_cloud_mcp", "create_work_item")
+    now = datetime.now(timezone.utc)
     schema_decision = evaluate_trust(
         metadata_provenance="client_supplied",
         metadata_complete=True,
         create_evidence=create,
+        now=now,
     )
     print(
         f"\ntrust(schema) draft_ok={schema_decision.draft_ok} "
@@ -122,6 +124,12 @@ def main() -> int:
         metadata_provenance="client_supplied",
         metadata_complete=True,
         create_evidence=verified,
+        expected_workspace_id="ws-spike",
+        expected_project_ref="DEMO",
+        expected_destination="jira_cloud:DEMO:Story",
+        metadata_fetched_at=now,
+        revalidation_due_at=now + timedelta(hours=1),
+        now=now,
     )
     print(
         f"trust(runtime) draft_ok={runtime_decision.draft_ok} "
@@ -131,7 +139,6 @@ def main() -> int:
         failures.append("runtime_verified_create_should_allow_handoff")
     else:
         store = HandoffStore()
-        now = datetime.now(timezone.utc)
         digest = payload_hash('{"summary":"spike poc","project":"DEMO"}')
         handoff = store.issue(
             workspace_id="ws-spike",
@@ -151,6 +158,7 @@ def main() -> int:
             workspace_id="ws-spike",
             user_id="user-spike",
             approved_payload_hash=digest,
+            capability_snapshot_hash=cloud.schema_fingerprint,
             now=now,
         )
         handed = record_handed_off(handoff.handoff_id)
