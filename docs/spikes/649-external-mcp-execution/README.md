@@ -23,11 +23,12 @@ uv run python docs/spikes/649-external-mcp-execution/poc/run_poc.py
 | `fallback-strategy.md` | Trust / fallback rules |
 | `guarantee-matrix.md` | Dup prevention guarantee split |
 | `live-probe-notes.md` | Live probe policy + this-env result |
+| `verification-procedure.md` | Client-agnostic first-use / revalidation procedure |
 | `downstream-deltas.md` | Proposed #648/#650–#655 AC deltas |
-| `follow-up-tickets.md` | Production infra follow-ups |
+| `follow-up-tickets.md` | Production infra follow-ups (no duplicate tickets) |
 | `coverage.md` | AC coverage + RQs |
 | `fixtures/` | Offline tools/list fixtures |
-| `poc/run_poc.py` | Scripted multi-tool PoC |
+| `poc/run_poc.py` | Scripted multi-tool PoC (simulated vs fixture vs live) |
 | `spikes/external_mcp_649/` | Spike-local Python package |
 | `test/spikes/649_external_mcp/` | Contract tests |
 | `docs/adr/0018-*.md` | Architecture decision |

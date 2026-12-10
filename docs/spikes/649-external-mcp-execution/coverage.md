@@ -9,26 +9,29 @@
 | Schema ≠ runtime | matrices + ADR 0018 | inventory statuses |
 | Missing meta ≠ empty authoritative | fallback-strategy | trust_gate tests |
 | Recommendations ≠ validated | fallback-strategy, downstream-deltas | trust tests |
-| No duplicate Jira connection | ADR 0018 | PoC offline path |
+| No duplicate Jira connection | ADR 0018 §1/§6 | first-use probe + PoC offline path |
 | No external credentials | sanitizer, ADR | sanitizer + negative fixture |
 | Unsupported/unverified documented | matrices | fixtures |
-| Approval/security/execution preserved | guarantee-matrix, handoff | handoff/outcome tests |
+| Approval/security/execution preserved | guarantee-matrix, handoff | handoff/outcome/probe tests |
 | Cloud vs DC independent | capability-matrix | both fixtures |
 | Field catalog | field-metadata-matrix | — |
 | Evidence vs authoritative config | fallback-strategy | historical provenance test |
 | Client-mediated + dup prevention | PoC + guarantee-matrix | handoff/outcomes |
-| Provider-agnostic / ADO room | ado fixture + second-tool test | harness |
+| Provider-agnostic / ADO room | ado fixture + second-tool test | harness + ADO probe auth |
 | Capability matrix + versions | capability-matrix.md | PoC |
 | ADR patterns + lifecycle | ADR 0018 | — |
+| Layered verification / no circular bootstrap | ADR 0018 §4–§6, first_use_probe | test_first_use_probe |
+| Simulated ≠ runtime_verified | verification-procedure, PoC | simulated probe tests |
 | Fallback strategy | fallback-strategy.md | trust tests |
 | Reproducible PoC | poc/run_poc.py | PoC run |
+| Client-agnostic live procedure | verification-procedure.md | — |
 | Registry inventory first | registry-inventory.md | — |
 | Unified contract | registry-framework.md + models | catalog tests |
 | Operation requirements | operation-requirements.md | completeness in harness |
 | MCP tools/list | inventory | classifier |
 | Auto vs explicit mapping | mapper | mapper tests |
 | Verification harness | verification.py | harness tests |
-| Provenance / revalidation | inventory/catalog | fingerprint stale test |
+| Provenance / revalidation | inventory/catalog | fingerprint stale + probe revalidation |
 | Safe unsupported/unknown | trust_gate | trust tests |
 | Second-tool onboarding | PoC + ADO | assert_second_tool_onboarding |
 | Follow-up tickets | follow-up-tickets.md | — |
@@ -39,7 +42,9 @@
 - **RQ-1:** Concrete Azure DevOps/TFS MCP tool inventory (names/versions).
 - **RQ-2:** Metadata / catalog freshness TTL (spike default 3600s).
 - **RQ-3:** Automated conflict merge policy (currently always block).
-- **RQ-4:** Verified `created` without Kernector-native read-back.
+- **RQ-4:** Verified per-execution `created` without Kernector-native read-back
+  (capability stamps may use transcript/attestation; outcome layer still
+  separate).
 - **RQ-5:** Reference-client elicitation support for #651/#654.
 - **RQ-6:** Exact Jira Cloud MCP package identities/versions.
 - **RQ-7:** Whether live DC probes remain rate-limited.
@@ -50,7 +55,9 @@
 
 ```text
 uv run pytest test/spikes/649_external_mcp/ -q
-# 16 passed
+# 40 passed
+
 uv run python docs/spikes/649-external-mcp-execution/poc/run_poc.py
 # PoC completed successfully
+# (fixture observation ≠ live runtime verification; live probes skipped)
 ```

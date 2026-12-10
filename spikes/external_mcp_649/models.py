@@ -164,7 +164,7 @@ class HandoffDescriptor:
     capability_snapshot_hash: str
     destination: str
     expires_at: datetime
-    execution_mode: Literal["client_mediated"] = "client_mediated"
+    execution_mode: Literal["client_mediated", "capability_probe"] = "client_mediated"
     consumed: bool = False
 
 

@@ -209,6 +209,40 @@ def mark_probe_failure(
     )
 
 
+def mark_stale(
+    evidence: CapabilityEvidence,
+    *,
+    reason: str,
+    at: datetime | None = None,
+) -> CapabilityEvidence:
+    """Downgrade prior verification when schema/mapping/scope changes."""
+    when = at or datetime.now(timezone.utc)
+    return CapabilityEvidence(
+        operation=evidence.operation,
+        tool_identity=evidence.tool_identity,
+        schema_evidence=evidence.schema_evidence,
+        evidence_tier=(
+            "schema_supported"
+            if evidence.evidence_tier == "runtime_verified"
+            else evidence.evidence_tier
+        ),
+        verification_status="stale",
+        provenance=evidence.provenance,
+        completeness=evidence.completeness,
+        mapping_kind=evidence.mapping_kind,
+        verified_at=None,
+        failed_at=when,
+        client_identity=evidence.client_identity,
+        client_version=evidence.client_version,
+        server_version=evidence.server_version,
+        workspace_id=evidence.workspace_id,
+        project_ref=evidence.project_ref,
+        destination=evidence.destination,
+        failure_reason=reason,
+        runtime_verification=None,
+    )
+
+
 def downgrade_stale(
     evidence: CapabilityEvidence,
     *,

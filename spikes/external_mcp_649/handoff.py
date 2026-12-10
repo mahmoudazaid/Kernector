@@ -31,9 +31,12 @@ class HandoffStore:
         destination: str,
         ttl_seconds: int = 900,
         now: datetime | None = None,
+        execution_mode: str = "client_mediated",
     ) -> HandoffDescriptor:
         if not capability_snapshot_hash:
             raise ValueError("capability_snapshot_hash_required")
+        if execution_mode not in {"client_mediated", "capability_probe"}:
+            raise ValueError("invalid_execution_mode")
         current = now or datetime.now(timezone.utc)
         handoff_id = secrets.token_urlsafe(16)
         descriptor = HandoffDescriptor(
@@ -49,6 +52,7 @@ class HandoffStore:
             capability_snapshot_hash=capability_snapshot_hash,
             destination=destination,
             expires_at=current + timedelta(seconds=ttl_seconds),
+            execution_mode=execution_mode,  # type: ignore[arg-type]
             consumed=False,
         )
         self._records[handoff_id] = descriptor
@@ -95,7 +99,7 @@ class HandoffStore:
             capability_snapshot_hash=record.capability_snapshot_hash,
             destination=record.destination,
             expires_at=record.expires_at,
-            execution_mode="client_mediated",
+            execution_mode=record.execution_mode,
             consumed=True,
         )
         self._records[handoff_id] = consumed

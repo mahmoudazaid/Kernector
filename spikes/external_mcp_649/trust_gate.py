@@ -32,12 +32,23 @@ def evaluate_trust(
     now: datetime | None = None,
     metadata_ttl_seconds: int = 3600,
 ) -> TrustDecision:
-    """Decide whether drafting and handoff are allowed.
+    """Decide whether drafting and **production** create handoff are allowed.
 
-    Handoff for create requires ``runtime_verified`` evidence on
+    This gate is for production ``client_mediated`` execution only. First-use /
+    revalidation probes use ``authorize_capability_probe`` and must not call
+    this function (that would reintroduce the create↔runtime_verified cycle).
+
+    Production create handoff requires ``runtime_verified`` evidence on
     ``create_work_item`` only (ADR 0017 §5 / ADR 0018). Schema-supported alone
-    never authorizes side-effect handoff. User-supplied and project-evidence
-    recommendations never authorize handoff.
+    never authorizes production create handoff. User-supplied and
+    project-evidence recommendations never authorize handoff.
+
+    Layers (kept separate):
+
+    1. Capability verification — catalog / first-use probe
+    2. Metadata validation — provenance / freshness / conflicts (this gate)
+    3. Execution authorization — production handoff (this gate) vs probe auth
+    4. Outcome verification — per-execution ``OutcomeRecord`` (not this gate)
     """
     reasons: list[str] = []
     draft_ok = True

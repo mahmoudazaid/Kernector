@@ -2,14 +2,16 @@
 """IDE-agnostic scripted PoC for client-mediated MCP capability catalog (#649).
 
 Demonstrates:
-1. Loading Jira DC + Azure DevOps fixtures into ExternalCapabilityCatalog
-2. Verification harness on both tools (partial support, no redesign)
-3. Trust gate blocks schema_supported create; handoff only after runtime_verified
-4. client_reported vs created semantics
+1. Loading Jira DC + Cloud + Azure DevOps fixtures into ExternalCapabilityCatalog
+2. Verification harness on all tools (partial support, no redesign)
+3. Production trust gate blocks schema_supported create handoff
+4. Simulated probe bundles never stamp runtime_verified
+5. Fixture observation bundles (non-live) exercise first-use probe evaluation
+6. After an accepted probe stamp, production handoff + client_reported semantics
 
-Does not call Cursor/Claude APIs. Optional live probes: set
-KERNECTOR_649_LIVE_PROBE=1 and provide sanitized tools/list JSON via
-KERNECTOR_649_LIVE_TOOLS_JSON (never paste credentials).
+Does not call Cursor/Claude APIs. Fixture observations are NOT live runtime
+verification — see verification-procedure.md. Optional live inventory:
+KERNECTOR_649_LIVE_PROBE=1 + KERNECTOR_649_LIVE_TOOLS_JSON.
 """
 
 from __future__ import annotations
@@ -26,9 +28,15 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from spikes.external_mcp_649.catalog import ExternalCapabilityCatalog
+from spikes.external_mcp_649.first_use_probe import (
+    ProbeObservationBundle,
+    ProbeStepObservation,
+    authorize_capability_probe,
+    evaluate_probe_bundle,
+    reject_false_runtime_claim,
+)
 from spikes.external_mcp_649.fixture_loader import load_fixture
 from spikes.external_mcp_649.handoff import HandoffStore, payload_hash
-from spikes.external_mcp_649.inventory import mark_runtime_verified
 from spikes.external_mcp_649.outcomes import (
     record_client_reported,
     record_handed_off,
@@ -68,6 +76,42 @@ def _print_matrix(catalog: ExternalCapabilityCatalog, tool_key: str) -> None:
         )
 
 
+def _fixture_observation_bundle(
+    create_tool: str,
+    *,
+    simulated: bool,
+) -> ProbeObservationBundle:
+    """Offline fixture bundle for evaluator demos — not a live MCP transcript."""
+    return ProbeObservationBundle(
+        probe_id="poc-fixture-probe",
+        tool_key="jira_cloud_mcp",
+        operation="create_work_item",
+        workspace_id="ws-spike",
+        project_ref="DEMO",
+        destination="jira_cloud:DEMO:Story",
+        client_identity="reference-scripted-poc",
+        approved_by_user_id="user-spike",
+        isolation_confirmed=True,
+        steps=(
+            ProbeStepObservation(
+                tool_name=create_tool,
+                sanitized_arguments={"projectKey": "DEMO", "summary": "poc probe"},
+                sanitized_result={"key": "DEMO-1", "id": "1"},
+                ok=True,
+            ),
+            ProbeStepObservation(
+                tool_name="searchJiraIssuesUsingJql",
+                sanitized_arguments={"jql": "key = DEMO-1"},
+                sanitized_result={"issues": [{"key": "DEMO-1"}]},
+                ok=True,
+            ),
+        ),
+        evidence_kind="observed_mcp_transcript",
+        claimed_identifier="DEMO-1",
+        simulated=simulated,
+    )
+
+
 def main() -> int:
     failures: list[str] = []
     catalog = ExternalCapabilityCatalog()
@@ -96,21 +140,66 @@ def main() -> int:
         now=now,
     )
     print(
-        f"\ntrust(schema) draft_ok={schema_decision.draft_ok} "
+        f"\ntrust(schema/production) draft_ok={schema_decision.draft_ok} "
         f"handoff_ok={schema_decision.handoff_ok} reasons={schema_decision.reasons}"
     )
     if schema_decision.handoff_ok:
         failures.append("schema_supported_create_must_block_handoff")
 
-    # Demonstrate handoff protocol only after a scoped runtime_verified stamp.
     assert create is not None
-    verified = mark_runtime_verified(
-        create,
-        detail="poc_simulated_probe",
-        workspace_id="ws-spike",
+    assert create.tool_identity is not None
+
+    probe_auth = authorize_capability_probe(
+        operation="create_work_item",
+        evidence=create,
+        isolation_confirmed=True,
+        human_approved=True,
         project_ref="DEMO",
-        destination="jira_cloud:DEMO:Story",
     )
+    print(
+        f"capability_probe_auth handoff_ok={probe_auth.handoff_ok} "
+        f"reasons={probe_auth.reasons}"
+    )
+    if not probe_auth.handoff_ok:
+        failures.append("schema_supported_should_authorize_capability_probe")
+
+    simulated = evaluate_probe_bundle(
+        _fixture_observation_bundle(create.tool_identity, simulated=True),
+        baseline=create,
+    )
+    print(f"simulated_probe accepted={simulated.accepted} reasons={simulated.reasons}")
+    if simulated.accepted or simulated.updated_evidence is not None:
+        failures.append("simulated_probe_must_not_stamp_runtime_verified")
+
+    false_claim = reject_false_runtime_claim(
+        claimed_status="runtime_verified",
+        evidence=create,
+        via_probe=False,
+    )
+    print(f"false_runtime_claim accepted={false_claim.accepted} reasons={false_claim.reasons}")
+    if false_claim.accepted:
+        failures.append("false_runtime_claim_must_be_rejected")
+
+    # Fixture observation (simulated=False) exercises the evaluator path only.
+    # Matrices must still say create is not live-verified in this environment.
+    print(
+        "\nNOTE: fixture observation below is offline PoC data, "
+        "not live MCP runtime verification."
+    )
+    fixture_eval = evaluate_probe_bundle(
+        _fixture_observation_bundle(create.tool_identity, simulated=False),
+        baseline=create,
+    )
+    print(
+        f"fixture_observation_probe accepted={fixture_eval.accepted} "
+        f"reasons={fixture_eval.reasons}"
+    )
+    if not fixture_eval.accepted or fixture_eval.updated_evidence is None:
+        failures.append("fixture_observation_probe_should_stamp_for_poc_path")
+        verified = create
+    else:
+        verified = fixture_eval.updated_evidence
+
     cloud = catalog.get("jira_cloud_mcp")
     assert cloud is not None
     catalog.replace_evidence(
@@ -132,7 +221,7 @@ def main() -> int:
         now=now,
     )
     print(
-        f"trust(runtime) draft_ok={runtime_decision.draft_ok} "
+        f"trust(runtime/production) draft_ok={runtime_decision.draft_ok} "
         f"handoff_ok={runtime_decision.handoff_ok} reasons={runtime_decision.reasons}"
     )
     if not runtime_decision.handoff_ok:
@@ -152,6 +241,7 @@ def main() -> int:
             capability_snapshot_hash=cloud.schema_fingerprint,
             destination="jira_cloud:DEMO:Story",
             now=now,
+            execution_mode="client_mediated",
         )
         store.consume(
             handoff.handoff_id,
@@ -200,7 +290,10 @@ def main() -> int:
             if not live_harness.ok:
                 failures.append(f"live_harness:{','.join(live_harness.failures)}")
     else:
-        print("\nLive probes skipped (set KERNECTOR_649_LIVE_PROBE=1 to enable).")
+        print(
+            "\nLive probes skipped (set KERNECTOR_649_LIVE_PROBE=1 to enable). "
+            "Fixture observations above are not live runtime verification."
+        )
 
     if failures:
         print("\nPoC failed:")

@@ -6,8 +6,14 @@ Verification statuses: `runtime_verified` | `schema_supported` | `unsupported` |
 
 Evidence tiers map to ADR 0017: Declared / Schema-supported / Runtime-verified.
 
-**Handoff rule:** create handoff requires `runtime_verified` create evidence.
-`schema_supported` alone never authorizes side-effect handoff.
+**Production handoff rule:** create handoff requires `runtime_verified` create
+evidence. `schema_supported` alone never authorizes production create handoff.
+
+**First-use probe:** `schema_supported` (explicit write map) + HITL + isolated
+project may authorize `capability_probe` without prior `runtime_verified` and
+without a Kernector-native tracker connection. See ADR 0018 §6 and
+`verification-procedure.md`. Simulated / fixture PoC observations exercise the
+evaluator only — they do **not** make matrix rows live-verified.
 
 **Live probes:** Not run in this environment (no authorized Cloud/DC MCP session
 configured). All rows below are from published-schema / offline fixtures unless

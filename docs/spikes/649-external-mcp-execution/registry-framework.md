@@ -42,12 +42,22 @@ tools.
 ## Safe defaults
 
 Unsupported / unknown / untested / schema_supported / rate_limited /
-auth_failed / stale → draft may continue; **create handoff requires
-`runtime_verified`**. Never invent empty authoritative assignables. Re-register
-preserves stale and probe-failure evidence until inventory/version change is
-revalidated.
+auth_failed / stale → draft may continue; **production create handoff requires
+`runtime_verified`**. First-use / revalidation uses `authorize_capability_probe`
+without prior runtime stamp. Never invent empty authoritative assignables.
+Never stamp `runtime_verified` from schema, simulation, or bare client claim.
+Re-register preserves stale and probe-failure evidence until inventory/version
+change is revalidated.
+
+## First-use probe (breaks create↔runtime cycle)
+
+`first_use_probe.py`: HITL + isolated project + authorized external MCP client.
+Evidence kinds: `observed_mcp_transcript`, `operator_attested` (stamp);
+`untrusted_client_claim` / `simulated` (never stamp). No Kernector-owned
+tracker credentials required. See `verification-procedure.md`.
 
 ## Lifecycle (ADR 0018)
 
-Declare → Discover → Map → Validate → Verify → Register (catalog) →
-Revalidate → Deprecate. See ADR for mandatory compliance checklist.
+Declare → Discover → Map → Validate → Verify (operation-specific probe) →
+Register (catalog) → Revalidate → Deprecate. See ADR for mandatory compliance
+checklist.
