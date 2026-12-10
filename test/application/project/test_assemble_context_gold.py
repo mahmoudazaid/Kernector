@@ -38,6 +38,9 @@ from domain.project.models import (
 )
 from domain.relationship.matching import MatchLimits
 from infrastructure.artifact.sql_index import SqlArtifactIndex
+from infrastructure.connectors.github.artifact_extractor import (
+    GitHubArtifactDescriptorExtractor,
+)
 from infrastructure.connectors.jira.link_extractor import (
     PROVIDER_LINKS_EXTRA_KEY,
     JiraExplicitLinkExtractor,
@@ -152,16 +155,63 @@ def _jira_source(key: str, source_id: str, issue: dict[str, object]) -> SourceDo
     )
 
 
-def _github_source(source_id: str, content: str) -> SourceDocument:
+def _github_source(
+    source_id: str,
+    content: str,
+    *,
+    path: str,
+    roles: str = "",
+) -> SourceDocument:
+    body = source_id.removeprefix("github:")
+    repo_part, _, file_path = body.partition(":")
+    owner_name, _, repo_name = repo_part.partition("/")
+    extra = {
+        "github_owner": owner_name or "acme",
+        "github_repo": repo_name or "proj",
+        "github_path": file_path or path,
+        "github_blob_sha": "r1",
+        "github_url": f"https://github.com/{owner_name}/{repo_name}/blob/main/{path}",
+        "file_name": path.rsplit("/", 1)[-1],
+    }
+    if roles:
+        extra["association_roles"] = roles
     return SourceDocument(
         SourceMetadata(
             reference=SourceReference(source_id, "github"),
-            title=source_id.rsplit(":", 1)[-1],
+            title=path.rsplit("/", 1)[-1],
             provider="github",
-            content_format="text",
+            content_format="markdown" if path.endswith(".md") else "text",
+            extra=extra,
         ),
         content,
     )
+
+
+def _github_descriptor(
+    source_id: str,
+    content: str,
+    *,
+    path: str,
+    roles: str = "",
+    contexts: tuple[ContextAssignment, ...] = (),
+) -> ArtifactDescriptor:
+    extractor = GitHubArtifactDescriptorExtractor()
+    described = extractor.describe(
+        _github_source(source_id, content, path=path, roles=roles)
+    )
+    assert described is not None
+    if contexts:
+        return ArtifactDescriptor(
+            reference=described.reference,
+            revision=described.revision,
+            kind=described.kind,
+            contexts=contexts,
+            external_keys=described.external_keys,
+            parts=described.parts,
+            title=described.title,
+            url=described.url,
+        )
+    return described
 
 
 def _related_key(item) -> str:  # type: ignore[no-untyped-def]
@@ -191,14 +241,22 @@ def test_ac1_bundle_matches_gold_context_proj_123(tmp_path: Path) -> None:
         kind=ArtifactKind.STORY,
         title="Cancel an order",
     )
-    docs = _desc(
+    docs_text = fixture_path(
+        "acme", "proj-orders", "docs", "orders.md"
+    ).read_text(encoding="utf-8")
+    code_text = fixture_path(
+        "acme", "proj-orders", "orders", "cancel.py"
+    ).read_text(encoding="utf-8")
+    robot_text = fixture_path(
+        "acme", "proj-tests", "tests", "orders", "cancel_order.robot"
+    ).read_text(encoding="utf-8")
+    docs = _github_descriptor(
         "github:acme/proj-orders:docs/orders.md",
-        "docs/orders.md",
-        source_type="github",
-        kind=ArtifactKind.DOCUMENT,
-        title="orders.md",
+        docs_text,
+        path="docs/orders.md",
         contexts=(ContextAssignment("documentation", "path_rule"),),
     )
+    assert docs.kind == ArtifactKind.DOCUMENT
     test_issue = _desc(
         "jira:PROJ-140",
         "PROJ-140",
@@ -206,14 +264,13 @@ def test_ac1_bundle_matches_gold_context_proj_123(tmp_path: Path) -> None:
         kind=ArtifactKind.TEST_CASE,
         title="Cancel order test",
     )
-    robot = _desc(
+    robot = _github_descriptor(
         "github:acme/proj-tests:tests/orders/cancel_order.robot",
-        "cancel_order.robot",
-        source_type="github",
-        kind=ArtifactKind.AUTOMATED_TEST,
-        title="cancel_order.robot",
+        robot_text,
+        path="tests/orders/cancel_order.robot",
         contexts=(ContextAssignment("testing", "path_rule"),),
     )
+    assert robot.kind == ArtifactKind.AUTOMATED_TEST
     related = _desc(
         "jira:PROJ-130",
         "PROJ-130",
@@ -221,13 +278,12 @@ def test_ac1_bundle_matches_gold_context_proj_123(tmp_path: Path) -> None:
         kind=ArtifactKind.STORY,
         title="Related",
     )
-    code = _desc(
+    code = _github_descriptor(
         "github:acme/proj-orders:orders/cancel.py",
-        "orders/cancel.py",
-        source_type="github",
-        kind=ArtifactKind.CODE_FILE,
-        title="cancel.py",
+        code_text,
+        path="orders/cancel.py",
     )
+    assert code.kind == ArtifactKind.CODE_FILE
     pay = _desc(
         "jira:PAY-123",
         "PAY-123",
@@ -236,21 +292,18 @@ def test_ac1_bundle_matches_gold_context_proj_123(tmp_path: Path) -> None:
         title="PAY decoy",
     )
 
-    texts: dict[SourceReference, str] = {}
+    texts: dict[SourceReference, str] = {
+        story.reference: story.title or story.reference.source_id,
+        docs.reference: docs_text,
+        test_issue.reference: test_issue.title or test_issue.reference.source_id,
+        robot.reference: robot_text,
+        related.reference: related.title or related.reference.source_id,
+        code.reference: code_text,
+        pay.reference: pay.title or pay.reference.source_id,
+    }
     for item in (story, docs, test_issue, robot, related, code, pay):
         index.upsert(item)
         catalog.upsert(_catalog(item.reference))
-        texts[item.reference] = item.title or item.reference.source_id
-
-    texts[docs.reference] = fixture_path(
-        "acme", "proj-orders", "docs", "orders.md"
-    ).read_text(encoding="utf-8")
-    texts[code.reference] = fixture_path(
-        "acme", "proj-orders", "orders", "cancel.py"
-    ).read_text(encoding="utf-8")
-    texts[robot.reference] = fixture_path(
-        "acme", "proj-tests", "tests", "orders", "cancel_order.robot"
-    ).read_text(encoding="utf-8")
 
     proj_ids = {
         story.reference: (_PROJECT,),
@@ -297,12 +350,26 @@ def test_ac1_bundle_matches_gold_context_proj_123(tmp_path: Path) -> None:
         context_relations=CONTEXT_RELATIONS,
         now=lambda: "2026-10-01T12:00:00Z",
     )
-    for reference, content in (
-        (docs.reference, texts[docs.reference]),
-        (code.reference, texts[code.reference]),
-        (robot.reference, texts[robot.reference]),
-    ):
-        match.execute(_github_source(reference.source_id, content), revision="r1")
+    match.execute(
+        _github_source(
+            docs.reference.source_id, texts[docs.reference], path="docs/orders.md"
+        ),
+        revision="r1",
+    )
+    match.execute(
+        _github_source(
+            code.reference.source_id, texts[code.reference], path="orders/cancel.py"
+        ),
+        revision="r1",
+    )
+    match.execute(
+        _github_source(
+            robot.reference.source_id,
+            texts[robot.reference],
+            path="tests/orders/cancel_order.robot",
+        ),
+        revision="r1",
+    )
 
     list_relationships = ListArtifactRelationships(
         store,
@@ -360,7 +427,6 @@ def test_ac1_bundle_matches_gold_context_proj_123(tmp_path: Path) -> None:
             ),
             anchors=("PROJ-123",),
             query="cancel order",
-            token_budget=50_000,
         )
     )
 

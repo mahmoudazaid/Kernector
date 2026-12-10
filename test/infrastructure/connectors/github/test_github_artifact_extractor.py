@@ -73,6 +73,15 @@ def test_repo_file_defaults_to_code_file() -> None:
     assert descriptor.revision == "sha-file"
 
 
+def test_markdown_repo_file_is_document() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+
+    descriptor = extractor.describe(_file_document("docs/orders.md"))
+
+    assert descriptor is not None
+    assert descriptor.kind == ArtifactKind.DOCUMENT
+
+
 def test_testing_role_marks_automated_test() -> None:
     extractor = GitHubArtifactDescriptorExtractor()
 
