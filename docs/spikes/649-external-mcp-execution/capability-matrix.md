@@ -15,9 +15,10 @@ without a Kernector-native tracker connection. See ADR 0018 §6 and
 `verification-procedure.md`. Simulated / fixture PoC observations exercise the
 evaluator only — they do **not** make matrix rows live-verified.
 
-**Live probes:** Not run in this environment (no authorized Cloud/DC MCP session
-configured). All rows below are from published-schema / offline fixtures unless
-noted. See `live-probe-notes.md`.
+**Live probes:** Not run in default/CI (no authorized MCP capture configured).
+All rows below are from published-schema / offline fixtures unless noted. See
+`live-probe-notes.md` and `verification-procedure.md`. Requesting live mode
+without a real capture yields `LIVE_STATUS=BLOCKED` (exit 2), not success.
 
 ## Jira Data Center — `@atlassian-dc-mcp/jira@0.43.2`
 

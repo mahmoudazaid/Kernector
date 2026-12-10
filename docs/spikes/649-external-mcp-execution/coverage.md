@@ -22,6 +22,8 @@
 | ADR patterns + lifecycle | ADR 0018 | — |
 | Layered verification / no circular bootstrap | ADR 0018 §4–§6, first_use_probe | test_first_use_probe |
 | Simulated ≠ runtime_verified | verification-procedure, PoC | simulated probe tests |
+| Live prereqs missing → BLOCKED | live_verification + PoC | test_live_verification |
+| Live capture tools/list+tools/call | capture_live_mcp + procedure | load_live_capture tests |
 | Fallback strategy | fallback-strategy.md | trust tests |
 | Reproducible PoC | poc/run_poc.py | PoC run |
 | Client-agnostic live procedure | verification-procedure.md | — |
@@ -55,9 +57,11 @@
 
 ```text
 uv run pytest test/spikes/649_external_mcp/ -q
-# 40 passed
+# 48 passed
 
 uv run python docs/spikes/649-external-mcp-execution/poc/run_poc.py
-# PoC completed successfully
-# (fixture observation ≠ live runtime verification; live probes skipped)
+# offline OK; LIVE_STATUS=NOT_REQUESTED; exit 0
+
+KERNECTOR_649_LIVE_PROBE=1 uv run python docs/spikes/649-external-mcp-execution/poc/run_poc.py
+# LIVE_STATUS=BLOCKED; exit 2 when capture prereqs missing
 ```

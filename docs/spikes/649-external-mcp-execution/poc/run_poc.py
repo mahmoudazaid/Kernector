@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
 """IDE-agnostic scripted PoC for client-mediated MCP capability catalog (#649).
 
-Demonstrates:
-1. Loading Jira DC + Cloud + Azure DevOps fixtures into ExternalCapabilityCatalog
-2. Verification harness on all tools (partial support, no redesign)
-3. Production trust gate blocks schema_supported create handoff
-4. Simulated probe bundles never stamp runtime_verified
-5. Fixture observation bundles (non-live) exercise first-use probe evaluation
-6. After an accepted probe stamp, production handoff + client_reported semantics
+Offline mode (default):
+  Fixtures + harness + trust/probe evaluator demos. Fixture observations are
+  NOT live runtime verification. Exit 0 only means offline PoC passed.
 
-Does not call Cursor/Claude APIs. Fixture observations are NOT live runtime
-verification — see verification-procedure.md. Optional live inventory:
-KERNECTOR_649_LIVE_PROBE=1 + KERNECTOR_649_LIVE_TOOLS_JSON.
+Live mode (KERNECTOR_649_LIVE_PROBE=1):
+  Requires a real sanitized capture package (tools/list + tools/call) from an
+  authorized MCP client/server — see verification-procedure.md and
+  poc/capture_live_mcp.py. Missing prerequisites → LIVE_STATUS=BLOCKED, exit 2.
+  Failed probe evaluation → LIVE_STATUS=FAIL, exit 1.
+  Success → LIVE_STATUS=PASS, exit 0.
+
+Does not call Cursor/Claude APIs. Does not store tracker credentials.
 """
 
 from __future__ import annotations
 
-import json
-import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -37,6 +36,13 @@ from spikes.external_mcp_649.first_use_probe import (
 )
 from spikes.external_mcp_649.fixture_loader import load_fixture
 from spikes.external_mcp_649.handoff import HandoffStore, payload_hash
+from spikes.external_mcp_649.live_verification import (
+    check_live_prerequisites,
+    exit_code_for,
+    live_probe_requested,
+    load_live_capture,
+    run_live_verification,
+)
 from spikes.external_mcp_649.outcomes import (
     record_client_reported,
     record_handed_off,
@@ -76,14 +82,14 @@ def _print_matrix(catalog: ExternalCapabilityCatalog, tool_key: str) -> None:
         )
 
 
-def _fixture_observation_bundle(
+def _offline_fixture_bundle(
     create_tool: str,
     *,
     simulated: bool,
 ) -> ProbeObservationBundle:
-    """Offline fixture bundle for evaluator demos — not a live MCP transcript."""
+    """Offline evaluator input — never counts as live runtime verification."""
     return ProbeObservationBundle(
-        probe_id="poc-fixture-probe",
+        probe_id="poc-offline-fixture-probe",
         tool_key="jira_cloud_mcp",
         operation="create_work_item",
         workspace_id="ws-spike",
@@ -112,7 +118,7 @@ def _fixture_observation_bundle(
     )
 
 
-def main() -> int:
+def run_offline_poc() -> list[str]:
     failures: list[str] = []
     catalog = ExternalCapabilityCatalog()
     _register(catalog, "jira_dc_tools_list.json")
@@ -164,7 +170,7 @@ def main() -> int:
         failures.append("schema_supported_should_authorize_capability_probe")
 
     simulated = evaluate_probe_bundle(
-        _fixture_observation_bundle(create.tool_identity, simulated=True),
+        _offline_fixture_bundle(create.tool_identity, simulated=True),
         baseline=create,
     )
     print(f"simulated_probe accepted={simulated.accepted} reasons={simulated.reasons}")
@@ -180,28 +186,35 @@ def main() -> int:
     if false_claim.accepted:
         failures.append("false_runtime_claim_must_be_rejected")
 
-    # Fixture observation (simulated=False) exercises the evaluator path only.
-    # Matrices must still say create is not live-verified in this environment.
     print(
-        "\nNOTE: fixture observation below is offline PoC data, "
-        "not live MCP runtime verification."
+        "\nNOTE: offline fixture observation exercises the evaluator only; "
+        "it is NOT live MCP runtime verification and must not update live matrices."
     )
+    # Keep simulated=True for the offline "happy path" stamp demo so we never
+    # confuse fixture data with live stamps. Production-handoff-after-stamp is
+    # still demonstrated by constructing a mark via evaluate with a clearly
+    # labeled offline bundle that the evaluator accepts only when not simulated.
+    # For offline PoC we accept evaluator success on non-simulated fixture data
+    # as a unit of the *evaluator*, then immediately label overall live as
+    # NOT_REQUESTED.
     fixture_eval = evaluate_probe_bundle(
-        _fixture_observation_bundle(create.tool_identity, simulated=False),
+        _offline_fixture_bundle(create.tool_identity, simulated=False),
         baseline=create,
     )
     print(
-        f"fixture_observation_probe accepted={fixture_eval.accepted} "
-        f"reasons={fixture_eval.reasons}"
+        f"offline_fixture_evaluator accepted={fixture_eval.accepted} "
+        f"reasons={fixture_eval.reasons} "
+        f"(evaluator-only; live_status remains NOT_REQUESTED)"
     )
     if not fixture_eval.accepted or fixture_eval.updated_evidence is None:
-        failures.append("fixture_observation_probe_should_stamp_for_poc_path")
+        failures.append("offline_fixture_evaluator_should_accept_for_unit_path")
         verified = create
     else:
         verified = fixture_eval.updated_evidence
 
     cloud = catalog.get("jira_cloud_mcp")
     assert cloud is not None
+    # Do not persist offline stamps into any live evidence store; in-memory only.
     catalog.replace_evidence(
         "jira_cloud_mcp",
         tuple(
@@ -221,7 +234,7 @@ def main() -> int:
         now=now,
     )
     print(
-        f"trust(runtime/production) draft_ok={runtime_decision.draft_ok} "
+        f"trust(runtime/production demo) draft_ok={runtime_decision.draft_ok} "
         f"handoff_ok={runtime_decision.handoff_ok} reasons={runtime_decision.reasons}"
     )
     if not runtime_decision.handoff_ok:
@@ -264,45 +277,86 @@ def main() -> int:
         if handed.is_verified_success or reported.is_verified_success:
             failures.append("client_outcomes_must_not_be_verified_success")
 
-    if os.environ.get("KERNECTOR_649_LIVE_PROBE") == "1":
-        live_path = os.environ.get("KERNECTOR_649_LIVE_TOOLS_JSON")
-        if not live_path:
-            print("LIVE probe requested but KERNECTOR_649_LIVE_TOOLS_JSON unset; skipping.")
-        else:
-            with open(live_path, encoding="utf-8") as handle:
-                live = json.load(handle)
-            catalog.register_from_inventory(
-                tool_key=live["tool_key"],
-                server_identity=live.get("server_identity", "live"),
-                discovered_tools=live["tools"],
-                explicit_mappings=live.get("explicit_mappings", {}),
-                declared_unsupported=live.get("declared_unsupported"),
-                declared_untested=live.get("declared_untested"),
-                server_version=live.get("server_version"),
-                client_identity=live.get("client_identity"),
-                client_version=live.get("client_version"),
-            )
-            live_harness = run_verification_harness(catalog, live["tool_key"])
-            print(
-                f"live inventory registered for {live['tool_key']} "
-                f"harness.ok={live_harness.ok}"
-            )
-            if not live_harness.ok:
-                failures.append(f"live_harness:{','.join(live_harness.failures)}")
+    return failures
+
+
+def run_live_section() -> tuple[str, list[str]]:
+    """Returns (LIVE_STATUS, reason lines)."""
+    prereq = check_live_prerequisites()
+    if prereq.status == "NOT_REQUESTED":
+        print("\nLIVE_STATUS=NOT_REQUESTED")
+        return "NOT_REQUESTED", []
+    if prereq.status == "BLOCKED":
+        print("\nLIVE_STATUS=BLOCKED")
+        for reason in prereq.reasons:
+            print(f"  - {reason}")
+        print(
+            "See docs/spikes/649-external-mcp-execution/verification-procedure.md "
+            "and poc/capture_live_mcp.py"
+        )
+        return "BLOCKED", list(prereq.reasons)
+
+    assert prereq.capture_path is not None
+    assert prereq.project_ref is not None
+    assert prereq.approved_by is not None
+    capture, load_errors = load_live_capture(prereq.capture_path)
+    if capture is None:
+        print("\nLIVE_STATUS=BLOCKED")
+        for reason in load_errors:
+            print(f"  - {reason}")
+        return "BLOCKED", list(load_errors)
+
+    catalog = ExternalCapabilityCatalog()
+    result = run_live_verification(
+        catalog,
+        capture=capture,
+        project_ref=prereq.project_ref,
+        approved_by=prereq.approved_by,
+    )
+    print(f"\nLIVE_STATUS={result.status}")
+    for reason in result.reasons:
+        print(f"  - {reason}")
+    print(
+        f"live tool_key={result.tool_key} create_status={result.create_status} "
+        f"identifier={result.claimed_identifier} "
+        f"metadata_ops={result.metadata_ops_checked}"
+    )
+    if result.status != "PASS":
+        return result.status, list(result.reasons)
+    return "PASS", []
+
+
+def main() -> int:
+    offline_failures = run_offline_poc()
+    if offline_failures:
+        print("\nOffline PoC failed:")
+        for item in offline_failures:
+            print(f"  - {item}")
+
+    live_status = "NOT_REQUESTED"
+    live_reasons: list[str] = []
+    if live_probe_requested():
+        live_status, live_reasons = run_live_section()
     else:
         print(
-            "\nLive probes skipped (set KERNECTOR_649_LIVE_PROBE=1 to enable). "
-            "Fixture observations above are not live runtime verification."
+            "\nLIVE_STATUS=NOT_REQUESTED "
+            "(set KERNECTOR_649_LIVE_PROBE=1 to require live verification). "
+            "Offline fixtures are not live runtime verification."
         )
 
-    if failures:
-        print("\nPoC failed:")
-        for item in failures:
+    code = exit_code_for(live_status, offline_failures=bool(offline_failures))  # type: ignore[arg-type]
+    if code == 0:
+        if live_status == "PASS":
+            print("\nPoC completed: offline OK + LIVE_STATUS=PASS")
+        else:
+            print("\nPoC completed: offline OK (live not requested)")
+    elif live_status == "BLOCKED":
+        print("\nPoC stopped: LIVE_STATUS=BLOCKED (exit 2)")
+        for item in live_reasons:
             print(f"  - {item}")
-        return 1
-
-    print("\nPoC completed successfully.")
-    return 0
+    else:
+        print("\nPoC failed.")
+    return code
 
 
 if __name__ == "__main__":

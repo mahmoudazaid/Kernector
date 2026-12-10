@@ -138,7 +138,12 @@ destination change — mark `stale` and require a new probe. Probe entry states
 include `stale`, `auth_failed`, `rate_limited`, `runtime_blocked` for retry.
 
 **Procedure:** `docs/spikes/649-external-mcp-execution/verification-procedure.md`
-(client-agnostic; not Cursor/Claude-specific).
+(client-agnostic; not Cursor/Claude-specific). Live mode uses a sanitized
+capture package (`tools/list` + `tools/call`) from an already-authorized MCP
+client/server (`poc/capture_live_mcp.py` or equivalent). Offline fixtures and
+schema imports are never live. If `KERNECTOR_649_LIVE_PROBE=1` but
+prerequisites are missing, the PoC must report `LIVE_STATUS=BLOCKED` and exit
+non-zero (not success).
 
 ### 7. Production handoff and outcomes
 
@@ -226,8 +231,10 @@ See `docs/spikes/649-external-mcp-execution/coverage.md` (RQ-1…RQ-9).
 ## Pinning tests
 
 - `test/spikes/649_external_mcp/` — sanitizer, inventory/mapper, catalog/harness,
-  trust/handoff/outcomes, first-use probe, second-tool onboarding
-- PoC: `docs/spikes/649-external-mcp-execution/poc/run_poc.py`
+  trust/handoff/outcomes, first-use probe, live verification gating,
+  second-tool onboarding
+- PoC: `docs/spikes/649-external-mcp-execution/poc/run_poc.py` (+
+  `capture_live_mcp.py`)
 - Procedure: `verification-procedure.md`
 
 ## Related docs
