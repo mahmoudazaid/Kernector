@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import math
+
 
 class CharacterTokenCounter:
-    """Estimate tokens as character count (portable default adapter)."""
+    """Estimate tokens as about four characters each (portable default)."""
 
     def count(self, text: str) -> int:
-        """Return ``len(text)`` as the token estimate."""
-        return len(text)
+        """Return ``ceil(len(text) / 4)`` as the token estimate."""
+        if not text:
+            return 0
+        return math.ceil(len(text) / 4)

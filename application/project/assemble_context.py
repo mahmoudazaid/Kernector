@@ -150,17 +150,12 @@ class AssembleProjectContext:
 
         anchors, unresolved = self._resolve_anchors(request)
         steps.append("anchors_resolved")
-        verified: list[ContextBundleItem] = []
-        inferred: list[ContextBundleItem] = []
-        for anchor_key, match_item in anchors:
-            v, i = self._one_hop(
-                request.project_id,
-                anchor_key,
-                include_inferred=request.include_inferred,
-                excluded=excluded,
-            )
-            verified.extend(v)
-            inferred.extend(i)
+        verified, inferred = self._collect_one_hop(
+            request.project_id,
+            anchors,
+            include_inferred=request.include_inferred,
+            excluded=excluded,
+        )
         steps.append("relationships_listed")
 
         retrieved = self._retrieve_evidence(
@@ -239,7 +234,10 @@ class AssembleProjectContext:
             raise ApplicationValidationError(
                 "purpose is not supported; only 'answer' is available"
             )
-        if not request.anchors and not request.query.strip():
+        has_anchor = any(
+            isinstance(anchor, str) and anchor.strip() for anchor in request.anchors
+        )
+        if not has_anchor and not request.query.strip():
             raise ApplicationValidationError(
                 "anchors or query must be provided"
             )
@@ -310,18 +308,28 @@ class AssembleProjectContext:
                 unresolved.append(key)
         return resolved, tuple(unresolved)
 
-    def _one_hop(
+    def _collect_one_hop(
         self,
         project_id: str,
-        anchor_key: str,
+        anchors: Sequence[tuple[str, ContextBundleItem]],
         *,
         include_inferred: bool,
         excluded: _ExclusionTally,
     ) -> tuple[list[ContextBundleItem], list[ContextBundleItem]]:
-        # No freshness filter: assembler counts stale/removed itself.
-        views = self._list_relationships.execute(project_id, anchor_key, filters=None)
+        # List once per distinct key, then keep one view per relationship_id so
+        # multi-match anchors and shared edges are not counted twice.
+        views_by_id: dict[str, RelationshipView] = {}
+        listed_keys: set[str] = set()
+        for anchor_key, _item in anchors:
+            if anchor_key in listed_keys:
+                continue
+            listed_keys.add(anchor_key)
+            for view in self._list_relationships.execute(
+                project_id, anchor_key, filters=None
+            ):
+                views_by_id.setdefault(view.relationship_id, view)
         ranked = sorted(
-            views,
+            views_by_id.values(),
             key=lambda view: (
                 -view.confidence,
                 view.canonical_relation_type or view.relation_type,
@@ -409,7 +417,7 @@ class AssembleProjectContext:
         if request.query.strip():
             parts.append(request.query.strip())
         for item in anchor_items:
-            title = item.text.strip()
+            title = self._title_for(item)
             if title:
                 parts.append(title[: self._max_input_length])
         if not parts:
@@ -417,24 +425,25 @@ class AssembleProjectContext:
         query = " ".join(parts)
         if len(query) > self._max_input_length:
             query = query[: self._max_input_length]
-        identifiers = tuple(
-            dict.fromkeys(
-                key.strip()
-                for key in request.anchors
-                if isinstance(key, str) and key.strip()
-            )
+        # Over-fetch so anchor self-hits can be dropped before the final limit.
+        fetch_limit = _DEFAULT_RETRIEVAL_LIMIT + len(
+            {(item.source_type, item.source_id) for item in anchor_items}
         )
         response = self._retrieve.execute(
             RetrieveRequest(
                 query=query,
-                retrieval_limit=_DEFAULT_RETRIEVAL_LIMIT,
+                retrieval_limit=fetch_limit,
                 project_id=request.project_id,
-                identifiers=identifiers,
             )
         )
+        anchor_refs = {
+            (item.source_type, item.source_id) for item in anchor_items
+        }
         items: list[ContextBundleItem] = []
         for hit in response.hits:
             reference = hit.chunk.reference
+            if (reference.source_type, reference.source_id) in anchor_refs:
+                continue
             associations = self._associations_for(reference, request.project_id)
             if not associations:
                 excluded.add(EXCLUDED_CROSS_PROJECT)
@@ -450,7 +459,17 @@ class AssembleProjectContext:
                     chunk_index=hit.chunk.index,
                 )
             )
+            if len(items) >= _DEFAULT_RETRIEVAL_LIMIT:
+                break
         return items
+
+    def _title_for(self, item: ContextBundleItem) -> str:
+        descriptor = self._index.get(
+            SourceReference(item.source_id, item.source_type)
+        )
+        if descriptor is not None and descriptor.title and descriptor.title.strip():
+            return descriptor.title.strip()
+        return item.source_id
 
     def _load_memory(
         self, project_id: str
@@ -522,19 +541,23 @@ class AssembleProjectContext:
         list[ContextBundleItem],
         list[ContextBundleItem],
     ]:
-        seen: set[tuple[str, str, int | None, str | None]] = set()
+        seen: set[tuple[object, ...]] = set()
 
         def filter_section(
             items: list[ContextBundleItem],
+            *,
+            include_relation: bool = False,
         ) -> list[ContextBundleItem]:
             kept: list[ContextBundleItem] = []
             for item in items:
-                key = (
+                key: tuple[object, ...] = (
                     item.source_type,
                     item.source_id,
                     item.chunk_index,
                     item.item_id,
                 )
+                if include_relation:
+                    key = (*key, item.relation_type, item.direction)
                 if key in seen:
                     continue
                 seen.add(key)
@@ -542,12 +565,12 @@ class AssembleProjectContext:
             return kept
 
         # First section in weight order wins: anchors, verified, retrieved,
-        # memory, inferred.
+        # memory, inferred. Related sections keep distinct relation types.
         anchors = filter_section(anchors)
-        verified = filter_section(verified)
+        verified = filter_section(verified, include_relation=True)
         retrieved = filter_section(retrieved)
         memory = filter_section(memory)
-        inferred = filter_section(inferred)
+        inferred = filter_section(inferred, include_relation=True)
         return anchors, verified, inferred, retrieved, memory
 
     def _apply_budget(

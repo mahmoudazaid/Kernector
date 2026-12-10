@@ -492,8 +492,9 @@ def test_project_scoped_retrieve_and_dedupe() -> None:
     assert recording.calls == 1
     assert recording.last_request is not None
     assert recording.last_request.project_id == "prj_proj"
-    assert recording.last_request.retrieval_limit == 8
-    # Dedupe: anchor wins over retrieved for same source+chunk.
+    assert recording.last_request.identifiers == ()
+    assert recording.last_request.retrieval_limit == 9
+    # Anchor self-hit is dropped before the retrieved section.
     assert [item.source_id for item in bundle.anchors] == ["jira:PROJ-123"]
     assert bundle.retrieved_evidence == ()
 
@@ -516,7 +517,8 @@ def test_token_budget_truncates_deterministically() -> None:
         project_id="prj_proj",
         caller=_caller(),
         anchors=("A", "B"),
-        token_budget=4,
+        # "aaaa" and "bbbb" cost 1 token each under CharacterTokenCounter.
+        token_budget=1,
         section_weights={SECTION_ANCHORS: 1.0},
     )
     first = use_case.execute(request)
@@ -524,7 +526,7 @@ def test_token_budget_truncates_deterministically() -> None:
 
     assert [item.source_id for item in first.anchors] == ["jira:A"]
     assert first.trace.truncated_sections == (SECTION_ANCHORS,)
-    assert first.trace.budget_used <= 4
+    assert first.trace.budget_used <= 1
     assert first.anchors == second.anchors
     assert first.trace.budget_used == second.trace.budget_used
 
@@ -744,8 +746,8 @@ def test_anchor_whitespace_and_multi_match_kept() -> None:
         "jira:PROJ-123-b",
     ]
     assert bundle.trace.unresolved_anchors == ()
-    # One-hop runs per resolved (key, artifact) pair before section dedupe.
-    assert rels.calls == 4
+    # Relationship listing runs once per distinct normalized key.
+    assert rels.calls == 3
 
 
 def test_memory_items_with_same_source_keep_distinct_item_ids() -> None:
@@ -817,6 +819,103 @@ def test_section_weights_reject_negative_unknown_and_non_finite() -> None:
         )
     assert lookup.calls == 0
     assert retrieve.calls == 0
+
+
+def test_blank_anchors_without_query_rejected() -> None:
+    use_case, lookup, retrieve, _ = _build()
+    with pytest.raises(ApplicationValidationError, match="anchors or query"):
+        use_case.execute(
+            AssembleProjectContextRequest(
+                project_id="prj_proj",
+                caller=_caller(),
+                anchors=("  ",),
+            )
+        )
+    assert lookup.calls == 0
+    assert retrieve.calls == 0
+
+
+def test_verified_keeps_distinct_relation_types_for_same_artifact() -> None:
+    index = _Index()
+    story = _descriptor("jira:PROJ-123", "PROJ-123")
+    neighbour = _descriptor("jira:PROJ-140", "PROJ-140")
+    index.upsert(story)
+    index.upsert(neighbour)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (story, neighbour):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    rels = _RecordingRels(
+        views_by_key={
+            "PROJ-123": (
+                _view(
+                    relationship_id="rel-tests",
+                    relation_type="tested_by",
+                    neighbour_id="jira:PROJ-140",
+                    neighbour_key="PROJ-140",
+                    direction="inward",
+                    confidence=0.9,
+                ),
+                _view(
+                    relationship_id="rel-relates",
+                    relation_type="relates_to",
+                    neighbour_id="jira:PROJ-140",
+                    neighbour_key="PROJ-140",
+                    confidence=0.9,
+                ),
+            )
+        }
+    )
+    use_case, _, _, _ = _build(index=index, catalog=catalog, rels=rels)
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            token_budget=10_000,
+        )
+    )
+
+    assert {
+        (item.source_id, item.relation_type) for item in bundle.verified_related
+    } == {
+        ("jira:PROJ-140", "tested_by"),
+        ("jira:PROJ-140", "relates_to"),
+    }
+
+
+def test_stale_edge_counted_once_for_multi_match_anchors() -> None:
+    index = _Index()
+    first = _descriptor("jira:PROJ-123", "PROJ-123", title="one")
+    second = _descriptor("jira:PROJ-123-b", "PROJ-123", title="two")
+    neighbour = _descriptor("jira:PROJ-999", "PROJ-999")
+    index.upsert(first)
+    index.upsert(second)
+    index.upsert(neighbour)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (first, second, neighbour):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    stale = _view(
+        relationship_id="rel-stale",
+        relation_type="relates_to",
+        neighbour_id="jira:PROJ-999",
+        neighbour_key="PROJ-999",
+        freshness=FRESHNESS_STALE,
+    )
+    rels = _RecordingRels(views_by_key={"PROJ-123": (stale,)})
+    use_case, _, _, _ = _build(index=index, catalog=catalog, rels=rels)
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            token_budget=10_000,
+        )
+    )
+
+    assert bundle.excluded.reasons.get(EXCLUDED_STALE) == 1
+    assert rels.calls == 1
 
 
 def test_retrieved_cross_project_hit_excluded() -> None:

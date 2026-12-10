@@ -92,10 +92,13 @@ class GitHubArtifactDescriptorExtractor:
                 url=url if isinstance(url, str) and url.strip() else None,
                 diagnostic=extraction.diagnostic,
             )
+        suffix = PurePosixPath(path.replace("\\", "/")).suffix.lower()
         if _path_matches(path, self._test_support_globs):
             kind = ArtifactKind.TEST_SUPPORT
         elif "testing" in roles or _path_matches(path, self._test_globs):
             kind = ArtifactKind.AUTOMATED_TEST
+        elif suffix in {".md", ".markdown", ".rst", ".txt", ".adoc"}:
+            kind = ArtifactKind.DOCUMENT
         else:
             kind = ArtifactKind.CODE_FILE
         return ArtifactDescriptor(
