@@ -426,8 +426,8 @@ class AssembleProjectContext:
         query = " ".join(parts)
         if len(query) > self._max_input_length:
             query = query[: self._max_input_length]
-        # Over-fetch so the first-chunk self-hit already in anchors can be
-        # dropped by `_dedupe` without starving later chunks / other hits.
+        # Over-fetch so first-chunk self-hits already in anchors can be
+        # skipped before the final limit without starving other hits.
         fetch_limit = _DEFAULT_RETRIEVAL_LIMIT + len(
             {(item.source_type, item.source_id) for item in anchor_items}
         )
@@ -438,9 +438,19 @@ class AssembleProjectContext:
                 project_id=request.project_id,
             )
         )
+        anchor_chunks = {
+            (item.source_type, item.source_id, item.chunk_index)
+            for item in anchor_items
+        }
         items: list[ContextBundleItem] = []
         for hit in response.hits:
             reference = hit.chunk.reference
+            if (
+                reference.source_type,
+                reference.source_id,
+                hit.chunk.index,
+            ) in anchor_chunks:
+                continue
             associations = self._associations_for(reference, request.project_id)
             if not associations:
                 excluded.add(EXCLUDED_CROSS_PROJECT)
@@ -539,9 +549,11 @@ class AssembleProjectContext:
         list[ContextBundleItem],
     ]:
         # Same key in every section: source + chunk (+ memory item_id).
-        # First section in weight order wins; within a section, merge
-        # relation types onto the single kept item (#673 / review).
-        seen: set[tuple[object, ...]] = set()
+        # First claiming section wins. Verified relation types merge onto the
+        # kept earlier item (often an anchor); inferred must not merge that
+        # way or unlabelled/verified rows would look verified. Inferred is
+        # claimed before retrieved so AC2 labelled rows beat unlabelled hits.
+        location: dict[tuple[object, ...], tuple[list[ContextBundleItem], int]] = {}
 
         def item_key(item: ContextBundleItem) -> tuple[object, ...]:
             return (
@@ -570,34 +582,41 @@ class AssembleProjectContext:
                 direction=existing.direction or incoming.direction,
             )
 
+        def seed_types(item: ContextBundleItem) -> ContextBundleItem:
+            if item.relation_type and not item.relation_types:
+                return replace(item, relation_types=(item.relation_type,))
+            return item
+
         def filter_section(
             items: list[ContextBundleItem],
+            *,
+            absorb_relations: bool = False,
         ) -> list[ContextBundleItem]:
             kept: list[ContextBundleItem] = []
-            index_by_key: dict[tuple[object, ...], int] = {}
+            local: dict[tuple[object, ...], int] = {}
             for item in items:
                 key = item_key(item)
-                if key in seen:
+                item = seed_types(item)
+                if key in location:
+                    if absorb_relations:
+                        section, idx = location[key]
+                        section[idx] = merge_relations(section[idx], item)
                     continue
-                if key in index_by_key:
-                    idx = index_by_key[key]
+                if key in local:
+                    idx = local[key]
                     kept[idx] = merge_relations(kept[idx], item)
+                    location[key] = (kept, idx)
                     continue
-                seeded = item
-                if item.relation_type and not item.relation_types:
-                    seeded = replace(
-                        item, relation_types=(item.relation_type,)
-                    )
-                index_by_key[key] = len(kept)
-                kept.append(seeded)
-            seen.update(index_by_key)
+                local[key] = len(kept)
+                kept.append(item)
+                location[key] = (kept, local[key])
             return kept
 
         anchors = filter_section(anchors)
-        verified = filter_section(verified)
+        verified = filter_section(verified, absorb_relations=True)
+        inferred = filter_section(inferred)
         retrieved = filter_section(retrieved)
         memory = filter_section(memory)
-        inferred = filter_section(inferred)
         return anchors, verified, inferred, retrieved, memory
 
     def _apply_budget(
