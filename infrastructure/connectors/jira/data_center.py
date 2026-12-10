@@ -11,11 +11,12 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, TypeGuard
 from urllib.parse import quote, urlsplit
 
-from domain.errors import ConnectorError
+from domain.errors import ConnectorError, ConnectorProtocolError
 from infrastructure.connectors.jira.client import (
     JiraIssuePage,
     JiraProject,
     JiraProjectPage,
+    _decode_json_response,
     map_httpx_error,
     parse_project,
 )
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     import httpx
 
 _MSG_REQUEST_FAILED = "The Jira request failed."
+_MSG_PROTOCOL = "Jira returned a non-API response."
 _DIAGNOSTIC_BODY_LIMIT = 500
 _REDACTED = "***"
 
@@ -116,7 +118,7 @@ class HttpJiraDataCenterClient:
     def list_projects(self, *, start_at: int, max_results: int) -> JiraProjectPage:
         payload = self._request("GET", "/project")
         if not isinstance(payload, list):
-            raise ConnectorError(_MSG_REQUEST_FAILED)
+            raise ConnectorProtocolError(_MSG_PROTOCOL)
         projects = tuple(parse_project(value) for value in payload)
         end = start_at + max_results
         items = projects[start_at:end]
@@ -172,7 +174,7 @@ class HttpJiraDataCenterClient:
     ) -> Mapping[str, object]:
         payload = self._request(method, path, json=json, params=params)
         if not isinstance(payload, Mapping):
-            raise ConnectorError(_MSG_REQUEST_FAILED)
+            raise ConnectorProtocolError(_MSG_PROTOCOL)
         return payload
 
     def _request(
@@ -185,8 +187,7 @@ class HttpJiraDataCenterClient:
     ) -> object:
         try:
             response = self._client.request(method, path, json=json, params=params)
-            response.raise_for_status()
-            return response.json()
+            return _decode_json_response(response, self._httpx)
         except Exception as error:
             mapped = map_httpx_error(error, self._httpx)
             diagnostic = self._diagnostic(error)

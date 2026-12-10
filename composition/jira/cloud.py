@@ -37,6 +37,7 @@ from composition.errors import (
     JiraConnectorSyncError,
     JiraIssueLimitExceededError,
 )
+from composition.jira.request_errors import jira_request_error
 from domain.errors import ConnectorAuthError, ConnectorError, VectorStoreError
 from domain.knowledge import CatalogStatus, SourceType
 from domain.providers.errors import CredentialVaultError, ProfileError
@@ -47,7 +48,6 @@ from infrastructure.config import Settings
 logger = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
-_REQUEST_MESSAGE = "The Jira request failed."
 _REAUTH_MESSAGE = "Jira authorization was revoked. Connect again."
 _SYNC_MESSAGE = "The Jira connector sync failed."
 _ISSUE_LIMIT_MESSAGE = "The selected Jira projects exceed the configured issue limit."
@@ -648,7 +648,7 @@ def _rotate(tokens, gateway, *, consumed: str | None) -> tuple[str, str | None]:
         return pair
     except JiraOAuthError as refresh_error:
         logger.info("Jira token refresh did not complete: %s", type(refresh_error).__name__)
-        raise JiraConnectorError(_REQUEST_MESSAGE) from refresh_error
+        raise jira_request_error(refresh_error) from refresh_error
 
     if not grant.refresh_token:
         tokens.mutate(
@@ -708,7 +708,7 @@ def _fetch_sites(gateway, access_token: str):
     try:
         return eligible_jira_sites(gateway.fetch_accessible_resources(access_token))
     except JiraOAuthError as error:
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+        raise jira_request_error(error) from error
 
 
 def _site_item(site) -> JiraSiteItem | None:
@@ -866,7 +866,7 @@ def list_jira_projects(
     try:
         page = _with_access_token(tokens, connection, _gateway(settings, gateway), _list)
     except ConnectorError as error:
-        raise JiraConnectorError(_REQUEST_MESSAGE) from error
+        raise jira_request_error(error) from error
     return JiraProjectPage(
         items=tuple(JiraProjectItem(key=p.key, name=p.name) for p in page.items),
         next_start_at=None if page.is_last else page.next_start_at,

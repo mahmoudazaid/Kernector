@@ -106,5 +106,31 @@ class JiraConnectorError(RuntimeError):
     """A Jira site, project, or picker call failed without exposing provider details."""
 
 
+class JiraRequestRateLimitedError(JiraConnectorError):
+    """Jira rejected the call due to rate limiting (HTTP 429)."""
+
+    def __init__(
+        self, message: str, *, retry_after_seconds: int | None = None
+    ) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+
+
+class JiraRequestTimeoutError(JiraConnectorError):
+    """Jira did not respond before the request timed out."""
+
+
+class JiraUnreachableError(JiraConnectorError):
+    """DNS, TLS, VPN, or other transport failure prevented reaching Jira."""
+
+
+class JiraUnavailableError(JiraConnectorError):
+    """Jira returned a temporary server error (HTTP 5xx)."""
+
+
+class JiraUnexpectedResponseError(JiraConnectorError):
+    """Jira returned a redirect or non-API response instead of JSON."""
+
+
 class GoogleDriveConnectorError(RuntimeError):
     """A Drive browse or selection call failed without exposing provider details."""

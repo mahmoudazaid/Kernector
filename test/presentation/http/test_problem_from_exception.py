@@ -15,6 +15,7 @@ from application.errors import (
     GoogleDriveSelectionRequiredError,
     InputRejectedError,
     InsufficientEvidenceError,
+    JiraBaseUrlInvalidError,
     JiraDataCenterCredentialsRejectedError,
     JiraDataCenterModeError,
     JiraInsecureBaseUrlError,
@@ -23,6 +24,7 @@ from application.errors import (
     JiraSelectionRequiredError,
     JiraSetupRequiredError,
     JiraSiteSelectionRequiredError,
+    JiraTokenRejectedError,
     MissingProviderCredentialsError,
     SourceItemNotFoundError,
     SourceNotConnectedError,
@@ -39,12 +41,24 @@ from composition.errors import (
     JiraConnectorError,
     JiraConnectorSyncError,
     JiraIssueLimitExceededError,
+    JiraRequestRateLimitedError,
+    JiraRequestTimeoutError,
+    JiraUnexpectedResponseError,
+    JiraUnavailableError,
+    JiraUnreachableError,
     KnowledgeLoadError,
     PartialDocumentOperationError,
     UnknownUploadedDocumentError,
 )
 from composition.software_delivery.chat import ToolRunFailedError
 from domain.errors import (
+    ConnectorAuthError,
+    ConnectorError,
+    ConnectorNetworkError,
+    ConnectorNotFoundError,
+    ConnectorRateLimitError,
+    ConnectorTimeoutError,
+    ConnectorUnavailableError,
     DomainValidationError,
     ProviderAuthError,
     ProviderCreditsError,
@@ -206,6 +220,161 @@ def test_provider_error_uses_fixed_sanitized_detail() -> None:
 
     assert problem.detail == "The model provider could not complete the request."
     assert "sk-secret" not in problem.detail
+
+
+@pytest.mark.parametrize(
+    ("exc", "status", "code", "detail"),
+    [
+        (
+            ConnectorAuthError("vendor body"),
+            502,
+            "connector_auth_failed",
+            "The connector rejected the credentials or permissions.",
+        ),
+        (
+            ConnectorNotFoundError("vendor body"),
+            404,
+            "connector_not_found",
+            "The requested connector resource was not found.",
+        ),
+        (
+            ConnectorRateLimitError("vendor body"),
+            502,
+            "connector_rate_limited",
+            "The connector rate limit was exceeded.",
+        ),
+        (
+            ConnectorTimeoutError("vendor body"),
+            502,
+            "connector_timeout",
+            "The connector request timed out.",
+        ),
+        (
+            ConnectorNetworkError("vendor body"),
+            502,
+            "connector_network_error",
+            "The connector network request failed.",
+        ),
+        (
+            ConnectorUnavailableError("vendor body"),
+            502,
+            "connector_unavailable",
+            "The connector is temporarily unavailable.",
+        ),
+        (
+            ConnectorError("vendor body"),
+            502,
+            "connector_request_failed",
+            "The connector request failed.",
+        ),
+        (
+            GitHubConnectorError("vendor body"),
+            502,
+            "github_request_failed",
+            "The GitHub request failed.",
+        ),
+    ],
+)
+def test_shared_connector_problem_details_stay_provider_agnostic(
+    exc: BaseException, status: int, code: str, detail: str
+) -> None:
+    """Pin shared connector_* copy so Jira-specific mapping cannot change it (#669)."""
+    problem = problem_from_exception(exc)
+
+    assert problem.status == status
+    assert problem.code == code
+    assert problem.detail == detail
+    assert "vendor body" not in problem.detail
+    assert problem.type == f"https://kernector.dev/problems/{code}"
+
+
+@pytest.mark.parametrize(
+    ("exc", "status", "code", "detail_contains"),
+    [
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=17),
+            502,
+            "jira_request_failed",
+            "Try again in 17 seconds.",
+        ),
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=90),
+            502,
+            "jira_request_failed",
+            "Try again in 2 minutes.",
+        ),
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=None),
+            502,
+            "jira_request_failed",
+            "Wait a few minutes, then try again.",
+        ),
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=0),
+            502,
+            "jira_request_failed",
+            "Wait a few minutes, then try again.",
+        ),
+        (
+            JiraRequestTimeoutError("x"),
+            502,
+            "jira_request_failed",
+            "Jira took too long to respond. Try again.",
+        ),
+        (
+            JiraUnreachableError("x"),
+            502,
+            "jira_request_failed",
+            "Kernector can't reach Jira.",
+        ),
+        (
+            JiraUnavailableError("x"),
+            502,
+            "jira_request_failed",
+            "Jira is temporarily unavailable. Try again later.",
+        ),
+        (
+            JiraUnexpectedResponseError("x"),
+            502,
+            "jira_request_failed",
+            "Jira returned a web page instead of API data.",
+        ),
+        (
+            JiraConnectorError("vendor body"),
+            502,
+            "jira_request_failed",
+            "The Jira request failed.",
+        ),
+        (
+            JiraBaseUrlInvalidError("x"),
+            409,
+            "jira_base_url_invalid",
+            "No Jira API was found at this URL.",
+        ),
+        (
+            JiraTokenRejectedError("x"),
+            409,
+            "jira_reauthorization_required",
+            "Jira rejected this token.",
+        ),
+        (
+            JiraDataCenterCredentialsRejectedError("rejected"),
+            409,
+            "jira_reauthorization_required",
+            "Jira Data Center rejected the Hub credential. Reconnect from the Hub.",
+        ),
+    ],
+)
+def test_jira_connect_failure_problem_details(
+    exc: BaseException, status: int, code: str, detail_contains: str
+) -> None:
+    problem = problem_from_exception(exc)
+
+    assert problem.status == status
+    assert problem.code == code
+    assert detail_contains in problem.detail
+    assert "vendor body" not in problem.detail
+    assert problem.type == f"https://kernector.dev/problems/{code}"
 
 
 @pytest.mark.parametrize(

@@ -217,6 +217,11 @@ class ConnectorTimeoutError(ConnectorUnavailableError):
 class ConnectorNetworkError(ConnectorUnavailableError):
     """A transport-level failure prevented reaching the provider."""
 
+
+class ConnectorProtocolError(ConnectorError):
+    """The provider returned a redirect or non-API response body."""
+
+
 class ToolApprovalNotFoundError(DomainValidationError):
     """No pending approval matches the trusted conversation and approval id."""
 

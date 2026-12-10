@@ -16,6 +16,7 @@ from domain.errors import (
     ConnectorError,
     ConnectorNetworkError,
     ConnectorNotFoundError,
+    ConnectorProtocolError,
     ConnectorTimeoutError,
     ConnectorUnavailableError,
 )
@@ -27,6 +28,7 @@ _MSG_TIMEOUT = "The Jira request timed out."
 _MSG_NETWORK = "The Jira network request failed."
 _MSG_UNAVAILABLE = "Jira is temporarily unavailable."
 _MSG_REQUEST_FAILED = "The Jira request failed."
+_MSG_PROTOCOL = "Jira returned a non-API response."
 _API_BASE = "https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3"
 
 
@@ -181,8 +183,7 @@ class HttpJiraClient:
         """
         try:
             response = self._client.request("GET", path, params=params)
-            response.raise_for_status()
-            return response.json()
+            return _decode_json_response(response, self._httpx)
         except Exception as error:
             raise map_httpx_error(error, self._httpx) from None
 
@@ -194,13 +195,24 @@ class HttpJiraClient:
     ) -> Mapping[str, object]:
         try:
             response = self._client.request(method, path, **kwargs)
-            response.raise_for_status()
-            payload = response.json()
+            payload = _decode_json_response(response, self._httpx)
         except Exception as error:
             raise map_httpx_error(error, self._httpx) from None
         if not isinstance(payload, Mapping):
-            raise ConnectorError(_MSG_REQUEST_FAILED)
+            raise ConnectorProtocolError(_MSG_PROTOCOL)
         return payload
+
+
+def _decode_json_response(response: object, httpx_module: object) -> object:
+    """Raise for status/redirects, then decode JSON without leaking bodies."""
+    status = int(getattr(response, "status_code"))
+    if 300 <= status < 400:
+        raise ConnectorProtocolError(_MSG_PROTOCOL)
+    getattr(response, "raise_for_status")()
+    try:
+        return getattr(response, "json")()
+    except ValueError as error:
+        raise ConnectorProtocolError(_MSG_PROTOCOL) from error
 
 
 def parse_project(raw: object) -> JiraProject:
@@ -231,6 +243,8 @@ def map_httpx_error(error: BaseException, httpx_module: object) -> ConnectorErro
             return ConnectorNotFoundError(_MSG_NOT_FOUND)
         if status == 429:
             return JiraRateLimitError(_retry_after(error.response.headers.get("Retry-After")))
+        if 300 <= status < 400:
+            return ConnectorProtocolError(_MSG_PROTOCOL)
         if status >= 500:
             return ConnectorUnavailableError(_MSG_UNAVAILABLE)
         return ConnectorError(_MSG_REQUEST_FAILED)
@@ -240,4 +254,6 @@ def map_httpx_error(error: BaseException, httpx_module: object) -> ConnectorErro
         return ConnectorNetworkError(_MSG_NETWORK)
     if isinstance(error, ConnectorError):
         return error
+    if isinstance(error, ValueError):
+        return ConnectorProtocolError(_MSG_PROTOCOL)
     return ConnectorError(_MSG_REQUEST_FAILED)
