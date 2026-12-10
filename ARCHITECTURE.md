@@ -761,6 +761,39 @@ build it.
   verification, freshness, evidence, and each end's contexts. Edges are
   scoped to the observing source's project; they never leak across projects.
 
+#### Context assembly (#673 / Feature #377)
+
+- **Use case.** `AssembleProjectContext` (`application/project/assemble_context.py`)
+  returns an ephemeral `ProjectContextBundle` for the built-in `answer`
+  purpose. Bundles are never persisted.
+- **Authorization.** Before any lookup, relationship list, retrieval or memory
+  read, composition runs `may_access_project(..., "project.read")` over one
+  shared `MembershipGrantProjectAccessPolicy`. Denial raises
+  `ProjectAccessDeniedError`, mapped to the same sanitized 404
+  `project_not_found` as `ProjectNotFoundError` (ADR 0016 §6).
+- **Ports.** Injected seams: artifact lookup, one-hop relationship list,
+  model-free `RetrieveKnowledgeProtocol` (composition wires plain
+  `RetrieveKnowledge` by default; no rewriter / `ChatModel` inside the
+  assembler), `TokenCounter` (character-based default), optional
+  `ApprovedMemoryPort`, catalog/index/chunk reads, and association resolve.
+- **Sections.** `anchors`, `verified_related`, `inferred_related` (only when
+  `include_inferred`), `retrieved_evidence`, `approved_memory`, `excluded`
+  (counts by reason), and `trace` (steps, counts, budget use, truncated
+  sections, unresolved anchors, memory/history status). Every item is marked
+  untrusted and carries source reference, revision and association.
+- **Freshness.** `stale` and `removed` edges and non-current revisions are
+  excluded and counted; they are not returned as evidence (ADR 0011 §7 as
+  accepted for #673).
+- **Budget.** Configurable section weights (defaults: anchors 0.25,
+  verified_related 0.25, retrieved_evidence 0.30, approved_memory 0.15,
+  inferred_related 0.05), normalized over active sections; deterministic
+  truncation by rank; budget never exceeded.
+- **Composition.** `build_assemble_project_context` in
+  `composition/project/assemble.py` binds one `workspace_id`, reuses a caller
+  retriever when provided (A5), and does not expose MCP yet (#677).
+- **Rewrite isolation.** `RewriteAndRetrieveKnowledge` forwards every
+  `RetrieveRequest` field and skips the rewriter for identifier-only requests.
+
 The responsibilities follow the [layer table](#layers) and its import rules
 unchanged:
 

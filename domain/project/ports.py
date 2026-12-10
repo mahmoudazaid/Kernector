@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from typing import Protocol
 
 from domain.knowledge import CatalogDocument
@@ -174,3 +175,32 @@ class AssociationEvidenceSource(Protocol):
     """Provider-declared links between scopes (Jira remote links, for example)."""
 
     def evidence(self) -> Sequence[AssociationEvidence]: ...
+
+
+class TokenCounter(Protocol):
+    """Estimate token cost for context-bundle budgeting (#673)."""
+
+    def count(self, text: str) -> int:
+        """Return a non-negative token estimate for *text*."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class ApprovedMemoryItem:
+    """Approved project-memory candidate for the bundle memory section (#331/#673)."""
+
+    item_id: str
+    text: str
+    review_state: str = "current"
+    source_type: str = "project_memory"
+    source_id: str = ""
+    revision: str = ""
+    association: str = ""
+
+
+class ApprovedMemoryPort(Protocol):
+    """Optional approved-memory read for context assembly (#673)."""
+
+    def list_approved(self, project_id: str) -> tuple[ApprovedMemoryItem, ...]:
+        """Return approved memory items for *project_id*."""
+        ...
