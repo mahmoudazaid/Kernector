@@ -105,7 +105,7 @@ export function JiraConnectWizard({
   savedEdition,
   canChangeEdition = true,
   configurationVersion,
-  configurationBaseUrl: _configurationBaseUrl,
+  configurationBaseUrl,
   dcOauthReady = false,
   busy = false,
   putConfiguration,
@@ -118,7 +118,7 @@ export function JiraConnectWizard({
   const descriptionId = useId();
 
   const [edition, setEdition] = useState<JiraEdition | null>(null);
-  const [baseUrl, setBaseUrl] = useState("");
+  const [baseUrl, setBaseUrl] = useState(configurationBaseUrl ?? "");
   const [patValue, setPatValue] = useState("");
   const [showPat, setShowPat] = useState(false);
   const [localBusy, setLocalBusy] = useState(false);
@@ -138,13 +138,13 @@ export function JiraConnectWizard({
     }
     wasOpenRef.current = true;
     setEdition(null);
-    setBaseUrl("");
+    setBaseUrl(configurationBaseUrl ?? "");
     setPatValue("");
     setShowPat(false);
     setError(null);
     setRedirecting(false);
     setLocalBusy(false);
-  }, [open]);
+  }, [open, configurationBaseUrl]);
 
   function selectEdition(next: JiraEdition) {
     if (!canChangeEdition && savedEdition && next !== savedEdition) {

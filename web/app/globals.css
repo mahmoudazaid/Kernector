@@ -3325,11 +3325,14 @@ a.kern-btn {
 
 .kern-jira-connect-body {
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   display: grid;
   align-content: start;
   gap: var(--kern-space-3);
-  padding-right: 2px;
+  /* Keep option borders + input focus rings inside the scrollport so
+     WebKit does not clip the left/right strokes. */
+  padding: 6px 8px;
 }
 
 .kern-jira-connect-content {
@@ -3382,11 +3385,13 @@ a.kern-btn {
 
 .kern-jira-wizard-option.is-selected {
   color: var(--kern-ink);
-  border-color: color-mix(in srgb, var(--kern-accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--kern-accent) 55%, var(--kern-line));
   background:
     var(--kern-control-sheen),
     var(--kern-accent-soft);
-  box-shadow: var(--kern-control-emboss);
+  box-shadow:
+    var(--kern-control-emboss),
+    0 0 0 1px color-mix(in srgb, var(--kern-accent) 28%, transparent);
 }
 
 .kern-jira-wizard-option input {
@@ -3442,6 +3447,23 @@ a.kern-btn {
   color: var(--kern-muted);
   font-size: var(--kern-text-sm);
   font-weight: 400;
+}
+
+/* Outline paints outside the box and is clipped by the scroll body; use
+   an inset ring that stays fully visible. */
+.kern-jira-connect .kern-settings-input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--kern-focus) 55%, var(--kern-line));
+  box-shadow:
+    var(--kern-control-emboss),
+    0 0 0 2px color-mix(in srgb, var(--kern-focus) 35%, transparent);
+}
+
+.kern-jira-connect .kern-credential-mask__action:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--kern-control-emboss),
+    0 0 0 2px color-mix(in srgb, var(--kern-focus) 35%, transparent);
 }
 
 .kern-jira-wizard-configure {

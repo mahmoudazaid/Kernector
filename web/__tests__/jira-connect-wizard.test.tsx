@@ -117,18 +117,23 @@ describe("JiraConnectWizard", () => {
     ).not.toBeChecked();
   });
 
-  it("opens freshly without a cached Base URL after close and reopen", async () => {
+  it("restores the saved Base URL and drops unsaved edits on reopen", async () => {
     const props = wizardProps({
-      configurationBaseUrl: "https://portail.agir.orange.com",
+      configurationBaseUrl: "https://saved.example.com",
     });
     const { rerender } = render(<JiraConnectWizard {...props} />);
     const user = userEvent.setup();
 
     await selectEdition(user, /jira data center/i);
     const url = screen.getByRole("textbox", { name: /base url/i });
-    expect(url).toHaveValue("");
-    await user.type(url, "https://jira.example.com");
-    expect(url).toHaveValue("https://jira.example.com");
+    expect(url).toHaveValue("https://saved.example.com");
+    await user.clear(url);
+    await user.type(url, "https://draft.example.com");
+    expect(url).toHaveValue("https://draft.example.com");
+    await user.type(
+      screen.getByLabelText(/^personal access token$/i),
+      "draft-pat",
+    );
 
     rerender(<JiraConnectWizard {...props} open={false} />);
     await waitFor(() =>
@@ -141,7 +146,7 @@ describe("JiraConnectWizard", () => {
       <JiraConnectWizard
         {...props}
         open
-        configurationBaseUrl="https://portail.agir.orange.com"
+        configurationBaseUrl="https://saved.example.com"
       />,
     );
 
@@ -155,7 +160,9 @@ describe("JiraConnectWizard", () => {
     expect(screen.queryByRole("textbox", { name: /base url/i })).not.toBeInTheDocument();
 
     await selectEdition(user, /jira data center/i);
-    expect(screen.getByRole("textbox", { name: /base url/i })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: /base url/i })).toHaveValue(
+      "https://saved.example.com",
+    );
     expect(screen.getByLabelText(/^personal access token$/i)).toHaveValue("");
   });
 
@@ -435,11 +442,15 @@ describe("Jira connect modal layout regression", () => {
     expect(css).toContain("height: min(calc(100vh - 2rem), 560px);");
     expect(css).toContain(".kern-jira-connect-body");
     expect(css).toContain("overflow-y: auto;");
-    expect(css).toMatch(
-      /\.kern-jira-wizard-option input\s*\{[^}]*box-sizing:\s*border-box/s,
+    expect(css).toContain("padding: 6px 8px;");
+    expect(css).toContain(
+      ".kern-jira-connect .kern-settings-input:focus-visible",
     );
     expect(css).toMatch(
-      /\.kern-jira-wizard-option\s*\{[^}]*overflow:\s*visible/s,
+      /\.kern-jira-wizard-option input\s*\{[^}]*box-sizing:\s*border-box/,
+    );
+    expect(css).toMatch(
+      /\.kern-jira-wizard-option\s*\{[^}]*overflow:\s*visible/,
     );
 
     const submitPat = vi
