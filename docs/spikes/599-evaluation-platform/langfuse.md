@@ -77,7 +77,7 @@ Evidence tiers: **V** = runtime-verified in this PoC, **D** = vendor docs / offi
 | 9 | API / SDK | 4 | 4 | 4 | V: SDK adapter unit-tested with fake; live read-back U |
 | 10 | Human feedback | U | U | 2 | D: annotation/export documented by vendor; not exercised |
 | 11 | Isolation / security | U | U | 3 | Mandatory 3–4: design uses separate projects/keys; dual-project probe U |
-| 12 | Deployment | U | 3 | 3 | Compose provided (port 3100, project `kernector-langfuse-poc`); clean start evidence depends on local Docker pull |
+| 12 | Deployment | U | 3 | 3 | Compose provided (Langfuse **v4** web/worker + Postgres + ClickHouse + Redis + MinIO, UI `:3100`). First naive `langfuse:3` single-container attempt failed (`CLICKHOUSE_URL` required). Self-hosted is heavier than Cloud; clean authenticated start still operator-gated |
 | 13 | Licensing | 4 | 4 | 4 | D: MIT for OSS self-host; Cloud ToS — verify at https://langfuse.com (date 2026-12-10); commercial distribution still legal-review |
 | 14 | Cost | 3 | 3 | 3 | D: free tier + self-host infra; commercial workload estimate in PROTOCOL; measured tokens U |
 | 15 | Complexity / lock-in | — | — | 4 | V: small adapter (~LOC in spike); export via SDK; migration checklist in PROTOCOL |
