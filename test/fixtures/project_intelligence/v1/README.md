@@ -1,14 +1,21 @@
-# Project Intelligence fixture v1 — Part A0 (profile evidence)
+# Project Intelligence fixture v1 — Part A0 + assembly gold (#673)
 
 Profile-evidence subset for [#387](https://github.com/mahmoudazaid/Kernector/issues/387) Phase A,
 [#429](https://github.com/mahmoudazaid/Kernector/issues/429) automation framework extension,
 and [#371](https://github.com/mahmoudazaid/Kernector/issues/371) Part A0.
 
-**In scope here:** technology-profile files, profile variants, and
-`gold/profile_proj.yaml` with client-declared component labels.
+**In scope here:** technology-profile files, profile variants,
+`gold/profile_proj.yaml` with client-declared component labels, and the
+[#673](https://github.com/mahmoudazaid/Kernector/issues/673) assembly fixtures:
 
-**Out of scope:** Jira/PAY decoys, relationships gold, evaluation runner, and
-the rest of `#371` Part A (blocked by `#370`).
+- `jira/PROJ-123.json`, `PROJ-130.json`, `PROJ-140.json`, `PAY-123.json`
+- `acme/proj-orders/orders/cancel.py`, `acme/proj-orders/docs/orders.md`
+- existing `acme/proj-tests/tests/orders/cancel_order.robot`
+- `gold/context_PROJ-123.yaml` (AC1 expected anchors / verified related; PAY
+  excluded)
+
+**Out of scope:** full relationships gold evaluation runner and the rest of
+`#371` Part A automation beyond these assembly seeds.
 
 A0 multi-component sample still centers on **Robot Framework** (`proj-tests`) and
 **Playwright** (`proj-e2e`). Additional #429 detector coverage uses offline

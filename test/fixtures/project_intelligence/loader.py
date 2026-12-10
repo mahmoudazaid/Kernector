@@ -26,6 +26,13 @@ REQUIRED_PATHS: tuple[str, ...] = (
     "profile_variants/unrecognized/tests/manifest.weird",
     "profile_variants/unrecognized/tests/WeirdTest.xyz",
     "gold/profile_proj.yaml",
+    "gold/context_PROJ-123.yaml",
+    "jira/PROJ-123.json",
+    "jira/PROJ-130.json",
+    "jira/PROJ-140.json",
+    "jira/PAY-123.json",
+    "acme/proj-orders/orders/cancel.py",
+    "acme/proj-orders/docs/orders.md",
 )
 
 GOLD_SCHEMA_FIELDS: frozenset[str] = frozenset(
