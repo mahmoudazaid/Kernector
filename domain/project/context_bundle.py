@@ -1,0 +1,90 @@
+"""Ephemeral project context bundle contracts (ADR 0011 §7, #673)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Mapping
+
+
+BUILT_IN_PURPOSE_ANSWER = "answer"
+
+SECTION_ANCHORS = "anchors"
+SECTION_VERIFIED_RELATED = "verified_related"
+SECTION_INFERRED_RELATED = "inferred_related"
+SECTION_RETRIEVED_EVIDENCE = "retrieved_evidence"
+SECTION_APPROVED_MEMORY = "approved_memory"
+
+DEFAULT_SECTION_WEIGHTS: Mapping[str, float] = {
+    SECTION_ANCHORS: 0.25,
+    SECTION_VERIFIED_RELATED: 0.25,
+    SECTION_RETRIEVED_EVIDENCE: 0.30,
+    SECTION_APPROVED_MEMORY: 0.15,
+    SECTION_INFERRED_RELATED: 0.05,
+}
+
+EXCLUDED_STALE = "stale"
+EXCLUDED_REMOVED = "removed"
+EXCLUDED_NON_CURRENT = "non_current"
+EXCLUDED_CROSS_PROJECT = "cross_project"
+EXCLUDED_UNRESOLVED = "unresolved"
+
+HISTORY_NOT_AVAILABLE = "not_available"
+MEMORY_ABSENT = "absent"
+MEMORY_EMPTY = "empty"
+
+
+@dataclass(frozen=True, slots=True)
+class ContextBundleItem:
+    """One evidence item in a context bundle section."""
+
+    source_type: str
+    source_id: str
+    revision: str
+    association: str
+    text: str
+    untrusted: bool = True
+    relation_type: str | None = None
+    direction: str | None = None
+    chunk_index: int | None = None
+    review_state: str | None = None
+    item_id: str | None = None
+    label: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExcludedCounts:
+    """Counts of evidence dropped with reasons."""
+
+    reasons: Mapping[str, int] = field(default_factory=dict)
+
+    def total(self) -> int:
+        return sum(self.reasons.values())
+
+
+@dataclass(frozen=True, slots=True)
+class ContextBundleTrace:
+    """Assembly steps, counts and budget use (#673)."""
+
+    steps: tuple[str, ...]
+    counts: Mapping[str, int]
+    budget_limit: int
+    budget_used: int
+    truncated_sections: tuple[str, ...] = ()
+    unresolved_anchors: tuple[str, ...] = ()
+    memory_status: str = MEMORY_ABSENT
+    history_status: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectContextBundle:
+    """Deterministic, project-scoped context for the built-in ``answer`` purpose."""
+
+    project_id: str
+    purpose: str
+    anchors: tuple[ContextBundleItem, ...]
+    verified_related: tuple[ContextBundleItem, ...]
+    inferred_related: tuple[ContextBundleItem, ...]
+    retrieved_evidence: tuple[ContextBundleItem, ...]
+    approved_memory: tuple[ContextBundleItem, ...]
+    excluded: ExcludedCounts
+    trace: ContextBundleTrace

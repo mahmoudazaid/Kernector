@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted ([#370], [#673])
 
 ## Context
 
@@ -223,8 +223,10 @@ invalidates instead of rebuilding.
   example `PROJ-123`, before any semantic search.
 - **Bounded traversal.** At most 2 hops from the seed artifacts. A consumer
   may ask for fewer.
-- **Ranking.** Verified before unverified, current before stale, and then
-  confidence. `rejected` and `removed` edges are never returned as evidence.
+- **Ranking.** Verified before unverified, then confidence, among **current**
+  evidence only. `rejected`, `removed` and `stale` edges are never returned as
+  evidence; the assembler counts them under exclusions ([#673] AC3). Presenting
+  labelled stale-only evidence is deferred to [#675] if product needs it later.
 - **Token budgeting.** The assembler fits the bundle into the consumer's budget
   and reports what it left out.
 - **Context is ephemeral.** A context bundle is computed for one request and
@@ -402,7 +404,7 @@ Every result reports each context with exactly one outcome:
 | `empty` | The context is associated and synced, but nothing relevant matched. |
 | `not_associated` | No confirmed association provides this context for the project or component. |
 | `unsupported` | A source exists, but its format cannot be parsed safely, so it contributes nothing. |
-| `stale_only` | The only matching evidence is `stale`. It is included with that label and never presented as current. |
+| `stale_only` | The only matching evidence is `stale`. It is **not** included as evidence; the assembler counts it under exclusions ([#673]). A later ticket may surface a labelled stale-only section without changing this outcome token. |
 | `excluded_by_purpose` | The purpose's policy excludes this context (decision 10.3). Nothing from it is included, whether or not evidence matched. |
 
 The outcome values are a fixed core contract in `domain/`, not pack
@@ -509,8 +511,18 @@ Approved decisions stay in [#331], and history stays in [#344].
   from inference grows only as fast as people confirm candidates.
 - Storage stays inside SQLite. The revisit triggers above decide when that
   stops being enough.
-- This ADR adds no code, migration or schema. The implementing tickets add the
-  architecture tests that pin these rules.
+- Acceptance ([#370], [#673]) does not add schema by itself. Enforcing tests
+  for assembly and access include:
+  - `test/application/test_rewrite_and_retrieve.py` — `RetrieveRequest` field
+    forwarding and project isolation through rewrite
+  - `test/application/project/test_assemble_context.py` — access deny-before
+    ports, one-hop assembly, exclusions, budget, inferred gating, memory port
+  - `test/architecture/test_assemble_project_context.py` — no `ChatModel` on
+    the assembler; application ports-only imports
+  - `test/architecture/test_project_intelligence_neutral.py` — pack/provider
+    neutrality for project, artifact and relationship layers
+  - `test/presentation/http/test_problem_from_exception.py` — sanitized 404
+    for `ProjectAccessDeniedError`
 
 ## End-to-end example
 
@@ -552,8 +564,8 @@ relationship, which decision 10.2 allows.
 - [ADR 0010](0010-mcp-side-effect-tools-shared-registry-hitl.md) — MCP shared
   registry and human approval
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)
-- Issues: [#370] (this ADR), [EPIC #369], [EPIC #68], [EPIC #257], [#331],
-  [#337], [#344], [#371]–[#379], [#387], [#388], [#389]
+- Issues: [#370] (this ADR), [#673] (core assembly), [EPIC #369], [EPIC #68],
+  [EPIC #257], [#331], [#337], [#344], [#371]–[#379], [#387], [#388], [#389]
 
 [#163]: https://github.com/mahmoudazaid/Kernector/issues/163
 [#270]: https://github.com/mahmoudazaid/Kernector/issues/270
@@ -572,6 +584,8 @@ relationship, which decision 10.2 allows.
 [#377]: https://github.com/mahmoudazaid/Kernector/issues/377
 [#378]: https://github.com/mahmoudazaid/Kernector/issues/378
 [#379]: https://github.com/mahmoudazaid/Kernector/issues/379
+[#673]: https://github.com/mahmoudazaid/Kernector/issues/673
+[#675]: https://github.com/mahmoudazaid/Kernector/issues/675
 [#387]: https://github.com/mahmoudazaid/Kernector/issues/387
 [#388]: https://github.com/mahmoudazaid/Kernector/issues/388
 [#389]: https://github.com/mahmoudazaid/Kernector/issues/389

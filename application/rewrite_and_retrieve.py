@@ -102,6 +102,22 @@ class RewriteAndRetrieveKnowledge:
             raise
 
     def _execute(self, request: RetrieveRequest) -> RewriteRetrieveResponse:
+        # Identifier-only requests skip rewrite; blank query must not hit the model.
+        if not request.query and request.identifiers:
+            retrieve_response = self._retrieve.execute(request)
+            log_operation(
+                logger,
+                operation="rewrite_retrieve",
+                outcome="success",
+                hit_count=len(retrieve_response.hits),
+                source_type=_source_types(retrieve_response.hits),
+            )
+            return RewriteRetrieveResponse(
+                hits=retrieve_response.hits,
+                original_query=request.query,
+                rewritten_query="",
+            )
+
         if len(request.query) > self._max_input_length:
             raise InputRejectedError(
                 f"query must be at most {self._max_input_length} characters, "
@@ -121,11 +137,15 @@ class RewriteAndRetrieveKnowledge:
             raise QueryRewriteFailure(
                 "Rewritten query exceeded the maximum input length"
             )
+        # Forward every RetrieveRequest field; only ``query`` changes (#673).
         retrieve_response = self._retrieve.execute(
             RetrieveRequest(
                 query=rewritten,
                 retrieval_limit=request.retrieval_limit,
                 metadata_filters=request.metadata_filters,
+                project_id=request.project_id,
+                contexts=request.contexts,
+                identifiers=request.identifiers,
             )
         )
         log_operation(
