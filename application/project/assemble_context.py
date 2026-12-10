@@ -426,8 +426,8 @@ class AssembleProjectContext:
         query = " ".join(parts)
         if len(query) > self._max_input_length:
             query = query[: self._max_input_length]
-        # Over-fetch so first-chunk self-hits already in anchors can be
-        # skipped before the final limit without starving other hits.
+        # Over-fetch so first-chunk self-hits already in anchors can be kept
+        # without counting toward the non-anchor limit of 8.
         fetch_limit = _DEFAULT_RETRIEVAL_LIMIT + len(
             {(item.source_type, item.source_id) for item in anchor_items}
         )
@@ -443,14 +443,14 @@ class AssembleProjectContext:
             for item in anchor_items
         }
         items: list[ContextBundleItem] = []
+        others = 0
         for hit in response.hits:
             reference = hit.chunk.reference
-            if (
+            is_anchor = (
                 reference.source_type,
                 reference.source_id,
                 hit.chunk.index,
-            ) in anchor_chunks:
-                continue
+            ) in anchor_chunks
             associations = self._associations_for(reference, request.project_id)
             if not associations:
                 excluded.add(EXCLUDED_CROSS_PROJECT)
@@ -466,7 +466,9 @@ class AssembleProjectContext:
                     chunk_index=hit.chunk.index,
                 )
             )
-            if len(items) >= _DEFAULT_RETRIEVAL_LIMIT:
+            if not is_anchor:
+                others += 1
+            if others >= _DEFAULT_RETRIEVAL_LIMIT:
                 break
         return items
 
@@ -516,12 +518,17 @@ class AssembleProjectContext:
         list[ContextBundleItem],
         list[ContextBundleItem],
     ]:
+        counted: set[tuple[object, ...]] = set()
+
         def keep(items: list[ContextBundleItem]) -> list[ContextBundleItem]:
             kept: list[ContextBundleItem] = []
             for item in items:
                 reference = SourceReference(item.source_id, item.source_type)
                 if not self._is_current(reference, item.revision):
-                    excluded.add(EXCLUDED_NON_CURRENT)
+                    key = (item.source_type, item.source_id, item.chunk_index)
+                    if key not in counted:
+                        counted.add(key)
+                        excluded.add(EXCLUDED_NON_CURRENT)
                     continue
                 kept.append(item)
             return kept
@@ -550,9 +557,9 @@ class AssembleProjectContext:
     ]:
         # Same key in every section: source + chunk (+ memory item_id).
         # Verified relation types merge onto the kept earlier item. Inferred
-        # must not absorb onto earlier sections. Retrieved and inferred may
-        # both keep the same chunk until after budgeting, so a tight inferred
-        # budget does not delete the unlabelled copy still needed in retrieved.
+        # must not absorb onto earlier sections. Retrieved is deduplicated
+        # only against itself; `_apply_budget` drops copies that survive in
+        # another section after that section's budget is applied.
         location: dict[tuple[object, ...], tuple[list[ContextBundleItem], int]] = {}
 
         def item_key(item: ContextBundleItem) -> tuple[object, ...]:
@@ -614,13 +621,10 @@ class AssembleProjectContext:
 
         anchors = filter_section(anchors)
         verified = filter_section(verified, absorb_relations=True)
-        retrieved = filter_section(retrieved)
-        memory = filter_section(memory)
-        # Let inferred keep chunks also present in retrieved; `_apply_budget`
-        # drops the retrieved copies that survive in labelled sections.
-        for item in retrieved:
-            location.pop(item_key(item), None)
         inferred = filter_section(inferred)
+        memory = filter_section(memory)
+        location.clear()
+        retrieved = filter_section(retrieved)
         return anchors, verified, inferred, retrieved, memory
 
     def _apply_budget(
