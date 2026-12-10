@@ -73,6 +73,42 @@ def test_repo_file_defaults_to_code_file() -> None:
     assert descriptor.revision == "sha-file"
 
 
+def test_markdown_repo_file_is_document() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+
+    descriptor = extractor.describe(_file_document("docs/orders.md"))
+
+    assert descriptor is not None
+    assert descriptor.kind == ArtifactKind.DOCUMENT
+
+
+def test_markdown_extension_alias_is_document() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+
+    descriptor = extractor.describe(_file_document("docs/orders.markdown"))
+
+    assert descriptor is not None
+    assert descriptor.kind == ArtifactKind.DOCUMENT
+
+
+def test_requirements_txt_stays_code_file() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+
+    descriptor = extractor.describe(_file_document("requirements.txt"))
+
+    assert descriptor is not None
+    assert descriptor.kind == ArtifactKind.CODE_FILE
+
+
+def test_rst_and_adoc_stay_code_file() -> None:
+    extractor = GitHubArtifactDescriptorExtractor()
+
+    for path in ("docs/guide.rst", "docs/guide.adoc"):
+        descriptor = extractor.describe(_file_document(path))
+        assert descriptor is not None
+        assert descriptor.kind == ArtifactKind.CODE_FILE
+
+
 def test_testing_role_marks_automated_test() -> None:
     extractor = GitHubArtifactDescriptorExtractor()
 
