@@ -466,6 +466,22 @@ Start handoff only after a ready `tool_workflow` decision (intent + one Issue).
 
 Enable with `DOMAIN_TOOL_PACKS=software-delivery`.
 
+## Context selection policies (#674)
+
+`build_context_selection_policies` registers purpose → evidence-role policies
+as data for `AssembleProjectContext`. Exclusion is an empty role set (no
+`excluded` token). The built-in core purpose `answer` is not registered here.
+
+| Purpose | Evidence roles (by context) | Notes |
+| --- | --- | --- |
+| `test_design` | `business`/`api_contract` → behaviour; `frontend`/`backend` → behaviour+implementation; `documentation` → behaviour+conventions; `testing` → coverage+conventions; `operations` excluded | `claim_roles`: behaviour |
+| `implementation_context` | behaviour from business/api_contract/documentation; implementation+conventions from frontend/backend/operations; coverage+conventions from testing | Declares two-hop `business —references→ api_operation ←references— frontend\|backend`; `derived_sections`: `technology_profile` |
+| `requirement_status` | behaviour from business/api_contract/documentation; implementation from frontend/backend/operations; coverage from testing | `claim_roles`: behaviour |
+
+Assertion rules (all three): `implements` (provider_declared / human_confirmed /
+confirmed-inferred) → `implementation_evidence`; `references` → `mention`.
+`test_generation` is intentionally unregistered until a dedicated ticket owns it.
+
 ## Project technology profile (#387 / #429)
 
 [`project_profile/`](project_profile/) profiles client-supplied project evidence

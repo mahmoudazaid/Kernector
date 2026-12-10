@@ -36,12 +36,19 @@ from domain.project.context_bundle import (
     SECTION_VERIFIED_RELATED,
     ContextBundleItem,
     ContextBundleTrace,
+    ContextEvidenceMembership,
+    ContextGroupEntry,
     ExcludedCounts,
     ProjectContextBundle,
+    item_identity_key,
 )
 from domain.project.errors import ProjectAccessDeniedError
 from domain.project.models import SourceAssociation
 from domain.project.ports import ApprovedMemoryPort, TokenCounter
+from domain.project.selection_policy import (
+    ContextSelectionPolicy,
+    ContextSelectionPolicyRegistry,
+)
 from domain.relationship.models import (
     FRESHNESS_CURRENT,
     FRESHNESS_REMOVED,
@@ -91,6 +98,7 @@ class AssembleProjectContextRequest:
     include_inferred: bool = False
     include_history: bool = False
     section_weights: Mapping[str, float] | None = None
+    contexts: tuple[str, ...] = ()
 
 
 @dataclass
@@ -105,7 +113,7 @@ class _ExclusionTally:
 
 
 class AssembleProjectContext:
-    """Build an ephemeral, project-scoped context bundle for ``answer``."""
+    """Build an ephemeral, project-scoped context bundle (#673 / #674)."""
 
     def __init__(
         self,
@@ -121,6 +129,7 @@ class AssembleProjectContext:
         associations_for: AssociationsForSource,
         memory: ApprovedMemoryPort | None = None,
         max_input_length: int = 10_000,
+        policies: ContextSelectionPolicyRegistry | None = None,
     ) -> None:
         self._read_check = read_check
         self._lookup = lookup
@@ -133,6 +142,7 @@ class AssembleProjectContext:
         self._associations_for = associations_for
         self._memory = memory
         self._max_input_length = max_input_length
+        self._policies = policies or ContextSelectionPolicyRegistry(policies={})
 
     def execute(
         self, request: AssembleProjectContextRequest
@@ -148,6 +158,8 @@ class AssembleProjectContext:
             HISTORY_NOT_AVAILABLE if request.include_history else None
         )
 
+        policy = self._resolve_policy(request.purpose)
+
         anchors, unresolved = self._resolve_anchors(request)
         steps.append("anchors_resolved")
         verified, inferred = self._collect_one_hop(
@@ -157,6 +169,18 @@ class AssembleProjectContext:
             excluded=excluded,
         )
         steps.append("relationships_listed")
+
+        if policy is not None and policy.two_hop_paths:
+            verified, inferred = self._collect_declared_two_hop(
+                request.project_id,
+                anchors,
+                policy=policy,
+                verified=verified,
+                inferred=inferred,
+                include_inferred=request.include_inferred,
+                excluded=excluded,
+            )
+            steps.append("two_hop_expanded")
 
         retrieved = self._retrieve_evidence(
             request,
@@ -181,6 +205,19 @@ class AssembleProjectContext:
         )
         steps.append("deduplicated")
 
+        anchors_items, verified, inferred, retrieved, memory_items = (
+            self._apply_policy_selection(
+                request,
+                policy,
+                anchors_items,
+                verified,
+                inferred,
+                retrieved,
+                memory_items,
+            )
+        )
+        steps.append("policy_selected")
+
         (
             anchors_items,
             verified,
@@ -198,6 +235,10 @@ class AssembleProjectContext:
             memory_items,
         )
         steps.append("budget_applied")
+
+        context_groups = self._build_context_groups(
+            anchors_items, verified, inferred, retrieved, memory_items
+        )
 
         counts = {
             "anchors": len(anchors_items),
@@ -227,13 +268,30 @@ class AssembleProjectContext:
                 memory_status=memory_status,
                 history_status=history_status,
             ),
+            context_groups=context_groups,
         )
 
+    def _resolve_policy(self, purpose: str) -> ContextSelectionPolicy | None:
+        if purpose == BUILT_IN_PURPOSE_ANSWER:
+            return None
+        return self._policies.get(purpose)
+
     def _validate_request(self, request: AssembleProjectContextRequest) -> None:
-        if request.purpose != BUILT_IN_PURPOSE_ANSWER:
-            raise ApplicationValidationError(
-                "purpose is not supported; only 'answer' is available"
-            )
+        if request.purpose == BUILT_IN_PURPOSE_ANSWER:
+            if request.contexts:
+                raise ApplicationValidationError(
+                    "contexts narrowing is not supported for the built-in 'answer' purpose"
+                )
+        elif not self._policies.has(request.purpose):
+            raise ApplicationValidationError("purpose is not supported")
+        else:
+            policy = self._policies.get(request.purpose)
+            assert policy is not None
+            allowed = set(policy.included_contexts())
+            if any(ctx not in allowed for ctx in request.contexts):
+                raise ApplicationValidationError(
+                    "contexts contains tokens outside the purpose's contexts"
+                )
         has_anchor = any(
             isinstance(anchor, str) and anchor.strip() for anchor in request.anchors
         )
@@ -359,17 +417,9 @@ class AssembleProjectContext:
                 verified.append(neighbour)
             elif view.verification == VERIFICATION_UNVERIFIED and include_inferred:
                 inferred.append(
-                    ContextBundleItem(
-                        source_type=neighbour.source_type,
-                        source_id=neighbour.source_id,
-                        revision=neighbour.revision,
-                        association=neighbour.association,
-                        text=neighbour.text,
+                    replace(
+                        neighbour,
                         untrusted=True,
-                        relation_type=neighbour.relation_type,
-                        relation_types=neighbour.relation_types,
-                        direction=neighbour.direction,
-                        chunk_index=neighbour.chunk_index,
                         label="inferred",
                     )
                 )
@@ -404,6 +454,8 @@ class AssembleProjectContext:
             relation_type=view.relation_type,
             direction=view.direction,
             confidence=view.confidence,
+            relation_origin=view.origin,
+            relation_verification=view.verification,
         )
         return item
 
@@ -587,6 +639,12 @@ class AssembleProjectContext:
                 relation_type=types[0] if types else existing.relation_type,
                 relation_types=tuple(types),
                 direction=existing.direction or incoming.direction,
+                relation_origin=existing.relation_origin or incoming.relation_origin,
+                relation_verification=(
+                    existing.relation_verification or incoming.relation_verification
+                ),
+                context_evidence=existing.context_evidence or incoming.context_evidence,
+                assertion=existing.assertion or incoming.assertion,
             )
 
         def seed_types(item: ContextBundleItem) -> ContextBundleItem:
@@ -731,6 +789,8 @@ class AssembleProjectContext:
         relation_type: str | None = None,
         direction: str | None = None,
         confidence: float | None = None,
+        relation_origin: str | None = None,
+        relation_verification: str | None = None,
     ) -> ContextBundleItem | None:
         del confidence
         association = self._association_token(descriptor.reference, project_id)
@@ -747,7 +807,298 @@ class AssembleProjectContext:
             relation_types=types,
             direction=direction,
             chunk_index=0,
+            relation_origin=relation_origin,
+            relation_verification=relation_verification,
         )
+
+    def _apply_policy_selection(
+        self,
+        request: AssembleProjectContextRequest,
+        policy: ContextSelectionPolicy | None,
+        anchors: list[ContextBundleItem],
+        verified: list[ContextBundleItem],
+        inferred: list[ContextBundleItem],
+        retrieved: list[ContextBundleItem],
+        memory: list[ContextBundleItem],
+    ) -> tuple[
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+        list[ContextBundleItem],
+    ]:
+        narrow = tuple(ctx for ctx in request.contexts if ctx)
+        inferred_keys = {item_identity_key(item) for item in inferred}
+
+        def decorate(
+            items: list[ContextBundleItem], *, section_inferred: bool
+        ) -> list[ContextBundleItem]:
+            kept: list[ContextBundleItem] = []
+            for item in items:
+                memberships = self._memberships_for(item, policy, narrow)
+                if policy is not None and not memberships:
+                    continue
+                assertion = self._classify_assertion(
+                    item,
+                    policy=policy,
+                    section_inferred=section_inferred
+                    or item_identity_key(item) in inferred_keys,
+                )
+                kept.append(
+                    replace(
+                        item,
+                        context_evidence=tuple(memberships),
+                        assertion=assertion,
+                    )
+                )
+            return self._rank_by_context_weight(kept, policy)
+
+        return (
+            decorate(anchors, section_inferred=False),
+            decorate(verified, section_inferred=False),
+            decorate(inferred, section_inferred=True),
+            decorate(retrieved, section_inferred=False),
+            decorate(memory, section_inferred=False),
+        )
+
+    def _memberships_for(
+        self,
+        item: ContextBundleItem,
+        policy: ContextSelectionPolicy | None,
+        narrow: tuple[str, ...],
+    ) -> list[ContextEvidenceMembership]:
+        descriptor = self._index.get(
+            SourceReference(item.source_id, item.source_type)
+        )
+        assignments = () if descriptor is None else descriptor.contexts
+        memberships: list[ContextEvidenceMembership] = []
+        for assignment in assignments:
+            context = assignment.context
+            if narrow and context not in narrow:
+                continue
+            if policy is None:
+                memberships.append(
+                    ContextEvidenceMembership(
+                        context=context,
+                        reason=assignment.reason,
+                        evidence_roles=(),
+                    )
+                )
+                continue
+            roles = policy.roles_for(context)
+            if roles is None or not roles:
+                continue
+            memberships.append(
+                ContextEvidenceMembership(
+                    context=context,
+                    reason=assignment.reason,
+                    evidence_roles=roles,
+                )
+            )
+        return memberships
+
+    def _classify_assertion(
+        self,
+        item: ContextBundleItem,
+        *,
+        policy: ContextSelectionPolicy | None,
+        section_inferred: bool,
+    ) -> str | None:
+        if section_inferred or item.label == "inferred":
+            return "candidate"
+        relation_types = tuple(
+            dict.fromkeys(
+                [
+                    *item.relation_types,
+                    *([item.relation_type] if item.relation_type else []),
+                ]
+            )
+        )
+        if policy is not None:
+            for rule in policy.assertion_rules:
+                if rule.relation_type not in relation_types:
+                    continue
+                if rule.origins is not None and (
+                    item.relation_origin is None
+                    or item.relation_origin not in rule.origins
+                ):
+                    continue
+                if rule.verifications is not None and (
+                    item.relation_verification is None
+                    or item.relation_verification not in rule.verifications
+                ):
+                    continue
+                return rule.label
+        if not relation_types:
+            return "retrieved_only"
+        return "related"
+
+    def _rank_by_context_weight(
+        self,
+        items: list[ContextBundleItem],
+        policy: ContextSelectionPolicy | None,
+    ) -> list[ContextBundleItem]:
+        def weight_for(item: ContextBundleItem) -> float:
+            if policy is None or not item.context_evidence:
+                return 0.0
+            weights: list[float] = []
+            for membership in item.context_evidence:
+                budget = policy.contexts.get(membership.context)
+                if budget is not None:
+                    weights.append(budget.weight)
+            return max(weights) if weights else 0.0
+
+        return sorted(
+            items,
+            key=lambda item: (
+                -weight_for(item),
+                item.source_type,
+                item.source_id,
+                item.chunk_index if item.chunk_index is not None else -1,
+                item.item_id or "",
+            ),
+        )
+
+    def _build_context_groups(
+        self,
+        *sections: list[ContextBundleItem],
+    ) -> Mapping[str, tuple[ContextGroupEntry, ...]]:
+        groups: dict[str, list[ContextGroupEntry]] = {}
+        seen: dict[str, set[tuple[object, ...]]] = {}
+        for section in sections:
+            for item in section:
+                key = item_identity_key(item)
+                for membership in item.context_evidence:
+                    bucket = groups.setdefault(membership.context, [])
+                    seen_keys = seen.setdefault(membership.context, set())
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    bucket.append(
+                        ContextGroupEntry(
+                            item_key=key,
+                            evidence_roles=membership.evidence_roles,
+                        )
+                    )
+        return {
+            context: tuple(entries)
+            for context, entries in sorted(groups.items())
+        }
+
+    def _collect_declared_two_hop(
+        self,
+        project_id: str,
+        anchors: Sequence[tuple[str, ContextBundleItem]],
+        *,
+        policy: ContextSelectionPolicy,
+        verified: list[ContextBundleItem],
+        inferred: list[ContextBundleItem],
+        include_inferred: bool,
+        excluded: _ExclusionTally,
+    ) -> tuple[list[ContextBundleItem], list[ContextBundleItem]]:
+        verified_out = list(verified)
+        inferred_out = list(inferred)
+        seen_keys = {
+            item_identity_key(item) for item in (*verified_out, *inferred_out)
+        }
+        for path in policy.two_hop_paths:
+            hop1, hop2 = path.steps
+            for anchor_key, _anchor_item in anchors:
+                midpoints = self._list_relationships.execute(
+                    project_id, anchor_key, filters=None
+                )
+                for mid_view in sorted(
+                    midpoints,
+                    key=lambda view: (
+                        -view.confidence,
+                        view.canonical_relation_type or view.relation_type,
+                        view.object.source_id or "",
+                    ),
+                ):
+                    if not self._view_matches_step(mid_view, hop1):
+                        continue
+                    if mid_view.freshness != FRESHNESS_CURRENT:
+                        continue
+                    if mid_view.verification == VERIFICATION_REJECTED:
+                        continue
+                    mid_endpoint = (
+                        mid_view.object
+                        if mid_view.direction == "outward"
+                        else mid_view.subject
+                    )
+                    if mid_endpoint.key is None:
+                        continue
+                    if hop1.endpoint_contexts and not (
+                        set(mid_endpoint.contexts) & hop1.endpoint_contexts
+                    ):
+                        continue
+                    second = self._list_relationships.execute(
+                        project_id, mid_endpoint.key, filters=None
+                    )
+                    for end_view in sorted(
+                        second,
+                        key=lambda view: (
+                            -view.confidence,
+                            view.canonical_relation_type or view.relation_type,
+                            view.object.source_id or "",
+                        ),
+                    ):
+                        if not self._view_matches_step(end_view, hop2):
+                            continue
+                        if end_view.freshness == FRESHNESS_STALE:
+                            excluded.add(EXCLUDED_STALE)
+                            continue
+                        if end_view.freshness == FRESHNESS_REMOVED:
+                            excluded.add(EXCLUDED_REMOVED)
+                            continue
+                        if end_view.freshness != FRESHNESS_CURRENT:
+                            excluded.add(EXCLUDED_NON_CURRENT)
+                            continue
+                        if end_view.verification == VERIFICATION_REJECTED:
+                            continue
+                        end_endpoint = (
+                            end_view.object
+                            if end_view.direction == "outward"
+                            else end_view.subject
+                        )
+                        if hop2.endpoint_contexts and not (
+                            set(end_endpoint.contexts) & hop2.endpoint_contexts
+                        ):
+                            continue
+                        neighbour = self._neighbour_item(
+                            project_id, end_view, excluded=excluded
+                        )
+                        if neighbour is None:
+                            continue
+                        key = item_identity_key(neighbour)
+                        if key in seen_keys:
+                            continue
+                        # Never treat the original anchor as a two-hop hit.
+                        if any(
+                            item_identity_key(item) == key
+                            for _, item in anchors
+                        ):
+                            continue
+                        seen_keys.add(key)
+                        if end_view.verification == VERIFICATION_VERIFIED:
+                            verified_out.append(neighbour)
+                        elif (
+                            end_view.verification == VERIFICATION_UNVERIFIED
+                            and include_inferred
+                        ):
+                            inferred_out.append(
+                                replace(neighbour, label="inferred", untrusted=True)
+                            )
+        return verified_out, inferred_out
+
+    def _view_matches_step(self, view: RelationshipView, step: object) -> bool:
+        from domain.project.selection_policy import TwoHopPathStep
+
+        assert isinstance(step, TwoHopPathStep)
+        relation = view.canonical_relation_type or view.relation_type
+        if relation != step.relation_type:
+            return False
+        return view.direction == step.direction
 
     def _text_for(self, descriptor: ArtifactDescriptor) -> str:
         page = self._chunk_reader.list_source_chunks(
