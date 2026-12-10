@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { apiRequest } from "@/lib/api/client";
 import {
   CONNECTOR_SYNC_TIMEOUT_MS,
   disconnectJira,
   getJiraSelection,
   getJiraStatus,
+  JIRA_HUB_REQUEST_TIMEOUT_MS,
   jiraOAuthStartUrl,
   listJiraProjects,
   listJiraSites,
@@ -92,7 +94,67 @@ describe("Jira connectors API client", () => {
         path: "/api/v1/connectors/jira/pat",
         method: "POST",
         body: { pat: "secret-pat-value" },
+        timeoutMs: JIRA_HUB_REQUEST_TIMEOUT_MS,
       }),
     );
+  });
+
+  it("defaults Hub connect and list calls above the browser 10s timeout", async () => {
+    expect(JIRA_HUB_REQUEST_TIMEOUT_MS).toBeGreaterThan(10_000);
+    expect(JIRA_HUB_REQUEST_TIMEOUT_MS).toBeGreaterThan(60_000);
+
+    const request = vi.fn().mockResolvedValue({});
+    await listJiraSites({ baseUrl: "http://api", request });
+    await listJiraProjects({ baseUrl: "http://api", request });
+    await submitJiraPat({ baseUrl: "http://api", request, pat: "x" });
+
+    for (const [options] of request.mock.calls) {
+      expect(options.timeoutMs).toBe(JIRA_HUB_REQUEST_TIMEOUT_MS);
+    }
+  });
+
+  it("delivers a delayed Jira timeout problem through the real client timeout", async () => {
+    const delayMs = 15_000;
+    const problem = {
+      type: "https://kernector.dev/problems/jira_request_failed",
+      title: "Jira request failed",
+      status: 502,
+      detail: "Jira took too long to respond. Try again.",
+      code: "jira_request_failed",
+    };
+    const fetchImpl: typeof fetch = (_input, init) =>
+      new Promise<Response>((resolve, reject) => {
+        const signal = init?.signal;
+        const timer = setTimeout(() => {
+          resolve(
+            new Response(JSON.stringify(problem), {
+              status: 502,
+              headers: { "Content-Type": "application/problem+json" },
+            }),
+          );
+        }, delayMs);
+        signal?.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(timer);
+            reject(signal.reason);
+          },
+          { once: true },
+        );
+      });
+
+    vi.useFakeTimers();
+    const pending = submitJiraPat({
+      baseUrl: "http://api",
+      pat: "secret-pat-value",
+      request: (options) => apiRequest({ ...options, fetchImpl }),
+    });
+    const expectation = expect(pending).rejects.toMatchObject({
+      code: "jira_request_failed",
+      detail: "Jira took too long to respond. Try again.",
+    });
+    await vi.advanceTimersByTimeAsync(delayMs);
+    await expectation;
+    vi.useRealTimers();
   });
 });

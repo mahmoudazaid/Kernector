@@ -4,7 +4,6 @@ import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DialogFrame } from "@/components/ui/DialogFrame";
 import { Loader } from "@/components/ui/Loader";
-import { ApiError, isAbortError } from "@/lib/api/errors";
 import {
   listJiraProjects,
   listJiraSites,
@@ -15,6 +14,8 @@ import {
   type ListJiraProjectsOptions,
   type ListJiraSitesOptions,
 } from "@/lib/api/connectors";
+import { isAbortError } from "@/lib/api/errors";
+import { jiraHubErrorMessage } from "@/lib/documents/jira-error-message";
 
 export type JiraPickerProps = {
   open: boolean;
@@ -47,16 +48,6 @@ type ProjectsView =
       projects: JiraProjectItemResponse[];
       nextStartAt: number | null;
     };
-
-function actionErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    return error.detail;
-  }
-  if (isAbortError(error)) {
-    return "The request was cancelled.";
-  }
-  return "The request failed. Please try again later.";
-}
 
 function CloseGlyph() {
   return (
@@ -144,7 +135,7 @@ export function JiraPicker({
         }
       } catch (error) {
         if (!ignore && !isAbortError(error)) {
-          setSitesView({ kind: "error", message: actionErrorMessage(error) });
+          setSitesView({ kind: "error", message: jiraHubErrorMessage(error) });
         }
       }
     })();
@@ -177,7 +168,7 @@ export function JiraPicker({
         }
       } catch (error) {
         if (!ignore && !isAbortError(error)) {
-          setProjectsView({ kind: "error", message: actionErrorMessage(error) });
+          setProjectsView({ kind: "error", message: jiraHubErrorMessage(error) });
         }
       }
     })();
@@ -207,7 +198,7 @@ export function JiraPicker({
       });
     } catch (error) {
       if (!isAbortError(error)) {
-        setProjectsView({ kind: "error", message: actionErrorMessage(error) });
+        setProjectsView({ kind: "error", message: jiraHubErrorMessage(error) });
       }
     }
   }

@@ -12,6 +12,7 @@ from domain.errors import (
     ConnectorError,
     ConnectorNetworkError,
     ConnectorNotFoundError,
+    ConnectorProtocolError,
     ConnectorRateLimitError,
     ConnectorTimeoutError,
     ConnectorUnavailableError,
@@ -294,22 +295,34 @@ def test_redirects_are_not_followed_so_the_token_never_leaves_the_instance() -> 
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        return httpx.Response(302, headers={"Location": "https://sso.example.net/login"})
+        return httpx.Response(
+            302,
+            headers={"Location": "https://sso.example.net/login"},
+            text="<html>SSO</html>",
+        )
 
-    with pytest.raises(ConnectorError):
+    with pytest.raises(ConnectorProtocolError) as caught:
         _client(handler).search_issues(JQL, ("summary",), 2, None)
 
     assert [str(request.url) for request in seen] == [f"{API}/search"]
+    cause = caught.value.__cause__
+    assert cause is not None
+    assert "HTTP 302" in str(cause)
+    assert "<html>SSO</html>" in str(cause)
 
 
 def test_non_json_login_page_is_a_request_failure() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="<html>Log in</html>")
 
-    with pytest.raises(ConnectorError) as caught:
+    with pytest.raises(ConnectorProtocolError) as caught:
         _client(handler).server_info()
 
     assert not isinstance(caught.value, ConnectorUnavailableError)
+    cause = caught.value.__cause__
+    assert cause is not None
+    assert "HTTP 200" in str(cause)
+    assert "<html>Log in</html>" in str(cause)
 
 
 @pytest.mark.parametrize(

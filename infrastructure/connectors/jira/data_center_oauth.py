@@ -15,7 +15,9 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
 
+from domain.errors import ConnectorProtocolError
 from infrastructure.config import JiraDataCenterOAuthSettings
+from infrastructure.connectors.jira.client import map_httpx_error
 
 _LOG = logging.getLogger(__name__)
 _HTTP_TIMEOUT_SECONDS = 20.0
@@ -33,6 +35,12 @@ class JiraDataCenterOAuthInvalidGrantError(JiraDataCenterOAuthError):
 
 class JiraDataCenterOAuthTransportError(JiraDataCenterOAuthError):
     """Jira could not be reached or failed server-side; tokens unchanged."""
+
+    def __init__(
+        self, message: str, *, failure: BaseException | None = None
+    ) -> None:
+        super().__init__(message)
+        self.failure = failure
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,10 +148,11 @@ class JiraDataCenterOAuthGateway:
                     "Content-Type": "application/x-www-form-urlencoded",
                 },
             )
-        except self._httpx.HTTPError:
+        except self._httpx.HTTPError as exc:
             _LOG.info("Jira Data Center OAuth transport error")
             raise JiraDataCenterOAuthTransportError(
-                "Jira Data Center OAuth request failed"
+                "Jira Data Center OAuth request failed",
+                failure=map_httpx_error(exc, self._httpx),
             ) from None
         if response.status_code in _REJECTED_STATUSES:
             _LOG.info(
@@ -156,18 +165,28 @@ class JiraDataCenterOAuthGateway:
             _LOG.info(
                 "Jira Data Center OAuth HTTP error status=%s", response.status_code
             )
+            failure = map_httpx_error(
+                self._httpx.HTTPStatusError(
+                    "dc oauth token",
+                    request=response.request,
+                    response=response,
+                ),
+                self._httpx,
+            )
             raise JiraDataCenterOAuthTransportError(
-                "Jira Data Center OAuth request failed"
+                "Jira Data Center OAuth request failed", failure=failure
             ) from None
         try:
             payload: Any = response.json()
         except ValueError:
             raise JiraDataCenterOAuthTransportError(
-                "Jira Data Center OAuth response was not JSON"
+                "Jira Data Center OAuth response was not JSON",
+                failure=ConnectorProtocolError("Jira returned a non-API response."),
             ) from None
         if not isinstance(payload, Mapping):
             raise JiraDataCenterOAuthTransportError(
-                "Jira Data Center OAuth response was not an object"
+                "Jira Data Center OAuth response was not an object",
+                failure=ConnectorProtocolError("Jira returned a non-API response."),
             )
         return _grant_from_payload(payload)
 

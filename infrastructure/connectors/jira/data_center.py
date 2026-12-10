@@ -11,11 +11,12 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, TypeGuard
 from urllib.parse import quote, urlsplit
 
-from domain.errors import ConnectorError
+from domain.errors import ConnectorError, ConnectorProtocolError
 from infrastructure.connectors.jira.client import (
     JiraIssuePage,
     JiraProject,
     JiraProjectPage,
+    _decode_json_response,
     map_httpx_error,
     parse_project,
 )
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     import httpx
 
 _MSG_REQUEST_FAILED = "The Jira request failed."
+_MSG_PROTOCOL = "Jira returned a non-API response."
 _DIAGNOSTIC_BODY_LIMIT = 500
 _REDACTED = "***"
 
@@ -116,7 +118,7 @@ class HttpJiraDataCenterClient:
     def list_projects(self, *, start_at: int, max_results: int) -> JiraProjectPage:
         payload = self._request("GET", "/project")
         if not isinstance(payload, list):
-            raise ConnectorError(_MSG_REQUEST_FAILED)
+            raise ConnectorProtocolError(_MSG_PROTOCOL)
         projects = tuple(parse_project(value) for value in payload)
         end = start_at + max_results
         items = projects[start_at:end]
@@ -172,7 +174,7 @@ class HttpJiraDataCenterClient:
     ) -> Mapping[str, object]:
         payload = self._request(method, path, json=json, params=params)
         if not isinstance(payload, Mapping):
-            raise ConnectorError(_MSG_REQUEST_FAILED)
+            raise ConnectorProtocolError(_MSG_PROTOCOL)
         return payload
 
     def _request(
@@ -183,20 +185,36 @@ class HttpJiraDataCenterClient:
         json: object = None,
         params: Mapping[str, str] | None = None,
     ) -> object:
+        response: object | None = None
         try:
             response = self._client.request(method, path, json=json, params=params)
-            response.raise_for_status()
-            return response.json()
+            return _decode_json_response(response, self._httpx)
         except Exception as error:
-            mapped = map_httpx_error(error, self._httpx)
-            diagnostic = self._diagnostic(error)
+            mapped = (
+                error
+                if isinstance(error, ConnectorError)
+                else map_httpx_error(error, self._httpx)
+            )
+            diagnostic = self._diagnostic(error, response=response)
         # Raised outside the handler so the httpx error is not kept as __context__.
         raise mapped from diagnostic
 
-    def _diagnostic(self, error: BaseException) -> JiraDataCenterHttpDiagnostic:
-        response = getattr(error, "response", None)
-        if isinstance(error, self._httpx.HTTPStatusError) and response is not None:
-            detail = f"HTTP {response.status_code}: {response.text[:_DIAGNOSTIC_BODY_LIMIT]}"
+    def _diagnostic(
+        self,
+        error: BaseException,
+        *,
+        response: object | None = None,
+    ) -> JiraDataCenterHttpDiagnostic:
+        upstream = response if response is not None else getattr(error, "response", None)
+        status = getattr(upstream, "status_code", None)
+        text = getattr(upstream, "text", None)
+        if isinstance(status, int) and isinstance(text, str):
+            detail = f"HTTP {status}: {text[:_DIAGNOSTIC_BODY_LIMIT]}"
+        elif isinstance(error, self._httpx.HTTPStatusError) and upstream is not None:
+            detail = (
+                f"HTTP {upstream.status_code}: "
+                f"{upstream.text[:_DIAGNOSTIC_BODY_LIMIT]}"
+            )
         else:
             detail = f"{type(error).__name__}: {error}"
         return JiraDataCenterHttpDiagnostic(detail.replace(self._token, _REDACTED))

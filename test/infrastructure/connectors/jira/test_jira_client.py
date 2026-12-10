@@ -12,6 +12,7 @@ from domain.errors import (
     ConnectorError,
     ConnectorNetworkError,
     ConnectorNotFoundError,
+    ConnectorProtocolError,
     ConnectorRateLimitError,
     ConnectorTimeoutError,
     ConnectorUnavailableError,
@@ -165,6 +166,22 @@ def test_http_status_maps_to_typed_connector_error(status: int, expected: type) 
     assert caught.value.__suppress_context__ is True
 
 
+@pytest.mark.parametrize(
+    "handler",
+    [
+        lambda request: httpx.Response(302, headers={"Location": "/login"}, text="<html>SSO</html>"),
+        lambda request: httpx.Response(200, text="<html>login</html>"),
+        lambda request: httpx.Response(200, json=["not", "an", "object"]),
+    ],
+)
+def test_redirect_or_non_api_body_is_protocol_error(handler) -> None:
+    with pytest.raises(ConnectorProtocolError) as caught:
+        _client(handler).get_issue("FD-2", ("summary",))
+
+    assert SECRET not in str(caught.value)
+    assert caught.value.__cause__ is None
+
+
 def test_rate_limit_exposes_retry_after_without_retrying() -> None:
     calls = 0
 
@@ -178,6 +195,16 @@ def test_rate_limit_exposes_retry_after_without_retrying() -> None:
 
     assert caught.value.retry_after_seconds == 17
     assert calls == 1
+
+
+def test_rate_limit_drops_absurd_retry_after() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, headers={"Retry-After": str(2**63 - 1)})
+
+    with pytest.raises(JiraRateLimitError) as caught:
+        _client(handler).search_issues("project = X", ("summary",), 10, None)
+
+    assert caught.value.retry_after_seconds is None
 
 
 @pytest.mark.parametrize(
