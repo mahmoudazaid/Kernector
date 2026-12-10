@@ -1,0 +1,27 @@
+{
+  "dataset_version": "kernector.spike599.v1",
+  "status": "approved",
+  "reviewer": "Mahmoud Abuzaid",
+  "reviewed_at": "2026-12-10",
+  "required_candidate_ids": [
+    "cand-positive-expiry",
+    "cand-negative-expired",
+    "cand-negative-reuse",
+    "cand-edge-boundary"
+  ],
+  "required_categories": [
+    "positive",
+    "negative",
+    "edge_case"
+  ],
+  "required_case_fields": [
+    "candidate_id",
+    "title",
+    "case_type",
+    "preconditions",
+    "steps",
+    "expected_result"
+  ],
+  "notes": "Draft proposed for human approval. Scorers: recall/precision of candidate ids vs required_candidate_ids; required fields present on each generated case.",
+  "approval_note": "Approved under #680/#599 plan implementation authorization. Offline RAG gold mirrors curated reference_answer correctness for frozen outputs; routing gold verified via TurnRouter; Test Design gold matches synthetic fixture."
+}
