@@ -39,6 +39,7 @@ from domain.project.context_bundle import (
     HISTORY_NOT_AVAILABLE,
     MEMORY_ABSENT,
     SECTION_ANCHORS,
+    SECTION_VERIFIED_RELATED,
 )
 from domain.project.errors import ProjectAccessDeniedError
 from domain.project.models import (
@@ -494,7 +495,7 @@ def test_project_scoped_retrieve_and_dedupe() -> None:
     assert recording.last_request.project_id == "prj_proj"
     assert recording.last_request.identifiers == ()
     assert recording.last_request.retrieval_limit == 9
-    # First-chunk self-hit is skipped before the retrieved limit.
+    # First-chunk self-hit is kept then dropped after the anchor survives budget.
     assert [item.source_id for item in bundle.anchors] == ["jira:PROJ-123"]
     assert bundle.retrieved_evidence == ()
 
@@ -1222,6 +1223,82 @@ def test_include_inferred_does_not_drop_overflow_retrieved_hits() -> None:
     assert kept_ids == {d.reference.source_id for d in neighbours}
     assert len(with_inferred.inferred_related) >= 1
     assert all(item.label == "inferred" for item in with_inferred.inferred_related)
+
+
+def test_verified_overflow_reaches_retrieved_evidence() -> None:
+    index = _Index()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="story")
+    neighbours = [
+        _descriptor(f"jira:PROJ-{n}", f"PROJ-{n}", title=f"neighbour-{n}")
+        for n in range(201, 205)
+    ]
+    index.upsert(story)
+    for descriptor in neighbours:
+        index.upsert(descriptor)
+    catalog = InMemoryDocumentCatalog()
+    for descriptor in (story, *neighbours):
+        catalog.upsert(_catalog_doc(descriptor.reference, revision="r1"))
+    body = "y" * 500
+    chunks = _ChunkReader(
+        {
+            story.reference: "story",
+            **{descriptor.reference: body for descriptor in neighbours},
+        }
+    )
+    rels = _RecordingRels(
+        views_by_key={
+            "PROJ-123": tuple(
+                _view(
+                    relationship_id=f"rel-{descriptor.reference.source_id}",
+                    relation_type="relates_to",
+                    neighbour_id=descriptor.reference.source_id,
+                    neighbour_key=next(iter(descriptor.external_keys)),
+                    confidence=1.0 - (0.01 * offset),
+                )
+                for offset, descriptor in enumerate(neighbours)
+            )
+        }
+    )
+    hits = tuple(
+        ScoredChunk(
+            chunk=DocumentChunk(
+                metadata=SourceMetadata(
+                    descriptor.reference, title=descriptor.title
+                ),
+                index=0,
+                content=body,
+            ),
+            score=1.0 - (0.01 * offset),
+        )
+        for offset, descriptor in enumerate(neighbours)
+    )
+    retrieve = _RecordingRetrieve(hits=hits)
+    use_case, _, _, _ = _build(
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        rels=rels,
+        retrieve=retrieve,
+    )
+
+    bundle = use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            query="neighbour",
+            token_budget=1_000,
+        )
+    )
+
+    kept_ids = {
+        item.source_id
+        for item in (*bundle.verified_related, *bundle.retrieved_evidence)
+    }
+    assert kept_ids == {d.reference.source_id for d in neighbours}
+    assert len(bundle.verified_related) >= 1
+    assert len(bundle.retrieved_evidence) >= 1
+    assert SECTION_VERIFIED_RELATED in bundle.trace.truncated_sections
 
 
 def test_inferred_merges_relation_types_for_same_artifact() -> None:
