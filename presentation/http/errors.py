@@ -259,9 +259,11 @@ def _jira_rate_limit_detail(retry_after_seconds: int | None) -> str:
     if isinstance(retry_after_seconds, int) and retry_after_seconds > 0:
         if retry_after_seconds >= 60:
             minutes = (retry_after_seconds + 59) // 60
-            wait = f"Try again in {minutes} minutes."
+            unit = "minute" if minutes == 1 else "minutes"
+            wait = f"Try again in {minutes} {unit}."
         else:
-            wait = f"Try again in {retry_after_seconds} seconds."
+            unit = "second" if retry_after_seconds == 1 else "seconds"
+            wait = f"Try again in {retry_after_seconds} {unit}."
     else:
         wait = "Wait a few minutes, then try again."
     return (

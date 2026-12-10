@@ -298,6 +298,18 @@ def test_shared_connector_problem_details_stay_provider_agnostic(
             "Try again in 17 seconds.",
         ),
         (
+            JiraRequestRateLimitedError("x", retry_after_seconds=1),
+            502,
+            "jira_request_failed",
+            "Try again in 1 second.",
+        ),
+        (
+            JiraRequestRateLimitedError("x", retry_after_seconds=60),
+            502,
+            "jira_request_failed",
+            "Try again in 1 minute.",
+        ),
+        (
             JiraRequestRateLimitedError("x", retry_after_seconds=90),
             502,
             "jira_request_failed",
