@@ -6,12 +6,14 @@
 | --- | --- |
 | Protocol (objectives, criteria, gates) | `docs/spikes/599-evaluation-platform/PROTOCOL.md` |
 | Legacy integration audit | `docs/spikes/599-evaluation-platform/legacy-audit.md` |
-| Shared spike fixtures | `data/eval/spikes/599/` _(empty — rebuild pending)_ |
+| Evaluation datasets | `data/eval/` _(removed — rebuild from scratch)_ |
 | Capture / validate helpers | `spikes/shared_599/` _(expect missing inputs until rebuild)_ |
-| Product eval corpus/cases (preserved) | `data/eval/corpus.json`, `data/eval/cases.json` |
 
 #680 (Langfuse) and #681 (LangSmith) stay blocked for comparative evaluation until
 new shared datasets and PROTOCOL freeze are explicitly approved.
 
-**Recovery of deleted fixtures:** tag `spike/599-datasets-pre-manual-rebuild`
-(commit `b5731a337f72066a3ca3d40ac8a0215e5eac8621`).
+Judge / eval quality review: Epic #74 → #484, #482 (code not changed by this reset).
+
+**Recovery:** tag `spike/599-data-eval-pre-clean-start` (commit
+`f0789d0362302259a2674784ccc71a05d8b41bd4`); earlier spike-only snapshot tag
+`spike/599-datasets-pre-manual-rebuild` (`b5731a3`).

@@ -1,32 +1,43 @@
 # Shared PoC protocol — evaluation platform (#599)
 
 **Status:** Pending Manual Dataset Rebuild  
-**Dataset version:** _unset — previous `kernector.spike599.v1` fixtures removed_  
+**Dataset version:** _unset — all prior `data/eval/` content removed_  
 **Main SHA (branch point):** `a60e88739a4f0fb640e5cefe629db4a65930a732`  
 **Baseline SHA:** _invalidated — awaiting new freeze after manual rebuild_  
 **Parent branch:** `spike/599-evaluation-platform`  
 **PoC branches:** `spike/680-evaluate-langfuse` (#680), `spike/evaluate-langsmith` (#681)  
-**Prerequisite gate:** `ready_for_vendor_poc_compare` = **false** (blocked until new shared datasets and this protocol are explicitly approved)
+**Prerequisite gate:** `ready_for_vendor_poc_compare` = **false** (blocked until new shared evaluation datasets and this protocol are explicitly approved)
 
-### Reset note (manual rebuild)
+### Reset note (clean start)
 
-All files under `data/eval/spikes/599/` (datasets, gold, mappings, hashes, outputs)
-and prior validation evidence under `docs/spikes/599-evaluation-platform/evidence/`
-were deleted for a controlled, file-by-file rebuild. Previous approvals, gold
-statuses (`approved`, `validated_deterministic`, `approved_synthetic_contract`,
-`draft_pending_live_capture`), freeze claims, and independent-validation reports
-are **invalid**. Restore the pre-reset tree only via Git history / tag
-`spike/599-datasets-pre-manual-rebuild` (commit `b5731a337f72066a3ca3d40ac8a0215e5eac8621`).
+The entire `data/eval/` tree was deleted for a controlled, from-scratch rebuild:
+product corpora, cases, schemas, baselines, human-review notes, Spike #599
+fixtures, gold labels, mappings, hashes, generated outputs, and prior validation
+evidence. Previous dataset approvals, freeze claims, and evaluation results tied
+to those files are **invalid**.
+
+**Recovery**
+
+- Full pre-clean-start tree (product eval still present): tag
+  `spike/599-data-eval-pre-clean-start` (commit `f0789d0362302259a2674784ccc71a05d8b41bd4`)
+- Earlier spike fixtures (pre first reset): tag
+  `spike/599-datasets-pre-manual-rebuild` (commit `b5731a337f72066a3ca3d40ac8a0215e5eac8621`)
+
+Restore example:
+`git checkout spike/599-data-eval-pre-clean-start -- data/eval/`
 
 #680 and #681 remain blocked from comparative evaluation until operators approve
-the rebuilt fixtures and re-freeze this protocol. Do not treat vendor PoC runs as
+rebuilt datasets and re-freeze this protocol. Do not treat vendor PoC runs as
 Kernector quality evidence while this status stands.
+
+Judge implementation and evaluation quality are reviewed separately under #484
+and #482 within Epic #74 — those code paths were not modified by this reset.
 
 ### Gate before treating #680 / #681 as evaluation of Kernector quality
 
 | Gate | Meaning | Status |
 | --- | --- | --- |
-| Shared fixtures present | Manually rebuilt and reviewed `data/eval/spikes/599/` | **Pending** |
+| Shared evaluation datasets present | Manually rebuilt and reviewed under `data/eval/` | **Pending** |
 | Protocol freeze | Baseline SHA + dataset version recorded after approval | **Pending** |
 | Deterministic routing | `classify_turn` matches approved routing gold | **Pending** |
 | Retrieval smoke / repro | Offline retrieval covers expected sources; hits reproducible | **Pending** |
@@ -95,33 +106,30 @@ Record exact System AI Settings IDs **before any live call** (operator step):
 | Embedding | System AI Settings / runtime | _operator fills before live capture_ |
 | Rewrite | System AI Settings / runtime | _operator fills before live capture_ |
 
-**Prompt versions (paths remain; hashes re-recorded after rebuild):**
+**Prompt versions (code/prompts preserved; dataset hashes re-recorded after rebuild):**
 
-- RAG Judge: `kernector.rag-judge.prompts.v1`
+- RAG Judge: `kernector.rag-judge.prompts.v1` (see Judge policy under application layer / #484)
 - Test Design suggest: `packs/software_delivery/test_design/prompts/suggest_tests.md`
 - Test Design generate: `packs/software_delivery/test_design/prompts/` generate prompt
 
-**Offline / no-key mode:** After fixtures exist, Workload A answers may be frozen via `spikes/shared_599/capture.py --mode offline`. Both PoCs must use identical approved `data/eval/spikes/599/outputs/` files. Do not run capture until operators approve the input datasets.
+**Offline / no-key mode:** After datasets exist and are approved, Workload A answers may be frozen via `spikes/shared_599/capture.py --mode offline`. Both PoCs must use identical approved outputs. Do not run capture until operators approve the input datasets.
 
-## Workloads (objectives — fixture paths TBD)
+## Workloads (objectives — paths TBA)
 
-Paths below are the **intended** layout after manual rebuild. None of these spike files exist until explicitly approved and created.
+Workload paths and fixture layout will be defined during the manual rebuild with
+explicit approval per file. High-level objectives remain:
 
 ### A — RAG Judge
 
-- Shared product eval inputs (preserved): `data/eval/cases.json` + `data/eval/corpus.json`
-- Spike corpus / maps / gold: under `data/eval/spikes/599/` _(pending)_
 - Metrics: `context_relevance`, `faithfulness`, `answer_correctness`, `citation_accuracy`, `citation_completeness`
 - Scorer: Kernector Judge (`EvaluateRag`); platforms **record** scores
 
 ### B — Test Design (code scorers only)
 
-- Evidence + frozen draft/cases + gold under `data/eval/spikes/599/` _(pending)_
 - Scorers: coverage recall/precision vs gold + required-field checks (no Test Design Judge; rubric stays #341)
 
 ### C — Turn routing (no model calls)
 
-- Queries + gold under `data/eval/spikes/599/` _(pending)_
 - Scorer: exact-match `RoutingKind` (+ reason where specified)
 
 ## Judge reliability
@@ -144,7 +152,7 @@ When live Judge credentials are unavailable, mark reliability **unverified** and
 
 ## Migration / replaceability checklist
 
-- Kernector-owned datasets and gold remain in-repo
+- Kernector-owned datasets and gold remain in-repo (once rebuilt)
 - Adapter behind infrastructure/spike boundary; swap recorder without changing runners
 - Export runs/scores via API/SDK
 - Document lock-in: proprietary score schemas, prompt hosting, dataset formats
@@ -163,7 +171,7 @@ Never commit secrets. Credentials and Langfuse project creation are manual opera
 1. Branch `spike/evaluate-langsmith` from the **same baseline SHA** as #680 (baseline TBA after rebuild freeze).
 2. Keep LangSmith dependencies in an isolated uv project (do not rewrite root `uv.lock`).
 3. Open PR into `spike/599-evaluation-platform` only — never `main`.
-4. Use identical approved `data/eval/spikes/599/` inputs, gold, and thresholds.
+4. Use identical approved evaluation inputs, gold, and thresholds.
 
 ## Protocol change control
 
