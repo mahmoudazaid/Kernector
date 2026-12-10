@@ -1,0 +1,40 @@
+# Langfuse self-hosted for #680 PoC.
+# Pin server >= 4.59.0 (required by Python SDK 5.x).
+# Project name and port avoid collision with Kernector web (:3000).
+#
+# Resources (protocol): prefer 4 cores / 16 GiB RAM / 100 GiB disk.
+#
+# Usage:
+#   docker compose -p kernector-langfuse-poc up -d
+#   open http://localhost:3100
+
+name: kernector-langfuse-poc
+
+services:
+  langfuse-server:
+    image: langfuse/langfuse:3
+    depends_on:
+      langfuse-db:
+        condition: service_started
+    ports:
+      - "3100:3000"
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
+      NEXTAUTH_URL: http://localhost:3100
+      NEXTAUTH_SECRET: spike-only-change-me-not-a-secret-for-prod
+      SALT: spike-only-salt-change-me
+      ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+
+  langfuse-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse_poc_pg:/var/lib/postgresql/data
+
+volumes:
+  langfuse_poc_pg:
