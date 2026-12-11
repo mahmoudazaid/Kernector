@@ -1,0 +1,30 @@
+# Gold context bundle for PROJ-123 (#673 AC1). Authored from the story
+# acceptance criteria; edges come from real extractors/matchers (#371 Part A).
+project_key: PROJ-123
+purpose: answer
+anchors:
+  - key: PROJ-123
+    source_type: jira
+    kind: story
+verified_related:
+  - key: docs/orders.md
+    source_type: github
+    relation_type: described_by
+  - key: PROJ-140
+    source_type: jira
+    relation_type: tested_by
+  - key: cancel_order.robot
+    source_type: github
+    relation_type: automated_by
+  - key: PROJ-130
+    source_type: jira
+    relation_type: relates_to
+  - key: orders/cancel.py
+    source_type: github
+    relation_type: referenced_by
+excluded_projects:
+  - PAY
+notes: |
+  Nothing from PAY. Inferred candidates are absent unless include_inferred.
+  Relation types are listing-perspective names from PROJ-123 (inverses when
+  the story is the object of the stored edge).

@@ -1,0 +1,10 @@
+{
+    "documents": [
+      {
+        "id": "DOC-001",
+        "source_type": "srs",
+        "title": "Password Reset Requirements",
+        "content": "Password reset codes expire after 15 minutes and can only be used once."
+      }
+    ]
+  }

@@ -1,0 +1,7 @@
+{
+  "key": "PAY-123",
+  "fields": {
+    "summary": "PAY decoy cancel order",
+    "issuetype": { "name": "Story" }
+  }
+}

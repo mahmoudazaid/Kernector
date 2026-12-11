@@ -628,6 +628,17 @@ def test_rewrite_retrieve_response_rejects_blank_rewritten_query(blank: str) -> 
         )
 
 
+@pytest.mark.parametrize("blank", BLANK)
+def test_rewrite_retrieve_response_allows_both_queries_blank(blank: str) -> None:
+    response = RewriteRetrieveResponse(
+        original_query=blank,
+        rewritten_query=blank,
+    )
+    assert response.original_query == blank
+    assert response.rewritten_query == blank
+    assert response.was_rewritten is False
+
+
 def test_rewrite_retrieve_response_rejects_non_sequence_hits() -> None:
     with pytest.raises(ApplicationValidationError, match="hits"):
         RewriteRetrieveResponse(
