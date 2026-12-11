@@ -35,6 +35,8 @@ artifacts:
         reason: docs_to_documentation
       - context: backend
         reason: role_default
+      - context: api_contract
+        reason: role_default
   - source_type: repo
     source_id: acme/proj-tests/tests/orders/cancel_order.robot
     contexts:
