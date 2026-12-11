@@ -41,9 +41,63 @@ def test_assembler_application_imports_ports_only() -> None:
     assert roots.isdisjoint(forbidden), sorted(roots & forbidden)
 
 
+DOMAIN_SELECTION = REPO_ROOT / "domain" / "project" / "selection_policy.py"
+TEAM_ROLE_TOKENS = frozenset(
+    {
+        "qa",
+        "developer",
+        "devtools",
+        "product_owner",
+        "scrum_master",
+        "tester_role",
+        "engineer_role",
+    }
+)
+
+
 def test_answer_is_only_purpose_literal_in_domain_bundle() -> None:
     source = DOMAIN_BUNDLE.read_text(encoding="utf-8")
     assert 'BUILT_IN_PURPOSE_ANSWER = "answer"' in source
     # No pack purpose literals.
     for purpose in ("test_design", "test_generation"):
         assert purpose not in source
+
+
+def test_answer_is_only_purpose_literal_in_selection_policy_module() -> None:
+    source = DOMAIN_SELECTION.read_text(encoding="utf-8")
+    assert "BUILT_IN_PURPOSE_ANSWER" in source
+    for purpose in ("test_design", "test_generation", "implementation_context"):
+        assert purpose not in source
+
+
+def test_selection_policy_module_has_no_team_role_names() -> None:
+    tree = ast.parse(
+        DOMAIN_SELECTION.read_text(encoding="utf-8"),
+        filename=str(DOMAIN_SELECTION),
+    )
+    literals = {
+        node.value.casefold()
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    }
+    assert not (literals & TEAM_ROLE_TOKENS)
+
+
+def test_pack_selection_policies_have_no_team_role_names() -> None:
+    pack_policies = (
+        REPO_ROOT
+        / "packs"
+        / "software_delivery"
+        / "project"
+        / "selection_policies.py"
+    )
+    tree = ast.parse(
+        pack_policies.read_text(encoding="utf-8"),
+        filename=str(pack_policies),
+    )
+    literals = {
+        node.value.casefold()
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    }
+    assert not (literals & TEAM_ROLE_TOKENS)

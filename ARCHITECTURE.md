@@ -761,11 +761,21 @@ build it.
   verification, freshness, evidence, and each end's contexts. Edges are
   scoped to the observing source's project; they never leak across projects.
 
-#### Context assembly (#673 / Feature #377)
+#### Context assembly (#673 / #674 / Feature #377)
 
 - **Use case.** `AssembleProjectContext` (`application/project/assemble_context.py`)
   returns an ephemeral `ProjectContextBundle` for the built-in `answer`
-  purpose. Bundles are never persisted.
+  purpose or a pack-registered purpose. Bundles are never persisted.
+- **Purposes / policy (#674).** Packs register `ContextSelectionPolicy` data
+  (contexts → evidence roles + weights, assertion rules, optional two-hop
+  paths). Selection runs after freshness/dedupe and before the section budget.
+  `answer` stays core-owned (no pack redefinition); non-empty `contexts[]`
+  narrowing is rejected for `answer`. Unknown purposes fail closed.
+- **Context groups.** Budgeted items carry per-context memberships and
+  `context_groups` refs; multi-context items are budgeted once.
+- **Two-hop paths.** Declared only from matching anchor contexts; second hop
+  is listed by midpoint `part_key` and limited to the midpoint's own source.
+  Unverified first hops are skipped unless `include_inferred`.
 - **Authorization.** Before any lookup, relationship list, retrieval or memory
   read, composition runs `may_access_project(..., "project.read")` over one
   shared `MembershipGrantProjectAccessPolicy`. Denial raises
@@ -775,22 +785,25 @@ build it.
   model-free `RetrieveKnowledgeProtocol` (composition wires plain
   `RetrieveKnowledge` by default; no rewriter / `ChatModel` inside the
   assembler), `TokenCounter` (character-based default), optional
-  `ApprovedMemoryPort`, catalog/index/chunk reads, and association resolve.
+  `ApprovedMemoryPort`, catalog/index/chunk reads, association resolve, and
+  optional `ContextSelectionPolicyRegistry`.
 - **Sections.** `anchors`, `verified_related`, `inferred_related` (only when
   `include_inferred`), `retrieved_evidence`, `approved_memory`, `excluded`
   (counts by reason), and `trace` (steps, counts, budget use, truncated
   sections, unresolved anchors, memory/history status). Every item is marked
-  untrusted and carries source reference, revision and association.
+  untrusted and carries source reference, revision and association. Approved
+  memory is never filtered by context membership (ADR 0011 §10).
 - **Freshness.** `stale` and `removed` edges and non-current revisions are
   excluded and counted; they are not returned as evidence (ADR 0011 §7 as
   accepted for #673).
 - **Budget.** Configurable section weights (defaults: anchors 0.25,
   verified_related 0.25, retrieved_evidence 0.30, approved_memory 0.15,
-  inferred_related 0.05), normalized over active sections; deterministic
-  truncation by rank; budget never exceeded.
+  inferred_related 0.05), normalized over active sections; equal context
+  weights preserve incoming relevance order; budget never exceeded.
 - **Composition.** `build_assemble_project_context` in
   `composition/project/assemble.py` binds one `workspace_id`, reuses a caller
-  retriever when provided (A5), and does not expose MCP yet (#677).
+  retriever when provided (A5), wires pack selection policies, and does not
+  expose MCP yet (#677).
 - **Rewrite isolation.** `RewriteAndRetrieveKnowledge` forwards every
   `RetrieveRequest` field and skips the rewriter for identifier-only requests.
 

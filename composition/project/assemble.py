@@ -29,6 +29,9 @@ from composition.project.container import (
     build_project_store,
     build_scope_resolvers,
 )
+from composition.project.selection_policies import (
+    build_context_selection_policy_registry,
+)
 from composition.relationship.container import build_list_artifact_relationships
 from domain.project.access import ProjectAccessCaller
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
@@ -94,6 +97,7 @@ def build_assemble_project_context(
     if retrieve is None:
         retrieve = build_retrieve_knowledge(resolved, workspace_id=bound)
     chunk_reader = build_chroma_vector_store(resolved, workspace_id=bound)
+    policies = build_context_selection_policy_registry(resolved)
 
     return AssembleProjectContext(
         read_check=read_check,
@@ -107,4 +111,5 @@ def build_assemble_project_context(
         associations_for=associations.execute,
         memory=memory,
         max_input_length=resolved.max_input_length,
+        policies=policies,
     )
