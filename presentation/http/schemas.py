@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -14,6 +15,7 @@ from application.contracts import (
     InvokeToolResponse,
     RunMeta,
 )
+from application.progress.read import OperationProgressView
 from composition.software_delivery.tools import SoftwareDeliveryRunView
 from domain.knowledge import (
     CatalogDocument,
@@ -1544,4 +1546,57 @@ def relationship_response(view: object) -> RelationshipResponse:
         decision_actor=view.decision_actor,
         decision_at=view.decision_at,
         needs_reconfirmation=view.needs_reconfirmation,
+    )
+
+
+class OperationCountsResponse(BaseModel):
+    """Optional item counts for a tracked operation (ADR 0019 §2)."""
+
+    processed: int = Field(ge=0)
+    total: int | None = Field(default=None, ge=0)
+
+
+class OperationProgressResponse(BaseModel):
+    """Presentation-safe progress for one operation (ADR 0019 §2).
+
+    Never carries workspace, principal, internal update tokens, titles, paths,
+    or document content. ``sequence`` increases on every accepted update.
+    Clients use the original POST response for per-item business outcomes.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    operation_id: str
+    kind: str
+    stage: str | None = None
+    subject: str | None = None
+    status: Literal["running", "awaiting_input", "succeeded", "failed", "cancelled"]
+    sequence: int = Field(ge=1)
+    counts: OperationCountsResponse | None = None
+    error_code: str | None = None
+    started_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None = None
+
+
+def operation_progress_response(view: OperationProgressView) -> OperationProgressResponse:
+    """Project the safe application view onto the wire schema."""
+    return OperationProgressResponse(
+        operation_id=view.operation_id,
+        kind=view.kind,
+        stage=view.stage,
+        subject=view.subject,
+        status=view.status,  # type: ignore[arg-type]
+        sequence=view.sequence,
+        counts=(
+            None
+            if view.counts is None
+            else OperationCountsResponse(
+                processed=view.counts.processed, total=view.counts.total
+            )
+        ),
+        error_code=view.error_code,
+        started_at=view.started_at,
+        updated_at=view.updated_at,
+        completed_at=view.completed_at,
     )

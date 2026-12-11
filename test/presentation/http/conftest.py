@@ -13,6 +13,7 @@ from presentation.http.deps import (
     _project_use_cases_cached,
     _submit_response_feedback_cached,
     get_mcp_access_use_cases,
+    get_progress_runtime,
     get_prompt_repository,
     get_settings,
     get_short_term_memory_runtime,
@@ -25,6 +26,7 @@ def _clear_caches() -> None:
     get_settings.cache_clear()
     invalidate_vector_store_cache()
     get_prompt_repository.cache_clear()
+    get_progress_runtime.cache_clear()
     invalidate_document_catalog_cache()
     get_short_term_memory_runtime.cache_clear()
     _submit_response_feedback_cached.cache_clear()

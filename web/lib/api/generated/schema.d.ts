@@ -1089,6 +1089,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/operations/{operation_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Operation Progress
+     * @description Return progress for an operation the caller started in this workspace.
+     *
+     *     Unknown, malformed, expired, evicted, other-workspace, and denied ids all
+     *     return the same 404. Responses are never cached.
+     */
+    get: operations["get_operation_progress_api_v1_operations__operation_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects": {
     parameters: {
       query?: never;
@@ -3357,6 +3380,57 @@ export interface components {
       models: string[];
     };
     /**
+     * OperationCountsResponse
+     * @description Optional item counts for a tracked operation (ADR 0019 §2).
+     */
+    OperationCountsResponse: {
+      /** Processed */
+      processed: number;
+      /** Total */
+      total?: number | null;
+    };
+    /**
+     * OperationProgressResponse
+     * @description Presentation-safe progress for one operation (ADR 0019 §2).
+     *
+     *     Never carries workspace, principal, internal update tokens, titles, paths,
+     *     or document content. ``sequence`` increases on every accepted update.
+     *     Clients use the original POST response for per-item business outcomes.
+     */
+    OperationProgressResponse: {
+      /** Completed At */
+      completed_at?: string | null;
+      counts?: components["schemas"]["OperationCountsResponse"] | null;
+      /** Error Code */
+      error_code?: string | null;
+      /** Kind */
+      kind: string;
+      /** Operation Id */
+      operation_id: string;
+      /** Sequence */
+      sequence: number;
+      /** Stage */
+      stage?: string | null;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        "running" | "awaiting_input" | "succeeded" | "failed" | "cancelled";
+      /** Subject */
+      subject?: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
      * PatchTestDesignDraftRequest
      * @description Wire body for ``PATCH /api/v1/test-design/drafts/{draft_id}``.
      */
@@ -5317,7 +5391,10 @@ export interface operations {
   chat_ask_api_v1_chat_ask_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected. */
+        "X-Kernector-Operation-Id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -5386,7 +5463,10 @@ export interface operations {
   decide_tool_approval_api_v1_chat_threads__conversation_id__approvals__approval_id__post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected. */
+        "X-Kernector-Operation-Id"?: string | null;
+      };
       path: {
         conversation_id: string;
         approval_id: string;
@@ -6038,7 +6118,10 @@ export interface operations {
   github_connector_sync_api_v1_connectors_github_sync_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected. */
+        "X-Kernector-Operation-Id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -6069,6 +6152,15 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
       /** @description Server error */
@@ -6521,7 +6613,10 @@ export interface operations {
   google_drive_connector_sync_api_v1_connectors_google_drive_sync_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected. */
+        "X-Kernector-Operation-Id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -6552,6 +6647,15 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
       /** @description Server error */
@@ -7308,7 +7412,10 @@ export interface operations {
   jira_connector_sync_api_v1_connectors_jira_sync_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected. */
+        "X-Kernector-Operation-Id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -7339,6 +7446,15 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
       /** @description Server error */
@@ -7402,7 +7518,10 @@ export interface operations {
   create_document_api_v1_documents_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected. */
+        "X-Kernector-Operation-Id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -7708,7 +7827,10 @@ export interface operations {
   update_document_version_api_v1_documents__source_id__version_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected. */
+        "X-Kernector-Operation-Id"?: string | null;
+      };
       path: {
         source_id: string;
       };
@@ -7999,6 +8121,82 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  get_operation_progress_api_v1_operations__operation_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        operation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OperationProgressResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method not allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
       /** @description Server error */
