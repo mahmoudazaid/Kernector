@@ -16,6 +16,7 @@ from application.contracts import IngestRequest, IngestResponse
 from application.errors import ApplicationValidationError, UploadTooLargeError
 from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
+from application.progress.reporting import report_stage
 from application.sync.vector_store_consistency import (
     PublishVerifyFailed,
     verify_workspace_publish,
@@ -442,6 +443,7 @@ class ManageUploadedDocuments:
             CatalogReadyWriteFailure: Ingest finished but the READY catalog
                 write failed, leaving a stranded ``pending`` row.
         """
+        report_stage("validating")
         self._assert_upload_size(payload)
         raw_hash = hashlib.sha256(payload.content).hexdigest()
         raw_candidates = self._duplicate_candidates(
@@ -464,6 +466,7 @@ class ManageUploadedDocuments:
                 source_id=collision.source_id,
             )
             raise collision
+        report_stage("parsing")
         document = self._extractor.extract(payload, reference=reference)
         text_fingerprint = fingerprint_text(document.content)
         if not raw_candidates:
@@ -499,6 +502,7 @@ class ManageUploadedDocuments:
         except Exception as error:
             self._record_create_failure(pending, payload, error)
             raise
+        report_stage("finalizing")
         ready = self._ready_row(pending, document, response)
         ready = self._finalize_ready(ready, payload, operation="create")
         self._sync_artifact(document, ready)
@@ -557,11 +561,13 @@ class ManageUploadedDocuments:
         (upload conflict / version dialog). Failed ingest restores or degrades
         without silently leaving a half-applied ready row.
         """
+        report_stage("validating")
         previous = self._catalog.get(reference)
         if previous is None:
             raise self._unknown(reference, operation="update_document_version")
         self._assert_upload_size(payload)
         raw_hash = hashlib.sha256(payload.content).hexdigest()
+        report_stage("parsing")
         document = self._extractor.extract(payload, reference=reference)
         updated_at = self._now()
         created_at = previous.created_at
@@ -620,6 +626,7 @@ class ManageUploadedDocuments:
             # Unknown failure outside the typed ingest boundary: assume mutation.
             self._write_degraded(pending, payload, error)
             raise
+        report_stage("finalizing")
         ready = self._ready_row(pending, document, response)
         ready = self._finalize_ready(
             ready, payload, operation="update_document_version"
@@ -655,6 +662,7 @@ class ManageUploadedDocuments:
                 return None
             if count == 0 or count != previous.chunk_count:
                 return None
+        report_stage("finalizing")
         ready = dataclasses.replace(
             previous,
             file_name=Path(payload.file_name).name,

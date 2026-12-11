@@ -620,6 +620,10 @@ class Settings:
             login_lockout_seconds=900,
         )
     )
+    # Process-local operation progress ledger (#322 / ADR 0019 §9).
+    operation_progress_max_records: int = 1000
+    operation_progress_retention_seconds: int = 900
+    operation_progress_stale_running_seconds: int = 7200
 
 def load_settings() -> Settings:
     """Read the environment once. The composition root is the only caller."""
@@ -647,6 +651,18 @@ def load_settings() -> Settings:
         )
     # #531: WORKSPACE_AI_ENV_FALLBACK* are ignored leftovers (safe for upgrades).
     workspace_ai_env_fallback = False
+    progress_max_records = _env_int_in_range(
+        "OPERATION_PROGRESS_MAX_RECORDS", "1000", minimum=1, maximum=100_000
+    )
+    progress_retention = _env_int_in_range(
+        "OPERATION_PROGRESS_RETENTION_SECONDS", "900", minimum=60, maximum=86_400
+    )
+    progress_stale_running = _env_int_in_range(
+        "OPERATION_PROGRESS_STALE_RUNNING_SECONDS",
+        "7200",
+        minimum=300,
+        maximum=86_400,
+    )
     return Settings(
         provider=os.getenv("LLM_PROVIDER", "openrouter").lower(),
         max_input_length=max_input_length,
@@ -711,6 +727,9 @@ def load_settings() -> Settings:
         jira_dc_acceptance_criteria_field=jira_dc_acceptance_criteria_field,
         xray=_load_xray_settings(),
         auth=_load_auth_settings(),
+        operation_progress_max_records=progress_max_records,
+        operation_progress_retention_seconds=progress_retention,
+        operation_progress_stale_running_seconds=progress_stale_running,
     )
 
 
@@ -759,6 +778,15 @@ def _env_int(name: str, default: str) -> int:
         return int(raw)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name} must be an integer, got {raw!r}") from exc
+
+
+def _env_int_in_range(name: str, default: str, *, minimum: int, maximum: int) -> int:
+    value = _env_int(name, default)
+    if not minimum <= value <= maximum:
+        raise ValueError(
+            f"{name} must be between {minimum} and {maximum}, got {value}"
+        )
+    return value
 
 
 def _load_chunking_settings() -> ChunkingSettings:

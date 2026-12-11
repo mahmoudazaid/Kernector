@@ -32,6 +32,10 @@ work, read ADR 0017 and every ADR listed as applicable. See root
 | [0015](0015-workspace-scoped-vector-lexical.md) | Workspace-scoped Chroma and lexical retrieval | Accepted |
 | [0016](0016-permission-catalog-and-rbac.md) | Permission catalog and scoped RBAC | Accepted |
 | [0017](0017-architecture-governance-and-extension-standards.md) | Architecture governance and extension standards | Accepted |
+| [0019](0019-shared-operation-progress.md) | Shared operation progress | Accepted |
+
+ADR **0018** is reserved by PR #668 (client-mediated work-item execution) and
+is not indexed here until that file lands on `main`.
 
 `0007` is used by two files (historical). New ADRs take the next free number
 and do not renumber existing files.

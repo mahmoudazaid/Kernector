@@ -1,6 +1,7 @@
 /**
  * Same-origin BFF proxy for Hub→FastAPI (#182 / #447 / ADR 0014).
- * Forwards Cookie / Set-Cookie / X-CSRF-Token (and Location) for auth,
+ * Forwards Cookie / Set-Cookie / X-CSRF-Token / X-Kernector-Operation-Id
+ * (and Location) for auth,
  * preferences, and product `/api/v1/*` routes that need the session cookie.
  */
 
@@ -9,6 +10,8 @@ import { apiBaseUrl } from "@/lib/server/api-proxy";
 
 export { AUTH_COOKIE_NAME };
 export const CSRF_HEADER = "X-CSRF-Token";
+/** Client UUIDv4 per POST attempt for polling progress (ADR 0019). */
+export const OPERATION_ID_HEADER = "X-Kernector-Operation-Id";
 
 const NO_STORE = "no-store";
 
@@ -100,6 +103,11 @@ export async function proxyAuthApi(
   const origin = request.headers.get("origin");
   if (origin) {
     headers.set("origin", origin);
+  }
+  // Repeated browser values arrive comma-joined; FastAPI then ignores them.
+  const operationId = request.headers.get(OPERATION_ID_HEADER);
+  if (operationId !== null) {
+    headers.set(OPERATION_ID_HEADER, operationId);
   }
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");

@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request
 
 from application.contracts import ConnectorSyncResponse
 from application.manage_documents import CreateResult, OnDuplicate
+from application.progress.read import GetOperationProgress, MembershipReader
 from application.runtime_settings import GetRuntimeSettings, ProbeOllamaStatus
 from application.run_tool_agent import ClearAgentThread
 from composition.auth import (
@@ -83,6 +84,7 @@ from composition import (
     start_jira_oauth,
     sync_jira_oauth,
 )
+from composition.progress import ProgressRuntime, build_progress_runtime
 from composition.test_design.facade import SourceLocatorView, TestDesignFacade
 from domain.knowledge import (
     CatalogDocument,
@@ -149,10 +151,53 @@ def get_trusted_caller(
             status_code=403,
             detail="Workspace selection is required.",
         ) from error
+    remember_trusted_caller(request, caller)
     return caller
 
 
 TrustedCallerDep = Annotated[ProjectAccessCaller, Depends(get_trusted_caller)]
+
+_TRUSTED_CALLER_STATE = "kernector_trusted_caller"
+
+
+def remember_trusted_caller(request: Request, caller: ProjectAccessCaller) -> None:
+    """Keep the resolved caller on the request for operation tracking (#322).
+
+    Tracking reuses the exact caller the business dependency authorized, so it
+    never resolves the session a second time and never changes POST outcomes.
+    """
+    setattr(request.state, _TRUSTED_CALLER_STATE, caller)
+
+
+def trusted_caller_from_request(request: Request) -> ProjectAccessCaller | None:
+    """Return the caller resolved earlier in this request, if any."""
+    caller = getattr(request.state, _TRUSTED_CALLER_STATE, None)
+    return caller if isinstance(caller, ProjectAccessCaller) else None
+
+
+@lru_cache(maxsize=1)
+def get_progress_runtime() -> ProgressRuntime:
+    """Process-wide progress ledger, lifecycle, and read policy (ADR 0019)."""
+    return build_progress_runtime(get_settings())
+
+
+def get_progress_memberships(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> MembershipReader:
+    """Current membership lookup consulted on every progress read."""
+    return build_auth_store(settings)
+
+
+def get_operation_progress_reader(
+    memberships: Annotated[MembershipReader, Depends(get_progress_memberships)],
+) -> GetOperationProgress:
+    """Progress read use case on the process ledger (ADR 0019 §7)."""
+    return get_progress_runtime().get_operation_progress(memberships)
+
+
+OperationProgressReaderDep = Annotated[
+    GetOperationProgress, Depends(get_operation_progress_reader)
+]
 
 
 def get_authenticated_session(

@@ -352,6 +352,13 @@ The FastAPI process caches one vector store (request deps) and reuses it for
 chat retrieval and document create/replace/delete so the in-memory BM25 index
 stays current without re-hydrating from Chroma on every request.
 
+**Operation progress (#322 / [ADR 0019](docs/adr/0019-shared-operation-progress.md)).**
+Long-running connector sync, document ingest, and chat ask/approval expose
+pollable progress via `GET /api/v1/operations/{id}` when the client sends
+`X-Kernector-Operation-Id` (UUIDv4) on the mutating POST. Progress is
+**process-local**: run a single API worker for reliable polling. Multi-instance
+shared progress is a follow-up blocked by #322 and #271.
+
 ## Upload and manage documents
 
 Open Next.js `/documents` against FastAPI. SQL catalog writes are safe for

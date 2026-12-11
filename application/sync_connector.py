@@ -18,6 +18,7 @@ from application.contracts import (
 from application.errors import ApplicationValidationError
 from application.ingest_knowledge import IngestFailure, IngestKnowledge
 from application.observability import log_operation
+from application.progress.reporting import report_stage
 from application.relationship.transport import strip_transport_extra
 from application.sync.identity import IdentityResolution, resolve_identities
 from application.sync.vector_store_consistency import (
@@ -195,20 +196,26 @@ class SyncConnectorDocuments:
                 wide connector failures, unknown ingest errors, and reconcile
                 adapter failures abort the remaining work.
         """
+        # A re-run inside one operation (token refresh) restarts the counts.
+        report_stage("listing", processed=0)
         documents = self._connector.list_documents()
         existing = {row.reference: row for row in self._catalog.all()}
+        total = len(documents)
+        report_stage("syncing_document", processed=0, total=total)
         if self._identity_store is None:
-            outcomes = [
-                self._sync_one(document, existing.get(document.reference))
-                for document in documents
-            ]
-            removals = self._reconcile(documents, existing, outcomes)
-            self._drain_reconcile_pending()
-            return ConnectorSyncResponse(outcomes=(*outcomes, *removals))
-
-        outcomes = self._sync_with_identities(documents, existing)
+            outcomes: list[ConnectorSyncOutcome] = []
+            for document in documents:
+                outcomes.append(
+                    self._sync_one(document, existing.get(document.reference))
+                )
+                report_stage("syncing_document", processed=len(outcomes), total=total)
+        else:
+            outcomes = self._sync_with_identities(documents, existing)
+        if self._reconcile_missing:
+            report_stage("reconciling")
         removals = self._reconcile(documents, existing, outcomes)
         self._drain_reconcile_pending()
+        report_stage("finalizing")
         return ConnectorSyncResponse(outcomes=(*outcomes, *removals))
 
     def _sync_with_identities(
@@ -237,6 +244,9 @@ class SyncConnectorDocuments:
                 self._sync_resolved(
                     document, resolution, existing, bound_by_ref
                 )
+            )
+            report_stage(
+                "syncing_document", processed=len(outcomes), total=len(documents)
             )
         return outcomes
 

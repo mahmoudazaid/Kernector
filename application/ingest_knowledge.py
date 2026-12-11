@@ -7,6 +7,7 @@ from application.chunking import chunk_document
 from application.contracts import IngestRequest, IngestResponse
 from application.errors import ApplicationValidationError
 from application.observability import log_operation
+from application.progress.reporting import report_stage
 from domain.knowledge import (
     DocumentChunk,
     EmbeddedChunk,
@@ -159,6 +160,7 @@ class IngestKnowledge:
             raise ApplicationValidationError(
                 "embedding_profile must be a non-empty string"
             )
+        report_stage("chunking")
         try:
             chunks_by_document = tuple(
                 self._chunk(document) for document in request.documents
@@ -188,6 +190,7 @@ class IngestKnowledge:
                 vector_mutation_started=False,
                 cause=error,
             ) from error
+        report_stage("indexing")
         try:
             for document, records in zip(
                 request.documents,
@@ -282,6 +285,7 @@ class IngestKnowledge:
     ) -> None:
         if not digests:
             return
+        report_stage("embedding")
         ordered = list(dict.fromkeys(digests))
         texts = [text_by_hash[digest] for digest in ordered]
         vectors = self._embedding_model.embed_documents(texts)
