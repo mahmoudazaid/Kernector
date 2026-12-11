@@ -201,6 +201,7 @@ class AssembleProjectContext:
         retrieved = self._retrieve_evidence(
             request,
             [item for _, item in anchors],
+            policy=policy,
             excluded=excluded,
         )
         steps.append("retrieved")
@@ -525,6 +526,7 @@ class AssembleProjectContext:
         request: AssembleProjectContextRequest,
         anchor_items: Sequence[ContextBundleItem],
         *,
+        policy: ContextSelectionPolicy | None,
         excluded: _ExclusionTally,
     ) -> list[ContextBundleItem]:
         parts: list[str] = []
@@ -544,11 +546,17 @@ class AssembleProjectContext:
         fetch_limit = _DEFAULT_RETRIEVAL_LIMIT + len(
             {(item.source_type, item.source_id) for item in anchor_items}
         )
+        # Filter contexts before the retrieval limit so purpose/request
+        # narrowing cannot drop matching hits that rank below excluded ones.
+        retrieval_contexts: tuple[str, ...] = ()
+        if policy is not None:
+            retrieval_contexts = request.contexts or policy.included_contexts()
         response = self._retrieve.execute(
             RetrieveRequest(
                 query=query,
                 retrieval_limit=fetch_limit,
                 project_id=request.project_id,
+                contexts=retrieval_contexts,
             )
         )
         anchor_chunks = {
