@@ -86,6 +86,26 @@ wire a concern; the concern's package decides *how* (default stores, clients,
 adapters). New modules go into a concern package in every layer, not at the
 layer root ([ADR 0008](docs/adr/0008-group-modules-by-concern.md)).
 
+### Shared operation progress
+
+[ADR 0019](docs/adr/0019-shared-operation-progress.md) defines one
+process-local progress ledger for connector sync, document ingest (including
+nested embedding), and chat ask/approval. Packages:
+
+| Layer | Package |
+| --- | --- |
+| Domain | `domain/progress/` — snapshot, ports, vocabulary pattern |
+| Application | `application/progress/` — lifecycle, `report_stage`, GET use case |
+| Infrastructure | `infrastructure/progress/` — in-memory store (sole production adapter for #322) |
+| Composition | `composition/progress/` — one wired store, vocabulary, read policy |
+| Presentation | `presentation/http/operation_tracking.py`, `routes/operations.py` |
+
+Clients send `X-Kernector-Operation-Id` (UUIDv4) on mutating POSTs and poll
+`GET /api/v1/operations/{id}` (1A). Progress failures never change business
+results; invalid `OPERATION_PROGRESS_*` settings fail startup. Live progress
+requires a **single API process** until a shared-storage Story (blocked by
+#322 and #271).
+
 ## Next.js / HTTP presentation migration
 
 See [ADR 0002](docs/adr/0002-nextjs-presentation-migration.md) for the full
