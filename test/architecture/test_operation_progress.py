@@ -43,6 +43,25 @@ TRACK_CALL_ALLOWLIST = frozenset(
     }
 )
 
+LIFECYCLE_RUNTIME_REF_ALLOWLIST = frozenset(
+    {
+        (REPO_ROOT / "application" / "progress" / "lifecycle.py").resolve(),
+        (REPO_ROOT / "presentation" / "http" / "operation_tracking.py").resolve(),
+        (REPO_ROOT / "composition" / "progress" / "__init__.py").resolve(),
+        (REPO_ROOT / "presentation" / "http" / "deps.py").resolve(),
+    }
+)
+
+RESTRICTED_LIFECYCLE_RUNTIME_NAMES = frozenset(
+    {
+        "OperationLifecycle",
+        "TrackedOperation",
+        "ProgressRuntime",
+        "build_progress_runtime",
+        "get_progress_runtime",
+    }
+)
+
 PIPELINE_MODULES = (
     REPO_ROOT / "application" / "sync_connector.py",
     REPO_ROOT / "application" / "ingest_knowledge.py",
@@ -202,40 +221,98 @@ def test_rule_b_operation_tracking_declares_header() -> None:
 # --- Rule c -----------------------------------------------------------------
 
 
-def test_rule_c_only_allowlisted_modules_call_lifecycle_track() -> None:
-    offenders: list[str] = []
-    for path in _production_modules():
-        if path.resolve() in TRACK_CALL_ALLOWLIST:
+def _imports_restricted_lifecycle_runtime_names(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[-1]
+                if root in RESTRICTED_LIFECYCLE_RUNTIME_NAMES:
+                    names.add(root)
+        elif isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name in RESTRICTED_LIFECYCLE_RUNTIME_NAMES:
+                    names.add(alias.name)
+    return names
+
+
+def _references_restricted_lifecycle_runtime_names(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    return {
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and node.id in RESTRICTED_LIFECYCLE_RUNTIME_NAMES
+    }
+
+
+def _calls_lifecycle_track(path: Path) -> bool:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
             continue
-        imported = _imported_names(path)
-        if "OperationLifecycle" not in imported and "lifecycle" not in imported:
-            # Routes call OperationTracking.track, not lifecycle.track.
-            if not any(
-                isinstance(node.func, ast.Attribute)
-                and node.func.attr == "track"
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id in {"lifecycle", "OperationLifecycle"}
-                for node in ast.walk(
-                    ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-                )
-                if isinstance(node, ast.Call)
-            ):
-                continue
-        for call in _calls_named(path, method="track"):
-            chain = _attr_chain(call.func)
-            if chain is None:
-                continue
-            if chain[0] in {"lifecycle", "OperationLifecycle"} or (
-                len(chain) >= 2 and chain[-1] == "track" and "Lifecycle" in "".join(chain)
-            ):
-                offenders.append(path.relative_to(REPO_ROOT).as_posix())
-                break
+        if not isinstance(node.func, ast.Attribute) or node.func.attr != "track":
+            continue
+        receiver = node.func.value
+        if isinstance(receiver, ast.Name) and receiver.id in {
+            "lifecycle",
+            "OperationLifecycle",
+        }:
+            return True
+        if any(
+            isinstance(sub, ast.Attribute) and sub.attr == "lifecycle"
+            for sub in ast.walk(receiver)
+        ):
+            return True
+    return False
+
+
+def test_rule_c_only_allowlisted_modules_call_lifecycle_track() -> None:
+    offenders = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in _production_modules()
+        if path.resolve() not in TRACK_CALL_ALLOWLIST and _calls_lifecycle_track(path)
+    ]
     assert offenders == []
+
+
+def test_rule_c_only_allowlisted_modules_import_lifecycle_runtime() -> None:
+    offenders: dict[str, list[str]] = {}
+    for path in _production_modules():
+        if path.resolve() in LIFECYCLE_RUNTIME_REF_ALLOWLIST:
+            continue
+        hits = sorted(
+            _imports_restricted_lifecycle_runtime_names(path)
+            | _references_restricted_lifecycle_runtime_names(path)
+        )
+        if hits:
+            offenders[path.relative_to(REPO_ROOT).as_posix()] = hits
+    assert offenders == {}
 
 
 def test_rule_c_operation_tracking_enters_lifecycle_track() -> None:
     source = HEADER_READER.read_text(encoding="utf-8")
     assert "lifecycle.track(" in source
+
+
+def test_rule_c_flags_progress_runtime_lifecycle_track(tmp_path: Path) -> None:
+    probe = tmp_path / "zz_probe.py"
+    probe.write_text(
+        "from presentation.http.deps import get_progress_runtime\n"
+        "\n"
+        "def run(owner, op_id):\n"
+        "    with get_progress_runtime().lifecycle.track("
+        "owner, kind=\"connector_sync\", operation_id=op_id):\n"
+        "        return True\n"
+        "\n"
+        "def run2(runtime, owner, op_id):\n"
+        "    with runtime.lifecycle.track("
+        "owner, kind=\"connector_sync\", operation_id=op_id):\n"
+        "        return True\n",
+        encoding="utf-8",
+    )
+    assert _calls_lifecycle_track(probe)
+    assert "get_progress_runtime" in _imports_restricted_lifecycle_runtime_names(probe)
 
 
 # --- Rule d -----------------------------------------------------------------
