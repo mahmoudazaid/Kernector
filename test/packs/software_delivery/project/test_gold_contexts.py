@@ -21,7 +21,11 @@ _GOLD = (
     / "contexts.yaml"
 )
 
-# Structural facts aligned with ADR 0011 end-to-end association roles.
+# One association-role set per repository (ADR 0011 end-to-end example).
+_PROJ_ORDERS_ROLES = ("backend", "api_contract")
+_PROJ_WEB_ROLES = ("frontend",)
+_PROJ_TESTS_ROLES = ("testing",)
+
 _FACTS: dict[tuple[str, str], ArtifactStructuralFacts] = {
     ("jira", "PROJ-123"): ArtifactStructuralFacts(
         provider_type_field="Story",
@@ -38,29 +42,29 @@ _FACTS: dict[tuple[str, str], ArtifactStructuralFacts] = {
     ("repo", "acme/proj-orders/orders/cancel.py"): ArtifactStructuralFacts(
         path="orders/cancel.py",
         filename="cancel.py",
-        association_roles=("backend", "api_contract"),
+        association_roles=_PROJ_ORDERS_ROLES,
     ),
     ("repo", "acme/proj-orders/api/openapi.yaml"): ArtifactStructuralFacts(
         path="api/openapi.yaml",
         filename="openapi.yaml",
         valid_spec_root=True,
-        association_roles=("backend",),
+        association_roles=_PROJ_ORDERS_ROLES,
         path_prefix_roles=(("api/", "backend"),),
     ),
     ("repo", "acme/proj-orders/docs/orders.md"): ArtifactStructuralFacts(
         path="docs/orders.md",
         filename="orders.md",
-        association_roles=("backend",),
+        association_roles=_PROJ_ORDERS_ROLES,
     ),
     ("repo", "acme/proj-tests/tests/orders/cancel_order.robot"): ArtifactStructuralFacts(
         path="tests/orders/cancel_order.robot",
         filename="cancel_order.robot",
-        association_roles=("testing",),
+        association_roles=_PROJ_TESTS_ROLES,
     ),
     ("repo", "acme/proj-web/lib/api/orders.ts"): ArtifactStructuralFacts(
         path="lib/api/orders.ts",
         filename="orders.ts",
-        association_roles=("frontend",),
+        association_roles=_PROJ_WEB_ROLES,
         path_prefix_roles=(("lib/", "frontend"),),
     ),
     (
@@ -69,7 +73,7 @@ _FACTS: dict[tuple[str, str], ArtifactStructuralFacts] = {
     ): ArtifactStructuralFacts(
         path="components/CancelOrderButton.tsx",
         filename="CancelOrderButton.tsx",
-        association_roles=("frontend",),
+        association_roles=_PROJ_WEB_ROLES,
         path_prefix_roles=(("components/", "frontend"),),
     ),
 }

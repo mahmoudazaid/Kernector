@@ -61,12 +61,11 @@ from domain.relationship.models import (
 
 _KNOWN_SECTION_WEIGHTS = frozenset(DEFAULT_SECTION_WEIGHTS)
 _DEFAULT_RETRIEVAL_LIMIT = 8
-_ASSERTION_RANK: Mapping[str, int] = {
-    "implementation_evidence": 0,
-    "mention": 1,
-    "related": 2,
-    "candidate": 3,
-    "retrieved_only": 4,
+# Core-owned assertion labels only (ADR 0011 §3: pack labels stay opaque).
+_CORE_ASSERTION_RANK: Mapping[str, int] = {
+    "related": 0,
+    "candidate": 1,
+    "retrieved_only": 2,
 }
 
 ProjectReadCheck = Callable[[ProjectAccessCaller, str], bool]
@@ -112,9 +111,17 @@ class AssembleProjectContextRequest:
 @dataclass
 class _ExclusionTally:
     reasons: dict[str, int] = field(default_factory=dict)
+    counted_relationship_ids: set[str] = field(default_factory=set)
 
     def add(self, reason: str, count: int = 1) -> None:
         self.reasons[reason] = self.reasons.get(reason, 0) + count
+
+    def add_for_relationship(self, relationship_id: str, reason: str) -> None:
+        """Count *reason* once per relationship across one-hop and two-hop."""
+        if relationship_id in self.counted_relationship_ids:
+            return
+        self.counted_relationship_ids.add(relationship_id)
+        self.add(reason)
 
     def freeze(self) -> ExcludedCounts:
         return ExcludedCounts(reasons=dict(sorted(self.reasons.items())))
@@ -210,7 +217,12 @@ class AssembleProjectContext:
         steps.append("freshness_filtered")
 
         anchors_items, verified, inferred, retrieved, memory_items = self._dedupe(
-            anchors_items, verified, inferred, retrieved, memory_items
+            anchors_items,
+            verified,
+            inferred,
+            retrieved,
+            memory_items,
+            policy=policy,
         )
         steps.append("deduplicated")
 
@@ -412,13 +424,19 @@ class AssembleProjectContext:
             if view.verification == VERIFICATION_REJECTED:
                 continue
             if view.freshness == FRESHNESS_STALE:
-                excluded.add(EXCLUDED_STALE)
+                excluded.add_for_relationship(
+                    view.relationship_id, EXCLUDED_STALE
+                )
                 continue
             if view.freshness == FRESHNESS_REMOVED:
-                excluded.add(EXCLUDED_REMOVED)
+                excluded.add_for_relationship(
+                    view.relationship_id, EXCLUDED_REMOVED
+                )
                 continue
             if view.freshness != FRESHNESS_CURRENT:
-                excluded.add(EXCLUDED_NON_CURRENT)
+                excluded.add_for_relationship(
+                    view.relationship_id, EXCLUDED_NON_CURRENT
+                )
                 continue
             neighbour = self._neighbour_item(
                 project_id,
@@ -453,19 +471,27 @@ class AssembleProjectContext:
     ) -> ContextBundleItem | None:
         endpoint = view.object if view.direction == "outward" else view.subject
         if endpoint.kind == "unresolved":
-            excluded.add(EXCLUDED_UNRESOLVED)
+            excluded.add_for_relationship(
+                view.relationship_id, EXCLUDED_UNRESOLVED
+            )
             return None
         if endpoint.source_type is None or endpoint.source_id is None:
-            excluded.add(EXCLUDED_UNRESOLVED)
+            excluded.add_for_relationship(
+                view.relationship_id, EXCLUDED_UNRESOLVED
+            )
             return None
         reference = SourceReference(endpoint.source_id, endpoint.source_type)
         descriptor = self._index.get(reference)
         if descriptor is None:
-            excluded.add(EXCLUDED_UNRESOLVED)
+            excluded.add_for_relationship(
+                view.relationship_id, EXCLUDED_UNRESOLVED
+            )
             return None
         associations = self._associations_for(reference, project_id)
         if not associations:
-            excluded.add(EXCLUDED_CROSS_PROJECT)
+            excluded.add_for_relationship(
+                view.relationship_id, EXCLUDED_CROSS_PROJECT
+            )
             return None
         # Keep listing-perspective relation_type on the item; classify with
         # the canonical name so inward inverses still match pack rules.
@@ -635,6 +661,8 @@ class AssembleProjectContext:
         inferred: list[ContextBundleItem],
         retrieved: list[ContextBundleItem],
         memory: list[ContextBundleItem],
+        *,
+        policy: ContextSelectionPolicy | None = None,
     ) -> tuple[
         list[ContextBundleItem],
         list[ContextBundleItem],
@@ -681,7 +709,7 @@ class AssembleProjectContext:
                 ),
                 context_evidence=existing.context_evidence or incoming.context_evidence,
                 assertion=self._prefer_assertion(
-                    existing.assertion, incoming.assertion
+                    existing.assertion, incoming.assertion, policy=policy
                 ),
             )
 
@@ -866,12 +894,13 @@ class AssembleProjectContext:
         list[ContextBundleItem],
     ]:
         narrow = tuple(ctx for ctx in request.contexts if ctx)
-        # Source-level labels so later retrieved chunks inherit relation truth.
+        # Source-level labels so later retrieved chunks inherit relation truth
+        # (including anchors that absorbed a linked-neighbour assertion).
         source_assertions: dict[tuple[str, str], str | None] = {}
-        for item in (*verified, *inferred):
+        for item in (*anchors, *verified, *inferred):
             key = (item.source_type, item.source_id)
             source_assertions[key] = self._prefer_assertion(
-                source_assertions.get(key), item.assertion
+                source_assertions.get(key), item.assertion, policy=policy
             )
 
         def decorate(
@@ -890,15 +919,17 @@ class AssembleProjectContext:
                 if policy is not None and not memberships:
                     continue
                 if section == SECTION_ANCHORS:
-                    assertion: str | None = None
+                    # Keep a label merged from a link to another anchor.
+                    assertion: str | None = item.assertion
                 elif section == SECTION_INFERRED_RELATED:
                     assertion = "candidate"
                 elif section == SECTION_RETRIEVED_EVIDENCE:
-                    inherited = source_assertions.get(
-                        (item.source_type, item.source_id)
-                    )
-                    if inherited is not None:
-                        assertion = inherited
+                    src = (item.source_type, item.source_id)
+                    if src in source_assertions:
+                        inherited = source_assertions[src]
+                        assertion = (
+                            inherited if inherited is not None else item.assertion
+                        )
                     elif item.relation_type or item.relation_types:
                         assertion = item.assertion
                     else:
@@ -959,15 +990,28 @@ class AssembleProjectContext:
         return memberships
 
     def _prefer_assertion(
-        self, left: str | None, right: str | None
+        self,
+        left: str | None,
+        right: str | None,
+        *,
+        policy: ContextSelectionPolicy | None = None,
     ) -> str | None:
         if left is None:
             return right
         if right is None:
             return left
-        left_rank = _ASSERTION_RANK.get(left, len(_ASSERTION_RANK))
-        right_rank = _ASSERTION_RANK.get(right, len(_ASSERTION_RANK))
-        return left if left_rank <= right_rank else right
+
+        def rank(label: str) -> tuple[int, int]:
+            # Pack rule labels first (ADR 0011 §3), ordered by assertion_rules.
+            if policy is not None:
+                for index, rule in enumerate(policy.assertion_rules):
+                    if rule.label == label:
+                        return (0, index)
+            if label in _CORE_ASSERTION_RANK:
+                return (1, _CORE_ASSERTION_RANK[label])
+            return (2, 0)
+
+        return left if rank(left) <= rank(right) else right
 
     def _classify_assertion(
         self,
@@ -1064,10 +1108,10 @@ class AssembleProjectContext:
     ) -> tuple[list[ContextBundleItem], list[ContextBundleItem]]:
         verified_out = list(verified)
         inferred_out = list(inferred)
-        seen_keys = {
-            item_identity_key(item) for item in (*verified_out, *inferred_out)
-        }
-        counted_exclusions: set[tuple[str, str]] = set()
+        # Keep verified and inferred keys separate so an inferred hit cannot
+        # block a later verified path (_dedupe drops the inferred copy).
+        seen_verified = {item_identity_key(item) for item in verified_out}
+        seen_inferred = {item_identity_key(item) for item in inferred_out}
         for path in policy.two_hop_paths:
             hop1, hop2 = path.steps
             for anchor_key, anchor_item in anchors:
@@ -1116,7 +1160,7 @@ class AssembleProjectContext:
                     )
                     if first_hop_unverified and not include_inferred:
                         continue
-                    list_key = mid_endpoint.part_key or mid_endpoint.key
+                    list_key = self._list_key_for_endpoint(mid_endpoint)
                     if list_key is None:
                         continue
                     try:
@@ -1148,30 +1192,20 @@ class AssembleProjectContext:
                             set(end_endpoint.contexts) & hop2.endpoint_contexts
                         ):
                             continue
-                        exclusion_key = (
-                            end_view.relationship_id,
-                            EXCLUDED_STALE
-                            if end_view.freshness == FRESHNESS_STALE
-                            else EXCLUDED_REMOVED
-                            if end_view.freshness == FRESHNESS_REMOVED
-                            else EXCLUDED_NON_CURRENT
-                            if end_view.freshness != FRESHNESS_CURRENT
-                            else "",
-                        )
                         if end_view.freshness == FRESHNESS_STALE:
-                            if exclusion_key not in counted_exclusions:
-                                counted_exclusions.add(exclusion_key)
-                                excluded.add(EXCLUDED_STALE)
+                            excluded.add_for_relationship(
+                                end_view.relationship_id, EXCLUDED_STALE
+                            )
                             continue
                         if end_view.freshness == FRESHNESS_REMOVED:
-                            if exclusion_key not in counted_exclusions:
-                                counted_exclusions.add(exclusion_key)
-                                excluded.add(EXCLUDED_REMOVED)
+                            excluded.add_for_relationship(
+                                end_view.relationship_id, EXCLUDED_REMOVED
+                            )
                             continue
                         if end_view.freshness != FRESHNESS_CURRENT:
-                            if exclusion_key not in counted_exclusions:
-                                counted_exclusions.add(exclusion_key)
-                                excluded.add(EXCLUDED_NON_CURRENT)
+                            excluded.add_for_relationship(
+                                end_view.relationship_id, EXCLUDED_NON_CURRENT
+                            )
                             continue
                         if end_view.verification == VERIFICATION_REJECTED:
                             continue
@@ -1195,8 +1229,6 @@ class AssembleProjectContext:
                         if neighbour is None:
                             continue
                         key = item_identity_key(neighbour)
-                        if key in seen_keys:
-                            continue
                         # Never treat the original anchor as a two-hop hit.
                         if any(
                             item_identity_key(item) == key
@@ -1204,6 +1236,8 @@ class AssembleProjectContext:
                         ):
                             continue
                         if emit_inferred:
+                            if key in seen_verified or key in seen_inferred:
+                                continue
                             inferred_out.append(
                                 replace(
                                     neighbour,
@@ -1212,10 +1246,30 @@ class AssembleProjectContext:
                                     assertion="candidate",
                                 )
                             )
+                            seen_inferred.add(key)
                         else:
+                            if key in seen_verified:
+                                continue
                             verified_out.append(neighbour)
-                        seen_keys.add(key)
+                            seen_verified.add(key)
         return verified_out, inferred_out
+
+    def _list_key_for_endpoint(self, endpoint: object) -> str | None:
+        """Resolve a list key: part_key, unresolved key, or index external key."""
+        part_key = getattr(endpoint, "part_key", None)
+        if part_key:
+            return part_key
+        key = getattr(endpoint, "key", None)
+        if key:
+            return key
+        source_type = getattr(endpoint, "source_type", None)
+        source_id = getattr(endpoint, "source_id", None)
+        if source_type is None or source_id is None:
+            return None
+        descriptor = self._index.get(SourceReference(source_id, source_type))
+        if descriptor is None or not descriptor.external_keys:
+            return None
+        return descriptor.external_keys[0]
 
     def _edge_on_midpoint_source(
         self, view: RelationshipView, midpoint: object
