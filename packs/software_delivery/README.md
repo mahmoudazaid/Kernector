@@ -588,7 +588,10 @@ come later.
 | `to_tool_failure` | Single #410 + create → domain tool taxonomy map |
 
 Execution modes: `kernector_managed` (Kernector writes) and `client_mediated`
-(external client reports). #649 may adjust client-mediated handoff details.
+(external client reports). Client-mediated capability verification, handoff,
+and trust rules are in [ADR 0018](../../docs/adr/0018-client-mediated-work-item-execution.md)
+and `docs/spikes/649-external-mcp-execution/` (#649 research; #655 implements
+tools).
 
 ## Test Design over MCP (#338)
 

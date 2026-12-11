@@ -1149,8 +1149,12 @@ the agents; Kernector supplies evidence and allowlisted tools.
     order). `kernector_managed` against `client_supplied` metadata is
     rejected. `CreateOutcome.created` requires identifier +
     `verification_source`; `is_verified_success` is true only for `created`.
-    `client_reported` is never success. #649 may refine client-mediated
-    handoff details later.
+    `client_reported` is never success. Client-mediated handoff, external MCP
+    capability verification, and trust/guarantee rules are decided in
+    [ADR 0018](docs/adr/0018-client-mediated-work-item-execution.md); research
+    artifacts live under
+    `docs/spikes/649-external-mcp-execution/` and spike-local code under
+    `spikes/external_mcp_649/` (not registered in production `McpToolRegistry`).
   - Create errors are a separate taxonomy from discovery
     (`WorkItemCreateError`). `application/work_items/tool_errors.py`
     `to_tool_failure` is the single map for #410 and create errors into the
