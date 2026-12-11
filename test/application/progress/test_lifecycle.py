@@ -71,7 +71,7 @@ def test_raised_error_marks_failed_and_reraises_same_exception(
     [
         (ProviderAuthError("x"), "auth_failed"),
         (GitHubNotConnectedError("x"), "not_configured"),
-        (ValueError("x"), "invalid_request"),
+        (ValueError("x"), "operation_failed"),
         (RuntimeError("x"), "operation_failed"),
     ],
 )

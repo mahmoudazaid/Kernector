@@ -2,21 +2,28 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 
+from application.errors import InputRejectedError
 from application.ingest_knowledge import IngestFailure
-from application.progress.failure_codes import classify_failure
+from application.progress.failure_codes import CLIENT_ERRORS, classify_failure
 from application.progress.lifecycle import OperationLifecycle
 from composition.errors import (
     ConnectorSyncError,
     GitHubConnectorSyncError,
     JiraConnectorSyncError,
 )
+from composition.software_delivery.chat import ToolRunFailedError
+from composition.test_design.errors import TestDesignValidationError
 from domain.errors import (
     ConnectorAuthError,
     ConnectorRateLimitError,
     ConnectorUnavailableError,
+    DomainValidationError,
     ProviderRateLimitError,
+    ToolApprovalNotFoundError,
 )
 from domain.progress import OperationStatus
 from infrastructure.progress.memory_store import InMemoryOperationProgressStore
@@ -76,6 +83,58 @@ def test_classify_failure_ignores_cycles_and_stays_operation_failed() -> None:
     first.__cause__ = second
     second.__cause__ = first
     assert classify_failure(first) == "operation_failed"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        DomainValidationError("internal invariant"),
+        _raised(
+            ToolRunFailedError("A tool failed during the run."),
+            DomainValidationError("wrapped domain"),
+        ),
+        IngestFailure(
+            "ingest failed",
+            vector_mutation_started=False,
+            cause=DomainValidationError("wrapped domain"),
+        ),
+        ValueError("generic client-shaped message"),
+    ],
+)
+def test_classify_failure_does_not_map_valueerror_causes_to_invalid_request(
+    error: BaseException,
+) -> None:
+    assert classify_failure(error) == "operation_failed"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        InputRejectedError("bad upload"),
+        ToolApprovalNotFoundError("missing"),
+    ],
+)
+def test_classify_failure_maps_outermost_client_errors(
+    error: BaseException,
+) -> None:
+    assert classify_failure(error) == "invalid_request"
+
+
+def test_classify_failure_accepts_extended_client_errors() -> None:
+    classify = partial(
+        classify_failure,
+        client_errors=(*CLIENT_ERRORS, TestDesignValidationError),
+    )
+    assert classify(TestDesignValidationError("bad draft")) == "invalid_request"
+    assert (
+        classify(
+            _raised(
+                ToolRunFailedError("A tool failed during the run."),
+                TestDesignValidationError("wrapped"),
+            )
+        )
+        == "operation_failed"
+    )
 
 
 @pytest.mark.parametrize(
