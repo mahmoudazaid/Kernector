@@ -37,11 +37,20 @@ _ALLOWED_FIELDS: frozenset[str] = frozenset(
         "prompt_tokens",
         "completion_tokens",
         "total_tokens",
+        # Operation progress (ADR 0019): vocabulary words and counters only.
+        "progress_kind",
+        "progress_status",
+        "progress_error_code",
+        "abandoned_count",
+        "evicted_count",
     }
 )
 
 _FORBIDDEN_FIELDS: frozenset[str] = frozenset(
     {
+        "update_token",
+        "operation_id",
+        "subject",
         "query",
         "content",
         "prompt",
@@ -72,6 +81,8 @@ _INT_FIELDS: frozenset[str] = frozenset(
         "prompt_tokens",
         "completion_tokens",
         "total_tokens",
+        "abandoned_count",
+        "evicted_count",
     }
 )
 

@@ -23,6 +23,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import ClassVar, Protocol
 
+from application.progress.reporting import report_stage
 from application.response_style_policy import ResponseStyle, compose_agent_system
 from application.run_tool_agent import RunToolAgent
 from application.untrusted_text import AGENT_BOUNDARY, agent_tool_system_prompt
@@ -164,6 +165,7 @@ class _BoundTool:
 
     def run(self, arguments: Mapping[str, object]) -> str:
         del arguments
+        report_stage("running_tool")
         result = self._invoke(self._name, self._arguments)
         self._on_result(result)  # type: ignore[operator]
         return result

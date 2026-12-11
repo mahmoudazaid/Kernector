@@ -7,7 +7,9 @@ from typing import Protocol
 
 from domain.errors import ToolApprovalConflictError, ToolApprovalNotFoundError
 from domain.tool_approval import Decision, ToolApprovalDecisionLedger
+from application.progress.reporting import mark_awaiting_input, mark_cancelled
 from domain.models import AgentTurnResult
+from domain.progress import ERROR_APPROVAL_REJECTED
 from domain.tool_approval import PendingToolApproval
 
 
@@ -69,6 +71,7 @@ class DecideToolApproval:
                 approval_id=approval_id,
                 decision=request.decision,
             )
+            _report_outcome(request.decision, None)
             return DecideToolApprovalResponse(
                 turn=turn,
                 pending_approval=None,
@@ -87,8 +90,18 @@ class DecideToolApproval:
             # the real owner's later approve/reject.
             self._ledger.forget(approval_id)
             raise
+        pending = getattr(turn, "pending_approval", None)
+        _report_outcome(request.decision, pending)
         return DecideToolApprovalResponse(
             turn=turn,
-            pending_approval=getattr(turn, "pending_approval", None),
+            pending_approval=pending,
             cancelled=request.decision == "reject",
         )
+
+
+def _report_outcome(decision: Decision, pending: object | None) -> None:
+    """Progress only (ADR 0019 §6): rejection cancels; a new pause awaits input."""
+    if decision == "reject":
+        mark_cancelled(error_code=ERROR_APPROVAL_REJECTED)
+    elif pending is not None:
+        mark_awaiting_input()

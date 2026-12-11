@@ -19,6 +19,7 @@ from application.grounded_rag_policy import (
 )
 from application.input_safety import reject_unsafe_query
 from application.observability import current_request_id, log_operation
+from application.progress.reporting import report_stage
 from application.response_style_policy import compose_grounded_system
 from application.rewrite_and_retrieve import RewriteAndRetrieveKnowledge
 from domain.knowledge import ScoredChunk
@@ -182,6 +183,7 @@ class AskKnowledge:
         # across membership ∩ readable_projects. Unit tests without the
         # cross-workspace collaborator keep the single-workspace rewrite path.
         used_cross_workspace = self._cross_workspace is not None
+        report_stage("retrieving")
         if used_cross_workspace:
             retrieved = self._cross_workspace.execute(retrieve_request)
         else:
@@ -219,6 +221,7 @@ class AskKnowledge:
         if task is not None:
             prelude.append(Message(role="user", content=task.system))
 
+        report_stage("generating")
         result = self._ask_service.ask(
             compose_grounded_system(request.response_style),
             request.query,

@@ -16,9 +16,11 @@ from composition import UnsupportedPreviewFormatError
 from composition import UPLOAD_CONTENT_TYPE_BY_FORMAT
 from composition import unsupported_upload_type_detail
 from composition.errors import UnknownUploadedDocumentError
+from composition.progress import DOCUMENT_INGEST
 from domain.knowledge import SourceReference, SourceType, UploadPayload
 from presentation.http.audit_bridge import emit_workspace_audit
 from presentation.http.deps import DocumentOperationsDep, TrustedCallerDep, get_settings
+from presentation.http.operation_tracking import OperationTrackingDep
 from presentation.http.errors import (
     MissingUploadFileError,
     UnsupportedDocumentTypeError,
@@ -219,17 +221,19 @@ def list_documents(ops: DocumentOperationsDep) -> DocumentListResponse:
 )
 def create_document(
     ops: DocumentOperationsDep,
+    tracking: OperationTrackingDep,
     file: UploadFile | None = File(default=None),
     on_duplicate: Literal["reject", "keep_separate"] | None = Form(default=None),
 ) -> CreatedDocumentResponse:
     """Upload a new document; always allocates a system-managed source ID."""
-    payload = _read_upload(
-        file,
-        max_upload_bytes=ops.max_upload_bytes,
-        supported_suffixes=ops.supported_suffixes,
-    )
-    result = ops.create(payload, on_duplicate or "reject")
-    return created_document_response(result.document)
+    with tracking.track(kind=DOCUMENT_INGEST):
+        payload = _read_upload(
+            file,
+            max_upload_bytes=ops.max_upload_bytes,
+            supported_suffixes=ops.supported_suffixes,
+        )
+        result = ops.create(payload, on_duplicate or "reject")
+        return created_document_response(result.document)
 
 
 @router.get(
@@ -316,20 +320,22 @@ def list_document_chunks(
 def update_document_version(
     source_id: str,
     ops: DocumentOperationsDep,
+    tracking: OperationTrackingDep,
     file: UploadFile | None = File(default=None),
 ) -> CatalogDocumentResponse:
     """Apply a confirmed content version under the same source ID."""
     source_id = _require_source_id(source_id)
-    payload = _read_upload(
-        file,
-        max_upload_bytes=ops.max_upload_bytes,
-        supported_suffixes=ops.supported_suffixes,
-    )
-    document = ops.update_document_version(
-        SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT),
-        payload,
-    )
-    return catalog_document_response(document)
+    with tracking.track(kind=DOCUMENT_INGEST, subject=source_id):
+        payload = _read_upload(
+            file,
+            max_upload_bytes=ops.max_upload_bytes,
+            supported_suffixes=ops.supported_suffixes,
+        )
+        document = ops.update_document_version(
+            SourceReference(source_id, SourceType.KNOWLEDGE_DOCUMENT),
+            payload,
+        )
+        return catalog_document_response(document)
 
 
 @router.delete(

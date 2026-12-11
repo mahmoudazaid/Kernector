@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  OPERATION_ID_HEADER,
   adjustSetCookieForBrowser,
   browserRequestIsHttps,
   proxyAuthApi,
@@ -97,5 +98,50 @@ describe("auth-proxy", () => {
     expect(response.headers.get("set-cookie")).toMatch(
       /kernector_session=.*Max-Age=0/i,
     );
+  });
+
+  it("forwards X-Kernector-Operation-Id and still drops unknown headers", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response("{}", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const operationId = "6c0d4a8e-2f1b-4c3d-9e5f-7a8b9c0d1e2f";
+
+    await proxyAuthApi(
+      new Request("http://localhost:3000/api/v1/connectors/github/sync", {
+        method: "POST",
+        headers: {
+          [OPERATION_ID_HEADER]: operationId,
+          "x-unrelated-client-header": "drop-me",
+        },
+      }),
+      "/api/v1/connectors/github/sync",
+      { method: "POST" },
+    );
+
+    const forwarded = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(forwarded.get(OPERATION_ID_HEADER)).toBe(operationId);
+    expect(forwarded.get("x-unrelated-client-header")).toBeNull();
+  });
+
+  it("omits the operation id header when the browser did not send one", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(null, { status: 204 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await proxyAuthApi(
+      new Request("http://localhost:3000/api/v1/operations/x"),
+      "/api/v1/operations/x",
+      { method: "GET" },
+    );
+
+    const forwarded = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(forwarded.has(OPERATION_ID_HEADER)).toBe(false);
   });
 });

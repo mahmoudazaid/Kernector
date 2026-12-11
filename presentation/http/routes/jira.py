@@ -7,6 +7,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from composition import JiraSelection, JiraSiteItem, JiraStatus
+from composition.progress import CONNECTOR_SYNC
 from domain.jira.workspace_config import SafeWorkspaceJiraConfigView
 from presentation.http.deps import (
     JiraConfigurationGetDep,
@@ -24,6 +25,7 @@ from presentation.http.deps import (
     JiraSyncDep,
 )
 from presentation.http.errors import problem_responses
+from presentation.http.operation_tracking import OperationTrackingDep
 from presentation.http.schemas import (
     JiraConfigurationPutRequest,
     JiraConfigurationResponse,
@@ -236,9 +238,12 @@ def jira_connector_put_selection(
 
 
 @router.post("/sync", responses=problem_responses(405, 409, 500, 502))
-def jira_connector_sync(sync: JiraSyncDep) -> JiraSyncResponse:
+def jira_connector_sync(
+    sync: JiraSyncDep, tracking: OperationTrackingDep
+) -> JiraSyncResponse:
     """Synchronize the selected Jira projects into the knowledge base."""
-    return jira_sync_response(sync())
+    with tracking.track(kind=CONNECTOR_SYNC, subject="jira"):
+        return jira_sync_response(sync())
 
 
 @router.delete("", status_code=204, responses=problem_responses(405, 409, 500))

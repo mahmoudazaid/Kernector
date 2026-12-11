@@ -26,6 +26,7 @@ from application.contracts import (
 from application.errors import InsufficientEvidenceError
 from application.grounded_rag_policy import INSUFFICIENT_KNOWLEDGE_ANSWER
 from application.observability import current_request_id, log_operation
+from application.progress.reporting import mark_awaiting_input, report_stage
 from application.turn_routing import (
     RoutingDecision,
     RoutingKind,
@@ -279,6 +280,7 @@ class ToolAugmentedAsk:
         request: AskRequest,
         settings: Mapping[str, object] | None,
     ) -> AskResponse:
+        report_stage("routing")
         prior = None
         if self._clarification_context_store is not None:
             prior = self._clarification_context_store.get(request.conversation_id)
@@ -318,6 +320,7 @@ class ToolAugmentedAsk:
         decision: RoutingDecision,
         request: AskRequest,
     ) -> AskResponse:
+        report_stage("clarifying")
         answer = clarification_answer_for(
             decision.reason,
             decision.workflow_hint,
@@ -492,6 +495,7 @@ class ToolAugmentedAsk:
         decision: RoutingDecision,
         request: AskRequest,
     ) -> AskResponse:
+        report_stage("planning_tool")
         try:
             # Drive export is ready from routing + draft titles. Affirmative
             # follow-ups ("yes") must not become the retrieve target, and the
@@ -553,15 +557,7 @@ class ToolAugmentedAsk:
             path="tools",
             pack=self._pack_id,
         )
-        self._pending_run_view = outcome.run_view
-        if (
-            outcome.pending_approval is not None
-            and outcome.run_view is not None
-            and getattr(outcome.run_view, "pending_approval", None) is None
-        ):
-            self._pending_run_view = replace(
-                outcome.run_view, pending_approval=outcome.pending_approval
-            )
+        self._remember_tool_outcome(outcome)
         return AskResponse(
             answer=outcome.answer,
             citations=outcome.citations,
@@ -577,6 +573,20 @@ class ToolAugmentedAsk:
                 **_routing_fields(decision),
             ),
         )
+
+    def _remember_tool_outcome(self, outcome: ToolRunOutcome) -> None:
+        """Keep the typed view; a HITL pause ends the ask as ``awaiting_input``."""
+        self._pending_run_view = outcome.run_view
+        if (
+            outcome.pending_approval is not None
+            and outcome.run_view is not None
+            and getattr(outcome.run_view, "pending_approval", None) is None
+        ):
+            self._pending_run_view = replace(
+                outcome.run_view, pending_approval=outcome.pending_approval
+            )
+        if outcome.pending_approval is not None:
+            mark_awaiting_input()
 
     def _execute_legacy_select(
         self,
@@ -606,6 +616,7 @@ class ToolAugmentedAsk:
                 ),
             )
 
+        report_stage("planning_tool")
         try:
             outcome = self._runner.run(
                 request.query,
@@ -642,15 +653,7 @@ class ToolAugmentedAsk:
             path="tools",
             pack=self._pack_id,
         )
-        self._pending_run_view = outcome.run_view
-        if (
-            outcome.pending_approval is not None
-            and outcome.run_view is not None
-            and getattr(outcome.run_view, "pending_approval", None) is None
-        ):
-            self._pending_run_view = replace(
-                outcome.run_view, pending_approval=outcome.pending_approval
-            )
+        self._remember_tool_outcome(outcome)
         return AskResponse(
             answer=outcome.answer,
             citations=outcome.citations,
