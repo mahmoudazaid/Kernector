@@ -48,19 +48,8 @@ _UNAVAILABLE = (
 )
 
 
-def classify_failure(error: BaseException) -> str:
-    """Return the safe failure code for *error*.
-
-    The exception message is never inspected; POST error bodies remain the
-    detailed answer.
-
-    Args:
-        error: Exception raised by the tracked call.
-
-    Returns:
-        One of ``rate_limited``, ``auth_failed``, ``not_configured``,
-        ``unavailable``, ``invalid_request``, or ``operation_failed``.
-    """
+def _classify_one(error: BaseException) -> str:
+    """Classify a single exception without walking ``__cause__``."""
     if isinstance(error, _RATE_LIMITED):
         return ERROR_RATE_LIMITED
     if isinstance(error, _AUTH_FAILED):
@@ -71,4 +60,31 @@ def classify_failure(error: BaseException) -> str:
         return ERROR_UNAVAILABLE
     if isinstance(error, ValueError):
         return ERROR_INVALID_REQUEST
+    return ERROR_OPERATION_FAILED
+
+
+def classify_failure(error: BaseException) -> str:
+    """Return the safe failure code for *error* or its wrapped cause.
+
+    Walks ``__cause__`` (bounded, cycle-safe) so composition wrappers such as
+    ``GitHubConnectorSyncError`` / ``IngestFailure`` still map to
+    ``auth_failed``, ``rate_limited``, or ``unavailable`` when they wrap a
+    typed domain error (ADR 0019 §3). The exception message is never
+    inspected; POST error bodies remain the detailed answer.
+
+    Args:
+        error: Exception raised by the tracked call.
+
+    Returns:
+        One of ``rate_limited``, ``auth_failed``, ``not_configured``,
+        ``unavailable``, ``invalid_request``, or ``operation_failed``.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen and len(seen) < 8:
+        seen.add(id(current))
+        code = _classify_one(current)
+        if code != ERROR_OPERATION_FAILED:
+            return code
+        current = current.__cause__
     return ERROR_OPERATION_FAILED
