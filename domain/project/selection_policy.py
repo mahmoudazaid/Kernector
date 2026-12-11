@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 from domain.project.context_bundle import BUILT_IN_PURPOSE_ANSWER
 from domain.project.errors import ProjectInputError
+from domain.relationship.errors import RelationshipInputError
+from domain.relationship.models import _require_relation_type
 
 _TOKEN = re.compile(r"[a-z][a-z0-9_]*")
 _MAX_TOKEN_LENGTH = 64
@@ -31,6 +33,14 @@ def _require_token(value: object, field_name: str) -> str:
     return value
 
 
+def _require_policy_relation_type(value: object, field_name: str) -> str:
+    """Validate *value* with the relationship model's relation_type grammar."""
+    try:
+        return _require_relation_type(value)
+    except RelationshipInputError as exc:
+        raise ProjectInputError(f"{field_name}: {exc}") from exc
+
+
 @dataclass(frozen=True, slots=True)
 class AssertionRule:
     """Pack-declared mapping from a relation edge to an assertion label."""
@@ -42,7 +52,9 @@ class AssertionRule:
 
     def __post_init__(self) -> None:
         object.__setattr__(
-            self, "relation_type", _require_token(self.relation_type, "relation_type")
+            self,
+            "relation_type",
+            _require_policy_relation_type(self.relation_type, "relation_type"),
         )
         object.__setattr__(self, "label", _require_token(self.label, "label"))
         if self.origins is not None:
@@ -69,7 +81,7 @@ class TwoHopPathStep:
         object.__setattr__(
             self,
             "relation_type",
-            _require_token(self.relation_type, "relation_type"),
+            _require_policy_relation_type(self.relation_type, "relation_type"),
         )
         if self.direction not in {"outward", "inward"}:
             raise ProjectInputError(

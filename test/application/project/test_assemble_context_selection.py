@@ -213,6 +213,119 @@ def test_answer_rejects_nonempty_contexts_narrowing() -> None:
         )
 
 
+def test_retrieve_passes_policy_included_contexts_before_limit() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="Cancel unpaid order")
+    index.upsert(story)
+    catalog.upsert(_catalog_doc(story.reference))
+    chunks.texts[story.reference] = "story"
+    retrieve = _RecordingRetrieve()
+    use_case, _, recording, _ = _build_with_registry(
+        _registry(_policy_test_design()),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        retrieve=retrieve,
+    )
+    use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose="test_design",
+            query="cancel order",
+        )
+    )
+    assert recording.last_request is not None
+    assert recording.last_request.contexts == _policy_test_design().included_contexts()
+    assert "operations" not in recording.last_request.contexts
+    assert "testing" in recording.last_request.contexts
+
+
+def test_retrieve_passes_request_contexts_subset_before_limit() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="Cancel unpaid order")
+    index.upsert(story)
+    catalog.upsert(_catalog_doc(story.reference))
+    chunks.texts[story.reference] = "story"
+    retrieve = _RecordingRetrieve()
+    use_case, _, recording, _ = _build_with_registry(
+        _registry(_policy_test_design()),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        retrieve=retrieve,
+    )
+    use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose="test_design",
+            query="cancel order",
+            contexts=("testing",),
+        )
+    )
+    assert recording.last_request is not None
+    assert recording.last_request.contexts == ("testing",)
+
+
+def test_retrieve_omits_contexts_for_answer_purpose() -> None:
+    index = _Index()
+    catalog = InMemoryDocumentCatalog()
+    chunks = _ChunkReader()
+    story = _descriptor("jira:PROJ-123", "PROJ-123", title="Cancel unpaid order")
+    index.upsert(story)
+    catalog.upsert(_catalog_doc(story.reference))
+    chunks.texts[story.reference] = "story"
+    retrieve = _RecordingRetrieve()
+    use_case, _, recording, _ = _build_with_registry(
+        _registry(_policy_test_design()),
+        index=index,
+        catalog=catalog,
+        chunks=chunks,
+        retrieve=retrieve,
+    )
+    use_case.execute(
+        AssembleProjectContextRequest(
+            project_id="prj_proj",
+            caller=_caller(),
+            anchors=("PROJ-123",),
+            purpose=BUILT_IN_PURPOSE_ANSWER,
+            query="cancel order",
+        )
+    )
+    assert recording.last_request is not None
+    assert recording.last_request.contexts == ()
+
+
+def test_assertion_rule_accepts_provider_prefixed_relation_type() -> None:
+    rule = AssertionRule(
+        relation_type="jira:Implements",
+        label="implementation_evidence",
+    )
+    assert rule.relation_type == "jira:Implements"
+
+
+def test_two_hop_step_accepts_provider_prefixed_relation_type() -> None:
+    from domain.project.selection_policy import TwoHopPathStep
+
+    step = TwoHopPathStep(
+        relation_type="jira:Implements",
+        direction="outward",
+    )
+    assert step.relation_type == "jira:Implements"
+
+
+def test_assertion_rule_rejects_invalid_relation_type() -> None:
+    with pytest.raises(ProjectInputError, match="relation_type"):
+        AssertionRule(relation_type="Implements", label="bad")
+
+
 def test_test_design_applies_per_context_evidence_roles() -> None:
     index = _Index()
     catalog = InMemoryDocumentCatalog()
