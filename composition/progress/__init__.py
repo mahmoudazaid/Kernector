@@ -10,8 +10,10 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 
 from application.observability import log_operation
+from application.progress.failure_codes import CLIENT_ERRORS, classify_failure
 from application.progress.lifecycle import OperationLifecycle
 from application.progress.read import (
     CreatorOnlyReadPolicy,
@@ -25,6 +27,7 @@ from composition.progress.vocabulary import (
     DOCUMENT_INGEST,
     register_default_vocabulary,
 )
+from composition.test_design.errors import TestDesignValidationError
 from domain.progress import OperationProgressStore, OperationReadPolicy
 from infrastructure.config import Settings
 from infrastructure.progress.memory_store import InMemoryOperationProgressStore
@@ -69,7 +72,14 @@ def build_progress_runtime(
     return ProgressRuntime(
         store=store,
         vocabulary=vocabulary,
-        lifecycle=OperationLifecycle(store, vocabulary),
+        lifecycle=OperationLifecycle(
+            store,
+            vocabulary,
+            classify_failure=partial(
+                classify_failure,
+                client_errors=(*CLIENT_ERRORS, TestDesignValidationError),
+            ),
+        ),
         read_policy=CreatorOnlyReadPolicy(),
     )
 
