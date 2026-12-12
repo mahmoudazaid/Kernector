@@ -137,3 +137,39 @@ def test_foreign_project_is_sanitized_404() -> None:
     response = client.get("/api/v1/projects/prj_foreign")
     assert response.status_code == 404
     assert response.json()["code"] == "not_found"
+
+
+def test_system_admin_lists_and_reads_projects_without_membership_or_grant() -> None:
+    """#509: active System Admin isolation bypass under trusted workspace."""
+    from presentation.http.auth_session import CSRF_HEADER
+
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    store.create_workspace(
+        "test-workspace", name="Test", created_by_user_id=admin.user_id
+    )
+    prj_a, prj_b = _seed_projects()
+    client = _login("admin")
+    csrf = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    ).json()["csrf_token"]
+    selected = client.put(
+        "/api/v1/me/workspace",
+        json={"workspace_id": "test-workspace"},
+        headers={CSRF_HEADER: csrf},
+    )
+    assert selected.status_code == 200, selected.text
+
+    listed = client.get("/api/v1/projects")
+    assert listed.status_code == 200, listed.text
+    ids = {p["project_id"] for p in listed.json()}
+    assert prj_a in ids and prj_b in ids
+
+    detail = client.get(f"/api/v1/projects/{prj_a}")
+    assert detail.status_code == 200
+
+    create = client.post("/api/v1/projects", json={"name": "AdminN", "slug": "admin-n"})
+    assert create.status_code == 201, create.text

@@ -234,6 +234,8 @@ class CrossWorkspaceRewriteAndRetrieve:
         hybrid_enabled: bool,
         max_input_length: int,
         max_workers: int = 4,
+        membership_independent: bool = False,
+        active_workspace_ids: Callable[[], Sequence[str]] | None = None,
     ) -> None:
         if not isinstance(hybrid_alpha, (int, float)) or isinstance(
             hybrid_alpha, bool
@@ -259,6 +261,8 @@ class CrossWorkspaceRewriteAndRetrieve:
         self._hybrid_enabled = bool(hybrid_enabled)
         self._max_input_length = max_input_length
         self._max_workers = max_workers
+        self._membership_independent = membership_independent
+        self._active_workspace_ids = active_workspace_ids
 
     def execute(self, request: RetrieveRequest) -> RewriteRetrieveResponse:
         """Rewrite once, fan out, pool, fuse once, return ranked hits."""
@@ -297,6 +301,12 @@ class CrossWorkspaceRewriteAndRetrieve:
             memberships=self._memberships,
             principal=self._principal,
             policy_for_workspace=self._policy_for_workspace,
+            membership_independent=self._membership_independent,
+            active_workspace_ids=(
+                self._active_workspace_ids()
+                if self._membership_independent and self._active_workspace_ids is not None
+                else None
+            ),
         )
         if not eligible:
             log_operation(

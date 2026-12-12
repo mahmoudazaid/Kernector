@@ -138,6 +138,42 @@ def test_creator_without_usable_membership_is_forbidden(
         reader.execute(READER_ALICE, OP_1)
 
 
+def test_active_system_admin_without_membership_can_read_own_progress(
+    lifecycle: OperationLifecycle,
+    store: InMemoryOperationProgressStore,
+    memberships: FakeMemberships,
+) -> None:
+    """Active System Admin is membership-independent for progress reads (#509)."""
+    del memberships.rows[("usr_alice", WS)]
+    use_case = GetOperationProgress(
+        store,
+        CreatorOnlyReadPolicy(),
+        memberships,
+        membership_independent=lambda uid: uid == "usr_alice",
+    )
+    _start(lifecycle)
+    view = use_case.execute(READER_ALICE, OP_1)
+    assert view is not None
+    assert view.operation_id == OP_1
+
+
+def test_membership_independent_false_still_requires_membership(
+    lifecycle: OperationLifecycle,
+    store: InMemoryOperationProgressStore,
+    memberships: FakeMemberships,
+) -> None:
+    del memberships.rows[("usr_alice", WS)]
+    use_case = GetOperationProgress(
+        store,
+        CreatorOnlyReadPolicy(),
+        memberships,
+        membership_independent=lambda _uid: False,
+    )
+    _start(lifecycle)
+    with pytest.raises(ProgressMembershipRequiredError):
+        use_case.execute(READER_ALICE, OP_1)
+
+
 def test_revocation_mid_flight_fails_closed_while_work_continues(
     lifecycle: OperationLifecycle,
     reader: GetOperationProgress,

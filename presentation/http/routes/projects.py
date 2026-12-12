@@ -11,6 +11,7 @@ from application.project.associations import (
 )
 from application.project.projects import CreateProjectRequest
 from composition.auth import build_auth_store
+from composition.auth.authorization import is_active_system_admin
 from composition.auth.project_permission import (
     may_access_project,
     may_manage_workspace_projects,
@@ -110,9 +111,12 @@ def create_project(
         CreateProjectRequest(name=body.name, slug=body.slug)
     )
     store = build_auth_store(get_settings())
-    store.grant_project(
-        caller.principal.user_id, caller.workspace_id, project.project_id
-    )
+    # System Admin isolation bypass does not require a grant row (#509); skip
+    # membership-gated grant for active admins without synthetic membership.
+    if not is_active_system_admin(store, caller.principal.user_id):
+        store.grant_project(
+            caller.principal.user_id, caller.workspace_id, project.project_id
+        )
     return project_response(project)
 
 

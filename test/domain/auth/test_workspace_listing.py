@@ -110,6 +110,36 @@ def test_system_wide_with_membership_includes_role_and_enter_on_active() -> None
     assert by_id["ws_b"].available_actions == ()
 
 
+def test_membership_independent_enter_allows_active_without_membership() -> None:
+    """#509: only System Admin enter flag grants enter without membership."""
+    rows = build_workspace_list(
+        workspaces=(
+            _ws("ws_a"),
+            _ws("ws_archived", lifecycle="archived"),
+        ),
+        memberships=(),
+        system_wide=True,
+        membership_independent_enter=True,
+    )
+    by_id = {row.workspace_id: row for row in rows}
+    assert by_id["ws_a"].role is None
+    assert by_id["ws_a"].available_actions == (ENTER_WORKSPACE,)
+    assert by_id["ws_archived"].role is None
+    assert ENTER_WORKSPACE not in by_id["ws_archived"].available_actions
+
+
+def test_system_wide_manage_alone_does_not_grant_membership_independent_enter() -> None:
+    """Delegated ``system.workspaces.manage`` lists all but cannot enter alone."""
+    rows = build_workspace_list(
+        workspaces=(_ws("ws_a"),),
+        memberships=(),
+        system_wide=True,
+        membership_independent_enter=False,
+    )
+    assert rows[0].role is None
+    assert rows[0].available_actions == ()
+
+
 def test_disabled_membership_does_not_grant_enter_or_membership_visibility() -> None:
     rows = build_workspace_list(
         workspaces=(_ws("ws_a"),),

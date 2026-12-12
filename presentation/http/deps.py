@@ -18,6 +18,7 @@ from composition.auth import (
     TrustedWorkspaceSelectionRequiredError,
     bootstrap_workspace_id_from_settings,
     build_auth_store,
+    is_active_system_admin,
     process_bound_workspace_id_from_settings,
     resolve_caller_for_principal,
     resolve_session,
@@ -140,6 +141,9 @@ def get_trusted_caller(
             session_selected_workspace_id=resolved.selected_workspace_id,
             bootstrap_workspace_id=bootstrap,
             preferred_workspace_id=preferred,
+            membership_independent=is_active_system_admin(
+                store, resolved.principal.user_id
+            ),
         )
     except NoActiveMembershipError as error:
         raise HTTPException(
@@ -192,7 +196,12 @@ def get_operation_progress_reader(
     memberships: Annotated[MembershipReader, Depends(get_progress_memberships)],
 ) -> GetOperationProgress:
     """Progress read use case on the process ledger (ADR 0019 §7)."""
-    return get_progress_runtime().get_operation_progress(memberships)
+    from composition.auth.authorization import is_active_system_admin
+
+    return get_progress_runtime().get_operation_progress(
+        memberships,
+        membership_independent=lambda uid: is_active_system_admin(memberships, uid),
+    )
 
 
 OperationProgressReaderDep = Annotated[
@@ -423,9 +432,12 @@ def get_ask_factory(
             workspace_id=caller.workspace_id,
             ai_runtime=ai_runtime,
         )
+        from composition.auth.authorization import is_active_system_admin
+
+        auth_store = build_auth_store(settings)
         cross_workspace = CrossWorkspaceRewriteAndRetrieve(
             rewrite.query_rewriter,
-            memberships=build_auth_store(settings),
+            memberships=auth_store,
             principal=caller.principal,
             policy_for_workspace=lambda ws: build_project_access_policy(
                 settings, workspace_id=ws
@@ -438,6 +450,14 @@ def get_ask_factory(
             hybrid_alpha=settings.retrieval.hybrid_alpha,
             hybrid_enabled=settings.retrieval.hybrid_enabled,
             max_input_length=settings.max_input_length,
+            membership_independent=is_active_system_admin(
+                auth_store, caller.principal.user_id
+            ),
+            active_workspace_ids=lambda: tuple(
+                row.workspace_id
+                for row in auth_store.list_workspaces()
+                if row.lifecycle == "active"
+            ),
         )
         return build_tool_augmented_ask(
             settings,

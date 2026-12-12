@@ -36,6 +36,7 @@ def list_workspaces_for_caller(
     principal_id: str,
     system_wide: bool,
     can_create: bool = False,
+    membership_independent_enter: bool = False,
 ) -> WorkspaceListResult:
     """Return workspaces visible to *principal_id* with available actions.
 
@@ -43,7 +44,8 @@ def list_workspaces_for_caller(
     ``system.workspaces.manage`` at system scope. ``can_create`` reflects
     ``system.workspaces.create``; when true, page action ``create_workspace``
     is returned and creator-owned rows are visible. Revoking create removes
-    that visibility immediately.
+    that visibility immediately. ``membership_independent_enter`` is set only
+    for active System Admin (#509); manage alone never grants enter.
     """
     rows = build_workspace_list(
         workspaces=registry.list_workspaces(),
@@ -51,6 +53,7 @@ def list_workspaces_for_caller(
         system_wide=system_wide,
         caller_user_id=principal_id,
         can_create=can_create,
+        membership_independent_enter=membership_independent_enter,
     )
     page_actions: tuple[str, ...] = (CREATE_WORKSPACE,) if can_create else ()
     return WorkspaceListResult(available_actions=page_actions, workspaces=rows)
