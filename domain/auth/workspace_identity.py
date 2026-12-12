@@ -20,13 +20,13 @@ _CANONICAL_UUID = re.compile(
 )
 _MAX_SLUG_LENGTH = 64
 _MAX_NAME_LENGTH = 128
-_CONTROL_OR_NEWLINE = re.compile(r"[\x00-\x1f\x7f]")
+_CONTROL_OR_NEWLINE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 _DEFAULT_SLUG_BASE = "workspace"
 _DEFAULT_MAX_ATTEMPTS = 1000
 
 # Empty until a real static route exists directly under /w/ (ADR 0006).
-RESERVED_WORKSPACE_SLUGS: frozenset[str] = frozenset()
+RESERVED_WORKSPACE_SLUGS_UNDER_W: frozenset[str] = frozenset()
 
 
 class WorkspaceIdentityError(ValueError):
@@ -132,10 +132,10 @@ def accept_legacy_workspace_slug(raw: object) -> str:
 
 def is_reserved_workspace_slug(slug: str) -> bool:
     """Return whether *slug* is reserved under the ``/w/`` namespace policy."""
-    return slug in RESERVED_WORKSPACE_SLUGS
+    return slug in RESERVED_WORKSPACE_SLUGS_UNDER_W
 
 
-def slug_conflicts_with_occupied(
+def workspace_slug_conflicts_with_occupied(
     candidate: str, occupied: AbstractSet[str]
 ) -> bool:
     """Return True if *candidate* collides exactly or by ASCII case-fold.
@@ -188,20 +188,21 @@ def generate_unique_workspace_slug(
 ) -> WorkspaceSlug:
     """Return a unique strict slug for create helpers.
 
-    Explicit slugs are validated and returned unchanged; conflicts raise
-    ``WorkspaceSlugConflictError`` (never silently rewritten). Automatic
-    generation slugifies *name* and appends ``-2``, ``-3``, … while respecting
-    reserved names and case-fold conflicts with *occupied*.
+    Explicit slugs are validated for format, reserved policy, and occupied
+    conflicts, then returned unchanged (never silently rewritten). Conflicts
+    raise ``WorkspaceSlugConflictError`` / ``WorkspaceIdentityError``.
+    Automatic generation slugifies *name* and appends ``-2``, ``-3``, … while
+    respecting reserved names and case-fold conflicts with *occupied*.
     """
     if explicit is not None:
         slug = parse_workspace_slug(explicit)
         if is_reserved_workspace_slug(slug.value):
             raise WorkspaceIdentityError(
-                f"workspace_slug {slug.value!r} is reserved under /w/"
+                "workspace_slug is reserved under /w/"
             )
-        if slug_conflicts_with_occupied(slug.value, occupied):
+        if workspace_slug_conflicts_with_occupied(slug.value, occupied):
             raise WorkspaceSlugConflictError(
-                f"workspace_slug {slug.value!r} conflicts with an occupied slug"
+                "workspace_slug conflicts with an occupied slug"
             )
         return slug
 
@@ -220,7 +221,7 @@ def generate_unique_workspace_slug(
 
         if is_reserved_workspace_slug(candidate):
             continue
-        if slug_conflicts_with_occupied(candidate, occupied):
+        if workspace_slug_conflicts_with_occupied(candidate, occupied):
             continue
         return WorkspaceSlug(candidate)
 

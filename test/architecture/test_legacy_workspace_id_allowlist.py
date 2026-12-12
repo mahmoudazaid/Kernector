@@ -68,19 +68,19 @@ def test_no_new_legacy_workspace_id_identity_modules() -> None:
     )
 
 
-def test_legacy_workspace_id_allowlist_only_shrinks() -> None:
-    """Allowlisted paths must still exist in the inventory (no silent expansion)."""
+def test_legacy_workspace_id_allowlist_subset_of_reality() -> None:
+    """Allowlist may only shrink; every entry must still be a live hit."""
     found = find_legacy_workspace_id_modules(REPO_ROOT)
     stale = PROVISIONAL_LEGACY_WORKSPACE_ID_ALLOWLIST - found
-    assert not stale, (
+    assert PROVISIONAL_LEGACY_WORKSPACE_ID_ALLOWLIST <= found, (
         f"Remove migrated module(s) from PROVISIONAL_LEGACY_WORKSPACE_ID_ALLOWLIST "
         f"(see {ADR} / #598): {sorted(stale)}"
     )
 
 
-def test_legacy_workspace_id_allowlist_subset_of_reality() -> None:
-    found = find_legacy_workspace_id_modules(REPO_ROOT)
-    assert PROVISIONAL_LEGACY_WORKSPACE_ID_ALLOWLIST <= found
+def test_legacy_workspace_id_allowlist_ratchet() -> None:
+    """Pinned ceiling; lower this bound as #598 drains entries."""
+    assert len(PROVISIONAL_LEGACY_WORKSPACE_ID_ALLOWLIST) <= 40
 
 
 def test_fixture_new_hit_outside_allowlist_fails(tmp_path: Path) -> None:
@@ -123,3 +123,31 @@ def test_fixture_duplicate_error_only_not_identity(tmp_path: Path) -> None:
     )
     found = find_legacy_workspace_id_modules(tmp_path, layers=("infrastructure",))
     assert found == frozenset()
+
+
+def test_fixture_package_import_from_defining_module(tmp_path: Path) -> None:
+    (tmp_path / "application").mkdir()
+    path = tmp_path / "application" / "via_package.py"
+    path.write_text(
+        "from domain.auth import workspace_validation\n"
+        "\n"
+        "def bind(raw: str) -> str:\n"
+        "    return workspace_validation.accepted_workspace_id(raw)\n",
+        encoding="utf-8",
+    )
+    found = find_legacy_workspace_id_modules(tmp_path, layers=("application",))
+    assert "application/via_package.py" in found
+
+
+def test_fixture_import_defining_module_alias(tmp_path: Path) -> None:
+    (tmp_path / "application").mkdir()
+    path = tmp_path / "application" / "via_module_import.py"
+    path.write_text(
+        "import infrastructure.catalog.workspace as wv\n"
+        "\n"
+        "def bind(raw: str) -> str:\n"
+        "    return wv.require_workspace_id(raw)\n",
+        encoding="utf-8",
+    )
+    found = find_legacy_workspace_id_modules(tmp_path, layers=("application",))
+    assert "application/via_module_import.py" in found
