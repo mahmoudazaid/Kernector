@@ -121,6 +121,39 @@ def test_risky_tool_interrupts_before_run_with_zero_calls() -> None:
     assert "folder" not in turn.content.lower()
 
 
+def test_chat_hitl_interrupt_has_no_system_admin_bypass_hook() -> None:
+    """#509: chat/agent HITL uses ToolApprovalPolicy only — no role/identity skip."""
+    tool = _CountingTool("software_delivery.export_test_cases_google_drive")
+    model = _ScriptedModel(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "software_delivery__export_test_cases_google_drive",
+                        "args": {},
+                        "id": "c-admin",
+                    }
+                ],
+            )
+        ]
+    )
+    # Policy is the sole gate; agent construction has no principal/role parameter.
+    agent = _agent(
+        model,
+        policy=ToolApprovalPolicy(
+            require_approval=frozenset(
+                {"software_delivery.export_test_cases_google_drive"}
+            )
+        ),
+    )
+    turn = agent.run(
+        "export as system admin", [tool], max_steps=4, conversation_id="conv-admin"
+    )
+    assert tool.calls == 0
+    assert isinstance(turn.pending_approval, PendingToolApproval)
+
+
 def test_pending_file_name_from_bound_arguments_when_hints_omit_it() -> None:
     class _BoundExport:
         def __init__(self) -> None:

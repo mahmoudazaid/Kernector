@@ -283,6 +283,8 @@ class SearchKnowledgeTool:
             ),
             workspace_id=caller.workspace_id,
         )
+        from composition.auth.authorization import is_active_system_admin
+
         return CrossWorkspaceRewriteAndRetrieve(
             rewrite.query_rewriter,
             memberships=auth,
@@ -297,6 +299,12 @@ class SearchKnowledgeTool:
             ),
             hybrid_alpha=settings.retrieval.hybrid_alpha,
             hybrid_enabled=settings.retrieval.hybrid_enabled,
+            membership_independent=is_active_system_admin(auth, principal.user_id),
+            active_workspace_ids=lambda: tuple(
+                row.workspace_id
+                for row in auth.list_workspaces()
+                if row.lifecycle == "active"
+            ),
             max_input_length=settings.max_input_length,
         )
 

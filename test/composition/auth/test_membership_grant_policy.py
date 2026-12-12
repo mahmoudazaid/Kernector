@@ -248,3 +248,62 @@ def test_sql_backed_policy_allows_granted_project_only(tmp_path: Path) -> None:
     assert policy.readable_projects(caller) == ("prj_one",)
     auth.disable_membership(user.user_id, "ws_acme")
     assert policy.can_read(caller, "prj_one") is False
+
+
+def test_membership_independent_reads_existing_project_without_membership_or_grant() -> None:
+    """#509: active System Admin isolation bypass skips membership + grant."""
+    projects = _MemProjects(
+        {
+            "prj_one": Project("prj_one", "One", "one", 1),
+            "prj_two": Project("prj_two", "Two", "two", 1),
+        }
+    )
+    policy = MembershipGrantProjectAccessPolicy(
+        memberships=_MemMembership(),
+        grants=_MemGrants(),
+        projects=projects,
+        bound_workspace_id="ws_acme",
+        membership_independent=lambda uid: uid == "usr_alice",
+    )
+    caller = _caller()
+    assert policy.can_read(caller, "prj_one") is True
+    assert policy.can_read(caller, "prj_two") is True
+    assert policy.readable_projects(caller) == ("prj_one", "prj_two")
+
+
+def test_membership_independent_still_requires_project_existence() -> None:
+    policy = MembershipGrantProjectAccessPolicy(
+        memberships=_MemMembership(),
+        grants=_MemGrants(),
+        projects=_MemProjects(),
+        bound_workspace_id="ws_acme",
+        membership_independent=lambda _uid: True,
+    )
+    assert policy.can_read(_caller(), "prj_missing") is False
+    assert policy.readable_projects(_caller()) == ()
+
+
+def test_membership_independent_still_enforces_bound_workspace_isolation() -> None:
+    projects = _MemProjects({"prj_one": Project("prj_one", "One", "one", 1)})
+    policy = MembershipGrantProjectAccessPolicy(
+        memberships=_MemMembership(),
+        grants=_MemGrants(),
+        projects=projects,
+        bound_workspace_id="ws_acme",
+        membership_independent=lambda _uid: True,
+    )
+    assert policy.can_read(_caller("ws_other"), "prj_one") is False
+    assert policy.readable_projects(_caller("ws_other")) == ()
+
+
+def test_non_admin_without_membership_independent_still_denied() -> None:
+    projects = _MemProjects({"prj_one": Project("prj_one", "One", "one", 1)})
+    policy = MembershipGrantProjectAccessPolicy(
+        memberships=_MemMembership(),
+        grants=_MemGrants(),
+        projects=projects,
+        bound_workspace_id="ws_acme",
+        membership_independent=lambda _uid: False,
+    )
+    assert policy.can_read(_caller(), "prj_one") is False
+    assert policy.readable_projects(_caller()) == ()

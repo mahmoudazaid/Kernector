@@ -61,13 +61,17 @@ def test_empty_list_for_user_without_memberships(auth_env) -> None:
     assert body["workspaces"] == []
 
 
-def test_system_admin_lists_all_including_archived_without_enter(
+def test_system_admin_lists_all_and_enters_active_without_membership(
     auth_env: Path,
 ) -> None:
+    """#509: active System Admin enters active workspaces without membership."""
     store = build_auth_store(get_settings())
     admin = store.create_user("admin", "secret-password")
     store.grant_system_admin(admin.user_id)
-    store.grant_membership(admin.user_id, "ws_live", role="member")
+    # No membership on ws_live — enter must still be available.
+    store.create_workspace(
+        "ws_live", name="Live", created_by_user_id=admin.user_id
+    )
     with sqlite3.connect(auth_env / "auth.sqlite") as connection:
         connection.execute(
             "INSERT OR IGNORE INTO auth_workspaces "
@@ -85,10 +89,46 @@ def test_system_admin_lists_all_including_archived_without_enter(
     assert "ws_archived" in by_id
     assert by_id["ws_archived"]["lifecycle"] == "archived"
     assert "enter_workspace" not in by_id["ws_archived"]["available_actions"]
-    assert by_id["ws_live"]["role"] == "member"
+    assert by_id["ws_live"]["role"] is None
     assert by_id["ws_live"]["available_actions"] == ["enter_workspace"]
     assert "role" in by_id["ws_archived"]
     assert by_id["ws_archived"]["role"] is None
+
+
+def test_delegated_manage_lists_system_wide_without_membership_independent_enter(
+    auth_env: Path,
+) -> None:
+    """#509: manage permission alone does not grant enter without membership."""
+    from application.auth.rbac_mutations import RbacMutations
+    from composition.auth.authorization import build_authorization_policy
+    from domain.auth.authorization import AssignmentScope
+
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    delegate = store.create_user("delegate", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    store.create_workspace(
+        "ws_foreign", name="Foreign", created_by_user_id=admin.user_id
+    )
+    uc = RbacMutations(
+        open_uow=store.rbac_unit_of_work,
+        open_read_uow=store.rbac_read_session,
+        policy=build_authorization_policy(),
+    )
+    uc.grant_permission(
+        actor_user_id=admin.user_id,
+        target_user_id=delegate.user_id,
+        permission="system.workspaces.manage",
+        scope=AssignmentScope.system(),
+    )
+
+    client = _client()
+    _login(client, "delegate")
+    body = client.get(_WORKSPACES).json()
+    by_id = {row["id"]: row for row in body["workspaces"]}
+    assert "ws_foreign" in by_id
+    assert by_id["ws_foreign"]["role"] is None
+    assert by_id["ws_foreign"]["available_actions"] == []
 
 
 def test_member_lists_only_membership_workspace_with_enter(auth_env) -> None:
