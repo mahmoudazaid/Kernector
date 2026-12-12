@@ -7,6 +7,7 @@ from fastapi import APIRouter, Response, status
 from application.contracts import AskRequest
 from application.decide_tool_approval import DecideToolApprovalRequest
 from application.response_style_policy import ResponseStyle
+from composition.progress import CHAT_TURN
 from composition.test_design.facade import (
     SourceLocatorView,
 )
@@ -23,6 +24,7 @@ from presentation.http.deps import (
     get_settings,
 )
 from presentation.http.errors import problem_responses
+from presentation.http.operation_tracking import OperationTrackingDep
 from presentation.http.schemas import (
     ChatAskRequest,
     ChatAskResponse,
@@ -49,9 +51,15 @@ def chat_ask(
     body: ChatAskRequest,
     ask_factory: AskFactoryDep,
     settings: SettingsDep,
+    tracking: OperationTrackingDep,
 ) -> ChatAskResponse:
     """Run one routed ask turn (TurnRouter decides path before retrieval)."""
     del settings
+    with tracking.track(kind=CHAT_TURN):
+        return _chat_ask(body, ask_factory)
+
+
+def _chat_ask(body: ChatAskRequest, ask_factory: AskFactoryDep) -> ChatAskResponse:
     locator_view = None
     if body.source_locator is not None:
         locator_view = SourceLocatorView(
@@ -105,8 +113,22 @@ def decide_tool_approval(
     body: ToolApprovalDecisionRequest,
     caller: TrustedCallerDep,
     short_term_memory: ShortTermMemoryRuntimeDep,
+    tracking: OperationTrackingDep,
 ) -> ToolApprovalDecisionResponse:
     """Approve or reject a pending high-impact tool call on this thread."""
+    with tracking.track(kind=CHAT_TURN):
+        return _decide_tool_approval(
+            conversation_id, approval_id, body, caller, short_term_memory
+        )
+
+
+def _decide_tool_approval(
+    conversation_id: str,
+    approval_id: str,
+    body: ToolApprovalDecisionRequest,
+    caller: TrustedCallerDep,
+    short_term_memory: ShortTermMemoryRuntimeDep,
+) -> ToolApprovalDecisionResponse:
     try:
         result = short_term_memory.decide_tool_approval().execute(
             DecideToolApprovalRequest(

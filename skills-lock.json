@@ -1,71 +1,78 @@
 {
-  "version": 1,
   "skills": {
     "architecture-blueprint-generator": {
-      "source": "github/awesome-copilot",
-      "sourceType": "github",
+      "computedHash": "c18a34455f2903858f25dd633049dd019fee0bafb7e5a4c431d7cdb9bbc9f32a",
       "skillPath": "skills/architecture-blueprint-generator/SKILL.md",
-      "computedHash": "9b20f13d1d96ba1c2550e1ce535f932e943c42939d3fae906a9e0d6c1bfb471a"
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
     },
     "architecture-patterns": {
-      "source": "rmyndharis/antigravity-skills",
-      "sourceType": "github",
+      "computedHash": "ad6a9d3b3ae759598d7dc95ab20e7301bc071ab67854a2c5c104dc3c0f1dcb04",
       "skillPath": "skills/architecture-patterns/SKILL.md",
-      "computedHash": "88dc43f223d53c443d56cff8db6297c7e1717b7caa2877ee6dbffef6a5d47971"
+      "source": "rmyndharis/antigravity-skills",
+      "sourceType": "github"
     },
     "fastapi": {
-      "source": "fastapi/fastapi",
-      "sourceType": "github",
+      "computedHash": "2cdf1c7009264dca8b987f78f204a1a6dbf2c9b26caefe51e9613bda58e9104a",
       "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
-      "computedHash": "e85d9e223fbc3183b1a599bbe8b02d2edf275d046ff5bcfd14352c92cdff52b3"
+      "source": "fastapi/fastapi",
+      "sourceType": "github"
     },
     "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "e1481fcd7484d1bc55f2ca7170b788d7357821f5595d27e7132ec7df6841b0cf",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "4eabc66183767153e404b39d1b839b1c37f2d82d86f0a0d7e880a579d8d62336"
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "langfuse": {
+      "commit": "efefd931f34be4107f69350d258af7f88e9b07cd",
+      "computedHash": "be7071becb6778d02109a77c564a67c633b9decae2eb5350ab3ff9817732c84c",
+      "skillPath": "skills/langfuse/SKILL.md",
+      "source": "langfuse/skills",
+      "sourceType": "github"
     },
     "next-best-practices": {
-      "source": "vercel-labs/openreview",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": ".agents/skills/next-best-practices/SKILL.md",
-      "computedHash": "db85045827ebeb83ac8dbc992b69188755eeb74dcf01cbf5e694d58aa494a106"
+      "source": "vercel-labs/openreview",
+      "sourceType": "github"
     },
     "python-docstrings": {
-      "source": "open-edge-platform/anomalib",
-      "sourceType": "github",
+      "computedHash": "5655c38e99e4bade5b3be46ccc1eb8750a4d31cd96dbdded01b6aceccc18aa3e",
       "skillPath": ".agents/skills/python-docstrings/SKILL.md",
-      "computedHash": "608624935b573ca0a40977d71645fef779a1cd76ebdd6565e93268bf353bee8c"
+      "source": "open-edge-platform/anomalib",
+      "sourceType": "github"
     },
     "python-testing-patterns": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
+      "computedHash": "b040e6c30ab2007de5dc5fab78f66cd77455d3e4f4e481b375a7f87958095232",
       "skillPath": "plugins/python-development/skills/python-testing-patterns/SKILL.md",
-      "computedHash": "1306eea409e7eff2288d7658806cb508f18339a0ee9a686d324a0fd2570eae55"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     },
     "tdd": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "c0d414480cb33db7b8d833f12aec402714f7a8b21b4e6b1d6598b3e7204bc033",
       "skillPath": "skills/engineering/tdd/SKILL.md",
-      "computedHash": "e753a5da75292bbe59d302d89566bc2c53d0e73944da2f0e944a7578883c07d0"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "technical-writing": {
-      "source": "mindrally/skills",
-      "sourceType": "github",
+      "computedHash": "75a04712c01db0e29a61a38f13c25d947ab64676a1b14ef645d9c427238f5d84",
       "skillPath": "technical-writing/SKILL.md",
-      "computedHash": "0544628a33393af1909297224d9346bdc2fedeb47ff5281f77e9b9dac97655fa"
+      "source": "mindrally/skills",
+      "sourceType": "github"
     },
     "vercel-react-best-practices": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/react-best-practices/SKILL.md",
-      "computedHash": "ca7b0c0c6e5f2750043f7f0cd72d16ac4e2abc48f9b5500d047a4b77a2506212"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     },
     "web-design-guidelines": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
-      "computedHash": "f3bc47f890f42a44db1007ab390709ec368e4b8c089baee6b0007182236ac474"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

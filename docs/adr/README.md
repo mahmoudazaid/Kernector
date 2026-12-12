@@ -25,7 +25,7 @@ work, read ADR 0017 and every ADR listed as applicable. See root
 | [0008](0008-group-modules-by-concern.md) | Group modules by concern | Accepted |
 | [0009](0009-prompt-storage-by-role.md) | Prompt storage by role | Accepted |
 | [0010](0010-mcp-side-effect-tools-shared-registry-hitl.md) | MCP side-effect tools + shared HITL | Accepted |
-| [0011](0011-project-intelligence-foundation.md) | Project Intelligence foundation | Proposed |
+| [0011](0011-project-intelligence-foundation.md) | Project Intelligence foundation | Accepted |
 | [0012](0012-document-identity-fingerprints-sync-state.md) | Document identity, fingerprints, sync state | Accepted |
 | [0013](0013-local-user-auth-and-preferences.md) | Local user auth and preferences | Accepted |
 | [0014](0014-trusted-workspace-context.md) | Trusted workspace resolution | Accepted |
@@ -33,6 +33,8 @@ work, read ADR 0017 and every ADR listed as applicable. See root
 | [0016](0016-permission-catalog-and-rbac.md) | Permission catalog and scoped RBAC | Accepted |
 | [0017](0017-architecture-governance-and-extension-standards.md) | Architecture governance and extension standards | Accepted |
 | [0018](0018-client-mediated-work-item-execution.md) | Client-mediated work-item execution + external MCP capability verification | Accepted |
+| [0019](0019-shared-operation-progress.md) | Shared operation progress | Accepted |
+| [0020](0020-citation-navigation.md) | Citation navigation (shared citation standards) | Accepted |
 
 `0007` is used by two files (historical). New ADRs take the next free number
 and do not renumber existing files.

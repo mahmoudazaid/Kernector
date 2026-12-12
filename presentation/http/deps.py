@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request
 
 from application.contracts import ConnectorSyncResponse
 from application.manage_documents import CreateResult, OnDuplicate
+from application.progress.read import GetOperationProgress, MembershipReader
 from application.runtime_settings import GetRuntimeSettings, ProbeOllamaStatus
 from application.run_tool_agent import ClearAgentThread
 from composition.auth import (
@@ -17,6 +18,7 @@ from composition.auth import (
     TrustedWorkspaceSelectionRequiredError,
     bootstrap_workspace_id_from_settings,
     build_auth_store,
+    is_active_system_admin,
     process_bound_workspace_id_from_settings,
     resolve_caller_for_principal,
     resolve_session,
@@ -83,6 +85,7 @@ from composition import (
     start_jira_oauth,
     sync_jira_oauth,
 )
+from composition.progress import ProgressRuntime, build_progress_runtime
 from composition.test_design.facade import SourceLocatorView, TestDesignFacade
 from domain.knowledge import (
     CatalogDocument,
@@ -138,6 +141,9 @@ def get_trusted_caller(
             session_selected_workspace_id=resolved.selected_workspace_id,
             bootstrap_workspace_id=bootstrap,
             preferred_workspace_id=preferred,
+            membership_independent=is_active_system_admin(
+                store, resolved.principal.user_id
+            ),
         )
     except NoActiveMembershipError as error:
         raise HTTPException(
@@ -149,10 +155,58 @@ def get_trusted_caller(
             status_code=403,
             detail="Workspace selection is required.",
         ) from error
+    remember_trusted_caller(request, caller)
     return caller
 
 
 TrustedCallerDep = Annotated[ProjectAccessCaller, Depends(get_trusted_caller)]
+
+_TRUSTED_CALLER_STATE = "kernector_trusted_caller"
+
+
+def remember_trusted_caller(request: Request, caller: ProjectAccessCaller) -> None:
+    """Keep the resolved caller on the request for operation tracking (#322).
+
+    Tracking reuses the exact caller the business dependency authorized, so it
+    never resolves the session a second time and never changes POST outcomes.
+    """
+    setattr(request.state, _TRUSTED_CALLER_STATE, caller)
+
+
+def trusted_caller_from_request(request: Request) -> ProjectAccessCaller | None:
+    """Return the caller resolved earlier in this request, if any."""
+    caller = getattr(request.state, _TRUSTED_CALLER_STATE, None)
+    return caller if isinstance(caller, ProjectAccessCaller) else None
+
+
+@lru_cache(maxsize=1)
+def get_progress_runtime() -> ProgressRuntime:
+    """Process-wide progress ledger, lifecycle, and read policy (ADR 0019)."""
+    return build_progress_runtime(get_settings())
+
+
+def get_progress_memberships(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> MembershipReader:
+    """Current membership lookup consulted on every progress read."""
+    return build_auth_store(settings)
+
+
+def get_operation_progress_reader(
+    memberships: Annotated[MembershipReader, Depends(get_progress_memberships)],
+) -> GetOperationProgress:
+    """Progress read use case on the process ledger (ADR 0019 §7)."""
+    from composition.auth.authorization import is_active_system_admin
+
+    return get_progress_runtime().get_operation_progress(
+        memberships,
+        membership_independent=lambda uid: is_active_system_admin(memberships, uid),
+    )
+
+
+OperationProgressReaderDep = Annotated[
+    GetOperationProgress, Depends(get_operation_progress_reader)
+]
 
 
 def get_authenticated_session(
@@ -378,9 +432,12 @@ def get_ask_factory(
             workspace_id=caller.workspace_id,
             ai_runtime=ai_runtime,
         )
+        from composition.auth.authorization import is_active_system_admin
+
+        auth_store = build_auth_store(settings)
         cross_workspace = CrossWorkspaceRewriteAndRetrieve(
             rewrite.query_rewriter,
-            memberships=build_auth_store(settings),
+            memberships=auth_store,
             principal=caller.principal,
             policy_for_workspace=lambda ws: build_project_access_policy(
                 settings, workspace_id=ws
@@ -393,6 +450,14 @@ def get_ask_factory(
             hybrid_alpha=settings.retrieval.hybrid_alpha,
             hybrid_enabled=settings.retrieval.hybrid_enabled,
             max_input_length=settings.max_input_length,
+            membership_independent=is_active_system_admin(
+                auth_store, caller.principal.user_id
+            ),
+            active_workspace_ids=lambda: tuple(
+                row.workspace_id
+                for row in auth_store.list_workspaces()
+                if row.lifecycle == "active"
+            ),
         )
         return build_tool_augmented_ask(
             settings,

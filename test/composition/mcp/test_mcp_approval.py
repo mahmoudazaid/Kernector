@@ -98,6 +98,32 @@ def test_side_effect_tool_without_a_gate_fails_closed() -> None:
     assert tool.runs == []
 
 
+def test_system_admin_caller_still_requires_side_effect_approval() -> None:
+    """#509: authorization ≠ HITL; active System Admin cannot skip MCP approval."""
+    tool = _FakeTool(SIDE_EFFECT)
+    admin_caller = McpCallerContext(
+        "ws",
+        "default",
+        "prj_test",
+        frozenset({SIDE_EFFECT}),
+        user_id="usr_system_admin",
+        can_write_project=True,
+    )
+
+    result = _registry(tool).invoke_authorized(
+        admin_caller, SIDE_EFFECT, {"thing_id": "t"}
+    )
+
+    assert result.is_error and result.code == APPROVAL_REQUIRED_CODE
+    assert tool.runs == []
+
+    declined = _registry(tool).invoke_authorized(
+        admin_caller, SIDE_EFFECT, {"thing_id": "t"}, approve=_Gate(False)
+    )
+    assert declined.is_error and declined.code == APPROVAL_DECLINED_CODE
+    assert tool.runs == []
+
+
 def test_declined_approval_never_runs_the_tool() -> None:
     tool = _FakeTool(SIDE_EFFECT)
     gate = _Gate(False)

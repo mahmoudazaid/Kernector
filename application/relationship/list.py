@@ -63,6 +63,7 @@ class RelationshipView:
     decision_actor: str | None
     decision_at: str | None
     needs_reconfirmation: bool = False
+    canonical_relation_type: str = ""
 
 
 class ListArtifactRelationships:
@@ -242,6 +243,7 @@ class ListArtifactRelationships:
             decision_actor=edge.decision_actor,
             decision_at=edge.decision_at,
             needs_reconfirmation=edge.needs_reconfirmation,
+            canonical_relation_type=edge.relation_type,
         )
 
     def _endpoint_view(

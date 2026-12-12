@@ -3422,6 +3422,136 @@
         "title": "OpenRouterSettingsResponse",
         "type": "object"
       },
+      "OperationCountsResponse": {
+        "description": "Optional item counts for a tracked operation (ADR 0019 \u00a72).",
+        "properties": {
+          "processed": {
+            "minimum": 0.0,
+            "title": "Processed",
+            "type": "integer"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": ["processed"],
+        "title": "OperationCountsResponse",
+        "type": "object"
+      },
+      "OperationProgressResponse": {
+        "additionalProperties": false,
+        "description": "Presentation-safe progress for one operation (ADR 0019 \u00a72).\n\nNever carries workspace, principal, internal update tokens, titles, paths,\nor document content. ``sequence`` increases on every accepted update.\nClients use the original POST response for per-item business outcomes.",
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationCountsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "operation_id": {
+            "title": "Operation Id",
+            "type": "string"
+          },
+          "sequence": {
+            "minimum": 1.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "awaiting_input",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "kind",
+          "status",
+          "sequence",
+          "started_at",
+          "updated_at"
+        ],
+        "title": "OperationProgressResponse",
+        "type": "object"
+      },
       "PatchTestDesignDraftRequest": {
         "description": "Wire body for ``PATCH /api/v1/test-design/drafts/{draft_id}``.",
         "properties": {
@@ -7155,6 +7285,26 @@
       "post": {
         "description": "Run one routed ask turn (TurnRouter decides path before retrieval).",
         "operationId": "chat_ask_api_v1_chat_ask_post",
+        "parameters": [
+          {
+            "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+            "in": "header",
+            "name": "X-Kernector-Operation-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+              "title": "X-Kernector-Operation-Id"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7252,6 +7402,24 @@
             "schema": {
               "title": "Approval Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+            "in": "header",
+            "name": "X-Kernector-Operation-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+              "title": "X-Kernector-Operation-Id"
             }
           }
         ],
@@ -8052,6 +8220,26 @@
       "post": {
         "description": "Synchronize GitHub for the stored user OAuth grant.",
         "operationId": "github_connector_sync_api_v1_connectors_github_sync_post",
+        "parameters": [
+          {
+            "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+            "in": "header",
+            "name": "X-Kernector-Operation-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+              "title": "X-Kernector-Operation-Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8082,6 +8270,16 @@
               }
             },
             "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "500": {
             "content": {
@@ -8667,6 +8865,26 @@
       "post": {
         "description": "Synchronize Drive for the stored user OAuth grant.",
         "operationId": "google_drive_connector_sync_api_v1_connectors_google_drive_sync_post",
+        "parameters": [
+          {
+            "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+            "in": "header",
+            "name": "X-Kernector-Operation-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+              "title": "X-Kernector-Operation-Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8697,6 +8915,16 @@
               }
             },
             "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "500": {
             "content": {
@@ -9581,6 +9809,26 @@
       "post": {
         "description": "Synchronize the selected Jira projects into the knowledge base.",
         "operationId": "jira_connector_sync_api_v1_connectors_jira_sync_post",
+        "parameters": [
+          {
+            "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+            "in": "header",
+            "name": "X-Kernector-Operation-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+              "title": "X-Kernector-Operation-Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -9611,6 +9859,16 @@
               }
             },
             "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "500": {
             "content": {
@@ -9679,6 +9937,26 @@
       "post": {
         "description": "Upload a new document; always allocates a system-managed source ID.",
         "operationId": "create_document_api_v1_documents_post",
+        "parameters": [
+          {
+            "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+            "in": "header",
+            "name": "X-Kernector-Operation-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+              "title": "X-Kernector-Operation-Id"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -10095,6 +10373,24 @@
               "title": "Source Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+            "in": "header",
+            "name": "X-Kernector-Operation-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional client-generated UUIDv4, new for every attempt. Enables polling GET /api/v1/operations/{operation_id} while this request runs. Missing, invalid, repeated, or duplicate values are ignored; the request itself is never affected.",
+              "title": "X-Kernector-Operation-Id"
+            }
           }
         ],
         "requestBody": {
@@ -10462,6 +10758,97 @@
         },
         "summary": "Ollama Status",
         "tags": ["settings"]
+      }
+    },
+    "/api/v1/operations/{operation_id}": {
+      "get": {
+        "description": "Return progress for an operation the caller started in this workspace.\n\nUnknown, malformed, expired, evicted, other-workspace, and denied ids all\nreturn the same 404. Responses are never cached.",
+        "operationId": "get_operation_progress_api_v1_operations__operation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operation_id",
+            "required": true,
+            "schema": {
+              "title": "Operation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationProgressResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Method not allowed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Operation Progress",
+        "tags": ["operations"]
       }
     },
     "/api/v1/projects": {
