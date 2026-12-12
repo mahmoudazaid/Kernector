@@ -7,8 +7,9 @@ Accepted — [#334](https://github.com/mahmoudazaid/Kernector/issues/334)
 [#695](https://github.com/mahmoudazaid/Kernector/issues/695). Decisions D1–D10
 and the [#273](https://github.com/mahmoudazaid/Kernector/issues/273) boundary
 are locked here. Dependent Stories [#696](https://github.com/mahmoudazaid/Kernector/issues/696)–[#704](https://github.com/mahmoudazaid/Kernector/issues/704)
-may proceed against this Accepted ADR. Explicit Story A approval for the
-#334 AC 1 gate is this Accepted status (recorded on PR #708).
+may proceed against this Accepted ADR once it is merged. Explicit Story A
+approval for the #334 AC 1 gate is **merging PR #708** (this document's
+acceptance vehicle); do not treat COMMENT reviews on the PR as that gate.
 
 ADR numbering: [ADR 0018](0018-client-mediated-work-item-execution.md) is
 reserved by PR #668. [ADR 0019](0019-shared-operation-progress.md) is Accepted.
@@ -61,11 +62,13 @@ must call the shared port — no parallel resolvers in presentation or MCP.
 
 **#334 delivers:** port shape + this ADR text only (no concrete resolver).
 
-**Enforcement:** `test/architecture/test_citation_boundaries.py` forbids
-`CitationResolver` class definitions under `presentation/` (including MCP)
-and under `infrastructure/` / `packs/`. Composition may define the concrete
-implementation only. Concrete resolver behaviour → Gap
-[#696](https://github.com/mahmoudazaid/Kernector/issues/696).
+**Enforcement:** `test/architecture/test_citation_boundaries.py` scans
+`presentation/`, `composition/`, `infrastructure/`, and `packs/` and fails on
+any class whose name contains `CitationResolver` or that defines
+`resolve(self, citation, ...)`. The sole allowed concrete implementation path
+is `composition/citations/resolver.py` (created by #696); until that file
+exists, no outer-layer class may satisfy either pattern. Concrete resolver
+behaviour → Gap [#696](https://github.com/mahmoudazaid/Kernector/issues/696).
 
 ### D2. Trusted provenance
 
@@ -92,7 +95,8 @@ fixtures must not invent locations via model output.
 - A producer supplies **exactly one** of:
   1. **Segments:** an ordered sequence of
      `(start_offset, end_offset, location)` over the extracted text, where
-     offsets are `int` byte/character indexes into that text,
+     offsets are `int` **character** indexes into that text (Python `str`
+     code-point offsets; same unit as `len(text)` / slicing),
      `0 <= start < end <= len(text)`, segments are non-decreasing by `start`,
      and each `location` is one of the seven closed types; or
   2. **Line-addressable declaration:** the whole text maps 1:1 to source
@@ -219,7 +223,7 @@ fragments. Shared parameter names for #696 / #701 / #702:
 | `location_type` | One of the seven location type names |
 | `page` | `page` / optional page on `paragraph` |
 | `paragraph` | `paragraph` |
-| `section` | `section.heading` |
+| `section` | `section.heading`, or optional `paragraph.section` (`location_type` disambiguates) |
 | `anchor` | `anchor` / optional section anchor |
 | `start` | `line_range.start` or `cell_range.start` |
 | `end` | `line_range.end` or `cell_range.end` |
@@ -253,15 +257,25 @@ between citation revision and catalog fingerprint are **not** implemented in
 
 **Processing-profile impact** (locked here; implemented by #700):
 
-- Persisting location provenance on chunks is part of processing. When
-  location-aware chunking lands, bump `ProcessingProfile.chunker_version`
-  (ADR 0012) so `processing_fingerprint` changes.
-- Per ADR 0012 rule 1, READY rows whose stored `processing_fingerprint` is
-  non-NULL and differs from the new profile are re-ingested on the next sync
-  even if revision is unchanged.
-- **Operator path to restore precision:** run the normal workspace sync /
-  re-ingest for affected sources. No separate backfill tool. Until re-ingest,
-  citations stay valid with `location=None` (D8).
+- Location provenance is **additive chunk metadata**. #700 must track
+  positions **without** changing chunk boundaries for the same input and
+  settings (`application/chunking.py`). Therefore **do not** bump
+  `ProcessingProfile.chunker_version` and **do not** change
+  `processing_fingerprint` solely to land location provenance.
+- Keeping location out of `ProcessingProfile` avoids the default
+  `ReindexRequired` retrieval gate (ADR 0012 / #464): READY rows with a
+  mismatched or NULL fingerprint would otherwise 409 every retrieval until
+  every row — including uploads that sync never re-ingests — is rebuilt.
+  Legacy NULL rows would also adopt a new profile under ADR 0012 rule 2
+  without re-ingest, falsely looking location-aware.
+- **Until #700 backfills or newly ingests with provenance**, citations stay
+  valid with `location=None` (D8); retrieval continues under the existing
+  profile.
+- **Operator path for precision:** #700 owns optional backfill / re-ingest
+  of sources that should gain locations (including re-upload for uploads when
+  needed). That path must not require a workspace-wide profile bump or a
+  409 window. ADR 0012 §8 full rebuild remains only for embedding-model /
+  dimension changes, not for location metadata.
 - Content / revision / metadata fingerprints are not redefined by this ADR.
   Metadata-only source updates leave existing chunk locations intact (#700).
 
@@ -411,7 +425,7 @@ check in `test/architecture/test_citation_boundaries.py`.
 | `CitationUrlPolicy` implementation, host checks, runtime auth / redaction | #697 |
 | `LocationProvenance` module + contract suite | #698 |
 | Format / connector provenance producers (incl. TXT ATX rule) | #699 |
-| Chunk derivation, persistence, `chunker_version` bump / re-ingest | #700 |
+| Chunk derivation / persistence of location provenance; optional backfill without `chunker_version` / `processing_fingerprint` bump | #700 |
 | Preview route using D7 query parameters | #701 |
 | Public base URL setting + absolute hosted links | #702 |
 | Chat / MCP / OpenAPI citation projections | #703 / #704 |
