@@ -3,10 +3,10 @@
   "generated_at": "2026-12-11T22:22:21.542068+00:00",
   "status": "phase2_pending_approval",
   "approved_corpus_sha256": "590b4e76b5ff7bbe1d82c067457da2f00a0f8cc3d584b68861e81ecaac30be0a",
-  "observed_corpus_sha256": "590b4e76b5ff7bbe1d82c067457da2f00a0f8cc3d584b68861e81ecaac30be0a",
+  "observed_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "implementation": "live_erpnext_frappe_shopnova_app",
   "isolation_root": "/Users/oie/development/shopnova-erp/",
-  "note": "Attachment files for non-Phase-2 tickets are intentionally absent after cleanup of rejected HTML/CSS mockups. Corpus attachment references are unchanged. Only five live ERPNext samples are retained, marked pending_visual_approval \u2014 not approved. Do not use legacy mockups as evidence.",
+  "note": "Corpus SHA updated for Step 1; screenshots remain unapproved pending Step 2.",
   "counts": {
     "corpus_png_attachment_references": 72,
     "unique_png_files_target": 69,
@@ -33,7 +33,7 @@
       "sha256": "cc1995d1481eee3334066ab32f00be071dc7f1b864cb57b17b93d0628bcb55e5",
       "bytes": 112565,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-185",
@@ -45,7 +45,7 @@
       "sha256": "887365e7ab686f4f431631ef9b9d826951875fce7c79ffc620810d065e19e57c",
       "bytes": 156304,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-1012",
@@ -57,7 +57,7 @@
       "sha256": "bef01576175c53610863777614333e38f1eb4d9caf881cd22d7327c5dd9f0c62",
       "bytes": 92179,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-662",
@@ -69,7 +69,7 @@
       "sha256": "4a0a6085d59e03374afc9035217feb9e1564ad4329e491f597c0e434a58f4bd1",
       "bytes": 97587,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-563",
@@ -81,7 +81,7 @@
       "sha256": "430e27d089d4d5b67f30ad72c7f545af7e5ece4e343c42595ac4b3a2f5170507",
       "bytes": 85287,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     }
   ],
   "attachments": [
@@ -95,7 +95,7 @@
       "sha256": "cc1995d1481eee3334066ab32f00be071dc7f1b864cb57b17b93d0628bcb55e5",
       "bytes": 112565,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-337",
@@ -116,7 +116,7 @@
       "sha256": "887365e7ab686f4f431631ef9b9d826951875fce7c79ffc620810d065e19e57c",
       "bytes": 156304,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-351",
@@ -479,7 +479,7 @@
       "sha256": "bef01576175c53610863777614333e38f1eb4d9caf881cd22d7327c5dd9f0c62",
       "bytes": 92179,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-1012",
@@ -671,7 +671,7 @@
       "sha256": "4a0a6085d59e03374afc9035217feb9e1564ad4329e491f597c0e434a58f4bd1",
       "bytes": 97587,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-622",
@@ -710,7 +710,7 @@
       "sha256": "430e27d089d4d5b67f30ad72c7f545af7e5ece4e343c42595ac4b3a2f5170507",
       "bytes": 85287,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample \u2014 awaiting visual approval; not approved for evaluation"
+      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
     },
     {
       "ticket_id": "SHN-562",
@@ -748,5 +748,7 @@
       "unique_file": true,
       "note": "Corpus reference retained; legacy mockup removed; awaiting Phase 3 ERPNext capture"
     }
-  ]
+  ],
+  "corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+  "approval_status": "none_approved_pending_step2"
 }

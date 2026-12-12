@@ -1,12 +1,14 @@
 {
-  "version": "2.0.0-phase-b",
-  "status": "awaiting_corpus_approval",
+  "version": "3.0.0-step1-finalize",
+  "status": "awaiting_step1_corpus_approval",
+  "corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "product": {
     "name": "ShopNova",
     "description": "Fictional e-commerce and warehouse management system based primarily on native ERPNext capabilities: items, warehouses, stock reservation, stock transfers, sales/fulfillment workflows, and operational analytics."
   },
   "decision_log": {
     "phase_a_conditional_approval": true,
+    "phase_b_final_corrections_superseded_by_step1": true,
     "native_stock_reservation_statuses": [
       "Draft",
       "Partially Reserved",
@@ -19,11 +21,23 @@
     ],
     "topology_replacement": "Warehouse & Fulfillment Workflows",
     "app_awareness_replacement": "Sales & Fulfillment Analytics",
-    "review_pending": [
-      "SHN-869",
-      "SHN-871"
-    ],
-    "custom_sn_inventory_reservation": "prefer_native_remove_after_phase_c_validation"
+    "item_master_epic_title": "SHOPNOVA: Item Master Management",
+    "platform_tickets_final": {
+      "SHN-869": "ShopNova: Development Environment Deployment & Platform Integration",
+      "SHN-870": "Identify ShopNova development platform connectivity requirements",
+      "SHN-871": "Document ShopNova development platform connectivity scope"
+    },
+    "review_pending": [],
+    "custom_sn_inventory_reservation": "prefer_native_remove_after_step2_validation",
+    "sre_lifecycle": {
+      "Delivered": "fulfillment completed (reserved qty fully delivered) — not expiration",
+      "Cancelled": "intentional unreserve — not interchangeable with Delivered",
+      "not_native": [
+        "Active",
+        "Expired"
+      ]
+    },
+    "stock_utilization_replaces": "CPU/Memory/Disk System Resources / Monitoring Service hardware health"
   },
   "approved_users": [
     {
@@ -128,6 +142,11 @@
         "model": "SN-ToteCart Pro"
       }
     ],
+    "stock_item_templates": [
+      "Carton — Standard Pick",
+      "Carton — High Velocity",
+      "Pallet — Bulk Move"
+    ],
     "stock_reservation_statuses_native": [
       "Draft",
       "Partially Reserved",
@@ -160,16 +179,33 @@
         "Warehouse",
         "Warehouse list",
         "Stock items assigned",
-        "Warehouse details"
+        "Warehouse details",
+        "Stock health"
       ]
     },
     "item_and_stock_lifecycle": {
       "preferred": "Item & Stock Lifecycle",
+      "states": [
+        "Draft",
+        "Configuring",
+        "Activating",
+        "Active",
+        "Degraded Availability",
+        "Out of Stock",
+        "Disabled",
+        "Unlinked",
+        "Imported"
+      ],
       "native": [
         "Item",
         "Bin",
         "Stock Entry"
       ]
+    },
+    "stock_utilization": {
+      "preferred": "Stock Utilization (On-Hand / Reserved / Warehouse Capacity)",
+      "replaces": "System Resources CPU/Memory/Disk from Monitoring Service",
+      "source": "Stock Availability Dashboard / Stock Ledger"
     },
     "stock_reservations": {
       "preferred": "Stock Reservation Entry",
@@ -183,20 +219,31 @@
         "Cancelled",
         "Closed"
       ],
-      "monitoring_filters": [
+      "default_monitoring_filters": [
         "All",
-        "Draft",
         "Reserved",
-        "Cancelled",
         "Delivered"
+      ],
+      "advanced_filters_may_include": [
+        "Draft",
+        "Partially Reserved",
+        "Partially Delivered",
+        "Partially Used",
+        "Cancelled",
+        "Closed"
       ]
     },
     "stock_transfers": {
       "preferred": "Stock Entry Material Transfer / Stock Transfer Rules",
       "native": [
         "Stock Entry",
-        "Material Request"
+        "Material Request",
+        "Stock Transfer Rule"
       ]
+    },
+    "warehouse_transfer_links": {
+      "preferred": "Warehouse Transfer Links",
+      "replaces": "Service connections / tunnels / network links"
     },
     "order_fulfillment": {
       "preferred": "Sales Order → Pick List → Delivery Note",
@@ -204,11 +251,20 @@
     },
     "sales_and_fulfillment_analytics": {
       "preferred": "Workspace Number Cards + Stock/Selling reports",
-      "kpi_policies": true
+      "kpi_policies": true,
+      "replaces": "App Awareness"
     },
     "warehouse_fulfillment_workflows": {
       "preferred": "Warehouse & Fulfillment Workflow Map",
       "replaces": "Topology"
+    },
+    "platform_infrastructure": {
+      "preferred": "ShopNova development platform connectivity (HTTP/HTTPS, MariaDB, Redis/RQ, file storage)",
+      "tickets": [
+        "SHN-869",
+        "SHN-870",
+        "SHN-871"
+      ]
     },
     "background_jobs": {
       "preferred": "Frappe RQ / Background Job Queue"
@@ -226,18 +282,20 @@
     "Expired as SRE status",
     "IPSec",
     "Inventory Monitor",
-    "Job Orchestrator",
     "Job Orchestrator telecom semantics",
     "Network topology / QoS DPI application policies",
     "Operational Channels Up/Down",
     "Transfer Policy Groups hub-spoke telecom",
+    "Service connection / tunnel telecom semantics",
+    "Lynx/Lanner/Gemtek appliance templates as business templates",
     "VRF"
   ],
   "transformation_principles": [
     "Prefer native ERPNext DocTypes and statuses",
     "Preserve ticket IDs, relationships, and evaluation complexity",
     "No superficial telecom rename",
-    "Empty tickets stay empty unless epic title/content intentionally set"
+    "Empty tickets stay empty; epic titles may be domain-corrected",
+    "Delivered ≠ Cancelled ≠ Expired; do not interchange fulfillment and unreserve"
   ],
   "stock_reservation_status_model": {
     "source": "ERPNext Stock Reservation Entry (installed instance + docs.frappe.io/erpnext/user/manual/en/stock-reservation)",
@@ -251,16 +309,20 @@
       "Cancelled",
       "Closed"
     ],
-    "mapping_from_legacy": {
-      "Active": "Reserved",
-      "Expired": "Delivered",
-      "Cancelled": "Cancelled"
+    "legacy_concept_alignment": {
+      "Active_monitoring_concept": "Reserved",
+      "Completed_fulfillment_monitoring_concept": "Delivered",
+      "Unreserve": "Cancelled"
     },
     "notes": [
-      "Expired is NOT Cancelled. Cancelled = Unreserve (docstatus 2). Delivered = fulfillment complete.",
-      "No Active or Expired status exists on native Stock Reservation Entry."
+      "Native SRE has no Active or Expired status.",
+      "Delivered means reserved qty was fully delivered (fulfillment completed).",
+      "Cancelled means intentional unreserve (docstatus 2).",
+      "Do not treat Delivered, Cancelled, and any former Expired concept as interchangeable."
     ]
   },
   "preferred_product_name": "ShopNova (ERPNext)",
-  "telemetry_units": "units/hour (not Mbps); channels Webstore/Marketplace/POS (not Youtube/VoIP)"
+  "empty_ticket_definition": "content and description both empty or whitespace-only",
+  "source_type_field": "source_type",
+  "telemetry_units": "stock qty ratios and warehouse capacity % (not CPU/GB); channels Webstore/Marketplace/POS"
 }
