@@ -194,6 +194,35 @@ chunk → embed → vector store → retrieve (with provenance). Domain and
 application layers stay origin-agnostic; they do not model tickets, Jira, or
 other provider types as permanent core entities.
 
+### Citation standards (ADR 0020 / #334)
+
+Answer provenance uses application `Citation` (`application/contracts.py`) and
+the `application/citations/` concern package (`build_citations`,
+`CitationNavigation`, `ParentSourceReference`, `CitationResolver` port).
+Closed `EvidenceLocation` types and the `LocationProvenance` port live in
+`domain/citations/` so infrastructure parsers/adapters can attach locations
+without importing `application`; `application/citations/location.py`
+re-exports those types for Citation / contracts. HTTP / MCP wire projections
+are unchanged here (#703/#704).
+
+- **Trusted provenance only:** `title`, `canonical_uri`, `location`,
+  `source_revision`, `parent_source`, and navigation facts come from parser /
+  connector / catalog / trusted pipeline — never LLM-inferred.
+- **Closed location model:** at most one display `EvidenceLocation`
+  (`page`, `paragraph`, `cell_range`, `slide`, `line_range`, `section`,
+  `anchor`) from `domain.citations.location`. Unknown types and invalid
+  bounds are rejected (`DomainValidationError` at the domain boundary).
+- **Multi-location degradation:** set `location` only when a single location
+  fully covers the cited content; otherwise `location=None` (prefer
+  `source_only` + `not_resolvable` / `legacy_ingest` when navigation is
+  supplied). Contiguous merges are owned by later extraction Stories.
+- **Navigation ≠ authorization:** structural `available` requires a non-blank
+  `canonical_uri` but does not imply the caller may open it. Runtime URL trust
+  and RBAC → #697.
+- **Boundary with #273:** citations are answer provenance;
+  `AskRequest.grounding*` is request input — do not share or redefine those
+  types as citation types.
+
 ### Knowledge connectors
 
 `KnowledgeConnector` (`domain/ports.py`) is the replaceable adapter port:
