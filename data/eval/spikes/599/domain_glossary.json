@@ -1,0 +1,266 @@
+{
+  "version": "2.0.0-phase-b",
+  "status": "awaiting_corpus_approval",
+  "product": {
+    "name": "ShopNova",
+    "description": "Fictional e-commerce and warehouse management system based primarily on native ERPNext capabilities: items, warehouses, stock reservation, stock transfers, sales/fulfillment workflows, and operational analytics."
+  },
+  "decision_log": {
+    "phase_a_conditional_approval": true,
+    "native_stock_reservation_statuses": [
+      "Draft",
+      "Partially Reserved",
+      "Reserved",
+      "Partially Delivered",
+      "Partially Used",
+      "Delivered",
+      "Cancelled",
+      "Closed"
+    ],
+    "topology_replacement": "Warehouse & Fulfillment Workflows",
+    "app_awareness_replacement": "Sales & Fulfillment Analytics",
+    "review_pending": [
+      "SHN-869",
+      "SHN-871"
+    ],
+    "custom_sn_inventory_reservation": "prefer_native_remove_after_phase_c_validation"
+  },
+  "approved_users": [
+    {
+      "username": "james.miller",
+      "name": "James Miller",
+      "role": "Dev Lead"
+    },
+    {
+      "username": "daniel.wilson",
+      "name": "Daniel Wilson",
+      "role": "Developer"
+    },
+    {
+      "username": "alex.morgan",
+      "name": "Alex Morgan",
+      "role": "Developer"
+    },
+    {
+      "username": "sarah.parker",
+      "name": "Sarah Parker",
+      "role": "Scrum Master"
+    },
+    {
+      "username": "emma.davis",
+      "name": "Emma Davis",
+      "role": "Product Owner"
+    },
+    {
+      "username": "adam.clark",
+      "name": "Adam Clark",
+      "role": "QA Engineer"
+    },
+    {
+      "username": "oliver.scott",
+      "name": "Oliver Scott",
+      "role": "DevOps Engineer"
+    },
+    {
+      "username": "michael.brown",
+      "name": "Michael Brown",
+      "role": "Project Manager"
+    }
+  ],
+  "fictional_login_accounts": [
+    {
+      "email": "admin@ShopNova.com",
+      "role": "Admin"
+    },
+    {
+      "email": "viewer@ShopNova.com",
+      "role": "Viewer"
+    },
+    {
+      "email": "undetermined@ShopNova.com",
+      "role": "UNDETERMINED",
+      "note": "Preserved for negative auth/fallback evaluation cases"
+    }
+  ],
+  "entity_registry": {
+    "warehouses": [
+      {
+        "id": "WH-CAI-01",
+        "name": "Cairo Hub"
+      },
+      {
+        "id": "WH-ALX-02",
+        "name": "Alexandria DC"
+      },
+      {
+        "id": "WH-GIZ-03",
+        "name": "Giza Fulfillment"
+      },
+      {
+        "id": "WH-PSD-04",
+        "name": "Port Said Hub"
+      }
+    ],
+    "products": [
+      {
+        "sku": "SKU-AR-88421",
+        "name": "AeroRun Trail Shoe"
+      },
+      {
+        "sku": "SKU-NF-22018",
+        "name": "Nordic Fleece Jacket"
+      },
+      {
+        "sku": "SKU-OW-55102",
+        "name": "Orbit Wireless Earbuds"
+      },
+      {
+        "sku": "SKU-CW-01994",
+        "name": "Cascade Water Bottle"
+      },
+      {
+        "sku": "SKU-LD-77301",
+        "name": "Lumen Desk Lamp"
+      },
+      {
+        "sku": "SKU-EQ-87042",
+        "name": "Cairo-SKU-Pack-07",
+        "model": "SN-ToteCart Pro"
+      }
+    ],
+    "stock_reservation_statuses_native": [
+      "Draft",
+      "Partially Reserved",
+      "Reserved",
+      "Partially Delivered",
+      "Partially Used",
+      "Delivered",
+      "Cancelled",
+      "Closed"
+    ],
+    "identifier_policy": {
+      "item_code_pattern": "SKU-[A-Z0-9-]+",
+      "warehouse_ref_pattern": "WHREF-[A-Z]{3}-[0-9]{5}",
+      "batch_or_serial_pattern": "BT-[A-Z]{2}-[0-9]+"
+    },
+    "docs_base": "https://docs.shopnova.example/",
+    "resources_base": "https://resources.shopnova.example/"
+  },
+  "domains": {
+    "authentication_and_access": {
+      "roles": [
+        "Admin",
+        "Operator",
+        "Viewer",
+        "Inventory Viewer"
+      ]
+    },
+    "warehouse_management": {
+      "terms": [
+        "Warehouse",
+        "Warehouse list",
+        "Stock items assigned",
+        "Warehouse details"
+      ]
+    },
+    "item_and_stock_lifecycle": {
+      "preferred": "Item & Stock Lifecycle",
+      "native": [
+        "Item",
+        "Bin",
+        "Stock Entry"
+      ]
+    },
+    "stock_reservations": {
+      "preferred": "Stock Reservation Entry",
+      "native_statuses": [
+        "Draft",
+        "Partially Reserved",
+        "Reserved",
+        "Partially Delivered",
+        "Partially Used",
+        "Delivered",
+        "Cancelled",
+        "Closed"
+      ],
+      "monitoring_filters": [
+        "All",
+        "Draft",
+        "Reserved",
+        "Cancelled",
+        "Delivered"
+      ]
+    },
+    "stock_transfers": {
+      "preferred": "Stock Entry Material Transfer / Stock Transfer Rules",
+      "native": [
+        "Stock Entry",
+        "Material Request"
+      ]
+    },
+    "order_fulfillment": {
+      "preferred": "Sales Order → Pick List → Delivery Note",
+      "line_summary": "N of T lines fulfilled"
+    },
+    "sales_and_fulfillment_analytics": {
+      "preferred": "Workspace Number Cards + Stock/Selling reports",
+      "kpi_policies": true
+    },
+    "warehouse_fulfillment_workflows": {
+      "preferred": "Warehouse & Fulfillment Workflow Map",
+      "replaces": "Topology"
+    },
+    "background_jobs": {
+      "preferred": "Frappe RQ / Background Job Queue"
+    }
+  },
+  "prohibited_after_transform": [
+    "Active as SRE status",
+    "Active/Expired stock reservation statuses",
+    "BGP",
+    "CEP-",
+    "CEP-* control endpoints as network endpoints",
+    "CPU/Memory/Disk health as business metrics",
+    "EQH-",
+    "EQH-* equipment keys",
+    "Expired as SRE status",
+    "IPSec",
+    "Inventory Monitor",
+    "Job Orchestrator",
+    "Job Orchestrator telecom semantics",
+    "Network topology / QoS DPI application policies",
+    "Operational Channels Up/Down",
+    "Transfer Policy Groups hub-spoke telecom",
+    "VRF"
+  ],
+  "transformation_principles": [
+    "Prefer native ERPNext DocTypes and statuses",
+    "Preserve ticket IDs, relationships, and evaluation complexity",
+    "No superficial telecom rename",
+    "Empty tickets stay empty unless epic title/content intentionally set"
+  ],
+  "stock_reservation_status_model": {
+    "source": "ERPNext Stock Reservation Entry (installed instance + docs.frappe.io/erpnext/user/manual/en/stock-reservation)",
+    "native_statuses": [
+      "Draft",
+      "Partially Reserved",
+      "Reserved",
+      "Partially Delivered",
+      "Partially Used",
+      "Delivered",
+      "Cancelled",
+      "Closed"
+    ],
+    "mapping_from_legacy": {
+      "Active": "Reserved",
+      "Expired": "Delivered",
+      "Cancelled": "Cancelled"
+    },
+    "notes": [
+      "Expired is NOT Cancelled. Cancelled = Unreserve (docstatus 2). Delivered = fulfillment complete.",
+      "No Active or Expired status exists on native Stock Reservation Entry."
+    ]
+  },
+  "preferred_product_name": "ShopNova (ERPNext)",
+  "telemetry_units": "units/hour (not Mbps); channels Webstore/Marketplace/POS (not Youtube/VoIP)"
+}

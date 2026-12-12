@@ -1,0 +1,73 @@
+{
+  "phase": "B-final-corrections",
+  "phase_a_baseline_sha256": "590b4e76b5ff7bbe1d82c067457da2f00a0f8cc3d584b68861e81ecaac30be0a",
+  "superseded_phase_b_sha256": "25eca4e49e862c48dc04a70aaab964830757e53fcedd2e44999c4f7147bce975",
+  "current_sha256": "c5870b6573cd8d15231ae5c7ec290f58ab858059fa4aefa1d69c405cf66a88eb",
+  "shn869_871": {
+    "SHN-869": {
+      "before": {
+        "title": "Fulfillment Network: Development Environment (OBS) & Network Integration",
+        "content": "{color:#0747a6}Deploy the Fulfillment Network application on two VMs located in the development network and prepare the environment for integration with network-team infrastructure.{color}"
+      },
+      "after": {
+        "title": "ShopNova: Development Environment Deployment & Platform Integration",
+        "content": "{color:#0747a6}Deploy the ShopNova (ERPNext) application on two VMs located in the development environment and prepare the environment for integration with platform infrastructure (HTTP/HTTPS, database, cache/queue, and file storage).{color}"
+      }
+    },
+    "SHN-870": {
+      "before": {
+        "title": "Define development network integration requirements",
+        "content": "{color:#0747a6}Work with the network team to identify and establish the network requirements for integrating the two Fulfillment Network development VMs with the required network infrastructure.{color}"
+      },
+      "after": {
+        "title": "Define ShopNova development platform connectivity requirements",
+        "content": "{color:#0747a6}Work with the platform/infrastructure team to identify and establish the connectivity requirements for integrating the two ShopNova development VMs with the required platform services.{color}"
+      }
+    },
+    "SHN-871": {
+      "before": {
+        "title": "Define development network integration requirements",
+        "content": "{color:#0747a6}Work with the network team to identify and establish the network requirements for integrating the two Fulfillment Network development VMs with the required network infrastructure.{color}\n\n{color:#0747a6}*Initial scope:*{color}\n\n* {color:#0747a6}VM network connectivity{color}\n* {color:#0747a6}Routing{color}\n* {color:#0747a6}Required ports{color}\n* {color:#0747a6}Inventory Monitor connectivity{color}\n* {color:#0747a6}Job Orchestrator connectivity{color}\n* {color:#0747a6}Router connectivity{color}"
+      },
+      "after": {
+        "title": "Define ShopNova development platform connectivity requirements",
+        "content": "{color:#0747a6}Work with the platform/infrastructure team to identify and establish the connectivity requirements for integrating the two ShopNova development VMs with the required platform services.{color}\n\n{color:#0747a6}*Initial scope:*{color}\n\n* {color:#0747a6}VM network connectivity{color}\n* {color:#0747a6}Routing{color}\n* {color:#0747a6}Required ports{color}\n* {color:#0747a6}ERPNext site HTTP/HTTPS connectivity{color}\n* {color:#0747a6}MariaDB database connectivity{color}\n* {color:#0747a6}Redis / RQ (background jobs) connectivity{color}"
+      }
+    }
+  },
+  "status_mapping": {
+    "Active": "Reserved",
+    "Expired": "Delivered",
+    "Cancelled": "Cancelled"
+  },
+  "corrected_reservation_ticket_ids": [
+    "SHN-185",
+    "SHN-187",
+    "SHN-188",
+    "SHN-351",
+    "SHN-362",
+    "SHN-502",
+    "SHN-510",
+    "SHN-511",
+    "SHN-512",
+    "SHN-533",
+    "SHN-583"
+  ],
+  "restored_empty_tickets": [
+    "SHN-155",
+    "SHN-157",
+    "SHN-158",
+    "SHN-340"
+  ],
+  "validation_summary": {
+    "prohibited_count": 0,
+    "legacy_status_count": 0,
+    "company_count": 0,
+    "leak_count": 0,
+    "rel_ok": true,
+    "empty_preserved": true,
+    "ticket_count": 589
+  },
+  "native_sre_direction": "Approved for Phase C after live UX; custom DocTypes not deleted in Phase B",
+  "approval_gate": "EXPLICIT_APPROVAL_REQUIRED"
+}

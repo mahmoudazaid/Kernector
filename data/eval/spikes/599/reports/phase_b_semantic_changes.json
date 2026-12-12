@@ -1,0 +1,67 @@
+{
+  "previous_sha256": "590b4e76b5ff7bbe1d82c067457da2f00a0f8cc3d584b68861e81ecaac30be0a",
+  "new_sha256": "25eca4e49e862c48dc04a70aaab964830757e53fcedd2e44999c4f7147bce975",
+  "replace_count": 411,
+  "keep_modified_reservation": [
+    "SHN-156",
+    "SHN-185",
+    "SHN-187",
+    "SHN-188",
+    "SHN-337",
+    "SHN-351",
+    "SHN-352",
+    "SHN-361",
+    "SHN-362",
+    "SHN-502",
+    "SHN-503",
+    "SHN-504",
+    "SHN-507",
+    "SHN-508",
+    "SHN-509",
+    "SHN-510",
+    "SHN-511",
+    "SHN-512",
+    "SHN-513",
+    "SHN-533",
+    "SHN-583"
+  ],
+  "keep_modified_warehouse_scrub": [
+    "SHN-165",
+    "SHN-169",
+    "SHN-518",
+    "SHN-524",
+    "SHN-535",
+    "SHN-536"
+  ],
+  "review_unmodified": [
+    "SHN-869",
+    "SHN-871"
+  ],
+  "change_event_count": 845,
+  "post_fix_pass": [
+    "SHN-192",
+    "SHN-563",
+    "SHN-897",
+    "SHN-899",
+    "SHN-944",
+    "SHN-524"
+  ],
+  "native_sre_statuses": [
+    "Draft",
+    "Partially Reserved",
+    "Reserved",
+    "Partially Delivered",
+    "Partially Used",
+    "Delivered",
+    "Cancelled",
+    "Closed"
+  ],
+  "status_map": {
+    "Active": "Reserved",
+    "Expired": "Cancelled"
+  },
+  "residual_count": 0,
+  "residual_prohibited_pattern_hits": [],
+  "keep_residual_informational": [],
+  "keep_residual_count": 0
+}

@@ -1,0 +1,15 @@
+{
+  "ticket_count": 589,
+  "unique_source_ids": 589,
+  "relationship_fingerprint_unchanged": true,
+  "type_counts": {
+    "null": 589
+  },
+  "empty_incomplete_tickets": 78,
+  "attachment_filename_refs": 75,
+  "previous_sha256": "590b4e76b5ff7bbe1d82c067457da2f00a0f8cc3d584b68861e81ecaac30be0a",
+  "current_sha256": "25eca4e49e862c48dc04a70aaab964830757e53fcedd2e44999c4f7147bce975",
+  "replace_residual_prohibited_hits": 0,
+  "keep_residual_informational": 0,
+  "glossary_version": "2.0.0-phase-b"
+}

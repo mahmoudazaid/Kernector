@@ -1,0 +1,42 @@
+[
+  {
+    "username": "james.miller",
+    "name": "James Miller",
+    "role": "Dev Lead"
+  },
+  {
+    "username": "daniel.wilson",
+    "name": "Daniel Wilson",
+    "role": "Developer"
+  },
+  {
+    "username": "alex.morgan",
+    "name": "Alex Morgan",
+    "role": "Developer"
+  },
+  {
+    "username": "sarah.parker",
+    "name": "Sarah Parker",
+    "role": "Scrum Master"
+  },
+  {
+    "username": "emma.davis",
+    "name": "Emma Davis",
+    "role": "Product Owner"
+  },
+  {
+    "username": "adam.clark",
+    "name": "Adam Clark",
+    "role": "QA Engineer"
+  },
+  {
+    "username": "oliver.scott",
+    "name": "Oliver Scott",
+    "role": "DevOps Engineer"
+  },
+  {
+    "username": "michael.brown",
+    "name": "Michael Brown",
+    "role": "Project Manager"
+  }
+]
