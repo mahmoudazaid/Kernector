@@ -3,12 +3,14 @@
 ## Status
 
 Accepted — [#322](https://github.com/mahmoudazaid/Kernector/issues/322)
-(2026-12-11). Decisions 1–7 locked with final safeguards: workspace-scoped IDs;
-invalid `OPERATION_PROGRESS_*` fails startup; follow-ups are proposals only;
-`awaiting_input` is terminal/non-running for the ask request; `update_token` is
-internal (never API/logs); stale-running abandonment defaults to 7200s with
-heartbeat renewal and progress-only effect; shared-storage Story blocked by
-#322 and #271.
+(2026-12-11); amended by [#509](https://github.com/mahmoudazaid/Kernector/issues/509)
+for System Admin membership-independent progress reads and fail-closed
+`membership_independent` evaluation. Decisions 1–7 locked with final
+safeguards: workspace-scoped IDs; invalid `OPERATION_PROGRESS_*` fails startup;
+follow-ups are proposals only; `awaiting_input` is terminal/non-running for the
+ask request; `update_token` is internal (never API/logs); stale-running
+abandonment defaults to 7200s with heartbeat renewal and progress-only effect;
+shared-storage Story blocked by #322 and #271.
 
 ## Context
 
@@ -278,14 +280,18 @@ Rules:
 `GetOperationProgress(reader, operation_id)` is the only read path.
 
 1. Require a signed-in principal with a **current usable workspace membership**
-   for the trusted workspace (else 401/403 at HTTP). Creator ownership never
-   bypasses this check.
+   for the trusted workspace (else 401/403 at HTTP), **or** an active System
+   Admin reading under a trusted registry workspace via the composition
+   `membership_independent` hook ([ADR 0014](0014-trusted-workspace-context.md)
+   Decision 6 / [#509](https://github.com/mahmoudazaid/Kernector/issues/509)).
+   Creator ownership never bypasses this check.
 2. Look up by the **reader's trusted workspace** and ID. Other workspaces are
    never loaded.
 3. Ask `OperationReadPolicy.can_read(reader, record)`.
 4. Return the view, or "not found" when missing or denied.
 
-- **Default policy:** creator only, **and** membership already enforced.
+- **Default policy:** creator only, **and** membership already enforced
+  (except the System Admin path above).
 - Composition selects policies; future workspace-scoped policies may widen read
   within the workspace but must still return only the presentation-safe DTO
   (Decision 2). They must not add project or document content fields.
@@ -293,12 +299,13 @@ Rules:
   registration. If membership or relevant resource access is revoked while the
   POST runs, business execution follows existing route/use-case rules; progress
   continues updating if already tracked. Subsequent GETs fail closed (403 if no
-  membership; 404 if policy denies). No new ADR 0016 permission key.
+  membership and not membership-independent; 404 if policy denies). No new
+  ADR 0016 permission key.
 
 | Caller of `GET /api/v1/operations/{operation_id}` | Response |
 | --- | --- |
 | Not signed in | 401 |
-| No usable workspace membership | 403 |
+| No usable workspace membership (non-admin) | 403 |
 | Unknown, malformed, or evicted ID; other workspace; policy denies | 404, identical |
 | Allowed | 200 + view with `Cache-Control: no-store` |
 
@@ -313,10 +320,11 @@ ledger I/O, read-policy evaluation, vocabulary lookup, or failure-code mapping
 are logged and swallowed on the write path. They cannot change a return value,
 replace an exception, or add a retry.
 
-- GET: store or policy infrastructure errors still produce the same HTTP 404 body
-  as a genuine miss (**fail closed** for exposure). Diagnostics distinguish them
-  with allowlisted log outcomes `progress_read_miss` vs `progress_read_failed`
-  (no operation IDs or subjects in logs).
+- GET: store, policy, membership lookup, or `membership_independent` evaluation
+  infrastructure errors still produce the same HTTP 404 body as a genuine miss
+  (**fail closed** for exposure). Diagnostics distinguish them with allowlisted
+  log outcomes `progress_read_miss` vs `progress_read_failed` (no operation IDs
+  or subjects in logs).
 - **Configuration:** invalid `OPERATION_PROGRESS_*` settings fail settings loading
   at startup (fail closed before traffic), consistent with other Kernector
   settings. This is the only progress path that can stop the process; it never

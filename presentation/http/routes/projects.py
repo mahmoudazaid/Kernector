@@ -111,12 +111,16 @@ def create_project(
         CreateProjectRequest(name=body.name, slug=body.slug)
     )
     store = build_auth_store(get_settings())
-    # System Admin isolation bypass does not require a grant row (#509); skip
-    # membership-gated grant for active admins without synthetic membership.
-    if not is_active_system_admin(store, caller.principal.user_id):
-        store.grant_project(
-            caller.principal.user_id, caller.workspace_id, project.project_id
-        )
+    # System Admin isolation bypass does not require a grant row (#509). Skip
+    # grant only when the admin has no active membership; member-admins still
+    # receive a grant so demotion does not strand them (#707 review).
+    user_id = caller.principal.user_id
+    membership = store.get_membership(user_id, caller.workspace_id)
+    admin_without_membership = is_active_system_admin(store, user_id) and (
+        membership is None or membership.status != "active"
+    )
+    if not admin_without_membership:
+        store.grant_project(user_id, caller.workspace_id, project.project_id)
     return project_response(project)
 
 
