@@ -2,119 +2,112 @@
 
 ## Status
 
-Accepted — Decisions 2, 3, 6, and 8 superseded for the live runtime by
-[ADR 0007](0007-retire-json-document-catalog.md). Decision 2’s product-request
-workspace source (env as sole selector) is further narrowed/superseded by
-[ADR 0014](0014-trusted-workspace-context.md) (#447 trusted selection from
-principal + membership; env remains bootstrap/catalog binding only).
+Accepted (rewritten for [#591](https://github.com/mahmoudazaid/Kernector/issues/591) /
+[#592](https://github.com/mahmoudazaid/Kernector/issues/592); clarifying
+supersession of the prior single-string `workspace_id` identity model)
 
 ## Context
 
-[#131](https://github.com/mahmoudazaid/Kernector/issues/131) cannot start SQL
-catalog work until an approved project/workspace/authorization model exists.
-That work is owned by
-[EPIC #257](https://github.com/mahmoudazaid/Kernector/issues/257)
-(Project Workspaces and Authorization). The first child is
-[#258](https://github.com/mahmoudazaid/Kernector/issues/258).
+Workspace scope must isolate catalogs, vector/lexical indexes, connector
+credentials, and product authorization. The prior decision treated a single
+case-sensitive `workspace_id` string (`[A-Za-z0-9_-]+`, ≤64) as both the
+operator-facing label and the internal scope key, with
+`DOCUMENT_CATALOG_WORKSPACE_ID` as a process bootstrap source (later
+superseded for product HTTP selection by
+[ADR 0014](0014-trusted-workspace-context.md)).
 
-This ADR records the **resolved scope identity** and the **minimal
-authorization rule** #131 must persist when SQL is selected. Accepting it
-unblocks only #131’s scoped SQL catalog design and implementation. It does
-**not** make Kernector multi-tenant-safe.
-
-[#182](https://github.com/mahmoudazaid/Kernector/issues/182) is sign-in and
-personalisation only. It explicitly excludes full organisation RBAC and is
-**not** delivery of the workspace authorization model.
-
-> **Historical context (superseded by ADR 0007):** Composition formerly wired
-> `JsonDocumentCatalog` directly. `DOCUMENT_CATALOG_PATH` selected only that
-> JSON file path; it did not choose among adapters. This ADR did not introduce
-> SQL adapter selection or a catalog backend switch.
+[#591](https://github.com/mahmoudazaid/Kernector/issues/591) requires an
+atomic cutover to a UUID + slug + display-name triad, mandatory
+`/w/{workspace_slug}/…` product URL namespace, and removal of dual-write /
+mixed-mode / fallback identity. Domain types and helpers land in
+[#592](https://github.com/mahmoudazaid/Kernector/issues/592); persistence,
+edge resolve, Create contract, and zero-legacy cleanup are follow-on
+children under #591.
 
 ## Decision
 
-1. **Scope identity is `workspace_id`** — a case-sensitive identifier that
-   `fullmatch`es `[A-Za-z0-9_-]+` and is at most 64 characters.
+1. **Identity triad** — Every workspace has:
+   - `workspace_uuid` — RFC 9562 UUIDv4, canonical lowercase hyphenated
+     string. Backend-only mint (`new_workspace_uuid`). Immutable. Never
+     client-authoritative; parse/accept is not mint.
+   - `workspace_slug` — public path segment and operator-facing stable
+     label. New slugs: `[a-z0-9]+(?:-[a-z0-9]+)*`, ≤64.
+   - `name` — display name (1–128 Unicode, no control/newline). Names may
+     duplicate; slugs are globally unique (enforcement in persistence /
+     Create stories).
 
-2. **~~Server-side configuration only~~** — **Superseded by
-   [ADR 0007](0007-retire-json-document-catalog.md).** Resolve `workspace_id`
-   only from trusted server-side configuration
-   (`DOCUMENT_CATALOG_WORKSPACE_ID`). Never accept it from HTTP requests or any
-   user-controlled input. Historical text required validation at
-   `load_settings()` whenever the value was present (including under JSON) and
-   required it only when SQL was selected. Live runtime: strip/store at load;
-   require and validate charset/length when building the SQL catalog.
+2. **Atomic cutover** — No dual-write, no mixed UUID/slug internal keys,
+   no “accept either” internal fallback. Cutover stories remap stores and
+   edges so internal scope keys become UUID-only after edge resolve.
 
-3. **~~No reserved default~~** — **Superseded by
-   [ADR 0007](0007-retire-json-document-catalog.md).** There is no reserved
-   `"default"` workspace and no implicit fallback. Historical text: JSON did
-   not require `DOCUMENT_CATALOG_WORKSPACE_ID`; selecting SQL or running
-   JSON→SQL migration did. Live runtime: SQL is the only catalog; workspace is
-   required at catalog build.
+3. **Legacy `workspace_id` → `workspace_slug`** — Existing ids migrate
+   byte-for-byte into `workspace_slug` via `accept_legacy_workspace_slug`
+   (`[A-Za-z0-9_-]+`, ≤64). Do not silent-rewrite case or `_`. Document
+   collisions/conflicts; never invent a new slug for a conflicting legacy
+   row without an explicit migration decision. Post-cutover create-time
+   helpers may case-fold ASCII when checking occupied sets
+   (`workspace_slug_conflicts_with_occupied`); binary resolve remains
+   case-sensitive for stored legacy rows.
 
-4. **SQL uniqueness** is `(workspace_id, source_type, source_id)`. Never global
-   `(source_type, source_id)`. `workspace_id` is always bound as a query
-   parameter and never interpolated into SQL or DDL — table, schema, or index
-   names. The `workspace_id` column uses a case-sensitive (binary or
-   deterministic) collation, so the uniqueness constraint preserves
-   Decision 1’s case-sensitivity.
+4. **Slugify / unique helpers** — `slugify_workspace_name` uses NFKC,
+   ASCII fold, punctuation→hyphens, truncate to ≤64, empty→`workspace`.
+   `generate_unique_workspace_slug` auto path appends `-2`, `-3`, …
+   (truncate base to keep full slug ≤64). Explicit slug validates format
+   only and is never mutated at this layer; persistence/Create owns 409
+   on conflict. Domain authority is NFKC; frontend NFKD slug helpers
+   align in Create/routing stories, not in #592.
 
-5. **Port stays unscoped** — `DocumentCatalog` stays unscoped. Composition
-   binds each `SqlDocumentCatalog` instance to **exactly one** `workspace_id`
-   at construction; `get` / `all` / `upsert` / `delete` see only that
-   workspace.
+5. **Reserved under `/w/`** — Centralized empty policy today
+   (`RESERVED_WORKSPACE_SLUGS_UNDER_W = frozenset()`). Add a token only
+   when a real static route exists under `/w/`. No speculative reserved
+   list.
 
-6. **~~JSON adapter is unscoped~~** — **Superseded by
-   [ADR 0007](0007-retire-json-document-catalog.md).**
-   `JsonDocumentCatalog` is retired; it is no longer a live adapter.
+6. **URL architecture** — Product workspace surfaces use mandatory
+   `/w/{workspace_slug}/…`, separating system routes (`/admin`,
+   `/settings`) from workspace routes (`/w/{slug}/admin`,
+   `/w/{slug}/chat`, …). Resolve slug→`workspace_uuid` once at the edge
+   before membership/authorization; URL slug is never access proof.
+   Until the workspace-scoped routing story lands, selection remains
+   principal + membership + session per ADR 0014 Decision 1.
 
-7. **Minimal authorization rule (SQL)** — the current trusted single-user
-   deployment is authorized only for its configured workspace. A bound
-   `SqlDocumentCatalog` must not read, update, list, or delete another
-   workspace’s rows.
+7. **Create contract (target)** — Public Create accepts `{name, slug?}`;
+   server mints UUID and derives or validates slug. Interim
+   [#583](https://github.com/mahmoudazaid/Kernector/issues/583) /
+   `workspace_validation.validate_new_workspace` remains until
+   [#597](https://github.com/mahmoudazaid/Kernector/issues/597).
 
-8. **~~JSON→SQL importer~~** — **Superseded by
-   [ADR 0007](0007-retire-json-document-catalog.md).** The migrator and migrate
-   CLI are removed. Operators with remaining JSON rows must migrate on a prior
-   release before upgrading.
+8. **Deferred uniqueness / persistence** — Live uniqueness UI, DB
+   `UNIQUE` on slug, atomic insert, 409 on explicit conflict,
+   archived-slug reservation, and advisory UI checks are owned by
+   [#593](https://github.com/mahmoudazaid/Kernector/issues/593) /
+   [#597](https://github.com/mahmoudazaid/Kernector/issues/597) as
+   appropriate. Domain helpers only take a supplied occupied-slug set.
+
+9. **Provisional legacy allowlist** — Until
+   [#598](https://github.com/mahmoudazaid/Kernector/issues/598),
+   architecture tests keep a shrink-only inventory of modules that still
+   treat string `workspace_id` via legacy validators
+   (`infrastructure.catalog.workspace`,
+   `domain.auth.workspace_validation` identity APIs). New hits fail
+   closed; #598 empties the allowlist.
 
 ## Consequences
 
-- Accepting this ADR unblocks only
-  [#131](https://github.com/mahmoudazaid/Kernector/issues/131)’s scoped SQL
-  catalog.
-- [#257](https://github.com/mahmoudazaid/Kernector/issues/257) / [#450](https://github.com/mahmoudazaid/Kernector/issues/450)
-  deliver membership, trusted context, retrieval isolation, connector grants,
-  cross-workspace leakage tests, and safe audit events for **single-instance
-  multi-workspace** readiness — see
-  [multi-workspace-security.md](../multi-workspace-security.md).
-  Multi-instance / multi-replica shared persistence remains
-  [#271](https://github.com/mahmoudazaid/Kernector/issues/271) +
-  [#270](https://github.com/mahmoudazaid/Kernector/issues/270).
-- `DOCUMENT_CATALOG_WORKSPACE_ID` is not part of the current JSON runtime.
-  `load_settings()` must not require it while JSON is the wired catalog, but
-  validates it whenever it is present. It becomes required only when SQL is
-  selected or JSON→SQL migration runs — work that remains in #131.
-  **Superseded for the live runtime by [ADR 0007](0007-retire-json-document-catalog.md):**
-  JSON is retired; workspace is required when building the SQL catalog, not for
-  every settings load.
+- Internal ports, stores, and authorization callers move to
+  `workspace_uuid` after edge resolve (#593–#596).
+- Operators and Hub URLs address workspaces by slug under `/w/…`
+  (routing story under #591).
+- Legacy catalog/env validators remain until remaps and Create cutover;
+  they must not grow to new modules.
+- [ADR 0014](0014-trusted-workspace-context.md) keeps trusted selection
+  until routing cutover, then requires slug→UUID resolve before authz.
 
 ## Related docs
 
-- [ADR 0001](0001-domain-agnostic-knowledge-foundation.md) — catalog port
-  (historical JSON wiring superseded by ADR 0007)
-- [ADR 0007](0007-retire-json-document-catalog.md) — retires JSON catalog and
-  updates workspace load rules
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — catalog adapter selection
-- [EPIC #257](https://github.com/mahmoudazaid/Kernector/issues/257) — Project
-  Workspaces and Authorization
-- [#258](https://github.com/mahmoudazaid/Kernector/issues/258) — this ADR’s
-  implementing story
-- [#131](https://github.com/mahmoudazaid/Kernector/issues/131) — scoped SQL
-  catalog, unblocked by this ADR
-- [#182](https://github.com/mahmoudazaid/Kernector/issues/182) — sign-in and
-  personalisation; not this model
-- [multi-workspace-security.md](../multi-workspace-security.md) — single-instance
-  claim vs multi-instance deferral (#450)
-- [#450](https://github.com/mahmoudazaid/Kernector/issues/450) — leakage suite
-  and safe audit events
+- [ADR 0014](0014-trusted-workspace-context.md)
+- [ADR 0013](0013-local-user-auth-and-preferences.md)
+- [ADR 0008](0008-group-modules-by-concern.md)
+- [ADR 0017](0017-architecture-governance-and-extension-standards.md)
+- `domain/auth/workspace_identity.py`
+- [#591](https://github.com/mahmoudazaid/Kernector/issues/591)
+- [#592](https://github.com/mahmoudazaid/Kernector/issues/592)

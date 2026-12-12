@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Accepted (amended for [#591](https://github.com/mahmoudazaid/Kernector/issues/591) /
+[#592](https://github.com/mahmoudazaid/Kernector/issues/592) path-slug resolve
+compatibility with [ADR 0006](0006-workspace-scope-identity.md))
 
 ## Context
 
@@ -11,8 +13,10 @@ HTTP and MCP product paths derive the active workspace from an authenticated
 principal and verified membership, and that authorization runs before catalog,
 retrieval, provider, or mutation work.
 
-[ADR 0006](0006-workspace-scope-identity.md) established `workspace_id` as
-scope identity and historically treated
+[ADR 0006](0006-workspace-scope-identity.md) (rewritten under #591/#592)
+defines the `workspace_uuid` / `workspace_slug` / `name` triad and mandatory
+`/w/{workspace_slug}/…` product URL namespace. Historically the stack treated
+a single `workspace_id` string as scope identity and
 `DOCUMENT_CATALOG_WORKSPACE_ID` as the sole live workspace source for product
 behavior. Membership persistence and `ProjectAccessPolicy` are delivered by
 [#446](https://github.com/mahmoudazaid/Kernector/issues/446) and documented in
@@ -37,6 +41,15 @@ is [ADR 0016](0016-permission-catalog-and-rbac.md) /
      `DOCUMENT_CATALOG_WORKSPACE_ID` when it is among the caller's active
      memberships; otherwise require session selection (never trust a raw
      client `workspace_id` as authorization)
+
+   **Until workspace-scoped `/w/{workspace_slug}` routing ships:** selection
+   remains principal + membership + session (this Decision). Path slug is
+   not yet the selection source.
+
+   **After routing cutover:** resolve path `workspace_slug` →
+   `workspace_uuid` once at the edge (before membership/authorization).
+   Internal authorization and stores use UUID only. The URL slug never
+   substitutes for membership verification and is never access proof.
 
 2. **Bootstrap mode** — `DOCUMENT_CATALOG_WORKSPACE_ID` is only an explicit
    single-operator bootstrap constraint when `AUTH_WORKSPACE_BOOTSTRAP` is
