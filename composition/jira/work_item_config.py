@@ -223,7 +223,8 @@ class JiraWorkspaceAccessAuthorizer:
 
     A project is authorized only when it is in the workspace's saved Jira
     project selection. The selection is read on every call so a changed
-    selection takes effect immediately.
+    selection takes effect immediately. Active System Admin may enter without
+    membership; project selection still applies (#509).
     """
 
     def __init__(
@@ -232,14 +233,21 @@ class JiraWorkspaceAccessAuthorizer:
         workspace_id: str,
         memberships: MembershipStore,
         selected_project_keys: Callable[[], Sequence[str]],
+        membership_independent: Callable[[str], bool] | None = None,
     ) -> None:
         self._workspace_id = workspace_id
         self._memberships = memberships
         self._selected_project_keys = selected_project_keys
+        self._membership_independent = membership_independent
 
     def authorize_workspace(self, caller: WorkItemCaller) -> None:
         if not caller.user_id or caller.workspace_id != self._workspace_id:
             raise PermissionDeniedError()
+        if (
+            self._membership_independent is not None
+            and self._membership_independent(caller.user_id)
+        ):
+            return
         membership = self._memberships.get_membership(caller.user_id, self._workspace_id)
         if membership is None or membership.status != "active":
             raise PermissionDeniedError()
@@ -280,6 +288,8 @@ def build_work_item_config_discovery(
 
         memberships = build_auth_store(settings)
 
+    from composition.auth.authorization import is_active_system_admin
+
     def run(operation: Callable[[JiraWorkItemMetaReader], _T]) -> _T:
         from composition.errors import JiraConnectorError
 
@@ -319,6 +329,9 @@ def build_work_item_config_discovery(
             workspace_id=workspace_id,
             memberships=memberships,
             selected_project_keys=selected_keys,
+            membership_independent=lambda uid: is_active_system_admin(
+                memberships, uid
+            ),
         ),
         discovery=JiraWorkItemConfigurationDiscovery(run),
     )

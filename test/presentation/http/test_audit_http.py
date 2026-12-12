@@ -68,6 +68,7 @@ def test_member_without_audit_read_is_403(auth_env) -> None:
 
 
 def test_system_admin_without_membership_is_403(auth_env) -> None:
+    """#509: admin with zero memberships and no selection still cannot invent scope."""
     store = build_auth_store(get_settings())
     admin = store.create_user("admin", "secret-password")
     store.grant_system_admin(admin.user_id)
@@ -135,3 +136,103 @@ def test_audit_list_clamps_limit(auth_env) -> None:
     assert len(client.get(f"{_AUDIT}?limit=0").json()["events"]) == 1
     assert len(client.get(f"{_AUDIT}?limit=999").json()["events"]) == 5
     _ = store
+
+
+def test_system_admin_selects_active_workspace_without_membership(auth_env) -> None:
+    """#509: active System Admin may PUT /me/workspace without membership."""
+    from presentation.http.auth_session import CSRF_HEADER
+
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    store.create_workspace(
+        "ws_a", name="Acme", created_by_user_id=admin.user_id
+    )
+
+    client = _client()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    )
+    assert login.status_code == 200
+    csrf = login.json()["csrf_token"]
+    select = client.put(
+        "/api/v1/me/workspace",
+        json={"workspace_id": "ws_a"},
+        headers={CSRF_HEADER: csrf},
+    )
+    assert select.status_code == 200, select.text
+    assert select.json()["workspace_id"] == "ws_a"
+
+    response = client.get(_AUDIT)
+    assert response.status_code == 200, response.text
+
+
+def test_system_admin_revoked_loses_membership_independent_access(auth_env) -> None:
+    """#509: revoke removes bypass on the next protected request."""
+    from presentation.http.auth_session import CSRF_HEADER
+
+    store = build_auth_store(get_settings())
+    keeper = store.create_user("keeper", "secret-password")
+    admin = store.create_user("admin", "secret-password")
+    store.grant_system_admin(keeper.user_id)
+    store.grant_system_admin(admin.user_id)
+    store.create_workspace(
+        "ws_a", name="Acme", created_by_user_id=keeper.user_id
+    )
+
+    client = _client()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    )
+    csrf = login.json()["csrf_token"]
+    assert (
+        client.put(
+            "/api/v1/me/workspace",
+            json={"workspace_id": "ws_a"},
+            headers={CSRF_HEADER: csrf},
+        ).status_code
+        == 200
+    )
+    assert client.get(_AUDIT).status_code == 200
+
+    store.revoke_system_admin(admin.user_id)
+    denied = client.get(_AUDIT)
+    assert denied.status_code == 403
+
+
+def test_system_admin_cannot_select_archived_workspace(auth_env) -> None:
+    from presentation.http.auth_session import CSRF_HEADER
+    import sqlite3
+
+    store = build_auth_store(get_settings())
+    admin = store.create_user("admin", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    store.create_workspace(
+        "ws_live", name="Live", created_by_user_id=admin.user_id
+    )
+    settings = get_settings()
+    with sqlite3.connect(settings.auth.sql_path) as connection:
+        connection.execute(
+            "INSERT OR IGNORE INTO auth_workspaces "
+            "(workspace_id, name, lifecycle, created_at, updated_at) "
+            "VALUES ('ws_old', 'Old', 'archived', 't', 't')"
+        )
+        connection.commit()
+
+    client = _client()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    )
+    csrf = login.json()["csrf_token"]
+    denied = client.put(
+        "/api/v1/me/workspace",
+        json={"workspace_id": "ws_old"},
+        headers={CSRF_HEADER: csrf},
+    )
+    assert denied.status_code == 403

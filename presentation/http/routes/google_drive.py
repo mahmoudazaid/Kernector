@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from fastapi.responses import RedirectResponse
 
 from composition import GoogleDriveSelectedItem, GoogleDriveStatus
+from composition.progress import CONNECTOR_SYNC
 from presentation.http.deps import (
     GoogleDriveBrowseDep,
     GoogleDriveCreateFolderDep,
@@ -16,6 +17,7 @@ from presentation.http.deps import (
     GoogleDriveSyncDep,
 )
 from presentation.http.errors import problem_responses
+from presentation.http.operation_tracking import OperationTrackingDep
 from presentation.http.schemas import (
     GoogleDriveBrowseItemResponse,
     GoogleDriveBrowsePageResponse,
@@ -105,9 +107,11 @@ def google_drive_oauth_callback(
 )
 def google_drive_connector_sync(
     sync: GoogleDriveSyncDep,
+    tracking: OperationTrackingDep,
 ) -> GoogleDriveSyncResponse:
     """Synchronize Drive for the stored user OAuth grant."""
-    return google_drive_sync_response(sync())
+    with tracking.track(kind=CONNECTOR_SYNC, subject="google_drive"):
+        return google_drive_sync_response(sync())
 
 
 @router.delete(

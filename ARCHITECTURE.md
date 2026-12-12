@@ -86,6 +86,26 @@ wire a concern; the concern's package decides *how* (default stores, clients,
 adapters). New modules go into a concern package in every layer, not at the
 layer root ([ADR 0008](docs/adr/0008-group-modules-by-concern.md)).
 
+### Shared operation progress
+
+[ADR 0019](docs/adr/0019-shared-operation-progress.md) defines one
+process-local progress ledger for connector sync, document ingest (including
+nested embedding), and chat ask/approval. Packages:
+
+| Layer | Package |
+| --- | --- |
+| Domain | `domain/progress/` — snapshot, ports, vocabulary pattern |
+| Application | `application/progress/` — lifecycle, `report_stage`, GET use case |
+| Infrastructure | `infrastructure/progress/` — in-memory store (sole production adapter for #322) |
+| Composition | `composition/progress/` — one wired store, vocabulary, read policy |
+| Presentation | `presentation/http/operation_tracking.py`, `routes/operations.py` |
+
+Clients send `X-Kernector-Operation-Id` (UUIDv4) on mutating POSTs and poll
+`GET /api/v1/operations/{id}` (1A). Progress failures never change business
+results; invalid `OPERATION_PROGRESS_*` settings fail startup. Live progress
+requires a **single API process** until a shared-storage Story (blocked by
+#322 and #271).
+
 ## Next.js / HTTP presentation migration
 
 See [ADR 0002](docs/adr/0002-nextjs-presentation-migration.md) for the full
@@ -173,6 +193,35 @@ Normalized knowledge enters as `SourceDocument`, then follows a shared path:
 chunk → embed → vector store → retrieve (with provenance). Domain and
 application layers stay origin-agnostic; they do not model tickets, Jira, or
 other provider types as permanent core entities.
+
+### Citation standards (ADR 0020 / #334)
+
+Answer provenance uses application `Citation` (`application/contracts.py`) and
+the `application/citations/` concern package (`build_citations`,
+`CitationNavigation`, `ParentSourceReference`, `CitationResolver` port).
+Closed `EvidenceLocation` types and the `LocationProvenance` port live in
+`domain/citations/` so infrastructure parsers/adapters can attach locations
+without importing `application`; `application/citations/location.py`
+re-exports those types for Citation / contracts. HTTP / MCP wire projections
+are unchanged here (#703/#704).
+
+- **Trusted provenance only:** `title`, `canonical_uri`, `location`,
+  `source_revision`, `parent_source`, and navigation facts come from parser /
+  connector / catalog / trusted pipeline — never LLM-inferred.
+- **Closed location model:** at most one display `EvidenceLocation`
+  (`page`, `paragraph`, `cell_range`, `slide`, `line_range`, `section`,
+  `anchor`) from `domain.citations.location`. Unknown types and invalid
+  bounds are rejected (`DomainValidationError` at the domain boundary).
+- **Multi-location degradation:** set `location` only when a single location
+  fully covers the cited content; otherwise `location=None` (prefer
+  `source_only` + `not_resolvable` / `legacy_ingest` when navigation is
+  supplied). Contiguous merges are owned by later extraction Stories.
+- **Navigation ≠ authorization:** structural `available` requires a non-blank
+  `canonical_uri` but does not imply the caller may open it. Runtime URL trust
+  and RBAC → #697.
+- **Boundary with #273:** citations are answer provenance;
+  `AskRequest.grounding*` is request input — do not share or redefine those
+  types as citation types.
 
 ### Knowledge connectors
 
@@ -761,11 +810,21 @@ build it.
   verification, freshness, evidence, and each end's contexts. Edges are
   scoped to the observing source's project; they never leak across projects.
 
-#### Context assembly (#673 / Feature #377)
+#### Context assembly (#673 / #674 / Feature #377)
 
 - **Use case.** `AssembleProjectContext` (`application/project/assemble_context.py`)
   returns an ephemeral `ProjectContextBundle` for the built-in `answer`
-  purpose. Bundles are never persisted.
+  purpose or a pack-registered purpose. Bundles are never persisted.
+- **Purposes / policy (#674).** Packs register `ContextSelectionPolicy` data
+  (contexts → evidence roles + weights, assertion rules, optional two-hop
+  paths). Selection runs after freshness/dedupe and before the section budget.
+  `answer` stays core-owned (no pack redefinition); non-empty `contexts[]`
+  narrowing is rejected for `answer`. Unknown purposes fail closed.
+- **Context groups.** Budgeted items carry per-context memberships and
+  `context_groups` refs; multi-context items are budgeted once.
+- **Two-hop paths.** Declared only from matching anchor contexts; second hop
+  is listed by midpoint `part_key` and limited to the midpoint's own source.
+  Unverified first hops are skipped unless `include_inferred`.
 - **Authorization.** Before any lookup, relationship list, retrieval or memory
   read, composition runs `may_access_project(..., "project.read")` over one
   shared `MembershipGrantProjectAccessPolicy`. Denial raises
@@ -775,22 +834,25 @@ build it.
   model-free `RetrieveKnowledgeProtocol` (composition wires plain
   `RetrieveKnowledge` by default; no rewriter / `ChatModel` inside the
   assembler), `TokenCounter` (character-based default), optional
-  `ApprovedMemoryPort`, catalog/index/chunk reads, and association resolve.
+  `ApprovedMemoryPort`, catalog/index/chunk reads, association resolve, and
+  optional `ContextSelectionPolicyRegistry`.
 - **Sections.** `anchors`, `verified_related`, `inferred_related` (only when
   `include_inferred`), `retrieved_evidence`, `approved_memory`, `excluded`
   (counts by reason), and `trace` (steps, counts, budget use, truncated
   sections, unresolved anchors, memory/history status). Every item is marked
-  untrusted and carries source reference, revision and association.
+  untrusted and carries source reference, revision and association. Approved
+  memory is never filtered by context membership (ADR 0011 §10).
 - **Freshness.** `stale` and `removed` edges and non-current revisions are
   excluded and counted; they are not returned as evidence (ADR 0011 §7 as
   accepted for #673).
 - **Budget.** Configurable section weights (defaults: anchors 0.25,
   verified_related 0.25, retrieved_evidence 0.30, approved_memory 0.15,
-  inferred_related 0.05), normalized over active sections; deterministic
-  truncation by rank; budget never exceeded.
+  inferred_related 0.05), normalized over active sections; equal context
+  weights preserve incoming relevance order; budget never exceeded.
 - **Composition.** `build_assemble_project_context` in
   `composition/project/assemble.py` binds one `workspace_id`, reuses a caller
-  retriever when provided (A5), and does not expose MCP yet (#677).
+  retriever when provided (A5), wires pack selection policies, and does not
+  expose MCP yet (#677).
 - **Rewrite isolation.** `RewriteAndRetrieveKnowledge` forwards every
   `RetrieveRequest` field and skips the rewriter for identifier-only requests.
 

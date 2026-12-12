@@ -278,3 +278,12 @@ def build_chat_intent_selector(
 def build_context_vocabulary() -> SoftwareDeliveryContextVocabulary:
     """Return the project contexts this pack registers (ADR 0011 section 10)."""
     return SoftwareDeliveryContextVocabulary()
+
+
+def build_context_selection_policies():
+    """Return context selection policies this pack registers (#674)."""
+    from packs.software_delivery.project.selection_policies import (
+        SOFTWARE_DELIVERY_SELECTION_POLICIES,
+    )
+
+    return SOFTWARE_DELIVERY_SELECTION_POLICIES
