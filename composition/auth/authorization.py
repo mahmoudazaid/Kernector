@@ -18,6 +18,31 @@ def build_authorization_policy() -> AuthorizationPolicy:
     return CatalogAuthorizationPolicy()
 
 
+def is_active_system_admin(
+    store: MembershipStore | SystemRoleStore | LocalAuthStore,
+    user_id: str,
+) -> bool:
+    """Return whether *user_id* is an active protected System Admin (#509).
+
+    Matches ``load_role_assignments`` system-role rules: active
+    ``system_admin`` assignment and active (or missing) user row. Never
+    inferred from permissions such as ``system.workspaces.manage``.
+    """
+    if not hasattr(store, "get_system_role"):
+        return False
+    role = store.get_system_role(user_id)  # type: ignore[union-attr]
+    if (
+        role is None
+        or role.role != "system_admin"
+        or role.status != "active"
+    ):
+        return False
+    user = store.get_user(user_id) if hasattr(store, "get_user") else None  # type: ignore[union-attr]
+    if user is not None and user.status != "active":
+        return False
+    return True
+
+
 def load_role_assignments(
     store: MembershipStore | SystemRoleStore | LocalAuthStore,
     user_id: str,
@@ -34,16 +59,8 @@ def load_role_assignments(
             return uow.load_assignments(user_id)
 
     system_roles: list[Role] = []
-    if hasattr(store, "get_system_role"):
-        role = store.get_system_role(user_id)  # type: ignore[union-attr]
-        if (
-            role is not None
-            and role.role == "system_admin"
-            and role.status == "active"
-        ):
-            user = store.get_user(user_id) if hasattr(store, "get_user") else None  # type: ignore[union-attr]
-            if user is None or user.status == "active":
-                system_roles.append("system_admin")
+    if is_active_system_admin(store, user_id):
+        system_roles.append("system_admin")
 
     workspace_roles: dict[str, WorkspaceRole] = {}
     for membership in store.list_memberships(user_id):  # type: ignore[union-attr]

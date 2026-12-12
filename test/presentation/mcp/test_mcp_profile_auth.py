@@ -159,6 +159,59 @@ def test_disabled_user_profile_token_is_rejected(
     assert denied.status_code == 401
 
 
+def test_system_admin_without_membership_profile_token_authenticates(
+    monkeypatch: pytest.MonkeyPatch,
+    catalog_path: Path,
+    mcp_hosts: None,
+) -> None:
+    """#509/#707: active System Admin MCP bearer auth is membership-independent."""
+    from composition.auth import build_auth_store, clear_auth_store_cache
+    from composition.mcp_access.container import build_mcp_access_use_cases
+    from presentation.http.deps import get_settings
+
+    clear_auth_store_cache()
+    get_settings.cache_clear()
+    projects = SqlProjectStore(catalog_path, "ws-a")
+    with projects.transaction() as tx:
+        tx.projects.add(Project("prj_alpha", "Alpha", "alpha", 1))
+    auth = build_auth_store(get_settings())
+    admin = auth.create_user("mcp-admin", "secret-password")
+    auth.grant_system_admin(admin.user_id)
+    auth.create_workspace("ws-a", name="A", created_by_user_id=admin.user_id)
+    # No membership / project grant — admin isolation bypass only.
+    created = build_mcp_access_use_cases(get_settings()).create.execute(
+        CreateAccessProfileRequest(
+            user_id=admin.user_id, project_id="prj_alpha", name="admin-cursor"
+        )
+    )
+    app = create_mcp_app(
+        mcp_settings=require_mcp_settings_from_env(),
+        registry=McpToolRegistry(contributions=(), enabled_packs=()),
+        workspace_id="ws-a",
+    )
+    headers = {
+        "Authorization": f"Bearer {created.plaintext_token}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    with TestClient(app) as client:
+        init = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-03-26",
+                    "capabilities": {},
+                    "clientInfo": {"name": "test", "version": "0"},
+                },
+            },
+            headers=headers,
+        )
+    assert init.status_code == 200, init.text
+
+
 def test_profile_token_authenticates_and_revocation_closes_session(
     monkeypatch: pytest.MonkeyPatch,
     catalog_path: Path,

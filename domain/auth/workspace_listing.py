@@ -28,6 +28,7 @@ def build_workspace_list(
     system_wide: bool,
     caller_user_id: str = "",
     can_create: bool = False,
+    membership_independent_enter: bool = False,
 ) -> tuple[WorkspaceListRow, ...]:
     """Build ordered list rows from registry + caller's memberships.
 
@@ -38,8 +39,10 @@ def build_workspace_list(
     revoking create removes that visibility immediately. Legacy rows with
     nullable ``created_by_user_id`` are not creator-visible.
 
-    ``enter_workspace`` requires active membership and active lifecycle; it
-    does not consult project readability.
+    ``enter_workspace`` requires an active lifecycle and either active
+    membership or ``membership_independent_enter`` (active System Admin only;
+    #509). It does not consult project readability. ``system_wide`` alone
+    never grants enter.
     """
     active_by_ws = {
         row.workspace_id: row
@@ -69,7 +72,9 @@ def build_workspace_list(
         membership = active_by_ws.get(record.workspace_id)
         role = None if membership is None else membership.role
         actions: tuple[str, ...] = ()
-        if membership is not None and record.lifecycle == "active":
+        if record.lifecycle == "active" and (
+            membership is not None or membership_independent_enter
+        ):
             actions = (ENTER_WORKSPACE,)
         rows.append(
             WorkspaceListRow(

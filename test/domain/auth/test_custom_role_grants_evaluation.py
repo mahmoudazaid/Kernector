@@ -42,14 +42,21 @@ def test_unregistered_key_denied_even_when_injected_into_assignments() -> None:
     assert "not.a.catalog.key" not in effective
 
 
-def test_newly_registered_key_not_auto_granted_by_fixed_roles() -> None:
+def test_newly_registered_key_auto_granted_to_system_admin_via_catalog() -> None:
+    """#509: catalog extension attaches to system_admin without ROLE_PERMISSIONS edit."""
     new_permission: Permission = "system.future.permission"  # type: ignore[assignment]
     policy = CatalogAuthorizationPolicy(
         role_permissions=ROLE_PERMISSIONS,
         catalog=PERMISSION_CATALOG + (new_permission,),
     )
     assignments = RoleAssignments(system_roles=("system_admin",))
-    assert policy.allows(assignments, new_permission, AuthScope.system()) is False
+    assert policy.allows(assignments, new_permission, AuthScope.system()) is True
+    # Non-admin fixed roles are scheme-only; they do not inherit the new key.
+    member = RoleAssignments(
+        workspace_roles={"ws_a": "member"},
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+    )
+    assert policy.allows(member, new_permission, AuthScope.system()) is False
 
 
 def test_system_audit_read_via_direct_grant_without_system_admin() -> None:
