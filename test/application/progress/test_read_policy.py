@@ -284,6 +284,31 @@ def test_membership_lookup_error_fails_closed_as_not_found(
     assert outcomes == ["progress_read_failed"]
 
 
+def test_membership_independent_error_fails_closed_as_not_found(
+    lifecycle: OperationLifecycle,
+    store: InMemoryOperationProgressStore,
+    memberships: FakeMemberships,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Auth-store failures in membership_independent must not 500 (#707/#ADR0019)."""
+    del memberships.rows[("usr_alice", WS)]
+    _start(lifecycle)
+    caplog.set_level(logging.DEBUG)
+
+    def boom(_uid: str) -> bool:
+        raise RuntimeError("could not read system role")
+
+    use_case = GetOperationProgress(
+        store, CreatorOnlyReadPolicy(), memberships, membership_independent=boom
+    )
+    assert use_case.execute(READER_ALICE, OP_1) is None
+    outcomes = [
+        operation_payload(r)["outcome"]
+        for r in operation_records(caplog.records, operation="operation_progress")
+    ]
+    assert outcomes == ["progress_read_failed"]
+
+
 def test_miss_and_deny_are_logged_as_miss_without_identifiers(
     lifecycle: OperationLifecycle,
     reader: GetOperationProgress,

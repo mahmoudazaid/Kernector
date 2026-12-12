@@ -173,3 +173,53 @@ def test_system_admin_lists_and_reads_projects_without_membership_or_grant() -> 
 
     create = client.post("/api/v1/projects", json={"name": "AdminN", "slug": "admin-n"})
     assert create.status_code == 201, create.text
+    created_id = create.json()["project_id"]
+    # Admin without membership: no synthetic grant row.
+    granted = {
+        g.project_id
+        for g in store.list_project_grants(admin.user_id, "test-workspace")
+    }
+    assert created_id not in granted
+
+
+def test_member_system_admin_create_still_grants_project() -> None:
+    """#707: member-admins still get a grant so demotion keeps project access."""
+    from presentation.http.auth_session import CSRF_HEADER
+
+    store = build_auth_store(get_settings())
+    keeper = store.create_user("admin-keeper", "secret-password")
+    store.grant_system_admin(keeper.user_id)
+    admin = store.create_user("admin-member", "secret-password")
+    store.grant_system_admin(admin.user_id)
+    store.create_workspace(
+        "test-workspace", name="Test", created_by_user_id=admin.user_id
+    )
+    store.grant_membership(admin.user_id, "test-workspace", role="workspace_admin")
+    _seed_projects()
+    client = _login("admin-member")
+    csrf = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-member", "password": "secret-password"},
+        headers={"Origin": _ORIGIN},
+    ).json()["csrf_token"]
+    selected = client.put(
+        "/api/v1/me/workspace",
+        json={"workspace_id": "test-workspace"},
+        headers={CSRF_HEADER: csrf},
+    )
+    assert selected.status_code == 200, selected.text
+
+    create = client.post(
+        "/api/v1/projects", json={"name": "MemberAdminN", "slug": "member-admin-n"}
+    )
+    assert create.status_code == 201, create.text
+    created_id = create.json()["project_id"]
+    granted = {
+        g.project_id
+        for g in store.list_project_grants(admin.user_id, "test-workspace")
+    }
+    assert created_id in granted
+
+    assert store.revoke_system_admin(admin.user_id) is True
+    detail = client.get(f"/api/v1/projects/{created_id}")
+    assert detail.status_code == 200, detail.text

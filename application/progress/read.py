@@ -121,10 +121,14 @@ class GetOperationProgress:
             ProgressMembershipRequiredError: The reader has no active membership
                 in its trusted workspace (unless membership-independent).
         """
-        if not (
-            self._membership_independent is not None
-            and self._membership_independent(reader.principal_id)
-        ):
+        try:
+            independent = (
+                self._membership_independent is not None
+                and self._membership_independent(reader.principal_id)
+            )
+        except Exception as error:  # noqa: BLE001 - reads fail closed
+            return self._failed(error)
+        if not independent:
             try:
                 membership = self._memberships.get_membership(
                     reader.principal_id, reader.workspace_id
