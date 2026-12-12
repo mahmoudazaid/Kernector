@@ -343,9 +343,10 @@ six new fields (remain `None`).
 ### Location model
 
 Exactly **seven** approved types. Frozen dataclasses with a shared
-`location_type` discriminator. Unknown types rejected at construction / union
-helper (`ApplicationValidationError`). **No** PDF / Office / HTML parser
-dependencies in application contracts.
+`location_type` discriminator. Unknown types / invalid values rejected at
+construction (`DomainValidationError`); the application helper used by
+`Citation` maps them to `ApplicationValidationError`. **No** PDF / Office /
+HTML parser dependencies in application contracts.
 
 **Shared scalar rules:**
 
