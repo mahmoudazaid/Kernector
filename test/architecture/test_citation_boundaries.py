@@ -15,6 +15,7 @@ from test.architecture.import_scan import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CITATIONS_ROOT = REPO_ROOT / "application" / "citations"
+DOMAIN_CITATIONS_ROOT = REPO_ROOT / "domain" / "citations"
 
 # Layers scanned for parallel CitationResolver ports / resolve(self, citation)
 # implementations (ADR 0020 D1). Sole allowed concrete path: composition/citations/resolver.py.
@@ -222,3 +223,74 @@ print("ok", flush=True)
     )
     assert completed.returncode == 0, completed.stderr
     assert "ok" in completed.stdout
+
+
+def test_domain_citations_package_exists() -> None:
+    """ADR 0020 D3: closed locations + LocationProvenance live in domain."""
+    assert (DOMAIN_CITATIONS_ROOT / "__init__.py").is_file()
+    assert (DOMAIN_CITATIONS_ROOT / "location.py").is_file()
+    assert (DOMAIN_CITATIONS_ROOT / "ports.py").is_file()
+
+
+def test_application_location_reexports_domain_types() -> None:
+    """application.citations.location must re-export domain type identity."""
+    from application.citations import location as app_loc
+    from domain.citations import location as domain_loc
+
+    for name in (
+        "PageLocation",
+        "ParagraphLocation",
+        "CellRangeLocation",
+        "SlideLocation",
+        "LineRangeLocation",
+        "SectionLocation",
+        "AnchorLocation",
+        "is_evidence_location",
+    ):
+        assert getattr(app_loc, name) is getattr(domain_loc, name), name
+
+
+def test_infrastructure_may_import_domain_citation_locations() -> None:
+    """Layer gates: infrastructure can use domain locations, not application."""
+    code = r"""
+from domain.citations.location import PageLocation, require_evidence_location
+from domain.citations.ports import LocationProvenance
+from domain.errors import DomainValidationError
+
+loc = PageLocation(page=1)
+assert require_evidence_location(loc) is loc
+try:
+    PageLocation(page=0)
+except DomainValidationError:
+    pass
+else:
+    raise AssertionError("expected DomainValidationError")
+
+assert LocationProvenance is not None
+print("ok", flush=True)
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=REPO_ROOT,
+        env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "ok" in completed.stdout
+
+
+def test_domain_citations_forbid_application_imports() -> None:
+    """domain/citations must not import application (layer gate)."""
+    violations: list[str] = []
+    for path in sorted(DOMAIN_CITATIONS_ROOT.rglob("*.py")):
+        runtime = _runtime_module_prefixes(path)
+        if any(
+            name == "application" or name.startswith("application.")
+            for name in runtime
+        ):
+            violations.append(str(path.relative_to(REPO_ROOT)))
+    assert not violations, (
+        "application import in domain/citations: " + ", ".join(violations)
+    )
