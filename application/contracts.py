@@ -8,10 +8,26 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from application.citations.location import (
+    EvidenceLocation,
+    require_evidence_location,
+)
+from application.citations.navigation import (
+    CitationNavigation,
+    require_citation_navigation,
+)
+from application.citations.parent import (
+    ParentSourceReference,
+    require_parent_source_reference,
+)
 from application.errors import ApplicationValidationError
 from application.response_style_policy import ResponseStyle
 from domain.knowledge import ScoredChunk, SourceDocument, SourceReference
 from domain.models import AskResult, Message, Usage
+
+_MAX_CITATION_TITLE = 512
+_MAX_CITATION_URI = 2048
+_MAX_SOURCE_REVISION = 256
 
 _RESPONSE_STYLE_CHOICES = ", ".join(
     sorted(style.value for style in ResponseStyle)
@@ -193,6 +209,31 @@ def _require_chunk_count_field(value: object, field_name: str) -> None:
         )
 
 
+def _require_optional_bounded_text(
+    value: object, field_name: str, *, max_length: int
+) -> None:
+    """Reject non-None values that are not non-blank strings within *max_length*."""
+    if value is None:
+        return
+    text = _require_text(value, field_name)
+    if len(text) > max_length:
+        raise ApplicationValidationError(
+            f"{field_name} must be at most {max_length} characters, "
+            f"got {len(text)}"
+        )
+
+
+def _validate_citation_navigation(
+    navigation: CitationNavigation, canonical_uri: str | None
+) -> None:
+    """Apply ADR 0020 D6 URI cross-field rules against the citation URI."""
+    if navigation.status == "available":
+        if canonical_uri is None or not str(canonical_uri).strip():
+            raise ApplicationValidationError(
+                "canonical_uri is required when navigation status is available"
+            )
+
+
 @dataclass(frozen=True, slots=True)
 class Citation:
     """A provenance pointer suitable for RAG answers.
@@ -204,6 +245,12 @@ class Citation:
         workspace_id (str | None): Stamped on cross-workspace citations (#497).
         workspace_name (str | None): Server never trusts a caller-supplied name;
             cross-workspace path emits ``None`` (UI falls back to id).
+        title (str | None): Trusted display title (ADR 0020); never LLM-inferred.
+        canonical_uri (str | None): Opaque open URI; no scheme allowlist here.
+        location (EvidenceLocation | None): At most one precise location.
+        source_revision (str | None): Opaque revision / fingerprint token.
+        parent_source (ParentSourceReference | None): Optional parent fallback.
+        navigation (CitationNavigation | None): Structural openability status.
     """
 
     reference: SourceReference
@@ -211,6 +258,14 @@ class Citation:
     chunk_index: int | None = None
     workspace_id: str | None = None
     workspace_name: str | None = None
+    title: str | None = field(default=None, kw_only=True)
+    canonical_uri: str | None = field(default=None, kw_only=True)
+    location: EvidenceLocation | None = field(default=None, kw_only=True)
+    source_revision: str | None = field(default=None, kw_only=True)
+    parent_source: ParentSourceReference | None = field(
+        default=None, kw_only=True
+    )
+    navigation: CitationNavigation | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         if not isinstance(self.reference, SourceReference):
@@ -225,6 +280,26 @@ class Citation:
             _require_text(self.workspace_id, "workspace_id")
         if self.workspace_name is not None:
             _require_text(self.workspace_name, "workspace_name")
+        _require_optional_bounded_text(
+            self.title, "title", max_length=_MAX_CITATION_TITLE
+        )
+        _require_optional_bounded_text(
+            self.canonical_uri, "canonical_uri", max_length=_MAX_CITATION_URI
+        )
+        if self.location is not None:
+            require_evidence_location(self.location, "location")
+        _require_optional_bounded_text(
+            self.source_revision,
+            "source_revision",
+            max_length=_MAX_SOURCE_REVISION,
+        )
+        if self.parent_source is not None:
+            require_parent_source_reference(self.parent_source, "parent_source")
+        if self.navigation is not None:
+            navigation = require_citation_navigation(
+                self.navigation, "navigation"
+            )
+            _validate_citation_navigation(navigation, self.canonical_uri)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
