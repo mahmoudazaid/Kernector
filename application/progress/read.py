@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -103,10 +104,13 @@ class GetOperationProgress:
         store: OperationProgressStore,
         policy: OperationReadPolicy,
         memberships: MembershipReader,
+        *,
+        membership_independent: Callable[[str], bool] | None = None,
     ) -> None:
         self._store = store
         self._policy = policy
         self._memberships = memberships
+        self._membership_independent = membership_independent
 
     def execute(
         self, reader: OperationReader, operation_id: str
@@ -115,18 +119,25 @@ class GetOperationProgress:
 
         Raises:
             ProgressMembershipRequiredError: The reader has no active membership
-                in its trusted workspace.
+                in its trusted workspace (unless membership-independent).
         """
-        try:
-            membership = self._memberships.get_membership(
-                reader.principal_id, reader.workspace_id
-            )
-        except Exception as error:  # noqa: BLE001 - reads fail closed
-            return self._failed(error)
-        if membership is None or getattr(membership, "status", None) != _ACTIVE_MEMBERSHIP:
-            raise ProgressMembershipRequiredError(
-                "workspace membership is required to read progress"
-            )
+        if not (
+            self._membership_independent is not None
+            and self._membership_independent(reader.principal_id)
+        ):
+            try:
+                membership = self._memberships.get_membership(
+                    reader.principal_id, reader.workspace_id
+                )
+            except Exception as error:  # noqa: BLE001 - reads fail closed
+                return self._failed(error)
+            if (
+                membership is None
+                or getattr(membership, "status", None) != _ACTIVE_MEMBERSHIP
+            ):
+                raise ProgressMembershipRequiredError(
+                    "workspace membership is required to read progress"
+                )
         parsed = parse_operation_id(operation_id)
         if parsed is None:
             return self._miss()

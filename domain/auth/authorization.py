@@ -175,14 +175,18 @@ def _fixed_role_sources(
     assignments: RoleAssignments,
     permission: str,
     resource: AuthScope,
-    role_permissions: Mapping[Role, tuple[Permission, ...]],
+    catalog: tuple[str, ...],
 ) -> list[PermissionSource]:
-    """Contribute ``system_admin`` fixed-matrix sources only (#563)."""
+    """Contribute ``system_admin`` catalog-derived sources (#563, #509).
+
+    Active ``system_admin`` receives every registered catalog permission.
+    ``role_permissions`` is not consulted — grants follow the policy catalog.
+    """
     sources: list[PermissionSource] = []
     for role in assignments.system_roles:
         if role != "system_admin":
             continue
-        if permission not in role_permissions.get(role, ()):
+        if permission not in catalog:
             continue
         # Fixed system_admin contributes only when resource AuthScope matches
         # the permission prefix (same as legacy matrix evaluation).
@@ -276,14 +280,11 @@ def evaluate_effective_permissions(
     Canonical evaluator shared by ``allows`` and HTTP effective-permission reads.
     """
     catalog = getattr(policy, "catalog", PERMISSION_CATALOG)
-    role_permissions = getattr(policy, "role_permissions", ROLE_PERMISSIONS)
     result: dict[str, tuple[PermissionSource, ...]] = {}
 
     for permission in catalog:
         sources: list[PermissionSource] = []
-        sources.extend(
-            _fixed_role_sources(assignments, permission, scope, role_permissions)
-        )
+        sources.extend(_fixed_role_sources(assignments, permission, scope, catalog))
         sources.extend(_permission_scheme_sources(assignments, permission, scope))
         for grant in assignments.direct_grants:
             if grant.permission != permission:

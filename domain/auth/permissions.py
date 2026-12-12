@@ -1,7 +1,9 @@
-"""Canonical permission catalog and role → permission matrix (#456, #563).
+"""Canonical permission catalog and role → permission matrix (#456, #563, #509).
 
-``system_admin`` lists the catalog grants explicitly — it is not a
-wildcard. Newly added catalog keys do not attach to any role until listed.
+``system_admin`` grants are catalog-derived: ``ROLE_PERMISSIONS["system_admin"]``
+(and ``SYSTEM_ADMIN_PERMISSIONS``) **is** ``PERMISSION_CATALOG``. Newly
+registered catalog keys attach to active System Admin without a separate
+role-list edit. Unregistered keys remain default-deny.
 
 Workspace membership roles (``workspace_admin`` / ``member`` / ``viewer``)
 resolve through ``DEFAULT_PERMISSION_SCHEME`` bindings (#563), not
@@ -50,23 +52,12 @@ PERMISSION_CATALOG: tuple[Permission, ...] = (
     "project.write",
 )
 
-SYSTEM_ADMIN_PERMISSIONS: tuple[Permission, ...] = (
-    "system.users.manage",
-    "system.workspaces.manage",
-    "system.workspaces.create",
-    "system.settings.manage",
-    "system.audit.read",
-    "workspace.memberships.manage",
-    "workspace.projects.manage",
-    "workspace.ai_settings.manage",
-    "workspace.connectors.manage",
-    "project.read",
-    "project.write",
-)
+# #509: alias the catalog — do not maintain a divergent explicit grant list.
+SYSTEM_ADMIN_PERMISSIONS: tuple[Permission, ...] = PERMISSION_CATALOG
 
 # Fixed system matrix only (#563). Workspace roles come from schemes.
 ROLE_PERMISSIONS: dict[Role, tuple[Permission, ...]] = {
-    "system_admin": SYSTEM_ADMIN_PERMISSIONS,
+    "system_admin": PERMISSION_CATALOG,
 }
 
 # Seeded default-scheme binding literals (former ROLE_PERMISSIONS workspace rows).
