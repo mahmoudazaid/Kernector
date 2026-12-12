@@ -65,8 +65,14 @@ def module_name_for(path: Path, root: Path) -> str:
 
 def _imports_legacy_identity(tree: ast.AST) -> bool:
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module:
+        if isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             names = {alias.name for alias in node.names}
+            # Package-relative: ``from domain.auth import workspace_validation``.
+            if any(
+                f"{node.module}.{name}" in LEGACY_IDENTITY_DEFINING_MODULES
+                for name in names
+            ):
+                return True
             interest = _DIRECT_IMPORT_INTEREST.get(node.module)
             if interest is not None and (names & interest or "*" in names):
                 return True
@@ -75,6 +81,9 @@ def _imports_legacy_identity(tree: ast.AST) -> bool:
                 return True
         elif isinstance(node, ast.Import):
             for alias in node.names:
+                # Full-module: ``import domain.auth.workspace_validation as wv``.
+                if alias.name in LEGACY_IDENTITY_DEFINING_MODULES:
+                    return True
                 if (
                     alias.name == "infrastructure.catalog.workspace"
                     or alias.name.startswith("infrastructure.catalog.workspace.")

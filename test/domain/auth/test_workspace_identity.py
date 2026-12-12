@@ -8,7 +8,7 @@ import uuid
 import pytest
 
 from domain.auth.workspace_identity import (
-    RESERVED_WORKSPACE_SLUGS,
+    RESERVED_WORKSPACE_SLUGS_UNDER_W,
     WorkspaceIdentityError,
     WorkspaceName,
     WorkspaceSlug,
@@ -21,8 +21,8 @@ from domain.auth.workspace_identity import (
     new_workspace_uuid,
     parse_workspace_slug,
     parse_workspace_uuid,
-    slug_conflicts_with_occupied,
     slugify_workspace_name,
+    workspace_slug_conflicts_with_occupied,
 )
 
 
@@ -103,9 +103,18 @@ def test_workspace_name_rejects_too_long() -> None:
         WorkspaceName.parse("x" * 129)
 
 
-def test_workspace_name_rejects_control_chars() -> None:
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "bad\nname",
+        "bad\x85name",  # C1 NEL
+        "bad\u2028name",  # line separator
+        "bad\u2029name",  # paragraph separator
+    ],
+)
+def test_workspace_name_rejects_control_chars(raw: str) -> None:
     with pytest.raises(WorkspaceIdentityError):
-        WorkspaceName.parse("bad\nname")
+        WorkspaceName.parse(raw)
 
 
 # --- WorkspaceSlug strict / legacy ---
@@ -254,9 +263,11 @@ def test_generate_unique_explicit_invalid_raises() -> None:
 
 
 def test_slug_conflicts_case_fold_against_legacy() -> None:
-    assert slug_conflicts_with_occupied("admin", frozenset({"Admin"}))
-    assert slug_conflicts_with_occupied("Admin", frozenset({"admin"}))
-    assert not slug_conflicts_with_occupied("admin", frozenset({"administrator"}))
+    assert workspace_slug_conflicts_with_occupied("admin", frozenset({"Admin"}))
+    assert workspace_slug_conflicts_with_occupied("Admin", frozenset({"admin"}))
+    assert not workspace_slug_conflicts_with_occupied(
+        "admin", frozenset({"administrator"})
+    )
 
 
 def test_generate_unique_auto_skips_case_fold_conflict_with_legacy() -> None:
@@ -277,7 +288,7 @@ def test_generate_unique_exhaustion() -> None:
 
 
 def test_reserved_set_is_empty_by_default() -> None:
-    assert RESERVED_WORKSPACE_SLUGS == frozenset()
+    assert RESERVED_WORKSPACE_SLUGS_UNDER_W == frozenset()
     assert not is_reserved_workspace_slug("admin")
     assert parse_workspace_slug("admin").value == "admin"
 
@@ -287,7 +298,9 @@ def test_reserved_injected_rejects_explicit_and_skips_auto(
 ) -> None:
     import domain.auth.workspace_identity as mod
 
-    monkeypatch.setattr(mod, "RESERVED_WORKSPACE_SLUGS", frozenset({"reserved"}))
+    monkeypatch.setattr(
+        mod, "RESERVED_WORKSPACE_SLUGS_UNDER_W", frozenset({"reserved"})
+    )
     assert mod.is_reserved_workspace_slug("reserved")
     with pytest.raises(WorkspaceIdentityError):
         generate_unique_workspace_slug(
