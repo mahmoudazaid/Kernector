@@ -121,22 +121,33 @@ tracked by [#709](https://github.com/mahmoudazaid/Kernector/issues/709).
      (U+2028 / U+2029).
 
 10. **Atomic cutover** — no dual-write / dual-read window across releases.
-    [#598](https://github.com/mahmoudazaid/Kernector/issues/598) migrates
-    persistence and composition bindings in one coordinated change. Until then,
-    a **shrink-only** provisional allowlist
+    The [#591](https://github.com/mahmoudazaid/Kernector/issues/591) Feature
+    remaps persistence and composition bindings across S2–S7 in one coordinated
+    cutover: [#593](https://github.com/mahmoudazaid/Kernector/issues/593)
+    (auth registry), [#594](https://github.com/mahmoudazaid/Kernector/issues/594)
+    (catalog / workspace store / feedback),
+    [#595](https://github.com/mahmoudazaid/Kernector/issues/595)
+    (connectors / vault AAD / OAuth / Chroma),
+    [#596](https://github.com/mahmoudazaid/Kernector/issues/596)
+    (trusted context / MCP / composition / cache keys).
+    [#598](https://github.com/mahmoudazaid/Kernector/issues/598) owns the
+    zero-legacy guards and cutover-complete startup gate (emptying the
+    provisional allowlist), not the remaps themselves. Until cutover, a
+    **shrink-only** provisional allowlist
     (`PROVISIONAL_LEGACY_WORKSPACE_ID_ALLOWLIST`, architecture tests) tracks
     modules that still import legacy `workspace_id` validators. New production
-    modules must not adopt those APIs; #598 empties the allowlist.
+    modules must not adopt those APIs.
 
-11. **Slugify and uniqueness helpers** — `slugify_workspace_name` applies NFKC,
-    lowercases, replaces non-alphanumeric runs with `-`, trims edges, and falls
-    back to a deterministic `workspace` base when empty.
-    `generate_unique_workspace_slug` either validates an **explicit** slug
-    (format + reserved + occupied; never silently rewritten) or auto-generates
-    from *name* with `-2`, `-3`, … suffixes. Exhaustion raises
-    `WorkspaceSlugGenerationExhausted`. Domain raise messages for reserved /
-    conflict failures name the field only — they must not embed the rejected
-    value (safe for logs / client surfaces).
+11. **Slugify and uniqueness helpers** — `slugify_workspace_name` follows
+    NFKC → casefold → strip combining marks → drop remaining non-ASCII →
+    non-`[a-z0-9]` runs to `-` → trim → empty → `workspace` → truncate to ≤64
+    without edge hyphens (then strict validate). Examples: `"Café"` → `cafe`,
+    `"Ørsted Data"` → `rsted-data`. `generate_unique_workspace_slug` either
+    validates an **explicit** slug (format + reserved + occupied; never
+    silently rewritten) or auto-generates from *name* with `-2`, `-3`, …
+    suffixes. Exhaustion raises `WorkspaceSlugGenerationExhausted`. Domain
+    raise messages for reserved / conflict failures name the field only —
+    they must not embed the rejected value (safe for logs / client surfaces).
 
 12. **Reserved slugs under `/w/`** — `RESERVED_WORKSPACE_SLUGS_UNDER_W` is the
     authoritative reserved set for static segments under `/w/`. It starts empty
@@ -153,17 +164,23 @@ tracked by [#709](https://github.com/mahmoudazaid/Kernector/issues/709).
 
 14. **Create response and UUID exposure** — successful Create Workspace
     responses (when Create is wired to the triad) return
-    `{workspace_uuid, workspace_slug, name}`. Clients may retain
-    `workspace_uuid` from that trusted Create response for subsequent API
-    calls that address the workspace by UUID. Product URLs and user-facing
-    navigation continue to use `workspace_slug`. Untrusted request bodies must
-    not supply a client-minted UUID as the scope key. Request-time Create HTTP
-    wiring remains deferred to a later story under #591; this decision locks
-    the contract only.
+    `{workspace_uuid, workspace_slug, name}`. Public product requests address
+    workspaces by `workspace_slug` (resolved to `workspace_uuid` at the edge
+    per Decision 13 / ADR 0014). A `workspace_uuid` in any client request is
+    ignored or rejected — never used as the trusted scope key. Clients may
+    retain `workspace_uuid` from trusted server responses only as an opaque
+    correlation / display value, not as an addressing scheme. List, select,
+    grants, citations, and MCP keys either carry `workspace_uuid` as an
+    opaque, read-only field next to `workspace_slug` / `name`, or carry slug +
+    name only. Request-time Create HTTP wiring remains deferred to a later
+    story under #591; this decision locks the contract only.
 
 15. **Deferred DB uniqueness** — durable unique indexes on
     `(workspace_uuid)` and `(workspace_slug)` (and any case-fold index policy)
-    are owned by the persistence cutover (#598), not by domain value objects.
+    are owned by the auth registry remap
+    ([#593](https://github.com/mahmoudazaid/Kernector/issues/593)), not by
+    domain value objects. Conflict / 409 semantics for occupied slugs at Create
+    are owned by [#597](https://github.com/mahmoudazaid/Kernector/issues/597).
 
 ## Consequences
 
@@ -216,7 +233,15 @@ tracked by [#709](https://github.com/mahmoudazaid/Kernector/issues/709).
   Identity and Tenancy epic
 - [#592](https://github.com/mahmoudazaid/Kernector/issues/592) — domain identity
   types (this rewrite’s implementing story)
-- [#598](https://github.com/mahmoudazaid/Kernector/issues/598) — persistence /
-  composition cutover
+- [#593](https://github.com/mahmoudazaid/Kernector/issues/593) — auth registry
+  remap + durable UNIQUE indexes
+- [#594](https://github.com/mahmoudazaid/Kernector/issues/594) /
+  [#595](https://github.com/mahmoudazaid/Kernector/issues/595) /
+  [#596](https://github.com/mahmoudazaid/Kernector/issues/596) — remaining
+  persistence / composition remaps
+- [#597](https://github.com/mahmoudazaid/Kernector/issues/597) — Create API /
+  409 conflict semantics
+- [#598](https://github.com/mahmoudazaid/Kernector/issues/598) — zero-legacy
+  guards and cutover-complete startup gate
 - [#709](https://github.com/mahmoudazaid/Kernector/issues/709) — `/w/` product
   URL routing
