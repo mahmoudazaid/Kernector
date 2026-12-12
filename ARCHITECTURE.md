@@ -198,7 +198,8 @@ other provider types as permanent core entities.
 
 Answer provenance uses application `Citation` (`application/contracts.py`) and
 the `application/citations/` concern package (`build_citations`,
-`CitationNavigation`, `ParentSourceReference`, `CitationResolver` port).
+`CitationNavigation`, `ParentSourceReference`, `CitationResolver` port,
+`CitationUrlPolicy` / `CitationDisclosure` ports).
 Closed `EvidenceLocation` types and the `LocationProvenance` port live in
 `domain/citations/` so infrastructure parsers/adapters can attach locations
 without importing `application`; `application/citations/location.py`
@@ -217,8 +218,15 @@ are unchanged here (#703/#704).
   `source_only` + `not_resolvable` / `legacy_ingest` when navigation is
   supplied). Contiguous merges are owned by later extraction Stories.
 - **Navigation ≠ authorization:** structural `available` requires a non-blank
-  `canonical_uri` but does not imply the caller may open it. Runtime URL trust
-  and RBAC → #697.
+  `canonical_uri` but does not imply the caller may open it. Runtime URL
+  trust and dual-gate RBAC live in `#697`: application
+  `CitationDisclosure` + `CitationUrlPolicy` (ports only; no
+  `composition` import), with the sole URL-policy / per-workspace trusted
+  origins builder under `composition/citations/`. Unauthorized evidence is
+  omitted; URI-policy failure clears URI fields and sets
+  `navigation=unavailable`. Callers (#696) must pass
+  `TrustedCitationScope` from trusted provenance — no caller-workspace
+  fallback.
 - **Boundary with #273:** citations are answer provenance;
   `AskRequest.grounding*` is request input — do not share or redefine those
   types as citation types.
