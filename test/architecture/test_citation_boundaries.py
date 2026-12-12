@@ -16,12 +16,15 @@ from test.architecture.import_scan import (
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CITATIONS_ROOT = REPO_ROOT / "application" / "citations"
 
-# Layers that must not define a parallel CitationResolver (ADR 0020 D1).
-_RESOLVER_FORBIDDEN_ROOTS = (
+# Layers scanned for parallel CitationResolver ports / resolve(self, citation)
+# implementations (ADR 0020 D1). Sole allowed concrete path: composition/citations/resolver.py.
+_RESOLVER_SCAN_ROOTS = (
     REPO_ROOT / "presentation",
+    REPO_ROOT / "composition",
     REPO_ROOT / "infrastructure",
     REPO_ROOT / "packs",
 )
+_RESOLVER_ALLOWED_RELATIVE = Path("composition") / "citations" / "resolver.py"
 
 FORBIDDEN_ROOTS = frozenset(
     {
@@ -133,27 +136,47 @@ def test_no_grandfathered_citations_root_module() -> None:
     assert "citations" not in GRANDFATHERED_ROOT_MODULES["application"]
 
 
-def _class_defs_named_citation_resolver(path: Path) -> list[str]:
+def _resolver_shape_hits(path: Path) -> list[str]:
+    """Flag classes named *CitationResolver* or defining resolve(self, citation, ...)."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     hits: list[str] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef) and node.name == "CitationResolver":
-            hits.append(f"{path.relative_to(REPO_ROOT)}:{node.lineno}")
+        if not isinstance(node, ast.ClassDef):
+            continue
+        rel = f"{path.relative_to(REPO_ROOT)}:{node.lineno}"
+        if "CitationResolver" in node.name:
+            hits.append(f"{rel} class {node.name}")
+            continue
+        for item in node.body:
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if item.name != "resolve" or len(item.args.args) < 2:
+                continue
+            second = item.args.args[1].arg
+            if second == "citation":
+                hits.append(f"{rel} class {node.name}.resolve(self, citation, ...)")
+                break
     return hits
 
 
 def test_citation_resolver_not_redefined_outside_port() -> None:
-    """ADR 0020 D1: presentation / infrastructure / packs must not invent
-    a parallel CitationResolver. Composition may implement the port.
+    """ADR 0020 D1: only composition/citations/resolver.py may implement the port.
+
+    Scan presentation/, composition/, infrastructure/, and packs/ for any class
+    whose name contains CitationResolver or that defines resolve(self, citation).
     """
     violations: list[str] = []
-    for root in _RESOLVER_FORBIDDEN_ROOTS:
+    for root in _RESOLVER_SCAN_ROOTS:
         if not root.is_dir():
             continue
         for path in sorted(root.rglob("*.py")):
-            violations.extend(_class_defs_named_citation_resolver(path))
+            rel = path.relative_to(REPO_ROOT)
+            if rel == _RESOLVER_ALLOWED_RELATIVE:
+                continue
+            violations.extend(_resolver_shape_hits(path))
     assert not violations, (
-        "CitationResolver redefined outside application/citations port:\n"
+        "CitationResolver shape outside sole allowed composition path "
+        f"({_RESOLVER_ALLOWED_RELATIVE}):\n"
         + "\n".join(violations)
     )
 
