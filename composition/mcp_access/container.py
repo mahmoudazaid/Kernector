@@ -61,6 +61,8 @@ def _mcp_profile_create_gate(
     )
     from domain.auth.principal import Principal
 
+    from composition.auth.authorization import is_active_system_admin
+
     auth = build_auth_store()
     user = auth.get_user(user_id)
     if user is None:
@@ -68,7 +70,10 @@ def _mcp_profile_create_gate(
     principal = Principal(user_id=user.user_id, username=user.username)
     try:
         caller = resolve_trusted_project_access_caller(
-            principal, workspace_id, auth
+            principal,
+            workspace_id,
+            auth,
+            membership_independent=is_active_system_admin(auth, user_id),
         )
     except Exception as error:
         raise ValueError(

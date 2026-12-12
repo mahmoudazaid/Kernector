@@ -128,7 +128,9 @@ def test_admin_creates_201_and_lists_row(auth_env) -> None:
     assert listed["available_actions"] == ["create_workspace"]
     by_id = {row["id"]: row for row in listed["workspaces"]}
     assert "ws_new" in by_id
-    assert by_id["ws_new"]["available_actions"] == []
+    # #509: active System Admin gets enter without membership (no synthetic role).
+    assert by_id["ws_new"]["role"] is None
+    assert by_id["ws_new"]["available_actions"] == ["enter_workspace"]
 
 
 def test_duplicate_is_409(auth_env) -> None:

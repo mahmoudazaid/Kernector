@@ -158,6 +158,47 @@ def test_list_eligible_skips_inactive_memberships() -> None:
     assert eligible == ()
 
 
+def test_list_eligible_admin_includes_non_member_active_workspaces() -> None:
+    """Active System Admin eligibility is registry+policy, not membership-only (#509)."""
+    principal = Principal(user_id="usr_admin", username="admin")
+    memberships = _MemMemberships([])
+    policies = {
+        "ws_foreign": _FixedPolicy(("prj_a",)),
+        "ws_empty": _FixedPolicy(()),
+    }
+
+    eligible = list_eligible_workspaces(
+        memberships=memberships,
+        principal=principal,
+        policy_for_workspace=lambda ws: policies[ws],
+        membership_independent=True,
+        active_workspace_ids=("ws_foreign", "ws_empty"),
+    )
+    assert eligible == (
+        EligibleWorkspace(
+            workspace_id="ws_foreign", readable_projects=frozenset({"prj_a"})
+        ),
+    )
+
+
+def test_list_eligible_admin_still_ignores_client_supplied_extra_ids() -> None:
+    """membership_independent uses only the trusted active-workspace list (#509)."""
+    principal = Principal(user_id="usr_admin", username="admin")
+    memberships = _MemMemberships([])
+    client_claimed = ("ws_trusted", "ws_evil")
+
+    eligible = list_eligible_workspaces(
+        memberships=memberships,
+        principal=principal,
+        policy_for_workspace=lambda ws: _FixedPolicy(("prj_one",)),
+        membership_independent=True,
+        active_workspace_ids=("ws_trusted",),
+    )
+    assert [item.workspace_id for item in eligible] == ["ws_trusted"]
+    assert "ws_evil" in client_claimed
+    assert "ws_evil" not in {item.workspace_id for item in eligible}
+
+
 def test_filter_drops_same_workspace_other_project_across_channels() -> None:
     """Membership + access to project A must not expose project B."""
     readable = frozenset({"prj_a"})

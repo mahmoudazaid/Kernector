@@ -49,9 +49,19 @@ class ProgressRuntime:
     lifecycle: OperationLifecycle
     read_policy: OperationReadPolicy
 
-    def get_operation_progress(self, memberships: MembershipReader) -> GetOperationProgress:
+    def get_operation_progress(
+        self,
+        memberships: MembershipReader,
+        *,
+        membership_independent: Callable[[str], bool] | None = None,
+    ) -> GetOperationProgress:
         """Build the read use case bound to *memberships*."""
-        return GetOperationProgress(self.store, self.read_policy, memberships)
+        return GetOperationProgress(
+            self.store,
+            self.read_policy,
+            memberships,
+            membership_independent=membership_independent,
+        )
 
 
 def build_progress_runtime(

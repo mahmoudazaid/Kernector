@@ -15,6 +15,7 @@ from application.auth.list_workspaces import list_workspaces_for_caller
 from composition.auth import (
     build_authorization_policy,
     build_auth_store,
+    is_active_system_admin,
     load_role_assignments,
     require_csrf,
 )
@@ -122,6 +123,9 @@ def list_workspaces(
         principal_id=session.principal.user_id,
         system_wide=system_wide,
         can_create=can_create,
+        membership_independent_enter=is_active_system_admin(
+            store, session.principal.user_id
+        ),
     )
     with_no_store(response)
     return WorkspaceListResponse(

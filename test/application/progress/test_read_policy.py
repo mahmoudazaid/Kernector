@@ -138,6 +138,42 @@ def test_creator_without_usable_membership_is_forbidden(
         reader.execute(READER_ALICE, OP_1)
 
 
+def test_active_system_admin_without_membership_can_read_own_progress(
+    lifecycle: OperationLifecycle,
+    store: InMemoryOperationProgressStore,
+    memberships: FakeMemberships,
+) -> None:
+    """Active System Admin is membership-independent for progress reads (#509)."""
+    del memberships.rows[("usr_alice", WS)]
+    use_case = GetOperationProgress(
+        store,
+        CreatorOnlyReadPolicy(),
+        memberships,
+        membership_independent=lambda uid: uid == "usr_alice",
+    )
+    _start(lifecycle)
+    view = use_case.execute(READER_ALICE, OP_1)
+    assert view is not None
+    assert view.operation_id == OP_1
+
+
+def test_membership_independent_false_still_requires_membership(
+    lifecycle: OperationLifecycle,
+    store: InMemoryOperationProgressStore,
+    memberships: FakeMemberships,
+) -> None:
+    del memberships.rows[("usr_alice", WS)]
+    use_case = GetOperationProgress(
+        store,
+        CreatorOnlyReadPolicy(),
+        memberships,
+        membership_independent=lambda _uid: False,
+    )
+    _start(lifecycle)
+    with pytest.raises(ProgressMembershipRequiredError):
+        use_case.execute(READER_ALICE, OP_1)
+
+
 def test_revocation_mid_flight_fails_closed_while_work_continues(
     lifecycle: OperationLifecycle,
     reader: GetOperationProgress,
@@ -245,6 +281,31 @@ def test_membership_lookup_error_fails_closed_as_not_found(
     use_case = GetOperationProgress(store, CreatorOnlyReadPolicy(), _Exploding())  # type: ignore[arg-type]
     assert use_case.execute(READER_ALICE, OP_1) is None
     outcomes = [operation_payload(r)["outcome"] for r in operation_records(caplog.records, operation="operation_progress")]
+    assert outcomes == ["progress_read_failed"]
+
+
+def test_membership_independent_error_fails_closed_as_not_found(
+    lifecycle: OperationLifecycle,
+    store: InMemoryOperationProgressStore,
+    memberships: FakeMemberships,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Auth-store failures in membership_independent must not 500 (#707/#ADR0019)."""
+    del memberships.rows[("usr_alice", WS)]
+    _start(lifecycle)
+    caplog.set_level(logging.DEBUG)
+
+    def boom(_uid: str) -> bool:
+        raise RuntimeError("could not read system role")
+
+    use_case = GetOperationProgress(
+        store, CreatorOnlyReadPolicy(), memberships, membership_independent=boom
+    )
+    assert use_case.execute(READER_ALICE, OP_1) is None
+    outcomes = [
+        operation_payload(r)["outcome"]
+        for r in operation_records(caplog.records, operation="operation_progress")
+    ]
     assert outcomes == ["progress_read_failed"]
 
 
