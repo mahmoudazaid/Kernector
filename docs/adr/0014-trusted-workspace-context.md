@@ -56,13 +56,13 @@ is [ADR 0016](0016-permission-catalog-and-rbac.md) /
    work under trusted scope A remains denied (ADR 0006 scope identity).
 
    **Until workspace-scoped `/w/{workspace_slug}` routing ships:** selection
-   remains principal + membership + session (this Decision), including the
-   System Admin exception above. Path slug is not yet the selection source.
+   remains principal + membership (or the #509 System Admin exception) +
+   session (this Decision). Path slug is not yet the selection source.
 
    **After routing cutover:** resolve path `workspace_slug` →
    `workspace_uuid` once at the edge (before membership/authorization).
    Internal authorization and stores use UUID only. The URL slug never
-   substitutes for membership verification (or the System Admin exception)
+   substitutes for membership verification or the trusted System Admin check
    and is never access proof.
 
 2. **Bootstrap mode** — `DOCUMENT_CATALOG_WORKSPACE_ID` is only an explicit

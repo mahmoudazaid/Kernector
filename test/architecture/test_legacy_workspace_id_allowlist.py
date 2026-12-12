@@ -143,10 +143,10 @@ def test_fixture_import_defining_module_alias(tmp_path: Path) -> None:
     (tmp_path / "application").mkdir()
     path = tmp_path / "application" / "via_module_import.py"
     path.write_text(
-        "import infrastructure.catalog.workspace as wv\n"
+        "import domain.auth.workspace_validation as wv\n"
         "\n"
         "def bind(raw: str) -> str:\n"
-        "    return wv.require_workspace_id(raw)\n",
+        "    return wv.accepted_workspace_id(raw)\n",
         encoding="utf-8",
     )
     found = find_legacy_workspace_id_modules(tmp_path, layers=("application",))
