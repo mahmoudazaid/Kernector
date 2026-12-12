@@ -1,7 +1,7 @@
 {
   "dataset": "kernector.spike599.shopnova",
   "generated_at": "2026-12-12T12:25:13.154469+00:00",
-  "status": "phase3_attachments_complete_awaiting_dataset_approval",
+  "status": "step3_attachments_complete_awaiting_dataset_approval",
   "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "observed_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "implementation": "live_erpnext_frappe_shopnova_app",
