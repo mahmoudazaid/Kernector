@@ -192,6 +192,8 @@ import application.citations.navigation  # noqa: F401
 import application.citations.parent  # noqa: F401
 import application.citations.resolver  # noqa: F401
 import application.citations.build  # noqa: F401
+import application.citations.disclosure  # noqa: F401
+import application.citations.url_policy  # noqa: F401
 
 forbidden = (
     "infrastructure",
@@ -294,3 +296,75 @@ def test_domain_citations_forbid_application_imports() -> None:
     assert not violations, (
         "application import in domain/citations: " + ", ".join(violations)
     )
+
+
+_URL_POLICY_ALLOWED_RELATIVE = Path("composition") / "citations" / "url_policy.py"
+_COMPOSITION_CITATIONS_ROOT = REPO_ROOT / "composition" / "citations"
+
+
+def test_citation_url_policy_concrete_only_under_composition() -> None:
+    """#697: sole DefaultCitationUrlPolicy lives in composition/citations/."""
+    violations: list[str] = []
+    for root in (
+        REPO_ROOT / "application",
+        REPO_ROOT / "presentation",
+        REPO_ROOT / "infrastructure",
+        REPO_ROOT / "packs",
+        REPO_ROOT / "composition",
+    ):
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.py")):
+            rel = path.relative_to(REPO_ROOT)
+            if rel == _URL_POLICY_ALLOWED_RELATIVE:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef) and node.name == "DefaultCitationUrlPolicy":
+                    violations.append(f"{rel}:{node.lineno}")
+    assert not violations, (
+        "DefaultCitationUrlPolicy outside sole allowed path "
+        f"({_URL_POLICY_ALLOWED_RELATIVE}):\n" + "\n".join(violations)
+    )
+    assert (_COMPOSITION_CITATIONS_ROOT / "url_policy.py").is_file()
+    assert (_COMPOSITION_CITATIONS_ROOT / "origins.py").is_file()
+    assert (CITATIONS_ROOT / "url_policy.py").is_file()
+    assert (CITATIONS_ROOT / "disclosure.py").is_file()
+
+
+def test_disclosure_and_url_policy_ports_forbid_composition_import() -> None:
+    """application/citations disclosure + url_policy ports stay composition-free."""
+    for name in ("disclosure.py", "url_policy.py"):
+        path = CITATIONS_ROOT / name
+        roots = find_forbidden_imports(path, {"composition"})
+        prefixes = find_forbidden_module_prefixes(path, {"composition"})
+        assert not roots and not prefixes, f"{name}: {roots=} {prefixes=}"
+
+
+def test_citations_disclosure_transitive_import_stays_inner() -> None:
+    """Importing disclosure/url_policy ports must not pull composition."""
+    code = r"""
+import sys
+
+import application.citations.disclosure  # noqa: F401
+import application.citations.url_policy  # noqa: F401
+
+forbidden = ("composition", "infrastructure", "presentation", "packs")
+hits = [
+    name
+    for name in sys.modules
+    if name in forbidden or any(name.startswith(p + ".") for p in forbidden)
+]
+assert not hits, hits
+print("ok", flush=True)
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=REPO_ROOT,
+        env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "ok" in completed.stdout
