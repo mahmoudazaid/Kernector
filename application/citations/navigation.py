@@ -25,6 +25,7 @@ NavigationReason = Literal[
 _STATUSES: frozenset[str] = frozenset(
     {"available", "source_only", "unavailable", "unsupported"}
 )
+_STATUSES_DISPLAY = str(sorted(_STATUSES))
 _REASONS: frozenset[str] = frozenset(
     {
         "missing_uri",
@@ -35,6 +36,7 @@ _REASONS: frozenset[str] = frozenset(
         "not_resolvable",
     }
 )
+_REASONS_DISPLAY = str(sorted(_REASONS))
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,8 +49,7 @@ class CitationNavigation:
     def __post_init__(self) -> None:
         if not isinstance(self.status, str) or self.status not in _STATUSES:
             raise ApplicationValidationError(
-                f"navigation status must be one of "
-                f"{sorted(_STATUSES)}, got {self.status!r}"
+                f"navigation status must be one of {_STATUSES_DISPLAY}"
             )
         if self.status == "available":
             if self.reason is not None:
@@ -62,8 +63,7 @@ class CitationNavigation:
             )
         if not isinstance(self.reason, str) or self.reason not in _REASONS:
             raise ApplicationValidationError(
-                f"navigation reason must be one of "
-                f"{sorted(_REASONS)}, got {self.reason!r}"
+                f"navigation reason must be one of {_REASONS_DISPLAY}"
             )
         if (
             self.status == "unsupported"

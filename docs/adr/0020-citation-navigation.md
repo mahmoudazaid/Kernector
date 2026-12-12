@@ -3,11 +3,12 @@
 ## Status
 
 Accepted — [#334](https://github.com/mahmoudazaid/Kernector/issues/334)
-(2026-05-09). Story A under Feature
+(2026-12-12). Story A under Feature
 [#695](https://github.com/mahmoudazaid/Kernector/issues/695). Decisions D1–D10
 and the [#273](https://github.com/mahmoudazaid/Kernector/issues/273) boundary
 are locked here. Dependent Stories [#696](https://github.com/mahmoudazaid/Kernector/issues/696)–[#704](https://github.com/mahmoudazaid/Kernector/issues/704)
-may proceed against this Accepted ADR.
+may proceed against this Accepted ADR. Explicit Story A approval for the
+#334 AC 1 gate is this Accepted status (recorded on PR #708).
 
 ADR numbering: [ADR 0018](0018-client-mediated-work-item-execution.md) is
 reserved by PR #668. [ADR 0019](0019-shared-operation-progress.md) is Accepted.
@@ -60,8 +61,10 @@ must call the shared port — no parallel resolvers in presentation or MCP.
 
 **#334 delivers:** port shape + this ADR text only (no concrete resolver).
 
-**Enforcement:** architecture tests forbid presentation/MCP inventing resolver
-modules outside the port. Concrete implementation → Gap
+**Enforcement:** `test/architecture/test_citation_boundaries.py` forbids
+`CitationResolver` class definitions under `presentation/` (including MCP)
+and under `infrastructure/` / `packs/`. Composition may define the concrete
+implementation only. Concrete resolver behaviour → Gap
 [#696](https://github.com/mahmoudazaid/Kernector/issues/696).
 
 ### D2. Trusted provenance
@@ -77,9 +80,40 @@ tests reject invalid shapes. Producer compliance → Gaps
 [#696](https://github.com/mahmoudazaid/Kernector/issues/696). Evaluation
 fixtures must not invent locations via model output.
 
-### D3. Multi-location derivation
+### D3. Location provenance interface and multi-location derivation
 
-Deterministic display rule for a single `Citation.location`:
+**Location-provenance interface** (shape locked here; module + producers →
+[#698](https://github.com/mahmoudazaid/Kernector/issues/698) /
+[#699](https://github.com/mahmoudazaid/Kernector/issues/699) /
+[#700](https://github.com/mahmoudazaid/Kernector/issues/700)):
+
+- Port name: `LocationProvenance` under `application/citations/` (no provider,
+  format, pack, LLM, or framework vocabulary).
+- A producer supplies **exactly one** of:
+  1. **Segments:** an ordered sequence of
+     `(start_offset, end_offset, location)` over the extracted text, where
+     offsets are `int` byte/character indexes into that text,
+     `0 <= start < end <= len(text)`, segments are non-decreasing by `start`,
+     and each `location` is one of the seven closed types; or
+  2. **Line-addressable declaration:** the whole text maps 1:1 to source
+     lines, so chunkers may derive `line_range` from character offsets without
+     per-span locations.
+- Invalid / out-of-bounds / unknown-type provenance is rejected at the
+  boundary; the document still ingests with no locations and a safe recorded
+  reason. Empty / absent provenance is valid (today's behaviour).
+- Provenance comes only from parsers and adapters — never from LLM output
+  (D2).
+
+**TXT heading rule** (producer rule for #699):
+
+- A TXT document yields `section` locations **only** when it contains
+  ATX-style Markdown headings matching `^#{1,6}\s+\S` (CommonMark ATX).
+  Each such heading becomes a `section` whose `heading` is the text after the
+  `#` markers (trimmed).
+- Plain TXT without ATX headings yields **no** location provenance.
+- Do **not** invent sections from blank lines, numbering, or underlines.
+
+**Display rule** for a single `Citation.location`:
 
 1. A citation may carry **at most one** display `location`.
 2. Set `location` **only** when that single location **fully covers** the cited
@@ -98,21 +132,42 @@ Deterministic display rule for a single `Citation.location`:
 
 **Enforcement in #334:** unit tests for degradation invariants (accept
 `location=None`; do not treat incomplete multi-span as a precise single
-location). Full extraction / persistence → Gap #698 / #700.
+location). Interface module, contract suite, producers, and persistence →
+Gap #698 / #699 / #700.
 
 ### D4. URL trust policy
 
-Runtime URL construction and provider-host allowlists are owned by
-[#697](https://github.com/mahmoudazaid/Kernector/issues/697). #334 stores
-opaque `canonical_uri` strings after non-blank / length validation only — **no**
-scheme checks, DNS, or allowlists.
+**Decision (locked here; runtime → [#697](https://github.com/mahmoudazaid/Kernector/issues/697)
+/ [#702](https://github.com/mahmoudazaid/Kernector/issues/702)):**
+
+- **Port:** `CitationUrlPolicy` in the application layer. Every candidate
+  citation / preview / external URL goes through this port (resolver #696,
+  auth/redaction #697, absolute hosted links #702). Composition wires the
+  sole implementation.
+- **Allowed schemes:** `https` and `http` only. Reject `javascript:`,
+  `data:`, `file:`, and every other scheme.
+- **Trusted hosts:** derive from existing connector and deployment
+  configuration — the GitHub host, the configured Jira Cloud site or Data
+  Center base URL, and the Kernector public application base URL from #702
+  when set. Do not add a separate host registry unless a later ADR requires
+  one. Host checks compare canonicalized URLs (case, IDN/punycode, ports,
+  encoding, backslash tricks).
+- **Secrets:** reject userinfo, credentials, tokens, session ids, and signed
+  secrets in URLs. No outbound fetch of citation URLs.
+- **GitHub Markdown plain view:** commit-pinned GitHub Markdown file URLs use
+  GitHub's plain view by appending the `plain=1` query parameter so line
+  anchors resolve against source text rather than rendered HTML (#696).
+
+**#334 stores** opaque `canonical_uri` strings after non-blank / length
+validation only — **no** scheme checks, DNS, or allowlists in this Story.
 
 ### D5. Public application base URL
 
 Preview / external absolute URLs use the configured public application base URL
-(ADR 0005 / settings). Named here; **not implemented** in #334.
+(ADR 0005 / settings). The setting itself must validate to D4 scheme rules
+(`https` / `http` only). Named here; **not implemented** in #334.
 
-**Gap → #697 / [#702](https://github.com/mahmoudazaid/Kernector/issues/702).**
+**Gap → #697 / #702.**
 
 ### D6. Navigation status, reason, URI, location
 
@@ -154,6 +209,28 @@ Additional structural rules:
 External link / preview flows use existing browser session & OAuth patterns
 (ADR 0013). Named here; **no UI / auth code** in #334.
 
+**Kernector-hosted location encoding:** Hub login redirect keeps only path and
+query (`web/middleware.ts`). Kernector-hosted citation / preview links
+**must** carry the cited location in **query parameters**, never in URL
+fragments. Shared parameter names for #696 / #701 / #702:
+
+| Parameter | When present |
+| --- | --- |
+| `location_type` | One of the seven location type names |
+| `page` | `page` / optional page on `paragraph` |
+| `paragraph` | `paragraph` |
+| `section` | `section.heading` |
+| `anchor` | `anchor` / optional section anchor |
+| `start` | `line_range.start` or `cell_range.start` |
+| `end` | `line_range.end` or `cell_range.end` |
+| `sheet` | optional `cell_range.sheet` |
+| `slide` | `slide` |
+| `revision` | citation `source_revision` when set |
+
+Omit parameters that do not apply. Provider-native URLs (GitHub / Jira) may
+keep their own fragment conventions; only Kernector-hosted paths are bound to
+this table.
+
 **Gap → [#701](https://github.com/mahmoudazaid/Kernector/issues/701) / #702.**
 
 ### D8. Legacy ingestion behavior
@@ -161,19 +238,32 @@ External link / preview flows use existing browser session & OAuth patterns
 Sources ingested without offsets / locations remain valid citations with
 `location=None`. Navigation should use `source_only` or `unavailable` with
 reason `legacy_ingest` (or `not_resolvable`) when producers supply navigation —
-never fabricate offsets.
+never fabricate offsets. Legacy chunk rows decode as "no location" with no
+error and nothing fabricated.
 
 **Gap for backfill / extraction → #698 / #700.** Contract allows `location=None`
 (tested in #334).
 
-### D9. Revision consistency and ADR 0012 fingerprints
+### D9. Revision consistency, processing profile, and ADR 0012 fingerprints
 
 `source_revision` is an opaque non-blank string when set (commit / blob SHA,
 provider updated token, or ADR 0012 content fingerprint). Consistency checks
 between citation revision and catalog fingerprint are **not** implemented in
-#334.
+#334 (**Gap → #696 / #701**). Vocabulary + validation only in #334.
 
-**Gap → #696 / #701.** Vocabulary + validation only in #334.
+**Processing-profile impact** (locked here; implemented by #700):
+
+- Persisting location provenance on chunks is part of processing. When
+  location-aware chunking lands, bump `ProcessingProfile.chunker_version`
+  (ADR 0012) so `processing_fingerprint` changes.
+- Per ADR 0012 rule 1, READY rows whose stored `processing_fingerprint` is
+  non-NULL and differs from the new profile are re-ingested on the next sync
+  even if revision is unchanged.
+- **Operator path to restore precision:** run the normal workspace sync /
+  re-ingest for affected sources. No separate backfill tool. Until re-ingest,
+  citations stay valid with `location=None` (D8).
+- Content / revision / metadata fingerprints are not redefined by this ADR.
+  Metadata-only source updates leave existing chunk locations intact (#700).
 
 ### D10. Parent-resource fallback
 
@@ -285,9 +375,10 @@ application/citations/
 
 Architecture tests: remove `citations` from the grandfathered root allowlist
 once the root `.py` is gone — **no new grandfathered exceptions**. Forbid
-**direct and transitive** imports of `infrastructure`, `presentation`,
-`composition`, `packs`, provider SDKs, and LLM frameworks from
-`application/citations/**`.
+**direct** imports of `infrastructure`, `presentation`, `composition`,
+`packs`, provider SDKs, and LLM frameworks from `application/citations/**`,
+and pin the **transitive** import closure via a subprocess `sys.modules`
+check in `test/architecture/test_citation_boundaries.py`.
 
 ## Consequences
 
@@ -317,9 +408,12 @@ once the root `.py` is gone — **no new grandfathered exceptions**. Forbid
 | Gap | Owner |
 | --- | --- |
 | Concrete `CitationResolver` | #696 |
-| URL construction, host allowlists, runtime auth / redaction | #697 |
-| Location extraction / backfill | #698 / #700 |
-| Preview / browser link UX | #701 / #702 |
+| `CitationUrlPolicy` implementation, host checks, runtime auth / redaction | #697 |
+| `LocationProvenance` module + contract suite | #698 |
+| Format / connector provenance producers (incl. TXT ATX rule) | #699 |
+| Chunk derivation, persistence, `chunker_version` bump / re-ingest | #700 |
+| Preview route using D7 query parameters | #701 |
+| Public base URL setting + absolute hosted links | #702 |
 | Chat / MCP / OpenAPI citation projections | #703 / #704 |
 | Parent population in production | #692 |
 | Grounding request types (boundary only here) | #273 |

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import ast
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from test.architecture.import_scan import (
@@ -12,6 +15,13 @@ from test.architecture.import_scan import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CITATIONS_ROOT = REPO_ROOT / "application" / "citations"
+
+# Layers that must not define a parallel CitationResolver (ADR 0020 D1).
+_RESOLVER_FORBIDDEN_ROOTS = (
+    REPO_ROOT / "presentation",
+    REPO_ROOT / "infrastructure",
+    REPO_ROOT / "packs",
+)
 
 FORBIDDEN_ROOTS = frozenset(
     {
@@ -121,3 +131,71 @@ def test_no_grandfathered_citations_root_module() -> None:
     )
 
     assert "citations" not in GRANDFATHERED_ROOT_MODULES["application"]
+
+
+def _class_defs_named_citation_resolver(path: Path) -> list[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    hits: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == "CitationResolver":
+            hits.append(f"{path.relative_to(REPO_ROOT)}:{node.lineno}")
+    return hits
+
+
+def test_citation_resolver_not_redefined_outside_port() -> None:
+    """ADR 0020 D1: presentation / infrastructure / packs must not invent
+    a parallel CitationResolver. Composition may implement the port.
+    """
+    violations: list[str] = []
+    for root in _RESOLVER_FORBIDDEN_ROOTS:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.py")):
+            violations.extend(_class_defs_named_citation_resolver(path))
+    assert not violations, (
+        "CitationResolver redefined outside application/citations port:\n"
+        + "\n".join(violations)
+    )
+
+
+def test_citations_package_transitive_imports_stay_inner() -> None:
+    """ADR 0020: importing citation submodules must not pull outer layers."""
+    code = r"""
+import sys
+
+import application.citations.location  # noqa: F401
+import application.citations.navigation  # noqa: F401
+import application.citations.parent  # noqa: F401
+import application.citations.resolver  # noqa: F401
+import application.citations.build  # noqa: F401
+
+forbidden = (
+    "infrastructure",
+    "presentation",
+    "composition",
+    "packs",
+    "langchain",
+    "langgraph",
+    "openai",
+    "anthropic",
+    "fastapi",
+    "starlette",
+)
+hits = [
+    name
+    for name in sys.modules
+    if name in forbidden or any(name.startswith(p + ".") for p in forbidden)
+]
+assert not hits, hits
+print("ok", flush=True)
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=REPO_ROOT,
+        env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "ok" in completed.stdout
