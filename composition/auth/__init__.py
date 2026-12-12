@@ -15,6 +15,7 @@ from composition.auth.project_access import (
 )
 from composition.auth.authorization import (
     build_authorization_policy,
+    is_active_system_admin,
     load_role_assignments,
 )
 from composition.auth.system_admin import (
@@ -187,11 +188,14 @@ def build_project_access_policy(
     project_store = build_project_store(
         resolved, workspace_id=bound_workspace_id
     )
+    from composition.auth.authorization import is_active_system_admin
+
     return build_membership_grant_policy(
         memberships=store,
         grants=store,
         projects=_UnitOfWorkProjectLookup(project_store),
         bound_workspace_id=bound_workspace_id,
+        membership_independent=lambda uid: is_active_system_admin(store, uid),
     )
 
 
@@ -351,6 +355,7 @@ __all__ = [
     "build_authorization_policy",
     "build_project_access_policy",
     "effective_system_permissions",
+    "is_active_system_admin",
     "load_role_assignments",
     "may_manage_system_settings",
     "clear_auth_store_cache",

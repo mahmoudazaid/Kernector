@@ -1,4 +1,4 @@
-"""Trusted workspace selection and ProjectAccessCaller resolution (#447)."""
+"""Trusted workspace selection and ProjectAccessCaller resolution (#447, #509)."""
 
 from __future__ import annotations
 
@@ -12,13 +12,24 @@ from composition.auth.trusted_context import (
     resolve_trusted_project_access_caller,
     select_trusted_workspace,
 )
-from domain.auth.models import WorkspaceMembership
+from domain.auth.models import WorkspaceMembership, WorkspaceRecord
 from domain.auth.principal import Principal
 
 
 class _MemMembership:
     def __init__(self) -> None:
         self.rows: dict[tuple[str, str], WorkspaceMembership] = {}
+        self.workspaces: dict[str, WorkspaceRecord] = {}
+
+    def register_workspace(
+        self, workspace_id: str, *, lifecycle: str = "active"
+    ) -> WorkspaceRecord:
+        record = WorkspaceRecord(workspace_id, workspace_id, lifecycle)
+        self.workspaces[workspace_id] = record
+        return record
+
+    def get_workspace(self, workspace_id: str) -> WorkspaceRecord | None:
+        return self.workspaces.get(workspace_id)
 
     def grant_membership(
         self, principal_id: str, workspace_id: str
@@ -203,4 +214,144 @@ def test_bootstrap_rejects_membership_outside_bootstrap_workspace() -> None:
             _principal(),
             store,
             bootstrap_workspace_id="ws_boot",
+        )
+
+
+def test_admin_resolve_allows_active_workspace_without_membership() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_acme")
+    caller = resolve_trusted_project_access_caller(
+        _principal(),
+        "ws_acme",
+        store,
+        membership_independent=True,
+    )
+    assert caller.workspace_id == "ws_acme"
+
+
+def test_admin_resolve_rejects_archived_workspace_without_membership() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_old", lifecycle="archived")
+    with pytest.raises(NoActiveMembershipError):
+        resolve_trusted_project_access_caller(
+            _principal(),
+            "ws_old",
+            store,
+            membership_independent=True,
+        )
+
+
+def test_admin_resolve_rejects_missing_workspace() -> None:
+    with pytest.raises(NoActiveMembershipError):
+        resolve_trusted_project_access_caller(
+            _principal(),
+            "ws_missing",
+            _MemMembership(),
+            membership_independent=True,
+        )
+
+
+def test_non_admin_resolve_still_requires_membership() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_acme")
+    with pytest.raises(NoActiveMembershipError):
+        resolve_trusted_project_access_caller(
+            _principal(),
+            "ws_acme",
+            store,
+            membership_independent=False,
+        )
+
+
+def test_admin_select_requires_explicit_target_when_zero_memberships() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_acme")
+    with pytest.raises(TrustedWorkspaceSelectionRequiredError):
+        select_trusted_workspace(
+            _principal(),
+            store,
+            membership_independent=True,
+        )
+
+
+def test_admin_select_session_without_membership() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_acme")
+    assert (
+        select_trusted_workspace(
+            _principal(),
+            store,
+            session_selected_workspace_id="ws_acme",
+            membership_independent=True,
+        )
+        == "ws_acme"
+    )
+
+
+def test_admin_select_preferred_without_membership() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_acme")
+    assert (
+        select_trusted_workspace(
+            _principal(),
+            store,
+            preferred_workspace_id="ws_acme",
+            membership_independent=True,
+        )
+        == "ws_acme"
+    )
+
+
+def test_admin_select_bootstrap_without_membership() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_boot")
+    assert (
+        select_trusted_workspace(
+            _principal(),
+            store,
+            bootstrap_workspace_id="ws_boot",
+            membership_independent=True,
+        )
+        == "ws_boot"
+    )
+
+
+def test_admin_select_rejects_archived_session_target() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_old", lifecycle="archived")
+    with pytest.raises(NoActiveMembershipError):
+        select_trusted_workspace(
+            _principal(),
+            store,
+            session_selected_workspace_id="ws_old",
+            membership_independent=True,
+        )
+
+
+def test_admin_with_membership_a_may_select_active_b() -> None:
+    store = _MemMembership()
+    store.register_workspace("ws_a")
+    store.register_workspace("ws_b")
+    store.grant_membership("usr_alice", "ws_a")
+    assert (
+        select_trusted_workspace(
+            _principal(),
+            store,
+            session_selected_workspace_id="ws_b",
+            membership_independent=True,
+        )
+        == "ws_b"
+    )
+
+
+def test_delegated_manage_cannot_select_without_membership() -> None:
+    """Permission holders must not receive membership_independent=True."""
+    store = _MemMembership()
+    store.register_workspace("ws_acme")
+    with pytest.raises(NoActiveMembershipError):
+        select_trusted_workspace(
+            _principal(),
+            store,
+            session_selected_workspace_id="ws_acme",
+            membership_independent=False,
         )
