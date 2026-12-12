@@ -1,12 +1,12 @@
 {
   "dataset": "kernector.spike599.shopnova",
-  "generated_at": "2026-12-11T22:22:21.542068+00:00",
-  "status": "phase2_pending_approval",
-  "approved_corpus_sha256": "590b4e76b5ff7bbe1d82c067457da2f00a0f8cc3d584b68861e81ecaac30be0a",
+  "generated_at": "2026-12-12T11:19:05.939276+00:00",
+  "status": "phase2_awaiting_visual_approval",
+  "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "observed_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "implementation": "live_erpnext_frappe_shopnova_app",
   "isolation_root": "/Users/oie/development/shopnova-erp/",
-  "note": "Corpus SHA updated for Step 1; screenshots remain unapproved pending Step 2.",
+  "note": "Step 1 corpus approved (SHA 5dcef253\u2026). Step 2 live ERPNext samples regenerated; awaiting visual approval before Step 3. Corpus unchanged.",
   "counts": {
     "corpus_png_attachment_references": 72,
     "unique_png_files_target": 69,
@@ -24,52 +24,34 @@
   },
   "phase2_samples": [
     {
-      "ticket_id": "SHN-533",
-      "filename": "shn-533-attachment-1.png",
-      "path": "attachments/SHN-533/shn-533-attachment-1.png",
-      "status": "pending_visual_approval",
-      "provenance": "live_erpnext_playwright",
-      "unique_file": true,
-      "sha256": "cc1995d1481eee3334066ab32f00be071dc7f1b864cb57b17b93d0628bcb55e5",
-      "bytes": 112565,
-      "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
-    },
-    {
       "ticket_id": "SHN-185",
       "filename": "shn-185-attachment-1.png",
       "path": "attachments/SHN-185/shn-185-attachment-1.png",
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "887365e7ab686f4f431631ef9b9d826951875fce7c79ffc620810d065e19e57c",
-      "bytes": 156304,
+      "sha256": "f19ad035cd8adf34b74455275fd40e0a2ced5daab96a5b641973b568dfc046e8",
+      "bytes": 155898,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "Native SRE list with Total=12 / Reserved=8 / Delivered=2 counters; awaiting visual approval",
+      "route": "/app/stock-reservation-entry",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     },
     {
-      "ticket_id": "SHN-1012",
-      "filename": "SHN-901-channels-panel-missing-summary.png",
-      "path": "attachments/SHN-1012/SHN-901-channels-panel-missing-summary.png",
+      "ticket_id": "SHN-533",
+      "filename": "shn-533-attachment-1.png",
+      "path": "attachments/SHN-533/shn-533-attachment-1.png",
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "bef01576175c53610863777614333e38f1eb4d9caf881cd22d7327c5dd9f0c62",
-      "bytes": 92179,
+      "sha256": "33d6d19b7e8d67d9743098076d2adc3709e5257b3f3f357de8a501ee97b599c7",
+      "bytes": 121499,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
-    },
-    {
-      "ticket_id": "SHN-662",
-      "filename": "selenium-screenshot-20.png",
-      "path": "attachments/SHN-662/selenium-screenshot-20.png",
-      "status": "pending_visual_approval",
-      "provenance": "live_erpnext_playwright",
-      "unique_file": true,
-      "sha256": "4a0a6085d59e03374afc9035217feb9e1564ad4329e491f597c0e434a58f4bd1",
-      "bytes": 97587,
-      "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "Reserved filter with SKU-NOVA-BLANK row highlighted; awaiting visual approval",
+      "route": "/app/stock-reservation-entry?status=Reserved",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     },
     {
       "ticket_id": "SHN-563",
@@ -78,10 +60,43 @@
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "430e27d089d4d5b67f30ad72c7f545af7e5ece4e343c42595ac4b3a2f5170507",
-      "bytes": 85287,
+      "sha256": "bef830b9b912c24bd6141bad95d6f37ce5e08da1173621aa579272aad1f6b61b",
+      "bytes": 93463,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "STC-CAIRO-HUB transfer rules; awaiting visual approval",
+      "route": "/app/sn-stock-transfer-config",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
+    },
+    {
+      "ticket_id": "SHN-1012",
+      "filename": "SHN-901-channels-panel-missing-summary.png",
+      "path": "attachments/SHN-1012/SHN-901-channels-panel-missing-summary.png",
+      "status": "pending_visual_approval",
+      "provenance": "live_erpnext_playwright",
+      "unique_file": true,
+      "sha256": "4c02c9634163be972ff622d20c8fc6044126cf9c5f65b0ba23f6eb960d157156",
+      "bytes": 93568,
+      "phase": 2,
+      "note": "OF-87043 fulfillment lines; header summary hidden (defect fixture); awaiting visual approval",
+      "route": "/app/sn-order-fulfillment/OF-87043",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
+    },
+    {
+      "ticket_id": "SHN-662",
+      "filename": "selenium-screenshot-20.png",
+      "path": "attachments/SHN-662/selenium-screenshot-20.png",
+      "status": "pending_visual_approval",
+      "provenance": "live_erpnext_playwright",
+      "unique_file": true,
+      "sha256": "5a38a448e10fc87aaf8a05109a9ff8900421196bbb159a7136e8f5d05a893734",
+      "bytes": 128366,
+      "phase": 2,
+      "note": "SKU-EQ-87042 CANCELLING lifecycle + Stock Availability banner; awaiting visual approval",
+      "route": "/app/item/SKU-EQ-87042",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     }
   ],
   "attachments": [
@@ -92,10 +107,13 @@
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "cc1995d1481eee3334066ab32f00be071dc7f1b864cb57b17b93d0628bcb55e5",
-      "bytes": 112565,
+      "sha256": "33d6d19b7e8d67d9743098076d2adc3709e5257b3f3f357de8a501ee97b599c7",
+      "bytes": 121499,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "Reserved filter with SKU-NOVA-BLANK row highlighted; awaiting visual approval",
+      "route": "/app/stock-reservation-entry?status=Reserved",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     },
     {
       "ticket_id": "SHN-337",
@@ -113,10 +131,13 @@
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "887365e7ab686f4f431631ef9b9d826951875fce7c79ffc620810d065e19e57c",
-      "bytes": 156304,
+      "sha256": "f19ad035cd8adf34b74455275fd40e0a2ced5daab96a5b641973b568dfc046e8",
+      "bytes": 155898,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "Native SRE list with Total=12 / Reserved=8 / Delivered=2 counters; awaiting visual approval",
+      "route": "/app/stock-reservation-entry",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     },
     {
       "ticket_id": "SHN-351",
@@ -476,10 +497,13 @@
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "bef01576175c53610863777614333e38f1eb4d9caf881cd22d7327c5dd9f0c62",
-      "bytes": 92179,
+      "sha256": "4c02c9634163be972ff622d20c8fc6044126cf9c5f65b0ba23f6eb960d157156",
+      "bytes": 93568,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "OF-87043 fulfillment lines; header summary hidden (defect fixture); awaiting visual approval",
+      "route": "/app/sn-order-fulfillment/OF-87043",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     },
     {
       "ticket_id": "SHN-1012",
@@ -668,10 +692,13 @@
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "4a0a6085d59e03374afc9035217feb9e1564ad4329e491f597c0e434a58f4bd1",
-      "bytes": 97587,
+      "sha256": "5a38a448e10fc87aaf8a05109a9ff8900421196bbb159a7136e8f5d05a893734",
+      "bytes": 128366,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "SKU-EQ-87042 CANCELLING lifecycle + Stock Availability banner; awaiting visual approval",
+      "route": "/app/item/SKU-EQ-87042",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     },
     {
       "ticket_id": "SHN-622",
@@ -707,10 +734,13 @@
       "status": "pending_visual_approval",
       "provenance": "live_erpnext_playwright",
       "unique_file": true,
-      "sha256": "430e27d089d4d5b67f30ad72c7f545af7e5ece4e343c42595ac4b3a2f5170507",
-      "bytes": 85287,
+      "sha256": "bef830b9b912c24bd6141bad95d6f37ce5e08da1173621aa579272aad1f6b61b",
+      "bytes": 93463,
       "phase": 2,
-      "note": "Phase 2 ERPNext sample — awaiting visual approval; not approved for evaluation"
+      "note": "STC-CAIRO-HUB transfer rules; awaiting visual approval",
+      "route": "/app/sn-stock-transfer-config",
+      "captured_at": "2026-12-12T11:19:05.939276+00:00",
+      "source": "erpnext_shopnova_native_sre"
     },
     {
       "ticket_id": "SHN-562",
@@ -750,5 +780,5 @@
     }
   ],
   "corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
-  "approval_status": "none_approved_pending_step2"
+  "approval_status": "corpus_approved_screenshots_pending_visual"
 }

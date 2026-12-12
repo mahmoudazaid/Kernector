@@ -1,7 +1,7 @@
 {
-  "status": "AWAITING_STEP1_CORPUS_APPROVAL",
+  "status": "AWAITING_STEP2_VISUAL_APPROVAL",
   "spike": 599,
-  "step": 1,
+  "step": 2,
   "corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "ticket_count": 589,
   "unique_ids": true,
@@ -142,8 +142,50 @@
       "attachments/SHN-563/image (19).png",
       "attachments/SHN-662/selenium-screenshot-20.png"
     ],
-    "approval_status": "none_approved_pending_step2",
-    "expected_png_target": "69 unique paths covering 72 references"
+    "approval_status": "five_samples_pending_visual_approval",
+    "expected_png_target": "69 unique paths covering 72 references",
+    "phase2_samples": [
+      {
+        "ticket_id": "SHN-185",
+        "path": "attachments/SHN-185/shn-185-attachment-1.png",
+        "sha256": "f19ad035cd8adf34b74455275fd40e0a2ced5daab96a5b641973b568dfc046e8",
+        "bytes": 155898,
+        "route": "/app/stock-reservation-entry",
+        "status": "pending_visual_approval"
+      },
+      {
+        "ticket_id": "SHN-533",
+        "path": "attachments/SHN-533/shn-533-attachment-1.png",
+        "sha256": "33d6d19b7e8d67d9743098076d2adc3709e5257b3f3f357de8a501ee97b599c7",
+        "bytes": 121499,
+        "route": "/app/stock-reservation-entry?status=Reserved",
+        "status": "pending_visual_approval"
+      },
+      {
+        "ticket_id": "SHN-563",
+        "path": "attachments/SHN-563/image (19).png",
+        "sha256": "bef830b9b912c24bd6141bad95d6f37ce5e08da1173621aa579272aad1f6b61b",
+        "bytes": 93463,
+        "route": "/app/sn-stock-transfer-config",
+        "status": "pending_visual_approval"
+      },
+      {
+        "ticket_id": "SHN-1012",
+        "path": "attachments/SHN-1012/SHN-901-channels-panel-missing-summary.png",
+        "sha256": "4c02c9634163be972ff622d20c8fc6044126cf9c5f65b0ba23f6eb960d157156",
+        "bytes": 93568,
+        "route": "/app/sn-order-fulfillment/OF-87043",
+        "status": "pending_visual_approval"
+      },
+      {
+        "ticket_id": "SHN-662",
+        "path": "attachments/SHN-662/selenium-screenshot-20.png",
+        "sha256": "5a38a448e10fc87aaf8a05109a9ff8900421196bbb159a7136e8f5d05a893734",
+        "bytes": 128366,
+        "route": "/app/item/SKU-EQ-87042",
+        "status": "pending_visual_approval"
+      }
+    ]
   },
   "sre_lifecycle_cluster": {
     "SHN-185": {
@@ -152,12 +194,12 @@
       "mentions_cancelled": true
     },
     "SHN-187": {
-      "summary": "Stock Reservation Entry Monitoring List — Warehouse Coverage",
+      "summary": "Stock Reservation Entry Monitoring List \u2014 Warehouse Coverage",
       "mentions_delivered": false,
       "mentions_cancelled": false
     },
     "SHN-188": {
-      "summary": "Stock Reservation Entry Detail — Reserved Qty Breakdown",
+      "summary": "Stock Reservation Entry Detail \u2014 Reserved Qty Breakdown",
       "mentions_delivered": true,
       "mentions_cancelled": false
     },
@@ -362,5 +404,62 @@
     "telecom_residue_clean": true,
     "png_refs_72_unique_69": true,
     "relationship_graph_preserved": true
+  },
+  "step1_corpus_approved": true,
+  "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+  "corpus_unchanged_in_step2": true,
+  "step2": {
+    "status": "AWAITING_VISUAL_APPROVAL",
+    "erpnext": {
+      "version": "16.63.0",
+      "frappe": "16.65.0",
+      "site": "development.localhost",
+      "isolation_root": "/Users/oie/development/shopnova-erp/",
+      "native_sre_statuses": [
+        "Draft",
+        "Partially Reserved",
+        "Reserved",
+        "Partially Delivered",
+        "Partially Used",
+        "Delivered",
+        "Cancelled",
+        "Closed"
+      ],
+      "reservation_counters_http": {
+        "total": 12,
+        "reserved": 8,
+        "delivered": 2
+      },
+      "seeded": {
+        "sre_count": 12,
+        "order_fulfillment": "OF-87043",
+        "stock_transfer_config": "STC-CAIRO-HUB",
+        "blank_item": "SKU-NOVA-BLANK",
+        "cancelling_item": "SKU-EQ-87042"
+      },
+      "custom_removed": [
+        "SN Inventory Reservation",
+        "SN Fulfillment Equipment",
+        "SN Equipment Channel",
+        "SN Equipment Config Wizard"
+      ],
+      "custom_retained_thin": [
+        "SN Order Fulfillment / SN Fulfillment Line",
+        "SN Stock Transfer Config / SN Stock Transfer Rule",
+        "doctype_list_js counters on Stock Reservation Entry"
+      ],
+      "sn_inventory_reservation_doctype_exists": false,
+      "counters_source": "native Stock Reservation Entry only"
+    },
+    "screenshots_regenerated_at": "2026-12-12T11:19:05.939276+00:00",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "capture_script": "/Users/oie/development/shopnova-erp/apps/shopnova/playwright/capture_phase2.py",
+    "gate": "Stop for explicit visual approval before Step 3"
+  },
+  "sre_lifecycle_notes": {
+    "step2_native_validation": "Custom SN Inventory Reservation removed. Counters and fixtures use native SRE only. Delivered \u2260 Cancelled; Active/Expired not used."
   }
 }
