@@ -17,7 +17,7 @@ def __getattr__(name: str) -> Any:
         from application.citations.build import build_citations as _build
 
         return _build
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    raise AttributeError(name)
 
 
 def __dir__() -> list[str]:

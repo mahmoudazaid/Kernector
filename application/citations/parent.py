@@ -16,6 +16,7 @@ AuthorizationResult = Literal["allowed", "denied", "not_checked"]
 _AUTH_RESULTS: frozenset[str] = frozenset(
     {"allowed", "denied", "not_checked"}
 )
+_AUTH_RESULTS_DISPLAY = str(sorted(_AUTH_RESULTS))
 _MAX_TITLE = 512
 _MAX_URI = 2048
 
@@ -73,7 +74,7 @@ class ParentSourceReference:
         ):
             raise ApplicationValidationError(
                 "authorization_result must be one of "
-                f"{sorted(_AUTH_RESULTS)}, got {self.authorization_result!r}"
+                f"{_AUTH_RESULTS_DISPLAY}"
             )
         if not isinstance(self.fallback_allowed, bool):
             raise ApplicationValidationError(

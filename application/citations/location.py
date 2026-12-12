@@ -85,7 +85,7 @@ def _parse_a1(value: object, field_name: str) -> tuple[str, int, int]:
         )
     if not _A1_PATTERN.fullmatch(value):
         raise ApplicationValidationError(
-            f"{field_name} must be a valid A1 reference, got {value!r}"
+            f"{field_name} must be a valid A1 reference"
         )
     match = _A1_PARTS.fullmatch(value)
     assert match is not None
@@ -97,7 +97,7 @@ def _require_anchor_token(value: object, field_name: str) -> str:
     text = _require_bounded_text(value, field_name, max_length=_MAX_ANCHOR)
     if not _ANCHOR_PATTERN.fullmatch(text):
         raise ApplicationValidationError(
-            f"{field_name} must match [A-Za-z0-9._~-], got {text!r}"
+            f"{field_name} must match [A-Za-z0-9._~-]"
         )
     return text
 
@@ -144,12 +144,11 @@ class CellRangeLocation:
     )
 
     def __post_init__(self) -> None:
-        start_raw, start_col, start_row = _parse_a1(self.start, "start")
-        end_raw, end_col, end_row = _parse_a1(self.end, "end")
+        _, start_col, start_row = _parse_a1(self.start, "start")
+        _, end_col, end_row = _parse_a1(self.end, "end")
         if end_col < start_col or end_row < start_row:
             raise ApplicationValidationError(
-                "cell_range end must not invert either A1 axis "
-                f"(start={start_raw!r}, end={end_raw!r})"
+                "cell_range end must not invert either A1 axis"
             )
         _require_optional_bounded_text(
             self.sheet, "sheet", max_length=_MAX_SHEET
