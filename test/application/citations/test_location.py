@@ -14,7 +14,7 @@ from application.citations.location import (
     SlideLocation,
     is_evidence_location,
 )
-from application.errors import ApplicationValidationError
+from domain.errors import DomainValidationError
 
 
 def test_page_location_accepts_positive_page() -> None:
@@ -26,7 +26,7 @@ def test_page_location_accepts_positive_page() -> None:
 
 @pytest.mark.parametrize("bad", [0, -1, True, False, 1.5, "1", None])
 def test_page_location_rejects_invalid_page(bad: object) -> None:
-    with pytest.raises(ApplicationValidationError, match="page"):
+    with pytest.raises(DomainValidationError, match="page"):
         PageLocation(page=bad)  # type: ignore[arg-type]
 
 
@@ -46,24 +46,24 @@ def test_paragraph_location_accepts_paragraph_only() -> None:
 
 @pytest.mark.parametrize("bad", [0, -1, True, "2"])
 def test_paragraph_location_rejects_invalid_paragraph(bad: object) -> None:
-    with pytest.raises(ApplicationValidationError, match="paragraph"):
+    with pytest.raises(DomainValidationError, match="paragraph"):
         ParagraphLocation(paragraph=bad)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("bad", [0, -1, True, "1"])
 def test_paragraph_location_rejects_invalid_optional_page(bad: object) -> None:
-    with pytest.raises(ApplicationValidationError, match="page"):
+    with pytest.raises(DomainValidationError, match="page"):
         ParagraphLocation(paragraph=1, page=bad)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("blank", ["", "   ", "\t"])
 def test_paragraph_location_rejects_blank_section(blank: str) -> None:
-    with pytest.raises(ApplicationValidationError, match="section"):
+    with pytest.raises(DomainValidationError, match="section"):
         ParagraphLocation(paragraph=1, section=blank)
 
 
 def test_paragraph_location_rejects_oversized_section() -> None:
-    with pytest.raises(ApplicationValidationError, match="section"):
+    with pytest.raises(DomainValidationError, match="section"):
         ParagraphLocation(paragraph=1, section="x" * 257)
 
 
@@ -94,24 +94,24 @@ def test_cell_range_accepts_case_insensitive_letters() -> None:
     ],
 )
 def test_cell_range_rejects_inverted_axes(start: str, end: str) -> None:
-    with pytest.raises(ApplicationValidationError, match="cell_range|A1|axis"):
+    with pytest.raises(DomainValidationError, match="cell_range|A1|axis"):
         CellRangeLocation(start=start, end=end)
 
 
 @pytest.mark.parametrize("bad", ["", "1A", "AAAA1", "A0", "A01", "A-1", "A1.0"])
 def test_cell_range_rejects_invalid_a1(bad: str) -> None:
-    with pytest.raises(ApplicationValidationError, match="A1|start|end"):
+    with pytest.raises(DomainValidationError, match="A1|start|end"):
         CellRangeLocation(start=bad, end="B2")
 
 
 def test_cell_range_rejects_oversized_sheet() -> None:
-    with pytest.raises(ApplicationValidationError, match="sheet"):
+    with pytest.raises(DomainValidationError, match="sheet"):
         CellRangeLocation(start="A1", end="B2", sheet="s" * 65)
 
 
 @pytest.mark.parametrize("blank", ["", "  "])
 def test_cell_range_rejects_blank_sheet(blank: str) -> None:
-    with pytest.raises(ApplicationValidationError, match="sheet"):
+    with pytest.raises(DomainValidationError, match="sheet"):
         CellRangeLocation(start="A1", end="B2", sheet=blank)
 
 
@@ -123,7 +123,7 @@ def test_slide_location_accepts_positive_slide() -> None:
 
 @pytest.mark.parametrize("bad", [0, -1, True, "1"])
 def test_slide_location_rejects_invalid_slide(bad: object) -> None:
-    with pytest.raises(ApplicationValidationError, match="slide"):
+    with pytest.raises(DomainValidationError, match="slide"):
         SlideLocation(slide=bad)  # type: ignore[arg-type]
 
 
@@ -135,18 +135,18 @@ def test_line_range_accepts_inclusive_span() -> None:
 
 
 def test_line_range_rejects_span_over_500() -> None:
-    with pytest.raises(ApplicationValidationError, match="line_range|span|500"):
+    with pytest.raises(DomainValidationError, match="line_range|span|500"):
         LineRangeLocation(start=1, end=501)
 
 
 def test_line_range_rejects_end_before_start() -> None:
-    with pytest.raises(ApplicationValidationError, match="end|start"):
+    with pytest.raises(DomainValidationError, match="end|start"):
         LineRangeLocation(start=5, end=4)
 
 
 @pytest.mark.parametrize("bad", [0, -1, True, "1"])
 def test_line_range_rejects_invalid_start(bad: object) -> None:
-    with pytest.raises(ApplicationValidationError, match="start"):
+    with pytest.raises(DomainValidationError, match="start"):
         LineRangeLocation(start=bad, end=2)  # type: ignore[arg-type]
 
 
@@ -163,17 +163,17 @@ def test_section_location_accepts_heading_only() -> None:
 
 @pytest.mark.parametrize("blank", ["", "  "])
 def test_section_location_rejects_blank_heading(blank: str) -> None:
-    with pytest.raises(ApplicationValidationError, match="heading"):
+    with pytest.raises(DomainValidationError, match="heading"):
         SectionLocation(heading=blank)
 
 
 def test_section_location_rejects_oversized_heading() -> None:
-    with pytest.raises(ApplicationValidationError, match="heading"):
+    with pytest.raises(DomainValidationError, match="heading"):
         SectionLocation(heading="h" * 257)
 
 
 def test_section_location_rejects_invalid_anchor_charset() -> None:
-    with pytest.raises(ApplicationValidationError, match="anchor"):
+    with pytest.raises(DomainValidationError, match="anchor"):
         SectionLocation(heading="Overview", anchor="bad anchor!")
 
 
@@ -185,17 +185,17 @@ def test_anchor_location_accepts_valid_anchor() -> None:
 
 @pytest.mark.parametrize("blank", ["", "  "])
 def test_anchor_location_rejects_blank(blank: str) -> None:
-    with pytest.raises(ApplicationValidationError, match="anchor"):
+    with pytest.raises(DomainValidationError, match="anchor"):
         AnchorLocation(anchor=blank)
 
 
 def test_anchor_location_rejects_oversized() -> None:
-    with pytest.raises(ApplicationValidationError, match="anchor"):
+    with pytest.raises(DomainValidationError, match="anchor"):
         AnchorLocation(anchor="a" * 129)
 
 
 def test_anchor_location_rejects_invalid_charset() -> None:
-    with pytest.raises(ApplicationValidationError, match="anchor"):
+    with pytest.raises(DomainValidationError, match="anchor"):
         AnchorLocation(anchor="has/slash")
 
 

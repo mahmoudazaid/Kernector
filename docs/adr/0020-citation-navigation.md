@@ -90,8 +90,12 @@ fixtures must not invent locations via model output.
 [#699](https://github.com/mahmoudazaid/Kernector/issues/699) /
 [#700](https://github.com/mahmoudazaid/Kernector/issues/700)):
 
-- Port name: `LocationProvenance` under `application/citations/` (no provider,
-  format, pack, LLM, or framework vocabulary).
+- Port name: `LocationProvenance` under `domain/citations/` (no provider,
+  format, pack, LLM, or framework vocabulary). The seven closed location types
+  live in `domain/citations/location.py` so infrastructure parsers/adapters
+  and knowledge carriers can attach locations without importing `application`
+  (ARCHITECTURE layer gates). `application/citations/location.py` re-exports
+  those types for `Citation` / contracts.
 - A producer supplies **exactly one** of:
   1. **Segments:** an ordered sequence of
      `(start_offset, end_offset, location)` over the extracted text, where
@@ -362,13 +366,24 @@ dependencies in application contracts.
 
 ### Circular-import-safe package layout
 
+Closed location types and `LocationProvenance` live in `domain/citations/` so
+infrastructure and domain carriers can use them under layer gates:
+
+```
+domain/citations/
+  __init__.py
+  location.py          # seven closed EvidenceLocation types (DomainValidationError)
+  ports.py             # LocationProvenance protocol (D3)
+```
+
 Replace grandfathered `application/citations.py` with package
 `application/citations/`:
 
 ```
 application/citations/
   __init__.py          # PEP 562 __getattr__ → build_citations; optional type re-exports
-  location.py          # seven types; NO import of application.contracts
+  location.py          # re-exports domain.citations.location; maps DomainValidationError
+                       # → ApplicationValidationError on require_evidence_location
   navigation.py        # CitationNavigation; NO contracts import
   parent.py            # ParentSourceReference; NO contracts import
   build.py             # build_citations; imports Citation from application.contracts
@@ -377,6 +392,8 @@ application/citations/
 
 **Import rules:**
 
+- Infrastructure / domain code imports locations via
+  `domain.citations.location` (never `application.citations.*`).
 - `application/contracts.py` imports location / navigation / parent via
   **submodule paths** (`from application.citations.location import ...`), never
   via package `__init__` for types that would eager-load `build`.
@@ -423,7 +440,7 @@ check in `test/architecture/test_citation_boundaries.py`.
 | --- | --- |
 | Concrete `CitationResolver` | #696 |
 | `CitationUrlPolicy` implementation, host checks, runtime auth / redaction | #697 |
-| `LocationProvenance` module + contract suite | #698 |
+| `LocationProvenance` producer modules + contract suite (port/types home: `domain/citations/`) | #698 |
 | Format / connector provenance producers (incl. TXT ATX rule) | #699 |
 | Chunk derivation / persistence of location provenance; optional backfill without `chunker_version` / `processing_fingerprint` bump | #700 |
 | Preview route using D7 query parameters | #701 |
