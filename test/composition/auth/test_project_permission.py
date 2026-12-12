@@ -120,3 +120,55 @@ def test_workspace_admin_may_manage_workspace_projects() -> None:
         )
         is True
     )
+
+
+def test_system_admin_assignments_may_read_and_write_when_isolation_allows() -> None:
+    """#509: dual-check still needs project.* even when isolation bypasses grants."""
+    assignments = RoleAssignments(system_roles=("system_admin",))
+    policy = CatalogAuthorizationPolicy()
+    caller = _caller()
+    assert (
+        may_access_project(
+            access_policy=_AllowAllAccess(),
+            authz_policy=policy,
+            assignments=assignments,
+            caller=caller,
+            project_id="prj_1",
+            permission="project.read",
+        )
+        is True
+    )
+    assert (
+        may_access_project(
+            access_policy=_AllowAllAccess(),
+            authz_policy=policy,
+            assignments=assignments,
+            caller=caller,
+            project_id="prj_1",
+            permission="project.write",
+        )
+        is True
+    )
+    assert (
+        may_manage_workspace_projects(
+            authz_policy=policy,
+            assignments=assignments,
+            workspace_id="ws_a",
+        )
+        is True
+    )
+
+
+def test_system_admin_still_denied_when_isolation_denies() -> None:
+    assignments = RoleAssignments(system_roles=("system_admin",))
+    assert (
+        may_access_project(
+            access_policy=_DenyAccess(),
+            authz_policy=CatalogAuthorizationPolicy(),
+            assignments=assignments,
+            caller=_caller(),
+            project_id="prj_1",
+            permission="project.read",
+        )
+        is False
+    )

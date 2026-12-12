@@ -55,6 +55,26 @@ def test_system_wide_caller_sees_archived_without_enter() -> None:
     )
 
 
+def test_membership_independent_enter_grants_enter_on_active_only() -> None:
+    registry = FakeRegistry(
+        rows={
+            "ws_a": WorkspaceRecord("ws_a", "ws_a", "active"),
+            "ws_z": WorkspaceRecord("ws_z", "Old", "archived"),
+        }
+    )
+    result = list_workspaces_for_caller(
+        registry=registry,
+        memberships=FakeMemberships(),
+        principal_id="usr_admin",
+        system_wide=True,
+        membership_independent_enter=True,
+    )
+    assert result.workspaces == (
+        WorkspaceListRow("ws_a", "ws_a", "active", None, (ENTER_WORKSPACE,)),
+        WorkspaceListRow("ws_z", "Old", "archived", None, ()),
+    )
+
+
 def test_member_sees_only_active_membership_rows_with_enter() -> None:
     registry = FakeRegistry(
         rows={

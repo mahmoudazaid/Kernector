@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from domain.auth.authorization import (
     AssignmentScope,
     AuthScope,
@@ -11,6 +13,8 @@ from domain.auth.authorization import (
 )
 from domain.auth.permissions import (
     DEFAULT_PERMISSION_SCHEME,
+    DEFAULT_SCHEME_MEMBER_PERMISSIONS,
+    DEFAULT_SCHEME_VIEWER_PERMISSIONS,
     PERMISSION_CATALOG,
     ROLE_PERMISSIONS,
     SYSTEM_ADMIN_PERMISSIONS,
@@ -33,6 +37,9 @@ def test_system_admin_grants_exactly_the_catalog_permissions() -> None:
         "project.write",
     )
     assert PERMISSION_CATALOG == expected
+    # #509: System Admin grants are catalog-derived (same object).
+    assert SYSTEM_ADMIN_PERMISSIONS is PERMISSION_CATALOG
+    assert ROLE_PERMISSIONS["system_admin"] is PERMISSION_CATALOG
     assert SYSTEM_ADMIN_PERMISSIONS == expected
     assert ROLE_PERMISSIONS["system_admin"] == expected
 
@@ -97,8 +104,10 @@ def test_default_scheme_workspace_admin_includes_connectors_manage() -> None:
     )
 
 
-def test_newly_registered_permission_denied_for_every_role_until_granted() -> None:
+def test_newly_registered_permission_allowed_for_system_admin_without_role_list_edit() -> None:
+    """#509: catalog extension attaches to system_admin; other roles stay explicit."""
     new_permission: Permission = "system.future.permission"  # type: ignore[assignment]
+    # ROLE_PERMISSIONS is intentionally the module default (no role-list edit).
     policy = CatalogAuthorizationPolicy(
         role_permissions=ROLE_PERMISSIONS,
         catalog=PERMISSION_CATALOG + (new_permission,),
@@ -110,7 +119,7 @@ def test_newly_registered_permission_denied_for_every_role_until_granted() -> No
             new_permission,
             scope,
         )
-        is False
+        is True
     )
     for role in ("workspace_admin", "member", "viewer"):
         assignments = RoleAssignments(
@@ -118,6 +127,49 @@ def test_newly_registered_permission_denied_for_every_role_until_granted() -> No
             workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
         )
         assert policy.allows(assignments, new_permission, scope) is False
+
+
+def _applicable_scope(permission: str) -> AuthScope:
+    if permission.startswith("system."):
+        return AuthScope.system()
+    if permission.startswith("workspace."):
+        return AuthScope.workspace("ws_a")
+    return AuthScope.project("ws_a", "prj_1")
+
+
+@pytest.mark.parametrize("permission", list(PERMISSION_CATALOG))
+def test_system_admin_allows_every_registered_catalog_permission(
+    permission: str,
+) -> None:
+    """#509 Finding 8: parametrize allows for every catalog key at AuthScope."""
+    policy = CatalogAuthorizationPolicy()
+    assignments = RoleAssignments(system_roles=("system_admin",))
+    assert (
+        policy.allows(assignments, permission, _applicable_scope(permission)) is True
+    )
+
+
+@pytest.mark.parametrize("permission", list(PERMISSION_CATALOG))
+@pytest.mark.parametrize(
+    ("role", "scheme_permissions"),
+    (
+        ("member", DEFAULT_SCHEME_MEMBER_PERMISSIONS),
+        ("viewer", DEFAULT_SCHEME_VIEWER_PERMISSIONS),
+    ),
+)
+def test_member_and_viewer_do_not_automatically_receive_catalog_permissions(
+    permission: str,
+    role: str,
+    scheme_permissions: tuple[str, ...],
+) -> None:
+    """#509: catalog growth does not auto-grant member/viewer; schemes stay explicit."""
+    policy = CatalogAuthorizationPolicy()
+    assignments = RoleAssignments(
+        workspace_roles={"ws_a": role},  # type: ignore[dict-item]
+        workspace_schemes={"ws_a": DEFAULT_PERMISSION_SCHEME},
+    )
+    allowed = policy.allows(assignments, permission, _applicable_scope(permission))
+    assert allowed is (permission in scheme_permissions)
 
 
 def test_system_audit_read_granted_only_to_system_admin_among_fixed_roles() -> None:
