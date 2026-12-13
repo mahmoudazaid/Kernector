@@ -113,7 +113,8 @@ class CitationDisclosure:
         working = _apply_uri_policy(
             working,
             url_policy=url_policy,
-            origins=origins_for_workspace(evidence_scope.workspace_id),
+            origins_for_workspace=origins_for_workspace,
+            workspace_id=evidence_scope.workspace_id,
         )
         working = _disclose_parent(
             working,
@@ -169,17 +170,18 @@ def _apply_uri_policy(
     citation: Citation,
     *,
     url_policy: CitationUrlPolicy,
-    origins: TrustedOriginSet,
+    origins_for_workspace: OriginsFactory,
+    workspace_id: str,
 ) -> Citation:
     uri = citation.canonical_uri
     if uri is None:
         return citation
     try:
+        origins = origins_for_workspace(workspace_id)
         decision = url_policy.evaluate(uri, trusted_origins=origins)
+        decision_allowed = decision.allowed
     except Exception:
         decision_allowed = False
-    else:
-        decision_allowed = decision.allowed
     if decision_allowed:
         return citation
     return replace(

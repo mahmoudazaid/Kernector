@@ -300,36 +300,93 @@ def test_domain_citations_forbid_application_imports() -> None:
 
 _URL_POLICY_ALLOWED_RELATIVE = Path("composition") / "citations" / "url_policy.py"
 _COMPOSITION_CITATIONS_ROOT = REPO_ROOT / "composition" / "citations"
+_URL_POLICY_SCAN_ROOTS = (
+    REPO_ROOT / "application",
+    REPO_ROOT / "presentation",
+    REPO_ROOT / "infrastructure",
+    REPO_ROOT / "packs",
+    REPO_ROOT / "composition",
+)
+
+
+def _url_policy_shape_hits(path: Path) -> list[str]:
+    """Flag *CitationUrlPolicy* classes or evaluate(..., trusted_origins=...)."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    hits: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        rel = f"{path.relative_to(REPO_ROOT)}:{node.lineno}"
+        if "CitationUrlPolicy" in node.name:
+            hits.append(f"{rel} class {node.name}")
+            continue
+        for item in node.body:
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if item.name != "evaluate":
+                continue
+            kwonly = {arg.arg for arg in item.args.kwonlyargs}
+            if "trusted_origins" in kwonly:
+                hits.append(
+                    f"{rel} class {node.name}.evaluate(..., trusted_origins=...)"
+                )
+                break
+            for arg in item.args.args:
+                if arg.arg == "trusted_origins":
+                    hits.append(
+                        f"{rel} class {node.name}.evaluate(..., trusted_origins)"
+                    )
+                    break
+    return hits
 
 
 def test_citation_url_policy_concrete_only_under_composition() -> None:
-    """#697: sole DefaultCitationUrlPolicy lives in composition/citations/."""
+    """ADR 0020 D4 / #697: sole CitationUrlPolicy impl under composition/citations/."""
     violations: list[str] = []
-    for root in (
-        REPO_ROOT / "application",
-        REPO_ROOT / "presentation",
-        REPO_ROOT / "infrastructure",
-        REPO_ROOT / "packs",
-        REPO_ROOT / "composition",
-    ):
+    for root in _URL_POLICY_SCAN_ROOTS:
         if not root.is_dir():
             continue
         for path in sorted(root.rglob("*.py")):
             rel = path.relative_to(REPO_ROOT)
             if rel == _URL_POLICY_ALLOWED_RELATIVE:
                 continue
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-            for node in ast.walk(tree):
-                if isinstance(node, ast.ClassDef) and node.name == "DefaultCitationUrlPolicy":
-                    violations.append(f"{rel}:{node.lineno}")
+            # Port Protocol lives in application/citations/url_policy.py.
+            if rel == Path("application") / "citations" / "url_policy.py":
+                continue
+            violations.extend(_url_policy_shape_hits(path))
     assert not violations, (
-        "DefaultCitationUrlPolicy outside sole allowed path "
+        "CitationUrlPolicy shape outside sole allowed composition path "
         f"({_URL_POLICY_ALLOWED_RELATIVE}):\n" + "\n".join(violations)
     )
     assert (_COMPOSITION_CITATIONS_ROOT / "url_policy.py").is_file()
     assert (_COMPOSITION_CITATIONS_ROOT / "origins.py").is_file()
     assert (CITATIONS_ROOT / "url_policy.py").is_file()
     assert (CITATIONS_ROOT / "disclosure.py").is_file()
+
+
+def test_citation_disclosure_dual_gate_uses_access_and_authz_ports() -> None:
+    """#697 AC 8: disclosure authorizes via ProjectAccessPolicy + AuthorizationPolicy."""
+    path = CITATIONS_ROOT / "disclosure.py"
+    source = path.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    imported: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                imported.add(alias.name)
+    assert "ProjectAccessPolicy" in imported, (
+        "disclosure must import ProjectAccessPolicy"
+    )
+    assert "AuthorizationPolicy" in imported, (
+        "disclosure must import AuthorizationPolicy"
+    )
+    assert "can_read" in source
+    assert 'authz_policy.allows' in source or "authz_policy.allows(" in source
+    assert "project.read" in source
+    # No parallel composition helper import for the dual-gate.
+    roots = find_forbidden_imports(path, {"composition"})
+    prefixes = find_forbidden_module_prefixes(path, {"composition"})
+    assert not roots and not prefixes, f"disclosure: {roots=} {prefixes=}"
 
 
 def test_disclosure_and_url_policy_ports_forbid_composition_import() -> None:

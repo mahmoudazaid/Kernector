@@ -193,6 +193,35 @@ def test_uri_reject_strips_uri_and_sets_unavailable() -> None:
     )
 
 
+def test_origins_factory_failure_strips_uri_fail_closed() -> None:
+    """Origins factory errors must not abort disclose() (fail closed on URI)."""
+
+    def boom(_workspace_id: str) -> TrustedOriginSet:
+        raise RuntimeError("jira config unavailable")
+
+    citation = _citation(canonical_uri="https://github.com/a/b")
+    outcome = _disclose(citation, origins_for_workspace=boom)
+    assert outcome.kind == "citation"
+    assert outcome.citation is not None
+    assert outcome.citation.canonical_uri is None
+    assert outcome.citation.quote == "secret excerpt"
+    assert outcome.citation.navigation == CitationNavigation(
+        status="unavailable", reason="not_resolvable"
+    )
+
+
+def test_origins_factory_failure_with_missing_uri_keeps_citation() -> None:
+    def boom(_workspace_id: str) -> TrustedOriginSet:
+        raise RuntimeError("should not be called for missing uri")
+
+    citation = _citation(canonical_uri=None)
+    outcome = _disclose(citation, origins_for_workspace=boom)
+    assert outcome.kind == "citation"
+    assert outcome.citation is not None
+    assert outcome.citation.canonical_uri is None
+    assert outcome.citation.quote == "secret excerpt"
+
+
 def test_parent_omitted_without_leaking_on_deny() -> None:
     parent = ParentSourceReference(
         source_id="parent-1",
