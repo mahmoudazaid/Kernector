@@ -225,7 +225,8 @@ are unchanged here (#703/#704).
   provenance. Chunk location derivation / persistence is `#700`. Real
   format/connector producers plug in via a producer-independent fixture
   Protocol (`test/domain/citations/location_provenance_conformance.py`)
-  for `#699` — shared suite code is not edited per producer.
+  for `#699` — each fixture declares a single mode (`segments` or
+  `line_addressable`); shared suite code is not edited per producer.
 - **Multi-location degradation:** set `location` only when a single location
   fully covers the cited content; otherwise `location=None` (prefer
   `source_only` + `not_resolvable` / `legacy_ingest` when navigation is
