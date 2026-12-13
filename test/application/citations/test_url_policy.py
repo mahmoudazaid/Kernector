@@ -248,18 +248,28 @@ def test_missing_origins_reject_absolute_uri(
         "https://github.com/acme#session_id=xyz",
         "/citations/preview?session=abc123",
         "/hub/open?password=secret",
+        "https://github.com/acme/repo?oauth_token=abc",
+        "https://github.com/acme/repo?id_token=abc",
+        "https://github.com/acme/repo?private_token=abc",
+        "https://github.com/acme/repo?session_token=abc",
+        "https://github.com/acme/repo?X-Amz-Credential=AKIA/x&X-Amz-Signature=abc",
+        "https://github.com/acme/repo?X-Amz-Security-Token=abc",
+        "https://jira.corp.example/browse/ABC-1;jsessionid=0123456789ABCDEF",
+        "/citations/preview;jsessionid=deadbeef",
     ],
 )
 def test_rejects_secret_bearing_uris_without_echo(
     policy: DefaultCitationUrlPolicy,
-    github_origins: TrustedOriginSet,
     uri: str,
 ) -> None:
-    decision = policy.evaluate(uri, trusted_origins=github_origins)
+    origins = _origins("https://github.com", "https://jira.corp.example")
+    decision = policy.evaluate(uri, trusted_origins=origins)
     assert decision.allowed is False
     assert decision.reason == "secret_bearing"
     dumped = f"{decision!r}{decision.reason}"
     assert "abc" not in dumped
+    assert "0123456789ABCDEF" not in dumped
+    assert "deadbeef" not in dumped
     assert "secret" not in dumped.lower() or decision.reason == "secret_bearing"
     assert "token=" not in dumped
     assert uri not in dumped
@@ -275,9 +285,18 @@ def test_rejects_secret_bearing_uris_without_echo(
         "https://github.com/acme/token",
         "https://github.com/oauth/session/token",
         "https://github.com/acme/path/with/token/value",
+        "https://github.com/acme/docs/setup.md#token",
+        "https://github.com/acme/docs/setup.md#auth",
+        "https://github.com/acme/docs/setup.md#session",
+        "https://github.com/acme/docs/setup.md#password",
+        "https://github.com/acme/docs/setup.md#credentials",
+        "https://github.com/acme/repo?author=alice",
+        "https://github.com/acme/repo?tab=readme-ov-file",
+        "https://github.com/acme/repo?plain=1#L10-L20",
+        "https://github.com/acme/repo?focusedCommentId=10",
     ],
 )
-def test_allows_legitimate_auth_oauth_session_path_segments(
+def test_allows_legitimate_paths_anchors_and_benign_query(
     policy: DefaultCitationUrlPolicy,
     github_origins: TrustedOriginSet,
     uri: str,

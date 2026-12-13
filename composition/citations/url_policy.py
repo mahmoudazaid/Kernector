@@ -8,7 +8,7 @@ without echoing the rejected value.
 from __future__ import annotations
 
 import re
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 
 from application.citations.url_policy import (
     CitationUrlDecision,
@@ -26,35 +26,12 @@ _ALLOWED_RELATIVE_PREFIXES: tuple[str, ...] = (
     "/citations/",
     "/hub/",
 )
-_SECRET_PARAM_KEYS = frozenset(
-    {
-        "password",
-        "passwd",
-        "pwd",
-        "secret",
-        "token",
-        "api_key",
-        "apikey",
-        "access_token",
-        "accesstoken",
-        "refresh_token",
-        "refreshtoken",
-        "client_secret",
-        "clientsecret",
-        "private_key",
-        "privatekey",
-        "session",
-        "sessionid",
-        "session_id",
-        "auth",
-        "auth_token",
-        "authtoken",
-        "bearer",
-        "jwt",
-        "signed",
-        "credential",
-        "credentials",
-    }
+# Suffix match on normalized param *names* (compound names like oauth_token,
+# X-Amz-Credential). Bare anchors (#token) are not name=value pairs.
+_SECRET_NAME = re.compile(
+    r"(?:password|passwd|pwd|secret|token|api_?key|access_?token|refresh_?token|"
+    r"client_?secret|private_?key|session(?:id|_id)?|auth(?:_?token)?|bearer|jwt|"
+    r"signed|signature|credentials?)$"
 )
 
 
@@ -105,6 +82,10 @@ def _evaluate_relative(value: str) -> CitationUrlDecision:
         return CitationUrlDecision(allowed=False, reason="unsafe_relative")
     if not _is_allowed_relative_path(decoded_path):
         return CitationUrlDecision(allowed=False, reason="unsafe_relative")
+    if _looks_secret_bearing_path_params(decoded_path) or _looks_secret_bearing_path_params(
+        path
+    ):
+        return CitationUrlDecision(allowed=False, reason="secret_bearing")
     if sep:
         try:
             decoded_query = unquote(query, errors="strict")
@@ -139,6 +120,15 @@ def _evaluate_absolute(
         origin = _origin_from_absolute(value)
     except _UrlReject as error:
         return CitationUrlDecision(allowed=False, reason=error.reason)
+    path = parts.path or ""
+    try:
+        decoded_path = unquote(path, errors="strict")
+    except Exception:
+        return CitationUrlDecision(allowed=False, reason="invalid_uri")
+    if _looks_secret_bearing_path_params(path) or _looks_secret_bearing_path_params(
+        decoded_path
+    ):
+        return CitationUrlDecision(allowed=False, reason="secret_bearing")
     for region in (parts.query or "", parts.fragment or ""):
         try:
             decoded = unquote(region, errors="strict")
@@ -193,22 +183,39 @@ def _is_allowed_relative_path(path: str) -> bool:
     return any(path.startswith(prefix) for prefix in _ALLOWED_RELATIVE_PREFIXES)
 
 
-def _normalize_param_key(key: str) -> str:
-    return key.lower().replace("-", "_")
+def _secret_name(key: str) -> bool:
+    """True when a normalized param name ends with a credential keyword."""
+    try:
+        decoded = unquote(key, errors="strict")
+    except Exception:
+        return True
+    normalized = decoded.lower().replace("-", "_").replace(".", "_")
+    return bool(normalized) and _SECRET_NAME.search(normalized) is not None
 
 
 def _looks_secret_bearing_params(text: str) -> bool:
-    """True when query/fragment param *names* look credential-bearing.
+    """True when query/fragment contains credential-bearing name=value pairs.
 
-    Path segments are never inspected — legitimate repo paths such as
-    ``domain/auth/`` or ``src/oauth/`` must remain disclosable.
+    Bare fragments (``#token``, ``#auth``) are heading anchors, not secrets.
+    Path segments without ``;name=value`` are never inspected here.
     """
-    if not text:
-        return False
-    for key, _value in parse_qsl(text, keep_blank_values=True):
-        if _normalize_param_key(key) in _SECRET_PARAM_KEYS:
-            return True
-    return False
+    return any(
+        "=" in pair and _secret_name(pair.split("=", 1)[0])
+        for pair in re.split(r"[&;]", text or "")
+        if pair
+    )
+
+
+def _looks_secret_bearing_path_params(path: str) -> bool:
+    """True when a path matrix parameter name looks credential-bearing.
+
+    Catches Tomcat-style ``;jsessionid=…`` without flagging ``/domain/auth/``.
+    """
+    return any(
+        "=" in param and _secret_name(param.split("=", 1)[0])
+        for segment in (path or "").split("/")
+        for param in segment.split(";")[1:]
+    )
 
 
 def _assert_protocol() -> None:
