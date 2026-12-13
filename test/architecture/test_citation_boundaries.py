@@ -232,6 +232,59 @@ def test_domain_citations_package_exists() -> None:
     assert (DOMAIN_CITATIONS_ROOT / "__init__.py").is_file()
     assert (DOMAIN_CITATIONS_ROOT / "location.py").is_file()
     assert (DOMAIN_CITATIONS_ROOT / "ports.py").is_file()
+    assert (DOMAIN_CITATIONS_ROOT / "provenance.py").is_file()
+
+
+_PROVENANCE_FORBIDDEN_ROOTS = frozenset(
+    {
+        "infrastructure",
+        "presentation",
+        "composition",
+        "packs",
+        "langchain",
+        "langgraph",
+        "openai",
+        "anthropic",
+        "google",
+        "fastapi",
+        "starlette",
+    }
+)
+
+_PROVENANCE_FORBIDDEN_PREFIXES = frozenset(
+    {
+        "infrastructure",
+        "presentation",
+        "composition",
+        "packs",
+        "langchain",
+        "langgraph",
+        "openai",
+        "anthropic",
+        "application",
+    }
+)
+
+
+def test_provenance_modules_forbid_ai_provider_pack_framework_imports() -> None:
+    """#698: domain provenance + ports stay free of LLM/provider/pack/framework."""
+    paths = (
+        DOMAIN_CITATIONS_ROOT / "provenance.py",
+        DOMAIN_CITATIONS_ROOT / "ports.py",
+        DOMAIN_CITATIONS_ROOT / "location.py",
+    )
+    violations: list[str] = []
+    for path in paths:
+        roots = find_forbidden_imports(path, set(_PROVENANCE_FORBIDDEN_ROOTS))
+        prefixes = find_forbidden_module_prefixes(
+            path, set(_PROVENANCE_FORBIDDEN_PREFIXES)
+        )
+        if roots or prefixes:
+            rel = path.relative_to(REPO_ROOT)
+            violations.append(
+                f"{rel}: roots={sorted(roots)} prefixes={sorted(prefixes)}"
+            )
+    assert not violations, "\n".join(violations)
 
 
 def test_application_location_reexports_domain_types() -> None:
