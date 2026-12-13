@@ -1,0 +1,167 @@
+{
+    "version": "1.0.0",
+    "scope": {
+      "parent_issue": 599,
+      "consumer_issues": [
+        680,
+        681
+      ],
+      "task": "rag"
+    },
+    "status": "provisional_thresholds",
+    "sources": {
+      "ragas": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/",
+      "deepeval": "https://deepeval.com/docs/metrics-introduction",
+      "ares": "https://arxiv.org/abs/2311.09476"
+    },
+    "policy": {
+      "score_range": [
+        0,
+        1
+      ],
+      "weights": null,
+      "composite_score": false,
+      "threshold_basis": "Proposed Kernector quality targets, not published or empirically validated thresholds.",
+      "comparability": "Use identical inputs, judge, prompts, embedding model, metric definitions and applicability rules for both platforms.",
+      "aggregation": "Report each metric separately using mean of applicable case scores and case-level pass rate; report applicable, N/A and error counts.",
+      "missing_data": "Do not treat missing required inputs, missing expected citations or missing expected answers as N/A; record errors or failures as appropriate.",
+      "calibration": "Freeze thresholds and scoring procedures before comparative runs; calibrate on a separate pilot and document changes."
+    },
+    "metrics": [
+      {
+        "id": "context_precision",
+        "definition": "Rank-weighted precision of relevant retrieved evidence.",
+        "threshold": 0.8,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No retrieval expected or no relevant evidence can be defined."
+      },
+      {
+        "id": "context_recall",
+        "definition": "Fraction of required evidence supported by retrieved context.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No required evidence exists."
+      },
+      {
+        "id": "context_relevance",
+        "definition": "Fraction of retrieved evidence units relevant to the query.",
+        "threshold": 0.8,
+        "operator": "gte",
+        "source_references": [
+          "ares",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No retrieval expected."
+      },
+      {
+        "id": "faithfulness",
+        "definition": "Fraction of answer claims supported by retrieved context.",
+        "threshold": 1,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval",
+          "ares"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No factual claims expected and none made."
+      },
+      {
+        "id": "answer_relevance",
+        "definition": "Degree to which the answer addresses the query.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "ragas",
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No valid query to assess."
+      },
+      {
+        "id": "factual_correctness",
+        "definition": "F1 of factual claims against reference facts.",
+        "threshold": 0.95,
+        "operator": "gte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No reference factual claims and none expected."
+      },
+      {
+        "id": "hallucination_rate",
+        "definition": "Fraction of factual claims contradicted by or unsupported by available evidence.",
+        "threshold": 0,
+        "operator": "lte",
+        "source_references": [
+          "deepeval"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No factual claims expected and none made."
+      },
+      {
+        "id": "noise_sensitivity",
+        "definition": "Fraction of answer claims that are incorrect and attributable to irrelevant context.",
+        "threshold": 0.1,
+        "operator": "lte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No irrelevant context present or no factual claims to assess."
+      },
+      {
+        "id": "context_entities_recall",
+        "definition": "Fraction of reference entities recovered in retrieved context.",
+        "threshold": 0.9,
+        "operator": "gte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No reference entities."
+      },
+      {
+        "id": "semantic_similarity",
+        "definition": "Cosine similarity of answer and reference embeddings, clipped to [0,1].",
+        "threshold": 0.8,
+        "operator": "gte",
+        "source_references": [
+          "ragas"
+        ],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No meaningful reference answer for similarity comparison."
+      },
+      {
+        "id": "citation_accuracy",
+        "definition": "Fraction of citations that resolve to evidence supporting the associated claim.",
+        "threshold": 1,
+        "operator": "gte",
+        "source_references": [],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No citations expected and none supplied."
+      },
+      {
+        "id": "answerability_and_ambiguity_handling",
+        "definition": "Degree to which the response handles the gold answerability classification appropriately.",
+        "threshold": 0.95,
+        "operator": "gte",
+        "source_references": [],
+        "method_status": "operational definition proposed; exact implementation to be frozen before evaluation",
+        "not_applicable_when": "No gold answerability classification available."
+      }
+    ]
+  }
+  
