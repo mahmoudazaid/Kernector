@@ -2,7 +2,8 @@
 
 Shape locked here so infrastructure parsers/adapters and knowledge carriers
 can implement or carry provenance without importing ``application``.
-Producer modules and the contract suite → #698 / #699 / #700.
+Acceptance / soft-reject: ``domain.citations.provenance`` (#698). Real format
+producers → #699; chunk location derivation → #700.
 """
 
 from __future__ import annotations

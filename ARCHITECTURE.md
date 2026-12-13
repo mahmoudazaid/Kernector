@@ -213,6 +213,19 @@ are unchanged here (#703/#704).
   (`page`, `paragraph`, `cell_range`, `slide`, `line_range`, `section`,
   `anchor`) from `domain.citations.location`. Unknown types and invalid
   bounds are rejected (`DomainValidationError` at the domain boundary).
+- **Location provenance producer boundary (#698 / ADR 0020 D3):** optional
+  raw `location_provenance` may attach on `SourceDocument` at create time
+  **without** Protocol/`accept` checks. The sole soft-reject boundary is
+  ingest → `accept_location_provenance` (`domain/citations/provenance.py`):
+  invalid → strip to absent + closed reason log; empty → absent; valid →
+  rebuild with immutable `AcceptedLocationProvenance` (no live producer).
+  Segment rule is non-decreasing `start` only (overlaps / same-start
+  allowed). Modes are exclusive: non-empty segments **xor**
+  line-addressable. Content/metadata/processing fingerprints ignore
+  provenance. Chunk location derivation / persistence is `#700`. Real
+  format/connector producers plug in via a producer-independent fixture
+  Protocol (`test/domain/citations/location_provenance_conformance.py`)
+  for `#699` — shared suite code is not edited per producer.
 - **Multi-location degradation:** set `location` only when a single location
   fully covers the cited content; otherwise `location=None` (prefer
   `source_only` + `not_resolvable` / `legacy_ingest` when navigation is
