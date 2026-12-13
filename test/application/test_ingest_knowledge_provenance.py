@@ -232,3 +232,19 @@ def test_provenance_variants_same_ingest_counts() -> None:
         )
 
     assert len(set(results)) == 1
+
+
+def test_forged_accepted_provenance_does_not_abort_batch() -> None:
+    """Accepted-path defects soft-reject; sibling docs still ingest."""
+    store = InMemoryVectorStore()
+    forged = AcceptedLocationProvenance(segments=5)  # type: ignore[arg-type]
+    response = _use_case(store).execute(
+        IngestRequest(
+            documents=[
+                _document(source_id="good", location_provenance=None),
+                _document(source_id="bad", location_provenance=forged),
+            ]
+        )
+    )
+    assert response.accepted_ids == ("good", "bad")
+    assert len(store.records) > 0
