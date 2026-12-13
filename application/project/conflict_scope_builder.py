@@ -19,6 +19,7 @@ from domain.relationship.models import (
     FRESHNESS_STALE,
     ORIGIN_DETERMINISTIC,
     ORIGIN_PROVIDER_DECLARED,
+    VERIFICATION_REJECTED,
 )
 
 
@@ -91,10 +92,17 @@ class ConflictScopeBuilder:
 
     def add_relationship_view(self, view: RelationshipView) -> None:
         """Record disagreement edges and unresolved-operation references."""
+        # Rejected edges are never evidence (ADR 0011 §7).
+        if view.verification == VERIFICATION_REJECTED:
+            return
         self._stamp_unresolved_reference(view)
+        # Provider loss: removed, or stale with no live evidence (orphan).
+        # Stale edges that still carry live evidence (e.g. restored upstream
+        # awaiting reconfirmation) are not a disagreement side.
         provider_lost = (
             view.origin == ORIGIN_PROVIDER_DECLARED
             and view.freshness in {FRESHNESS_REMOVED, FRESHNESS_STALE}
+            and not view.evidence
         )
         det_current = (
             view.origin == ORIGIN_DETERMINISTIC
@@ -107,6 +115,11 @@ class ConflictScopeBuilder:
     def _stamp_unresolved_reference(self, view: RelationshipView) -> None:
         """Persist UnresolvedKey operation mentions onto the subject artifact."""
         if view.object.kind != "unresolved" or not view.object.key:
+            return
+        # Match the bundle: only current, non-rejected mentions stamp conflicts.
+        if view.verification == VERIFICATION_REJECTED:
+            return
+        if view.freshness != FRESHNESS_CURRENT:
             return
         subject = view.subject
         if subject.source_type is None or subject.source_id is None:

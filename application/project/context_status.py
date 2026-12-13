@@ -23,6 +23,9 @@ AssociationsForSource = Callable[
     [SourceReference, str], tuple[SourceAssociation, ...]
 ]
 
+# Cap interactive assemble scans like catalogue matching (#675 review).
+_MAX_DESCRIPTOR_SCAN = 10_000
+
 
 @dataclass(frozen=True, slots=True)
 class ContextEvidenceSignal:
@@ -36,6 +39,19 @@ class ContextEvidenceSignal:
 def scope_key(scope: SourceScope) -> tuple[str, str, str]:
     """Stable association scope identity."""
     return (scope.connector_id, scope.scope_kind, scope.scope_value)
+
+
+def _source_matches_scope(reference: SourceReference, scope: SourceScope) -> bool:
+    """Heuristic: confirmed association scope_value appears in the source id.
+
+    Avoids per-descriptor ``associations_for`` / catalog scope resolution on
+    the interactive assemble path. Common ids embed the scope value
+    (``github:owner/repo:path``, ``jira:PROJ-123``).
+    """
+    value = scope.scope_value
+    if not value:
+        return False
+    return value in reference.source_id
 
 
 def confirmed_for_context(
@@ -197,9 +213,9 @@ def collect_project_descriptor_signals(
     *,
     descriptors: Sequence[ArtifactDescriptor],
     catalog: DocumentCatalog,
-    associations_for: AssociationsForSource,
-    project_id: str,
+    project_associations: Sequence[SourceAssociation],
     stale_source_keys: set[tuple[str, str]] | None = None,
+    max_descriptors: int = _MAX_DESCRIPTOR_SCAN,
 ) -> tuple[
     dict[str, ContextEvidenceSignal],
     dict[tuple[str, str, str], str | None],
@@ -207,25 +223,37 @@ def collect_project_descriptor_signals(
 ]:
     """Unsupported signals and classification coverage from project descriptors.
 
-    Scans ``ArtifactIndex.list_for_scope`` so malformed specs contribute
-    ``unsupported`` even when they are not anchors or relationship endpoints
-    (#675 AC10). Does **not** invent ``available``/``stale_only`` from the full
-    index — those come from the assembler's included / excluded evidence path.
+    Starts from the project's confirmed association scopes and only inspects
+    descriptors whose source id embeds a matching ``scope_value``, capped like
+    catalogue matching so assemble stays interactive (#675 AC10 / review).
+    Does **not** invent ``available``/``stale_only`` from the full index —
+    those come from the assembler's included / excluded evidence path.
     """
+    confirmed = [
+        assoc
+        for assoc in project_associations
+        if assoc.state is AssociationState.CONFIRMED
+    ]
+    if not confirmed:
+        return {}, {}, {}
+
     stale_keys = stale_source_keys or set()
     unsupported: set[str] = set()
     diagnostics: dict[tuple[str, str, str], str | None] = {}
     classified: dict[tuple[str, str, str], set[str]] = {}
+    scanned = 0
 
     for descriptor in descriptors:
-        associations = associations_for(descriptor.reference, project_id)
-        confirmed = [
+        matching = [
             assoc
-            for assoc in associations
-            if assoc.state is AssociationState.CONFIRMED
+            for assoc in confirmed
+            if _source_matches_scope(descriptor.reference, assoc.scope)
         ]
-        if not confirmed:
+        if not matching:
             continue
+        scanned += 1
+        if scanned > max_descriptors:
+            break
         key = (descriptor.reference.source_type, descriptor.reference.source_id)
         doc = catalog.get(descriptor.reference)
         non_current = doc is None or (
@@ -237,7 +265,7 @@ def collect_project_descriptor_signals(
         classified_contexts = {
             assignment.context for assignment in descriptor.contexts
         }
-        for assoc in confirmed:
+        for assoc in matching:
             scope = scope_key(assoc.scope)
             classified.setdefault(scope, set()).update(classified_contexts)
             if is_unsupported:
