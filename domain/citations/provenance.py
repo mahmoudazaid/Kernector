@@ -32,6 +32,9 @@ class AcceptedLocationProvenance:
 
     Exactly one of non-empty ``segments`` xor ``is_line_addressable``; empty
     accepted form (no segments, not line-addressable) means absent.
+
+    Instances attached at create time are still re-validated against the
+    document text at the ingest accept boundary.
     """
 
     segments: tuple[tuple[int, int, EvidenceLocation], ...] = ()
@@ -103,23 +106,30 @@ def accept_location_provenance(
     """Validate and normalize raw producer provenance.
 
     Never raises on producer defects. Returns Accepted (possibly empty) or
-    Rejected with a closed reason. Deterministic precedence:
+    Rejected with a closed reason. Deterministic precedence is **global**
+    across all segments (first match wins):
 
     1. unreadable_provenance
     2. exclusive_mode_conflict
-    3. invalid_segment_shape
-    4. out_of_bounds
-    5. unordered_segments
-    6. invalid_location
+    3. invalid_segment_shape (any segment)
+    4. out_of_bounds (any segment)
+    5. unordered_segments (first decrease)
+    6. invalid_location (any segment)
     """
     if provenance is None:
         return _EMPTY_ACCEPTED
 
     if isinstance(provenance, AcceptedLocationProvenance):
-        return provenance
+        if provenance.is_line_addressable or not provenance.segments:
+            return provenance
+        return _validate_segments(text, list(provenance.segments))
 
-    segments_fn = getattr(provenance, "segments", None)
-    line_fn = getattr(provenance, "is_line_addressable", None)
+    segments_fn = _safe_getattr(provenance, "segments")
+    line_fn = _safe_getattr(provenance, "is_line_addressable")
+    if segments_fn is _UNREADABLE or line_fn is _UNREADABLE:
+        return RejectedLocationProvenance(
+            LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+        )
     if not callable(segments_fn) or not callable(line_fn):
         return RejectedLocationProvenance(
             LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
@@ -155,14 +165,7 @@ def accept_location_provenance(
         )
 
     try:
-        iterator = iter(raw_segments)
-    except TypeError:
-        return RejectedLocationProvenance(
-            LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
-        )
-
-    try:
-        items = list(iterator)
+        items = list(iter(raw_segments))
     except Exception:
         return RejectedLocationProvenance(
             LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
@@ -178,39 +181,71 @@ def accept_location_provenance(
             LocationProvenanceRejectionReason.EXCLUSIVE_MODE_CONFLICT
         )
 
-    text_len = len(text)
-    normalized: list[tuple[int, int, EvidenceLocation]] = []
-    prev_start: int | None = None
+    return _validate_segments(text, items)
 
+
+class _Unreadable:
+    """Sentinel for getattr that raised."""
+
+
+_UNREADABLE: Final = _Unreadable()
+
+
+def _safe_getattr(obj: object, name: str) -> object:
+    """getattr that treats any raised error as unreadable provenance."""
+    try:
+        return getattr(obj, name, None)
+    except Exception:
+        return _UNREADABLE
+
+
+def _validate_segments(
+    text: str,
+    items: list[object],
+) -> AcceptedLocationProvenance | RejectedLocationProvenance:
+    """Validate segment list with global reason precedence across all items."""
+    text_len = len(text)
+
+    # Pass 3: shape (first bad wins).
     for item in items:
         shape = _segment_shape(item)
         if shape is not None:
             return RejectedLocationProvenance(shape)
 
-        start, end, location = item  # type: ignore[misc]
-        # Re-extract after shape check: start/end are int (not bool).
+    # Pass 4: bounds.
+    for item in items:
+        start, end, _location = item  # type: ignore[misc]
         assert isinstance(start, int) and not isinstance(start, bool)
         assert isinstance(end, int) and not isinstance(end, bool)
-
         if not (0 <= start < end <= text_len):
             return RejectedLocationProvenance(
                 LocationProvenanceRejectionReason.OUT_OF_BOUNDS
             )
 
+    # Pass 5: ordering (non-decreasing start).
+    prev_start: int | None = None
+    for item in items:
+        start, _end, _location = item  # type: ignore[misc]
+        assert isinstance(start, int) and not isinstance(start, bool)
         if prev_start is not None and start < prev_start:
             return RejectedLocationProvenance(
                 LocationProvenanceRejectionReason.UNORDERED_SEGMENTS
             )
+        prev_start = start
 
+    # Pass 6: location types + normalize.
+    normalized: list[tuple[int, int, EvidenceLocation]] = []
+    for item in items:
+        start, end, location = item  # type: ignore[misc]
+        assert isinstance(start, int) and not isinstance(start, bool)
+        assert isinstance(end, int) and not isinstance(end, bool)
         try:
             loc = require_evidence_location(location)
         except DomainValidationError:
             return RejectedLocationProvenance(
                 LocationProvenanceRejectionReason.INVALID_LOCATION
             )
-
         normalized.append((start, end, loc))
-        prev_start = start
 
     return AcceptedLocationProvenance(segments=tuple(normalized))
 

@@ -225,3 +225,81 @@ def test_section_location_segments_accepted() -> None:
     )
     assert isinstance(result, AcceptedLocationProvenance)
     assert result.segments[0][2] == loc
+
+
+def test_accepted_instance_is_revalidated_against_text() -> None:
+    """Forged AcceptedLocationProvenance must not bypass soft-reject."""
+    forged = AcceptedLocationProvenance(
+        segments=((5, 999, object()), (0, 1, "x"))  # type: ignore[arg-type]
+    )
+    result = accept_location_provenance("short", forged)
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.OUT_OF_BOUNDS
+    )
+
+
+def test_valid_accepted_instance_is_reaccepted() -> None:
+    loc = PageLocation(page=1)
+    accepted = AcceptedLocationProvenance(segments=((0, 2, loc),))
+    result = accept_location_provenance("ab", accepted)
+    assert isinstance(result, AcceptedLocationProvenance)
+    assert result.segments == ((0, 2, loc),)
+
+
+def test_unreadable_when_getattr_raises() -> None:
+    class ExplodingAttr:
+        @property
+        def segments(self):
+            raise RuntimeError("descriptor boom")
+
+        def is_line_addressable(self) -> bool:
+            return False
+
+    result = accept_location_provenance("ab", ExplodingAttr())
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+    )
+
+
+def test_unreadable_when_iteration_raises() -> None:
+    class BoomIter:
+        def __iter__(self):
+            raise RuntimeError("iter boom")
+
+    class BadIterable:
+        def segments(self):
+            return BoomIter()
+
+        def is_line_addressable(self) -> bool:
+            return False
+
+    result = accept_location_provenance("ab", BadIterable())
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+    )
+
+
+def test_global_precedence_shape_beats_later_bounds_and_order() -> None:
+    """Shape on any segment wins over bounds/order on earlier segments."""
+    loc = PageLocation(page=1)
+    # Segment 0: valid shape but out of bounds; segment 1: shape fail.
+    result = accept_location_provenance(
+        "ab",
+        segments_provenance(
+            ((0, 99, loc), (1, 1, loc))  # type: ignore[list-item]
+        ),
+    )
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.INVALID_SEGMENT_SHAPE
+    )
+
+
+def test_global_precedence_bounds_beats_later_unordered() -> None:
+    loc = PageLocation(page=1)
+    result = accept_location_provenance(
+        "abcdef",
+        segments_provenance(((0, 99, loc), (5, 6, loc), (1, 2, loc))),
+    )
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.OUT_OF_BOUNDS
+    )
