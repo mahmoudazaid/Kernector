@@ -13,6 +13,8 @@ and [#371](https://github.com/mahmoudazaid/Kernector/issues/371) Part A0.
 - existing `acme/proj-tests/tests/orders/cancel_order.robot`
 - `gold/context_PROJ-123.yaml` (AC1 expected anchors / verified related; PAY
   excluded)
+- `gold/conflicts.yaml` (#675 structural kinds + evidence)
+- `api/broken.yaml` (#675 malformed contract → `unsupported`)
 
 **Out of scope:** full relationships gold evaluation runner and the rest of
 `#371` Part A automation beyond these assembly seeds.

@@ -32,8 +32,11 @@ from composition.project.container import (
 from composition.project.selection_policies import (
     build_context_selection_policy_registry,
 )
+from composition.project.sync_status import UnknownSyncStatusAdapter
+from composition.project.vocabulary import build_context_vocabulary
 from composition.relationship.container import build_list_artifact_relationships
 from domain.project.access import ProjectAccessCaller
+from domain.project.models import SourceAssociation
 from infrastructure.catalog.sql_catalog import SqlDocumentCatalog
 from infrastructure.config import Settings
 from infrastructure.project.token_counter import CharacterTokenCounter
@@ -45,6 +48,7 @@ def build_assemble_project_context(
     workspace_id: str | None = None,
     retrieve: RetrieveKnowledgeProtocol | None = None,
     memory=None,
+    sync_status=None,
 ) -> AssembleProjectContext:
     """Wire AssembleProjectContext with one shared policy and workspace binding.
 
@@ -94,10 +98,17 @@ def build_assemble_project_context(
             )
         ),
     )
+
+    def associations_for_project(project_id: str) -> tuple[SourceAssociation, ...]:
+        with project_store.read() as tx:
+            return tx.associations.for_project(project_id)
+
     if retrieve is None:
         retrieve = build_retrieve_knowledge(resolved, workspace_id=bound)
     chunk_reader = build_chroma_vector_store(resolved, workspace_id=bound)
     policies = build_context_selection_policy_registry(resolved)
+    vocabulary = build_context_vocabulary(resolved)
+    sync = sync_status if sync_status is not None else UnknownSyncStatusAdapter()
 
     return AssembleProjectContext(
         read_check=read_check,
@@ -109,6 +120,9 @@ def build_assemble_project_context(
         catalog=catalog,
         chunk_reader=chunk_reader,
         associations_for=associations.execute,
+        associations_for_project=associations_for_project,
+        vocabulary=vocabulary,
+        sync_status=sync,
         memory=memory,
         max_input_length=resolved.max_input_length,
         policies=policies,

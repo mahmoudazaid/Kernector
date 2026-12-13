@@ -1,0 +1,8 @@
+# Malformed OpenAPI fixture for #675 AC10 / unsupported context_status.
+# Intentionally invalid: missing info/paths shape so extractors mark diagnostic=unsupported.
+openapi: "3.0.3"
+info:
+  title: Broken Orders API
+# paths omitted on purpose — not a usable contract body
+broken: true
+paths: "not-a-mapping"

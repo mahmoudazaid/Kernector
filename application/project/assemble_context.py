@@ -11,6 +11,18 @@ from application.artifact.lookup import LookupArtifacts
 from application.contracts import RetrieveRequest, RetrieveResponse
 from application.errors import ApplicationValidationError, InputRejectedError
 from application.input_safety import reject_unsafe_query
+from application.project.conflict_scope_builder import ConflictScopeBuilder
+from application.project.context_status import (
+    ContextEvidenceSignal,
+    build_context_status,
+    merge_signals,
+    scope_key,
+    signals_from_included_items,
+)
+from application.project.detect_structural_conflicts import (
+    detect_structural_conflicts,
+)
+from application.project.resolve_conflict_labels import label_conflict_resolutions
 from application.project.resolve import scope_token
 from application.relationship.list import ListArtifactRelationships, RelationshipView
 from domain.artifact.models import ArtifactDescriptor
@@ -44,7 +56,12 @@ from domain.project.context_bundle import (
 )
 from domain.project.errors import ProjectAccessDeniedError
 from domain.project.models import SourceAssociation
-from domain.project.ports import ApprovedMemoryPort, TokenCounter
+from domain.project.ports import (
+    ApprovedMemoryPort,
+    ContextVocabulary,
+    SyncStatusPort,
+    TokenCounter,
+)
 from domain.project.selection_policy import (
     ContextSelectionPolicy,
     ContextSelectionPolicyRegistry,
@@ -72,6 +89,7 @@ ProjectReadCheck = Callable[[ProjectAccessCaller, str], bool]
 AssociationsForSource = Callable[
     [SourceReference, str], tuple[SourceAssociation, ...]
 ]
+AssociationsForProject = Callable[[str], tuple[SourceAssociation, ...]]
 
 
 class RetrieveKnowledgeProtocol(Protocol):
@@ -145,6 +163,9 @@ class AssembleProjectContext:
         memory: ApprovedMemoryPort | None = None,
         max_input_length: int = 10_000,
         policies: ContextSelectionPolicyRegistry | None = None,
+        associations_for_project: AssociationsForProject | None = None,
+        vocabulary: ContextVocabulary | None = None,
+        sync_status: SyncStatusPort | None = None,
     ) -> None:
         self._read_check = read_check
         self._lookup = lookup
@@ -158,6 +179,11 @@ class AssembleProjectContext:
         self._memory = memory
         self._max_input_length = max_input_length
         self._policies = policies or ContextSelectionPolicyRegistry(policies={})
+        self._associations_for_project = associations_for_project or (
+            lambda _project_id: ()
+        )
+        self._vocabulary = vocabulary
+        self._sync_status = sync_status
 
     def execute(
         self, request: AssembleProjectContextRequest
@@ -169,13 +195,21 @@ class AssembleProjectContext:
 
         steps: list[str] = ["access_granted"]
         excluded = _ExclusionTally()
+        evidence_signals: dict[str, ContextEvidenceSignal] = {}
+        diagnostics_by_scope: dict[tuple[str, str, str], str | None] = {}
+        conflict_scope = ConflictScopeBuilder()
         history_status = (
             HISTORY_NOT_AVAILABLE if request.include_history else None
         )
 
         policy = self._resolve_policy(request.purpose)
 
-        anchors, unresolved = self._resolve_anchors(request)
+        anchors, unresolved = self._resolve_anchors(
+            request,
+            evidence_signals=evidence_signals,
+            diagnostics_by_scope=diagnostics_by_scope,
+            conflict_scope=conflict_scope,
+        )
         steps.append("anchors_resolved")
         verified, inferred = self._collect_one_hop(
             request.project_id,
@@ -183,6 +217,9 @@ class AssembleProjectContext:
             policy=policy,
             include_inferred=request.include_inferred,
             excluded=excluded,
+            evidence_signals=evidence_signals,
+            diagnostics_by_scope=diagnostics_by_scope,
+            conflict_scope=conflict_scope,
         )
         steps.append("relationships_listed")
 
@@ -212,7 +249,13 @@ class AssembleProjectContext:
         anchors_items = [item for _, item in anchors]
         anchors_items, verified, inferred, retrieved, memory_items = (
             self._exclude_non_current(
-                anchors_items, verified, inferred, retrieved, memory_items, excluded
+                anchors_items,
+                verified,
+                inferred,
+                retrieved,
+                memory_items,
+                excluded,
+                evidence_signals=evidence_signals,
             )
         )
         steps.append("freshness_filtered")
@@ -240,6 +283,12 @@ class AssembleProjectContext:
         )
         steps.append("policy_selected")
 
+        # Status uses pre-budget authorized evidence so truncation cannot
+        # falsely empty a context that had current selected evidence (#675 §1).
+        pre_budget_signals = signals_from_included_items(
+            (*anchors_items, *verified, *inferred, *retrieved)
+        )
+
         (
             anchors_items,
             verified,
@@ -261,6 +310,35 @@ class AssembleProjectContext:
         context_groups = self._build_context_groups(
             anchors_items, verified, inferred, retrieved, memory_items
         )
+
+        project_associations = self._associations_for_project(request.project_id)
+        sync_rows = self._load_sync_statuses(
+            request.project_id, project_associations
+        )
+        vocabulary_contexts = (
+            () if self._vocabulary is None else self._vocabulary.contexts
+        )
+        context_status = build_context_status(
+            policy=policy,
+            vocabulary_contexts=vocabulary_contexts,
+            associations=project_associations,
+            sync_statuses=sync_rows,
+            signals=merge_signals(evidence_signals, pre_budget_signals),
+            diagnostics_by_scope=diagnostics_by_scope,
+        )
+        steps.append("context_status_built")
+
+        authorized = conflict_scope.build(
+            context_status=context_status,
+            policy=policy,
+        )
+        conflicts = detect_structural_conflicts(authorized)
+        if self._memory is not None:
+            conflicts = label_conflict_resolutions(
+                conflicts,
+                self._memory.list_approved(request.project_id),
+            )
+        steps.append("conflicts_detected")
 
         counts = {
             "anchors": len(anchors_items),
@@ -291,6 +369,8 @@ class AssembleProjectContext:
                 history_status=history_status,
             ),
             context_groups=context_groups,
+            context_status=context_status,
+            conflicts=conflicts,
         )
 
     def _resolve_policy(self, purpose: str) -> ContextSelectionPolicy | None:
@@ -355,7 +435,12 @@ class AssembleProjectContext:
                 )
 
     def _resolve_anchors(
-        self, request: AssembleProjectContextRequest
+        self,
+        request: AssembleProjectContextRequest,
+        *,
+        evidence_signals: dict[str, ContextEvidenceSignal] | None = None,
+        diagnostics_by_scope: dict[tuple[str, str, str], str | None] | None = None,
+        conflict_scope: ConflictScopeBuilder | None = None,
     ) -> tuple[list[tuple[str, ContextBundleItem]], tuple[str, ...]]:
         if not request.anchors:
             return [], ()
@@ -377,12 +462,25 @@ class AssembleProjectContext:
             matches = self._lookup.execute((key,), project_id=request.project_id)
             found = False
             for match in matches:
+                associations = self._associations_for(
+                    match.descriptor.reference, request.project_id
+                )
+                if match.descriptor.diagnostic == "unsupported":
+                    self._note_descriptor_unsupported(
+                        match.descriptor,
+                        associations,
+                        evidence_signals,
+                        diagnostics_by_scope,
+                    )
+                    continue
                 item = self._item_from_descriptor(
                     match.descriptor, request.project_id
                 )
                 if item is None:
                     continue
                 found = True
+                if conflict_scope is not None:
+                    conflict_scope.add_descriptor(match.descriptor)
                 resolved.append((key, item))
             if not found:
                 unresolved.append(key)
@@ -396,6 +494,9 @@ class AssembleProjectContext:
         policy: ContextSelectionPolicy | None,
         include_inferred: bool,
         excluded: _ExclusionTally,
+        evidence_signals: dict[str, ContextEvidenceSignal],
+        diagnostics_by_scope: dict[tuple[str, str, str], str | None],
+        conflict_scope: ConflictScopeBuilder | None = None,
     ) -> tuple[list[ContextBundleItem], list[ContextBundleItem]]:
         # List once per distinct key, then keep one view per relationship_id so
         # multi-match anchors and shared edges are not counted twice.
@@ -422,11 +523,20 @@ class AssembleProjectContext:
         verified: list[ContextBundleItem] = []
         inferred: list[ContextBundleItem] = []
         for view in ranked:
+            if conflict_scope is not None:
+                conflict_scope.add_relationship_view(view)
             if view.verification == VERIFICATION_REJECTED:
                 continue
             if view.freshness == FRESHNESS_STALE:
                 excluded.add_for_relationship(
                     view.relationship_id, EXCLUDED_STALE
+                )
+                self._note_endpoint_signal(
+                    project_id,
+                    view,
+                    evidence_signals,
+                    diagnostics_by_scope,
+                    stale=True,
                 )
                 continue
             if view.freshness == FRESHNESS_REMOVED:
@@ -445,6 +555,9 @@ class AssembleProjectContext:
                 policy=policy,
                 excluded=excluded,
                 section_inferred=view.verification == VERIFICATION_UNVERIFIED,
+                evidence_signals=evidence_signals,
+                diagnostics_by_scope=diagnostics_by_scope,
+                conflict_scope=conflict_scope,
             )
             if neighbour is None:
                 continue
@@ -469,6 +582,9 @@ class AssembleProjectContext:
         excluded: _ExclusionTally,
         policy: ContextSelectionPolicy | None = None,
         section_inferred: bool = False,
+        evidence_signals: dict[str, ContextEvidenceSignal] | None = None,
+        diagnostics_by_scope: dict[tuple[str, str, str], str | None] | None = None,
+        conflict_scope: ConflictScopeBuilder | None = None,
     ) -> ContextBundleItem | None:
         endpoint = view.object if view.direction == "outward" else view.subject
         if endpoint.kind == "unresolved":
@@ -494,6 +610,16 @@ class AssembleProjectContext:
                 view.relationship_id, EXCLUDED_CROSS_PROJECT
             )
             return None
+        if descriptor.diagnostic == "unsupported":
+            self._note_descriptor_unsupported(
+                descriptor,
+                associations,
+                evidence_signals,
+                diagnostics_by_scope,
+            )
+            return None
+        if conflict_scope is not None:
+            conflict_scope.add_descriptor(descriptor)
         # Keep listing-perspective relation_type on the item; classify with
         # the canonical name so inward inverses still match pack rules.
         canonical = view.canonical_relation_type or view.relation_type
@@ -632,6 +758,8 @@ class AssembleProjectContext:
         retrieved: list[ContextBundleItem],
         memory: list[ContextBundleItem],
         excluded: _ExclusionTally,
+        *,
+        evidence_signals: dict[str, ContextEvidenceSignal] | None = None,
     ) -> tuple[
         list[ContextBundleItem],
         list[ContextBundleItem],
@@ -646,6 +774,12 @@ class AssembleProjectContext:
             for item in items:
                 reference = SourceReference(item.source_id, item.source_type)
                 if not self._is_current(reference, item.revision):
+                    if evidence_signals is not None:
+                        self._mark_signal(
+                            evidence_signals,
+                            self._contexts_for_item(item),
+                            stale=True,
+                        )
                     key = (item.source_type, item.source_id, item.chunk_index)
                     if key not in counted:
                         counted.add(key)
@@ -1302,6 +1436,104 @@ class AssembleProjectContext:
         if relation != step.relation_type:
             return False
         return view.direction == step.direction
+
+    def _load_sync_statuses(
+        self,
+        project_id: str,
+        associations: Sequence[SourceAssociation],
+    ):
+        if self._sync_status is None:
+            return ()
+        try:
+            return self._sync_status.statuses_for(project_id, associations)
+        except Exception:
+            # Fail closed to unknown without fabricating timestamps (#675 §7).
+            from domain.project.context_outcomes import SyncOutcome
+            from domain.project.ports import AssociationSyncStatus
+
+            return tuple(
+                AssociationSyncStatus(
+                    scope=assoc.scope,
+                    last_synced_at=None,
+                    revision=None,
+                    last_sync_outcome=SyncOutcome.UNKNOWN,
+                )
+                for assoc in associations
+            )
+
+    def _contexts_for_item(self, item: ContextBundleItem) -> tuple[str, ...]:
+        if item.context_evidence:
+            return tuple(membership.context for membership in item.context_evidence)
+        descriptor = self._index.get(
+            SourceReference(item.source_id, item.source_type)
+        )
+        if descriptor is None:
+            return ()
+        return tuple(assignment.context for assignment in descriptor.contexts)
+
+    def _mark_signal(
+        self,
+        signals: dict[str, ContextEvidenceSignal],
+        contexts: Sequence[str],
+        *,
+        current: bool = False,
+        stale: bool = False,
+        unsupported: bool = False,
+    ) -> None:
+        for context in contexts:
+            existing = signals.get(context, ContextEvidenceSignal())
+            signals[context] = ContextEvidenceSignal(
+                has_current=existing.has_current or current,
+                has_stale=existing.has_stale or stale,
+                has_unsupported=existing.has_unsupported or unsupported,
+            )
+
+    def _note_descriptor_unsupported(
+        self,
+        descriptor: ArtifactDescriptor,
+        associations: Sequence[SourceAssociation],
+        evidence_signals: dict[str, ContextEvidenceSignal] | None,
+        diagnostics_by_scope: dict[tuple[str, str, str], str | None] | None,
+    ) -> None:
+        contexts = tuple(assignment.context for assignment in descriptor.contexts)
+        if evidence_signals is not None:
+            self._mark_signal(evidence_signals, contexts, unsupported=True)
+        if diagnostics_by_scope is not None:
+            for assoc in associations:
+                diagnostics_by_scope[scope_key(assoc.scope)] = "unsupported"
+
+    def _note_endpoint_signal(
+        self,
+        project_id: str,
+        view: RelationshipView,
+        evidence_signals: dict[str, ContextEvidenceSignal],
+        diagnostics_by_scope: dict[tuple[str, str, str], str | None],
+        *,
+        stale: bool = False,
+    ) -> None:
+        endpoint = view.object if view.direction == "outward" else view.subject
+        if endpoint.source_type is None or endpoint.source_id is None:
+            return
+        reference = SourceReference(endpoint.source_id, endpoint.source_type)
+        descriptor = self._index.get(reference)
+        if descriptor is None:
+            return
+        associations = self._associations_for(reference, project_id)
+        if not associations:
+            return
+        contexts = tuple(assignment.context for assignment in descriptor.contexts)
+        if descriptor.diagnostic == "unsupported":
+            self._note_descriptor_unsupported(
+                descriptor,
+                associations,
+                evidence_signals,
+                diagnostics_by_scope,
+            )
+            return
+        if stale:
+            self._mark_signal(evidence_signals, contexts, stale=True)
+            for assoc in associations:
+                diagnostics_by_scope.setdefault(scope_key(assoc.scope), "stale")
 
     def _text_for(self, descriptor: ArtifactDescriptor) -> str:
         page = self._chunk_reader.list_source_chunks(
