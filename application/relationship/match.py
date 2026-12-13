@@ -24,6 +24,7 @@ from domain.relationship.matching import (
     MatchMention,
     MatchRequest,
 )
+from domain.relationship.models import UnresolvedKey
 from domain.relationship.ports import (
     WATERMARK_KIND_DETERMINISTIC,
     DeterministicEdgeWrite,
@@ -320,9 +321,18 @@ class MatchProjectReferences:
             matches = self._lookup.execute(
                 (mention.identity,), project_id=project_id
             )
+            from domain.relationship.models import EvidenceRef
+
             if not matches:
-                # Unknown keys are ignored; unresolved API ops already diagnosed.
-                if mention.rule_id == "api_operation.mention":
+                # Unknown non-API keys are ignored. Unresolved API ops persist
+                # as UnresolvedKey endpoints for structural conflict detection.
+                if mention.rule_id != "api_operation.mention":
+                    continue
+                if not any(
+                    item.code == "unresolved_operation"
+                    and item.locator == mention.locator
+                    for item in diagnostics
+                ):
                     diagnostics.append(
                         MatchDiagnostic(
                             code="unresolved_operation",
@@ -332,12 +342,17 @@ class MatchProjectReferences:
                             locator=mention.locator,
                         )
                     )
-                continue
-            hit = matches[0]
-            object_ref = ArtifactRef(
-                hit.descriptor.reference,
-                part_key=hit.part.part_key if hit.part is not None else None,
-            )
+                object_ref: ArtifactRef | UnresolvedKey = UnresolvedKey(
+                    mention.identity
+                )
+                object_aliases: tuple[str, ...] = (mention.identity,)
+            else:
+                hit = matches[0]
+                object_ref = ArtifactRef(
+                    hit.descriptor.reference,
+                    part_key=hit.part.part_key if hit.part is not None else None,
+                )
+                object_aliases = (hit.matched_key,)
             for relation_type in relations:
                 dedupe_key = (
                     project_id,
@@ -348,8 +363,6 @@ class MatchProjectReferences:
                 if dedupe_key in seen:
                     continue
                 seen.add(dedupe_key)
-                from domain.relationship.models import EvidenceRef
-
                 edges.append(
                     DeterministicEdgeWrite(
                         project_id=project_id,
@@ -362,7 +375,7 @@ class MatchProjectReferences:
                             locator=mention.locator,
                             extractor_id=mention.rule_id,
                         ),
-                        object_aliases=(hit.matched_key,),
+                        object_aliases=object_aliases,
                     )
                 )
         return tuple(edges)
@@ -391,6 +404,9 @@ def hashlib_join(parts: Sequence[str]) -> str:
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 
-def endpoint_key(ref: ArtifactRef) -> str:
+def endpoint_key(ref: ArtifactRef | UnresolvedKey) -> str:
+    if isinstance(ref, UnresolvedKey):
+        part = ref.part_key or ""
+        return f"unresolved:{ref.key}:{part}"
     part = ref.part_key or ""
     return f"{ref.reference.source_type}:{ref.reference.source_id}:{part}"

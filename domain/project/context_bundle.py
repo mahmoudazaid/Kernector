@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Mapping
 
+from domain.project.conflicts import Conflict
+from domain.project.context_outcomes import ContextStatusEntry
+
 
 BUILT_IN_PURPOSE_ANSWER = "answer"
 
@@ -99,7 +102,7 @@ class ContextBundleTrace:
 
 @dataclass(frozen=True, slots=True)
 class ProjectContextBundle:
-    """Deterministic, project-scoped context bundle (#673 / #674)."""
+    """Deterministic, project-scoped context bundle (#673 / #674 / #675)."""
 
     project_id: str
     purpose: str
@@ -113,6 +116,8 @@ class ProjectContextBundle:
     context_groups: Mapping[str, tuple[ContextGroupEntry, ...]] = field(
         default_factory=dict
     )
+    context_status: Mapping[str, ContextStatusEntry] = field(default_factory=dict)
+    conflicts: tuple[Conflict, ...] = ()
 
 
 def item_identity_key(item: ContextBundleItem) -> tuple[object, ...]:
