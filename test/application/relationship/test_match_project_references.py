@@ -436,7 +436,14 @@ def test_api_operation_mention_context_matrix_and_unresolved(tmp_path: Path) -> 
         _source(missing_id, 'fetch("/orders/nope", { method: "POST" })\n'),
         revision="rev1",
     )
-    assert store.list_for_artifact(PROJECT, ArtifactRef(missing.reference)) == ()
+    # Unresolved mentions persist as UnresolvedKey endpoints for structural
+    # conflict detection (#675 / ADR 0011 §10.4).
+    from domain.relationship.models import UnresolvedKey
+
+    missing_edges = store.list_for_artifact(PROJECT, ArtifactRef(missing.reference))
+    assert len(missing_edges) == 1
+    assert isinstance(missing_edges[0].object, UnresolvedKey)
+    assert missing_edges[0].evidence[0].extractor_id == "api_operation.mention"
 
 
 def test_unchanged_revision_skipped_until_catalogue_changes(tmp_path: Path) -> None:

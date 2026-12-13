@@ -39,14 +39,30 @@ def scope_key(scope: SourceScope) -> tuple[str, str, str]:
 
 
 def confirmed_for_context(
-    associations: Sequence[SourceAssociation], context: str
+    associations: Sequence[SourceAssociation],
+    context: str,
+    *,
+    classified_scopes: Mapping[tuple[str, str, str], frozenset[str]] | None = None,
 ) -> tuple[SourceAssociation, ...]:
-    """Confirmed associations that declare *context* as a role."""
-    return tuple(
-        assoc
-        for assoc in associations
-        if assoc.state is AssociationState.CONFIRMED and context in assoc.roles
-    )
+    """Confirmed associations that provide *context*.
+
+    An association provides a context when it lists the context as a role, or
+    when one of its artifacts was classified into that context (ADR 0011 §10.5 /
+    §12: classification-derived coverage, not roles alone).
+    """
+    rows: list[SourceAssociation] = []
+    for assoc in associations:
+        if assoc.state is not AssociationState.CONFIRMED:
+            continue
+        if context in assoc.roles:
+            rows.append(assoc)
+            continue
+        if classified_scopes is None:
+            continue
+        provided = classified_scopes.get(scope_key(assoc.scope), frozenset())
+        if context in provided:
+            rows.append(assoc)
+    return tuple(rows)
 
 
 def outcome_for(
@@ -104,6 +120,7 @@ def build_context_status(
     sync_statuses: Sequence[AssociationSyncStatus],
     signals: Mapping[str, ContextEvidenceSignal],
     diagnostics_by_scope: Mapping[tuple[str, str, str], str | None] | None = None,
+    classified_scopes: Mapping[tuple[str, str, str], frozenset[str]] | None = None,
 ) -> dict[str, ContextStatusEntry]:
     """Return one status entry per reported context."""
     contexts = (
@@ -119,7 +136,9 @@ def build_context_status(
         if policy is not None:
             roles = policy.roles_for(context)
             excluded = roles is not None and len(roles) == 0
-        confirmed = confirmed_for_context(associations, context)
+        confirmed = confirmed_for_context(
+            associations, context, classified_scopes=classified_scopes
+        )
         signal = signals.get(context, ContextEvidenceSignal())
         status = outcome_for(
             excluded_by_purpose=excluded,
@@ -180,16 +199,23 @@ def collect_project_descriptor_signals(
     catalog: DocumentCatalog,
     associations_for: AssociationsForSource,
     project_id: str,
-    stale_source_keys: set[tuple[str, str]],
+    stale_source_keys: set[tuple[str, str]] | None = None,
 ) -> tuple[
     dict[str, ContextEvidenceSignal],
     dict[tuple[str, str, str], str | None],
+    dict[tuple[str, str, str], frozenset[str]],
 ]:
-    """Signals from project-visible descriptors (including excluded-as-stale)."""
-    current: set[str] = set()
-    stale: set[str] = set()
+    """Unsupported signals and classification coverage from project descriptors.
+
+    Scans ``ArtifactIndex.list_for_scope`` so malformed specs contribute
+    ``unsupported`` even when they are not anchors or relationship endpoints
+    (#675 AC10). Does **not** invent ``available``/``stale_only`` from the full
+    index — those come from the assembler's included / excluded evidence path.
+    """
+    stale_keys = stale_source_keys or set()
     unsupported: set[str] = set()
     diagnostics: dict[tuple[str, str, str], str | None] = {}
+    classified: dict[tuple[str, str, str], set[str]] = {}
 
     for descriptor in descriptors:
         associations = associations_for(descriptor.reference, project_id)
@@ -206,31 +232,24 @@ def collect_project_descriptor_signals(
             doc.status is not CatalogStatus.READY
             or doc.revision != descriptor.revision
         )
-        is_stale = key in stale_source_keys or non_current
+        is_stale = key in stale_keys or non_current
         is_unsupported = descriptor.diagnostic == "unsupported"
+        classified_contexts = {
+            assignment.context for assignment in descriptor.contexts
+        }
         for assoc in confirmed:
             scope = scope_key(assoc.scope)
+            classified.setdefault(scope, set()).update(classified_contexts)
             if is_unsupported:
                 diagnostics[scope] = "unsupported"
-            for assignment in descriptor.contexts:
-                context = assignment.context
-                if is_unsupported and not is_stale:
-                    unsupported.add(context)
-                elif is_stale:
-                    stale.add(context)
-                else:
-                    current.add(context)
+                if not is_stale:
+                    unsupported.update(classified_contexts)
 
     signals = {
-        context: ContextEvidenceSignal(
-            has_current=context in current,
-            has_stale=context not in current and context in stale,
-            has_unsupported=(
-                context not in current
-                and context not in stale
-                and context in unsupported
-            ),
-        )
-        for context in current | stale | unsupported
+        context: ContextEvidenceSignal(has_unsupported=True)
+        for context in unsupported
     }
-    return signals, diagnostics
+    classified_scopes = {
+        scope: frozenset(contexts) for scope, contexts in classified.items()
+    }
+    return signals, diagnostics, classified_scopes

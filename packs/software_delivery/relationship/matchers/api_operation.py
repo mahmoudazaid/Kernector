@@ -69,6 +69,16 @@ class ApiOperationMentionMatcher:
             if key in seen:
                 return
             seen.add(key)
+            # Emit a mention even when unresolved so MatchProjectReferences can
+            # persist an UnresolvedKey edge for structural conflict detection.
+            mentions.append(
+                MatchMention(
+                    identity=identity,
+                    locator=locator,
+                    rule_id=RULE_ID,
+                    relation_type=None,
+                )
+            )
             if not resolved:
                 diagnostics.append(
                     MatchDiagnostic(
@@ -79,15 +89,6 @@ class ApiOperationMentionMatcher:
                         locator=locator,
                     )
                 )
-                return
-            mentions.append(
-                MatchMention(
-                    identity=identity,
-                    locator=locator,
-                    rule_id=RULE_ID,
-                    relation_type=None,
-                )
-            )
 
         # operationId bare mentions
         for op_id in by_op_id:

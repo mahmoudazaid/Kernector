@@ -80,8 +80,14 @@ class Conflict:
             raise ProjectInputError("resolution must be ConflictResolution or None")
 
     def fingerprint(self) -> tuple[object, ...]:
-        """Deterministic identity for dedupe within one report."""
-        side_keys = frozenset(side.identity_key() for side in self.sides)
+        """Deterministic identity for dedupe within one report.
+
+        Locators are included so distinct claims between the same documents
+        (for example two missing operations) do not collapse.
+        """
+        side_keys = frozenset(
+            (*side.identity_key(), side.locator) for side in self.sides
+        )
         return (self.kind, self.detection, side_keys)
 
 
@@ -94,7 +100,10 @@ def sort_conflicts(conflicts: tuple[Conflict, ...]) -> tuple[Conflict, ...]:
                 conflict.kind,
                 conflict.detection,
                 tuple(
-                    sorted(side.identity_key() for side in conflict.sides)
+                    sorted(
+                        (*side.identity_key(), side.locator)
+                        for side in conflict.sides
+                    )
                 ),
             ),
         )

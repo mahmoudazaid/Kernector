@@ -9,6 +9,7 @@ from application.project.authorized_evidence import (
     AuthorizedEvidenceScope,
     ScopedArtifact,
     ScopedRelationship,
+    artifact_in_purpose_scope,
     authoritative_contract_artifacts,
     contract_is_authoritative,
     current_contract_operation_ids,
@@ -25,6 +26,7 @@ from domain.project.conflicts import (
 from domain.relationship.models import (
     FRESHNESS_CURRENT,
     FRESHNESS_REMOVED,
+    FRESHNESS_STALE,
     ORIGIN_DETERMINISTIC,
     ORIGIN_PROVIDER_DECLARED,
 )
@@ -35,7 +37,7 @@ def detect_structural_conflicts(
 ) -> tuple[Conflict, ...]:
     """Return structural conflicts for *scope*; never ranks or drops sides."""
     conflicts: list[Conflict] = []
-    conflicts.extend(_duplicate_key_conflicts(scope.artifacts))
+    conflicts.extend(_duplicate_key_conflicts(scope))
     conflicts.extend(_unresolved_reference_conflicts(scope))
     conflicts.extend(_relationship_disagreement_conflicts(scope.relationships))
     return dedupe_conflicts(tuple(conflicts))
@@ -50,14 +52,27 @@ def _side_from_artifact(artifact: ScopedArtifact, locator: str) -> ConflictSide:
     )
 
 
+def _side_from_evidence(edge: ScopedRelationship, *, kind_prefix: str) -> ConflictSide:
+    return ConflictSide(
+        source_type=edge.evidence_source_type,
+        source_id=edge.evidence_source_id,
+        revision=edge.evidence_revision,
+        locator=f"{kind_prefix}:{edge.evidence_locator}",
+    )
+
+
 def _duplicate_key_conflicts(
-    artifacts: Sequence[ScopedArtifact],
+    scope: AuthorizedEvidenceScope,
 ) -> list[Conflict]:
+    artifacts = [
+        artifact
+        for artifact in scope.artifacts
+        if artifact.diagnostic != "unsupported"
+        and artifact_in_purpose_scope(artifact, scope)
+    ]
     by_key: dict[str, list[ScopedArtifact]] = defaultdict(list)
     by_operation: dict[str, list[ScopedArtifact]] = defaultdict(list)
     for artifact in artifacts:
-        if artifact.diagnostic == "unsupported":
-            continue
         for key in artifact.external_keys:
             by_key[key].append(artifact)
         for part in artifact.parts:
@@ -177,14 +192,24 @@ def _endpoint_pair(edge: ScopedRelationship) -> frozenset[tuple[str, str]]:
     )
 
 
+def _endpoint_key(source_type: str, source_id: str) -> tuple[str, str]:
+    return (source_type, source_id)
+
+
 def _relationship_disagreement_conflicts(
     relationships: Sequence[ScopedRelationship],
 ) -> list[Conflict]:
-    removed_provider = [
+    """Provider loss (removed or provider_orphan→stale) vs current deterministic.
+
+    Matches direct same-endpoint pairs and bridge claims where a deterministic
+    subject links both ends of a provider edge (for example a robot file that
+    tags both Jira issues while the Jira link went stale).
+    """
+    provider_lost = [
         edge
         for edge in relationships
         if edge.origin == ORIGIN_PROVIDER_DECLARED
-        and edge.freshness == FRESHNESS_REMOVED
+        and edge.freshness in {FRESHNESS_REMOVED, FRESHNESS_STALE}
     ]
     current_deterministic = [
         edge
@@ -192,30 +217,66 @@ def _relationship_disagreement_conflicts(
         if edge.origin == ORIGIN_DETERMINISTIC
         and edge.freshness == FRESHNESS_CURRENT
     ]
+    # subject → objects reached by current deterministic edges
+    det_objects_by_subject: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(
+        set
+    )
+    det_by_pair: dict[frozenset[tuple[str, str]], list[ScopedRelationship]] = (
+        defaultdict(list)
+    )
+    for edge in current_deterministic:
+        subject = _endpoint_key(edge.subject_type, edge.subject_id)
+        obj = _endpoint_key(edge.object_type, edge.object_id)
+        det_objects_by_subject[subject].add(obj)
+        det_by_pair[_endpoint_pair(edge)].append(edge)
+
     conflicts: list[Conflict] = []
-    for removed in removed_provider:
+    seen_pairs: set[tuple[str, str]] = set()
+    for removed in provider_lost:
         removed_pair = _endpoint_pair(removed)
-        for deterministic in current_deterministic:
-            if _endpoint_pair(deterministic) != removed_pair:
-                continue
-            conflicts.append(
-                Conflict(
-                    kind=KIND_RELATIONSHIP_DISAGREEMENT,
-                    detection=DETECTION_STRUCTURAL,
-                    sides=(
-                        ConflictSide(
-                            source_type=removed.subject_type,
-                            source_id=removed.subject_id,
-                            revision=removed.subject_revision,
-                            locator=f"provider_removed:{removed.locator}",
-                        ),
-                        ConflictSide(
-                            source_type=deterministic.object_type,
-                            source_id=deterministic.object_id,
-                            revision=deterministic.object_revision,
-                            locator=f"deterministic:{deterministic.locator}",
-                        ),
+        matching_det: ScopedRelationship | None = None
+        direct = det_by_pair.get(removed_pair)
+        if direct:
+            matching_det = direct[0]
+        else:
+            ends = list(removed_pair)
+            if len(ends) == 2:
+                a, b = ends[0], ends[1]
+                for subject, objects in det_objects_by_subject.items():
+                    if a in objects and b in objects:
+                        # Prefer an edge that cites one of the ends.
+                        for edge in current_deterministic:
+                            sub = _endpoint_key(edge.subject_type, edge.subject_id)
+                            obj = _endpoint_key(edge.object_type, edge.object_id)
+                            if sub == subject and obj in {a, b}:
+                                matching_det = edge
+                                break
+                    if matching_det is not None:
+                        break
+        if matching_det is None:
+            continue
+        pair_key = (
+            removed.relationship_id,
+            matching_det.relationship_id,
+        )
+        if pair_key in seen_pairs:
+            continue
+        seen_pairs.add(pair_key)
+        prefix = (
+            "provider_removed"
+            if removed.freshness == FRESHNESS_REMOVED
+            else "provider_stale"
+        )
+        conflicts.append(
+            Conflict(
+                kind=KIND_RELATIONSHIP_DISAGREEMENT,
+                detection=DETECTION_STRUCTURAL,
+                sides=(
+                    _side_from_evidence(removed, kind_prefix=prefix),
+                    _side_from_evidence(
+                        matching_det, kind_prefix="deterministic"
                     ),
-                )
+                ),
             )
+        )
     return conflicts

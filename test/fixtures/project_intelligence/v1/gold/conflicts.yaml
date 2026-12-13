@@ -50,23 +50,37 @@ conflicts:
       relationships:
         - relationship_id: rel-provider
           origin: provider_declared
-          freshness: removed
-          relation_type: related_to
+          freshness: stale
+          relation_type: tests
           subject_type: jira
-          subject_id: jira:PROJ-123
-          subject_revision: r1
+          subject_id: jira:PROJ-140
           object_type: jira
-          object_id: jira:PROJ-140
-          object_revision: r1
-          locator: jira-link
+          object_id: jira:PROJ-123
+          evidence_source_type: jira
+          evidence_source_id: jira:PROJ-123
+          evidence_revision: r1
+          evidence_locator: "field=issuelinks;type=Tests;dir=in;key=PROJ-140"
         - relationship_id: rel-det
           origin: deterministic
           freshness: current
           relation_type: related_to
-          subject_type: jira
-          subject_id: jira:PROJ-123
-          subject_revision: r1
+          subject_type: github
+          subject_id: github:acme/proj-tests:tests/cancel_order.robot
+          object_type: jira
+          object_id: jira:PROJ-123
+          evidence_source_type: github
+          evidence_source_id: github:acme/proj-tests:tests/cancel_order.robot
+          evidence_revision: r1
+          evidence_locator: line=6
+        - relationship_id: rel-det-2
+          origin: deterministic
+          freshness: current
+          relation_type: related_to
+          subject_type: github
+          subject_id: github:acme/proj-tests:tests/cancel_order.robot
           object_type: jira
           object_id: jira:PROJ-140
-          object_revision: r2
-          locator: test-tag
+          evidence_source_type: github
+          evidence_source_id: github:acme/proj-tests:tests/cancel_order.robot
+          evidence_revision: r1
+          evidence_locator: line=7

@@ -157,32 +157,56 @@ def test_truncation_absence_is_not_unresolved_or_duplicate() -> None:
     assert detect_structural_conflicts(scope) == ()
 
 
+def _edge(
+    *,
+    relationship_id: str,
+    origin: str,
+    freshness: str,
+    subject_id: str,
+    object_id: str,
+    evidence_source_id: str,
+    evidence_locator: str,
+    relation_type: str = "related_to",
+    subject_type: str = "jira",
+    object_type: str = "jira",
+    evidence_source_type: str = "jira",
+    evidence_revision: str = "r1",
+) -> ScopedRelationship:
+    return ScopedRelationship(
+        relationship_id=relationship_id,
+        origin=origin,
+        freshness=freshness,
+        relation_type=relation_type,
+        subject_type=subject_type,
+        subject_id=subject_id,
+        object_type=object_type,
+        object_id=object_id,
+        evidence_source_type=evidence_source_type,
+        evidence_source_id=evidence_source_id,
+        evidence_revision=evidence_revision,
+        evidence_locator=evidence_locator,
+    )
+
+
 def test_provider_removed_vs_deterministic_disagreement() -> None:
-    removed = ScopedRelationship(
+    removed = _edge(
         relationship_id="rel-provider",
         origin=ORIGIN_PROVIDER_DECLARED,
         freshness=FRESHNESS_REMOVED,
-        relation_type="related_to",
-        subject_type="jira",
         subject_id="jira:PROJ-123",
-        subject_revision="r1",
-        object_type="jira",
         object_id="jira:PROJ-140",
-        object_revision="r1",
-        locator="jira-link",
+        evidence_source_id="jira:PROJ-123",
+        evidence_locator="jira-link",
     )
-    deterministic = ScopedRelationship(
+    deterministic = _edge(
         relationship_id="rel-det",
         origin=ORIGIN_DETERMINISTIC,
         freshness=FRESHNESS_CURRENT,
-        relation_type="related_to",
-        subject_type="jira",
         subject_id="jira:PROJ-123",
-        subject_revision="r1",
-        object_type="jira",
         object_id="jira:PROJ-140",
-        object_revision="r2",
-        locator="test-tag",
+        evidence_source_id="github:robot",
+        evidence_source_type="github",
+        evidence_locator="line=6",
     )
     scope = AuthorizedEvidenceScope(
         artifacts=(),
@@ -194,41 +218,94 @@ def test_provider_removed_vs_deterministic_disagreement() -> None:
     assert conflicts[0].kind == KIND_RELATIONSHIP_DISAGREEMENT
     assert conflicts[0].detection == DETECTION_STRUCTURAL
     assert len(conflicts[0].sides) == 2
+    assert {side.locator for side in conflicts[0].sides} == {
+        "provider_removed:jira-link",
+        "deterministic:line=6",
+    }
 
 
-def test_provider_orphan_stale_is_not_disagreement() -> None:
-    stale = ScopedRelationship(
+def test_provider_orphan_stale_vs_deterministic_is_disagreement() -> None:
+    """provider_orphan maps to stale; still disagrees with current deterministic."""
+    stale = _edge(
         relationship_id="rel-stale",
         origin=ORIGIN_PROVIDER_DECLARED,
         freshness=FRESHNESS_STALE,
-        relation_type="related_to",
-        subject_type="jira",
-        subject_id="jira:PROJ-123",
-        subject_revision="r1",
-        object_type="jira",
-        object_id="jira:PROJ-140",
-        object_revision="r1",
-        locator="jira-link",
+        subject_id="jira:PROJ-140",
+        object_id="jira:PROJ-123",
+        evidence_source_id="jira:PROJ-123",
+        evidence_locator="field=issuelinks",
     )
-    deterministic = ScopedRelationship(
-        relationship_id="rel-det",
+    det_a = _edge(
+        relationship_id="rel-det-a",
         origin=ORIGIN_DETERMINISTIC,
         freshness=FRESHNESS_CURRENT,
-        relation_type="related_to",
-        subject_type="jira",
-        subject_id="jira:PROJ-123",
-        subject_revision="r1",
-        object_type="jira",
+        subject_type="github",
+        subject_id="github:robot",
+        object_id="jira:PROJ-123",
+        evidence_source_type="github",
+        evidence_source_id="github:robot",
+        evidence_locator="line=6",
+    )
+    det_b = _edge(
+        relationship_id="rel-det-b",
+        origin=ORIGIN_DETERMINISTIC,
+        freshness=FRESHNESS_CURRENT,
+        subject_type="github",
+        subject_id="github:robot",
         object_id="jira:PROJ-140",
-        object_revision="r2",
-        locator="test-tag",
+        evidence_source_type="github",
+        evidence_source_id="github:robot",
+        evidence_locator="line=7",
     )
     scope = AuthorizedEvidenceScope(
         artifacts=(),
-        relationships=(stale, deterministic),
+        relationships=(stale, det_a, det_b),
         context_outcomes={},
     )
-    assert detect_structural_conflicts(scope) == ()
+    conflicts = detect_structural_conflicts(scope)
+    assert len(conflicts) == 1
+    assert conflicts[0].kind == KIND_RELATIONSHIP_DISAGREEMENT
+    assert any(
+        side.locator.startswith("provider_stale:") for side in conflicts[0].sides
+    )
+
+
+def test_fingerprint_keeps_distinct_unresolved_operations() -> None:
+    contract = _artifact(
+        "drive:api",
+        contexts=("api_contract",),
+        source_type="google_drive",
+        parts=(
+            ArtifactPart(
+                kind="operation",
+                part_key="post:/orders",
+                operation_id="createOrder",
+            ),
+        ),
+    )
+    story = _artifact(
+        "jira:PROJ-1",
+        keys=("PROJ-1",),
+        referenced_operation_ids=("refundOrder", "voidOrder"),
+    )
+    scope = AuthorizedEvidenceScope(
+        artifacts=(contract, story),
+        relationships=(),
+        context_outcomes={
+            "api_contract": ContextOutcome.AVAILABLE,
+            "business": ContextOutcome.AVAILABLE,
+        },
+    )
+    conflicts = detect_structural_conflicts(scope)
+    unresolved = [c for c in conflicts if c.kind == KIND_UNRESOLVED_REFERENCE]
+    assert len(unresolved) == 2
+    locators = {
+        side.locator
+        for conflict in unresolved
+        for side in conflict.sides
+        if side.locator.startswith("reference:")
+    }
+    assert locators == {"reference:refundOrder", "reference:voidOrder"}
 
 
 def test_purpose_excluded_contract_blocks_unresolved() -> None:

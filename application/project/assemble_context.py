@@ -15,6 +15,7 @@ from application.project.conflict_scope_builder import ConflictScopeBuilder
 from application.project.context_status import (
     ContextEvidenceSignal,
     build_context_status,
+    collect_project_descriptor_signals,
     merge_signals,
     scope_key,
     signals_from_included_items,
@@ -197,7 +198,7 @@ class AssembleProjectContext:
         excluded = _ExclusionTally()
         evidence_signals: dict[str, ContextEvidenceSignal] = {}
         diagnostics_by_scope: dict[tuple[str, str, str], str | None] = {}
-        conflict_scope = ConflictScopeBuilder()
+        relationship_views: list[RelationshipView] = []
         history_status = (
             HISTORY_NOT_AVAILABLE if request.include_history else None
         )
@@ -208,7 +209,6 @@ class AssembleProjectContext:
             request,
             evidence_signals=evidence_signals,
             diagnostics_by_scope=diagnostics_by_scope,
-            conflict_scope=conflict_scope,
         )
         steps.append("anchors_resolved")
         verified, inferred = self._collect_one_hop(
@@ -219,7 +219,7 @@ class AssembleProjectContext:
             excluded=excluded,
             evidence_signals=evidence_signals,
             diagnostics_by_scope=diagnostics_by_scope,
-            conflict_scope=conflict_scope,
+            relationship_views=relationship_views,
         )
         steps.append("relationships_listed")
 
@@ -289,6 +289,21 @@ class AssembleProjectContext:
             (*anchors_items, *verified, *inferred, *retrieved)
         )
 
+        # Scan all project-visible descriptors so unsupported/malformed specs
+        # and classification-derived contexts contribute even when unreachable
+        # via anchors or relationship endpoints (#675 AC10 / ADR 0011 §10.5).
+        project_associations = self._associations_for_project(request.project_id)
+        scan_signals, scan_diagnostics, classified_scopes = (
+            collect_project_descriptor_signals(
+                descriptors=self._index.list_for_scope(),
+                catalog=self._catalog,
+                associations_for=self._associations_for,
+                project_id=request.project_id,
+            )
+        )
+        for scope, diagnostic in scan_diagnostics.items():
+            diagnostics_by_scope.setdefault(scope, diagnostic)
+
         (
             anchors_items,
             verified,
@@ -311,7 +326,6 @@ class AssembleProjectContext:
             anchors_items, verified, inferred, retrieved, memory_items
         )
 
-        project_associations = self._associations_for_project(request.project_id)
         sync_rows = self._load_sync_statuses(
             request.project_id, project_associations
         )
@@ -323,11 +337,26 @@ class AssembleProjectContext:
             vocabulary_contexts=vocabulary_contexts,
             associations=project_associations,
             sync_statuses=sync_rows,
-            signals=merge_signals(evidence_signals, pre_budget_signals),
+            signals=merge_signals(
+                evidence_signals, pre_budget_signals, scan_signals
+            ),
             diagnostics_by_scope=diagnostics_by_scope,
+            classified_scopes=classified_scopes,
         )
         steps.append("context_status_built")
 
+        # Authorized conflict scope is built *after* freshness, purpose, and
+        # inferred gating — only bundle-included artifacts plus retained
+        # relationship views (ADR 0011 §10.4 / ARCHITECTURE.md).
+        conflict_scope = ConflictScopeBuilder()
+        for item in (*anchors_items, *verified, *inferred, *retrieved):
+            descriptor = self._index.get(
+                SourceReference(item.source_id, item.source_type)
+            )
+            if descriptor is not None:
+                conflict_scope.add_descriptor(descriptor)
+        for view in relationship_views:
+            conflict_scope.add_relationship_view(view)
         authorized = conflict_scope.build(
             context_status=context_status,
             policy=policy,
@@ -440,7 +469,6 @@ class AssembleProjectContext:
         *,
         evidence_signals: dict[str, ContextEvidenceSignal] | None = None,
         diagnostics_by_scope: dict[tuple[str, str, str], str | None] | None = None,
-        conflict_scope: ConflictScopeBuilder | None = None,
     ) -> tuple[list[tuple[str, ContextBundleItem]], tuple[str, ...]]:
         if not request.anchors:
             return [], ()
@@ -479,8 +507,6 @@ class AssembleProjectContext:
                 if item is None:
                     continue
                 found = True
-                if conflict_scope is not None:
-                    conflict_scope.add_descriptor(match.descriptor)
                 resolved.append((key, item))
             if not found:
                 unresolved.append(key)
@@ -496,7 +522,7 @@ class AssembleProjectContext:
         excluded: _ExclusionTally,
         evidence_signals: dict[str, ContextEvidenceSignal],
         diagnostics_by_scope: dict[tuple[str, str, str], str | None],
-        conflict_scope: ConflictScopeBuilder | None = None,
+        relationship_views: list[RelationshipView] | None = None,
     ) -> tuple[list[ContextBundleItem], list[ContextBundleItem]]:
         # List once per distinct key, then keep one view per relationship_id so
         # multi-match anchors and shared edges are not counted twice.
@@ -520,11 +546,11 @@ class AssembleProjectContext:
                 view.object.part_key or "",
             ),
         )
+        if relationship_views is not None:
+            relationship_views.extend(ranked)
         verified: list[ContextBundleItem] = []
         inferred: list[ContextBundleItem] = []
         for view in ranked:
-            if conflict_scope is not None:
-                conflict_scope.add_relationship_view(view)
             if view.verification == VERIFICATION_REJECTED:
                 continue
             if view.freshness == FRESHNESS_STALE:
@@ -557,7 +583,6 @@ class AssembleProjectContext:
                 section_inferred=view.verification == VERIFICATION_UNVERIFIED,
                 evidence_signals=evidence_signals,
                 diagnostics_by_scope=diagnostics_by_scope,
-                conflict_scope=conflict_scope,
             )
             if neighbour is None:
                 continue
@@ -584,7 +609,6 @@ class AssembleProjectContext:
         section_inferred: bool = False,
         evidence_signals: dict[str, ContextEvidenceSignal] | None = None,
         diagnostics_by_scope: dict[tuple[str, str, str], str | None] | None = None,
-        conflict_scope: ConflictScopeBuilder | None = None,
     ) -> ContextBundleItem | None:
         endpoint = view.object if view.direction == "outward" else view.subject
         if endpoint.kind == "unresolved":
@@ -618,8 +642,6 @@ class AssembleProjectContext:
                 diagnostics_by_scope,
             )
             return None
-        if conflict_scope is not None:
-            conflict_scope.add_descriptor(descriptor)
         # Keep listing-perspective relation_type on the item; classify with
         # the canonical name so inward inverses still match pack rules.
         canonical = view.canonical_relation_type or view.relation_type
