@@ -27,6 +27,8 @@ REQUIRED_PATHS: tuple[str, ...] = (
     "profile_variants/unrecognized/tests/WeirdTest.xyz",
     "gold/profile_proj.yaml",
     "gold/context_PROJ-123.yaml",
+    "gold/conflicts.yaml",
+    "api/broken.yaml",
     "jira/PROJ-123.json",
     "jira/PROJ-130.json",
     "jira/PROJ-140.json",

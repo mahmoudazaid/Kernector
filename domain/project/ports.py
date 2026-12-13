@@ -10,9 +10,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 
 from domain.knowledge import CatalogDocument
+from domain.project.context_outcomes import SyncOutcome
 from domain.project.models import (
     AssociationEvidence,
     Project,
@@ -186,6 +188,15 @@ class TokenCounter(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class ConflictCitation:
+    """One source identity+revision cited by an approved decision (#675)."""
+
+    source_type: str
+    source_id: str
+    revision: str
+
+
+@dataclass(frozen=True, slots=True)
 class ApprovedMemoryItem:
     """Approved project-memory candidate for the bundle memory section (#331/#673)."""
 
@@ -196,6 +207,7 @@ class ApprovedMemoryItem:
     source_id: str = ""
     revision: str = ""
     association: str = ""
+    cites: tuple[ConflictCitation, ...] = ()
 
 
 class ApprovedMemoryPort(Protocol):
@@ -203,4 +215,30 @@ class ApprovedMemoryPort(Protocol):
 
     def list_approved(self, project_id: str) -> tuple[ApprovedMemoryItem, ...]:
         """Return approved memory items for *project_id*."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class AssociationSyncStatus:
+    """Sync outcome for one project source association (#675; adapter in #678)."""
+
+    scope: SourceScope
+    last_synced_at: datetime | None
+    revision: str | None
+    last_sync_outcome: SyncOutcome
+
+
+class SyncStatusPort(Protocol):
+    """Read per-association sync outcomes for context freshness (#675)."""
+
+    def statuses_for(
+        self,
+        project_id: str,
+        associations: Sequence[SourceAssociation],
+    ) -> tuple[AssociationSyncStatus, ...]:
+        """Return one status per requested association.
+
+        Missing associations produce no row. Adapter failures must fail closed
+        to ``unknown`` without fabricating timestamps.
+        """
         ...
