@@ -198,7 +198,8 @@ other provider types as permanent core entities.
 
 Answer provenance uses application `Citation` (`application/contracts.py`) and
 the `application/citations/` concern package (`build_citations`,
-`CitationNavigation`, `ParentSourceReference`, `CitationResolver` port).
+`CitationNavigation`, `ParentSourceReference`, `CitationResolver` port,
+`CitationUrlPolicy` / `CitationDisclosure` ports).
 Closed `EvidenceLocation` types and the `LocationProvenance` port live in
 `domain/citations/` so infrastructure parsers/adapters can attach locations
 without importing `application`; `application/citations/location.py`
@@ -212,13 +213,34 @@ are unchanged here (#703/#704).
   (`page`, `paragraph`, `cell_range`, `slide`, `line_range`, `section`,
   `anchor`) from `domain.citations.location`. Unknown types and invalid
   bounds are rejected (`DomainValidationError` at the domain boundary).
+- **Location provenance producer boundary (#698 / ADR 0020 D3):** optional
+  raw `location_provenance` may attach on `SourceDocument` at create time
+  **without** Protocol/`accept` checks. The sole soft-reject boundary is
+  ingest → `accept_location_provenance` (`domain/citations/provenance.py`):
+  invalid → strip to absent + closed reason log; empty → absent; valid →
+  rebuild with immutable `AcceptedLocationProvenance` (no live producer).
+  Segment rule is non-decreasing `start` only (overlaps / same-start
+  allowed). Modes are exclusive: non-empty segments **xor**
+  line-addressable. Content/metadata/processing fingerprints ignore
+  provenance. Chunk location derivation / persistence is `#700`. Real
+  format/connector producers plug in via a producer-independent fixture
+  Protocol (`test/domain/citations/location_provenance_conformance.py`)
+  for `#699` — each fixture declares a single mode (`segments` or
+  `line_addressable`); shared suite code is not edited per producer.
 - **Multi-location degradation:** set `location` only when a single location
   fully covers the cited content; otherwise `location=None` (prefer
   `source_only` + `not_resolvable` / `legacy_ingest` when navigation is
   supplied). Contiguous merges are owned by later extraction Stories.
 - **Navigation ≠ authorization:** structural `available` requires a non-blank
-  `canonical_uri` but does not imply the caller may open it. Runtime URL trust
-  and RBAC → #697.
+  `canonical_uri` but does not imply the caller may open it. Runtime URL
+  trust and dual-gate RBAC live in `#697`: application
+  `CitationDisclosure` + `CitationUrlPolicy` (ports only; no
+  `composition` import), with the sole URL-policy / per-workspace trusted
+  origins builder under `composition/citations/`. Unauthorized evidence is
+  omitted; URI-policy failure clears URI fields and sets
+  `navigation=unavailable`. Callers (#696) must pass
+  `TrustedCitationScope` from trusted provenance — no caller-workspace
+  fallback.
 - **Boundary with #273:** citations are answer provenance;
   `AskRequest.grounding*` is request input — do not share or redefine those
   types as citation types.
@@ -810,7 +832,7 @@ build it.
   verification, freshness, evidence, and each end's contexts. Edges are
   scoped to the observing source's project; they never leak across projects.
 
-#### Context assembly (#673 / #674 / Feature #377)
+#### Context assembly (#673 / #674 / #675 / Feature #377)
 
 - **Use case.** `AssembleProjectContext` (`application/project/assemble_context.py`)
   returns an ephemeral `ProjectContextBundle` for the built-in `answer`
@@ -822,26 +844,54 @@ build it.
   narrowing is rejected for `answer`. Unknown purposes fail closed.
 - **Context groups.** Budgeted items carry per-context memberships and
   `context_groups` refs; multi-context items are budgeted once.
+- **Context status (#675).** Every registered context has exactly one
+  `context_status` outcome (ADR 0011 §10.5): `excluded_by_purpose` →
+  `not_associated` → `available` → `stale_only` → `unsupported` → `empty`.
+  Usable current evidence on any association wins over stale/unsupported from
+  others. Per-association rows carry nullable `as_of` / revision and
+  `last_sync_outcome`. Stale items remain excluded counts only; status may
+  still be `stale_only`.
+- **Sync status port (#675).** `SyncStatusPort` reports
+  `succeeded` \| `failed` \| `never_run` \| `unknown` per association.
+  Composition wires `UnknownSyncStatusAdapter` until #678; adapter failures
+  fail closed to `unknown` without inventing timestamps. Failed sync keeps
+  the previous successful `as_of` when the port supplies it (ADR 0012 §3).
+- **Structural conflicts (#675).** `DetectStructuralConflicts` runs on an
+  `AuthorizedEvidenceScope` built after authz, association resolve, freshness
+  and purpose policy — not on budget-truncated retrieval alone. Detection is
+  deterministic (`detection=structural`): duplicate current anchor key /
+  operation id, gated `unresolved_reference`, and provider-declared removal
+  vs current deterministic disagreement. Incomplete / truncated / never-
+  associated evidence does not emit false conflicts. Shared `Conflict` shape
+  (kind, detection, sides[], optional resolution) is reused by #389 (`model`)
+  and #438; sides are never dropped or ranked. Ordering and dedupe are
+  fingerprint-stable.
+- **Resolution labelling (#675 / #331).** Approved memory decisions with
+  `review_state=current` that cite every conflicting side identity+revision
+  attach `resolution.decision_ids` (all matches, sorted). Partial cites and
+  non-current states do not resolve; `pending_challenge` is reserved only.
 - **Two-hop paths.** Declared only from matching anchor contexts; second hop
   is listed by midpoint `part_key` and limited to the midpoint's own source.
   Unverified first hops are skipped unless `include_inferred`.
-- **Authorization.** Before any lookup, relationship list, retrieval or memory
-  read, composition runs `may_access_project(..., "project.read")` over one
-  shared `MembershipGrantProjectAccessPolicy`. Denial raises
+- **Authorization.** Before any lookup, relationship list, retrieval, sync
+  status or memory read, composition runs
+  `may_access_project(..., "project.read")` over one shared
+  `MembershipGrantProjectAccessPolicy`. Denial raises
   `ProjectAccessDeniedError`, mapped to the same sanitized 404
   `project_not_found` as `ProjectNotFoundError` (ADR 0016 §6).
 - **Ports.** Injected seams: artifact lookup, one-hop relationship list,
   model-free `RetrieveKnowledgeProtocol` (composition wires plain
   `RetrieveKnowledge` by default; no rewriter / `ChatModel` inside the
   assembler), `TokenCounter` (character-based default), optional
-  `ApprovedMemoryPort`, catalog/index/chunk reads, association resolve, and
-  optional `ContextSelectionPolicyRegistry`.
+  `ApprovedMemoryPort`, optional `SyncStatusPort`, catalog/index/chunk reads,
+  association resolve, and optional `ContextSelectionPolicyRegistry`.
 - **Sections.** `anchors`, `verified_related`, `inferred_related` (only when
   `include_inferred`), `retrieved_evidence`, `approved_memory`, `excluded`
-  (counts by reason), and `trace` (steps, counts, budget use, truncated
-  sections, unresolved anchors, memory/history status). Every item is marked
-  untrusted and carries source reference, revision and association. Approved
-  memory is never filtered by context membership (ADR 0011 §10).
+  (counts by reason), `context_status`, `conflicts`, and `trace` (steps,
+  counts, budget use, truncated sections, unresolved anchors, memory/history
+  status). Every item is marked untrusted and carries source reference,
+  revision and association. Approved memory is never filtered by context
+  membership (ADR 0011 §10). The bundle never claims completeness.
 - **Freshness.** `stale` and `removed` edges and non-current revisions are
   excluded and counted; they are not returned as evidence (ADR 0011 §7 as
   accepted for #673).
@@ -851,8 +901,8 @@ build it.
   weights preserve incoming relevance order; budget never exceeded.
 - **Composition.** `build_assemble_project_context` in
   `composition/project/assemble.py` binds one `workspace_id`, reuses a caller
-  retriever when provided (A5), wires pack selection policies, and does not
-  expose MCP yet (#677).
+  retriever when provided (A5), wires pack selection policies and the unknown
+  sync-status stub, and does not expose MCP yet (#677).
 - **Rewrite isolation.** `RewriteAndRetrieveKnowledge` forwards every
   `RetrieveRequest` field and skips the rewriter for identifier-only requests.
 

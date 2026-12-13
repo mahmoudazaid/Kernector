@@ -1,0 +1,86 @@
+# Structural conflict gold for #675 / ADR 0011 §10.4.
+# Each entry lists the authorized evidence that must produce exactly one conflict
+# of the named kind (detection=structural). #389 may append model entries later.
+conflicts:
+  - kind: duplicate_key
+    detection: structural
+    evidence:
+      artifacts:
+        - source_type: jira
+          source_id: jira:PROJ-123
+          revision: r1
+          external_keys: [PROJ-1]
+          contexts: [business]
+        - source_type: jira
+          source_id: jira:PROJ-999
+          revision: r1
+          external_keys: [PROJ-1]
+          contexts: [business]
+      context_outcomes:
+        business: available
+      relationships: []
+
+  - kind: unresolved_reference
+    detection: structural
+    evidence:
+      artifacts:
+        - source_type: google_drive
+          source_id: drive:api
+          revision: r1
+          contexts: [api_contract]
+          parts:
+            - kind: operation
+              part_key: "post:/orders"
+              operation_id: cancelOrder
+        - source_type: jira
+          source_id: jira:PROJ-1
+          revision: r1
+          contexts: [business]
+          referenced_operation_ids: [missingOp]
+      context_outcomes:
+        api_contract: available
+        business: available
+      relationships: []
+
+  - kind: relationship_disagreement
+    detection: structural
+    evidence:
+      artifacts: []
+      context_outcomes: {}
+      relationships:
+        - relationship_id: rel-provider
+          origin: provider_declared
+          freshness: stale
+          relation_type: tests
+          subject_type: jira
+          subject_id: jira:PROJ-140
+          object_type: jira
+          object_id: jira:PROJ-123
+          evidence_source_type: jira
+          evidence_source_id: jira:PROJ-123
+          evidence_revision: r1
+          evidence_locator: "field=issuelinks;type=Tests;dir=in;key=PROJ-140"
+        - relationship_id: rel-det
+          origin: deterministic
+          freshness: current
+          relation_type: related_to
+          subject_type: github
+          subject_id: github:acme/proj-tests:tests/cancel_order.robot
+          object_type: jira
+          object_id: jira:PROJ-123
+          evidence_source_type: github
+          evidence_source_id: github:acme/proj-tests:tests/cancel_order.robot
+          evidence_revision: r1
+          evidence_locator: line=6
+        - relationship_id: rel-det-2
+          origin: deterministic
+          freshness: current
+          relation_type: related_to
+          subject_type: github
+          subject_id: github:acme/proj-tests:tests/cancel_order.robot
+          object_type: jira
+          object_id: jira:PROJ-140
+          evidence_source_type: github
+          evidence_source_id: github:acme/proj-tests:tests/cancel_order.robot
+          evidence_revision: r1
+          evidence_locator: line=7

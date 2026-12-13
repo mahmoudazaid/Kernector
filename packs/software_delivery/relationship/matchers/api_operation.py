@@ -63,12 +63,26 @@ class ApiOperationMentionMatcher:
         diagnostics: list[MatchDiagnostic] = []
         seen: set[tuple[str, str]] = set()
 
+        def _path_shaped(raw_path: str) -> bool:
+            cleaned = raw_path.strip().strip("`\"'")
+            return cleaned.startswith("/")
+
         def _add(identity: str, line: int, *, resolved: bool) -> None:
             locator = f"line={line}"
             key = (identity, locator)
             if key in seen:
                 return
             seen.add(key)
+            # Emit a mention even when unresolved so MatchProjectReferences can
+            # persist an UnresolvedKey edge for structural conflict detection.
+            mentions.append(
+                MatchMention(
+                    identity=identity,
+                    locator=locator,
+                    rule_id=RULE_ID,
+                    relation_type=None,
+                )
+            )
             if not resolved:
                 diagnostics.append(
                     MatchDiagnostic(
@@ -79,15 +93,6 @@ class ApiOperationMentionMatcher:
                         locator=locator,
                     )
                 )
-                return
-            mentions.append(
-                MatchMention(
-                    identity=identity,
-                    locator=locator,
-                    rule_id=RULE_ID,
-                    relation_type=None,
-                )
-            )
 
         # operationId bare mentions
         for op_id in by_op_id:
@@ -104,13 +109,15 @@ class ApiOperationMentionMatcher:
                 return entry.raw_part_key
             return fallback
 
-        # Explicit METHOD path
+        # Explicit METHOD path — look up first; path-shape only gates unresolved.
         for match in _METHOD_PATH.finditer(content):
             method, raw_path = match.group(1), match.group(2)
             identity = normalize_method_path(method, raw_path)
             line = content.count("\n", 0, match.start()) + 1
             entry = by_method_path.get(identity)
             if entry is None:
+                if not _path_shaped(raw_path):
+                    continue
                 _add(identity, line, resolved=False)
             else:
                 _add(_mention_identity(entry, identity), line, resolved=True)
@@ -122,11 +129,15 @@ class ApiOperationMentionMatcher:
             line = content.count("\n", 0, match.start()) + 1
             entry = by_method_path.get(identity)
             if entry is None:
+                if not _path_shaped(raw_path):
+                    continue
                 _add(identity, line, resolved=False)
             else:
                 _add(_mention_identity(entry, identity), line, resolved=True)
 
-        if len(mentions) + len(diagnostics) > request.limits.max_mentions:
+        # Count each mention once; unresolved diagnostics pair with a mention
+        # and must not double-count against max_mentions (#675 review).
+        if len(mentions) > request.limits.max_mentions:
             return MatchOutcome(
                 diagnostics=(
                     MatchDiagnostic(
@@ -135,7 +146,7 @@ class ApiOperationMentionMatcher:
                         source=request.source,
                         revision=request.revision,
                         limit=request.limits.max_mentions,
-                        observed_count=len(mentions) + len(diagnostics),
+                        observed_count=len(mentions),
                     ),
                 )
             )
