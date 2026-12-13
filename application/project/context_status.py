@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import zip_longest
 
+from application.project.resolve import document_scopes
 from domain.artifact.models import ArtifactDescriptor
 from domain.knowledge import CatalogStatus, SourceReference
 from domain.ports import DocumentCatalog
@@ -16,7 +18,7 @@ from domain.project.context_outcomes import (
     SyncOutcome,
 )
 from domain.project.models import AssociationState, SourceAssociation, SourceScope
-from domain.project.ports import AssociationSyncStatus
+from domain.project.ports import AssociationSyncStatus, SourceScopeResolver
 from domain.project.selection_policy import ContextSelectionPolicy
 
 AssociationsForSource = Callable[
@@ -41,17 +43,73 @@ def scope_key(scope: SourceScope) -> tuple[str, str, str]:
     return (scope.connector_id, scope.scope_kind, scope.scope_value)
 
 
-def _source_matches_scope(reference: SourceReference, scope: SourceScope) -> bool:
-    """Heuristic: confirmed association scope_value appears in the source id.
+def _cheap_scope_admit(source_id: str, scope: SourceScope) -> bool:
+    """Provider-neutral structural admit (not substring) when resolvers are absent.
 
-    Avoids per-descriptor ``associations_for`` / catalog scope resolution on
-    the interactive assemble path. Common ids embed the scope value
-    (``github:owner/repo:path``, ``jira:PROJ-123``).
+    Matches:
+    - exact ``scope_value``
+    - ``{value}:…`` / ``…:{value}:…`` (owner/name:path with optional prefix)
+    - ``…/{KEY}:{KEY}-{digits}`` keyed scopes without sibling-key collisions
+    Folder-style containment needs resolvers via ``document_scopes``.
     """
     value = scope.scope_value
     if not value:
         return False
-    return value in reference.source_id
+    if source_id == value:
+        return True
+    if source_id.startswith(f"{value}:") or f":{value}:" in f":{source_id}":
+        return True
+    needle = f"/{value}:{value}-"
+    marker = f"/{source_id}"
+    if needle not in marker:
+        return False
+    start = source_id.rfind(f"{value}:{value}-")
+    if start < 0:
+        return False
+    suffix = source_id[start + len(f"{value}:{value}-") :]
+    return bool(suffix) and suffix.isdecimal()
+
+
+def _associations_for_scopes(
+    confirmed: Sequence[SourceAssociation],
+    scopes: set[SourceScope],
+) -> tuple[SourceAssociation, ...]:
+    return tuple(assoc for assoc in confirmed if assoc.scope in scopes)
+
+
+def _associations_cheap(
+    reference: SourceReference,
+    confirmed: Sequence[SourceAssociation],
+) -> tuple[SourceAssociation, ...]:
+    return tuple(
+        assoc
+        for assoc in confirmed
+        if _cheap_scope_admit(reference.source_id, assoc.scope)
+    )
+
+
+def _cap_matched_round_robin(
+    matched: Sequence[tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]]],
+    max_descriptors: int,
+) -> tuple[
+    tuple[tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]], ...],
+    bool,
+]:
+    """Cap matches without letting one source_type hide the rest."""
+    if len(matched) <= max_descriptors:
+        return tuple(matched), False
+    by_type: dict[str, list[tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]]]] = {}
+    for item in matched:
+        by_type.setdefault(item[0].reference.source_type, []).append(item)
+    capped: list[tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]]] = []
+    for group in zip_longest(*by_type.values()):
+        for item in group:
+            if item is None:
+                continue
+            capped.append(item)
+            if len(capped) >= max_descriptors:
+                return tuple(capped), True
+    return tuple(capped), len(matched) > len(capped)
 
 
 def confirmed_for_context(
@@ -216,6 +274,7 @@ def collect_project_descriptor_signals(
     project_associations: Sequence[SourceAssociation],
     stale_source_keys: set[tuple[str, str]] | None = None,
     max_descriptors: int = _MAX_DESCRIPTOR_SCAN,
+    scope_resolvers: Mapping[str, SourceScopeResolver] | None = None,
 ) -> tuple[
     dict[str, ContextEvidenceSignal],
     dict[tuple[str, str, str], str | None],
@@ -224,10 +283,11 @@ def collect_project_descriptor_signals(
     """Unsupported signals and classification coverage from project descriptors.
 
     Starts from the project's confirmed association scopes and only inspects
-    descriptors whose source id embeds a matching ``scope_value``, capped like
-    catalogue matching so assemble stays interactive (#675 AC10 / review).
-    Does **not** invent ``available``/``stale_only`` from the full index —
-    those come from the assembler's included / excluded evidence path.
+    descriptors that structurally (or via connector resolvers) belong to those
+    scopes, capped like catalogue matching so assemble stays interactive
+    (#675 AC10 / review). Does **not** invent ``available``/``stale_only``
+    from the full index — those come from the assembler's included /
+    excluded evidence path.
     """
     confirmed = [
         assoc
@@ -241,21 +301,28 @@ def collect_project_descriptor_signals(
     unsupported: set[str] = set()
     diagnostics: dict[tuple[str, str, str], str | None] = {}
     classified: dict[tuple[str, str, str], set[str]] = {}
-    scanned = 0
+    resolvers = scope_resolvers or {}
 
+    matched: list[tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]]] = []
     for descriptor in descriptors:
-        matching = [
-            assoc
-            for assoc in confirmed
-            if _source_matches_scope(descriptor.reference, assoc.scope)
-        ]
-        if not matching:
-            continue
-        scanned += 1
-        if scanned > max_descriptors:
-            break
-        key = (descriptor.reference.source_type, descriptor.reference.source_id)
         doc = catalog.get(descriptor.reference)
+        if resolvers and doc is not None:
+            matching = _associations_for_scopes(
+                confirmed, set(document_scopes(doc, resolvers))
+            )
+        else:
+            matching = _associations_cheap(descriptor.reference, confirmed)
+        if matching:
+            matched.append((descriptor, matching))
+
+    capped, truncated = _cap_matched_round_robin(matched, max_descriptors)
+    if truncated:
+        for assoc in confirmed:
+            diagnostics.setdefault(scope_key(assoc.scope), "scan_truncated")
+
+    for descriptor, matching in capped:
+        doc = catalog.get(descriptor.reference)
+        key = (descriptor.reference.source_type, descriptor.reference.source_id)
         non_current = doc is None or (
             doc.status is not CatalogStatus.READY
             or doc.revision != descriptor.revision

@@ -109,15 +109,15 @@ class ApiOperationMentionMatcher:
                 return entry.raw_part_key
             return fallback
 
-        # Explicit METHOD path — path-shaped only (raw path starts with /).
+        # Explicit METHOD path — look up first; path-shape only gates unresolved.
         for match in _METHOD_PATH.finditer(content):
             method, raw_path = match.group(1), match.group(2)
-            if not _path_shaped(raw_path):
-                continue
             identity = normalize_method_path(method, raw_path)
             line = content.count("\n", 0, match.start()) + 1
             entry = by_method_path.get(identity)
             if entry is None:
+                if not _path_shaped(raw_path):
+                    continue
                 _add(identity, line, resolved=False)
             else:
                 _add(_mention_identity(entry, identity), line, resolved=True)
@@ -125,12 +125,12 @@ class ApiOperationMentionMatcher:
         # fetch(`/path`, { method: "POST" })
         for match in _FETCH_PATH.finditer(content):
             raw_path, method = match.group(1), match.group(2) or "GET"
-            if not _path_shaped(raw_path):
-                continue
             identity = normalize_method_path(method, raw_path)
             line = content.count("\n", 0, match.start()) + 1
             entry = by_method_path.get(identity)
             if entry is None:
+                if not _path_shaped(raw_path):
+                    continue
                 _add(identity, line, resolved=False)
             else:
                 _add(_mention_identity(entry, identity), line, resolved=True)
