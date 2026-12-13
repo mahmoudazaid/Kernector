@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -18,9 +19,9 @@ class GoogleDriveSourceScopeResolver:
 
     def __init__(self, identity_store=None) -> None:
         self._identity_store = identity_store
-        # Populated only inside ``scan_identity_cache``; otherwise each lookup
-        # reads the store fresh (shared long-lived resolvers must see syncs).
-        self._scan_identities: dict[str, tuple[SourceIdentity, ...]] | None = None
+        # Per-thread scan snapshot so overlapping assemble scans on a shared
+        # resolver cannot leak a permanent cache (ADR 0011 §7 / #675 review).
+        self._scan_local = threading.local()
 
     @property
     def scope_kinds(self) -> frozenset[str]:
@@ -32,13 +33,13 @@ class GoogleDriveSourceScopeResolver:
 
     @contextmanager
     def scan_identity_cache(self) -> Iterator[None]:
-        """Cache ``for_connection`` loads for one assemble scan only."""
-        previous = self._scan_identities
-        self._scan_identities = {}
+        """Cache ``for_connection`` loads for one assemble scan on this thread."""
+        previous = getattr(self._scan_local, "cache", None)
+        self._scan_local.cache = {}
         try:
             yield
         finally:
-            self._scan_identities = previous
+            self._scan_local.cache = previous
 
     def scopes_for(self, document: CatalogDocument) -> tuple[SourceScope, ...]:
         if (
@@ -77,7 +78,7 @@ class GoogleDriveSourceScopeResolver:
         return tuple(self._identity_store.for_connection(connector_id))
 
     def _identities(self, connector_id: str) -> tuple[SourceIdentity, ...]:
-        cache = self._scan_identities
+        cache = getattr(self._scan_local, "cache", None)
         if cache is None:
             return self._load_identities(connector_id)
         cached = cache.get(connector_id)
