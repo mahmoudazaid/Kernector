@@ -283,13 +283,12 @@ class AssembleProjectContext:
         )
         steps.append("policy_selected")
 
-        # Status uses pre-budget authorized evidence so truncation cannot
-        # falsely empty a context that had current selected evidence (#675 §1).
-        pre_budget_signals = signals_from_included_items(
-            (*anchors_items, *verified, *inferred, *retrieved)
-        )
+        # Status and conflicts use pre-budget authorized evidence so truncation
+        # cannot silently drop a conflict or empty a context (#675 / ADR 0011 §10.4).
+        pre_budget_items = (*anchors_items, *verified, *inferred, *retrieved)
+        pre_budget_signals = signals_from_included_items(pre_budget_items)
 
-        # Scan all project-visible descriptors so unsupported/malformed specs
+        # Scan project-associated descriptors so unsupported/malformed specs
         # and classification-derived contexts contribute even when unreachable
         # via anchors or relationship endpoints (#675 AC10 / ADR 0011 §10.5).
         project_associations = self._associations_for_project(request.project_id)
@@ -297,8 +296,7 @@ class AssembleProjectContext:
             collect_project_descriptor_signals(
                 descriptors=self._index.list_for_scope(),
                 catalog=self._catalog,
-                associations_for=self._associations_for,
-                project_id=request.project_id,
+                project_associations=project_associations,
             )
         )
         for scope, diagnostic in scan_diagnostics.items():
@@ -346,10 +344,10 @@ class AssembleProjectContext:
         steps.append("context_status_built")
 
         # Authorized conflict scope is built *after* freshness, purpose, and
-        # inferred gating — only bundle-included artifacts plus retained
-        # relationship views (ADR 0011 §10.4 / ARCHITECTURE.md).
+        # inferred gating, from the pre-budget authorized set — not budget-
+        # truncated bundle items (ADR 0011 §10.4 / ARCHITECTURE.md).
         conflict_scope = ConflictScopeBuilder()
-        for item in (*anchors_items, *verified, *inferred, *retrieved):
+        for item in pre_budget_items:
             descriptor = self._index.get(
                 SourceReference(item.source_id, item.source_type)
             )
