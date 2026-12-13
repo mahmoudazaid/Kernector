@@ -60,11 +60,12 @@ def _scope_from_evidence(evidence: dict) -> AuthorizedEvidenceScope:
             relation_type=edge["relation_type"],
             subject_type=edge["subject_type"],
             subject_id=edge["subject_id"],
-            subject_revision=edge["subject_revision"],
             object_type=edge["object_type"],
             object_id=edge["object_id"],
-            object_revision=edge["object_revision"],
-            locator=edge["locator"],
+            evidence_source_type=edge["evidence_source_type"],
+            evidence_source_id=edge["evidence_source_id"],
+            evidence_revision=edge["evidence_revision"],
+            evidence_locator=edge["evidence_locator"],
         )
         for edge in evidence.get("relationships", ())
     )
@@ -98,9 +99,28 @@ def test_gold_conflicts_one_of_each_structural_kind() -> None:
         assert len(conflicts[0].sides) >= 2
 
 
-def test_broken_api_fixture_exists_and_is_malformed() -> None:
+def test_broken_api_fixture_is_unsupported_under_real_extractor() -> None:
+    """Pin AC10 fixture: real OpenAPI extractor must reject broken.yaml."""
+    from domain.knowledge import SourceDocument, SourceMetadata, SourceReference
+    from infrastructure.artifact.openapi import extract_openapi_parts
+
     text = read_text("api/broken.yaml")
-    payload = yaml.safe_load(text)
-    assert payload.get("broken") is True
-    assert not isinstance(payload.get("paths"), dict)
     assert Path(_BROKEN).is_file()
+    document = SourceDocument(
+        SourceMetadata(
+            reference=SourceReference(
+                "github:acme/proj-api:openapi.yaml", "github"
+            ),
+            title="openapi.yaml",
+            extra={
+                "github_path": "openapi.yaml",
+                "github_blob_sha": "r1",
+                "file_name": "openapi.yaml",
+            },
+        ),
+        text,
+    )
+    result = extract_openapi_parts(document)
+    assert result.diagnostic == "unsupported"
+    assert result.valid_spec_root is False
+    assert result.parts == ()

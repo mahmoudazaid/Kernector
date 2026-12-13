@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from domain.artifact.models import ArtifactPart
 from domain.project.context_outcomes import ContextOutcome
+from domain.relationship.api_paths import normalize_method_path
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,7 +30,11 @@ class ScopedArtifact:
 
 @dataclass(frozen=True, slots=True)
 class ScopedRelationship:
-    """Relationship edge retained for structural disagreement detection."""
+    """Relationship edge retained for structural disagreement detection.
+
+    Sides cite the **evidence document** (ADR 0011 §10.4), not invented
+    endpoint revisions. Endpoint fields are used only for pair matching.
+    """
 
     relationship_id: str
     origin: str
@@ -37,11 +42,12 @@ class ScopedRelationship:
     relation_type: str
     subject_type: str
     subject_id: str
-    subject_revision: str
     object_type: str
     object_id: str
-    object_revision: str
-    locator: str
+    evidence_source_type: str
+    evidence_source_id: str
+    evidence_revision: str
+    evidence_locator: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +82,19 @@ def _context_usable(
     return False
 
 
+def artifact_in_purpose_scope(
+    artifact: ScopedArtifact,
+    scope: AuthorizedEvidenceScope,
+) -> bool:
+    """True when the artifact is not solely purpose-excluded."""
+    if not artifact.contexts:
+        return True
+    return any(
+        context not in scope.purpose_excluded_contexts
+        for context in artifact.contexts
+    )
+
+
 def authoritative_contract_artifacts(
     scope: AuthorizedEvidenceScope,
 ) -> tuple[ScopedArtifact, ...]:
@@ -95,10 +114,19 @@ def contract_is_authoritative(scope: AuthorizedEvidenceScope) -> bool:
 
 
 def current_contract_operation_ids(scope: AuthorizedEvidenceScope) -> frozenset[str]:
-    """Operation ids declared by authoritative contract artifacts."""
+    """Operation identities declared by authoritative contract artifacts.
+
+    Includes operation ids and normalized METHOD /path forms so unresolved
+    mentions recorded as either shape can be matched.
+    """
     ops: set[str] = set()
     for artifact in authoritative_contract_artifacts(scope):
         for part in artifact.parts:
             if part.operation_id:
                 ops.add(part.operation_id)
+            if part.part_key:
+                ops.add(part.part_key)
+                if " " in part.part_key:
+                    method, _, path = part.part_key.partition(" ")
+                    ops.add(normalize_method_path(method, path))
     return frozenset(ops)
