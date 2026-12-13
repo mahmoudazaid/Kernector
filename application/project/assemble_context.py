@@ -60,6 +60,7 @@ from domain.project.models import SourceAssociation
 from domain.project.ports import (
     ApprovedMemoryPort,
     ContextVocabulary,
+    SourceScopeResolver,
     SyncStatusPort,
     TokenCounter,
 )
@@ -167,6 +168,7 @@ class AssembleProjectContext:
         associations_for_project: AssociationsForProject | None = None,
         vocabulary: ContextVocabulary | None = None,
         sync_status: SyncStatusPort | None = None,
+        scope_resolvers: Mapping[str, SourceScopeResolver] | None = None,
     ) -> None:
         self._read_check = read_check
         self._lookup = lookup
@@ -185,6 +187,7 @@ class AssembleProjectContext:
         )
         self._vocabulary = vocabulary
         self._sync_status = sync_status
+        self._scope_resolvers = scope_resolvers or {}
 
     def execute(
         self, request: AssembleProjectContextRequest
@@ -297,6 +300,7 @@ class AssembleProjectContext:
                 descriptors=self._index.list_for_scope(),
                 catalog=self._catalog,
                 project_associations=project_associations,
+                scope_resolvers=self._scope_resolvers,
             )
         )
         for scope, diagnostic in scan_diagnostics.items():

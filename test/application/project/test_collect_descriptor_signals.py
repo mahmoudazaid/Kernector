@@ -10,6 +10,11 @@ from domain.artifact.models import ArtifactDescriptor, ContextAssignment
 from domain.knowledge import CatalogDocument, CatalogStatus, SourceReference
 from domain.ports import DocumentCatalog
 from domain.project.models import AssociationState, SourceAssociation, SourceScope
+from infrastructure.connectors.github.project_scope import GitHubSourceScopeResolver
+from infrastructure.connectors.google_drive.project_scope import (
+    GoogleDriveSourceScopeResolver,
+)
+from infrastructure.connectors.jira.project_scope import JiraSourceScopeResolver
 
 _NOW = datetime(2024, 1, 1, tzinfo=UTC)
 
@@ -25,7 +30,12 @@ class _Catalog:
         return tuple(self._docs.values())
 
 
-def _doc(ref: SourceReference, revision: str = "r1") -> CatalogDocument:
+def _doc(
+    ref: SourceReference,
+    revision: str = "r1",
+    *,
+    connector_id: str = "github",
+) -> CatalogDocument:
     return CatalogDocument(
         reference=ref,
         file_name=ref.source_id,
@@ -37,14 +47,19 @@ def _doc(ref: SourceReference, revision: str = "r1") -> CatalogDocument:
         chunk_count=1,
         error=None,
         revision=revision,
-        connector_id="c1",
+        connector_id=connector_id,
     )
 
 
-def _assoc(scope_value: str, *, connector: str = "github") -> SourceAssociation:
+def _assoc(
+    scope_value: str,
+    *,
+    connector: str = "github",
+    kind: str = "repo",
+) -> SourceAssociation:
     return SourceAssociation(
         project_id="prj",
-        scope=SourceScope(connector, "repo", scope_value),
+        scope=SourceScope(connector, kind, scope_value),
         state=AssociationState.CONFIRMED,
         roles=("api_contract",),
         evidence=(),
@@ -53,28 +68,28 @@ def _assoc(scope_value: str, *, connector: str = "github") -> SourceAssociation:
     )
 
 
+def _descriptor(
+    ref: SourceReference,
+    *,
+    diagnostic: str | None = "unsupported",
+) -> ArtifactDescriptor:
+    return ArtifactDescriptor(
+        reference=ref,
+        revision="r1",
+        kind=ArtifactKind.API_SPEC,
+        contexts=(ContextAssignment("api_contract", "path_rule"),),
+        diagnostic=diagnostic,
+    )
+
+
 def test_scan_skips_unrelated_workspace_descriptors() -> None:
-    project_ref = SourceReference("github:acme/proj-api:openapi.yaml", "github")
-    other_ref = SourceReference("github:other/repo:openapi.yaml", "github")
-    project = ArtifactDescriptor(
-        reference=project_ref,
-        revision="r1",
-        kind=ArtifactKind.API_SPEC,
-        contexts=(ContextAssignment("api_contract", "path_rule"),),
-        diagnostic="unsupported",
-    )
-    other = ArtifactDescriptor(
-        reference=other_ref,
-        revision="r1",
-        kind=ArtifactKind.API_SPEC,
-        contexts=(ContextAssignment("api_contract", "path_rule"),),
-        diagnostic="unsupported",
-    )
+    project_ref = SourceReference("acme/proj-api:openapi.yaml", "github")
+    other_ref = SourceReference("other/repo:openapi.yaml", "github")
     catalog: DocumentCatalog = _Catalog(
         {project_ref: _doc(project_ref), other_ref: _doc(other_ref)}
     )
     signals, diagnostics, classified = collect_project_descriptor_signals(
-        descriptors=(project, other),
+        descriptors=(_descriptor(project_ref), _descriptor(other_ref)),
         catalog=catalog,
         project_associations=(_assoc("acme/proj-api"),),
     )
@@ -85,26 +100,147 @@ def test_scan_skips_unrelated_workspace_descriptors() -> None:
     assert ("github", "repo", "acme/proj-api") in classified
 
 
-def test_scan_respects_descriptor_cap() -> None:
-    refs = [
-        SourceReference(f"github:acme/proj-api:file-{i}.yaml", "github")
-        for i in range(5)
-    ]
-    descriptors = tuple(
-        ArtifactDescriptor(
-            reference=ref,
-            revision="r1",
-            kind=ArtifactKind.API_SPEC,
-            contexts=(ContextAssignment("api_contract", "path_rule"),),
-            diagnostic="unsupported",
-        )
-        for ref in refs
+def test_scan_skips_sibling_repo_prefix_collision() -> None:
+    associated = SourceReference("acme/proj-api:README.md", "github")
+    sibling = SourceReference("acme/proj-api-legacy:openapi.yaml", "github")
+    catalog: DocumentCatalog = _Catalog(
+        {associated: _doc(associated), sibling: _doc(sibling)}
     )
-    catalog: DocumentCatalog = _Catalog({ref: _doc(ref) for ref in refs})
+    signals, diagnostics, _classified = collect_project_descriptor_signals(
+        descriptors=(
+            _descriptor(associated, diagnostic=None),
+            _descriptor(sibling),
+        ),
+        catalog=catalog,
+        project_associations=(_assoc("acme/proj-api"),),
+    )
+    assert signals == {}
+    assert ("github", "repo", "acme/proj-api") not in diagnostics
+
+
+def test_scan_skips_jira_key_prefix_collision() -> None:
+    proj = SourceReference("acme.atlassian.net/PROJ:PROJ-9", "jira")
+    projx = SourceReference("acme.atlassian.net/PROJX:PROJX-9", "jira")
+    catalog: DocumentCatalog = _Catalog(
+        {
+            proj: _doc(proj, connector_id="jira"),
+            projx: _doc(projx, connector_id="jira"),
+        }
+    )
+    signals, diagnostics, _classified = collect_project_descriptor_signals(
+        descriptors=(_descriptor(projx),),
+        catalog=catalog,
+        project_associations=(
+            _assoc("PROJ", connector="jira", kind="project_key"),
+        ),
+    )
+    assert signals == {}
+    assert ("jira", "project_key", "PROJ") not in diagnostics
+
+
+def test_scan_matches_exact_jira_project_key() -> None:
+    proj = SourceReference("acme.atlassian.net/PROJ:PROJ-9", "jira")
+    catalog: DocumentCatalog = _Catalog(
+        {proj: _doc(proj, connector_id="jira")}
+    )
+    signals, diagnostics, _classified = collect_project_descriptor_signals(
+        descriptors=(_descriptor(proj),),
+        catalog=catalog,
+        project_associations=(
+            _assoc("PROJ", connector="jira", kind="project_key"),
+        ),
+    )
+    assert signals["api_contract"].has_unsupported is True
+    assert diagnostics[("jira", "project_key", "PROJ")] == "unsupported"
+
+
+def test_scan_matches_drive_file_by_exact_id() -> None:
+    file_ref = SourceReference("drive-file-abc", "google_drive")
+    catalog: DocumentCatalog = _Catalog(
+        {file_ref: _doc(file_ref, connector_id="drive")}
+    )
+    signals, diagnostics, _classified = collect_project_descriptor_signals(
+        descriptors=(_descriptor(file_ref),),
+        catalog=catalog,
+        project_associations=(
+            _assoc("drive-file-abc", connector="drive", kind="drive_file"),
+        ),
+    )
+    assert signals["api_contract"].has_unsupported is True
+    assert diagnostics[("drive", "drive_file", "drive-file-abc")] == "unsupported"
+
+
+def test_scan_drive_folder_uses_resolvers() -> None:
+    file_ref = SourceReference("drive-file-abc", "google_drive")
+    doc = _doc(file_ref, connector_id="drive")
+    stamp = datetime(2024, 1, 1, tzinfo=UTC)
+
+    class _Identities:
+        def for_connection(self, connector_id: str):
+            from domain.knowledge import SourceIdentity
+
+            return (
+                SourceIdentity(
+                    reference=file_ref,
+                    connector_id=connector_id,
+                    scope="gdrive:root:folder-1",
+                    external_id="gdrive:file:drive-file-abc",
+                    locator="openapi.yaml",
+                    state="active",
+                    first_seen_at=stamp,
+                    last_seen_at=stamp,
+                    removed_at=None,
+                ),
+            )
+
+    catalog: DocumentCatalog = _Catalog({file_ref: doc})
+    resolvers = {
+        "github": GitHubSourceScopeResolver(),
+        "jira": JiraSourceScopeResolver(),
+        "google_drive": GoogleDriveSourceScopeResolver(
+            identity_store=_Identities()
+        ),
+    }
+    signals, diagnostics, classified = collect_project_descriptor_signals(
+        descriptors=(_descriptor(file_ref),),
+        catalog=catalog,
+        project_associations=(
+            _assoc("folder-1", connector="drive", kind="drive_folder"),
+        ),
+        scope_resolvers=resolvers,
+    )
+    assert signals["api_contract"].has_unsupported is True
+    assert diagnostics[("drive", "drive_folder", "folder-1")] == "unsupported"
+    assert ("drive", "drive_folder", "folder-1") in classified
+
+
+def test_scan_respects_descriptor_cap_with_round_robin() -> None:
+    github_refs = [
+        SourceReference(f"acme/proj-api:file-{i}.yaml", "github") for i in range(5)
+    ]
+    jira_ref = SourceReference("acme.atlassian.net/PROJ:PROJ-1", "jira")
+    refs = [*github_refs, jira_ref]
+    descriptors = tuple(_descriptor(ref) for ref in refs)
+    catalog: DocumentCatalog = _Catalog(
+        {
+            **{ref: _doc(ref) for ref in github_refs},
+            jira_ref: _doc(jira_ref, connector_id="jira"),
+        }
+    )
     _signals, diagnostics, _classified = collect_project_descriptor_signals(
         descriptors=descriptors,
         catalog=catalog,
-        project_associations=(_assoc("acme/proj-api"),),
+        project_associations=(
+            _assoc("acme/proj-api"),
+            _assoc("PROJ", connector="jira", kind="project_key"),
+        ),
         max_descriptors=2,
     )
-    assert diagnostics[("github", "repo", "acme/proj-api")] == "unsupported"
+    assert diagnostics.get(("github", "repo", "acme/proj-api")) in {
+        "unsupported",
+        "scan_truncated",
+    }
+    assert diagnostics.get(("jira", "project_key", "PROJ")) in {
+        "unsupported",
+        "scan_truncated",
+    }

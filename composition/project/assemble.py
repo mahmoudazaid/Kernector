@@ -89,14 +89,15 @@ def build_assemble_project_context(
         bound,
     )
     project_store = build_project_store(resolved, workspace_id=bound)
+    scope_resolvers = build_scope_resolvers(
+        drive_identity_store=build_source_identity_store(
+            resolved, workspace_id=bound
+        )
+    )
     associations = ResolveAssociationsForSource(
         store=project_store,
         catalog=catalog,
-        resolvers=build_scope_resolvers(
-            drive_identity_store=build_source_identity_store(
-                resolved, workspace_id=bound
-            )
-        ),
+        resolvers=scope_resolvers,
     )
 
     def associations_for_project(project_id: str) -> tuple[SourceAssociation, ...]:
@@ -126,4 +127,5 @@ def build_assemble_project_context(
         memory=memory,
         max_input_length=resolved.max_input_length,
         policies=policies,
+        scope_resolvers=scope_resolvers,
     )

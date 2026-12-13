@@ -6,6 +6,7 @@ from domain.artifact.kinds import ArtifactKind
 from domain.artifact.models import ArtifactDescriptor, ContextAssignment
 from domain.knowledge import SourceReference
 from domain.relationship.matching import (
+    ApiOperationCatalogueEntry,
     MatchLimits,
     MatchRequest,
     ProjectKeyCatalogue,
@@ -15,7 +16,12 @@ from packs.software_delivery.relationship.matchers.api_operation import (
 )
 
 
-def _request(content: str, *, max_mentions: int = 50) -> MatchRequest:
+def _request(
+    content: str,
+    *,
+    max_mentions: int = 50,
+    api_operations: tuple[ApiOperationCatalogueEntry, ...] = (),
+) -> MatchRequest:
     ref = SourceReference("gh/acme/file.ts", "github")
     subject = ArtifactDescriptor(
         reference=ref,
@@ -29,7 +35,7 @@ def _request(content: str, *, max_mentions: int = 50) -> MatchRequest:
         revision="r1",
         subject=subject,
         key_catalogue=ProjectKeyCatalogue(keys=(), prefixes=()),
-        api_operations=(),
+        api_operations=api_operations,
         limits=MatchLimits(
             max_content_bytes=1_000_000,
             max_mentions=max_mentions,
@@ -53,6 +59,51 @@ def test_strips_trailing_punct_on_unresolved_path() -> None:
     )
     assert len(outcome.mentions) == 1
     assert outcome.mentions[0].identity == "POST /orders/{}/refund"
+
+
+def test_slashless_resolved_method_path_still_matches() -> None:
+    ops = (
+        ApiOperationCatalogueEntry(
+            operation_id="cancelOrder",
+            method_path="POST /orders/{}/cancel",
+            raw_part_key="POST /orders/{orderId}/cancel",
+        ),
+    )
+    outcome = ApiOperationMentionMatcher().match(
+        _request(
+            "Customers call POST orders/{orderId}/cancel\n",
+            api_operations=ops,
+        )
+    )
+    assert len(outcome.mentions) == 1
+    assert outcome.mentions[0].identity == "cancelOrder"
+    assert outcome.diagnostics == ()
+
+
+def test_slashless_resolved_fetch_path_still_matches() -> None:
+    ops = (
+        ApiOperationCatalogueEntry(
+            operation_id="cancelOrder",
+            method_path="POST /orders/{}/cancel",
+            raw_part_key="POST /orders/{orderId}/cancel",
+        ),
+    )
+    outcome = ApiOperationMentionMatcher().match(
+        _request(
+            'fetch(`orders/${id}/cancel`, { method: "POST" })\n',
+            api_operations=ops,
+        )
+    )
+    assert len(outcome.mentions) == 1
+    assert outcome.mentions[0].identity == "cancelOrder"
+
+
+def test_slashless_unresolved_path_is_skipped() -> None:
+    outcome = ApiOperationMentionMatcher().match(
+        _request("Customers call POST orders/{orderId}/cancel\n")
+    )
+    assert outcome.mentions == ()
+    assert outcome.diagnostics == ()
 
 
 def test_overflow_counts_each_mention_once() -> None:
