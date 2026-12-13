@@ -8,7 +8,7 @@ from itertools import zip_longest
 
 from application.project.resolve import document_scopes
 from domain.artifact.models import ArtifactDescriptor
-from domain.knowledge import CatalogStatus, SourceReference
+from domain.knowledge import CatalogDocument, CatalogStatus, SourceReference
 from domain.ports import DocumentCatalog
 from domain.project.context_bundle import ContextBundleItem
 from domain.project.context_outcomes import (
@@ -282,12 +282,12 @@ def collect_project_descriptor_signals(
 ]:
     """Unsupported signals and classification coverage from project descriptors.
 
-    Starts from the project's confirmed association scopes and only inspects
-    descriptors that structurally (or via connector resolvers) belong to those
-    scopes, capped like catalogue matching so assemble stays interactive
-    (#675 AC10 / review). Does **not** invent ``available``/``stale_only``
-    from the full index — those come from the assembler's included /
-    excluded evidence path.
+    Cheap id-shaped admits run with no catalog I/O. Connector resolvers run
+    only for association kinds that cheap matching did not cover, and only for
+    source types whose resolvers declare those kinds — then matches are capped
+    before further reads (#675 AC10 / review). Does **not** invent
+    ``available``/``stale_only`` from the full index — those come from the
+    assembler's included / excluded evidence path.
     """
     confirmed = [
         assoc
@@ -303,25 +303,67 @@ def collect_project_descriptor_signals(
     classified: dict[tuple[str, str, str], set[str]] = {}
     resolvers = scope_resolvers or {}
 
-    matched: list[tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]]] = []
+    cheap_matched: list[
+        tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]]
+    ] = []
+    cheap_refs: set[SourceReference] = set()
     for descriptor in descriptors:
-        doc = catalog.get(descriptor.reference)
-        if resolvers and doc is not None:
-            matching = _associations_for_scopes(
-                confirmed, set(document_scopes(doc, resolvers))
-            )
-        else:
-            matching = _associations_cheap(descriptor.reference, confirmed)
+        matching = _associations_cheap(descriptor.reference, confirmed)
         if matching:
-            matched.append((descriptor, matching))
+            cheap_matched.append((descriptor, matching))
+            cheap_refs.add(descriptor.reference)
 
-    capped, truncated = _cap_matched_round_robin(matched, max_descriptors)
+    covered_keys = {
+        scope_key(assoc.scope)
+        for _descriptor, matching in cheap_matched
+        for assoc in matching
+    }
+    uncovered = [
+        assoc for assoc in confirmed if scope_key(assoc.scope) not in covered_keys
+    ]
+
+    docs: dict[SourceReference, CatalogDocument | None] = {}
+    resolver_matched: list[
+        tuple[ArtifactDescriptor, tuple[SourceAssociation, ...]]
+    ] = []
+    if resolvers and uncovered:
+        needed_kinds = {assoc.scope.scope_kind for assoc in uncovered}
+        resolver_types = {
+            source_type
+            for source_type, resolver in resolvers.items()
+            if needed_kinds.intersection(resolver.scope_kinds)
+        }
+        uncovered_set = {assoc.scope for assoc in uncovered}
+        for descriptor in descriptors:
+            if descriptor.reference in cheap_refs:
+                continue
+            if descriptor.reference.source_type not in resolver_types:
+                continue
+            doc = catalog.get(descriptor.reference)
+            docs[descriptor.reference] = doc
+            if doc is None:
+                continue
+            matching = tuple(
+                assoc
+                for assoc in _associations_for_scopes(
+                    uncovered, set(document_scopes(doc, resolvers))
+                )
+                if assoc.scope in uncovered_set
+            )
+            if matching:
+                resolver_matched.append((descriptor, matching))
+
+    capped, truncated = _cap_matched_round_robin(
+        [*cheap_matched, *resolver_matched], max_descriptors
+    )
     if truncated:
         for assoc in confirmed:
             diagnostics.setdefault(scope_key(assoc.scope), "scan_truncated")
 
     for descriptor, matching in capped:
-        doc = catalog.get(descriptor.reference)
+        if descriptor.reference not in docs:
+            docs[descriptor.reference] = catalog.get(descriptor.reference)
+        doc = docs[descriptor.reference]
         key = (descriptor.reference.source_type, descriptor.reference.source_id)
         non_current = doc is None or (
             doc.status is not CatalogStatus.READY
