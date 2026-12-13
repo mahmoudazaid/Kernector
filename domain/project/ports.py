@@ -139,7 +139,13 @@ class ProjectUnitOfWork(Protocol):
 
 
 class SourceScopeResolver(Protocol):
-    """Connector-owned mapping from a catalog document to its scope."""
+    """Connector-owned mapping from a catalog document to its scope.
+
+    Optional capability: ``scan_identity_cache()`` may return a context manager
+    that scopes expensive identity-store reads to one assemble scan. Callers
+    such as ``collect_project_descriptor_signals`` discover it via ``getattr``;
+    resolvers that omit it stay store-fresh on every ``scopes_for`` call.
+    """
 
     @property
     def scope_kinds(self) -> frozenset[str]:
