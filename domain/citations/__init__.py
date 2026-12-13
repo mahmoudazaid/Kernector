@@ -1,1 +1,1 @@
-"""Citation location types and provenance ports (ADR 0020)."""
+"""Citation location types, provenance ports, and accept boundary (ADR 0020)."""
