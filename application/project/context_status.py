@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractContextManager, ExitStack
 from dataclasses import dataclass
 from itertools import zip_longest
 
@@ -334,24 +335,31 @@ def collect_project_descriptor_signals(
             if needed_kinds.intersection(resolver.scope_kinds)
         }
         uncovered_set = {assoc.scope for assoc in uncovered}
-        for descriptor in descriptors:
-            if descriptor.reference in cheap_refs:
-                continue
-            if descriptor.reference.source_type not in resolver_types:
-                continue
-            doc = catalog.get(descriptor.reference)
-            docs[descriptor.reference] = doc
-            if doc is None:
-                continue
-            matching = tuple(
-                assoc
-                for assoc in _associations_for_scopes(
-                    uncovered, set(document_scopes(doc, resolvers))
+        with ExitStack() as scan_stack:
+            for resolver in resolvers.values():
+                enter = getattr(resolver, "scan_identity_cache", None)
+                if callable(enter):
+                    cm = enter()
+                    if isinstance(cm, AbstractContextManager):
+                        scan_stack.enter_context(cm)
+            for descriptor in descriptors:
+                if descriptor.reference in cheap_refs:
+                    continue
+                if descriptor.reference.source_type not in resolver_types:
+                    continue
+                doc = catalog.get(descriptor.reference)
+                docs[descriptor.reference] = doc
+                if doc is None:
+                    continue
+                matching = tuple(
+                    assoc
+                    for assoc in _associations_for_scopes(
+                        uncovered, set(document_scopes(doc, resolvers))
+                    )
+                    if assoc.scope in uncovered_set
                 )
-                if assoc.scope in uncovered_set
-            )
-            if matching:
-                resolver_matched.append((descriptor, matching))
+                if matching:
+                    resolver_matched.append((descriptor, matching))
 
     capped, truncated = _cap_matched_round_robin(
         [*cheap_matched, *resolver_matched], max_descriptors

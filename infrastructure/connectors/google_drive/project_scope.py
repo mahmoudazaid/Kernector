@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from domain.knowledge import CatalogDocument, SourceIdentity, SourceType
 from domain.project.models import SourceScope
 
@@ -15,8 +18,9 @@ class GoogleDriveSourceScopeResolver:
 
     def __init__(self, identity_store=None) -> None:
         self._identity_store = identity_store
-        # One for_connection load per connector per resolver lifetime / scan.
-        self._identities_by_connector: dict[str, tuple[SourceIdentity, ...]] = {}
+        # Populated only inside ``scan_identity_cache``; otherwise each lookup
+        # reads the store fresh (shared long-lived resolvers must see syncs).
+        self._scan_identities: dict[str, tuple[SourceIdentity, ...]] | None = None
 
     @property
     def scope_kinds(self) -> frozenset[str]:
@@ -25,6 +29,16 @@ class GoogleDriveSourceScopeResolver:
     @property
     def component_forming_scope_kinds(self) -> frozenset[str]:
         return frozenset()
+
+    @contextmanager
+    def scan_identity_cache(self) -> Iterator[None]:
+        """Cache ``for_connection`` loads for one assemble scan only."""
+        previous = self._scan_identities
+        self._scan_identities = {}
+        try:
+            yield
+        finally:
+            self._scan_identities = previous
 
     def scopes_for(self, document: CatalogDocument) -> tuple[SourceScope, ...]:
         if (
@@ -57,15 +71,20 @@ class GoogleDriveSourceScopeResolver:
     def path_for(self, document: CatalogDocument) -> str | None:
         return None
 
+    def _load_identities(self, connector_id: str) -> tuple[SourceIdentity, ...]:
+        if self._identity_store is None:
+            return ()
+        return tuple(self._identity_store.for_connection(connector_id))
+
     def _identities(self, connector_id: str) -> tuple[SourceIdentity, ...]:
-        cached = self._identities_by_connector.get(connector_id)
+        cache = self._scan_identities
+        if cache is None:
+            return self._load_identities(connector_id)
+        cached = cache.get(connector_id)
         if cached is not None:
             return cached
-        if self._identity_store is None:
-            rows: tuple[SourceIdentity, ...] = ()
-        else:
-            rows = tuple(self._identity_store.for_connection(connector_id))
-        self._identities_by_connector[connector_id] = rows
+        rows = self._load_identities(connector_id)
+        cache[connector_id] = rows
         return rows
 
     def _identity_for(self, document: CatalogDocument) -> SourceIdentity | None:
