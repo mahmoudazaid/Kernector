@@ -121,3 +121,15 @@ def test_omits_public_base_when_unset() -> None:
     )
     assert len(origins) == 1
     assert TrustedOrigin("https", "github.com") in origins
+
+
+def test_skips_invalid_port_on_jira_dc_base() -> None:
+    from composition.citations.url_policy import parse_trusted_origin
+
+    assert parse_trusted_origin("https://jira.corp.example:99999") is None
+    # Builder must not raise when a base fails origin parse.
+    origins = build_trusted_citation_origins(
+        github_web_bases=("https://github.com:abc",),
+        public_base_url="https://app.example.com:99999",
+    )
+    assert len(origins) == 0

@@ -8,7 +8,7 @@ without echoing the rejected value.
 from __future__ import annotations
 
 import re
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from application.citations.url_policy import (
     CitationUrlDecision,
@@ -18,16 +18,44 @@ from application.citations.url_policy import (
 )
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
-_SECRET_PATTERN = re.compile(
-    r"(?i)(?:"
-    r"(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token|"
-    r"refresh[_-]?token|client[_-]?secret|private[_-]?key|session(?:id|_id)?|"
-    r"auth(?:_?token)?|bearer|jwt|signed|credential)(?:[=:/]|$)"
-    r"|/(?:oauth|session)/[^/]*token"
-    r")"
-)
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 _ALLOWED_SCHEMES = frozenset({"http", "https"})
+# Kernector-hosted relative citation routes only (D4 / #697 AC 7).
+# Expand when #701/#702 land additional preview surfaces.
+_ALLOWED_RELATIVE_PREFIXES: tuple[str, ...] = (
+    "/citations/",
+    "/hub/",
+)
+_SECRET_PARAM_KEYS = frozenset(
+    {
+        "password",
+        "passwd",
+        "pwd",
+        "secret",
+        "token",
+        "api_key",
+        "apikey",
+        "access_token",
+        "accesstoken",
+        "refresh_token",
+        "refreshtoken",
+        "client_secret",
+        "clientsecret",
+        "private_key",
+        "privatekey",
+        "session",
+        "sessionid",
+        "session_id",
+        "auth",
+        "auth_token",
+        "authtoken",
+        "bearer",
+        "jwt",
+        "signed",
+        "credential",
+        "credentials",
+    }
+)
 
 
 def parse_trusted_origin(absolute_url: str) -> TrustedOrigin | None:
@@ -75,6 +103,8 @@ def _evaluate_relative(value: str) -> CitationUrlDecision:
         or _CONTROL_CHARS.search(decoded_path)
     ):
         return CitationUrlDecision(allowed=False, reason="unsafe_relative")
+    if not _is_allowed_relative_path(decoded_path):
+        return CitationUrlDecision(allowed=False, reason="unsafe_relative")
     if sep:
         try:
             decoded_query = unquote(query, errors="strict")
@@ -82,10 +112,10 @@ def _evaluate_relative(value: str) -> CitationUrlDecision:
             return CitationUrlDecision(allowed=False, reason="unsafe_relative")
         if _CONTROL_CHARS.search(decoded_query) or "\\" in decoded_query:
             return CitationUrlDecision(allowed=False, reason="unsafe_relative")
-        if _looks_secret_bearing(decoded_query) or _looks_secret_bearing(query):
+        if _looks_secret_bearing_params(query) or _looks_secret_bearing_params(
+            decoded_query
+        ):
             return CitationUrlDecision(allowed=False, reason="secret_bearing")
-    if _looks_secret_bearing(decoded_path) or _looks_secret_bearing(path):
-        return CitationUrlDecision(allowed=False, reason="secret_bearing")
     return CitationUrlDecision(allowed=True)
 
 
@@ -109,17 +139,14 @@ def _evaluate_absolute(
         origin = _origin_from_absolute(value)
     except _UrlReject as error:
         return CitationUrlDecision(allowed=False, reason=error.reason)
-    secret_regions = (
-        parts.path or "",
-        parts.query or "",
-        parts.fragment or "",
-    )
-    for region in secret_regions:
+    for region in (parts.query or "", parts.fragment or ""):
         try:
             decoded = unquote(region, errors="strict")
         except Exception:
             return CitationUrlDecision(allowed=False, reason="invalid_uri")
-        if _looks_secret_bearing(region) or _looks_secret_bearing(decoded):
+        if _looks_secret_bearing_params(region) or _looks_secret_bearing_params(
+            decoded
+        ):
             return CitationUrlDecision(allowed=False, reason="secret_bearing")
     if origin not in trusted_origins:
         return CitationUrlDecision(allowed=False, reason="untrusted_origin")
@@ -148,7 +175,10 @@ def _origin_from_absolute(value: str) -> TrustedOrigin:
         ascii_host = hostname.encode("idna").decode("ascii").lower()
     except Exception as error:
         raise _UrlReject("invalid_uri") from error
-    port = parts.port
+    try:
+        port = parts.port
+    except ValueError as error:
+        raise _UrlReject("invalid_uri") from error
     default = _DEFAULT_PORTS[scheme]
     if port is not None and port == default:
         port = None
@@ -159,8 +189,26 @@ def _has_dot_dot_segment(path: str) -> bool:
     return any(segment == ".." for segment in path.split("/"))
 
 
-def _looks_secret_bearing(text: str) -> bool:
-    return bool(text) and _SECRET_PATTERN.search(text) is not None
+def _is_allowed_relative_path(path: str) -> bool:
+    return any(path.startswith(prefix) for prefix in _ALLOWED_RELATIVE_PREFIXES)
+
+
+def _normalize_param_key(key: str) -> str:
+    return key.lower().replace("-", "_")
+
+
+def _looks_secret_bearing_params(text: str) -> bool:
+    """True when query/fragment param *names* look credential-bearing.
+
+    Path segments are never inspected — legitimate repo paths such as
+    ``domain/auth/`` or ``src/oauth/`` must remain disclosable.
+    """
+    if not text:
+        return False
+    for key, _value in parse_qsl(text, keep_blank_values=True):
+        if _normalize_param_key(key) in _SECRET_PARAM_KEYS:
+            return True
+    return False
 
 
 def _assert_protocol() -> None:

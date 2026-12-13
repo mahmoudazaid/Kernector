@@ -101,6 +101,12 @@ def test_allows_path_absolute_relative_with_query(
         "",
         "   ",
         "/path\x00",
+        "/Users/alice/Documents/payroll.xlsx",
+        "/home/alice/.ssh/id_rsa",
+        "/var/lib/kernector/uploads/ws_a/contract.pdf",
+        "/etc/passwd",
+        "/preview?doc=1",
+        "/open?id=1",
     ],
 )
 def test_rejects_unsafe_relative(
@@ -121,6 +127,26 @@ def test_relative_does_not_require_origin_match(
         policy.evaluate("/hub/citations/open?id=1", trusted_origins=empty).allowed
         is True
     )
+
+
+def test_rejects_non_numeric_and_out_of_range_ports(
+    policy: DefaultCitationUrlPolicy, github_origins: TrustedOriginSet
+) -> None:
+    for uri in (
+        "https://github.com:abc/x",
+        "https://github.com:99999/x",
+    ):
+        decision = policy.evaluate(uri, trusted_origins=github_origins)
+        assert decision == CitationUrlDecision(
+            allowed=False, reason="invalid_uri"
+        )
+        assert "abc" not in repr(decision)
+        assert "99999" not in repr(decision)
+
+
+def test_parse_trusted_origin_skips_invalid_ports() -> None:
+    assert parse_trusted_origin("https://jira.corp.example:99999") is None
+    assert parse_trusted_origin("https://jira.corp.example:abc") is None
 
 
 # --- origin canonicalize / match ---
@@ -219,11 +245,9 @@ def test_missing_origins_reject_absolute_uri(
     [
         "https://github.com/acme?access_token=abc",
         "https://github.com/acme?api_key=abc",
-        "https://github.com/acme/path/with/token/value",
         "https://github.com/acme#session_id=xyz",
-        "https://github.com/oauth/session/token",
-        "/preview?session=abc123",
-        "/open?password=secret",
+        "/citations/preview?session=abc123",
+        "/hub/open?password=secret",
     ],
 )
 def test_rejects_secret_bearing_uris_without_echo(
@@ -239,6 +263,27 @@ def test_rejects_secret_bearing_uris_without_echo(
     assert "secret" not in dumped.lower() or decision.reason == "secret_bearing"
     assert "token=" not in dumped
     assert uri not in dumped
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "https://github.com/mahmoudazaid/Kernector/blob/main/domain/auth/authorization.py",
+        "https://github.com/acme/app/blob/abc123/src/oauth/client.py",
+        "https://github.com/acme/app/blob/abc123/src/session/manager.py",
+        "https://github.com/acme/app/blob/abc123/unsigned/x.md",
+        "https://github.com/acme/token",
+        "https://github.com/oauth/session/token",
+        "https://github.com/acme/path/with/token/value",
+    ],
+)
+def test_allows_legitimate_auth_oauth_session_path_segments(
+    policy: DefaultCitationUrlPolicy,
+    github_origins: TrustedOriginSet,
+    uri: str,
+) -> None:
+    decision = policy.evaluate(uri, trusted_origins=github_origins)
+    assert decision.allowed is True
 
 
 def test_decision_repr_does_not_hold_uri(
