@@ -24,6 +24,19 @@ ProjectExists = Callable[[str], bool]
 _INVALIDATED_EVIDENCE_REVISION = "invalidated"
 
 
+def _is_invalidated_revision(revision: str) -> bool:
+    return revision == _INVALIDATED_EVIDENCE_REVISION or revision.startswith(
+        f"{_INVALIDATED_EVIDENCE_REVISION}:"
+    )
+
+
+def _original_revision(revision: str) -> str:
+    prefix = f"{_INVALIDATED_EVIDENCE_REVISION}:"
+    if revision.startswith(prefix):
+        return revision[len(prefix) :]
+    return revision
+
+
 @dataclass(frozen=True, slots=True)
 class RelationshipEndpointView:
     """One end of a relationship for read APIs."""
@@ -64,6 +77,7 @@ class RelationshipView:
     decision_at: str | None
     needs_reconfirmation: bool = False
     canonical_relation_type: str = ""
+    last_evidence: tuple[RelationshipEvidenceView, ...] = ()
 
 
 class ListArtifactRelationships:
@@ -170,6 +184,9 @@ class ListArtifactRelationships:
                             listed=listed,
                             listed_keys=listed_keys,
                             evidence=kept_evidence,
+                            last_evidence=self._last_known_evidence(
+                                edge, project_id, live=kept_evidence
+                            ),
                             contexts_for=self._contexts_for,
                         )
                     )
@@ -190,9 +207,40 @@ class ListArtifactRelationships:
         return tuple(
             item
             for item in edge.evidence
-            if item.revision != _INVALIDATED_EVIDENCE_REVISION
+            if not _is_invalidated_revision(item.revision)
             and project_id in self._project_ids_for(item.source)
         )
+
+    def _last_known_evidence(
+        self,
+        edge: Relationship,
+        project_id: str,
+        *,
+        live: tuple[EvidenceRef, ...],
+    ) -> tuple[EvidenceRef, ...]:
+        """Last-known citations for stale/removed edges (conflict sides)."""
+        if live:
+            return ()
+        if edge.freshness == FRESHNESS_CURRENT:
+            return ()
+        restored: list[EvidenceRef] = []
+        for item in edge.evidence:
+            if project_id not in self._project_ids_for(item.source):
+                continue
+            if not _is_invalidated_revision(item.revision):
+                continue
+            original = _original_revision(item.revision)
+            if not original or original == _INVALIDATED_EVIDENCE_REVISION:
+                continue
+            restored.append(
+                EvidenceRef(
+                    source=item.source,
+                    revision=original,
+                    locator=item.locator,
+                    extractor_id=item.extractor_id,
+                )
+            )
+        return tuple(restored)
 
     def _contexts_for(self, endpoint: ArtifactRef | UnresolvedKey) -> tuple[str, ...]:
         if isinstance(endpoint, UnresolvedKey):
@@ -209,6 +257,7 @@ class ListArtifactRelationships:
         listed: ArtifactRef,
         listed_keys: Sequence[str],
         evidence: tuple[EvidenceRef, ...],
+        last_evidence: tuple[EvidenceRef, ...] = (),
         contexts_for: Callable[[ArtifactRef | UnresolvedKey], tuple[str, ...]],
     ) -> RelationshipView:
         listed_is_object = self._same_endpoint(edge.object, listed, listed_keys)
@@ -219,6 +268,21 @@ class ListArtifactRelationships:
                 edge.relation_type, f"inverse_of:{edge.relation_type}"
             )
             direction = "inward"
+
+        def _evidence_views(
+            items: tuple[EvidenceRef, ...],
+        ) -> tuple[RelationshipEvidenceView, ...]:
+            return tuple(
+                RelationshipEvidenceView(
+                    source_type=item.source.source_type,
+                    source_id=item.source.source_id,
+                    revision=item.revision,
+                    locator=item.locator,
+                    extractor_id=item.extractor_id,
+                )
+                for item in items
+            )
+
         return RelationshipView(
             relationship_id=edge.relationship_id,
             project_id=edge.project_id,
@@ -230,20 +294,12 @@ class ListArtifactRelationships:
             verification=edge.verification,
             freshness=edge.freshness,
             confidence=edge.confidence,
-            evidence=tuple(
-                RelationshipEvidenceView(
-                    source_type=item.source.source_type,
-                    source_id=item.source.source_id,
-                    revision=item.revision,
-                    locator=item.locator,
-                    extractor_id=item.extractor_id,
-                )
-                for item in evidence
-            ),
+            evidence=_evidence_views(evidence),
             decision_actor=edge.decision_actor,
             decision_at=edge.decision_at,
             needs_reconfirmation=edge.needs_reconfirmation,
             canonical_relation_type=edge.relation_type,
+            last_evidence=_evidence_views(last_evidence),
         )
 
     def _endpoint_view(

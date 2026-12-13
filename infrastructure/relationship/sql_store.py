@@ -42,6 +42,18 @@ _KIND_UNRESOLVED = "unresolved"
 _ORPHAN_INVALIDATED_REVISION = "invalidated"
 
 
+def _is_orphan_invalidated(revision: str) -> bool:
+    return revision == _ORPHAN_INVALIDATED_REVISION or revision.startswith(
+        f"{_ORPHAN_INVALIDATED_REVISION}:"
+    )
+
+
+def _orphan_invalidated_revision(prior_revision: str) -> str:
+    if _is_orphan_invalidated(prior_revision):
+        return prior_revision
+    return f"{_ORPHAN_INVALIDATED_REVISION}:{prior_revision}"
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat()
 
@@ -420,14 +432,26 @@ class SqlRelationshipStore:
                         and item["source_id"] == source.source_id
                     )
                 ]
+                prior_live = [
+                    item
+                    for item in source_rows
+                    if not _is_orphan_invalidated(str(item["revision"]))
+                ]
                 prior_extractor = next(
                     (
                         str(item["extractor_id"])
-                        for item in source_rows
-                        if item["revision"] != _ORPHAN_INVALIDATED_REVISION
-                        and item["extractor_id"]
+                        for item in prior_live
+                        if item["extractor_id"]
                     ),
                     "orphaned",
+                )
+                prior_locator = next(
+                    (str(item["locator"]) for item in prior_live if item["locator"]),
+                    "orphaned",
+                )
+                prior_revision = next(
+                    (str(item["revision"]) for item in prior_live if item["revision"]),
+                    "unknown",
                 )
                 if other_rows:
                     connection.execute(
@@ -452,12 +476,13 @@ class SqlRelationshipStore:
                             ),
                             extractor_id=item["extractor_id"],
                             locator=item["locator"],
-                            current=item["revision"] != _ORPHAN_INVALIDATED_REVISION,
+                            current=not _is_orphan_invalidated(str(item["revision"])),
                         )
                         for item in other_rows
                     )
                 else:
-                    # Retain last evidence for non-empty invariant; mark invalidated.
+                    # Retain last evidence for non-empty invariant; mark invalidated
+                    # while preserving locator and original revision for conflict cites.
                     connection.execute(
                         """
                         DELETE FROM relationship_evidence
@@ -485,8 +510,8 @@ class SqlRelationshipStore:
                             relationship_id,
                             source.source_type,
                             source.source_id,
-                            _ORPHAN_INVALIDATED_REVISION,
-                            "orphaned",
+                            _orphan_invalidated_revision(prior_revision),
+                            prior_locator,
                             prior_extractor,
                             _now(),
                         ),
@@ -576,7 +601,7 @@ class SqlRelationshipStore:
             current = self._relationship_from_row(connection, row)
             fingerprint = self._evidence_fingerprint(connection, relationship_id)
             usable = any(
-                item.revision != _ORPHAN_INVALIDATED_REVISION
+                not _is_orphan_invalidated(item.revision)
                 for item in current.evidence
             )
             if not usable:
@@ -1826,15 +1851,18 @@ class SqlRelationshipStore:
             SELECT source_type, source_id, revision, locator, extractor_id
             FROM relationship_evidence
             WHERE workspace_id = ? AND relationship_id = ?
-              AND revision != ?
             ORDER BY source_type, source_id, revision, locator, extractor_id
             """,
             (
                 self._workspace_id,
                 relationship_id,
-                _ORPHAN_INVALIDATED_REVISION,
             ),
         ).fetchall()
+        rows = [
+            row
+            for row in rows
+            if not _is_orphan_invalidated(str(row["revision"]))
+        ]
         if not rows:
             return "empty"
         digest = hashlib.sha256()

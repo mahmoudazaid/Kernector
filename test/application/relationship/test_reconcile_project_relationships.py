@@ -400,7 +400,7 @@ def test_provider_orphan_spares_deterministic_match_edges(
     assert store.get(match.relationship_id).freshness == "current"
     placeholder = store.get(provider.relationship_id).evidence
     assert len(placeholder) == 1
-    assert placeholder[0].revision == "invalidated"
+    assert placeholder[0].revision == "invalidated:rev-1"
     assert placeholder[0].extractor_id == "jira_explicit_links"
 
 

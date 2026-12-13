@@ -1,0 +1,3 @@
+# Malformed OpenAPI fixture for #675 AC10 / unsupported context_status.
+# Content the real extractor rejects (invalid YAML → diagnostic=unsupported).
+openapi: [unterminated
