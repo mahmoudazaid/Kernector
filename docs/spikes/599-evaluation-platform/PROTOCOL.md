@@ -59,41 +59,29 @@ and #482 within Epic #74 — those code paths were not modified by this reset.
 9. Platform can be replaced without redesigning the core architecture.
 10. Supports reproducible evaluation with measurable results.
 
-**Self-hosted Adopt rule (recommendation cap, not an 11th mandatory):** Self-hosted is **mandatory for “Adopt”**. Cloud-only maximum is **Adopt with Conditions**.
+**Self-hosted / deployment:** Optional for Adopt (PO-approved). Cloud vs self-host is graded under **Commercial viability & TCO**. Cloud-only alone does not force Reject or Adopt_with_Conditions. Canonical policy: `data/eval/spikes/599/decision_matrix.json`.
 
-## Decision matrix weights (frozen)
+## Decision matrix (canonical JSON)
 
-| Dimension | Weight |
-| --- | --- |
-| LLM-as-a-Judge capabilities | 25% |
-| Evaluation and custom evaluators | 25% |
-| Datasets and regression testing | 20% |
-| Experiments and model comparison | 10% |
-| Integration and maintainability | 10% |
-| Cost and commercial licensing | 5% |
-| Production monitoring and observability | 5% |
+**Source of truth:** [`data/eval/spikes/599/decision_matrix.json`](../../../data/eval/spikes/599/decision_matrix.json)  
+**Version:** 1.3.2  
+**Status:** **frozen** (product-owner approved 2026-12-13). Matrix freeze alone does **not** set `ready_for_vendor_poc_compare` or authorize #680/#681 PoC start while the dataset rebuild gate remains open.
 
-**Scoring:** Each of 15 criteria scored 0–5. Scale: 0 = missing, 1 = vendor claim only, 3 = verified with workarounds, 5 = verified without workarounds. Official terms/prices with source+date count as verified. Dimension score = mean of mapped criteria. Final = Σ(weight × score/5). Unverified ≠ supported. Adequate bar: each criterion and dimension ≥ 3.0/5. Failing any mandatory requirement rules the platform out regardless of score.
+| Criterion | Weight |
+| --- | ---: |
+| Answer-quality evaluation workflows | 22% |
+| Platform Judge orchestration (not Judge model quality) | 18% |
+| Dataset lifecycle & experiment reproducibility | 15% |
+| Multi-provider / BYOK model wiring | 12% |
+| Domain-pack evaluation extensibility | 10% |
+| Architecture fit & migration cost | 10% |
+| Commercial viability & TCO (includes deployment flexibility) | 10% |
+| Production observability add-on | 3% |
+| **Total** | **100%** |
 
-### Criterion → dimension map
+**Scoring:** Each weighted criterion scored 0–5 using anchors in `decision_matrix.json`. Final = Σ(weight × score/5). Unverified ≠ supported. **No per-criterion floor** for adoption. Aggregate: final &lt; **0.60** → Reject; final ≥ **0.70** with all M1–M10 Pass and no remediation conditions → Adopt; otherwise with all gates Pass and final ≥ 0.60 → Adopt_with_Conditions (**requires** a remediation plan: actions, measurable acceptance criteria, owner, verification milestone). Failing or Unverified mandatory gate → Reject regardless of score. BYOK ≤ 2 implies M6 unmet → Reject. Each PoC finding maps to exactly one criterion (no double-counting). Framework independence, no domain/app SDK, and isolation/privacy are **mandatory only** — Architecture scores effort/friction, not Pass/Fail again.
 
-| # | Criterion | Dimension |
-| --- | --- | --- |
-| 1 | Integration with Kernector | Integration |
-| 2 | Framework independence | Integration |
-| 3 | Provider-agnostic interfaces | Integration |
-| 4 | Judge and custom evaluators | Judge; Evaluators |
-| 5 | RAG evaluation | Evaluators |
-| 6 | Online and offline | Experiments |
-| 7 | Datasets and experiments | Datasets; Experiments |
-| 8 | Portal and reporting | Monitoring |
-| 9 | API and SDK | Integration |
-| 10 | Human feedback | Evaluators |
-| 11 | Isolation and security | Pass/fail (mandatory 3–4); unweighted score |
-| 12 | Deployment | Integration |
-| 13 | Licensing | Cost/licensing |
-| 14 | Cost | Cost/licensing |
-| 15 | Complexity, overhead, lock-in | Integration |
+**Shared Judge quality (not platform-scored):** Accuracy, Human Agreement, Consistency, and Hallucination Detection are measured once on `judge_calibration_cases.json` with fixed System AI `judge` + `kernector.rag-judge.prompts.v1`. Same frozen Judge outputs for both PoCs. Failures block Kernector quality claims; they do not change platform matrix scores. Human Agreement outcomes are Pass / Fail / **Unverified** (insufficient coverage must not Pass). Thresholds and label maps: `decision_matrix.json` → `shared_judge_quality`.
 
 ## Models and prompts
 
@@ -132,13 +120,20 @@ explicit approval per file. High-level objectives remain:
 
 - Scorer: exact-match `RoutingKind` (+ reason where specified)
 
-## Judge reliability
+## Judge reliability (shared; vendor-neutral)
 
-Run live Judge **3×** on captured Workload A answers (90 calls). Reuse those scores for Cloud and self-hosted exports.
+Canonical definitions: `data/eval/spikes/599/decision_matrix.json` → `shared_judge_quality`.
 
-- **Consistency:** max−min ≤ 0.10 in ≥ 90% of the 30 case-metric pairs
-- **Agreement:** mean Judge within 0.20 of human gold in ≥ 80% of pairs
-- Judge failures count as misses; report separately
+Run live Kernector Judge on approved `judge_calibration_cases.json` (3× for Consistency). Record System AI `judge` model ID before the first live call. Reuse **identical** frozen scores for both #680 and #681 exports.
+
+| Metric | Pass | Notes |
+| --- | --- | --- |
+| Accuracy (`factual_correctness` label match) | ≥ 80% pairs | Fail otherwise |
+| Human Agreement (all `target_metrics` × human labels) | ≥ 80% exact + per-metric Cohen’s κ ≥ 0.60 | Report per-metric coverage; overall **Unverified** if coverage below minimum (not Pass); missing outputs per matrix rules |
+| Consistency (3×; max−min ≤ 0.10 or identical label) | ≥ 90% pairs | Fail otherwise |
+| Hallucination Detection (`hallucination_rate` label match) | ≥ 80% of those pairs; report N | Target calibration ≥10 positive and ≥10 negative cases; do not expand dataset without explicit approval |
+
+Native platform Judges may be demoed for plumbing only; they must not enter shared Judge quality metrics or platform weighted scores as quality credit.
 
 When live Judge credentials are unavailable, mark reliability **unverified** and still run offline platform experiments only on **approved** frozen outputs.
 
@@ -146,6 +141,8 @@ When live Judge credentials are unavailable, mark reliability **unverified** and
 
 - Prefer free-tier / self-hosted first; document paid-feature walls
 - Measure tokens for the frozen workloads when live Judge runs
+- Token cost = `(token_count / pricing_unit) × unit_price` where `pricing_unit` is **1 000** or **1 000 000** as stated by the provider (never multiply raw token counts by per-1K/1M prices without dividing)
+- Absolute commercial affordability (S2 monthly TCO, independent of competitor price): preferred ≤ **USD 1 000**/mo; hard ceiling **USD 2 500**/mo (exceeding hard ceiling → Reject unless #599 records an explicit PO commercial waiver). Sole-eligible and both-expensive handling: see `decision_matrix.json` → `commercial_tco`
 - **Representative commercial workload (estimate only):** 1 000 RAG ask evaluations/day × 5 metrics × 30 days; 100 Test Design drafts/day; 10 000 routing decisions/day (routing is free of LLM cost)
 - **Spend cap for disposable Langfuse-native Judge key (self-hosted only):** USD $5; requires explicit operator approval before use
 - Record prices with source URL and verification date
