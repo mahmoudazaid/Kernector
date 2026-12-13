@@ -59,3 +59,41 @@ def test_drive_scope_resolver_adds_folder_scope_from_identity_store() -> None:
         (DRIVE_FILE_SCOPE_KIND, "file-1"),
         (DRIVE_FOLDER_SCOPE_KIND, "folder-7"),
     }
+
+
+def test_shared_resolver_rereads_identities_between_calls() -> None:
+    """Long-lived resolvers must see identity moves (ADR 0011 §7 / #675 review)."""
+    identities = InMemorySourceIdentityStore()
+    identities.upsert(_identity("gdrive:root:folder-a"))
+    resolver = GoogleDriveSourceScopeResolver(identity_store=identities)
+    document = catalog_document("file-1", "google_drive", "drive-conn-1")
+
+    first = {(scope.scope_kind, scope.scope_value) for scope in resolver.scopes_for(document)}
+    identities.upsert(_identity("gdrive:root:folder-b"))
+    second = {(scope.scope_kind, scope.scope_value) for scope in resolver.scopes_for(document)}
+
+    assert first == {(DRIVE_FILE_SCOPE_KIND, "file-1"), (DRIVE_FOLDER_SCOPE_KIND, "folder-a")}
+    assert second == {(DRIVE_FILE_SCOPE_KIND, "file-1"), (DRIVE_FOLDER_SCOPE_KIND, "folder-b")}
+
+
+def test_scan_identity_cache_reuses_for_connection_within_one_scan() -> None:
+    calls: list[str] = []
+
+    class _CountingStore(InMemorySourceIdentityStore):
+        def for_connection(self, connector_id: str):
+            calls.append(connector_id)
+            return super().for_connection(connector_id)
+
+    identities = _CountingStore()
+    identities.upsert(_identity("gdrive:root:folder-7"))
+    resolver = GoogleDriveSourceScopeResolver(identity_store=identities)
+    document = catalog_document("file-1", "google_drive", "drive-conn-1")
+
+    with resolver.scan_identity_cache():
+        resolver.scopes_for(document)
+        resolver.scopes_for(document)
+
+    assert calls == ["drive-conn-1"]
+    # Outside the scan cache, a later call must hit the store again.
+    resolver.scopes_for(document)
+    assert calls == ["drive-conn-1", "drive-conn-1"]
