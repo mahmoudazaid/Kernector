@@ -120,9 +120,19 @@ def accept_location_provenance(
         return _EMPTY_ACCEPTED
 
     if isinstance(provenance, AcceptedLocationProvenance):
+        if not isinstance(provenance.is_line_addressable, bool):
+            return RejectedLocationProvenance(
+                LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+            )
         if provenance.is_line_addressable or not provenance.segments:
             return provenance
-        return _validate_segments(text, list(provenance.segments))
+        try:
+            items = list(provenance.segments)
+        except Exception:
+            return RejectedLocationProvenance(
+                LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+            )
+        return _validate_segments(text, items)
 
     segments_fn = _safe_getattr(provenance, "segments")
     line_fn = _safe_getattr(provenance, "is_line_addressable")

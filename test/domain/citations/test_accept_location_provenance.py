@@ -246,6 +246,39 @@ def test_valid_accepted_instance_is_reaccepted() -> None:
     assert result.segments == ((0, 2, loc),)
 
 
+def test_accepted_non_iterable_segments_is_unreadable() -> None:
+    forged = AcceptedLocationProvenance(segments=5)  # type: ignore[arg-type]
+    result = accept_location_provenance("ab", forged)
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+    )
+
+
+def test_accepted_non_bool_line_flag_is_unreadable() -> None:
+    forged = AcceptedLocationProvenance(
+        is_line_addressable="yes"  # type: ignore[arg-type]
+    )
+    result = accept_location_provenance("ab", forged)
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+    )
+
+
+def test_accepted_raising_segments_iter_is_unreadable() -> None:
+    class BoomSeq:
+        def __iter__(self):
+            raise ValueError("iter boom")
+
+        def __bool__(self) -> bool:
+            return True
+
+    forged = AcceptedLocationProvenance(segments=BoomSeq())  # type: ignore[arg-type]
+    result = accept_location_provenance("ab", forged)
+    assert result == RejectedLocationProvenance(
+        LocationProvenanceRejectionReason.UNREADABLE_PROVENANCE
+    )
+
+
 def test_unreadable_when_getattr_raises() -> None:
     class ExplodingAttr:
         @property
