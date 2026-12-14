@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -18,12 +19,13 @@ FORBIDDEN_SNIPPETS = (
     "data/eval/spikes/734",
     "spike734",
 )
-FORBIDDEN_PATH_SEGMENTS = ('"spikes", "734"', "'spikes', '734'")
+# Matches both comma lists and Path / joins: "spikes", "734" and "spikes" / "734".
+FORBIDDEN_PATH_RE = re.compile(r"""["']spikes["']\s*[,/]\s*["']734["']""")
 
 
-def _forbidden_contracts_import(tree: ast.AST) -> str | None:
-    """Reject top-level (level 0) imports of ``contracts`` / ``contracts.*``."""
-    for node in tree.body if isinstance(tree, ast.Module) else []:
+def forbidden_contracts_import(tree: ast.AST) -> str | None:
+    """Reject any level-0 import of ``contracts`` / ``contracts.*`` (incl. nested)."""
+    for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 name = alias.name
@@ -38,6 +40,11 @@ def _forbidden_contracts_import(tree: ast.AST) -> str | None:
     return None
 
 
+def forbidden_spike_path_segment(text: str) -> bool:
+    """True when source embeds a spikes/734 path segment join or list."""
+    return FORBIDDEN_PATH_RE.search(text) is not None
+
+
 def test_production_trees_do_not_reference_734_eval_harness() -> None:
     offenders: list[str] = []
     for name in PRODUCTION_ROOTS:
@@ -49,14 +56,48 @@ def test_production_trees_do_not_reference_734_eval_harness() -> None:
             for snippet in FORBIDDEN_SNIPPETS:
                 if snippet in text:
                     offenders.append(f"{rel}: {snippet}")
-            for segment in FORBIDDEN_PATH_SEGMENTS:
-                if segment in text:
-                    offenders.append(f"{rel}: path-segment {segment}")
+            if forbidden_spike_path_segment(text):
+                offenders.append(f"{rel}: path-segment spikes/734")
             try:
                 tree = ast.parse(text, filename=str(path))
             except SyntaxError:
                 continue
-            hit = _forbidden_contracts_import(tree)
+            hit = forbidden_contracts_import(tree)
             if hit:
                 offenders.append(f"{rel}: {hit}")
     assert offenders == []
+
+
+def test_detects_function_local_contracts_import() -> None:
+    tree = ast.parse(
+        "def _m():\n"
+        "    from contracts.ground_truth import validate_ground_truth\n"
+    )
+    assert forbidden_contracts_import(tree) is not None
+
+
+def test_detects_type_checking_contracts_import() -> None:
+    tree = ast.parse(
+        "from typing import TYPE_CHECKING\n"
+        "if TYPE_CHECKING:\n"
+        "    from contracts.cases import ImpactCase\n"
+    )
+    assert forbidden_contracts_import(tree) is not None
+
+
+def test_detects_try_except_contracts_import() -> None:
+    tree = ast.parse(
+        "try:\n"
+        "    import contracts.leakage\n"
+        "except ImportError:\n"
+        "    pass\n"
+    )
+    assert forbidden_contracts_import(tree) is not None
+
+
+def test_detects_slash_joined_spike_path_segments() -> None:
+    text = (
+        'sys.path.insert(0, str(Path(__file__).resolve().parents[1] / '
+        '"data" / "eval" / "spikes" / "734"))'
+    )
+    assert forbidden_spike_path_segment(text) is True
