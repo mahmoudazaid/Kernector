@@ -34,6 +34,18 @@ def _git_commit_sha() -> str:
         return "unknown"
 
 
+def _working_tree_dirty() -> bool:
+    try:
+        porcelain = subprocess.check_output(
+            ["git", "status", "--porcelain"],
+            cwd=REPO_ROOT,
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return True
+    return bool(porcelain.strip())
+
+
 def _dataset_relative(path: Path) -> str:
     resolved = path.resolve()
     try:
@@ -114,6 +126,7 @@ def main() -> int:
         "dataset": _dataset_relative(args.dataset),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "commit_sha": _git_commit_sha(),
+        "working_tree_dirty": _working_tree_dirty(),
         "ticket_count": len(corpus),
         "corpus_sha256": sha,
         "integrity_status": meta.get("integrity_status"),

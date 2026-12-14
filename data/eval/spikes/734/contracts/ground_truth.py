@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from contracts.cases import CORE_DIMENSIONS
+
 
 REQUIRED_GT_FIELDS = (
     "case_id",
@@ -18,9 +20,8 @@ ALLOWED_GT_STATUS = frozenset({"draft", "dual_reviewed", "frozen"})
 ALLOWED_IMPACT_KINDS = frozenset(
     {"work_item", "requirement", "test", "conflict", "regression_risk"}
 )
-ALLOWED_ABSTAIN_DIMENSIONS = frozenset(
-    {"work_item", "requirement", "test", "conflict"}
-)
+# Same vocabulary as ImpactCase.core_dimensions (PROTOCOL §4 / §6).
+ALLOWED_ABSTAIN_DIMENSIONS = CORE_DIMENSIONS
 
 
 class GroundTruthContractError(ValueError):

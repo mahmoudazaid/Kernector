@@ -53,3 +53,14 @@ def test_naive_corpus_timestamp_passes_cutoff_after_timezone_attach() -> None:
 def test_attach_corpus_timezone_rejects_missing_timezone() -> None:
     with pytest.raises(LeakageError, match="corpus_timezone"):
         attach_corpus_timezone("2026-04-21T12:31:00", "")
+
+
+def test_attach_corpus_timezone_preserves_fractional_seconds() -> None:
+    aware = attach_corpus_timezone("2026-06-01T00:00:00.900", "UTC")
+    assert "00:00:00.900000Z" in aware
+    with pytest.raises(LeakageError, match="after cutoff"):
+        assert_evidence_at_or_before_cutoff(
+            evidence_at=aware,
+            cutoff_at="2026-06-01T00:00:00.500Z",
+            evidence_id="subsecond",
+        )

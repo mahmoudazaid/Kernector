@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from contracts.cases import validate_case
 from contracts.ground_truth import GroundTruthContractError, validate_ground_truth
 
 
@@ -24,6 +25,18 @@ def _gt(**overrides):
         "reviewer_b": "bob",
         "status": "dual_reviewed",
         "impacts": [_impact()],
+    }
+    base.update(overrides)
+    return base
+
+
+def _case(**overrides):
+    base = {
+        "case_id": "sn-001",
+        "source_id": "SHN-157",
+        "evidence_cutoff_at": "2026-06-01T00:00:00Z",
+        "team_scope": "unknown",
+        "core_dimensions": ["work_items", "requirements", "tests"],
     }
     base.update(overrides)
     return base
@@ -63,16 +76,42 @@ def test_validate_gt_accepts_frozen_abstained_dimensions_with_evidence() -> None
         _gt(
             status="frozen",
             impacts=[],
-            abstained_dimensions=["work_item", "requirement", "test", "conflict"],
+            abstained_dimensions=["work_items", "requirements", "tests", "conflicts"],
             evidence_refs=["ev-abstain"],
         )
     )
     assert rec.abstained_dimensions == (
-        "work_item",
-        "requirement",
-        "test",
-        "conflict",
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts",
     )
+
+
+def test_validate_gt_rejects_singular_abstained_dimension_names() -> None:
+    with pytest.raises(GroundTruthContractError, match="unknown abstained dimension"):
+        validate_ground_truth(
+            _gt(
+                status="frozen",
+                impacts=[],
+                abstained_dimensions=["test"],
+                evidence_refs=["ev-abstain"],
+            )
+        )
+
+
+def test_case_and_gt_abstention_dimensions_align_for_scoring() -> None:
+    case = validate_case(_case(core_dimensions=["tests", "requirements"]))
+    gt = validate_ground_truth(
+        _gt(
+            status="frozen",
+            impacts=[],
+            abstained_dimensions=["tests"],
+            evidence_refs=["ev-abstain"],
+        )
+    )
+    scored = set(case.core_dimensions) - set(gt.abstained_dimensions)
+    assert scored == {"requirements"}
 
 
 def test_validate_gt_rejects_empty_impacts_without_evidence_refs() -> None:
