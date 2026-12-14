@@ -17,12 +17,15 @@
       681
     ],
     "ownership": {
-      "issue_599": "Shared protocol freeze, decision matrix, shared Judge quality reporting, comparative scoring, final ADR",
+      "issue_599": "Shared protocol freeze, decision matrix, Judge quality reporting, comparative scoring, final ADR; RAG/Test Design/routing cases and gold remain #599-owned",
+      "issue_734": "Shared ShopNova corpus/attachments at data/eval/datasets/shopnova/v1 (kernector.datasets.shopnova.v1); #599 consumes via dataset_ref.json only",
       "issue_680": "Independent Langfuse PoC execution and evidence collection only",
       "issue_681": "Independent LangSmith PoC execution and evidence collection only"
     },
     "product_vision": "docs/PRODUCT_VISION.md",
     "protocol": "data/eval/spikes/599/PROTOCOL.md",
+    "shared_shopnova_dataset": "data/eval/datasets/shopnova/v1",
+    "dataset_ref": "data/eval/spikes/599/dataset_ref.json",
     "calibration_dataset": "data/eval/spikes/599/judge_calibration_cases.json",
     "rubrics": "data/eval/spikes/599/evaluation_rubrics.json",
     "applicable_adrs": [

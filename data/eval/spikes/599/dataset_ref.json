@@ -1,0 +1,16 @@
+{
+  "schema_version": "kernector.spike599.dataset_ref.v1",
+  "spike_issue": 599,
+  "shared_dataset_id": "kernector.datasets.shopnova.v1",
+  "shared_dataset_path": "data/eval/datasets/shopnova/v1",
+  "shared_dataset_issue": 734,
+  "observed_corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+  "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "notes": [
+    "ShopNova corpus, attachments, glossary and users are owned by the shared dataset (#734).",
+    "#599 retains RAG/Test Design/routing cases, gold labels, judge prompts, rubrics, calibration, model config, decision matrix and protocol.",
+    "Do not clear integrity_status without owner reapproval of the observed corpus SHA-256.",
+    "Do not import #734 CIA contracts into #599 evaluation workflows; load the shared dataset by path only."
+  ]
+}
