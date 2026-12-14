@@ -81,12 +81,12 @@ Kernector is **not** an SDLC-only platform, coding IDE, replacement for Claude C
 
 ## 8. Architecture and Extension Principles
 
-- Follow **ADR 0001**, **ADR 0011**, and **ADR 0017**.
+- Follow **ADR 0001**, **ADR 0011**, **ADR 0015**, and **ADR 0017**.
 - Keep provider- and domain-specific types behind pack or adapter boundaries.
 - Prefer ports for contract-change sources, code-usage evidence, vector stores, and lexical indexes.
 - Keep scope enforcement grounded in trusted server context; fail closed.
 - Treat missing or stale evidence as uncertainty, not permission to act.
-- Draft ADR decisions before implementing ADR 0017 §1 triggers (oasdiff adoption, Graphify/Sourcegraph adapters, cross-project API links, Azure DevOps connectors, Chroma → pgvector).
+- Draft ADR decisions before implementing ADR 0017 §1 triggers (oasdiff adoption, Graphify/Sourcegraph adapters, cross-project API links, Azure DevOps connectors, Chroma → pgvector). Until an approved ADR amends or supersedes ADR 0015, workspace-scoped Chroma and lexical retrieval remain binding.
 
 ## 9. First Market Product — Change Impact & Risk Intelligence
 
@@ -107,8 +107,8 @@ Warnings remain evidence-backed and advisory. Hypothetical proposed changes and 
 ## 10. Expansion Strategy and Gates
 
 1. **MVP (Sprints 08–13, exit 22 January 2027):** Ship a first usable producer→consumer impact report by Sprint 10 (field-level + code evidence + uncertainty labels) on a two-repository fixture. Run the #608 Graphify evaluation early as a non-blocking candidate; MVP proceeds on Kernector matchers if the spike is NO-GO. Start problem interviews during Sprints 08–10 (#725). Measure toward #715 from the first slice; pass precision gate, #671 commercial-architecture fitness, and #343 by Sprint 13. Preserve hybrid RAG; no new RAG features.
-2. **Customer validation — V1 (24 January–26 February 2027, Sprints 14–18):** Validate with real customers after the MVP is robust. Record a go/no-go on 26 February 2027 against the thresholds on the V1 ticket.
-3. **Commercial (same window as V1):** Pull #731 into an earlier MVP sprint only if #608 returns GO; otherwise keep code-usage adapters Commercial. More contract formats only as pilots ask. PostgreSQL + pgvector for commercial multi-instance readiness after the vector-store ADR.
+2. **Customer validation — V1 (24 January–26 February 2027, Sprints 14–18):** Validate with real customers after the MVP is robust. Record a go/no-go on 26 February 2027 against the thresholds on [#725](https://github.com/mahmoudazaid/Kernector/issues/725).
+3. **Commercial (same window as V1):** Pull #731 into an earlier MVP sprint only if #608 returns GO; otherwise keep code-usage adapters Commercial. More contract formats only as pilots ask. PostgreSQL + pgvector for commercial multi-instance readiness conflicts with Accepted ADR 0015 (workspace-scoped Chroma and lexical retrieval), so it starts only after an approved ADR amends or supersedes ADR 0015; until then ADR 0015 stays binding.
 4. **Full Release (Sprint 19, 5 March 2027):** Harden for pilots, or stop, depending on V1.
 5. **After Full Release — #672:** Additional packs and broader extension mechanisms only with evidence and approved architecture changes.
 
@@ -139,7 +139,7 @@ Keep Graphify (and Sourcegraph) behind a code-usage port. Evaluate #608 during e
 
 Roadmap convention: **Sprint 08–13 (MVP)**, **Sprint 14–18 (Commercial)**, **Sprint 19 (Full Release)**, and **Deferred**.
 
-- **MVP (exit Friday 22 January 2027):** First usable impact report by Sprint 10; #608 Graphify evaluation early and non-blocking; problem interviews start in Sprints 08–10; precision of at least 70% on the #371 gold set by Sprint 13; #671 passed; #343 usability focused on the impact workflow; no open P0/P1 blocking the V1 entry gate.
+- **MVP (exit Friday 22 January 2027):** First usable impact report by Sprint 10; #608 Graphify evaluation early and non-blocking; problem interviews start in Sprints 08–10 (#725); precision of at least 70% on the #371 gold set by Sprint 13; #671 passed; #343 usability focused on the impact workflow; no P0 or P1 bug open (the V1 entry gate in #725).
 - **Commercial (exit Friday 26 February 2027):** Validate with real customers (V1) and obtain a paid pilot or letter of intent. #731 only if not pulled earlier on spike GO; more contract formats only as pilots ask.
 - **Full Release (Friday 5 March 2027):** Harden for the pilots, or stop, depending on V1's decision.
 - **Deferred:** Speculative packs (#672), hosted multi-tenant billing, work-item creation product, generic chat/Test Design/MCP surfaces that do not enable the first report, and other non-wedge work until V1 decides.
@@ -188,9 +188,10 @@ Until approved, this document is a **proposed direction** and should not be repr
 - [Milestones](https://github.com/mahmoudazaid/Kernector/milestones)
 - [ADR 0001 — Domain-agnostic knowledge foundation](https://github.com/mahmoudazaid/Kernector/blob/main/docs/adr/0001-domain-agnostic-knowledge-foundation.md)
 - [ADR 0011 — Project intelligence foundation](https://github.com/mahmoudazaid/Kernector/blob/main/docs/adr/0011-project-intelligence-foundation.md)
-- [ADR 0015 — Vector store workspace isolation](https://github.com/mahmoudazaid/Kernector/blob/main/docs/adr/0015-vector-store-workspace-isolation.md)
+- [ADR 0015 — Workspace-scoped Chroma and lexical retrieval](https://github.com/mahmoudazaid/Kernector/blob/main/docs/adr/0015-workspace-scoped-vector-lexical.md)
 - [ADR 0017 — Architecture governance and extension standards](https://github.com/mahmoudazaid/Kernector/blob/main/docs/adr/0017-architecture-governance-and-extension-standards.md)
 - [#555 — Proactive change compatibility](https://github.com/mahmoudazaid/Kernector/issues/555)
 - [#608 — Graphify spike](https://github.com/mahmoudazaid/Kernector/issues/608)
 - [#671 — Architecture Review: Domain Pack Extensibility](https://github.com/mahmoudazaid/Kernector/issues/671)
 - [#672 — Extensible Domain Packs & External AI Agent Integration](https://github.com/mahmoudazaid/Kernector/issues/672)
+- [#725 — Validate cross-team change impact with real customers](https://github.com/mahmoudazaid/Kernector/issues/725)
