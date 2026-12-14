@@ -45,6 +45,41 @@ def test_validate_gt_rejects_empty_impacts_when_dual_reviewed() -> None:
         validate_ground_truth(_gt(impacts=[]))
 
 
+def test_validate_gt_accepts_frozen_no_impact_with_evidence() -> None:
+    rec = validate_ground_truth(
+        _gt(
+            status="frozen",
+            impacts=[],
+            no_impact=True,
+            evidence_refs=["ev-review-conclusion"],
+        )
+    )
+    assert rec.no_impact is True
+    assert rec.impacts == ()
+
+
+def test_validate_gt_accepts_frozen_abstained_dimensions_with_evidence() -> None:
+    rec = validate_ground_truth(
+        _gt(
+            status="frozen",
+            impacts=[],
+            abstained_dimensions=["work_item", "requirement", "test", "conflict"],
+            evidence_refs=["ev-abstain"],
+        )
+    )
+    assert rec.abstained_dimensions == (
+        "work_item",
+        "requirement",
+        "test",
+        "conflict",
+    )
+
+
+def test_validate_gt_rejects_empty_impacts_without_evidence_refs() -> None:
+    with pytest.raises(GroundTruthContractError, match="evidence_refs"):
+        validate_ground_truth(_gt(status="frozen", impacts=[], no_impact=True))
+
+
 def test_validate_gt_requires_evidence_refs() -> None:
     with pytest.raises(GroundTruthContractError, match="evidence_refs"):
         validate_ground_truth(_gt(impacts=[_impact(evidence_refs=[])]))

@@ -1,5 +1,7 @@
 {
-  "dataset": "/Users/oie/development/Kernector/data/eval/datasets/shopnova/v1",
+  "dataset": "data/eval/datasets/shopnova/v1",
+  "generated_at": "2026-12-14T18:31:45.639129+00:00",
+  "commit_sha": "f8e259b9b96c5c79d12a5df3b85e370a513a67b2",
   "ticket_count": 589,
   "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
   "integrity_status": "corpus_hash_drift_awaiting_reapproval",

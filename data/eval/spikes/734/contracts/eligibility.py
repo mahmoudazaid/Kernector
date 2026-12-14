@@ -22,11 +22,16 @@ def evaluate_eligibility(
     planning_snapshot_recoverable: bool,
     dual_review_capacity: bool,
     ownership_verified: bool | None,
+    outcome_evidence_exists: bool,
+    evidence_cutoff_explicit: bool,
+    core_dimensions_scorable_or_abstained: bool,
 ) -> EligibilityDecision:
     """
-    Apply fail-closed eligibility rules.
+    Apply fail-closed eligibility rules (PROTOCOL §4).
 
     Does not invent GT. Ownership defaults to unknown when unverified.
+    ``dual_review_capacity`` is reviewer availability only; outcome evidence is
+    a separate per-candidate input.
     """
     source_id = str(ticket.get("source_id") or ticket.get("id") or "")
     reasons: list[str] = []
@@ -52,6 +57,21 @@ def evaluate_eligibility(
         gaps.append("planning_snapshot_not_recoverable")
     else:
         reasons.append("planning_snapshot_recoverable")
+
+    if not outcome_evidence_exists:
+        gaps.append("outcome_evidence_missing")
+    else:
+        reasons.append("outcome_evidence_present")
+
+    if not evidence_cutoff_explicit:
+        gaps.append("evidence_cutoff_missing")
+    else:
+        reasons.append("evidence_cutoff_explicit")
+
+    if not core_dimensions_scorable_or_abstained:
+        gaps.append("core_dimensions_not_scorable_or_abstained")
+    else:
+        reasons.append("core_dimensions_scorable_or_abstained")
 
     if not dual_review_capacity:
         gaps.append("dual_review_capacity_unavailable")
