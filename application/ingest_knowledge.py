@@ -1,12 +1,19 @@
 """Ingest normalized knowledge sources into the vector store through ports."""
 
 from collections.abc import Mapping, MutableMapping, Sequence
+from dataclasses import replace
 import logging
 
 from application.chunking import chunk_document
 from application.contracts import IngestRequest, IngestResponse
 from application.errors import ApplicationValidationError
 from application.observability import log_operation
+from application.progress.reporting import report_stage
+from domain.citations.provenance import (
+    AcceptedLocationProvenance,
+    RejectedLocationProvenance,
+    accept_location_provenance,
+)
 from domain.knowledge import (
     DocumentChunk,
     EmbeddedChunk,
@@ -159,9 +166,14 @@ class IngestKnowledge:
             raise ApplicationValidationError(
                 "embedding_profile must be a non-empty string"
             )
+        documents = tuple(
+            _normalize_document_provenance(document)
+            for document in request.documents
+        )
+        report_stage("chunking")
         try:
             chunks_by_document = tuple(
-                self._chunk(document) for document in request.documents
+                self._chunk(document) for document in documents
             )
             all_chunks = tuple(
                 chunk for chunks in chunks_by_document for chunk in chunks
@@ -188,9 +200,10 @@ class IngestKnowledge:
                 vector_mutation_started=False,
                 cause=error,
             ) from error
+        report_stage("indexing")
         try:
             for document, records in zip(
-                request.documents,
+                documents,
                 _regroup(embedded, chunks_by_document),
                 strict=True,
             ):
@@ -205,7 +218,7 @@ class IngestKnowledge:
         chunk_count = len(embedded)
         chunks_embedded = len(embedded_hashes)
         return IngestResponse(
-            accepted_ids=[document.source_id for document in request.documents],
+            accepted_ids=[document.source_id for document in documents],
             chunk_count=chunk_count,
             chunks_embedded=chunks_embedded,
             chunks_reused=chunk_count - chunks_embedded,
@@ -282,6 +295,7 @@ class IngestKnowledge:
     ) -> None:
         if not digests:
             return
+        report_stage("embedding")
         ordered = list(dict.fromkeys(digests))
         texts = [text_by_hash[digest] for digest in ordered]
         vectors = self._embedding_model.embed_documents(texts)
@@ -359,6 +373,45 @@ def _regroup(
         groups.append(tuple(embedded[position : position + len(chunks)]))
         position += len(chunks)
     return tuple(groups)
+
+
+def _safe_source_log_fields(document: SourceDocument) -> dict[str, str]:
+    """Return source_id / source_type only when they pass non-blank text rules."""
+    fields: dict[str, str] = {}
+    source_id = document.source_id
+    if isinstance(source_id, str) and source_id.strip():
+        fields["source_id"] = source_id
+    source_type = document.reference.source_type
+    if isinstance(source_type, str) and source_type.strip():
+        fields["source_type"] = source_type
+    return fields
+
+
+def _normalize_document_provenance(document: SourceDocument) -> SourceDocument:
+    """Soft-validate provenance; rebuild with Accepted form or absent.
+
+    Rejected / empty → ``location_provenance=None``. Accepted non-empty →
+    immutable ``AcceptedLocationProvenance`` so later steps never re-enter the
+    raw producer (ADR 0020 D3 / #698).
+    """
+    result = accept_location_provenance(
+        document.content, document.location_provenance
+    )
+    if isinstance(result, RejectedLocationProvenance):
+        log_operation(
+            logger,
+            operation="ingest_location_provenance",
+            outcome="rejected",
+            level=logging.WARNING,
+            reason=result.reason.value,
+            **_safe_source_log_fields(document),
+        )
+        return replace(document, location_provenance=None)
+    if isinstance(result, AcceptedLocationProvenance) and result.is_empty:
+        if document.location_provenance is None:
+            return document
+        return replace(document, location_provenance=None)
+    return replace(document, location_provenance=result)
 
 
 def _reject_duplicate_references(documents: Sequence[SourceDocument]) -> None:

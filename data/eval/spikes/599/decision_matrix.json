@@ -1,0 +1,2212 @@
+{
+  "version": "1.4.0",
+  "status": "proposed_pending_PO_1_final_freeze",
+  "supersedes": [
+    "1.3.1",
+    "1.3.0",
+    "1.2.0",
+    "1.1.0",
+    "1.0.0",
+    "1.3.2"
+  ],
+  "supersedes_repo_file": "data/eval/spikes/599/decision_matrix.json@1.0.0",
+  "scope": {
+    "parent_issue": 599,
+    "consumer_issues": [
+      680,
+      681
+    ],
+    "ownership": {
+      "issue_599": "Shared protocol freeze, decision matrix, shared Judge quality reporting, comparative scoring, final ADR",
+      "issue_680": "Independent Langfuse PoC execution and evidence collection only",
+      "issue_681": "Independent LangSmith PoC execution and evidence collection only"
+    },
+    "product_vision": "docs/PRODUCT_VISION.md",
+    "protocol": "data/eval/spikes/599/PROTOCOL.md",
+    "calibration_dataset": "data/eval/spikes/599/judge_calibration_cases.json",
+    "rubrics": "data/eval/spikes/599/evaluation_rubrics.json",
+    "applicable_adrs": [
+      "0001",
+      "0006",
+      "0014",
+      "0015",
+      "0016",
+      "0017"
+    ]
+  },
+  "policy": {
+    "weights_are": "decision_policy",
+    "weights_unchanged_from": "1.0.0",
+    "scores_require_experimental_verification_for_credit_gte_1": true,
+    "vendor_claims_alone_score": 0,
+    "fail_closed_on_mandatory": true,
+    "unverified_mandatory_blocks_adoption": true,
+    "judge_model_quality_not_platform_scored": true,
+    "platform_capability_compare_independent_of_shared_judge_quality": true,
+    "double_counting": "exclusive_capability_ownership",
+    "self_hosted_adopt_cap": false,
+    "self_hosted_evaluated_under": "M11 eligibility; deployment costs under TCO",
+    "self_hosted_mandatory": true,
+    "self_hosted_mandatory_requires": "M11 Pass",
+    "aggregation": "final_score = sum(weight_percent/100 * criterion_score/5)",
+    "universal_criterion_floor_removed": {
+      "previous": "each_criterion_score_min = 3.0 for Adopt (all criteria in v1.1; primary criteria in v1.2)",
+      "reason": "Per-criterion floors act as extra mandatory gates and block weighted trade-offs. M1–M12 are the only binary eligibility gates; weighted criteria contribute only through final_score."
+    },
+    "acceptance_thresholds": {
+      "eligibility": {
+        "rule": "All mandatory gates M1–M12 = Pass",
+        "fail_or_unverified": "Platform is ineligible → recommendation Reject (or neither if both ineligible)",
+        "note": "No per-criterion score floor is an eligibility gate"
+      },
+      "aggregate_reject_below": {
+        "value": 0.7,
+        "equivalent_mean_criterion_score": 3.5,
+        "threshold_class": "product_owner_approved",
+        "justification": "Product-owner strategic acceptance threshold; not empirically validated.",
+        "empirically_validated": false,
+        "validation_note": "Approved in PO-3; final matrix freeze pending PO-1."
+      },
+      "aggregate_adopt_min": {
+        "value": 0.8,
+        "equivalent_mean_criterion_score": 4,
+        "threshold_class": "product_owner_approved",
+        "justification": "Product-owner strategic acceptance threshold; not empirically validated.",
+        "empirically_validated": false,
+        "validation_note": "Approved in PO-3; final matrix freeze pending PO-1."
+      },
+      "per_criterion_floors": {
+        "enabled": false,
+        "removed_in": "1.3.0",
+        "rule": "No weighted criterion has a minimum score for Adopt, Adopt with Conditions, or Reject beyond its contribution to final_score"
+      },
+      "conditions_band": {
+        "rule": "Eligible platforms with aggregate_reject_below <= final_score < aggregate_adopt_min enter Adopt_with_Conditions when no Reject rule applies, unless a higher Adopt path applies",
+        "also": "Eligible platforms scoring >=0.80 with evidenced nonmandatory remediation enter conditional adoption.",
+        "not_automatic_conditions": []
+      }
+    },
+    "tie_break_order": [
+      "architecture_fit_and_migration_cost",
+      "commercial_viability_and_tco",
+      "answer_quality_evaluation_workflows"
+    ],
+    "unresolved_evidence": {
+      "rule": "Unresolved/unverified required_evidence for a target score caps the criterion at the highest score whose evidence is complete. Mandatory Unverified → ineligible (Reject / neither).",
+      "cannot_infer_support": true
+    }
+  },
+  "evidence_levels": {
+    "alignment": "ADR 0017 §5 declared / schema-supported / runtime-verified, adapted for vendor PoC claims",
+    "levels": [
+      {
+        "id": "unsupported",
+        "meaning": "Capability absent, failed attempt, or contradicted by PoC",
+        "max_weighted_score": 0
+      },
+      {
+        "id": "documented_but_unverified",
+        "meaning": "Vendor docs, marketing, or schema/catalog claim only; no successful PoC observation",
+        "max_weighted_score": 0,
+        "recording": "Record source URL + date; must not raise criterion score above 0"
+      },
+      {
+        "id": "minimally_verified",
+        "meaning": "Exactly one narrow experimental check succeeded; below criterion partial-scope (score 2)",
+        "maps_to_score": 1,
+        "max_weighted_score": 1
+      },
+      {
+        "id": "partially_verified",
+        "meaning": "Multiple checks succeeded but material gaps vs criterion minimum scope remain",
+        "maps_to_score": 2,
+        "max_weighted_score": 2
+      },
+      {
+        "id": "experimentally_verified",
+        "meaning": "All required_evidence items for the target score (3–5) succeeded with provenance",
+        "min_score": 3,
+        "max_weighted_score": 5
+      }
+    ]
+  },
+  "exclusive_capability_ownership": {
+    "purpose": "Prevent double-counting across weighted criteria",
+    "rules": [
+      {
+        "capability": "structured_multi_metric_scores",
+        "owner": "answer_quality_evaluation_workflows",
+        "not_scored_under": [
+          "platform_judge_orchestration"
+        ],
+        "note": "Workflow/CI structured scores for workloads A/B/C live only under answer_quality; platform_judge scores recording/rubric/batch plumbing only"
+      },
+      {
+        "capability": "custom_rubric_and_multi_metric_batch_plumbing",
+        "owner": "platform_judge_orchestration",
+        "not_scored_under": [
+          "answer_quality_evaluation_workflows"
+        ]
+      },
+      {
+        "capability": "dataset_versioning",
+        "owner": "dataset_lifecycle_and_experiment_reproducibility",
+        "not_scored_under": [
+          "answer_quality_evaluation_workflows",
+          "architecture_fit_and_migration_cost"
+        ]
+      },
+      {
+        "capability": "experiment_rerun_parity_and_baseline_compare",
+        "owner": "dataset_lifecycle_and_experiment_reproducibility",
+        "not_scored_under": [
+          "answer_quality_evaluation_workflows"
+        ]
+      },
+      {
+        "capability": "regression_testing_ci_hook",
+        "owner": "answer_quality_evaluation_workflows",
+        "not_scored_under": [
+          "dataset_lifecycle_and_experiment_reproducibility"
+        ],
+        "note": "Scripted regression/CI on frozen evaluation scores is answer_quality; experiment identity/parity is dataset_lifecycle"
+      },
+      {
+        "capability": "score_export_to_kernector_harness",
+        "owner": "answer_quality_evaluation_workflows",
+        "not_scored_under": [
+          "architecture_fit_and_migration_cost",
+          "production_observability_add_on"
+        ]
+      },
+      {
+        "capability": "portable_experiment_definition_export",
+        "owner": "dataset_lifecycle_and_experiment_reproducibility",
+        "not_scored_under": [
+          "answer_quality_evaluation_workflows",
+          "architecture_fit_and_migration_cost"
+        ]
+      },
+      {
+        "capability": "migration_swap_effort_and_neutral_format_roundtrip",
+        "owner": "architecture_fit_and_migration_cost",
+        "not_scored_under": [
+          "answer_quality_evaluation_workflows",
+          "dataset_lifecycle_and_experiment_reproducibility"
+        ]
+      },
+      {
+        "capability": "automated_ci_replay_parity",
+        "owner": "answer_quality_evaluation_workflows",
+        "not_scored_under": [
+          "dataset_lifecycle_and_experiment_reproducibility"
+        ],
+        "note": "Score-5 answer_quality replay parity; distinct from dataset_lifecycle named-experiment rerun"
+      },
+      {
+        "capability": "kernector_owned_definitions_export_gate",
+        "owner": "M8",
+        "not_scored_as_weighted_bonus": true,
+        "note": "Mandatory portability/ownership only; do not re-award under weighted criteria beyond their exclusive export scopes"
+      },
+      {
+        "capability": "shared_judge_model_quality",
+        "owner": "shared_judge_quality",
+        "not_scored_under": "any_weighted_criterion"
+      }
+    ]
+  },
+  "adoption_rules": {
+    "mutual_exclusivity": true,
+    "evaluation_order": [
+      "Reject",
+      "Adopt",
+      "Adopt_with_Conditions"
+    ],
+    "precedence": "Evaluate in order; first matching outcome wins; exactly one of Reject | Adopt | Adopt_with_Conditions",
+    "Reject": {
+      "when_any": [
+        "Any mandatory gate Fail",
+        "Any mandatory gate Unverified at compare freeze",
+        "final_score < acceptance_thresholds.aggregate_reject_below (0.70)",
+        "M6 unmet (including when BYOK criterion score ≤ 2 under anchors implies dual-provider Judge not verified) → Reject regardless of final_score",
+        "Both platforms ineligible → select neither; keep offline harness"
+      ],
+      "excludes": [
+        "Adopt",
+        "Adopt_with_Conditions"
+      ]
+    },
+    "Adopt": {
+      "when_all": [
+        "All mandatory gates Pass",
+        "final_score >= acceptance_thresholds.aggregate_adopt_min (0.80)",
+        "No permitted_remediation_condition applies"
+      ],
+      "excludes": [
+        "Reject",
+        "Adopt_with_Conditions"
+      ],
+      "note": "M11 and M12 must Pass; no mandatory gate may be waived."
+    },
+    "Adopt_with_Conditions": {
+      "when_all": [
+        "All mandatory gates Pass",
+        "final_score >= acceptance_thresholds.aggregate_reject_below (0.70)",
+        "Adopt does not apply",
+        "remediation_plan present for every applied condition (and for Case A aggregate band)"
+      ],
+      "when_detail": [
+        "Case A: 0.70 <= final_score < 0.80 (aggregate adequate but below unqualified Adopt bar)",
+        "Case B: final_score >= 0.80 AND ≥1 permitted_remediation_condition is present and documented"
+      ],
+      "permitted_remediation_conditions": [
+        {
+          "id": "paid_feature_wall",
+          "meaning": "Optional paid feature gap only if a verified zero-mandatory-fee MVP path exists; no mandatory fees may be waived."
+        },
+        {
+          "id": "export_portability_friction",
+          "meaning": "Export works with documented friction constituting an evidenced operational/migration limitation; migration path recorded under architecture criterion"
+        },
+        {
+          "id": "documented_secondary_gap",
+          "meaning": "A low score on a secondary-weighted capability (e.g. Observability) is explicitly accepted with a documented mitigation for an evidenced operational gap; does not by itself force this outcome when Adopt otherwise applies—use only when PO records the gap as a condition rather than accepting unqualified Adopt. Not for cloud-only/self-host absence alone."
+        }
+      ],
+      "forbidden_conditions": [
+        "Any mandatory Fail or Unverified",
+        "final_score < 0.70",
+        "Credit for documented_but_unverified capabilities",
+        "Treating shared Judge Fail as Pass via waiver",
+        "Reintroducing per-criterion minimum scores as hidden gates",
+        "cloud_only_or_absent_self_host_alone_as_remediation",
+        "M6 Pass recorded while BYOK criterion score ≤ 2",
+        "Adopt_with_Conditions without remediation_plan schema fields"
+      ],
+      "excludes": [
+        "Adopt",
+        "Reject"
+      ],
+      "remediation_plan_required": true,
+      "remediation_plan_schema": {
+        "required_fields": [
+          "condition_id_or_case_a_band",
+          "actionable_actions",
+          "measurable_acceptance_criteria",
+          "owner",
+          "verification_milestone"
+        ],
+        "field_definitions": {
+          "actionable_actions": "Concrete steps that close the gap (not aspirational goals)",
+          "measurable_acceptance_criteria": "Objective pass/fail checks (numeric thresholds, artifact presence, test names)",
+          "owner": "Named role or issue assignee accountable for completion",
+          "verification_milestone": "Dated or event-bound checkpoint when acceptance criteria are re-evaluated (e.g. before #599 ADR freeze, before production enablement)"
+        },
+        "rule": "Every Adopt_with_Conditions recommendation MUST include ≥1 remediation_plan entry satisfying the schema. Missing plan → treat outcome as incomplete compare record; do not freeze as Adopt_with_Conditions. Complete and verify remediation before production.",
+        "case_a_note": "When 0.70 ≤ final_score < 0.80 with no permitted_remediation_condition id, still require a remediation_plan with condition_id_or_case_a_band=\"aggregate_below_adopt_min\" listing which criteria will be raised and how."
+      }
+    },
+    "ranking_when_both_eligible": {
+      "primary": "higher_final_score",
+      "ties": "tie_break_order",
+      "still_tied": "product_owner_chooses_with_recorded_rationale"
+    }
+  },
+  "weighted_criteria": [
+    {
+      "id": "answer_quality_evaluation_workflows",
+      "name": "Answer-quality evaluation workflows",
+      "weight_percent": 22,
+      "tier": "primary",
+      "evaluation_scope": "Offline and online runs; deterministic and LLM scorers; structured multi-metric scores; baseline/regression/CI; export to Kernector. Excludes shared Judge quality metrics.",
+      "rationale": "Primary #599 goal; PRODUCT_VISION §4 Evaluation and observability; §13 foundation quality measures.",
+      "must_not_count": [
+        "shared_judge_accuracy",
+        "shared_judge_human_agreement",
+        "shared_judge_consistency",
+        "shared_judge_hallucination_detection",
+        "observability_dashboard_cosmetics",
+        "dataset_versioning",
+        "experiment_rerun_parity",
+        "migration_swap_effort"
+      ],
+      "owns_exclusively": [
+        "structured_multi_metric_scores",
+        "regression_testing_ci_hook",
+        "score_export_to_kernector_harness",
+        "automated_ci_replay_parity"
+      ],
+      "required_evidence_for_score_3": [
+        "offline_run_workloads_a_b_c_with_structured_scores",
+        "online_or_live_batch_run_equivalent_scorers",
+        "scripted_regression_or_ci_hook_reproducing_scores",
+        "export_artifact_consumable_by_kernector_harness"
+      ],
+      "score_anchors": {
+        "0": {
+          "meaning": "Cannot run offline evaluation of Kernector workloads with structured scores",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "documented_attempt_or_blocker"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "One successful offline OR online scored run for a single workload; no CI/export completeness",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "run_log",
+            "score_sample"
+          ],
+          "measurable_difference_from_lower": "Score 0: zero successful runs; score 1: exactly one narrow successful run",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "Partial verify: ≥1 workload scored; missing CI/export or ≥1 of A/B/C",
+          "minimum_requirements": "≥1 workload scored experimentally beyond a single smoke check",
+          "evidence_requirements": [
+            "run_log",
+            "score_sample"
+          ],
+          "measurable_difference_from_lower": "Score 1 is a single smoke success; score 2 shows broader partial coverage with remaining gaps"
+        },
+        "3": {
+          "meaning": "Meets minimum: A+B+C offline; online or batch equivalent; regression hook; structured export — workarounds OK",
+          "minimum_requirements": "All required_evidence_for_score_3",
+          "evidence_requirements": [
+            "reproducible_commands",
+            "artifact_paths",
+            "baseline_sha"
+          ],
+          "measurable_difference_from_lower": "Score 2 missing ≥1 of A/B/C, online/batch, CI, or export"
+        },
+        "4": {
+          "meaning": "Score 3 plus portable API/SDK export without portal-only steps",
+          "minimum_requirements": "score_3 + non_portal_export",
+          "evidence_requirements": [
+            "api_or_sdk_export_sample"
+          ],
+          "measurable_difference_from_lower": "Score 3 may rely on portal/manual export; score 4 does not"
+        },
+        "5": {
+          "meaning": "Score 4 plus automated CI gate on frozen baseline with bit-identical or tolerance-checked score replay",
+          "minimum_requirements": "score_4 + automated_replay_parity",
+          "evidence_requirements": [
+            "ci_log",
+            "parity_diff_report"
+          ],
+          "measurable_difference_from_lower": "Score 4 has export; score 5 proves automated replay parity"
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor"
+    },
+    {
+      "id": "platform_judge_orchestration",
+      "name": "Platform Judge orchestration",
+      "weight_percent": 18,
+      "tier": "primary",
+      "evaluation_scope": "Record or host Kernector Judge scores; custom rubrics; structured score plumbing; multi-metric batching. Optional native platform Judge is non-authoritative plumbing only.",
+      "rationale": "#599 configurable Judges; PROTOCOL platforms record EvaluateRag scores; ADR 0017 AI Providers include judge purpose.",
+      "must_not_count": [
+        "shared_judge_model_quality_metrics",
+        "structured_multi_metric_scores_as_workflow_credit"
+      ],
+      "owns_exclusively": [
+        "custom_rubric_and_multi_metric_batch_plumbing"
+      ],
+      "required_evidence_for_score_3": [
+        "kernector_judge_scores_recorded_end_to_end_for_workload_a",
+        "custom_rubric_or_metric_set_applied",
+        "multi_metric_batch_ge_3_metrics"
+      ],
+      "score_anchors": {
+        "0": {
+          "meaning": "Cannot record Kernector Judge scores in the platform",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "blocker_log"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "One successful recorded Judge score path; missing custom rubric and multi-metric batch",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "run_id_or_export"
+          ],
+          "measurable_difference_from_lower": "Score 0: no recording; score 1: one recorded score",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "Records Judge scores but missing custom rubric OR multi-metric batch",
+          "minimum_requirements": "≥1 recorded Judge run plus partial plumbing",
+          "evidence_requirements": [
+            "run_id_or_export"
+          ],
+          "measurable_difference_from_lower": "Score 1 is a single recording; score 2 shows incomplete plumbing beyond smoke"
+        },
+        "3": {
+          "meaning": "All required_evidence_for_score_3; workarounds OK",
+          "minimum_requirements": "All three required evidence items",
+          "evidence_requirements": [
+            "artifact_refs"
+          ],
+          "measurable_difference_from_lower": "Score 2 missing rubric or multi-metric batch"
+        },
+        "4": {
+          "meaning": "Score 3 plus reusable rubric versioning without code fork",
+          "minimum_requirements": "versioned_rubric_identity",
+          "evidence_requirements": [
+            "rubric_version_id"
+          ],
+          "measurable_difference_from_lower": "Score 3 may hardcode rubrics; score 4 versions them"
+        },
+        "5": {
+          "meaning": "Score 4 plus batch API without portal; same frozen Judge outputs ingested for both PoCs without mutation",
+          "minimum_requirements": "api_batch_ingest_immutable",
+          "evidence_requirements": [
+            "checksum_of_ingested_scores"
+          ],
+          "measurable_difference_from_lower": "Score 4 may mutate or portal-upload; score 5 proves immutable API ingest"
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor"
+    },
+    {
+      "id": "dataset_lifecycle_and_experiment_reproducibility",
+      "name": "Dataset lifecycle and experiment reproducibility",
+      "weight_percent": 15,
+      "tier": "primary",
+      "evaluation_scope": "Dataset versioning; experiment identity; baseline compare; rerun parity; model/prompt experiment compare.",
+      "rationale": "PRODUCT_VISION §13 datasets and thresholds before experiments; #599 datasets/experiments/regression.",
+      "must_not_count": [
+        "portal_cosmetics_alone",
+        "judge_quality_metrics",
+        "regression_testing_ci_hook",
+        "score_export_to_kernector_harness"
+      ],
+      "owns_exclusively": [
+        "dataset_versioning",
+        "experiment_rerun_parity_and_baseline_compare",
+        "portable_experiment_definition_export"
+      ],
+      "required_evidence_for_score_3": [
+        "versioned_dataset_identity",
+        "named_experiment_rerun_with_parity_check",
+        "baseline_compare_delta_report"
+      ],
+      "score_anchors": {
+        "0": {
+          "meaning": "No versioned dataset or reproducible experiment identity",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "blocker"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "One dataset upload OR one experiment artifact created experimentally",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "artifact_ref"
+          ],
+          "measurable_difference_from_lower": "Score 0: none; score 1: one artifact smoke",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "Dataset upload OR experiment run exists; missing versioning or baseline compare",
+          "minimum_requirements": "≥1 dataset or experiment artifact with partial lifecycle",
+          "evidence_requirements": [
+            "artifact_ref"
+          ],
+          "measurable_difference_from_lower": "Score 1 smoke; score 2 incomplete lifecycle"
+        },
+        "3": {
+          "meaning": "Versioned dataset; rerun parity; baseline compare",
+          "minimum_requirements": "All required_evidence_for_score_3",
+          "evidence_requirements": [
+            "version_id",
+            "parity_report",
+            "baseline_delta"
+          ],
+          "measurable_difference_from_lower": "Score 2 lacks versioning or baseline compare"
+        },
+        "4": {
+          "meaning": "Score 3 plus model/prompt experiment compare with fixed dataset version",
+          "minimum_requirements": "cross_model_or_prompt_compare",
+          "evidence_requirements": [
+            "compare_table"
+          ],
+          "measurable_difference_from_lower": "Score 3 is single-config; score 4 compares ≥2 configs"
+        },
+        "5": {
+          "meaning": "Score 4 plus exportable experiment definition that replays outside the vendor UI",
+          "minimum_requirements": "exportable_experiment_spec",
+          "evidence_requirements": [
+            "exported_spec_file"
+          ],
+          "measurable_difference_from_lower": "Score 4 UI-bound compare; score 5 portable spec"
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor"
+    },
+    {
+      "id": "multi_provider_byok_model_wiring",
+      "name": "Multi-provider / BYOK model wiring",
+      "weight_percent": 12,
+      "tier": "primary",
+      "evaluation_scope": "Use System AI or customer keys; switch chat/judge/embed across genuinely different LLM providers without platform-owned models; document paid walls without awarding top scores for docs alone.",
+      "rationale": "PRODUCT_VISION §8 replaceable models and judge services; System AI BYOK; #599 mandatory 6; ADR 0017 provider-agnostic purposes.",
+      "must_not_count": [
+        "docs_only_provider_lists",
+        "two_api_keys_same_provider",
+        "same_vendor_different_model_ids_only",
+        "paid_wall_documentation_as_score_5"
+      ],
+      "provider_definition": {
+        "genuinely_different_provider": "Distinct LLM API vendor/organization (e.g. OpenAI vs Anthropic vs Azure OpenAI vs Google). Two keys or two models under the same vendor do not count as two providers.",
+        "minimum_for_score_3": 2
+      },
+      "required_evidence_for_score_3": [
+        "judge_or_chat_run_provider_a_with_customer_or_system_key",
+        "judge_or_chat_run_provider_b_different_vendor_without_code_fork",
+        "provider_switch_procedure_documented"
+      ],
+      "score_anchors": {
+        "0": {
+          "meaning": "Single provider only or platform-forced models only",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "blocker_or_single_provider_proof"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "BYOK works for exactly one provider experimentally",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "run_log_provider_a"
+          ],
+          "measurable_difference_from_lower": "Score 0: no BYOK run; score 1: one provider run",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "One provider verified; second provider attempted but incomplete or same vendor only",
+          "minimum_requirements": "1 provider runtime-verified with incomplete multi-provider path",
+          "evidence_requirements": [
+            "run_log_provider_a",
+            "attempt_notes"
+          ],
+          "measurable_difference_from_lower": "Score 1 is single success; score 2 shows incomplete second-provider effort"
+        },
+        "3": {
+          "meaning": "≥2 genuinely different providers experimentally verified without code fork",
+          "minimum_requirements": "All required_evidence_for_score_3",
+          "evidence_requirements": [
+            "run_logs_both_providers",
+            "vendor_ids_recorded"
+          ],
+          "measurable_difference_from_lower": "Score 2 has <2 distinct vendors verified"
+        },
+        "4": {
+          "meaning": "Score 3 plus chat AND judge purposes both switchable across the two providers",
+          "minimum_requirements": "chat_and_judge_on_both_providers",
+          "evidence_requirements": [
+            "four_run_matrix"
+          ],
+          "measurable_difference_from_lower": "Score 3 may cover only one purpose"
+        },
+        "5": {
+          "meaning": "Score 4 plus experimentally verified embed-purpose switch across ≥1 additional provider path (or both providers for embed)",
+          "minimum_requirements": "embed_purpose_runtime_verified_on_multi_provider_path",
+          "evidence_requirements": [
+            "embed_run_logs",
+            "vendor_ids"
+          ],
+          "measurable_difference_from_lower": "Score 4 is chat+judge only; score 5 adds verified embed switching. Paid-wall documentation alone cannot grant score 5; paid walls may be recorded but do not substitute for embed verification."
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor",
+      "mandatory_gate_linkage": {
+        "gate": "M6",
+        "rule": "Under these score anchors, multi_provider_byok_model_wiring score ≤ 2 means a second genuinely different provider was not experimentally verified for BYOK → M6 (Judge on ≥2 distinct LLM providers) cannot be Pass.",
+        "adoption_impact": "If BYOK score ≤ 2, record M6 as Fail or Unverified as evidenced; recommendation must be Reject regardless of final_score.",
+        "score_3_caveat": "Score 3 required_evidence allows judge_or_chat dual-provider runs. Chat-only dual-provider still fails M6. M6 Pass requires Judge purpose on ≥2 genuinely different providers (typically BYOK score ≥ 3 with Judge runs, or score ≥ 4).",
+        "consistency": "Never record M6=Pass together with BYOK criterion score ≤ 2."
+      }
+    },
+    {
+      "id": "domain_pack_evaluation_extensibility",
+      "name": "Domain-pack evaluation extensibility",
+      "weight_percent": 10,
+      "tier": "primary",
+      "evaluation_scope": "Domain-neutral evaluation contracts and pack-local fixtures/rubrics/workloads without core or vendor schema changes. Does not require implementing a second domain pack. Distinct Software Delivery workloads alone are not proof of cross-domain compatibility.",
+      "rationale": "PRODUCT_VISION §4–5, §7 non-goals; ADR 0001/0017 domain-agnostic core.",
+      "must_not_count": [
+        "second_domain_pack_implementation",
+        "sdlc_workload_diversity_as_cross_domain_proof",
+        "vendor_domain_templates_as_kernector_pack_proof"
+      ],
+      "required_evidence_for_score_3": [
+        "platform_schema_or_adapter_uses_generic_case_fields_only",
+        "pack_local_fixture_or_rubric_path_under_packs_without_core_change",
+        "architecture_note_listing_zero_required_core_edits_for_new_pack_local_eval"
+      ],
+      "measurable_checks": {
+        "domain_neutral_contract": "Case/run records use generic fields without requiring Story/Sprint/Bug/Jira types in platform or adapter schema",
+        "pack_local_extensibility": "At least one pack-owned fixture or rubric path loads without modifying domain/ or application/ core modules",
+        "not_sufficient": "Running Workload A and B inside software_delivery alone"
+      },
+      "score_anchors": {
+        "0": {
+          "meaning": "Adapter/schema requires Software Delivery types or core edits to add pack-local eval",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "coupling_evidence"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "Generic schema smoke OR pack-local path smoke; not both; no architecture note",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "partial_artifact"
+          ],
+          "measurable_difference_from_lower": "Score 0 fails neutrality; score 1 one smoke artifact",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "Generic schema OR pack-local path exists; not both; or core edits required for one of them",
+          "minimum_requirements": "1 of 3 required evidence items with gaps",
+          "evidence_requirements": [
+            "partial_artifact"
+          ],
+          "measurable_difference_from_lower": "Score 1 smoke; score 2 incomplete triad"
+        },
+        "3": {
+          "meaning": "All three required evidence items; no second pack built",
+          "minimum_requirements": "All required_evidence_for_score_3",
+          "evidence_requirements": [
+            "schema_snippet",
+            "pack_path",
+            "architecture_note"
+          ],
+          "measurable_difference_from_lower": "Score 2 incomplete triad"
+        },
+        "4": {
+          "meaning": "Score 3 plus second pack-local eval asset type still without core edits",
+          "minimum_requirements": "two_pack_local_asset_kinds",
+          "evidence_requirements": [
+            "two_paths"
+          ],
+          "measurable_difference_from_lower": "Score 3 may use one asset kind only"
+        },
+        "5": {
+          "meaning": "Score 4 plus contract test asserting domain vocabulary absent from adapter schemas",
+          "minimum_requirements": "automated_neutrality_test",
+          "evidence_requirements": [
+            "test_name_and_pass_log"
+          ],
+          "measurable_difference_from_lower": "Score 4 manual note; score 5 automated guard"
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor"
+    },
+    {
+      "id": "architecture_fit_and_migration_cost",
+      "name": "Architecture fit and migration cost",
+      "weight_percent": 10,
+      "tier": "primary",
+      "evaluation_scope": "Adapter-only SDKs; optional LangChain/LangGraph; API-first; measured swap/export effort beyond binary Pass/Fail.",
+      "rationale": "PRODUCT_VISION §4 no vendor frameworks in core contracts; #599 mandatories 2 and 9; ADR 0017 framework-agnostic domain/application.",
+      "must_not_count": [
+        "mandatory_1_or_2_rescored_as_bonus",
+        "mandatory_pass_as_score_5_automatic",
+        "score_export_to_kernector_harness",
+        "dataset_versioning"
+      ],
+      "owns_exclusively": [
+        "migration_swap_effort_and_neutral_format_roundtrip"
+      ],
+      "required_evidence_for_score_3": [
+        "no_domain_or_application_sdk_imports",
+        "architecture_boundary_tests_pass",
+        "measured_swap_or_export_steps_with_time_or_loc"
+      ],
+      "score_anchors": {
+        "0": {
+          "meaning": "SDK required in domain/application OR swap redesigns core",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "import_grep_or_redesign_note"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "Adapter skeleton exists experimentally; boundary tests and swap measurement missing",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "adapter_path"
+          ],
+          "measurable_difference_from_lower": "Score 0 leaks SDK; score 1 adapter smoke",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "Adapter boundary exists but swap steps unmeasured or boundary tests fail intermittently",
+          "minimum_requirements": "adapter_skeleton_with_partial_boundary",
+          "evidence_requirements": [
+            "adapter_path"
+          ],
+          "measurable_difference_from_lower": "Score 1 smoke; score 2 incomplete boundary proof"
+        },
+        "3": {
+          "meaning": "Clean boundary; tests pass; swap/export effort measured",
+          "minimum_requirements": "All required_evidence_for_score_3",
+          "evidence_requirements": [
+            "grep_clean",
+            "pytest_log",
+            "effort_table"
+          ],
+          "measurable_difference_from_lower": "Score 2 unmeasured or tests failing"
+        },
+        "4": {
+          "meaning": "Score 3 plus documented replace procedure ≤1 engineering day estimate with evidence basis",
+          "minimum_requirements": "replace_estimate_le_1_day",
+          "evidence_requirements": [
+            "estimate_with_basis"
+          ],
+          "measurable_difference_from_lower": "Score 3 may exceed 1 day"
+        },
+        "5": {
+          "meaning": "Score 4 plus successful dry-run export/import of one experiment to a neutral format",
+          "minimum_requirements": "neutral_format_roundtrip",
+          "evidence_requirements": [
+            "roundtrip_artifact"
+          ],
+          "measurable_difference_from_lower": "Score 4 estimate only; score 5 executed roundtrip"
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor"
+    },
+    {
+      "id": "commercial_viability_and_tco",
+      "name": "Commercial viability and TCO",
+      "weight_percent": 10,
+      "tier": "primary",
+      "evaluation_scope": "Compare S1/S2 TCO, scalability and maintenance; M11/M12 mandatory. No absolute total TCO ceiling; customer pays BYOK and self-host infrastructure.",
+      "rationale": "PRODUCT_VISION §7 commercial/licensing gate; §12 Commercial release; #599 cost and licensing tables.",
+      "must_not_count": [
+        "automatic_cloud_only_adopt_cap",
+        "judge_quality_as_cost_credit",
+        "tco_documentation_completeness_alone_as_high_score",
+        "cloud_only_as_automatic_remediation"
+      ],
+      "required_evidence_for_score_3": [
+        "license_table_source_url_and_verification_date",
+        "reproducible_tco_workbook_s1_s2_with_token_units",
+        "identical_workload_cost_comparison_inputs",
+        "shared_vs_vendor_specific_cost_split"
+      ],
+      "competitiveness_scoring": {
+        "basis": "M12 Pass then compare identical S1/S2 TCO, separating customer and Kernector costs.",
+        "relative_bands": {
+          "score_3": "Complete comparable reproducible TCO and M5/M11/M12 Pass.",
+          "score_4": "Score 3 plus within 25% of lower eligible peer TCO or better scalability, with maintenance no greater than peer.",
+          "score_5": "Score 4 plus lowest or within 5% of lowest TCO, maintenance no greater than peer, and sensitivity analysis.",
+          "sole_eligible": "Score 3 maximum unless independent cost benchmark is approved before experiments."
+        }
+      },
+      "score_anchors": {
+        "0": {
+          "meaning": "License blocks commercial redistribute/customer deploy OR TCO cannot be computed on S1/S2",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "license_blocker_or_missing_prices"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "License reviewed experimentally OK for spike; only partial cost lines computed",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "partial_cost_table"
+          ],
+          "measurable_difference_from_lower": "Score 0 license/TCO failure; score 1 minimal cost smoke",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "License OK; TCO workbook incomplete or not comparable (missing infra, LLM units, vendor split, or maintenance)",
+          "minimum_requirements": "license_pass_partial_tco",
+          "evidence_requirements": [
+            "partial_cost_table"
+          ],
+          "measurable_difference_from_lower": "Score 1 smoke; score 2 incomplete comparable TCO — documentation completeness alone stays ≤2"
+        },
+        "3": {
+          "meaning": "Complete comparable TCO and M5/M11/M12 Pass.",
+          "minimum_requirements": "All required evidence and M5/M11/M12 Pass",
+          "evidence_requirements": [
+            "license_rows",
+            "tco_csv_or_md",
+            "token_unit_prices"
+          ],
+          "measurable_difference_from_lower": "Score 2 not comparable/complete; score 3 enables competitiveness assessment"
+        },
+        "4": {
+          "meaning": "Score 3 plus relative score 4 band.",
+          "minimum_requirements": "score_3 + relative_competitiveness_score_4",
+          "evidence_requirements": [
+            "peer_comparison_table"
+          ],
+          "measurable_difference_from_lower": "Score 3 operable; score 4 relatively competitive on cost/scalability/overhead"
+        },
+        "5": {
+          "meaning": "Score 4 plus relative score 5 band.",
+          "minimum_requirements": "score_4 + relative_competitiveness_score_5",
+          "evidence_requirements": [
+            "sensitivity_table",
+            "peer_comparison_table"
+          ],
+          "measurable_difference_from_lower": "Score 4 competitive; score 5 best/tied commercial profile under identical workloads"
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor"
+    },
+    {
+      "id": "production_observability_add_on",
+      "name": "Production observability add-on",
+      "weight_percent": 3,
+      "tier": "supplementary",
+      "evaluation_scope": "Tracing, cost/token views, dashboards as value after evaluation fit. No adoption floor.",
+      "rationale": "#599 observability secondary; PRODUCT_VISION §4 tracing/cost as secondary foundation outcome.",
+      "must_not_count": [
+        "evaluation_workflow_credit",
+        "judge_quality_credit",
+        "score_export_to_kernector_harness"
+      ],
+      "required_evidence_for_score_3": [
+        "trace_view_on_spike_runs",
+        "cost_or_token_view_on_spike_runs"
+      ],
+      "score_anchors": {
+        "0": {
+          "meaning": "No usable trace or cost/token view on spike runs",
+          "minimum_requirements": "N/A",
+          "evidence_requirements": [
+            "blocker"
+          ],
+          "measurable_difference_from_lower": "N/A — floor"
+        },
+        "1": {
+          "meaning": "One experimental trace OR cost view smoke",
+          "minimum_requirements": "minimally_verified: exactly one successful experimental check in scope",
+          "evidence_requirements": [
+            "screenshot_or_export"
+          ],
+          "measurable_difference_from_lower": "Score 0 none; score 1 one smoke view",
+          "evidence_level": "minimally_verified"
+        },
+        "2": {
+          "meaning": "Trace OR cost view experimentally; not both",
+          "minimum_requirements": "1 of 2 with partial depth",
+          "evidence_requirements": [
+            "screenshot_or_export"
+          ],
+          "measurable_difference_from_lower": "Score 1 smoke; score 2 one incomplete view path"
+        },
+        "3": {
+          "meaning": "Both trace and cost/token views on spike runs",
+          "minimum_requirements": "Both required evidence items",
+          "evidence_requirements": [
+            "two_artifacts"
+          ],
+          "measurable_difference_from_lower": "Score 2 missing one"
+        },
+        "4": {
+          "meaning": "Score 3 plus filterable dashboard by workspace/project without leaking foreign data in demo",
+          "minimum_requirements": "scoped_dashboard_demo",
+          "evidence_requirements": [
+            "screenshot_with_scope"
+          ],
+          "measurable_difference_from_lower": "Score 3 global-only views"
+        },
+        "5": {
+          "meaning": "Score 4 plus OTLP or API export of traces/metrics",
+          "minimum_requirements": "otlp_or_api_export",
+          "evidence_requirements": [
+            "export_sample"
+          ],
+          "measurable_difference_from_lower": "Score 4 portal-only"
+        }
+      },
+      "tier_note": "Informational only for PRODUCT_VISION priority narrative; tier does not impose a score floor"
+    }
+  ],
+  "weight_total_percent": 100,
+  "mandatory_gates": [
+    {
+      "id": "M1",
+      "requirement": "Works without LangChain and LangGraph",
+      "sources": [
+        "#599",
+        "ADR 0017"
+      ],
+      "pass": "PoC evaluation recording path succeeds in an isolated environment where neither LangChain nor LangGraph packages are installed (verified via dependency freeze/lock and import failure of langchain/langgraph). Architecture boundary tests pass.",
+      "fail": "Runtime requires LangChain/LangGraph installed, or evaluation path fails when they are absent",
+      "unverified": "No isolated LangChain/LangGraph-absent execution attempt recorded",
+      "insufficient": "Merely not importing installed LangChain/LangGraph dependencies does not Pass",
+      "required_evidence": [
+        "isolated_env_manifest_showing_langchain_langgraph_not_installed",
+        "negative_import_check_log",
+        "successful_eval_recording_run_log_in_that_env",
+        "architecture_test_log"
+      ]
+    },
+    {
+      "id": "M2",
+      "requirement": "Needs no vendor SDK in the domain or application layers",
+      "sources": [
+        "#599",
+        "ADR 0017 §3"
+      ],
+      "pass": "rg/import scan shows zero vendor SDK imports under domain/ and application/; SDK confined to infrastructure/spike adapters",
+      "fail": "Any vendor SDK import in domain/ or application/",
+      "unverified": "No import scan artifact",
+      "required_evidence": [
+        "import_scan_report",
+        "adapter_path_list"
+      ]
+    },
+    {
+      "id": "M3",
+      "requirement": "Preserves workspace isolation and RBAC",
+      "sources": [
+        "#599",
+        "ADR 0006",
+        "ADR 0014",
+        "ADR 0016"
+      ],
+      "pass": "Executable positive and negative tests all succeed: (P) authorized principal accesses only its workspace-scoped evaluation data; (N1) unauthorized principal denied; (N2) cross-workspace read/list returns empty or 403 with no data exposure; (N3) RBAC role lacking permission cannot mutate evaluation config/results. Kernector-side enforcement may be part of the harness but platform-held data must still demonstrate isolation in the PoC project layout.",
+      "fail": "Any positive/negative isolation or RBAC test fails, or cross-workspace data observed",
+      "unverified": "Isolation/RBAC not tested with executable cases",
+      "insufficient": "Documentation, architecture notes, or vendor claims alone cannot Pass",
+      "required_evidence": [
+        "positive_authorized_access_test_log",
+        "negative_unauthorized_access_test_log",
+        "negative_cross_workspace_exposure_test_log",
+        "negative_rbac_denied_mutation_or_read_test_log",
+        "test_procedure_and_identities_used"
+      ]
+    },
+    {
+      "id": "M4",
+      "requirement": "Can be used without exposing credentials or unauthorized sensitive workspace data",
+      "sources": [
+        "#599",
+        "ADR 0017 §6"
+      ],
+      "pass": "No secrets in repo, reports, screenshots, or vendor datasets; synthetic/public data only; credential handling documented",
+      "fail": "Secret or sensitive workspace payload found in artifacts or vendor project",
+      "unverified": "No credential hygiene review recorded",
+      "required_evidence": [
+        "artifact_secret_scan_or_checklist",
+        "data_classification_note"
+      ]
+    },
+    {
+      "id": "M5",
+      "requirement": "Licensing supports Kernector commercial distribution and customer deployment",
+      "sources": [
+        "#599",
+        "PRODUCT_VISION §7"
+      ],
+      "pass": "License table shows redistribute/customer-deploy model allowed for required components; source URL + verification date",
+      "fail": "License prohibits intended commercial model for required components",
+      "unverified": "No dated license primary source",
+      "required_evidence": [
+        "license_table",
+        "source_urls",
+        "verification_date"
+      ]
+    },
+    {
+      "id": "M6",
+      "requirement": "Supports configurable Judge models and multiple LLM providers",
+      "sources": [
+        "#599",
+        "ADR 0017 AI Providers judge purpose"
+      ],
+      "pass": "Successful Kernector Judge execution (EvaluateRag / shared Judge path) using Kernector's configurable model/provider architecture with ≥2 genuinely different LLM providers for the judge purpose. Provider switch must change the Judge backend, not only chat.",
+      "fail": "Single Judge provider only; Judge model not configurable; or only chat provider switching demonstrated",
+      "unverified": "Providers claimed in docs only or Judge dual-provider runs not executed",
+      "insufficient": "Chat-only provider switching does not Pass",
+      "required_evidence": [
+        "judge_run_provider_a_via_kernector_config",
+        "judge_run_provider_b_different_vendor_via_kernector_config",
+        "system_ai_or_settings_model_ids_for_both",
+        "proof_chat_only_switch_not_used_as_sole_evidence"
+      ]
+    },
+    {
+      "id": "M7",
+      "requirement": "Supports reusable evaluation across domain packs",
+      "sources": [
+        "#599",
+        "PRODUCT_VISION §4–5",
+        "ADR 0001"
+      ],
+      "pass": "Domain-neutral contract evidence + pack-local fixture/rubric path without core edits (same bar as criterion score ≥3 evidence triad). Does not require a second pack.",
+      "fail": "Platform schema forces Software Delivery types or requires core edits for pack-local eval",
+      "unverified": "No neutrality/pack-local evidence",
+      "required_evidence": [
+        "schema_review",
+        "pack_local_path",
+        "no_core_edit_note"
+      ]
+    },
+    {
+      "id": "M8",
+      "requirement": "Datasets, criteria, Judge prompts, and scoring definitions remain Kernector-owned or portable",
+      "sources": [
+        "#599",
+        "PRODUCT_VISION §8"
+      ],
+      "pass": "In-repo datasets/rubrics/prompts remain source of truth; platform stores copies or references; export demonstrated",
+      "fail": "Evaluation definitions locked in vendor-only format without export",
+      "unverified": "Ownership/export not demonstrated",
+      "required_evidence": [
+        "export_sample",
+        "ownership_statement"
+      ]
+    },
+    {
+      "id": "M9",
+      "requirement": "Platform can be replaced without redesigning the core architecture",
+      "sources": [
+        "#599",
+        "PRODUCT_VISION §4"
+      ],
+      "pass": "Adapter boundary exists; measured replace steps do not require domain/application redesign",
+      "fail": "Replacement requires redesign of core layers",
+      "unverified": "No replaceability assessment",
+      "required_evidence": [
+        "adapter_boundary_doc",
+        "replace_step_list"
+      ]
+    },
+    {
+      "id": "M10",
+      "requirement": "Supports reproducible evaluation with measurable results",
+      "sources": [
+        "#599",
+        "PRODUCT_VISION §13"
+      ],
+      "pass": "Same inputs + baseline SHA reproduce scores within documented tolerance; results are numeric/structured",
+      "fail": "Results not measurable or not reproducible",
+      "unverified": "No rerun parity attempt",
+      "required_evidence": [
+        "rerun_parity_report",
+        "score_schema_sample"
+      ]
+    },
+    {
+      "id": "M11",
+      "requirement": "Self-hosted evaluation",
+      "sources": [
+        "#599",
+        "PO-2"
+      ],
+      "pass": "Execute required evaluation workflows within customer-controlled infrastructure without mandatory vendor cloud data transfer.",
+      "fail": "Required evaluation workflow depends on vendor cloud.",
+      "unverified": "Required evidence missing or ambiguous.",
+      "required_evidence": [
+        "isolated_self_hosted_runtime",
+        "network_and_data_flow_evidence"
+      ]
+    },
+    {
+      "id": "M12",
+      "requirement": "Zero mandatory MVP licensing and distribution fees",
+      "sources": [
+        "#599",
+        "PO-7/PO-12"
+      ],
+      "pass": "Verify dated commercial terms and required MVP feature path: USD 0 mandatory platform license, distribution and feature fees for Kernector and customer.",
+      "fail": "Any mandatory fee for the required MVP path.",
+      "unverified": "Required evidence missing or ambiguous.",
+      "required_evidence": [
+        "dated_license_and_pricing_terms",
+        "required_feature_entitlement_evidence"
+      ]
+    }
+  ],
+  "mandatory_outcome_rules": {
+    "Pass": "All pass conditions met and required_evidence present and executable where specified",
+    "Fail": "Fail condition observed",
+    "Unverified": "Evidence missing, docs-only, or required executable tests not run",
+    "adoption_impact": "Fail or Unverified on any gate → Reject / neither; cannot Adopt or Adopt with Conditions"
+  },
+  "shared_judge_quality": {
+    "scored_in_platform_matrix": false,
+    "does_not_change_platform_matrix_scores": true,
+    "platform_capability_compare_if_judge_fails": {
+      "allowed": true,
+      "required_reporting": [
+        "Record shared_judge_quality outcome = Fail (or Unverified)",
+        "Prohibit claims that Judge quality has been validated for Kernector",
+        "Platform matrix scores and mandatory gates may still be computed and compared"
+      ],
+      "product_owner_waiver": {
+        "may_authorize": "Continuing platform capability comparison and ADR drafting without Judge Pass",
+        "must_not": "Convert Fail/Unverified measurements into Pass or erase the failed gate from the record",
+        "required_record": "Waiver text on #599 stating compare-proceeds-only; quality claims remain prohibited"
+      }
+    },
+    "blocks_kernector_quality_claims_on_fail": true,
+    "dataset": "data/eval/spikes/599/judge_calibration_cases.json",
+    "rubrics": "data/eval/spikes/599/evaluation_rubrics.json",
+    "judge_purpose": "judge",
+    "prompt_version": "kernector.rag-judge.prompts.v1",
+    "anti_reward_rule": "Both PoCs must use identical frozen Kernector Judge outputs for Workload A recording when Judge runs exist. Native platform Judges may be demoed but never enter Accuracy, Human Agreement, Consistency, Hallucination Detection, or platform weighted scores as quality credit.",
+    "consistency_vs_agreement": "Consistency uses 5 independent live Judge runs on the same cases. Human Agreement and Kappa use exactly one designated frozen Judge run versus human gold — repeated Judge runs are not independent human annotations.",
+    "label_maps": {
+      "score_range": [
+        0,
+        1
+      ],
+      "source": "Human label vocabularies from judge_calibration_cases.json; continuous→label rules anchored to evaluation_rubrics.json operators/thresholds. No TBD bands.",
+      "prefer_categorical_judge_output": "When Judge emits an approved categorical label, use identity mapping into that metric's label space.",
+      "factual_correctness": {
+        "labels": [
+          "incorrect",
+          "partially_correct",
+          "correct"
+        ],
+        "dataset_counts": {
+          "correct": 6,
+          "incorrect": 4,
+          "partially_correct": 2
+        },
+        "continuous_mapping": {
+          "basis": "decision_policy equal-width 3-class on [0,1]; retained from frozen v1.0.0 protocol (not newly invented)",
+          "incorrect": {
+            "min": 0.0,
+            "max": 0.34,
+            "max_inclusive": true
+          },
+          "partially_correct": {
+            "min_exclusive": 0.34,
+            "max": 0.67,
+            "max_inclusive": true
+          },
+          "correct": {
+            "min_exclusive": 0.67,
+            "max": 1.0,
+            "max_inclusive": true
+          }
+        }
+      },
+      "faithfulness": {
+        "labels": [
+          "contradicted",
+          "unsupported",
+          "partially_supported",
+          "supported"
+        ],
+        "dataset_counts": {
+          "supported": 3,
+          "contradicted": 2,
+          "partially_supported": 1,
+          "unsupported": 1
+        },
+        "continuous_mapping": {
+          "basis": "Rubric threshold faithfulness operator gte 1.0 (full support). Contradiction requires explicit Judge contradiction signal; fraction alone cannot invent contradicted.",
+          "contradicted": "judge_contradiction_flag == true OR categorical label contradicted",
+          "supported": "not contradicted AND continuous_score >= 1.0",
+          "unsupported": "not contradicted AND continuous_score == 0.0",
+          "partially_supported": "not contradicted AND 0.0 < continuous_score < 1.0"
+        }
+      },
+      "hallucination_rate": {
+        "labels": [
+          "absent",
+          "unsupported_claim_present"
+        ],
+        "dataset_counts_current": {
+          "unsupported_claim_present": 3,
+          "absent": 0
+        },
+        "note": "Higher continuous score means worse; rubric operator lte 0",
+        "continuous_mapping": {
+          "basis": "evaluation_rubrics.json hallucination_rate threshold 0 operator lte",
+          "unsupported_claim_present_when": "score > 0",
+          "absent_when": "score <= 0"
+        },
+        "human_label_aliases": {
+          "unsupported_claim_present": [
+            "unsupported_claim_present",
+            "present"
+          ],
+          "absent": [
+            "absent",
+            "none",
+            "no_hallucination"
+          ]
+        }
+      },
+      "answer_relevance": {
+        "labels": [
+          "irrelevant",
+          "partially_relevant",
+          "relevant"
+        ],
+        "dataset_counts": {
+          "irrelevant": 1,
+          "partially_relevant": 1,
+          "relevant": 0
+        },
+        "continuous_mapping": {
+          "basis": "Rubric answer_relevance threshold 0.9 operator gte defines relevant; zero addresses query → irrelevant; remainder → partially_relevant",
+          "relevant": "continuous_score >= 0.9",
+          "irrelevant": "continuous_score == 0.0",
+          "partially_relevant": "0.0 < continuous_score < 0.9"
+        },
+        "note": "Label 'relevant' is in the ordinal space for Judge outputs; calibration currently lacks a human 'relevant' case — Kappa for this metric uses observed labels only; do not invent human labels"
+      },
+      "citation_accuracy": {
+        "labels": [
+          "incorrect",
+          "correct"
+        ],
+        "dataset_counts": {
+          "correct": 1,
+          "incorrect": 2
+        },
+        "continuous_mapping": {
+          "basis": "Rubric citation_accuracy threshold 1.0 operator gte; dataset human vocabulary is binary (no partially_correct in calibration)",
+          "correct": "continuous_score >= 1.0",
+          "incorrect": "continuous_score < 1.0"
+        },
+        "forbidden": "Do not invent partially_correct for citation_accuracy unless dataset/rubric is amended with PO approval"
+      },
+      "default_missing_invalid": {
+        "missing_judge_score": "count_as_miss_for_exact_agreement_and_accuracy; exclude from Kappa contingency",
+        "invalid_judge_score": "count_as_miss_for_exact_agreement_and_accuracy; exclude from Kappa contingency",
+        "missing_human_label": "exclude_pair_from_all_denominators_and_report_separately"
+      },
+      "approved_metric_formulas": {
+        "factual_correctness": "F1 against human reference facts",
+        "faithfulness": "supported claims / all claims",
+        "hallucination_rate": "unsupported or contradicted claims / all claims",
+        "answer_relevance": "relevant question obligations covered / required obligations",
+        "citation_accuracy": "correct supporting citations / union of required and supplied citation obligations, deduplicated",
+        "context_precision": "rank-weighted precision of relevant evidence",
+        "context_recall": "required evidence retrieved / required evidence",
+        "requirements_coverage": "validly covered requirements / required requirements",
+        "expected_result_correctness": "correct expected results / union of required and supplied result obligations, deduplicated",
+        "conflict_handling": "satisfied conflict obligations / required conflict obligations",
+        "rule": "Scores 0–1; N/A if inapplicable, Unverified if insufficient evidence; deterministic where feasible. Freeze exact label boundaries for all applicable metrics before experiments."
+      }
+    },
+    "metrics": [
+      {
+        "id": "accuracy",
+        "name": "Accuracy",
+        "definition": "Exact label match on factual_correctness pairs after mapping Judge output via label_maps.factual_correctness.",
+        "required_evidence": [
+          "live_judge_on_all_calibration_cases_targeting_factual_correctness",
+          "recorded_system_ai_judge_model_id"
+        ],
+        "pass_threshold": {
+          "operator": "gte",
+          "value": 0.98,
+          "unit": "pair_match_rate",
+          "threshold_class": "product_owner_approved",
+          "justification": "PO-6 strategic threshold."
+        }
+      },
+      {
+        "id": "human_agreement",
+        "name": "Human Agreement",
+        "definition": "Report (a) exact label match rate per metric on the designated single Judge run vs human gold, (b) Cohen's Kappa per compatible metric label space only, and (c) per-metric coverage (valid_pairs, exclusions, coverage_status). Do not compute a single pooled Kappa across incompatible metrics. Insufficient coverage MUST NOT produce Pass.",
+        "kappa_rules": {
+          "per_metric_only": true,
+          "compatible_label_space": "One Kappa per target_metric using that metric's label_maps labels only",
+          "forbidden": "No overall Kappa that merges distinct label vocabularies (e.g. faithfulness 4-class with hallucination 2-class)",
+          "undefined_kappa": [
+            "Undefined when expected agreement is 1; report Unverified, never Pass."
+          ],
+          "minimum_valid_coverage": 400,
+          "missing_outputs": "Exclude missing/invalid Judge scores and missing human labels from Kappa contingency; report exclusion counts per metric",
+          "pass_rule": "Overall Human Agreement Pass ONLY if: every required metric has coverage_status=sufficient AND for each such metric Kappa >= 0.70 AND exact-match >= 0.80 AND no Accuracy-scoped factual_correctness failure. If any required metric is insufficient or missing-output Unverified → overall Unverified. If any sufficient metric fails thresholds → overall Fail."
+        },
+        "required_evidence": [
+          "designated_frozen_judge_run_id",
+          "exact_match_table_by_metric",
+          "cohens_kappa_per_metric_only",
+          "undefined_kappa_and_exclusion_counts",
+          "coverage_flags_per_metric",
+          "per_metric_coverage_status_sufficient_or_insufficient",
+          "overall_outcome_Pass_Fail_or_Unverified"
+        ],
+        "pass_threshold": {
+          "exact_agreement": {
+            "operator": "gte",
+            "value": 0.95,
+            "unit": "pair_match_rate",
+            "threshold_class": "product_owner_approved"
+          },
+          "cohens_kappa_per_metric": {
+            "operator": "gte",
+            "value": 0.9,
+            "unit": "kappa",
+            "threshold_class": "product_owner_approved",
+            "justification": "PO-5 strategic threshold."
+          },
+          "overall_outcome_note": "Pass/Fail/Unverified are mutually exclusive. Insufficient coverage blocks Pass (yields Unverified), distinct from Fail (thresholds missed on sufficient coverage)."
+        },
+        "outcomes": {
+          "Pass": "All metrics with coverage_status=sufficient meet exact-match ≥0.80 AND Kappa ≥0.70; zero metrics with coverage_status=insufficient or unverified_missing_outputs; factual_correctness (Accuracy-scoped) not Fail",
+          "Fail": "≥1 metric with coverage_status=sufficient fails exact-match or Kappa thresholds",
+          "Unverified": "Cannot determine Pass/Fail because: designated frozen Judge run missing; OR ≥1 required metric has coverage_status=insufficient; OR missing/invalid Judge outputs exceed disclosure rules without a complete exclusion report; OR human gold missing for required pairs. Insufficient coverage alone → Unverified (not Pass).",
+          "forbidden": "Do not treat insufficient_coverage, undefined_kappa, or missing outputs as Pass"
+        },
+        "missing_output_handling": {
+          "missing_judge_score": "Exclude from Kappa contingency; count as miss for exact-agreement denominator; increment exclusion_counts.missing_judge",
+          "invalid_judge_score": "Same as missing_judge_score; increment exclusion_counts.invalid_judge",
+          "missing_human_label": "Exclude pair from exact-agreement and Kappa; increment exclusion_counts.missing_human; report separately",
+          "reporting_required": [
+            "per_metric.valid_pairs",
+            "per_metric.excluded_pairs",
+            "per_metric.coverage_status",
+            "per_metric.exact_match_rate",
+            "per_metric.cohens_kappa_or_undefined_reason"
+          ]
+        },
+        "required_metric_coverage": "400 independent human-reviewed valid pairs per applicable Judge metric; insufficient coverage Unverified; missing outputs count as agreement misses and are reported separately."
+      },
+      {
+        "id": "consistency",
+        "name": "Consistency",
+        "definition": "Per case-metric across 5 independent live Judge runs: pass if max−min ≤ 0.10 for continuous scores, or identical label for categorical outputs. Not used as human-agreement replicates.",
+        "required_evidence": [
+          "five_full_independent_calibration_passes"
+        ],
+        "pass_threshold": {
+          "operator": "gte",
+          "value": 0.99,
+          "unit": "pair_consistency_rate",
+          "continuous_max_min_lte": 0.1,
+          "threshold_class": "product_owner_approved"
+        }
+      },
+      {
+        "id": "hallucination_detection",
+        "name": "Hallucination Detection",
+        "definition": "Binary detection after label_maps.hallucination_rate. Report Accuracy (exact match), Precision, and Recall for class unsupported_claim_present.",
+        "formulas": {
+          "precision": "TP / (TP + FP)",
+          "recall": "TP / (TP + FN)",
+          "tp": "judge present AND human present",
+          "fp": "judge present AND human absent",
+          "fn": "judge absent AND human present",
+          "tn": "judge absent AND human absent"
+        },
+        "audit_of_existing_cases": {
+          "status": "completed_for_v1.3.2_proposal",
+          "dataset_file": "data/eval/spikes/599/judge_calibration_cases.json",
+          "do_not_modify_dataset_without_po_approval": true,
+          "n_cases_total_in_dataset": 30,
+          "n_cases_with_explicit_hallucination_rate_label": 3,
+          "positives_explicit": [
+            {
+              "case_id": "JC-004",
+              "label": "unsupported_claim_present"
+            },
+            {
+              "case_id": "JC-010",
+              "label": "unsupported_claim_present"
+            },
+            {
+              "case_id": "JC-020",
+              "label": "unsupported_claim_present"
+            }
+          ],
+          "negatives_explicit": [],
+          "counts_vs_minimum": {
+            "minimum_positives_required": 10,
+            "minimum_negatives_required": 10,
+            "explicit_positives": 3,
+            "explicit_negatives": 0,
+            "gap_positives": 7,
+            "gap_negatives": 10,
+            "meets_minimum_without_changes": false
+          },
+          "finding": "Dataset has 3 explicit positives and 0 explicit absent negatives; Precision/Recall sample-size requirements (10/10) are not met without approved reuse annotations and/or new cases"
+        },
+        "reuse_before_new_cases": {
+          "rule": "Audit and reuse verified existing cases first; add independent cases until 400 positive and 400 negative; no dataset edits authorized by this matrix."
+        },
+        "sample_size_requirements": {
+          "threshold_class": "product_owner_approved",
+          "minimum_total_cases": 800,
+          "minimum_positives": 400,
+          "minimum_negatives": 400,
+          "justification": "PO-4 balanced independent human-reviewed cases; not a guarantee of statistical representativeness."
+        },
+        "pass_threshold": {
+          "exact_match_rate": {
+            "operator": "gte",
+            "value": 0.98,
+            "threshold_class": "product_owner_approved"
+          },
+          "precision": {
+            "operator": "gte",
+            "value": 0.98,
+            "threshold_class": "product_owner_approved",
+            "requires": "sample_size_requirements_met"
+          },
+          "recall": {
+            "operator": "gte",
+            "value": 0.99,
+            "threshold_class": "product_owner_approved",
+            "requires": "sample_size_requirements_met"
+          },
+          "blocked_until": "Dataset rebuild explicitly authorized, reviewed and approved."
+        },
+        "required_evidence": [
+          "confusion_matrix",
+          "precision_recall_exact_match",
+          "report_N_positives_negatives",
+          "audit_and_reuse_decision_record"
+        ]
+      }
+    ]
+  },
+  "commercial_tco": {
+    "currency": "USD",
+    "token_price_units": {
+      "input": "USD_per_1M_input_tokens",
+      "output": "USD_per_1M_output_tokens",
+      "alternative_allowed": "USD_per_1K_tokens if vendor prices that way — convert and record conversion",
+      "must_record": [
+        "model_id",
+        "provider",
+        "price_url",
+        "verification_date",
+        "unit"
+      ]
+    },
+    "cost_classes": {
+      "shared_llm_costs": {
+        "meaning": "Judge/answer/embed token costs incurred via Kernector System AI / customer keys under identical frozen workloads — identical for both PoCs when models match",
+        "scoring_rule": "Report separately; do not treat shared LLM spend as a vendor differentiator unless a platform forces different token volumes"
+      },
+      "vendor_specific_costs": {
+        "meaning": "Platform subscription/seats, self-host infra for the vendor stack, paid feature add-ons, vendor-forced extra LLM calls, support tiers",
+        "scoring_rule": "Primary basis for relative competitiveness under commercial_viability_and_tco"
+      }
+    },
+    "verification_rules": [
+      "Record price source URL and verification date for every line item",
+      "Prefer primary vendor pricing pages over blogs",
+      "Separate one-time vs monthly recurring",
+      "Split shared_llm_costs vs vendor_specific_costs explicitly",
+      "Use identical S1/S2 assumptions for both platforms",
+      "LLM Judge tokens from frozen Workload A metric calls when available",
+      "Divide every token_count by tokens_per_price_unit (1000 or 1_000_000) before multiplying by unit price; include worked_calculation_example check in workbook review"
+    ],
+    "scenarios": [
+      {
+        "id": "S1_spike_month",
+        "name": "Spike / evaluation month",
+        "assumptions": {
+          "rag_ask_evaluations_per_day": 50,
+          "metrics_per_rag_eval": 5,
+          "test_design_drafts_per_day": 20,
+          "routing_decisions_per_day": 1000,
+          "days": 30,
+          "routing_llm_cost": 0
+        },
+        "components": [
+          "vendor_specific_subscription_or_self_host_infra",
+          "shared_llm_judge_and_answer_tokens",
+          "vendor_forced_extra_llm_if_any",
+          "maintenance_engineering_hours"
+        ]
+      },
+      {
+        "id": "S2_commercial_month",
+        "name": "Representative commercial month",
+        "assumptions": {
+          "rag_ask_evaluations_per_day": 1000,
+          "metrics_per_rag_eval": 5,
+          "test_design_drafts_per_day": 100,
+          "routing_decisions_per_day": 10000,
+          "days": 30,
+          "routing_llm_cost": 0,
+          "note": "Matches PROTOCOL commercial workload order of magnitude"
+        },
+        "components": [
+          "vendor_specific_subscription_or_self_host_infra",
+          "shared_llm_judge_and_answer_tokens",
+          "vendor_forced_extra_llm_if_any",
+          "maintenance_engineering_hours",
+          "support_or_seats_if_required"
+        ]
+      }
+    ],
+    "cost_model": {
+      "monthly_tco": "vendor_specific_costs + shared_llm_costs + (maintenance_hours * fully_loaded_hourly_rate)",
+      "vendor_specific_costs": "subscription_or_self_host_infra + paid_add_ons + seats_support + vendor_forced_extra_llm",
+      "shared_llm_costs": "sum over metrics of (calls × avg_input_tokens / tokens_per_price_unit × input_price_per_unit + calls × avg_output_tokens / tokens_per_price_unit × output_price_per_unit) using token_price_units; ALWAYS divide token counts by the pricing unit size (1000 if USD_per_1K_tokens; 1_000_000 if USD_per_1M_tokens)",
+      "scalability_metric": "S2_monthly_tco / S1_monthly_tco and ±20% S2 volume sensitivity on vendor_specific + shared lines",
+      "operational_overhead": "maintenance_hours/month with estimate basis",
+      "affordability": {
+        "mandatory_platform_fees_usd": 0,
+        "scope": "MVP; M12; no waiver",
+        "total_tco_ceiling": null,
+        "payer": "Customer: BYOK LLM and self-host infrastructure; Kernector: its engineering and any contractual obligations. Report both separately.",
+        "future_policy": "May be revised by explicit PO decision after MVP."
+      },
+      "token_unit_division_rule": {
+        "USD_per_1M_input_tokens_or_output_tokens": "tokens_per_price_unit = 1_000_000",
+        "USD_per_1K_tokens": "tokens_per_price_unit = 1_000",
+        "formula_line": "cost = (token_count / tokens_per_price_unit) * unit_price_usd",
+        "forbidden": "Do not multiply token_count directly by per-1M or per-1K price without dividing by the unit size"
+      },
+      "worked_calculation_example": {
+        "purpose": "Verify token unit division before PoC TCO workbooks",
+        "assumptions": {
+          "calls": 1000,
+          "avg_input_tokens_per_call": 1500,
+          "avg_output_tokens_per_call": 400,
+          "input_price": {
+            "value": 0.5,
+            "unit": "USD_per_1M_input_tokens"
+          },
+          "output_price": {
+            "value": 1.5,
+            "unit": "USD_per_1M_output_tokens"
+          }
+        },
+        "steps": [
+          "tokens_per_price_unit = 1_000_000 (because unit is USD_per_1M_*)",
+          "total_input_tokens = 1000 * 1500 = 1_500_000",
+          "total_output_tokens = 1000 * 400 = 400_000",
+          "input_cost = (1_500_000 / 1_000_000) * 0.50 = 1.5 * 0.50 = 0.75 USD",
+          "output_cost = (400_000 / 1_000_000) * 1.50 = 0.4 * 1.50 = 0.70 USD",
+          "shared_llm_line = 0.75 + 0.70 = 1.35 USD"
+        ],
+        "alternate_1k_unit_check": {
+          "if_prices_were": {
+            "input": "0.0005 USD_per_1K_input_tokens",
+            "output": "0.0015 USD_per_1K_output_tokens"
+          },
+          "tokens_per_price_unit": 1000,
+          "input_cost": "(1_500_000 / 1000) * 0.0005 = 1500 * 0.0005 = 0.75 USD",
+          "output_cost": "(400_000 / 1000) * 0.0015 = 400 * 0.0015 = 0.70 USD",
+          "same_result": 1.35,
+          "note": "Both unit conventions must yield identical USD when prices are equivalent"
+        },
+        "incorrect_anti_pattern": {
+          "wrong": "1_500_000 * 0.50 = 750_000 USD (forgot to divide by 1_000_000)",
+          "why_wrong": "Treats per-1M price as per-token price"
+        }
+      }
+    },
+    "pricing_sources_template": [
+      {
+        "item": "Langfuse Cloud",
+        "url": "https://langfuse.com/pricing",
+        "verified_on": null
+      },
+      {
+        "item": "Langfuse self-hosted",
+        "url": "https://langfuse.com/docs/deployment/self-host",
+        "verified_on": null
+      },
+      {
+        "item": "LangSmith",
+        "url": "https://www.langchain.com/pricing",
+        "verified_on": null
+      },
+      {
+        "item": "Judge/answer LLM unit prices",
+        "url": "provider_pricing_page_per_model",
+        "verified_on": null,
+        "units": "USD_per_1M_tokens_or_vendor_native"
+      }
+    ],
+    "disposable_native_judge_key_cap_usd": {
+      "value": 5,
+      "applies_to": "optional_platform_native_judge_demo_only",
+      "requires_operator_approval": true
+    }
+  },
+  "pre_compare_gates": [
+    "po_freeze_of_this_matrix_version",
+    "approved_calibration_dataset_including_hallucination_reuse_or_expansion_decision",
+    "shared_judge_quality_executed_and_outcome_recorded_Pass_Fail_or_Unverified",
+    "if_judge_not_Pass_then_quality_claims_prohibited_and_optional_PO_compare_waiver_recorded",
+    "frozen_protocol_and_datasets",
+    "identical_baseline_sha_for_680_and_681",
+    "ready_for_vendor_poc_compare"
+  ],
+  "pending_product_owner_approvals": [
+    "PO-1 final freeze",
+    "Explicit dataset rebuild authorization",
+    "Approve rebuilt datasets and protocol, baseline and readiness",
+    "Authorize #680/#681 execution"
+  ],
+  "platform_score_template": {
+    "langfuse_issue": 680,
+    "langsmith_issue": 681,
+    "criteria": {
+      "answer_quality_evaluation_workflows": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      },
+      "platform_judge_orchestration": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      },
+      "dataset_lifecycle_and_experiment_reproducibility": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      },
+      "multi_provider_byok_model_wiring": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      },
+      "domain_pack_evaluation_extensibility": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      },
+      "architecture_fit_and_migration_cost": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      },
+      "commercial_viability_and_tco": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      },
+      "production_observability_add_on": {
+        "score": null,
+        "evidence_level": null,
+        "evidence_refs": []
+      }
+    },
+    "mandatory_results": {
+      "M1": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M2": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M3": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M4": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M5": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M6": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M7": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M8": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M9": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M10": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M11": {
+        "outcome": null,
+        "evidence_refs": []
+      },
+      "M12": {
+        "outcome": null,
+        "evidence_refs": []
+      }
+    },
+    "final_score": null,
+    "shared_judge_quality_outcome": null,
+    "recommendation": null,
+    "conditions": [],
+    "evidence_refs": [],
+    "remediation_plans": []
+  },
+  "protocol_corrections_proposed": {
+    "PO-1": "Final matrix freeze pending review",
+    "PO-2": "M11 self-hosting mandatory",
+    "PO-3": "Reject <0.70; Adopt >=0.80; conditional otherwise if eligible",
+    "PO-4": "800 hallucination cases: 400/400",
+    "PO-5": "Agreement >=0.95; Kappa >=0.90; 400 per metric",
+    "PO-6": "Accuracy >=0.98; consistency >=0.99; precision >=0.98; recall >=0.99; five runs",
+    "PO-7": "Zero mandatory MVP license/distribution fees; customer BYOK and infrastructure",
+    "PO-8": "Judge failure does not block platform comparison; no production Judge approval",
+    "PO-9": "Common rubric formulas and frozen human mappings",
+    "PO-10": "Recalculate examples and test gates/ties/Judge failure",
+    "PO-11": "Remediation required and verified before production",
+    "PO-12": "M12 zero mandatory fees; remove total TCO ceiling"
+  },
+  "decision_rule_examples": {
+    "purpose": "Hypothetical rule tests, not vendor evidence. E10/E11 tie requires recorded PO rationale after tie-break criteria.",
+    "examples": [
+      {
+        "id": "E1_strong",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 5,
+          "platform_judge_orchestration": 5,
+          "dataset_lifecycle_and_experiment_reproducibility": 4,
+          "multi_provider_byok_model_wiring": 4,
+          "domain_pack_evaluation_extensibility": 4,
+          "architecture_fit_and_migration_cost": 4,
+          "commercial_viability_and_tco": 4,
+          "production_observability_add_on": 0
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 0.856,
+        "recommendation": "Adopt",
+        "remediation_plans": []
+      },
+      {
+        "id": "E2_byok_fail",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 5,
+          "platform_judge_orchestration": 5,
+          "dataset_lifecycle_and_experiment_reproducibility": 4,
+          "multi_provider_byok_model_wiring": 2,
+          "domain_pack_evaluation_extensibility": 4,
+          "architecture_fit_and_migration_cost": 4,
+          "commercial_viability_and_tco": 4,
+          "production_observability_add_on": 1
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Fail",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 0.814,
+        "recommendation": "Reject",
+        "remediation_plans": []
+      },
+      {
+        "id": "E3_all_threes",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 3,
+          "platform_judge_orchestration": 3,
+          "dataset_lifecycle_and_experiment_reproducibility": 3,
+          "multi_provider_byok_model_wiring": 3,
+          "domain_pack_evaluation_extensibility": 3,
+          "architecture_fit_and_migration_cost": 3,
+          "commercial_viability_and_tco": 3,
+          "production_observability_add_on": 3
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 0.6,
+        "recommendation": "Reject",
+        "remediation_plans": []
+      },
+      {
+        "id": "E4_conditional",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 5,
+          "platform_judge_orchestration": 4,
+          "dataset_lifecycle_and_experiment_reproducibility": 4,
+          "multi_provider_byok_model_wiring": 4,
+          "domain_pack_evaluation_extensibility": 3,
+          "architecture_fit_and_migration_cost": 4,
+          "commercial_viability_and_tco": 3,
+          "production_observability_add_on": 0
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 0.78,
+        "recommendation": "Adopt_with_Conditions",
+        "remediation_plans": [
+          {
+            "condition_id_or_case_a_band": "aggregate_below_adopt_min",
+            "actionable_actions": "Improve dataset reproducibility score from 4 to 5.",
+            "measurable_acceptance_criteria": "Verified exportable experiment specification; recalculated score 0.81 or higher.",
+            "owner": "Engineering team",
+            "verification_milestone": "Before production"
+          }
+        ]
+      },
+      {
+        "id": "E5_weak",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 2,
+          "platform_judge_orchestration": 2,
+          "dataset_lifecycle_and_experiment_reproducibility": 2,
+          "multi_provider_byok_model_wiring": 3,
+          "domain_pack_evaluation_extensibility": 3,
+          "architecture_fit_and_migration_cost": 3,
+          "commercial_viability_and_tco": 3,
+          "production_observability_add_on": 5
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 0.502,
+        "recommendation": "Reject",
+        "remediation_plans": []
+      },
+      {
+        "id": "E6_security_fail",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 5,
+          "platform_judge_orchestration": 5,
+          "dataset_lifecycle_and_experiment_reproducibility": 5,
+          "multi_provider_byok_model_wiring": 5,
+          "domain_pack_evaluation_extensibility": 5,
+          "architecture_fit_and_migration_cost": 5,
+          "commercial_viability_and_tco": 5,
+          "production_observability_add_on": 5
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Fail",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 1.0,
+        "recommendation": "Reject",
+        "remediation_plans": []
+      },
+      {
+        "id": "E7_self_host_fail",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 5,
+          "platform_judge_orchestration": 5,
+          "dataset_lifecycle_and_experiment_reproducibility": 5,
+          "multi_provider_byok_model_wiring": 5,
+          "domain_pack_evaluation_extensibility": 5,
+          "architecture_fit_and_migration_cost": 5,
+          "commercial_viability_and_tco": 5,
+          "production_observability_add_on": 5
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Fail",
+          "M12": "Pass"
+        },
+        "final_score": 1.0,
+        "recommendation": "Reject",
+        "remediation_plans": []
+      },
+      {
+        "id": "E8_fee_fail",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 5,
+          "platform_judge_orchestration": 5,
+          "dataset_lifecycle_and_experiment_reproducibility": 5,
+          "multi_provider_byok_model_wiring": 5,
+          "domain_pack_evaluation_extensibility": 5,
+          "architecture_fit_and_migration_cost": 5,
+          "commercial_viability_and_tco": 5,
+          "production_observability_add_on": 5
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Fail"
+        },
+        "final_score": 1.0,
+        "recommendation": "Reject",
+        "remediation_plans": []
+      },
+      {
+        "id": "E9_judge_fail",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 5,
+          "platform_judge_orchestration": 5,
+          "dataset_lifecycle_and_experiment_reproducibility": 5,
+          "multi_provider_byok_model_wiring": 5,
+          "domain_pack_evaluation_extensibility": 5,
+          "architecture_fit_and_migration_cost": 5,
+          "commercial_viability_and_tco": 5,
+          "production_observability_add_on": 5
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 1.0,
+        "recommendation": "Adopt",
+        "remediation_plans": [],
+        "shared_judge_quality_outcome": "Fail",
+        "quality_claims_allowed": false
+      },
+      {
+        "id": "E10_tie_a",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 4,
+          "platform_judge_orchestration": 4,
+          "dataset_lifecycle_and_experiment_reproducibility": 4,
+          "multi_provider_byok_model_wiring": 4,
+          "domain_pack_evaluation_extensibility": 4,
+          "architecture_fit_and_migration_cost": 4,
+          "commercial_viability_and_tco": 4,
+          "production_observability_add_on": 4
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 0.8,
+        "recommendation": "Adopt",
+        "remediation_plans": []
+      },
+      {
+        "id": "E11_tie_b",
+        "criterion_scores": {
+          "answer_quality_evaluation_workflows": 4,
+          "platform_judge_orchestration": 4,
+          "dataset_lifecycle_and_experiment_reproducibility": 4,
+          "multi_provider_byok_model_wiring": 4,
+          "domain_pack_evaluation_extensibility": 4,
+          "architecture_fit_and_migration_cost": 4,
+          "commercial_viability_and_tco": 4,
+          "production_observability_add_on": 4
+        },
+        "mandatory_gate_map": {
+          "M1": "Pass",
+          "M2": "Pass",
+          "M3": "Pass",
+          "M4": "Pass",
+          "M5": "Pass",
+          "M6": "Pass",
+          "M7": "Pass",
+          "M8": "Pass",
+          "M9": "Pass",
+          "M10": "Pass",
+          "M11": "Pass",
+          "M12": "Pass"
+        },
+        "final_score": 0.8,
+        "recommendation": "Adopt",
+        "remediation_plans": []
+      }
+    ],
+    "consistency_check": {
+      "arithmetic_verified": true,
+      "vendor_evidence_verified": false
+    }
+  },
+  "product_owner_approvals": [
+    {
+      "id": "PO-1",
+      "decision": "Final matrix freeze pending review",
+      "status": "pending"
+    },
+    {
+      "id": "PO-2",
+      "decision": "M11 self-hosting mandatory",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-3",
+      "decision": "Reject <0.70; Adopt >=0.80; conditional otherwise if eligible",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-4",
+      "decision": "800 hallucination cases: 400/400",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-5",
+      "decision": "Agreement >=0.95; Kappa >=0.90; 400 per metric",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-6",
+      "decision": "Accuracy >=0.98; consistency >=0.99; precision >=0.98; recall >=0.99; five runs",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-7",
+      "decision": "Zero mandatory MVP license/distribution fees; customer BYOK and infrastructure",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-8",
+      "decision": "Judge failure does not block platform comparison; no production Judge approval",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-9",
+      "decision": "Common rubric formulas and frozen human mappings",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-10",
+      "decision": "Recalculate examples and test gates/ties/Judge failure",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-11",
+      "decision": "Remediation required and verified before production",
+      "status": "product_owner_approved"
+    },
+    {
+      "id": "PO-12",
+      "decision": "M12 zero mandatory fees; remove total TCO ceiling",
+      "status": "product_owner_approved"
+    }
+  ],
+  "revision": {
+    "from": "1.3.2",
+    "changes": [
+      "Final matrix freeze pending review",
+      "M11 self-hosting mandatory",
+      "Reject <0.70; Adopt >=0.80; conditional otherwise if eligible",
+      "800 hallucination cases: 400/400",
+      "Agreement >=0.95; Kappa >=0.90; 400 per metric",
+      "Accuracy >=0.98; consistency >=0.99; precision >=0.98; recall >=0.99; five runs",
+      "Zero mandatory MVP license/distribution fees; customer BYOK and infrastructure",
+      "Judge failure does not block platform comparison; no production Judge approval",
+      "Common rubric formulas and frozen human mappings",
+      "Recalculate examples and test gates/ties/Judge failure",
+      "Remediation required and verified before production",
+      "M12 zero mandatory fees; remove total TCO ceiling"
+    ],
+    "implementation_notes": [
+      "Sole-eligible TCO score cap is a proposed conservative interpretation requiring PO-1 review.",
+      "Exact label boundaries for newly applicable metrics and dataset coverage remain to be finalized before PoCs.",
+      "No datasets or repository modified."
+    ]
+  }
+}

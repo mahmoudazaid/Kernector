@@ -1,9 +1,0 @@
-{
-  "dataset_version": "kernector.spike599.v1",
-  "sha256": {
-    "application/rag_judge_policy.py": "30d1e0b196134c704692bc6f697342f2aa1d5fa1fce1a6af8b7bbc694cde8853",
-    "packs/software_delivery/test_design/prompts/suggest_tests.md": "80239617250ebbf814a94f84335db5009da8ceed5a6029be0e06a07cf9a0d18b",
-    "packs/software_delivery/test_design/prompts/__init__.py": "abe081773fd542f2251af6179630e4af8606a82ef703903fe9c277e9d67d258d",
-    "packs/software_delivery/test_design/prompts/generate_cases.md": "ad3a7e4dec7dccd59ea6b8e34be5876e44e3bf5d5bc55da7f9738793523007b6"
-  }
-}

@@ -105,3 +105,14 @@ def test_workspace_name_always_none_even_when_stamped() -> None:
 def test_require_workspace_id_rejects_unstamped_hits() -> None:
     with pytest.raises(ApplicationValidationError, match="workspace_id"):
         build_citations((_hit(),), require_workspace_id=True)
+
+
+def test_build_citations_leaves_adr0020_fields_none() -> None:
+    citations = build_citations((_hit(),))
+    citation = citations[0]
+    assert citation.title is None
+    assert citation.canonical_uri is None
+    assert citation.location is None
+    assert citation.source_revision is None
+    assert citation.parent_source is None
+    assert citation.navigation is None

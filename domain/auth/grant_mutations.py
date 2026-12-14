@@ -81,12 +81,10 @@ def _project_permission_sources(
     catalog = getattr(policy, "catalog", ())
     if permission not in catalog:
         return ()
-    role_permissions = getattr(
-        policy, "role_permissions", CatalogAuthorizationPolicy().role_permissions
-    )
     sources: list[PermissionSource] = []
     for role in assignments.system_roles:
-        if role == "system_admin" and permission in role_permissions.get(role, ()):
+        # #509: system_admin grants follow the policy catalog.
+        if role == "system_admin" and permission in catalog:
             sources.append(
                 PermissionSource(
                     type="fixed_role",

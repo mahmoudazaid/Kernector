@@ -36,7 +36,6 @@ GRANDFATHERED_ROOT_MODULES: dict[str, frozenset[str]] = {
             "ask_knowledge_with_agent",
             "ask_service",
             "chunking",
-            "citations",
             "contracts",
             "decide_tool_approval",
             "errors",

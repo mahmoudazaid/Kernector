@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from fastapi.responses import RedirectResponse
 
 from composition import GitHubStatus
+from composition.progress import CONNECTOR_SYNC
 from presentation.http.deps import (
     GitHubDisconnectDep,
     GitHubOAuthCallbackDep,
@@ -16,6 +17,7 @@ from presentation.http.deps import (
     GitHubSyncDep,
 )
 from presentation.http.errors import problem_responses
+from presentation.http.operation_tracking import OperationTrackingDep
 from presentation.http.schemas import (
     GitHubLastSyncResponse,
     GitHubProjectItemResponse,
@@ -234,9 +236,11 @@ def github_connector_put_selection(
 )
 def github_connector_sync(
     sync: GitHubSyncDep,
+    tracking: OperationTrackingDep,
 ) -> GitHubSyncResponse:
     """Synchronize GitHub for the stored user OAuth grant."""
-    return github_sync_response(sync())
+    with tracking.track(kind=CONNECTOR_SYNC, subject="github"):
+        return github_sync_response(sync())
 
 
 @router.delete(

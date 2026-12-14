@@ -622,16 +622,23 @@ def create_mcp_app(
         if user is None or user.status != "active":
             return None
         principal = Principal(user_id=user.user_id, username=user.username)
+        from composition.auth.authorization import (
+            build_authorization_policy,
+            is_active_system_admin,
+            load_role_assignments,
+        )
+
         try:
             access_caller = resolve_trusted_project_access_caller(
-                principal, profile.workspace_id, auth
+                principal,
+                profile.workspace_id,
+                auth,
+                membership_independent=is_active_system_admin(
+                    auth, profile.user_id
+                ),
             )
         except Exception:
             return None
-        from composition.auth.authorization import (
-            build_authorization_policy,
-            load_role_assignments,
-        )
         from composition.auth.project_permission import may_access_project
 
         policy = build_project_access_policy(

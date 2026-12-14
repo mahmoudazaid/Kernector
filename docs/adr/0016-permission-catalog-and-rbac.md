@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended by [#509](https://github.com/mahmoudazaid/Kernector/issues/509))
 
 ## Context
 
@@ -12,25 +12,31 @@ actions. Authentication and principals are [#182](https://github.com/mahmoudazai
 membership and project grants are [#446](https://github.com/mahmoudazaid/Kernector/issues/446);
 trusted caller resolution is [ADR 0014](0014-trusted-workspace-context.md) /
 [#447](https://github.com/mahmoudazaid/Kernector/issues/447).
+[#509](https://github.com/mahmoudazaid/Kernector/issues/509) requires active
+`system_admin` to receive every registered catalog permission automatically.
 
 `ProjectAccessPolicy.can_read` remains a project-isolation gate only. Action
 authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 
 ## Decision
 
-1. **Explicit catalog** — Eleven permission keys:
+1. **Explicit catalog** — Registered permission keys live in
+   `PERMISSION_CATALOG` (currently eleven:
    `system.users.manage`, `system.workspaces.manage`,
    `system.workspaces.create`, `system.settings.manage`, `system.audit.read`,
    `workspace.memberships.manage`, `workspace.projects.manage`,
    `workspace.ai_settings.manage`, `workspace.connectors.manage`,
-   `project.read`, `project.write`. `system_admin` lists all eleven explicitly
-   (not a wildcard). New catalog keys do not attach to any role until listed
-   in that role’s grant tuple. `system.audit.read` is fixed-role-granted only
-   to `system_admin`; system-scoped direct grants may also confer it (see
-   §10).
+   `project.read`, `project.write`). Unknown keys remain default-deny.
+   **System Admin grants are catalog-derived:** `ROLE_PERMISSIONS["system_admin"]`
+   (and any `SYSTEM_ADMIN_PERMISSIONS` alias) **is** `PERMISSION_CATALOG`.
+   Newly registered catalog keys attach to active `system_admin` without a
+   separate role-list edit. Other roles and schemes do **not** auto-inherit
+   new catalog keys; they keep explicit grant tuples / bindings.
+   `system.audit.read` is fixed-role-granted to `system_admin` via the catalog
+   derive; system-scoped direct grants may also confer it (see §10).
 
 2. **Role matrix** — Fixed matrix `ROLE_PERMISSIONS` holds **only**
-   `system_admin` (all eleven). Workspace membership roles
+   `system_admin` (catalog-derived). Workspace membership roles
    (`workspace_admin` / `member` / `viewer`) receive workspace and project
    permissions from the workspace’s **active permission scheme** bindings
    (seeded default scheme mirrors the former matrix literals), plus retained
@@ -156,6 +162,7 @@ authorization must not scatter `is_admin` checks across HTTP/MCP adapters.
 - [#446](https://github.com/mahmoudazaid/Kernector/issues/446)
 - [#447](https://github.com/mahmoudazaid/Kernector/issues/447)
 - [#450](https://github.com/mahmoudazaid/Kernector/issues/450)
+- [#509](https://github.com/mahmoudazaid/Kernector/issues/509)
 - [#36](https://github.com/mahmoudazaid/Kernector/issues/36)
 - [#465](https://github.com/mahmoudazaid/Kernector/issues/465)
 - [#538](https://github.com/mahmoudazaid/Kernector/issues/538)

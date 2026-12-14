@@ -17,6 +17,7 @@ from application.errors import ApplicationValidationError
 from composition.auth import (
     NoActiveMembershipError,
     build_auth_store,
+    is_active_system_admin,
     require_csrf,
     resolve_session,
     resolve_trusted_project_access_caller,
@@ -199,7 +200,12 @@ def put_workspace_selection(
         raise HTTPException(status_code=403, detail="CSRF validation failed")
     try:
         caller = resolve_trusted_project_access_caller(
-            resolved.principal, body.workspace_id, store
+            resolved.principal,
+            body.workspace_id,
+            store,
+            membership_independent=is_active_system_admin(
+                store, resolved.principal.user_id
+            ),
         )
     except NoActiveMembershipError as error:
         raise HTTPException(

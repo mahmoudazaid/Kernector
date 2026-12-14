@@ -9,9 +9,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 
 from domain.knowledge import CatalogDocument
+from domain.project.context_outcomes import SyncOutcome
 from domain.project.models import (
     AssociationEvidence,
     Project,
@@ -136,7 +139,13 @@ class ProjectUnitOfWork(Protocol):
 
 
 class SourceScopeResolver(Protocol):
-    """Connector-owned mapping from a catalog document to its scope."""
+    """Connector-owned mapping from a catalog document to its scope.
+
+    Optional capability: ``scan_identity_cache()`` may return a context manager
+    that scopes expensive identity-store reads to one assemble scan. Callers
+    such as ``collect_project_descriptor_signals`` discover it via ``getattr``;
+    resolvers that omit it stay store-fresh on every ``scopes_for`` call.
+    """
 
     @property
     def scope_kinds(self) -> frozenset[str]:
@@ -174,3 +183,68 @@ class AssociationEvidenceSource(Protocol):
     """Provider-declared links between scopes (Jira remote links, for example)."""
 
     def evidence(self) -> Sequence[AssociationEvidence]: ...
+
+
+class TokenCounter(Protocol):
+    """Estimate token cost for context-bundle budgeting (#673)."""
+
+    def count(self, text: str) -> int:
+        """Return a non-negative token estimate for *text*."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictCitation:
+    """One source identity+revision cited by an approved decision (#675)."""
+
+    source_type: str
+    source_id: str
+    revision: str
+
+
+@dataclass(frozen=True, slots=True)
+class ApprovedMemoryItem:
+    """Approved project-memory candidate for the bundle memory section (#331/#673)."""
+
+    item_id: str
+    text: str
+    review_state: str = "current"
+    source_type: str = "project_memory"
+    source_id: str = ""
+    revision: str = ""
+    association: str = ""
+    cites: tuple[ConflictCitation, ...] = ()
+
+
+class ApprovedMemoryPort(Protocol):
+    """Optional approved-memory read for context assembly (#673)."""
+
+    def list_approved(self, project_id: str) -> tuple[ApprovedMemoryItem, ...]:
+        """Return approved memory items for *project_id*."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class AssociationSyncStatus:
+    """Sync outcome for one project source association (#675; adapter in #678)."""
+
+    scope: SourceScope
+    last_synced_at: datetime | None
+    revision: str | None
+    last_sync_outcome: SyncOutcome
+
+
+class SyncStatusPort(Protocol):
+    """Read per-association sync outcomes for context freshness (#675)."""
+
+    def statuses_for(
+        self,
+        project_id: str,
+        associations: Sequence[SourceAssociation],
+    ) -> tuple[AssociationSyncStatus, ...]:
+        """Return one status per requested association.
+
+        Missing associations produce no row. Adapter failures must fail closed
+        to ``unknown`` without fabricating timestamps.
+        """
+        ...

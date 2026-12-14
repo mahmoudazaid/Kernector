@@ -44,6 +44,7 @@ from presentation.http.routes import jira as jira_routes
 from presentation.http.routes import google_drive as google_drive_routes
 from presentation.http.routes import health as health_routes
 from presentation.http.routes import ollama_status as ollama_status_routes
+from presentation.http.routes import operations as operations_routes
 from presentation.http.routes import preferences as preferences_routes
 from presentation.http.routes import projects as projects_routes
 from presentation.http.routes import settings as settings_routes
@@ -336,6 +337,7 @@ def create_app(*, cors_origins: Sequence[str] | None = None) -> FastAPI:
     app.include_router(admin_mcp_routes.router)
     app.include_router(admin_users_routes.router)
     app.include_router(workspaces_routes.router)
+    app.include_router(operations_routes.router)
 
     def custom_openapi() -> dict[str, Any]:
         if app.openapi_schema is not None:
