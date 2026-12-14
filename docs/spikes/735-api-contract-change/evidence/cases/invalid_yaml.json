@@ -1,0 +1,61 @@
+{
+  "case_id": "invalid_yaml",
+  "bucket": "invalid_or_unsupported",
+  "expected": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "comparison_failed",
+    "alternate_acceptable": []
+  },
+  "gold_items": [],
+  "argv": [
+    "docker",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/Users/oie/development/Kernector/.worktrees/feat/735-contract-change-architecture/docs/spikes/735-api-contract-change/fixtures:/fixtures:ro",
+    "tufin/oasdiff:v1.44.0",
+    "breaking",
+    "/fixtures/invalid_yaml/baseline.json",
+    "/fixtures/invalid_yaml/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR"
+  ],
+  "exit_code": 102,
+  "stdout": "",
+  "stderr": "Error: failed to load revision spec from \"/fixtures/invalid_yaml/candidate.json\": failed to unmarshal data: json error: jsontext: invalid character 'o' in literal null (expecting 'u') after offset 1, yaml error: yaml: line 2: did not find expected ',' or ']'\n",
+  "timed_out": false,
+  "elapsed_ms": 162.32220900000095,
+  "mapped": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "comparison_failed",
+    "changes": [],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "pin": {
+    "image": "tufin/oasdiff:v1.44.0",
+    "inspect_exit": 0,
+    "stdout": "{\n  \"schemaVersion\": 2,\n  \"mediaType\": \"application/vnd.oci.image.index.v1+json\",\n  \"manifests\": [\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"amd64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"arm64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:79a9828e9e277ffef39e549ee7fa3c0ca6f181a84cb224d33053c1034890b8dd\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:6335c546b7ed43de6c0c69219d68c48f85c6dab9c61dd7acfa183b1db83dfcf7\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    }\n  ]\n}",
+    "stderr": "",
+    "repo_digest": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "repo_digest_status": "verified"
+  },
+  "captured_at": "2026-12-14T21:35:27.711624+00:00"
+}

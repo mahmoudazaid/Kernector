@@ -1,0 +1,633 @@
+{
+  "components": {
+    "schemas": {
+      "Item0": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item1": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item10": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item11": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item12": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item13": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item14": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item15": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item16": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item17": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item18": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item19": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item2": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item3": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item4": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item5": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item6": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item7": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item8": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Item9": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Sample API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/items/0": {
+      "get": {
+        "operationId": "getItem0",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item0"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/1": {
+      "get": {
+        "operationId": "getItem1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item1"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/10": {
+      "get": {
+        "operationId": "getItem10",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item10"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/11": {
+      "get": {
+        "operationId": "getItem11",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item11"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/12": {
+      "get": {
+        "operationId": "getItem12",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item12"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/13": {
+      "get": {
+        "operationId": "getItem13",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item13"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/14": {
+      "get": {
+        "operationId": "getItem14",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item14"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/15": {
+      "get": {
+        "operationId": "getItem15",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item15"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/16": {
+      "get": {
+        "operationId": "getItem16",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item16"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/17": {
+      "get": {
+        "operationId": "getItem17",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item17"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/18": {
+      "get": {
+        "operationId": "getItem18",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item18"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/19": {
+      "get": {
+        "operationId": "getItem19",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item19"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/2": {
+      "get": {
+        "operationId": "getItem2",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item2"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/3": {
+      "get": {
+        "operationId": "getItem3",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item3"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/4": {
+      "get": {
+        "operationId": "getItem4",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item4"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/5": {
+      "get": {
+        "operationId": "getItem5",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item5"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/6": {
+      "get": {
+        "operationId": "getItem6",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item6"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/7": {
+      "get": {
+        "operationId": "getItem7",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item7"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/8": {
+      "get": {
+        "operationId": "getItem8",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item8"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/9": {
+      "get": {
+        "operationId": "getItem9",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item9"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    }
+  }
+}

@@ -34,6 +34,7 @@ work, read ADR 0017 and every ADR listed as applicable. See root
 | [0017](0017-architecture-governance-and-extension-standards.md) | Architecture governance and extension standards | Accepted |
 | [0019](0019-shared-operation-progress.md) | Shared operation progress | Accepted |
 | [0020](0020-citation-navigation.md) | Citation navigation (shared citation standards) | Accepted |
+| [0021](0021-api-contract-change-detection.md) | API contract change detection | Proposed |
 
 ADR **0018** is reserved by PR #668 (client-mediated work-item execution) and
 is not indexed here until that file lands on `main`.

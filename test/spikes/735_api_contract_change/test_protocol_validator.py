@@ -1,0 +1,61 @@
+"""PROTOCOL case minima and hash integrity (no engine accuracy from synthetics)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+SPIKE_ROOT = (
+    Path(__file__).resolve().parents[3]
+    / "docs"
+    / "spikes"
+    / "735-api-contract-change"
+)
+CASES_PATH = SPIKE_ROOT / "cases.json"
+
+
+@pytest.fixture(scope="module")
+def cases_payload() -> dict:
+    assert CASES_PATH.is_file(), "run scripts/generate_fixtures.py first"
+    return json.loads(CASES_PATH.read_text(encoding="utf-8"))
+
+
+def test_at_least_50_distinct_cases(cases_payload: dict) -> None:
+    cases = cases_payload["cases"]
+    ids = [c["id"] for c in cases]
+    assert len(ids) == len(set(ids))
+    assert len(cases) >= 50
+
+
+def test_bucket_and_version_minima(cases_payload: dict) -> None:
+    cases = cases_payload["cases"]
+    buckets = {b: sum(1 for c in cases if c["bucket"] == b) for b in {c["bucket"] for c in cases}}
+    assert buckets.get("breaking", 0) >= 15
+    assert buckets.get("non_breaking", 0) >= 12
+    assert buckets.get("unchanged", 0) >= 5
+    assert buckets.get("invalid_or_unsupported", 0) >= 10
+    assert buckets.get("incomplete", 0) >= 3
+    assert buckets.get("warn_only_completed", 0) >= 5
+    assert sum(1 for c in cases if c.get("openapi_family") == "openapi_3_0") >= 20
+    assert sum(1 for c in cases if c.get("openapi_family") == "openapi_3_1") >= 20
+    assert sum(1 for c in cases if c.get("multi_change")) >= 5
+
+
+def test_fixture_hashes_match_protocol(cases_payload: dict) -> None:
+    for case in cases_payload["cases"]:
+        for side in ("baseline", "candidate"):
+            path = SPIKE_ROOT / case[side]["path"]
+            assert path.is_file(), path
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            assert digest == case[side]["sha256"], case["id"]
+
+
+def test_validate_module_separates_synthetic_section() -> None:
+    text = (
+        SPIKE_ROOT / "poc" / "validate_evidence.py"
+    ).read_text(encoding="utf-8")
+    assert "synthetic_contract_tests" in text
+    assert "contributes_to_engine_metrics" in text

@@ -1,0 +1,36 @@
+{
+  "sections": {
+    "engine_runtime": {
+      "case_count": 53,
+      "buckets": {
+        "unchanged": 5,
+        "incomplete": 3,
+        "warn_only_completed": 5,
+        "invalid_or_unsupported": 10,
+        "non_breaking": 12,
+        "breaking": 18
+      },
+      "oas30": 25,
+      "oas31": 22,
+      "metrics": {
+        "case_breaking_recall": 1.0,
+        "case_breaking_precision": 1.0,
+        "overall_accuracy": 1.0,
+        "unchanged_detection": 1.0,
+        "safe_invalid_handling": 1.0,
+        "item_breaking_recall": 1.0,
+        "item_breaking_precision": 1.0,
+        "transmission": 0,
+        "unauthorized_file_access": 0,
+        "p95_ms": 219.01141700000082
+      }
+    },
+    "synthetic_contract_tests": {
+      "note": "Counted separately in pytest; never mixed into engine scores.",
+      "contributes_to_engine_metrics": false
+    }
+  },
+  "non_waivable_failures": [],
+  "negotiable_failures": [],
+  "protocol_errors": []
+}
