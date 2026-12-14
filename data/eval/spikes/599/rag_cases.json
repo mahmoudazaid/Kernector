@@ -1,0 +1,678 @@
+[
+    {
+      "case_id": "RAG-001",
+      "category": "single_ticket_understanding",
+      "query": "What are the acceptance criteria for SHN-187?"
+    },
+    {
+      "case_id": "RAG-002",
+      "category": "single_ticket_understanding",
+      "query": "Does cancelling an inventory reservation mean that fulfillment has been completed?"
+    },
+    {
+      "case_id": "RAG-003",
+      "category": "single_ticket_understanding",
+      "query": "Can an inventory viewer manually modify reserved quantities from the reservation details screen?"
+    },
+    {
+      "case_id": "RAG-004",
+      "category": "single_ticket_understanding",
+      "query": "How can I determine whether an allocation partner session is established?"
+    },
+    {
+      "case_id": "RAG-005",
+      "category": "single_ticket_understanding",
+      "query": "Can administrators configure external reporting URLs, select time ranges, or export reports?"
+    },
+    {
+      "case_id": "RAG-006",
+      "category": "single_ticket_understanding",
+      "query": "Where can I see sales orders awaiting delivery, and how can I navigate to their list?"
+    },
+    {
+      "case_id": "RAG-007",
+      "category": "single_ticket_understanding",
+      "query": "How quickly should the dashboard reflect changes in available inventory?"
+    },
+    {
+      "case_id": "RAG-008",
+      "category": "single_ticket_understanding",
+      "query": "How can an administrator identify overdue warehouse transfers, and what happens when no transfers exist?"
+    },
+    {
+      "case_id": "RAG-009",
+      "category": "single_ticket_understanding",
+      "query": "What should the overall fulfillment health be when two warehouses are healthy and one has poor health?"
+    },
+    {
+      "case_id": "RAG-010",
+      "category": "single_ticket_understanding",
+      "query": "Why is the status incorrect?"
+    },
+    {
+      "case_id": "RAG-011",
+      "category": "multi_ticket_understanding",
+      "query": "What inventory reservation information can a viewer access, and what actions are restricted?"
+    },
+    {
+      "case_id": "RAG-012",
+      "category": "multi_ticket_understanding",
+      "query": "How does the dashboard help administrators identify inventory shortages and overdue warehouse transfers?"
+    },
+    {
+      "case_id": "RAG-013",
+      "category": "multi_ticket_understanding",
+      "query": "What happens when inventory data is unavailable across the reservation monitoring, reservation details, and allocation partner screens?"
+    },
+    {
+      "case_id": "RAG-014",
+      "category": "multi_ticket_understanding",
+      "query": "How can an administrator monitor stock availability and fulfillment throughput for individual warehouses?"
+    },
+    {
+      "case_id": "RAG-015",
+      "category": "multi_ticket_understanding",
+      "query": "What inventory and fulfillment metrics are available on the dashboard, and how are they calculated?"
+    },
+    {
+      "case_id": "RAG-016",
+      "category": "multi_ticket_understanding",
+      "query": "How can a Viewer navigate from the dashboard to fulfillment-related information, and which shortcuts are restricted?"
+    },
+    {
+      "case_id": "RAG-017",
+      "category": "multi_ticket_understanding",
+      "query": "How does ShopNova distinguish between completed fulfillment, cancelled reservations, and outstanding sales orders?"
+    },
+    {
+      "case_id": "RAG-018",
+      "category": "multi_ticket_understanding",
+      "query": "What information is available for monitoring warehouse health, and how does individual warehouse health affect overall fulfillment health?"
+    },
+    {
+      "case_id": "RAG-019",
+      "category": "multi_ticket_understanding",
+      "query": "How should the dashboard behave when there are no warehouses, stock items, transfers, or recent fulfillment activities?"
+    },
+    {
+      "case_id": "RAG-020",
+      "category": "multi_ticket_understanding",
+      "query": "Why are the dashboard numbers different?"
+    },
+    {
+      "case_id": "RAG-021",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "What columns should the stock reservation monitoring list currently display, and which backend fields provide their values?"
+    },
+    {
+      "case_id": "RAG-022",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "Can I delete an active stock item that has been removed from the Stock Availability Dashboard without cancelling its stock movement first?"
+    },
+    {
+      "case_id": "RAG-023",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "Should dashboard metric cards display zero when the backend cannot retrieve inventory data?"
+    },
+    {
+      "case_id": "RAG-024",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "When should the reservation monitoring screen display a Refresh button rather than a message indicating that no matching reservations exist?"
+    },
+    {
+      "case_id": "RAG-025",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "How should the backend retrieve warehouse transfer link details while a background job is still running, and which endpoints are affected?"
+    },
+    {
+      "case_id": "RAG-026",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "What are the request parameters, response schema, and authentication requirements of the Order Priority monitoring API?"
+    },
+    {
+      "case_id": "RAG-027",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "Which deployment initiatives are required to prepare ShopNova for integration across separate development and integration networks?"
+    },
+    {
+      "case_id": "RAG-028",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "What happens to the warehouse health table when a warehouse is deleted?"
+    },
+    {
+      "case_id": "RAG-029",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "How should stock item health and warehouse health be calculated, and can the same calculation rules be reused for both?"
+    },
+    {
+      "case_id": "RAG-030",
+      "category": "conflicting_requirements_and_impact_analysis",
+      "query": "What Helm chart values and resource limits are configured for the frontend deployment?"
+    },
+    {
+      "case_id": "RAG-031",
+      "category": "sprints_ownership_and_delivery",
+      "query": "In which sprint was the overall fulfillment health feature delivered?"
+    },
+    {
+      "case_id": "RAG-032",
+      "category": "sprints_ownership_and_delivery",
+      "query": "What was the main goal of Sprint 7?"
+    },
+    {
+      "case_id": "RAG-033",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Which features were completed during Sprint 6?"
+    },
+    {
+      "case_id": "RAG-034",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Which requirements were carried over from Sprint 6 to Sprint 7?"
+    },
+    {
+      "case_id": "RAG-035",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Who is responsible for implementing the overall fulfillment health banner?"
+    },
+    {
+      "case_id": "RAG-036",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Who reported the bug where dashboard metric cards display zero when data fails to load?"
+    },
+    {
+      "case_id": "RAG-037",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Who is assigned to fix the incorrect dashboard metric values?"
+    },
+    {
+      "case_id": "RAG-038",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Who originally reported the warehouse health monitoring requirement?"
+    },
+    {
+      "case_id": "RAG-039",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Who is responsible for implementing the changes to the stock reservation list columns?"
+    },
+    {
+      "case_id": "RAG-040",
+      "category": "sprints_ownership_and_delivery",
+      "query": "Which sprint included the fix for incorrect dashboard metric values, and who was responsible for it?"
+    },
+    {
+      "case_id": "RAG-041",
+      "category": "bugs_and_test_cases",
+      "query": "Can users access protected pages directly after logging out of ShopNova?"
+    },
+    {
+      "case_id": "RAG-042",
+      "category": "bugs_and_test_cases",
+      "query": "What changes were proposed to improve the inventory synchronization experience?"
+    },
+    {
+      "case_id": "RAG-043",
+      "category": "bugs_and_test_cases",
+      "query": "What regression tests cover session termination after logout?"
+    },
+    {
+      "case_id": "RAG-044",
+      "category": "bugs_and_test_cases",
+      "query": "What applications, priority levels, and throughput units are supported when creating a fulfillment KPI policy?"
+    },
+    {
+      "case_id": "RAG-045",
+      "category": "bugs_and_test_cases",
+      "query": "What validation message appears when saving a fulfillment KPI policy without a rate limit?"
+    },
+    {
+      "case_id": "RAG-046",
+      "category": "bugs_and_test_cases",
+      "query": "Which defects and test scenarios cover stock item uptime formatting?"
+    },
+    {
+      "case_id": "RAG-047",
+      "category": "bugs_and_test_cases",
+      "query": "How does the system display unavailable fulfillment line capacity?"
+    },
+    {
+      "case_id": "RAG-048",
+      "category": "bugs_and_test_cases",
+      "query": "Which actions are available to an Operator on the stock item details page?"
+    },
+    {
+      "case_id": "RAG-049",
+      "category": "bugs_and_test_cases",
+      "query": "What was the actual execution result of the browser-back-after-logout test?"
+    },
+    {
+      "case_id": "RAG-050",
+      "category": "bugs_and_test_cases",
+      "query": "Is the authentication feature ready for production release?"
+    },
+    {
+      "case_id": "RAG-051",
+      "category": "comments_attachments_and_decisions",
+      "query": "Which user roles are supported in the first authentication release?"
+    },
+    {
+      "case_id": "RAG-052",
+      "category": "comments_attachments_and_decisions",
+      "query": "Are latitude and longitude mandatory when creating a warehouse?"
+    },
+    {
+      "case_id": "RAG-053",
+      "category": "comments_attachments_and_decisions",
+      "query": "Why was the missing coordinate validation reported as a bug?"
+    },
+    {
+      "case_id": "RAG-054",
+      "category": "comments_attachments_and_decisions",
+      "query": "Is the incorrect health banner displayed when no warehouses exist a confirmed defect?"
+    },
+    {
+      "case_id": "RAG-055",
+      "category": "comments_attachments_and_decisions",
+      "query": "What does the screenshot attached to the session expiry bug show?"
+    },
+    {
+      "case_id": "RAG-056",
+      "category": "comments_attachments_and_decisions",
+      "query": "Where does the duplicate fulfillment policy error message appear in the attached screenshot?"
+    },
+    {
+      "case_id": "RAG-057",
+      "category": "comments_attachments_and_decisions",
+      "query": "What is the API response when no warehouses are configured?"
+    },
+    {
+      "case_id": "RAG-058",
+      "category": "comments_attachments_and_decisions",
+      "query": "Why was the missing stock item name in the Recent Activity feed considered for postponement?"
+    },
+    {
+      "case_id": "RAG-059",
+      "category": "comments_attachments_and_decisions",
+      "query": "What does the attached design show for the warehouse transfer link details screen?"
+    },
+    {
+      "case_id": "RAG-060",
+      "category": "comments_attachments_and_decisions",
+      "query": "What is the complete API contract defined in the Order Priority monitoring attachment?"
+    },
+    {
+      "case_id": "RAG-061",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "Why did the frontend deployment fail during Nginx container startup?"
+    },
+    {
+      "case_id": "RAG-062",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "What changes are required to resolve the frontend deployment failure?"
+    },
+    {
+      "case_id": "RAG-063",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "How does the backend retrieve On-Hand and Reserved stock utilization?"
+    },
+    {
+      "case_id": "RAG-064",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "Which backend integration and unit testing tasks are associated with authentication?"
+    },
+    {
+      "case_id": "RAG-065",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "How is the backend CI/CD pipeline configured?"
+    },
+    {
+      "case_id": "RAG-066",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "Which dashboard metrics still depend on mock data?"
+    },
+    {
+      "case_id": "RAG-067",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "What is the outcome of the Stock Availability Dashboard APIs spike?"
+    },
+    {
+      "case_id": "RAG-068",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "Which frontend and backend tasks support the Network Fulfillment Lines feature?"
+    },
+    {
+      "case_id": "RAG-069",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "What is the difference between Direct Warehouse Integration and Multi-Warehouse Integration?"
+    },
+    {
+      "case_id": "RAG-070",
+      "category": "technical_architecture_and_infrastructure",
+      "query": "How does the automated deployment process work?"
+    },
+    {
+      "case_id": "RAG-071",
+      "category": "test_plans_and_execution",
+      "query": "What were the results of the automated test execution for Sprint 3?"
+    },
+    {
+      "case_id": "RAG-072",
+      "category": "test_plans_and_execution",
+      "query": "How many tests were included in the Sprint 3 automated execution?"
+    },
+    {
+      "case_id": "RAG-073",
+      "category": "test_plans_and_execution",
+      "query": "Which test cases were excluded from the Sprint 3 automated execution and why?"
+    },
+    {
+      "case_id": "RAG-074",
+      "category": "test_plans_and_execution",
+      "query": "Which test cases belong to both Sprint 3 and Sprint 5 test plans?"
+    },
+    {
+      "case_id": "RAG-075",
+      "category": "test_plans_and_execution",
+      "query": "Which requirements are covered by the Sprint 5 test plan?"
+    },
+    {
+      "case_id": "RAG-076",
+      "category": "test_plans_and_execution",
+      "query": "Has the Sprint 5 test plan been executed successfully?"
+    },
+    {
+      "case_id": "RAG-077",
+      "category": "test_plans_and_execution",
+      "query": "Which test cases were planned but not executed in Sprint 3?"
+    },
+    {
+      "case_id": "RAG-078",
+      "category": "test_plans_and_execution",
+      "query": "What is the difference in test coverage between Sprint 3 and Sprint 5?"
+    },
+    {
+      "case_id": "RAG-079",
+      "category": "test_plans_and_execution",
+      "query": "Which bugs were discovered during the Sprint 3 automated test execution?"
+    },
+    {
+      "case_id": "RAG-080",
+      "category": "test_plans_and_execution",
+      "query": "What is the current testing progress for the Item & Stock Lifecycle feature?"
+    },
+    {
+      "case_id": "RAG-081",
+      "category": "epic_progress_and_release_readiness",
+      "query": "What is the current implementation progress of the Inventory Reservation epic?"
+    },
+    {
+      "case_id": "RAG-082",
+      "category": "epic_progress_and_release_readiness",
+      "query": "Which stories are preventing the Fulfillment Dashboard epic from being completed?"
+    },
+    {
+      "case_id": "RAG-083",
+      "category": "epic_progress_and_release_readiness",
+      "query": "Which epics have all their child stories completed but remain in Backlog?"
+    },
+    {
+      "case_id": "RAG-084",
+      "category": "epic_progress_and_release_readiness",
+      "query": "Why is GitOps required for deploying to the integration environment?"
+    },
+    {
+      "case_id": "RAG-085",
+      "category": "epic_progress_and_release_readiness",
+      "query": "What dependencies exist between the Kubernetes, Argo CD, and Cross-Network GitOps epics?"
+    },
+    {
+      "case_id": "RAG-086",
+      "category": "epic_progress_and_release_readiness",
+      "query": "Why was the MicroK8s network configuration story cancelled?"
+    },
+    {
+      "case_id": "RAG-087",
+      "category": "epic_progress_and_release_readiness",
+      "query": "Which infrastructure components are required to deploy ShopNova in the development environment?"
+    },
+    {
+      "case_id": "RAG-088",
+      "category": "epic_progress_and_release_readiness",
+      "query": "What work remains to complete CI/CD pipeline standardization?"
+    },
+    {
+      "case_id": "RAG-089",
+      "category": "epic_progress_and_release_readiness",
+      "query": "Which completed stories are still affected by unresolved bugs?"
+    },
+    {
+      "case_id": "RAG-090",
+      "category": "epic_progress_and_release_readiness",
+      "query": "What are the main risks preventing ShopNova from being ready for release?"
+    },
+    {
+      "case_id": "RAG-091",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "How can a Viewer reset their forgotten password?"
+    },
+    {
+      "case_id": "RAG-092",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "How can an administrator manually update reserved quantities from the reservation details screen?"
+    },
+    {
+      "case_id": "RAG-093",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "Why does the overall fulfillment health calculation use the average warehouse health?"
+    },
+    {
+      "case_id": "RAG-094",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "What is the production release date for ShopNova?"
+    },
+    {
+      "case_id": "RAG-095",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "Why did all 51 automated tests pass in Sprint 3?"
+    },
+    {
+      "case_id": "RAG-096",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "Who approved the removal of mandatory warehouse coordinates?"
+    },
+    {
+      "case_id": "RAG-097",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "What is the authentication mechanism used by the Order Priority monitoring API?"
+    },
+    {
+      "case_id": "RAG-098",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "Why is the application not working?"
+    },
+    {
+      "case_id": "RAG-099",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "What changed since the previous release?"
+    },
+    {
+      "case_id": "RAG-100",
+      "category": "ambiguity_and_hallucination_resistance",
+      "query": "What are the outstanding issues with the feature we discussed?"
+    },
+    {
+      "case_id": "RAG-101",
+      "category": "sprint_quality_and_test_results",
+      "query": "What were the test execution results for Sprint 7?"
+    },
+    {
+      "case_id": "RAG-102",
+      "category": "sprint_quality_and_test_results",
+      "query": "Which test cases passed, failed, or were not executed in Sprint 7?"
+    },
+    {
+      "case_id": "RAG-103",
+      "category": "sprint_quality_and_test_results",
+      "query": "Which requirements in Sprint 7 are not covered by existing test cases?"
+    },
+    {
+      "case_id": "RAG-104",
+      "category": "sprint_quality_and_test_results",
+      "query": "Which failed tests are associated with reported bugs?"
+    },
+    {
+      "case_id": "RAG-105",
+      "category": "sprint_quality_and_test_results",
+      "query": "What is the test pass rate for Sprint 7?"
+    },
+    {
+      "case_id": "RAG-106",
+      "category": "sprint_quality_and_test_results",
+      "query": "Which features are ready for release based on test execution results?"
+    },
+    {
+      "case_id": "RAG-107",
+      "category": "sprint_quality_and_test_results",
+      "query": "Which existing regression tests should be included in Sprint 7?"
+    },
+    {
+      "case_id": "RAG-108",
+      "category": "sprint_quality_and_test_results",
+      "query": "Which areas should receive the highest testing priority in Sprint 7?"
+    },
+    {
+      "case_id": "RAG-109",
+      "category": "sprint_quality_and_test_results",
+      "query": "What is the difference between the planned and executed test coverage for Sprint 7?"
+    },
+    {
+      "case_id": "RAG-110",
+      "category": "feature_end_to_end_traceability",
+      "query": "Is the Fulfillment Dashboard feature fully covered by test cases?"
+    },
+    {
+      "case_id": "RAG-111",
+      "category": "feature_end_to_end_traceability",
+      "query": "Has the Fulfillment Dashboard feature been fully tested?"
+    },
+    {
+      "case_id": "RAG-112",
+      "category": "feature_end_to_end_traceability",
+      "query": "Are there any reported bugs against the Fulfillment Dashboard feature?"
+    },
+    {
+      "case_id": "RAG-113",
+      "category": "feature_end_to_end_traceability",
+      "query": "What is the current status of the bugs affecting the Fulfillment Dashboard feature?"
+    },
+    {
+      "case_id": "RAG-114",
+      "category": "feature_end_to_end_traceability",
+      "query": "Which requirements of the Authentication feature have not been tested?"
+    },
+    {
+      "case_id": "RAG-115",
+      "category": "feature_end_to_end_traceability",
+      "query": "Are there any unresolved bugs affecting the Authentication feature?"
+    },
+    {
+      "case_id": "RAG-116",
+      "category": "feature_end_to_end_traceability",
+      "query": "Has the Warehouse Management feature passed all its tests?"
+    },
+    {
+      "case_id": "RAG-117",
+      "category": "feature_end_to_end_traceability",
+      "query": "Is the Fulfillment Dashboard feature ready for release?"
+    },
+    {
+      "case_id": "RAG-118",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Which acceptance criteria does the browser-back-after-logout test cover?"
+    },
+    {
+      "case_id": "RAG-119",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Which acceptance criteria are covered by the warehouse deletion test?"
+    },
+    {
+      "case_id": "RAG-120",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Which test cases cover the warehouse health calculation acceptance criteria?"
+    },
+    {
+      "case_id": "RAG-121",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Which acceptance criteria of the overall fulfillment health feature are not covered by existing tests?"
+    },
+    {
+      "case_id": "RAG-122",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Is the missing latitude and longitude validation a valid bug? Provide supporting evidence."
+    },
+    {
+      "case_id": "RAG-123",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Which acceptance criteria are violated by the dashboard displaying zero when data fails to load?"
+    },
+    {
+      "case_id": "RAG-124",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Is accessing a protected page after logout a valid defect? Provide supporting evidence."
+    },
+    {
+      "case_id": "RAG-125",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Which test cases should reproduce the incorrect stock item uptime formatting bug?"
+    },
+    {
+      "case_id": "RAG-126",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Which existing test cases need updating following the warehouse coordinate requirement change?"
+    },
+    {
+      "case_id": "RAG-127",
+      "category": "acceptance_criteria_and_defect_validation",
+      "query": "Does the incorrect health banner bug violate the current acceptance criteria? Provide supporting evidence."
+    },
+    {
+      "case_id": "RAG-128",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "Are there any open blocker bugs in the current sprint?"
+    },
+    {
+      "case_id": "RAG-129",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "Which features are affected by open blocker bugs?"
+    },
+    {
+      "case_id": "RAG-130",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "Who is responsible for resolving each blocker bug?"
+    },
+    {
+      "case_id": "RAG-131",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "Which stories are blocked by unresolved bugs?"
+    },
+    {
+      "case_id": "RAG-132",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "Which blocker bugs have been carried over from previous sprints?"
+    },
+    {
+      "case_id": "RAG-133",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "How do the unresolved bugs affect the current sprint goal?"
+    },
+    {
+      "case_id": "RAG-134",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "Can the current sprint goal be achieved with the remaining open bugs?"
+    },
+    {
+      "case_id": "RAG-135",
+      "category": "sprint_blockers_and_risk_assessment",
+      "query": "Which open bugs should be resolved before the sprint can be completed?"
+    }
+  ]
+  
