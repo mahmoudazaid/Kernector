@@ -1,22 +1,17 @@
 # Evaluation platform spike (#599)
 
-**Status:** Pending Manual Dataset Rebuild  
-**Decision matrix:** v1.3.2 **frozen** (PO approved) — see `data/eval/spikes/599/decision_matrix.json`
+Human-facing index only. Frozen inputs and protocol live under `data/eval/spikes/599/`.
 
-| Asset | Location |
+| Role | Location |
 | --- | --- |
-| Protocol (objectives, criteria, gates) | `docs/spikes/599-evaluation-platform/PROTOCOL.md` |
-| Decision matrix (weights, scoring, Judge quality gates) | `data/eval/spikes/599/decision_matrix.json` |
-| Legacy integration audit | `docs/spikes/599-evaluation-platform/legacy-audit.md` |
-| Evaluation datasets | `data/eval/spikes/599/` |
-| Capture / validate helpers | `spikes/shared_599/` _(expect missing inputs until rebuild)_ |
+| Protocol | [`data/eval/spikes/599/PROTOCOL.md`](../../../data/eval/spikes/599/PROTOCOL.md) |
+| Decision matrix | [`data/eval/spikes/599/decision_matrix.json`](../../../data/eval/spikes/599/decision_matrix.json) |
+| Datasets, rubrics, prompts, models | `data/eval/spikes/599/` |
+| Legacy integration audit | [`data/eval/spikes/599/legacy-audit.md`](../../../data/eval/spikes/599/legacy-audit.md) |
+| Capture / validate helpers | `spikes/shared_599/` |
+| Validation & PoC evidence dumps | [`evidence/`](evidence/) |
+| Langfuse PoC report (#680) | `langfuse.md` _(after PoC)_ |
+| LangSmith PoC report (#681) | `langsmith.md` _(after PoC)_ |
+| Screenshots | `docs/screenshots/599-langfuse/`, `docs/screenshots/599-langsmith/` |
 
-#680 (Langfuse) and #681 (LangSmith) stay blocked for comparative evaluation until
-new shared datasets are approved and `ready_for_vendor_poc_compare` is set. Matrix
-freeze alone does not start either PoC.
-
-Judge / eval quality review: Epic #74 → #484, #482 (code not changed by this reset).
-
-**Recovery:** tag `spike/599-data-eval-pre-clean-start` (commit
-`f0789d0362302259a2674784ccc71a05d8b41bd4`); earlier spike-only snapshot tag
-`spike/599-datasets-pre-manual-rebuild` (`b5731a3`).
+**Status:** Follow `PROTOCOL.md`. Matrix freeze alone does not start #680/#681; `ready_for_vendor_poc_compare` remains gated on shared dataset/protocol approval.

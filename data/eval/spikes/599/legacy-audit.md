@@ -21,8 +21,8 @@
 
 ## Architecture guards (preserve)
 
-- [`test/architecture/test_layer_boundaries.py`](../../../test/architecture/test_layer_boundaries.py) — `langsmith` / `langfuse` in `IO_PACKAGES`
-- [`test/architecture/test_work_item_create_contract_imports.py`](../../../test/architecture/test_work_item_create_contract_imports.py) — asserts those packages stay forbidden outside infrastructure
+- [`test/architecture/test_layer_boundaries.py`](../../../../test/architecture/test_layer_boundaries.py) — `langsmith` / `langfuse` in `IO_PACKAGES`
+- [`test/architecture/test_work_item_create_contract_imports.py`](../../../../test/architecture/test_work_item_create_contract_imports.py) — asserts those packages stay forbidden outside infrastructure
 
 ## Transitive `langsmith` note
 

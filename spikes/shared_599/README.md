@@ -1,11 +1,14 @@
 # Shared #599 helpers (vendor-neutral)
 
-**Status:** Pending Manual Dataset Rebuild — the entire `data/eval/` tree was
-removed. `capture.py` and `validate_datasets.py` still reference those paths and
-will fail until datasets are recreated with explicit operator approval.
+| Asset | Location |
+| --- | --- |
+| Frozen inputs + protocol | `data/eval/spikes/599/` |
+| Spike index / PoC reports | `docs/spikes/599-evaluation-platform/` |
+| Evidence dumps from these tools | `docs/spikes/599-evaluation-platform/evidence/` |
 
 ```bash
-# Do not run until operators approve rebuilt inputs:
+export LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false
+# Only after operators approve rebuilt inputs:
 uv run python -m spikes.shared_599.validate_datasets
 uv run python -m spikes.shared_599.capture --mode offline
 ```

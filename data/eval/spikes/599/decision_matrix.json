@@ -22,7 +22,7 @@
       "issue_681": "Independent LangSmith PoC execution and evidence collection only"
     },
     "product_vision": "docs/PRODUCT_VISION.md",
-    "protocol": "docs/spikes/599-evaluation-platform/PROTOCOL.md",
+    "protocol": "data/eval/spikes/599/PROTOCOL.md",
     "calibration_dataset": "data/eval/spikes/599/judge_calibration_cases.json",
     "rubrics": "data/eval/spikes/599/evaluation_rubrics.json",
     "applicable_adrs": [
