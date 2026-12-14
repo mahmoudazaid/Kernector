@@ -1,12 +1,12 @@
 {
   "dataset": "kernector.spike599.shopnova",
   "generated_at": "2026-12-12T12:25:13.154469+00:00",
-  "status": "step3_attachments_complete_awaiting_dataset_approval",
+  "status": "corpus_hash_drift_awaiting_reapproval",
   "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
-  "observed_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+  "observed_corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
   "implementation": "live_erpnext_frappe_shopnova_app",
   "isolation_root": "/Users/oie/development/shopnova-erp/",
-  "note": "Step 3 complete: all corpus-referenced PNG paths present from live ERPNext Playwright captures; non-PNG fixtures created for SHN-893/894; SHN-478 is a limited title-derived stub. Corpus unchanged. Awaiting final dataset approval before evaluation case prep (#680/#681).",
+  "note": "Corpus SHA drifted after Step 3: observed is committed corpus.json (216d60511d5a\u2026); approved remains prior Step-1/3 hash (5dcef253a29f\u2026). Field additions (e.g. epic_name, severity, story_points, \u2026) and SHN-627 test_plans change invalidate the prior approval. Re-approval required before freeze. Offline production harness remains at data/eval/.",
   "counts": {
     "tickets": 589,
     "corpus_attachment_references": 75,

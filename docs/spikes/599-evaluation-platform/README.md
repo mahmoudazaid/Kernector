@@ -8,7 +8,6 @@ Human-facing index only. Frozen inputs and protocol live under `data/eval/spikes
 | Decision matrix | [`data/eval/spikes/599/decision_matrix.json`](../../../data/eval/spikes/599/decision_matrix.json) |
 | Datasets, rubrics, prompts, models | `data/eval/spikes/599/` |
 | Legacy integration audit | [`data/eval/spikes/599/legacy-audit.md`](../../../data/eval/spikes/599/legacy-audit.md) |
-| Capture / validate helpers | `spikes/shared_599/` |
 | Validation & PoC evidence dumps | [`evidence/`](evidence/) |
 | Langfuse PoC report (#680) | `langfuse.md` _(after PoC)_ |
 | LangSmith PoC report (#681) | `langsmith.md` _(after PoC)_ |

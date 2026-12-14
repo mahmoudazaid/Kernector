@@ -1,7 +1,7 @@
 {
   "version": "3.0.0-step1-finalize",
-  "status": "awaiting_step1_corpus_approval",
-  "corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+  "status": "awaiting_corpus_reapproval_after_hash_drift",
+  "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
   "product": {
     "name": "ShopNova",
     "description": "Fictional e-commerce and warehouse management system based primarily on native ERPNext capabilities: items, warehouses, stock reservation, stock transfers, sales/fulfillment workflows, and operational analytics."
@@ -30,8 +30,8 @@
     "review_pending": [],
     "custom_sn_inventory_reservation": "prefer_native_remove_after_step2_validation",
     "sre_lifecycle": {
-      "Delivered": "fulfillment completed (reserved qty fully delivered) — not expiration",
-      "Cancelled": "intentional unreserve — not interchangeable with Delivered",
+      "Delivered": "fulfillment completed (reserved qty fully delivered) \u2014 not expiration",
+      "Cancelled": "intentional unreserve \u2014 not interchangeable with Delivered",
       "not_native": [
         "Active",
         "Expired"
@@ -143,9 +143,9 @@
       }
     ],
     "stock_item_templates": [
-      "Carton — Standard Pick",
-      "Carton — High Velocity",
-      "Pallet — Bulk Move"
+      "Carton \u2014 Standard Pick",
+      "Carton \u2014 High Velocity",
+      "Pallet \u2014 Bulk Move"
     ],
     "stock_reservation_statuses_native": [
       "Draft",
@@ -246,7 +246,7 @@
       "replaces": "Service connections / tunnels / network links"
     },
     "order_fulfillment": {
-      "preferred": "Sales Order → Pick List → Delivery Note",
+      "preferred": "Sales Order \u2192 Pick List \u2192 Delivery Note",
       "line_summary": "N of T lines fulfilled"
     },
     "sales_and_fulfillment_analytics": {
@@ -295,7 +295,7 @@
     "Preserve ticket IDs, relationships, and evaluation complexity",
     "No superficial telecom rename",
     "Empty tickets stay empty; epic titles may be domain-corrected",
-    "Delivered ≠ Cancelled ≠ Expired; do not interchange fulfillment and unreserve"
+    "Delivered \u2260 Cancelled \u2260 Expired; do not interchange fulfillment and unreserve"
   ],
   "stock_reservation_status_model": {
     "source": "ERPNext Stock Reservation Entry (installed instance + docs.frappe.io/erpnext/user/manual/en/stock-reservation)",

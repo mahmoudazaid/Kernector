@@ -17,13 +17,13 @@ Local input snapshot (not a frozen repository manifest):
 
 | File | SHA-256 |
 |---|---|
-| `decision_matrix_v1.4.0.proposed.json` | `850d3fc5d50cb56569b65f05f9ed624153733018aa88e8ad63a381bd26e74dbf` |
-| `model_config.json` | `ea7a45f74fa4dd3886eda8c1fcea9e6806021e434d53cb8e7d02ae919e41dccb` |
+| `decision_matrix.json` (v1.4.0) | `763e554b03c558fc3bcfbc049fda440f9d6f3abcb036f68b977a5eadfbf05a0c` |
+| `model_config.json` | `c1a671293032e6682ef61d061361f4ccaada25509d2eec64b6b9b9359797c750` |
 | `judge_prompts.json` | `f2a82ab1c4216c34c5f4713e53d812ed16104f49ede9e0ab7c2bc0ec2d7d9f22` |
-| `evaluation_rubrics.json` | `eeadb644e22de9d6f4669c80c56658eec6de83920321242da8ef4377ebfe76cc` |
-| `judge_calibration_cases.json` | `52d89b005b69a828bf9326ec89722ddf638f76aa65c7ffc0daeb22a1dc52289b` |
-| `test_design_cases.json` | `51d3980104f7a55444cefed6c542692b66589189cf032fa905c4ddb9eac8032f` |
-| `test_design_gold_labels.json` | `0e0a9355a8318cdaf4ef0375d4988ca8d350ab68eb7e0dedb3ea7d5f243677be` |
+| `evaluation_rubrics.json` | `adb1fbd05d80273b4c196051b8f0384feb94b9181f33cbc7e61c277050f867f8` |
+| `judge_calibration_cases.json` | `7c4ac6c0a78eb2e2520b42285263914a037cd76261c55a543c1c8abe47225261` |
+| `test_design_cases.json` | `4ed33d866e38d168653cfc64404f0ecdd5b49324c5a943577807a4e4f33edc77` |
+| `test_design_gold_labels.json` | `837310215e7d80f97976ef4ba3a165a0a66b4eb465a39b2aaccd07cfed2de938` |
 
 ## 4. Model configuration
 Use `model_config.json` v1.0.0. Approved proposed model identifiers:
@@ -96,7 +96,7 @@ All gates must Pass; Fail or Unverified disqualifies. Use exact pass/fail/eviden
 - **M12 — Zero mandatory MVP licensing and distribution fees**: Verify dated commercial terms and required MVP feature path: USD 0 mandatory platform license, distribution and feature fees for Kernector and customer.
 
 ## 10. Decision matrix
-Use `decision_matrix_v1.4.0.proposed.json` pending PO-1; after approval record canonical path/version/hash. Scores 0–5 with criterion-specific evidence anchors; vendor claims alone score zero; avoid double counting.
+Use `data/eval/spikes/599/decision_matrix.json` (version 1.4.0) pending PO-1; after approval record canonical path/version/hash. Scores 0–5 with criterion-specific evidence anchors; vendor claims alone score zero; avoid double counting.
 
 | Dimension | Weight |
 |---|---:|
@@ -120,7 +120,7 @@ Keep datasets, prompts, rubrics and scoring owned by Kernector. Vendor SDK only 
 ## 13. Evidence and reporting
 #680 and #681 independently implement and report all 15 criteria, including failures and Unverified. Separate experimental evidence from documentation; retain commit IDs, test logs, configuration, anonymized outputs, metrics, cost workbook and screenshots.
 
-**Layout:** frozen inputs and this protocol under `data/eval/spikes/599/`; human-facing index and PoC reports under `docs/spikes/599-evaluation-platform/` (`README.md`, `langfuse.md`, `langsmith.md`); evidence dumps under `docs/spikes/599-evaluation-platform/evidence/`; screenshots under `docs/screenshots/599-langfuse/` and `599-langsmith/`; runners under `spikes/shared_599/`.
+**Layout:** frozen inputs and this protocol under `data/eval/spikes/599/`; production offline harness remains under `data/eval/`; human-facing index and PoC reports under `docs/spikes/599-evaluation-platform/` (`README.md`, `langfuse.md`, `langsmith.md`); evidence dumps under `docs/spikes/599-evaluation-platform/evidence/`; screenshots under `docs/screenshots/599-langfuse/` and `599-langsmith/`. No experimental spike runners on this branch.
 
 Branches `spike/evaluate-langfuse` and `spike/evaluate-langsmith` from identical baseline; PRs into parent spike branch, preserve independent reproducibility. #599 consolidates in `docs/spikes/599-evaluation-platform/README.md`, selects platform or neither, records final ADR and follow-up tickets; only approved docs/ADR to main.
 
