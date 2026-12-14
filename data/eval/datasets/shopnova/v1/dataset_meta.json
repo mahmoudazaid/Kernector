@@ -1,0 +1,33 @@
+{
+  "schema_version": "kernector.datasets.shopnova.v1",
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "source_issue": 599,
+  "source_pin_commit": "c5e6d090284d21a7636f65bddc915a25a2045076",
+  "migrated_for_issue": 734,
+  "migrated_at": "2026-12-14T17:55:46.865492+00:00",
+  "ticket_count": 589,
+  "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+  "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+  "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "corpus_timezone": "UTC",
+  "corpus_timezone_confirmed_by": "owner",
+  "corpus_timezone_note": "Naive ISO-8601 timestamps in corpus.json are UTC wall times; attach via contracts.leakage.attach_corpus_timezone before cut-off checks.",
+  "includes": [
+    "corpus.json",
+    "attachments/",
+    "attachment_manifest.json",
+    "domain_glossary.json",
+    "shopnova_users.json"
+  ],
+  "excludes": [
+    "rag_gold_labels.json",
+    "test_design_gold_labels.json",
+    "judge_prompts.json",
+    "decision_matrix.json",
+    "evaluation_rubrics.json"
+  ],
+  "notes": [
+    "Observed SHA matches pin attachment_manifest.observed_corpus_sha256.",
+    "Owner reapproval required before freeze that claims approved corpus."
+  ]
+}
