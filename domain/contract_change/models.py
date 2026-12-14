@@ -110,7 +110,8 @@ class ContractDocumentProvenance:
             "synthetic_fixture",
         ):
             raise DomainValidationError(
-                f"source_kind must be a known SourceKind, got {self.source_kind!r}"
+                "source_kind must be a known SourceKind, "
+                f"got {type(self.source_kind).__name__}"
             )
         if self.locator is not None and (
             not isinstance(self.locator, str) or not self.locator.strip()
@@ -143,7 +144,8 @@ class ContractDocumentInput:
         _require_bytes(self.raw_bytes, "raw_bytes")
         if self.media_hint not in ("json", "yaml", "unknown"):
             raise DomainValidationError(
-                f"media_hint must be json|yaml|unknown, got {self.media_hint!r}"
+                "media_hint must be json|yaml|unknown, "
+                f"got {type(self.media_hint).__name__}"
             )
         if self.declared_format not in (
             "swagger_2",
