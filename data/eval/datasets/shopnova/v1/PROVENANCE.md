@@ -12,6 +12,7 @@ Canonical shared corpus for evaluation spikes that need ShopNova planning/work-i
 | Observed corpus SHA-256 | `216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195` |
 | Prior approved corpus SHA-256 | `5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58` |
 | Integrity status | `corpus_hash_drift_awaiting_reapproval` |
+| Corpus timezone | `UTC` (owner-confirmed; naive timestamps in `corpus.json`) |
 
 ## Included assets
 

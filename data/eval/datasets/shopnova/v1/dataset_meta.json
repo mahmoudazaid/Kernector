@@ -9,6 +9,9 @@
   "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
   "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
   "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+  "corpus_timezone": "UTC",
+  "corpus_timezone_confirmed_by": "owner",
+  "corpus_timezone_note": "Naive ISO-8601 timestamps in corpus.json are UTC wall times; attach via contracts.leakage.attach_corpus_timezone before cut-off checks.",
   "includes": [
     "corpus.json",
     "attachments/",

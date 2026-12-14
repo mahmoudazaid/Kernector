@@ -15,7 +15,9 @@ from contracts.dataset import (
     require_approved_corpus,
 )
 
-DATASET = Path("data/eval/datasets/shopnova/v1")
+DATASET = (
+    Path(__file__).resolve().parents[3] / "data" / "eval" / "datasets" / "shopnova" / "v1"
+)
 
 
 def test_load_shopnova_v1_matches_pinned_observed_hash() -> None:

@@ -10,11 +10,36 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DATASET = ROOT / "datasets" / "shopnova" / "v1"
+REPO_ROOT = Path(__file__).resolve().parents[5]
+DEFAULT_DATASET = REPO_ROOT / "data" / "eval" / "datasets" / "shopnova" / "v1"
+
+
+def _git_commit_sha() -> str:
+    try:
+        return (
+            subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=REPO_ROOT,
+                stderr=subprocess.DEVNULL,
+            )
+            .decode()
+            .strip()
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def _dataset_relative(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return str(resolved.relative_to(REPO_ROOT))
+    except ValueError:
+        return str(resolved)
 
 
 def main() -> int:
@@ -86,7 +111,9 @@ def main() -> int:
             with_test_signal += 1
 
     report = {
-        "dataset": str(args.dataset),
+        "dataset": _dataset_relative(args.dataset),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "commit_sha": _git_commit_sha(),
         "ticket_count": len(corpus),
         "corpus_sha256": sha,
         "integrity_status": meta.get("integrity_status"),

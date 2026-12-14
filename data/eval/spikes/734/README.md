@@ -13,4 +13,4 @@ Reusable evaluation foundation for planning-time change impact.
 
 Shared dataset: [`../../datasets/shopnova/v1/`](../../datasets/shopnova/v1/).
 
-Docs: [`../../../docs/spikes/734-planning-time-change-impact/`](../../../docs/spikes/734-planning-time-change-impact/).
+Docs: [`../../../../docs/spikes/734-planning-time-change-impact/`](../../../../docs/spikes/734-planning-time-change-impact/).

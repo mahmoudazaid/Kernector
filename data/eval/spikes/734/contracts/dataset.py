@@ -62,6 +62,11 @@ def load_shopnova_v1(root: Path | None = None) -> ShopNovaDataset:
         raise DatasetIntegrityError(
             f"unexpected corpus SHA-256: {sha} (pin observed {EXPECTED_OBSERVED_SHA256})"
         )
+    corpus_timezone = meta.get("corpus_timezone")
+    if not isinstance(corpus_timezone, str) or not corpus_timezone.strip():
+        raise DatasetIntegrityError(
+            "dataset_meta.corpus_timezone is required to interpret naive timestamps"
+        )
 
     for item in corpus:
         if not isinstance(item, dict):
