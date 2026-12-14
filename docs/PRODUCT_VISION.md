@@ -72,10 +72,10 @@ Additional packs (CRM, support, analytics, and others) require validated custome
 
 Kernector is **not** an SDLC-only platform, coding IDE, replacement for Claude Code or Cursor, general-purpose agent runtime, Jira Planner replacement, or mandatory replacement for established MCP and domain tools.
 
-- Own correlation, provenance, and governance. Integrate oasdiff first (MVP), then Graphify or Sourcegraph after the #608 spike (Commercial).
+- Own correlation, provenance, and governance. Integrate oasdiff first (MVP). Evaluate Graphify vs local matchers vs Sourcegraph in an early MVP time-boxed spike (#608); adopt an adapter (#731) only on explicit GO plus ADR.
 - Keep and maintain the existing GitHub, Jira, and Google Drive sync and the hybrid RAG pipeline; **add no new RAG features in MVP**.
 - Do **not** build new ingestion for Confluence, Sentry, or Vercel; audio/video transcription; image extraction; or proprietary code graphs. When a design partner needs one, consume Graphify or Sourcegraph through a port.
-- Do not build Atlassian-style plan breakdown, spec generation, or generic "context for agents" as the wedge.
+- Do not build Atlassian-style plan breakdown, spec generation, or generic "context for agents" as the wedge. Defer generic project-aware chat, Test Design, and MCP surfaces that do not enable the first impact report.
 - Do not promise a universal Pack SDK or cross-domain packs before #671 and customer validation support them.
 - Say **detect and warn before code**, not "prevent".
 
@@ -100,15 +100,15 @@ It should demonstrate:
 - Consumer warnings in Jira and over MCP.
 - Measured precision on a gold set of past producer changes that broke a consumer.
 
-Warnings remain evidence-backed and advisory. Advanced code structural evidence should reuse Graphify or Sourcegraph when the #608 decision rules support it — not a new in-house graph product.
+Warnings remain evidence-backed and advisory. Hypothetical proposed changes and real contract diffs must remain distinct in reports. Advanced code structural evidence should reuse Graphify or Sourcegraph when the #608 decision rules support it — not a new in-house graph product.
 
 **Proof obligation:** the impact path must exercise reusable foundation contracts. When an implementation embeds SDLC assumptions into generic layers, record an architectural gap rather than redefine the platform as SDLC-only.
 
 ## 10. Expansion Strategy and Gates
 
-1. **MVP (Sprints 08–13, exit 22 January 2027):** Build and measure one robust producer-to-consumer impact workflow on a two-repository fixture. Pass #671 as commercial-architecture fitness plus an access review of shared projects (not a Pack SDK). Preserve hybrid RAG; no new RAG features.
+1. **MVP (Sprints 08–13, exit 22 January 2027):** Ship a first usable producer→consumer impact report by Sprint 10 (field-level + code evidence + uncertainty labels) on a two-repository fixture. Run the #608 Graphify evaluation early as a non-blocking candidate; MVP proceeds on Kernector matchers if the spike is NO-GO. Start problem interviews during Sprints 08–10 (#725). Measure toward #715 from the first slice; pass precision gate, #671 commercial-architecture fitness, and #343 by Sprint 13. Preserve hybrid RAG; no new RAG features.
 2. **Customer validation — V1 (24 January–26 February 2027, Sprints 14–18):** Validate with real customers after the MVP is robust. Record a go/no-go on 26 February 2027 against the thresholds on the V1 ticket.
-3. **Commercial (same window as V1):** Code-usage adapters and more contract formats only as pilots ask. PostgreSQL + pgvector for commercial multi-instance readiness after the vector-store ADR.
+3. **Commercial (same window as V1):** Pull #731 into an earlier MVP sprint only if #608 returns GO; otherwise keep code-usage adapters Commercial. More contract formats only as pilots ask. PostgreSQL + pgvector for commercial multi-instance readiness after the vector-store ADR.
 4. **Full Release (Sprint 19, 5 March 2027):** Harden for pilots, or stop, depending on V1.
 5. **After Full Release — #672:** Additional packs and broader extension mechanisms only with evidence and approved architecture changes.
 
@@ -133,16 +133,16 @@ Graphify's open-source CLI builds a code graph and can ingest PDFs, images, audi
 
 With Atlassian, that makes two well-distributed players covering the broad "connect everything into a graph" story. Kernector's edge is what neither has shown: contract-level diffs, a producer/consumer team model, a warning from a Jira story before code exists, measured precision, and a notice written back into Jira — all self-hosted.
 
-Keep Graphify (and Sourcegraph) behind a code-usage port. The #608 spike decides adapter choice with declared / schema-supported / runtime-verified evidence tiers (ADR 0017 §4.1). Do **not** replace Kernector's built GitHub, Jira, or Google Drive sync or its RAG pipeline based on #608 alone.
+Keep Graphify (and Sourcegraph) behind a code-usage port. Evaluate #608 during early MVP (before duplicate custom code-usage decisions). The spike is non-blocking for the vertical slice: NO-GO does not delay the first impact report. Adopt an adapter only on explicit GO with a new ADR (ADR 0017 §1), using declared / schema-supported / runtime-verified evidence tiers (§4.1). Do **not** replace Kernector's built GitHub, Jira, or Google Drive sync or its RAG pipeline based on #608 alone.
 
 ## 12. Release Direction
 
 Roadmap convention: **Sprint 08–13 (MVP)**, **Sprint 14–18 (Commercial)**, **Sprint 19 (Full Release)**, and **Deferred**.
 
-- **MVP (exit Friday 22 January 2027):** One robust, measured producer-to-consumer impact workflow on a two-repository fixture. Precision of at least 70% on the #371 gold set; #671 passed; #343 usability check done; no open P0/P1 blocking the V1 entry gate.
-- **Commercial (exit Friday 26 February 2027):** Validate with real customers (V1) and obtain a paid pilot or letter of intent. Code-usage adapters and more contract formats only as pilots ask.
+- **MVP (exit Friday 22 January 2027):** First usable impact report by Sprint 10; #608 Graphify evaluation early and non-blocking; problem interviews start in Sprints 08–10; precision of at least 70% on the #371 gold set by Sprint 13; #671 passed; #343 usability focused on the impact workflow; no open P0/P1 blocking the V1 entry gate.
+- **Commercial (exit Friday 26 February 2027):** Validate with real customers (V1) and obtain a paid pilot or letter of intent. #731 only if not pulled earlier on spike GO; more contract formats only as pilots ask.
 - **Full Release (Friday 5 March 2027):** Harden for the pilots, or stop, depending on V1's decision.
-- **Deferred:** Speculative packs (#672), hosted multi-tenant billing, work-item creation product, and other non-wedge work until V1 decides.
+- **Deferred:** Speculative packs (#672), hosted multi-tenant billing, work-item creation product, generic chat/Test Design/MCP surfaces that do not enable the first report, and other non-wedge work until V1 decides.
 
 Exact issue scheduling belongs in the live GitHub roadmap.
 
