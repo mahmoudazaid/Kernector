@@ -35,9 +35,10 @@ def _git_commit_sha() -> str:
 
 
 def _working_tree_dirty() -> bool:
+    """True when tracked files differ from HEAD (ignores untracked noise)."""
     try:
         porcelain = subprocess.check_output(
-            ["git", "status", "--porcelain"],
+            ["git", "status", "--porcelain", "--untracked-files=no"],
             cwd=REPO_ROOT,
             stderr=subprocess.DEVNULL,
         )
