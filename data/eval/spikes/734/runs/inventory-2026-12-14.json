@@ -1,8 +1,8 @@
 {
   "dataset": "data/eval/datasets/shopnova/v1",
-  "generated_at": "2026-12-14T20:05:44.113670+00:00",
-  "commit_sha": "68b5d6a1113632325f2360537ba7efa1df7f79ff",
-  "working_tree_dirty": true,
+  "generated_at": "2026-12-14T20:05:48.892039+00:00",
+  "commit_sha": "a63b3d2b3077186094e3d6d1fd937323d09bce23",
+  "working_tree_dirty": false,
   "ticket_count": 589,
   "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
   "integrity_status": "corpus_hash_drift_awaiting_reapproval",
