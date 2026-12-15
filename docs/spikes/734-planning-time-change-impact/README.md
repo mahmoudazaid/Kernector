@@ -19,11 +19,14 @@ Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). A
 | --- | --- |
 | Plan approved | Yes |
 | Issue body + Config G extension | Applied under `#734` (no duplicate ticket) |
-| ShopNova migration | In progress — hash drift awaiting owner reapproval |
-| Feasibility checkpoint | Pending inventory |
+| Competitive docs research | UNKNOWN **25.4%** (76/299); was 63.9% — target &lt;15% not met without guessing |
+| Hands-on F1–F13 | **0** (`blocked_no_access` / documentation_only) |
+| ShopNova migration | Hash drift awaiting owner reapproval; **eligible_core=0** |
+| Private dataset path | Supported via `KERNECTOR_EVAL_PRIVATE_DATASET_ROOT` (gitignored) |
 | GT freeze | Not started |
-| Config A run | Harness ready; measured run pending auth / GT |
-| Config G run | Stub fail-closed; live Graphify/Claude/Jira MCP pending |
+| Config A–G / F measured runs | Blocked — see [deliverables/execution_blockers.md](deliverables/execution_blockers.md) |
+| Decision | **INCONCLUSIVE** — [deliverables/decision.md](deliverables/decision.md) |
+| Dashboard | [deliverables/competitive_dashboard.html](deliverables/competitive_dashboard.html) |
 | Phase 1 merge | Not started |
 
 ## Phase 1 DoD (summary)

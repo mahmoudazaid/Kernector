@@ -75,6 +75,7 @@ def stamp_dates(matrix: dict[str, Any]) -> None:
 
 def apply_f1_revalidation(caps: dict[str, Any]) -> None:
     """Revalidate F1 self-hosted and vendor independence with DC connector nuance."""
+    teamwork = "https://www.atlassian.com/software/teamwork-graph"
     caps["self_hosted_deployment"] = cell(
         "VERIFIED_PARTIAL",
         "https://www.atlassian.com/migration/rovo-connectors-data-center",
@@ -139,6 +140,129 @@ def apply_f1_revalidation(caps: dict[str, Any]) -> None:
             "Jira-native only verified as platform home. Prior planner feature URL 404'd."
         ),
     )
+    caps["automatic_requirements_traceability"] = cell(
+        "VERIFIED_PARTIAL",
+        teamwork,
+        (
+            "Teamwork Graph documents relationship types across work items, goals, PRs, "
+            "and documents that enable connected requirements/work-item navigation for Rovo."
+        ),
+        limitations=(
+            "Graph relationships ≠ dual-reviewed ALM requirements traceability matrices. "
+            "Hands-on graph completeness not measured."
+        ),
+    )
+    caps["cross_repository_dependency_analysis"] = cell(
+        "VERIFIED_PARTIAL",
+        teamwork,
+        (
+            "Teamwork Graph includes IssueAssociatedPR and DevOps connector relationships "
+            "linking issues to repositories/PRs across connected code hosts."
+        ),
+        limitations="Not a precise code-graph dependency analyzer like Sourcegraph/CAST.",
+    )
+    caps["cross_team_producer_consumer_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        teamwork,
+        (
+            "Graph connects teams, goals, and delivery artifacts enabling cross-team context "
+            "for Rovo answers; producer/consumer API contracts are not the primary model."
+        ),
+        limitations="Organizational graph ≠ contract-level producer/consumer verification.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://www.atlassian.com/software/rovo",
+        (
+            "Rovo connectors index third-party sources into Teamwork Graph for cross-tool "
+            "search and chat (docs/marketing claim)."
+        ),
+        limitations="Connector catalog and freshness SLAs need tenant-specific verification.",
+    )
+    caps["consumer_code_and_sdk_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        teamwork,
+        "PR/issue associations support locating related code changes; not SDK consumer blast-radius analysis.",
+        limitations="Code impact depth depends on DevOps connectors and Rovo retrieval quality.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        teamwork,
+        "Graph activity relationships carry timestamps; Rovo answers cite connected objects.",
+        limitations="Not equivalent to #734 dual-reviewed planning-time evidence packs.",
+    )
+    caps["byok_and_local_models"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://support.atlassian.com/organization-administration/docs/atlassian-hosted-llms/",
+        (
+            "Enterprise customers can request Atlassian-hosted LLMs (data stays in Atlassian "
+            "Cloud boundary) and CMK/BYOK encryption for in-scope Rovo data. Customer-supplied "
+            "or customer-local LLM model hosting is not documented as supported."
+        ),
+        limitations=(
+            "Encryption BYOK ≠ bring-your-own-model. Atlassian-hosted LLMs still run on "
+            "Atlassian-managed multi-region infrastructure."
+        ),
+        publication_date="2026-01-23",
+    )
+    caps["authorization_and_data_isolation"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://www.atlassian.com/trust/ai",
+        "Rovo respects product permissions; data residency options documented for in-scope app data.",
+        limitations="Hands-on isolation testing not performed in this spike.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://www.atlassian.com/software/rovo",
+        "Included with eligible Cloud plans; connectors and agent setup are additional admin steps.",
+        limitations="No measured TTFUR in this spike.",
+    )
+    caps["planning_time_change_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://www.atlassian.com/software/rovo",
+        (
+            "Rovo Chat/Search/Agents can answer impact-style questions over Teamwork Graph "
+            "during planning. No dedicated Kernector-equivalent planning-time impact protocol "
+            "with frozen GT was verified."
+        ),
+        limitations="Docs/marketing surface only; no hands-on F1 benchmark.",
+    )
+    caps["proactive_jira_warnings"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://www.atlassian.com/software/rovo",
+        "Jira AI / Rovo surfaces can warn or summarize risk inside Jira workflows.",
+        limitations="Not verified as automated planning-time change-impact gates.",
+    )
+    caps["automated_and_manual_test_impact"] = unknown(
+        "https://www.atlassian.com/software/rovo",
+        "First-party Rovo test-impact vs Xray Change Evaluator not confirmed on Rovo pages.",
+    )
+    caps["business_requirement_conflict_detection"] = unknown(
+        teamwork,
+        "No clear first-party conflict-detection semantics isolated in Teamwork Graph docs.",
+    )
+    caps["superseded_requirements_detection"] = unknown(
+        teamwork,
+        "Supersession / compatibility detection not clearly documented as first-party Rovo capability.",
+    )
+    caps["api_field_level_breaking_change_detection"] = cell(
+        "NOT_APPLICABLE",
+        "https://www.atlassian.com/software/rovo",
+        "OpenAPI field-level breaking-change detection is outside Rovo/Teamwork Graph's documented category.",
+        limitations="Category mismatch — use F2/F5/F6 specialists for this dimension.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = unknown(
+        "https://www.atlassian.com/software/rovo",
+        "Hypothetical/what-if planning without two revisions not clearly documented as product capability.",
+    )
+    caps["database_schema_change_impact"] = unknown(
+        teamwork,
+        "No affirmative first-party DB-schema impact product claim located for Rovo.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        "https://www.atlassian.com/trust/ai",
+        "No PASS/FAIL/UNCERTAIN-style abstention protocol documented for planning impact answers.",
+    )
 
 
 def apply_f8_sealights(caps: dict[str, Any]) -> None:
@@ -201,9 +325,87 @@ def apply_f8_sealights(caps: dict[str, Any]) -> None:
         "SeaLights is a Tricentis-branded SaaS quality intelligence product.",
         limitations="Ownership under Tricentis confirmed via docs.tricentis.com manuals.",
     )
+    na = (
+        "SeaLights / Tricentis quality intelligence is documented around test-impact and "
+        "change-based testing. This ALM/requirements or OpenAPI capability is outside "
+        "that category."
+    )
+    for key in (
+        "business_requirement_conflict_detection",
+        "superseded_requirements_detection",
+        "automatic_requirements_traceability",
+        "api_field_level_breaking_change_detection",
+        "byok_and_local_models",
+    ):
+        caps[key] = cell(
+            "NOT_APPLICABLE",
+            sealights_manual,
+            na,
+            limitations="Category mismatch.",
+        )
+    caps["cross_repository_dependency_analysis"] = cell(
+        "VERIFIED_PARTIAL",
+        tosca_overview,
+        "Maps tests to application code across builds; not a general code-search dependency graph.",
+        limitations="Quality/test intelligence niche.",
+    )
+    caps["cross_team_producer_consumer_impact"] = unknown(
+        sealights_manual,
+        "Producer/consumer API impact not a primary documented SeaLights claim.",
+    )
+    caps["consumer_code_and_sdk_impact"] = unknown(
+        sealights_manual,
+        "SDK consumer impact beyond test-to-code mapping not clearly documented.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = unknown(
+        sealights_manual,
+        "What-if without build revisions not clearly documented.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        tosca_overview,
+        "Integrates with Tosca/CI agents for test+code evidence; not Jira+requirements packs.",
+        limitations="Tricentis ecosystem oriented.",
+    )
+    caps["database_schema_change_impact"] = unknown(
+        sealights_manual,
+        "DB-schema impact not clearly isolated as a first-party public claim.",
+    )
+    caps["proactive_jira_warnings"] = unknown(
+        sealights_manual,
+        "Proactive Jira warning surfaces not verified as primary product UX.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        sealights_manual,
+        "Build/test coverage maps provide provenance of quality evidence; ALM freshness not primary.",
+        limitations="Not #734 dual-review packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        sealights_manual,
+        "Abstention protocol not documented for planning impact.",
+    )
+    caps["authorization_and_data_isolation"] = cell(
+        "VERIFIED_PARTIAL",
+        tosca_overview,
+        "SaaS tenant isolation expected under Tricentis cloud; detailed claims need security review.",
+        limitations="No hands-on verification.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        tosca_overview,
+        "Requires agents/CI wiring and Tosca/Cloud execution path; enterprise onboarding.",
+        limitations="No measured TTFUR.",
+    )
 
 
 def apply_f4_teamscale(caps: dict[str, Any]) -> None:
+    docs = "https://docs.teamscale.com/"
+    tracing = "https://docs.teamscale.com/introduction/agile-requirements-tracing/"
+    tools = (
+        "https://docs.teamscale.com/reference/supported-technologies/"
+        "requirements-management-tools/"
+    )
     caps["automated_and_manual_test_impact"] = cell(
         "VERIFIED_SUPPORTED",
         "https://teamscale.com/cases/tag/automotive",
@@ -232,6 +434,124 @@ def apply_f4_teamscale(caps: dict[str, Any]) -> None:
         "https://teamscale.com/",
         "Teamscale is offered for on-premises / self-hosted enterprise deployments alongside cloud options per product marketing.",
         limitations="Edition matrix details require sales confirmation for air-gapped BYOK.",
+    )
+    caps["automatic_requirements_traceability"] = cell(
+        "VERIFIED_SUPPORTED",
+        tracing,
+        (
+            "Official Teamscale docs describe importing specification items from "
+            "requirements tools and linking them to production code and tests via "
+            "code references / test annotations, with a Requirements Tracing perspective."
+        ),
+        limitations="Docs-verified; hands-on Polarion/Jira connector not run in this spike.",
+    )
+    caps["planning_time_change_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        tracing,
+        (
+            "Agile requirements tracing docs describe merge-request review checklists "
+            "listing specification items potentially impacted by code changes. This is "
+            "MR/code-change oriented, not a native Jira planning-time multi-source story reviewer."
+        ),
+        limitations="Different workflow surface than Kernector planning protocol.",
+    )
+    caps["jira_xray_integration"] = cell(
+        "VERIFIED_PARTIAL",
+        tools,
+        (
+            "Supported requirements-management tools list includes Jira (plus Polarion, "
+            "Azure DevOps, RTC/Jazz, Codebeamer, GitLab Issues). Xray-native test ALM "
+            "depth is not separately documented as a first-party product."
+        ),
+        limitations="Jira issue import ≠ Xray test-impact AI; Xray specifics UNKNOWN.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_SUPPORTED",
+        tracing,
+        "Requirements, code, and tests are linked and visualized (verification matrix, widgets).",
+        limitations="Connector catalog depth needs hands-on verification.",
+    )
+    caps["cross_repository_dependency_analysis"] = cell(
+        "VERIFIED_PARTIAL",
+        docs,
+        "Multi-repo/code-quality analysis is a core Teamscale capability; not a general code-search platform.",
+        limitations="Architecture depth differs from CAST Imaging / Sourcegraph.",
+    )
+    caps["cross_team_producer_consumer_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        tracing,
+        "Impacted specification items in MRs support cross-team awareness of requirement/code sync.",
+        limitations="Not API contract producer/consumer testing.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        tracing,
+        "Spec-item import + code references provide provenance; freshness SLAs not published.",
+        limitations="Not #734 dual-review evidence packs.",
+    )
+    caps["business_requirement_conflict_detection"] = unknown(
+        tracing,
+        "Impacted-spec checklists documented; explicit conflict-detection semantics not isolated.",
+    )
+    caps["superseded_requirements_detection"] = unknown(
+        tracing,
+        "Supersession detection not clearly documented as a distinct product capability.",
+    )
+    caps["api_field_level_breaking_change_detection"] = cell(
+        "NOT_APPLICABLE",
+        docs,
+        "OpenAPI field-level breaking-change rulesets are outside Teamscale's documented quality/traceability category.",
+        limitations="Category mismatch.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = unknown(
+        docs,
+        "What-if without two revisions not clearly documented as a first-party capability.",
+    )
+    caps["consumer_code_and_sdk_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        docs,
+        "Code change impact surfaces via analysis/findings; SDK consumer graphs not the primary claim.",
+        limitations="Code-quality oriented.",
+    )
+    caps["database_schema_change_impact"] = unknown(
+        docs,
+        "DB-schema impact not clearly isolated as a first-party public claim beyond generic analysis.",
+    )
+    caps["proactive_jira_warnings"] = cell(
+        "VERIFIED_PARTIAL",
+        tracing,
+        "Merge-request annotations for impacted specification items are proactive in code review; not Jira story warnings.",
+        limitations="Git host surface, not Jira planning inbox.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        docs,
+        "No first-class PASS/FAIL/UNCERTAIN abstention protocol documented for planning impact.",
+    )
+    caps["mcp_and_external_ai_interoperability"] = unknown(
+        docs,
+        "No public Teamscale MCP server documentation found in this pass.",
+    )
+    caps["byok_and_local_models"] = unknown(
+        docs,
+        "Customer-supplied / local LLM BYOK policy not confirmed in public docs reviewed.",
+    )
+    caps["authorization_and_data_isolation"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://teamscale.com/",
+        "Enterprise on-prem deployments support customer-controlled isolation; detailed claims need deployment review.",
+        limitations="No hands-on tenant isolation verification.",
+    )
+    caps["vendor_independence"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://teamscale.com/",
+        "Independent CQSE commercial stack; self-hostable; not Atlassian/Tricentis locked.",
+        limitations="Still CQSE vendor dependency.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        tracing,
+        "Requires connector setup for requirements tools + code hosts; well-documented tutorials.",
+        limitations="No measured TTFUR in this spike.",
     )
 
 
@@ -265,13 +585,126 @@ def apply_f3_itemis(caps: dict[str, Any]) -> None:
         "Public list pricing not published; quote-only enterprise licensing expected.",
         limitations="Do not invent contract values; quote-only.",
     )
+    caps["automated_and_manual_test_impact"] = cell(
+        "VERIFIED_SUPPORTED",
+        url,
+        "Product page documents tests in the end-to-end traceability/impact chain with requirements and code.",
+        limitations="Docs/marketing; hands-on not run.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_SUPPORTED",
+        url,
+        "Non-invasive connectors across requirements, architecture, code, and tests are a core claim.",
+        limitations="Connector catalog depth needs hands-on verification.",
+    )
+    caps["cross_repository_dependency_analysis"] = cell(
+        "VERIFIED_PARTIAL",
+        url,
+        "Architecture/code linkage supports multi-artifact impact; not a general code-search platform.",
+        limitations="Regulated ALM context; multi-repo DevOps breadth unclear from marketing alone.",
+    )
+    caps["cross_team_producer_consumer_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        url,
+        "Traceability across disciplines supports cross-team impact of requirement changes.",
+        limitations="Not API contract producer/consumer testing.",
+    )
+    caps["superseded_requirements_detection"] = unknown(
+        url,
+        "Impact analysis documented; explicit supersession detection semantics not clearly isolated.",
+    )
+    caps["self_hosted_deployment"] = cell(
+        "VERIFIED_PARTIAL",
+        url,
+        "Enterprise ALM tooling historically deployed on-prem for regulated customers; confirm edition matrix with sales.",
+        limitations="Deployment options not fully enumerated on public marketing page reviewed.",
+    )
+    caps["vendor_independence"] = cell(
+        "VERIFIED_PARTIAL",
+        url,
+        "Independent of Atlassian/Tricentis suites; still itemis commercial stack.",
+        limitations="Vendor lock-in to itemis connectors/process.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        url,
+        "Non-invasive connectors reduce migration friction vs rip-and-replace ALM; still enterprise onboarding.",
+        limitations="No measured TTFUR.",
+    )
+    caps["authorization_and_data_isolation"] = unknown(
+        url,
+        "Enterprise isolation claims not detailed enough in public marketing for VERIFIED_* status.",
+    )
+    caps["jira_xray_integration"] = unknown(
+        url,
+        "Jira/Xray first-party planning integration not verified from public pages reviewed.",
+    )
+    caps["mcp_and_external_ai_interoperability"] = unknown(
+        url,
+        "No public itemis ANALYZE MCP server documentation found in this pass.",
+    )
+    caps["byok_and_local_models"] = unknown(
+        url,
+        "BYOK/local LLM policy not confirmed in public documentation reviewed.",
+    )
+    caps["api_field_level_breaking_change_detection"] = cell(
+        "NOT_APPLICABLE",
+        url,
+        "OpenAPI field-level breaking-change detection is outside itemis ANALYZE's documented ALM/traceability category.",
+        limitations="Category mismatch.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = unknown(
+        url,
+        "What-if without two revisions not clearly documented as a distinct product capability.",
+    )
+    caps["consumer_code_and_sdk_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        url,
+        "Code artifacts participate in impact analysis; SDK consumer graphs not the primary claim.",
+        limitations="Depth of code analysis depends on connectors.",
+    )
+    caps["database_schema_change_impact"] = unknown(
+        url,
+        "DB-schema impact not clearly isolated as a first-party public claim.",
+    )
+    caps["proactive_jira_warnings"] = unknown(
+        url,
+        "Proactive Jira warning surfaces not verified as primary product UX.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        url,
+        "Traceability links provide provenance across ALM artifacts; freshness SLAs not published.",
+        limitations="Not #734 dual-review evidence packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        url,
+        "Explicit abstention protocol not documented in public copy reviewed.",
+    )
 
 
 def apply_f5_pactflow(caps: dict[str, Any]) -> None:
+    docs = "https://docs.pactflow.io/"
+    breaking = (
+        "https://support.smartbear.com/swagger/docs/contract-testing/"
+        "swagger-contract-testing-university/bi-directional-contract-testing/"
+        "workshop/10-breaking-change-detection/"
+    )
+    onprem = (
+        "https://support.smartbear.com/pactflow-on-premises/docs/en/user-guide/"
+        "contract-testing/bi-directional-contract-testing/compatibility-checks.html"
+    )
+    mcp_blog = (
+        "https://smartbear.com/blog/practice-what-you-pact-catch-breaking-api-changes-"
+        "before-production-in-the-smartbear-mcp/"
+    )
     caps["api_field_level_breaking_change_detection"] = cell(
         "VERIFIED_SUPPORTED",
-        "https://docs.pactflow.io/",
-        "PactFlow contract testing documents consumer/provider verification and breaking contract detection.",
+        breaking,
+        (
+            "Official SmartBear contract-testing docs describe breaking-change detection "
+            "via can-i-deploy / compatibility checks (consumer subset of provider contract / OAS)."
+        ),
         limitations="API-contract niche; not requirements/Jira planning tool.",
     )
     caps["cross_team_producer_consumer_impact"] = cell(
@@ -285,6 +718,112 @@ def apply_f5_pactflow(caps: dict[str, Any]) -> None:
         "https://pactflow.io/pricing/",
         "PactFlow publishes SaaS pricing tiers (published list).",
         limitations="Confirm current SKUs on pricing page; enterprise may differ.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = cell(
+        "VERIFIED_PARTIAL",
+        breaking,
+        (
+            "can-i-deploy evaluates whether a proposed consumer/provider version is safe "
+            "against environment contracts — a deploy-gate what-if, not a free-form story draft."
+        ),
+        limitations="Requires published contracts/versions; not ALM planning-time evidence packs.",
+    )
+    caps["consumer_code_and_sdk_impact"] = cell(
+        "VERIFIED_SUPPORTED",
+        docs,
+        "Consumer-driven contracts encode consumer expectations; provider changes that break consumers are blocked.",
+        limitations="Contract-level, not full SDK AST impact graphs.",
+    )
+    caps["self_hosted_deployment"] = cell(
+        "VERIFIED_SUPPORTED",
+        onprem,
+        "PactFlow On-Premises documentation exists for self-hosted contract testing deployments.",
+        limitations="Feature parity vs SaaS edition must be confirmed per SKU.",
+    )
+    caps["mcp_and_external_ai_interoperability"] = cell(
+        "VERIFIED_PARTIAL",
+        mcp_blog,
+        (
+            "SmartBear documents an MCP Server that calls PactFlow APIs (network, deploy, "
+            "can-i-deploy) and uses Pact consumer tests as a compatibility gate."
+        ),
+        limitations=(
+            "Blog/engineering evidence for SmartBear MCP ↔ PactFlow API; not a general "
+            "planning-time impact MCP. Hands-on tenant not run."
+        ),
+        publication_date="2026-08-11",
+    )
+    caps["cross_repository_dependency_analysis"] = cell(
+        "VERIFIED_PARTIAL",
+        docs,
+        "Multi-service contract networks / pacticipant graphs relate services; not general code dependency graphs.",
+        limitations="Contract graph ≠ Sourcegraph-style code graph.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        docs,
+        "Contracts, verification results, and environments form multi-artifact evidence for deploy safety.",
+        limitations="Not Jira+Xray+requirements evidence packs.",
+    )
+    caps["planning_time_change_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        breaking,
+        "Deploy-gate impact before release is documented; not native Jira planning-time story review.",
+        limitations="Different workflow surface than Kernector planning protocol.",
+    )
+    # Category-mismatch ALM cells
+    na = (
+        "PactFlow's documented category is API contract testing. This ALM/requirements "
+        "capability is outside that category."
+    )
+    for key in (
+        "business_requirement_conflict_detection",
+        "superseded_requirements_detection",
+        "automatic_requirements_traceability",
+        "jira_xray_integration",
+        "database_schema_change_impact",
+        "proactive_jira_warnings",
+    ):
+        caps[key] = cell("NOT_APPLICABLE", docs, na, limitations="Category mismatch.")
+    caps["automated_and_manual_test_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        docs,
+        "Contract verification results act as deploy gates; not Xray-style ALM test selection.",
+        limitations="Contract tests ≠ manual/automated ALM suite impact.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        docs,
+        "Published contract versions and verification results provide provenance for deploy decisions.",
+        limitations="Not #734 dual-review planning evidence packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        docs,
+        "can-i-deploy is binary/gated; first-class UNCERTAIN abstention protocol not documented.",
+    )
+    caps["byok_and_local_models"] = cell(
+        "NOT_APPLICABLE",
+        docs,
+        "BYOK/local LLM hosting is outside PactFlow's documented contract-testing category.",
+        limitations="Category mismatch.",
+    )
+    caps["authorization_and_data_isolation"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://pactflow.io/",
+        "SaaS and on-prem deployments support org isolation; detailed tenant claims need edition review.",
+        limitations="No hands-on isolation verification.",
+    )
+    caps["vendor_independence"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://pactflow.io/",
+        "SmartBear commercial product; on-prem option reduces SaaS lock-in but not vendor lock-in.",
+        limitations="SmartBear ownership.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        docs,
+        "Requires consumer/provider contract publishing and CI can-i-deploy wiring; well-documented university path.",
+        limitations="No measured TTFUR.",
     )
 
 
@@ -325,12 +864,103 @@ def apply_f2_optic(caps: dict[str, Any]) -> None:
         ),
         limitations="Re-verify against archived wiki/docs only; do not invent successors.",
     )
+    # Category-mismatch cells for an archived OpenAPI-diff CLI/SaaS.
+    na_reason = (
+        "Optic's documented historical category is OpenAPI/API change detection. "
+        "This ALM/requirements/Jira capability is outside that category. Repository "
+        "archived 2026-01-12; do not invent successor products."
+    )
+    for key in (
+        "business_requirement_conflict_detection",
+        "superseded_requirements_detection",
+        "automatic_requirements_traceability",
+        "automated_and_manual_test_impact",
+        "jira_xray_integration",
+        "database_schema_change_impact",
+        "proactive_jira_warnings",
+        "planning_time_change_impact",
+    ):
+        caps[key] = cell(
+            "NOT_APPLICABLE",
+            optic_wiki,
+            na_reason,
+            limitations="Category mismatch + archived product — not VERIFIED_UNSUPPORTED.",
+        )
+    caps["pricing_and_tco"] = cell(
+        "NOT_APPLICABLE",
+        optic_repo,
+        "Independent Optic commercial SaaS is inactive (repo archived; marketing host NXDOMAIN).",
+        limitations="Do not invent successor Atlassian SKU pricing as Optic TCO.",
+    )
+    caps["self_hosted_deployment"] = cell(
+        "VERIFIED_PARTIAL",
+        optic_repo,
+        "Historically open-source CLI runnable locally; commercial SaaS is inactive/archived.",
+        limitations="Archive status; no supported commercial self-host SKU verified.",
+    )
+    caps["vendor_independence"] = cell(
+        "VERIFIED_PARTIAL",
+        optic_repo,
+        "Open-source CLI historically vendor-light; Optic Labs acquisition/archive ends active independence story.",
+        limitations="Do not treat archived Optic as a live competitor for new buys.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        optic_wiki,
+        "Historical CLI onboarding via wiki; no active commercial onboarding path verified.",
+        limitations="Archived product.",
+    )
+    caps["mcp_and_external_ai_interoperability"] = unknown(
+        optic_repo,
+        "No public Optic MCP server documentation found; product archived.",
+    )
+    caps["byok_and_local_models"] = cell(
+        "NOT_APPLICABLE",
+        optic_repo,
+        "BYOK/local LLM hosting is outside Optic's historical OpenAPI-diff category.",
+        limitations="Category mismatch.",
+    )
+    caps["authorization_and_data_isolation"] = unknown(
+        optic_repo,
+        "SaaS isolation claims cannot be re-verified against live Optic docs (archived).",
+    )
+    caps["cross_repository_dependency_analysis"] = cell(
+        "VERIFIED_PARTIAL",
+        optic_wiki,
+        "Historical Optic workflows compared API specs across services; not a general code dependency graph.",
+        limitations="Archived; API-spec oriented only.",
+    )
+    caps["cross_team_producer_consumer_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        optic_wiki,
+        "OpenAPI diff historically helped producer/consumer API coordination.",
+        limitations="Archived product; not ALM planning-time impact.",
+    )
+    caps["consumer_code_and_sdk_impact"] = unknown(
+        optic_wiki,
+        "SDK/consumer code impact beyond OpenAPI diff not clearly documented in archived wiki reviewed.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "NOT_APPLICABLE",
+        optic_wiki,
+        "Multi-source Jira/Xray/requirements evidence packs are outside Optic's historical category.",
+        limitations="Category mismatch.",
+    )
+    caps["evidence_provenance_and_freshness"] = unknown(
+        optic_wiki,
+        "Provenance/freshness protocol for planning evidence not verified in archived docs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        optic_wiki,
+        "Abstention protocol not verified in archived Optic documentation.",
+    )
 
 
 def apply_f6_bump(caps: dict[str, Any]) -> None:
+    home = "https://bump.sh/"
     caps["api_field_level_breaking_change_detection"] = cell(
         "VERIFIED_SUPPORTED",
-        "https://bump.sh/",
+        home,
         "Bump.sh documents API changelog and breaking-change detection for OpenAPI/AsyncAPI.",
         limitations="API documentation niche only.",
     )
@@ -342,19 +972,96 @@ def apply_f6_bump(caps: dict[str, Any]) -> None:
     )
     caps["mcp_and_external_ai_interoperability"] = cell(
         "VERIFIED_SUPPORTED",
-        "https://bump.sh/",
+        home,
         (
             "Bump.sh product and pricing pages list MCP servers as a plan feature for "
             "external AI clients."
         ),
         limitations="Docs/marketing claim; hands-on MCP session not run in this spike.",
     )
+    caps["hypothetical_changes_without_two_revisions"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Diff/preview of API document changes is a core docs workflow; not ALM story what-if.",
+        limitations="Requires API specs; not Jira planning evidence.",
+    )
+    caps["cross_team_producer_consumer_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Shared API docs/changelogs help producer/consumer coordination across teams.",
+        limitations="Documentation surface, not contract can-i-deploy gates.",
+    )
+    caps["consumer_code_and_sdk_impact"] = unknown(
+        home,
+        "SDK generation/docs may exist; consumer code impact depth not clearly verified beyond docs niche.",
+    )
+    caps["cross_repository_dependency_analysis"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Multi-API hubs can document multiple services; not a general code dependency graph.",
+        limitations="API-docs niche.",
+    )
+    caps["self_hosted_deployment"] = unknown(
+        home,
+        "Self-hosted / air-gapped edition claims not confirmed from public pages reviewed.",
+    )
+    caps["planning_time_change_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "API change previews help before publish; not native Jira planning-time multi-source review.",
+        limitations="Different workflow surface.",
+    )
+    na = (
+        "Bump.sh's documented category is API documentation / changelog. This "
+        "ALM/requirements capability is outside that category."
+    )
+    for key in (
+        "business_requirement_conflict_detection",
+        "superseded_requirements_detection",
+        "automatic_requirements_traceability",
+        "automated_and_manual_test_impact",
+        "jira_xray_integration",
+        "database_schema_change_impact",
+        "proactive_jira_warnings",
+        "cross_source_evidence_discovery",
+        "byok_and_local_models",
+    ):
+        caps[key] = cell("NOT_APPLICABLE", home, na, limitations="Category mismatch.")
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Versioned API docs/changelogs provide document provenance; ALM freshness not primary.",
+        limitations="Not #734 dual-review evidence packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        home,
+        "Abstention protocol not documented for planning impact.",
+    )
+    caps["authorization_and_data_isolation"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "SaaS org/workspace isolation expected; detailed claims need edition review.",
+        limitations="No hands-on verification.",
+    )
+    caps["vendor_independence"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Independent API-docs SaaS; still Bump vendor dependency.",
+        limitations="Not Atlassian/Tricentis locked.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Upload/connect OpenAPI specs; lightweight relative to enterprise ALM.",
+        limitations="No measured TTFUR.",
+    )
 
 
 def apply_f7_codescene(caps: dict[str, Any]) -> None:
+    home = "https://codescene.com/"
     caps["cross_repository_dependency_analysis"] = cell(
         "VERIFIED_PARTIAL",
-        "https://codescene.com/",
+        home,
         "CodeScene analyzes code health, hotspots, and organizational factors; multi-repo support documented at product level.",
         limitations="Not API contract or Jira requirement impact specialist.",
     )
@@ -369,12 +1076,93 @@ def apply_f7_codescene(caps: dict[str, Any]) -> None:
     )
     caps["mcp_and_external_ai_interoperability"] = cell(
         "VERIFIED_SUPPORTED",
-        "https://codescene.com/",
+        home,
         (
             "CodeScene home and pricing pages document a CodeHealth MCP Server for "
             "external AI clients."
         ),
         limitations="Docs/marketing claim; hands-on MCP session not run in this spike.",
+    )
+    caps["self_hosted_deployment"] = cell(
+        "VERIFIED_SUPPORTED",
+        home,
+        "CodeScene documents on-prem / self-hosted enterprise options alongside cloud.",
+        limitations="Confirm edition matrix for MCP/AI features.",
+    )
+    caps["planning_time_change_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Code health / hotspot insights can inform change risk; not native Jira multi-source planning review.",
+        limitations="Code-health niche.",
+    )
+    caps["cross_team_producer_consumer_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Organizational / knowledge-loss analytics speak to cross-team ownership risk.",
+        limitations="Not API producer/consumer contracts.",
+    )
+    caps["consumer_code_and_sdk_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Hotspot/coupling analysis can surface high-risk modules; not SDK contract impact.",
+        limitations="Code-health oriented.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Requires repository connection and analysis onboarding; documented enterprise path.",
+        limitations="No measured TTFUR.",
+    )
+    caps["authorization_and_data_isolation"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Enterprise self-host supports customer-controlled isolation; SaaS isolation edition-dependent.",
+        limitations="No hands-on verification.",
+    )
+    caps["vendor_independence"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Independent commercial stack; self-hostable; not Atlassian/Tricentis locked.",
+        limitations="Still CodeScene vendor dependency.",
+    )
+    na = (
+        "CodeScene's documented category is code health / technical debt / organizational "
+        "analytics. This ALM/requirements or OpenAPI capability is outside that category."
+    )
+    for key in (
+        "business_requirement_conflict_detection",
+        "superseded_requirements_detection",
+        "automatic_requirements_traceability",
+        "api_field_level_breaking_change_detection",
+        "jira_xray_integration",
+        "database_schema_change_impact",
+        "proactive_jira_warnings",
+        "byok_and_local_models",
+    ):
+        caps[key] = cell("NOT_APPLICABLE", home, na, limitations="Category mismatch.")
+    caps["automated_and_manual_test_impact"] = unknown(
+        home,
+        "Test-gap style claims not clearly verified as first-party product positioning in this pass.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Multi-repo code + organizational data; not Jira+Xray+API evidence packs.",
+        limitations="Evidence types differ from #734 protocol.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = unknown(
+        home,
+        "What-if without two revisions not clearly documented.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        home,
+        "Analysis tied to repository revisions; ALM freshness not primary.",
+        limitations="Not #734 dual-review packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        home,
+        "Abstention protocol not documented for planning impact.",
     )
 
 
@@ -386,16 +1174,138 @@ def apply_f9_sourcegraph(caps: dict[str, Any]) -> None:
         limitations="Code intelligence ≠ planning-time business requirement impact.",
     )
     caps["mcp_and_external_ai_interoperability"] = cell(
-        "VERIFIED_PARTIAL",
-        "https://sourcegraph.com/docs",
-        "Sourcegraph Cody / AI features and extensibility documented; MCP specifically may vary by release.",
-        limitations="Confirm MCP vs Cody APIs per current docs before claiming MCP parity.",
+        "VERIFIED_SUPPORTED",
+        "https://sourcegraph.com/docs/cody/clients/mcp",
+        (
+            "Sourcegraph documents MCP client/server interoperability for Cody and agent "
+            "workflows (official docs)."
+        ),
+        limitations="Docs-verified MCP surface; hands-on tenant access not completed.",
     )
     caps["self_hosted_deployment"] = cell(
         "VERIFIED_SUPPORTED",
         "https://sourcegraph.com/",
         "Sourcegraph offers self-hosted enterprise deployments.",
         limitations="Edition/feature matrix for AI features may require Cloud or license add-ons.",
+    )
+    caps["consumer_code_and_sdk_impact"] = cell(
+        "VERIFIED_SUPPORTED",
+        "https://sourcegraph.com/docs",
+        (
+            "Precise code intelligence / find-references and cross-repo navigation support "
+            "consumer and call-site impact discovery."
+        ),
+        limitations="Code-level impact only; not Jira requirement conflict detection.",
+    )
+    caps["business_requirement_conflict_detection"] = cell(
+        "NOT_APPLICABLE",
+        "https://sourcegraph.com/",
+        (
+            "Sourcegraph's documented product category is code search / intelligence / Cody. "
+            "Business-requirement conflict detection is outside that category."
+        ),
+        limitations="Category mismatch — not a verified negative claim.",
+    )
+    caps["superseded_requirements_detection"] = cell(
+        "NOT_APPLICABLE",
+        "https://sourcegraph.com/",
+        "Requirements supersession is outside Sourcegraph's documented code-intelligence category.",
+        limitations="Category mismatch.",
+    )
+    caps["jira_xray_integration"] = unknown(
+        "https://sourcegraph.com/docs",
+        "No first-party Jira/Xray planning-time impact integration verified in docs reviewed.",
+    )
+    caps["onboarding_effort"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/",
+        "Self-hosted or Cloud onboarding with code host connections; well-documented enterprise path.",
+        limitations="No measured time-to-first-useful-result in this spike.",
+    )
+    caps["pricing_and_tco"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/pricing",
+        "Sourcegraph publishes Cloud/Enterprise commercial packaging; enterprise often quote-based.",
+        limitations="Confirm live SKUs; no verified customer invoices.",
+    )
+    caps["authorization_and_data_isolation"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/docs",
+        "Enterprise auth, permissions, and self-host isolation documented at product level.",
+        limitations="Tenant isolation details depend on deployment topology.",
+    )
+    caps["vendor_independence"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/",
+        "Self-hostable analysis of customer codebases; commercial Sourcegraph licensing for enterprise AI.",
+        limitations="Independence from Atlassian/Tricentis yes; from Sourcegraph vendor no.",
+    )
+    caps["byok_and_local_models"] = unknown(
+        "https://sourcegraph.com/docs",
+        "Customer-supplied / local LLM BYOK policy for Cody not confirmed as affirmative docs claim.",
+    )
+    caps["planning_time_change_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/",
+        (
+            "Code-level blast-radius and Cody-assisted impact questions are documented. "
+            "Not a native Jira planning-time multi-source story reviewer."
+        ),
+        limitations="Different workflow surface than Kernector planning protocol.",
+    )
+    caps["automatic_requirements_traceability"] = cell(
+        "NOT_APPLICABLE",
+        "https://sourcegraph.com/",
+        "Requirements ALM traceability is outside Sourcegraph's documented category.",
+        limitations="Category mismatch.",
+    )
+    caps["database_schema_change_impact"] = unknown(
+        "https://sourcegraph.com/docs",
+        "No clear affirmative DB-schema impact product claim located beyond generic code search.",
+    )
+    caps["proactive_jira_warnings"] = cell(
+        "NOT_APPLICABLE",
+        "https://sourcegraph.com/",
+        "Proactive Jira warning surfaces are outside Sourcegraph's documented category.",
+        limitations="Category mismatch.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/",
+        "Multi-repo code hosts and optional docs/context sources; not Jira+Xray+API evidence packs.",
+        limitations="Evidence types differ from #734 cross-source protocol.",
+    )
+    caps["cross_team_producer_consumer_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/",
+        "Cross-repo references can surface producer/consumer code relationships across teams.",
+        limitations="Ownership/team semantics are inferred from code, not ALM ownership graphs.",
+    )
+    caps["api_field_level_breaking_change_detection"] = cell(
+        "NOT_APPLICABLE",
+        "https://sourcegraph.com/",
+        "OpenAPI field-level breaking-change rulesets are outside Sourcegraph's documented category.",
+        limitations="Category mismatch.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/docs",
+        "Cody/search can reason about proposed edits; not a formal contract can-i-deploy matrix.",
+        limitations="Docs-level capability; not measured against #734 GT.",
+    )
+    caps["automated_and_manual_test_impact"] = unknown(
+        "https://sourcegraph.com/docs",
+        "Test discovery via code graph is possible; Xray/manual ALM test-impact product claim not verified.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://sourcegraph.com/docs",
+        "Code host revision metadata supports provenance of code evidence; ALM freshness not primary.",
+        limitations="Not equivalent to dual-reviewed planning-time evidence packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        "https://sourcegraph.com/docs",
+        "No first-class PASS/FAIL/UNCERTAIN abstention protocol documented for planning impact.",
     )
 
 
@@ -474,6 +1384,56 @@ def f11_cast_caps() -> dict[str, Any]:
         mcp,
         "MCP connects external AI clients; BYOK/local model policy not confirmed.",
     )
+    na = (
+        "CAST Imaging's documented category is application architecture / dependency "
+        "graphs. This ALM requirements or OpenAPI capability is outside that category."
+    )
+    for key in (
+        "business_requirement_conflict_detection",
+        "superseded_requirements_detection",
+        "automatic_requirements_traceability",
+        "jira_xray_integration",
+        "proactive_jira_warnings",
+    ):
+        caps[key] = cell("NOT_APPLICABLE", base, na, limitations="Category mismatch.")
+    caps["api_field_level_breaking_change_detection"] = cell(
+        "NOT_APPLICABLE",
+        base,
+        "OpenAPI field-level breaking-change rulesets are outside CAST Imaging's documented category.",
+        limitations="Category mismatch — architecture impact ≠ OpenAPI rulesets.",
+    )
+    caps["automated_and_manual_test_impact"] = unknown(
+        base,
+        "Test selection / ALM test impact not clearly documented as a first-party CAST Imaging claim.",
+    )
+    caps["consumer_code_and_sdk_impact"] = cell(
+        "VERIFIED_PARTIAL",
+        mcp,
+        "Change-impact MCP tools identify blast radius of code/service objects including consumers in the graph.",
+        limitations="Requires analyzed application; not SDK packaging specifically.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        base,
+        "Multi-layer architecture artifacts (transactions, data graphs) within analyzed apps; not Jira+Xray packs.",
+        limitations="Evidence types differ from #734 protocol.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = cell(
+        "VERIFIED_PARTIAL",
+        mcp,
+        "Documented 'check the impact of a change' workflows before modifying methods/services/tables.",
+        limitations="Assumes objects already in CAST analysis.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        base,
+        "Analysis results tied to published Imaging snapshots; ALM freshness not primary.",
+        limitations="Not #734 dual-review packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        mcp,
+        "No first-class PASS/FAIL/UNCERTAIN abstention protocol documented for planning impact.",
+    )
     return caps
 
 
@@ -547,6 +1507,70 @@ def f12_xray_caps() -> dict[str, Any]:
         mcp,
         "MCP actions run under the connected Xray user permissions.",
         limitations="Beta; enterprise isolation beyond Jira permissions not separately verified.",
+    )
+    na = (
+        "Xray AI Hub's documented category is Jira test management / AI test impact. "
+        "This OpenAPI/architecture or requirements-conflict capability is outside that category."
+    )
+    for key in (
+        "api_field_level_breaking_change_detection",
+        "database_schema_change_impact",
+        "cross_repository_dependency_analysis",
+    ):
+        caps[key] = cell("NOT_APPLICABLE", ai, na, limitations="Category mismatch.")
+    caps["business_requirement_conflict_detection"] = unknown(
+        ai,
+        "Test risk/prioritization documented; explicit business-requirement conflict detection not isolated.",
+    )
+    caps["superseded_requirements_detection"] = unknown(
+        ai,
+        "Supersession detection not clearly documented as a distinct Xray AI capability.",
+    )
+    caps["automatic_requirements_traceability"] = cell(
+        "VERIFIED_PARTIAL",
+        ai,
+        "Xray links tests to Jira issues/requirements coverage; not full multi-ALM architecture traceability.",
+        limitations="Jira/Xray coverage ≠ itemis ANALYZE-style end-to-end ALM.",
+    )
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        mcp,
+        "Change Evaluator cross-references code/PR changes with Xray tests; multi-source within Jira+SCM.",
+        limitations="Beta MCP; not full Jira+API+requirements packs.",
+    )
+    caps["cross_team_producer_consumer_impact"] = unknown(
+        ai,
+        "Producer/consumer API impact not a primary Xray AI claim.",
+    )
+    caps["hypothetical_changes_without_two_revisions"] = cell(
+        "VERIFIED_PARTIAL",
+        mcp,
+        "Change Evaluator assesses proposed PR/code changes against tests before merge.",
+        limitations="Beta; code/PR oriented.",
+    )
+    caps["consumer_code_and_sdk_impact"] = unknown(
+        ai,
+        "SDK consumer impact beyond test linkage not clearly documented.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        mcp,
+        "Xray executions and linked issues provide test evidence provenance; freshness SLAs not published.",
+        limitations="Not #734 dual-review packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = cell(
+        "VERIFIED_SUPPORTED",
+        mcp,
+        (
+            "Xray MCP Change Evaluator documents PASS/FAIL/UNCERTAIN risk outcomes — "
+            "explicit uncertainty/abstention for test impact."
+        ),
+        limitations="Beta MCP; scope is test impact, not full planning-time requirements conflict.",
+        publication_date="2026-10-20",
+    )
+    caps["byok_and_local_models"] = unknown(
+        ai,
+        "Customer-supplied / local LLM BYOK for Xray AI Hub not confirmed in public docs reviewed.",
     )
     return caps
 
@@ -644,6 +1668,43 @@ def f13_sonar_caps() -> dict[str, Any]:
             "category (same treatment as CodeScene F7 for this capability)."
         ),
         limitations="Category mismatch — not a verified negative claim.",
+    )
+    na = (
+        "SonarQube's documented category is code quality / SAST / SCA. This "
+        "ALM/requirements or OpenAPI capability is outside that category."
+    )
+    for key in (
+        "superseded_requirements_detection",
+        "automatic_requirements_traceability",
+        "cross_team_producer_consumer_impact",
+        "hypothetical_changes_without_two_revisions",
+        "consumer_code_and_sdk_impact",
+        "database_schema_change_impact",
+        "proactive_jira_warnings",
+        "byok_and_local_models",
+    ):
+        caps[key] = cell("NOT_APPLICABLE", product, na, limitations="Category mismatch.")
+    caps["cross_source_evidence_discovery"] = cell(
+        "VERIFIED_PARTIAL",
+        product,
+        "Issues/findings across projects and DevOps platforms; not Jira+Xray+API evidence packs.",
+        limitations="Quality findings ≠ planning evidence protocol.",
+    )
+    caps["evidence_provenance_and_freshness"] = cell(
+        "VERIFIED_PARTIAL",
+        editions,
+        "Analysis tied to scan revisions / branches; ALM freshness not primary.",
+        limitations="Not #734 dual-review packs.",
+    )
+    caps["explicit_uncertainty_and_abstention"] = unknown(
+        product,
+        "Quality gates are pass/fail; planning-time UNCERTAIN abstention not documented.",
+    )
+    caps["automated_and_manual_test_impact"] = cell(
+        "NOT_APPLICABLE",
+        product,
+        "Xray-style ALM test selection is outside SonarQube's documented code-quality category.",
+        limitations="Category mismatch.",
     )
     return caps
 

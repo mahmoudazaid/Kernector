@@ -12,99 +12,99 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Rovo and Jira AI/Planner materials describe AI assistance over Jira work items and Teamwork Graph context; planning-time *change-impact risk review before implementation* is not verified as an equivalent product capability.",
+          "evidence_description": "Rovo Chat/Search/Agents can answer impact-style questions over Teamwork Graph during planning. No dedicated Kernector-equivalent planning-time impact protocol with frozen GT was verified.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Docs/marketing surface only; no hands-on F1 benchmark."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify business requirement conflict detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "No clear first-party conflict-detection semantics isolated in Teamwork Graph docs. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
           "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "Supersession / compatibility detection not clearly documented as first-party Rovo capability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Teamwork Graph / Rovo marketing describes connecting Atlassian and linked work context for AI answers; breadth vs Kernector multi-source evidence protocol not hands-on verified.",
+          "evidence_description": "Rovo connectors index third-party sources into Teamwork Graph for cross-tool search and chat (docs/marketing claim).",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Connector catalog and freshness SLAs need tenant-specific verification."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "Teamwork Graph documents relationship types across work items, goals, PRs, and documents that enable connected requirements/work-item navigation for Rovo.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Graph relationships ≠ dual-reviewed ALM requirements traceability matrices. Hands-on graph completeness not measured."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross repository dependency analysis; missing documentation is not treated as unsupported.",
+          "evidence_description": "Teamwork Graph includes IssueAssociatedPR and DevOps connector relationships linking issues to repositories/PRs across connected code hosts.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not a precise code-graph dependency analyzer like Sourcegraph/CAST."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross team producer consumer impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Graph connects teams, goals, and delivery artifacts enabling cross-team context for Rovo answers; producer/consumer API contracts are not the primary model.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Organizational graph ≠ contract-level producer/consumer verification."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
           "status": "NOT_APPLICABLE",
           "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not positioned as an OpenAPI/API-diff product in reviewed Rovo/Planner materials.",
+          "evidence_description": "OpenAPI field-level breaking-change detection is outside Rovo/Teamwork Graph's documented category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch — use F2/F5/F6 specialists for this dimension."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
           "status": "UNKNOWN",
           "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify hypothetical changes without two revisions; missing documentation is not treated as unsupported.",
+          "evidence_description": "Hypothetical/what-if planning without two revisions not clearly documented as product capability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer code and sdk impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "PR/issue associations support locating related code changes; not SDK consumer blast-radius analysis.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Code impact depth depends on DevOps connectors and Rovo retrieval quality."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
           "status": "UNKNOWN",
           "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automated and manual test impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "First-party Rovo test-impact vs Xray Change Evaluator not confirmed on Rovo pages. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
@@ -117,39 +117,39 @@
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
-          "status": "NOT_APPLICABLE",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "UNKNOWN",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not positioned as a database schema impact product in reviewed materials.",
+          "evidence_description": "No affirmative first-party DB-schema impact product claim located for Rovo. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/jira/ai",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Jira AI features exist; proactive warnings equivalent to Kernector planning-time risk surfacing were not verified in reviewed materials.",
+          "evidence_description": "Jira AI / Rovo surfaces can warn or summarize risk inside Jira workflows.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap — not VERIFIED_UNSUPPORTED."
+          "verification_limitations": "Not verified as automated planning-time change-impact gates."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://www.atlassian.com/software/teamwork-graph",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Graph activity relationships carry timestamps; Rovo answers cite connected objects.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not equivalent to #734 dual-reviewed planning-time evidence packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "source_url": "https://www.atlassian.com/trust/ai",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty and abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "No PASS/FAIL/UNCERTAIN-style abstention protocol documented for planning impact answers. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
@@ -172,21 +172,22 @@
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://support.atlassian.com/organization-administration/docs/atlassian-hosted-llms/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify BYOK / local models for Rovo; missing documentation is not treated as unsupported.",
+          "evidence_description": "Enterprise customers can request Atlassian-hosted LLMs (data stays in Atlassian Cloud boundary) and CMK/BYOK encryption for in-scope Rovo data. Customer-supplied or customer-local LLM model hosting is not documented as supported.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Encryption BYOK ≠ bring-your-own-model. Atlassian-hosted LLMs still run on Atlassian-managed multi-region infrastructure.",
+          "publication_date": "2026-01-23"
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "source_url": "https://www.atlassian.com/trust/ai",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Atlassian cloud products publish enterprise auth and permission models; isolation specifics for Rovo AI context not fully verified in this pass.",
+          "evidence_description": "Rovo respects product permissions; data residency options documented for in-scope app data.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Hands-on isolation testing not performed in this spike."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
@@ -203,9 +204,9 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Existing Jira customers can enable AI/Rovo features with lower greenfield onboarding than a new platform; setup effort not measured hands-on.",
+          "evidence_description": "Included with eligible Cloud plans; connectors and agent setup are additional admin steps.",
           "evidence_type": "documentation",
-          "verification_limitations": "No timed onboarding experiment."
+          "verification_limitations": "No measured TTFUR in this spike."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
@@ -225,66 +226,66 @@
       "capabilities": {
         "planning_time_change_impact": {
           "capability": "planning_time_change_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "API change review can occur before merge; broader planning-time business+Jira change impact not verified.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not a requirements-conflict product per reviewed materials.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
+          "evidence_description": "Multi-source Jira/Xray/requirements evidence packs are outside Optic's historical category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross repository dependency analysis; missing documentation is not treated as unsupported.",
+          "evidence_description": "Historical Optic workflows compared API specs across services; not a general code dependency graph.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Archived; API-spec oriented only."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "API contract change detection supports producer/consumer contract workflows; full cross-team Jira+code impact not verified as Kernector-equivalent.",
+          "evidence_description": "OpenAPI diff historically helped producer/consumer API coordination.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Archived product; not ALM planning-time impact."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
@@ -309,126 +310,126 @@
           "status": "UNKNOWN",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer SDK/code impact beyond OpenAPI diff; missing documentation is not treated as unsupported.",
+          "evidence_description": "SDK/consumer code impact beyond OpenAPI diff not clearly documented in archived wiki reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automated and manual test impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify Jira/Xray integration; missing documentation is not treated as unsupported.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
           "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "API contract tool; DB schema impact not product focus.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "Optic's documented historical category is OpenAPI/API change detection. This ALM/requirements/Jira capability is outside that category. Repository archived 2026-01-12; do not invent successor products.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch + archived product — not VERIFIED_UNSUPPORTED."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
           "status": "UNKNOWN",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Provenance/freshness protocol for planning evidence not verified in archived docs. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty and abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "Abstention protocol not verified in archived Optic documentation. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
           "status": "UNKNOWN",
-          "source_url": "https://github.com/opticdev/optic/wiki",
+          "source_url": "https://github.com/opticdev/optic",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify mcp and external ai interoperability; missing documentation is not treated as unsupported.",
+          "evidence_description": "No public Optic MCP server documentation found; product archived. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://github.com/opticdev/optic/wiki",
+          "source_url": "https://github.com/opticdev/optic",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Open-source Optic CLI historically runnable locally; hosted Optic Cloud / archived status limits confidence.",
+          "evidence_description": "Historically open-source CLI runnable locally; commercial SaaS is inactive/archived.",
           "evidence_type": "documentation",
-          "verification_limitations": "Repo archived; cloud offering status unclear."
+          "verification_limitations": "Archive status; no supported commercial self-host SKU verified."
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
-          "status": "UNKNOWN",
-          "source_url": "https://github.com/opticdev/optic/wiki",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://github.com/opticdev/optic",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
+          "evidence_description": "BYOK/local LLM hosting is outside Optic's historical OpenAPI-diff category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
           "status": "UNKNOWN",
-          "source_url": "https://github.com/opticdev/optic/wiki",
+          "source_url": "https://github.com/opticdev/optic",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify authorization and data isolation; missing documentation is not treated as unsupported.",
+          "evidence_description": "SaaS isolation claims cannot be re-verified against live Optic docs (archived). Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://github.com/opticdev/optic/wiki",
+          "source_url": "https://github.com/opticdev/optic",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Open-source core historically; Atlassian association and archive status reduce confidence in long-term vendor-independent trajectory.",
+          "evidence_description": "Open-source CLI historically vendor-light; Optic Labs acquisition/archive ends active independence story.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Do not treat archived Optic as a live competitor for new buys."
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Historical CLI onboarding via wiki; no active commercial onboarding path verified.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Archived product."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
-          "status": "UNKNOWN",
-          "source_url": "https://github.com/opticdev/optic/wiki",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://github.com/opticdev/optic",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No pricing figures recorded; do not invent commercial terms.",
+          "evidence_description": "Independent Optic commercial SaaS is inactive (repo archived; marketing host NXDOMAIN).",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Do not invent successor Atlassian SKU pricing as Optic TCO."
         }
       }
     },
@@ -457,21 +458,21 @@
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "VERIFIED_PARTIAL",
+          "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Requirements lifecycle/analysis features suggested; superseded/obsolete detection not explicitly hands-on verified.",
+          "evidence_description": "Impact analysis documented; explicit supersession detection semantics not clearly isolated. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "VERIFIED_PARTIAL",
+          "status": "VERIFIED_SUPPORTED",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Traceability across engineering artifacts is a stated focus; Kernector-style multi-source freshness protocol not verified.",
+          "evidence_description": "Non-invasive connectors across requirements, architecture, code, and tests are a core claim.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Connector catalog depth needs hands-on verification."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
@@ -484,156 +485,156 @@
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross repository dependency analysis; missing documentation is not treated as unsupported.",
+          "evidence_description": "Architecture/code linkage supports multi-artifact impact; not a general code-search platform.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Regulated ALM context; multi-repo DevOps breadth unclear from marketing alone."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross team producer consumer impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Traceability across disciplines supports cross-team impact of requirement changes.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not API contract producer/consumer testing."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
           "status": "NOT_APPLICABLE",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Requirements/RE tool; not positioned as OpenAPI breaking-change detector.",
+          "evidence_description": "OpenAPI field-level breaking-change detection is outside itemis ANALYZE's documented ALM/traceability category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
           "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify hypothetical changes without two revisions; missing documentation is not treated as unsupported.",
+          "evidence_description": "What-if without two revisions not clearly documented as a distinct product capability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer code and sdk impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Code artifacts participate in impact analysis; SDK consumer graphs not the primary claim.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Depth of code analysis depends on connectors."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_SUPPORTED",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automated and manual test impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Product page documents tests in the end-to-end traceability/impact chain with requirements and code.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Docs/marketing; hands-on not run."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
           "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify Jira/Xray integration; missing documentation is not treated as unsupported.",
+          "evidence_description": "Jira/Xray first-party planning integration not verified from public pages reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
-          "status": "NOT_APPLICABLE",
+          "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not a DB schema migration impact product.",
+          "evidence_description": "DB-schema impact not clearly isolated as a first-party public claim. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
           "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "Proactive Jira warning surfaces not verified as primary product UX. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance/freshness semantics; missing documentation is not treated as unsupported.",
+          "evidence_description": "Traceability links provide provenance across ALM artifacts; freshness SLAs not published.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not #734 dual-review evidence packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty/abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "Explicit abstention protocol not documented in public copy reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
           "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify MCP / external AI agent interoperability; missing documentation is not treated as unsupported.",
+          "evidence_description": "No public itemis ANALYZE MCP server documentation found in this pass. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Desktop/engineering-tooling deployment model typical for itemis products; exact deployment options not fully enumerated in this pass.",
+          "evidence_description": "Enterprise ALM tooling historically deployed on-prem for regulated customers; confirm edition matrix with sales.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Deployment options not fully enumerated on public marketing page reviewed."
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
           "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
+          "evidence_description": "BYOK/local LLM policy not confirmed in public documentation reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
           "status": "UNKNOWN",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify authorization and data isolation; missing documentation is not treated as unsupported.",
+          "evidence_description": "Enterprise isolation claims not detailed enough in public marketing for VERIFIED_* status. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Commercial itemis product — not Atlassian-locked, but vendor-dependent on itemis.",
+          "evidence_description": "Independent of Atlassian/Tricentis suites; still itemis commercial stack.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Vendor lock-in to itemis connectors/process."
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Non-invasive connectors reduce migration friction vs rip-and-replace ALM; still enterprise onboarding.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No measured TTFUR."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
@@ -654,92 +655,92 @@
         "planning_time_change_impact": {
           "capability": "planning_time_change_impact",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Change impact / quality feedback on code changes is core; Jira-story-before-coding business risk review not verified as equivalent.",
+          "evidence_description": "Agile requirements tracing docs describe merge-request review checklists listing specification items potentially impacted by code changes. This is MR/code-change oriented, not a native Jira planning-time multi-source story reviewer.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Different workflow surface than Kernector planning protocol."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify business requirement conflict detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "Impacted-spec checklists documented; explicit conflict-detection semantics not isolated. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
           "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "Supersession detection not clearly documented as a distinct product capability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
+          "evidence_description": "Requirements, code, and tests are linked and visualized (verification matrix, widgets).",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Connector catalog depth needs hands-on verification."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "Official Teamscale docs describe importing specification items from requirements tools and linking them to production code and tests via code references / test annotations, with a Requirements Tracing perspective.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Docs-verified; hands-on Polarion/Jira connector not run in this spike."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Teamscale positions continuous software quality, code analysis, and change impact over codebases; multi-repo depth not fully verified.",
+          "evidence_description": "Multi-repo/code-quality analysis is a core Teamscale capability; not a general code-search platform.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Architecture depth differs from CAST Imaging / Sourcegraph."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross team producer consumer impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Impacted specification items in MRs support cross-team awareness of requirement/code sync.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not API contract producer/consumer testing."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify API field-level breaking change detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "OpenAPI field-level breaking-change rulesets are outside Teamscale's documented quality/traceability category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
           "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify hypothetical changes without two revisions; missing documentation is not treated as unsupported.",
+          "evidence_description": "What-if without two revisions not clearly documented as a first-party capability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer code and sdk impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Code change impact surfaces via analysis/findings; SDK consumer graphs not the primary claim.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Code-quality oriented."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
@@ -752,57 +753,57 @@
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.teamscale.com/reference/supported-technologies/requirements-management-tools/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify Jira/Xray integration depth; missing documentation is not treated as unsupported.",
+          "evidence_description": "Supported requirements-management tools list includes Jira (plus Polarion, Azure DevOps, RTC/Jazz, Codebeamer, GitLab Issues). Xray-native test ALM depth is not separately documented as a first-party product.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Jira issue import ≠ Xray test-impact AI; Xray specifics UNKNOWN."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
           "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify database schema change impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "DB-schema impact not clearly isolated as a first-party public claim beyond generic analysis. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "Merge-request annotations for impacted specification items are proactive in code review; not Jira story warnings.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Git host surface, not Jira planning inbox."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Spec-item import + code references provide provenance; freshness SLAs not published.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not #734 dual-review evidence packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty/abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "No first-class PASS/FAIL/UNCERTAIN abstention protocol documented for planning impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
           "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify MCP interoperability; missing documentation is not treated as unsupported.",
+          "evidence_description": "No public Teamscale MCP server documentation found in this pass. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
@@ -816,38 +817,38 @@
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
           "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://docs.teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
+          "evidence_description": "Customer-supplied / local LLM BYOK policy not confirmed in public docs reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Enterprise self-hosted deployments support organizational control; specific isolation claims not exhaustively verified.",
+          "evidence_description": "Enterprise on-prem deployments support customer-controlled isolation; detailed claims need deployment review.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "No hands-on tenant isolation verification."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://teamscale.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "CQSE Teamscale is independent of Atlassian cloud lock-in; still a commercial vendor product.",
+          "evidence_description": "Independent CQSE commercial stack; self-hostable; not Atlassian/Tricentis locked.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Still CQSE vendor dependency."
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
-          "source_url": "https://teamscale.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.teamscale.com/introduction/agile-requirements-tracing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Requires connector setup for requirements tools + code hosts; well-documented tutorials.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No measured TTFUR in this spike."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
@@ -868,56 +869,56 @@
         "planning_time_change_impact": {
           "capability": "planning_time_change_impact",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://pactflow.io/",
+          "source_url": "https://support.smartbear.com/swagger/docs/contract-testing/swagger-contract-testing-university/bi-directional-contract-testing/workshop/10-breaking-change-detection/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Useful before provider deploy; broader Jira business-story planning impact not product focus.",
+          "evidence_description": "Deploy-gate impact before release is documented; not native Jira planning-time story review.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Different workflow surface than Kernector planning protocol."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "NOT_APPLICABLE",
-          "source_url": "https://pactflow.io/",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Contract-testing product; not RE conflict detection.",
+          "evidence_description": "PactFlow's documented category is API contract testing. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "PactFlow's documented category is API contract testing. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
+          "evidence_description": "Contracts, verification results, and environments form multi-artifact evidence for deploy safety.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not Jira+Xray+requirements evidence packs."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "PactFlow's documented category is API contract testing. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross repository dependency analysis; missing documentation is not treated as unsupported.",
+          "evidence_description": "Multi-service contract networks / pacticipant graphs relate services; not general code dependency graphs.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Contract graph ≠ Sourcegraph-style code graph."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
@@ -931,137 +932,138 @@
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
           "status": "VERIFIED_SUPPORTED",
-          "source_url": "https://docs.pactflow.io/",
+          "source_url": "https://support.smartbear.com/swagger/docs/contract-testing/swagger-contract-testing-university/bi-directional-contract-testing/workshop/10-breaking-change-detection/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "PactFlow contract testing documents consumer/provider verification and breaking contract detection.",
+          "evidence_description": "Official SmartBear contract-testing docs describe breaking-change detection via can-i-deploy / compatibility checks (consumer subset of provider contract / OAS).",
           "evidence_type": "documentation",
           "verification_limitations": "API-contract niche; not requirements/Jira planning tool."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://pactflow.io/",
+          "source_url": "https://support.smartbear.com/swagger/docs/contract-testing/swagger-contract-testing-university/bi-directional-contract-testing/workshop/10-breaking-change-detection/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "can-i-deploy / proposed pact verification can assess deployability before release; mapping to single hypothetical OpenAPI revision needs hands-on confirmation.",
+          "evidence_description": "can-i-deploy evaluates whether a proposed consumer/provider version is safe against environment contracts — a deploy-gate what-if, not a free-form story draft.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Requires published contracts/versions; not ALM planning-time evidence packs."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "VERIFIED_PARTIAL",
-          "source_url": "https://pactflow.io/",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Consumer contract tests encode consumer expectations; SDK wrapper impact outside Pact interactions not fully verified.",
+          "evidence_description": "Consumer-driven contracts encode consumer expectations; provider changes that break consumers are blocked.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Contract-level, not full SDK AST impact graphs."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://pactflow.io/",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Contract tests are automated; Xray manual test impact not verified.",
+          "evidence_description": "Contract verification results act as deploy gates; not Xray-style ALM test selection.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Contract tests ≠ manual/automated ALM suite impact."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify native Jira/Xray sync; missing documentation is not treated as unsupported.",
+          "evidence_description": "PactFlow's documented category is API contract testing. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
           "status": "NOT_APPLICABLE",
-          "source_url": "https://pactflow.io/",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not a DB schema impact product.",
+          "evidence_description": "PactFlow's documented category is API contract testing. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "PactFlow's documented category is API contract testing. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Published contract versions and verification results provide provenance for deploy decisions.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not #734 dual-review planning evidence packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty and abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "can-i-deploy is binary/gated; first-class UNCERTAIN abstention protocol not documented. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://smartbear.com/blog/practice-what-you-pact-catch-breaking-api-changes-before-production-in-the-smartbear-mcp/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify MCP interoperability; missing documentation is not treated as unsupported.",
+          "evidence_description": "SmartBear documents an MCP Server that calls PactFlow APIs (network, deploy, can-i-deploy) and uses Pact consumer tests as a compatibility gate.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Blog/engineering evidence for SmartBear MCP ↔ PactFlow API; not a general planning-time impact MCP. Hands-on tenant not run.",
+          "publication_date": "2026-08-11"
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
-          "status": "VERIFIED_PARTIAL",
-          "source_url": "https://pactflow.io/",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://support.smartbear.com/pactflow-on-premises/docs/en/user-guide/contract-testing/bi-directional-contract-testing/compatibility-checks.html",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "PactFlow offers SaaS; self-hosted Pact Broker options exist in the Pact ecosystem — exact PactFlow SKU not fully verified here.",
+          "evidence_description": "PactFlow On-Premises documentation exists for self-hosted contract testing deployments.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Feature parity vs SaaS edition must be confirmed per SKU."
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
+          "evidence_description": "BYOK/local LLM hosting is outside PactFlow's documented contract-testing category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify authorization and data isolation; missing documentation is not treated as unsupported.",
+          "evidence_description": "SaaS and on-prem deployments support org isolation; detailed tenant claims need edition review.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No hands-on isolation verification."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "SmartBear/PactFlow commercial; open Pact ecosystem reduces some lock-in vs pure SaaS-only tools.",
+          "evidence_description": "SmartBear commercial product; on-prem option reduces SaaS lock-in but not vendor lock-in.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "SmartBear ownership."
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
-          "source_url": "https://pactflow.io/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.pactflow.io/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Requires consumer/provider contract publishing and CI can-i-deploy wiring; well-documented university path.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No measured TTFUR."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
@@ -1084,63 +1086,63 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "API change visibility before/at publish time; Jira planning-time business risk not product focus.",
+          "evidence_description": "API change previews help before publish; not native Jira planning-time multi-source review.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Different workflow surface."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "API documentation/changelog product.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross repository dependency analysis; missing documentation is not treated as unsupported.",
+          "evidence_description": "Multi-API hubs can document multiple services; not a general code dependency graph.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "API-docs niche."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "API doc/change communication helps consumers; full producer/consumer code impact not verified as Pact/Kernector-equivalent.",
+          "evidence_description": "Shared API docs/changelogs help producer/consumer coordination across teams.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Documentation surface, not contract can-i-deploy gates."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
@@ -1153,75 +1155,75 @@
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify hypothetical single-revision impact without two published revisions; missing documentation is not treated as unsupported.",
+          "evidence_description": "Diff/preview of API document changes is a core docs workflow; not ALM story what-if.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Requires API specs; not Jira planning evidence."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
           "status": "UNKNOWN",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer SDK/code impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "SDK generation/docs may exist; consumer code impact depth not clearly verified beyond docs niche. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automated and manual test impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify Jira/Xray integration; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
           "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not a DB schema product.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Versioned API docs/changelogs provide document provenance; ALM freshness not primary.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not #734 dual-review evidence packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty and abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "Abstention protocol not documented for planning impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
@@ -1237,45 +1239,45 @@
           "status": "UNKNOWN",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify self-hosted deployment; missing documentation is not treated as unsupported.",
+          "evidence_description": "Self-hosted / air-gapped edition claims not confirmed from public pages reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh's documented category is API documentation / changelog. This ALM/requirements capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify authorization and data isolation; missing documentation is not treated as unsupported.",
+          "evidence_description": "SaaS org/workspace isolation expected; detailed claims need edition review.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No hands-on verification."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify vendor independence; missing documentation is not treated as unsupported.",
+          "evidence_description": "Independent API-docs SaaS; still Bump vendor dependency.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not Atlassian/Tricentis locked."
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Upload/connect OpenAPI specs; lightweight relative to enterprise ALM.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No measured TTFUR."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
@@ -1298,45 +1300,45 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Change risk / technical debt insights on code; Jira business requirement planning impact not verified.",
+          "evidence_description": "Code health / hotspot insights can inform change risk; not native Jira multi-source planning review.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Code-health niche."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not an RE conflict product.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
+          "evidence_description": "Multi-repo code + organizational data; not Jira+Xray+API evidence packs.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Evidence types differ from #734 protocol."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
@@ -1349,93 +1351,93 @@
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross team producer consumer impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Organizational / knowledge-loss analytics speak to cross-team ownership risk.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not API producer/consumer contracts."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
           "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Behavioral code analytics; not OpenAPI breaking-change detector.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
           "status": "UNKNOWN",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify hypothetical changes without two revisions; missing documentation is not treated as unsupported.",
+          "evidence_description": "What-if without two revisions not clearly documented. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer code and sdk impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Hotspot/coupling analysis can surface high-risk modules; not SDK contract impact.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Code-health oriented."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
           "status": "UNKNOWN",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify test impact analysis; missing documentation is not treated as unsupported.",
+          "evidence_description": "Test-gap style claims not clearly verified as first-party product positioning in this pass. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify Jira integration depth; missing documentation is not treated as unsupported.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify database schema change impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Analysis tied to repository revisions; ALM freshness not primary.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not #734 dual-review packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty and abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "Abstention protocol not documented for planning impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
@@ -1448,48 +1450,48 @@
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
-          "status": "VERIFIED_PARTIAL",
+          "status": "VERIFIED_SUPPORTED",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "CodeScene documents Cloud and on-prem options on product materials reviewed.",
+          "evidence_description": "CodeScene documents on-prem / self-hosted enterprise options alongside cloud.",
           "evidence_type": "documentation",
-          "verification_limitations": "Confirm current SKU matrix hands-on."
+          "verification_limitations": "Confirm edition matrix for MCP/AI features."
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
+          "evidence_description": "CodeScene's documented category is code health / technical debt / organizational analytics. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify authorization and data isolation; missing documentation is not treated as unsupported.",
+          "evidence_description": "Enterprise self-host supports customer-controlled isolation; SaaS isolation edition-dependent.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No hands-on verification."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify vendor independence; missing documentation is not treated as unsupported.",
+          "evidence_description": "Independent commercial stack; self-hostable; not Atlassian/Tricentis locked.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Still CodeScene vendor dependency."
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Requires repository connection and analysis onboarding; documented enterprise path.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No measured TTFUR."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
@@ -1519,83 +1521,83 @@
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "NOT_APPLICABLE",
-          "source_url": "https://www.tricentis.com/",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "QA/test intelligence positioning, not RE conflict detection.",
+          "evidence_description": "SeaLights / Tricentis quality intelligence is documented around test-impact and change-based testing. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "SeaLights / Tricentis quality intelligence is documented around test-impact and change-based testing. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.tricentis.com/tosca-latest/en-us/content/sealights_integration/sealights_integration_overview.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
+          "evidence_description": "Integrates with Tosca/CI agents for test+code evidence; not Jira+requirements packs.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Tricentis ecosystem oriented."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "SeaLights / Tricentis quality intelligence is documented around test-impact and change-based testing. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.tricentis.com/tosca-latest/en-us/content/sealights_integration/sealights_integration_overview.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross repository dependency analysis; missing documentation is not treated as unsupported.",
+          "evidence_description": "Maps tests to application code across builds; not a general code-search dependency graph.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Quality/test intelligence niche."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
           "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross team producer consumer impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Producer/consumer API impact not a primary documented SeaLights claim. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify API field-level breaking change detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "SeaLights / Tricentis quality intelligence is documented around test-impact and change-based testing. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
           "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify hypothetical changes without two revisions; missing documentation is not treated as unsupported.",
+          "evidence_description": "What-if without build revisions not clearly documented. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
           "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer code and sdk impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "SDK consumer impact beyond test-to-code mapping not clearly documented. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
@@ -1619,38 +1621,38 @@
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
           "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify DB schema change impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "DB-schema impact not clearly isolated as a first-party public claim. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
           "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "Proactive Jira warning surfaces not verified as primary product UX. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Build/test coverage maps provide provenance of quality evidence; ALM freshness not primary.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not #734 dual-review packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty and abstention; missing documentation is not treated as unsupported.",
+          "evidence_description": "Abstention protocol not documented for planning impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
@@ -1672,21 +1674,21 @@
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "NOT_APPLICABLE",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
+          "evidence_description": "SeaLights / Tricentis quality intelligence is documented around test-impact and change-based testing. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.tricentis.com/tosca-latest/en-us/content/sealights_integration/sealights_integration_overview.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify authorization and data isolation; missing documentation is not treated as unsupported.",
+          "evidence_description": "SaaS tenant isolation expected under Tricentis cloud; detailed claims need security review.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No hands-on verification."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
@@ -1699,12 +1701,12 @@
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
-          "source_url": "https://www.tricentis.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.tricentis.com/tosca-latest/en-us/content/sealights_integration/sealights_integration_overview.htm",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Requires agents/CI wiring and Tosca/Cloud execution path; enterprise onboarding.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No measured TTFUR."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
@@ -1727,45 +1729,45 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Engineers can investigate impact before coding via search/AI; structured planning-time risk report with provenance not verified.",
+          "evidence_description": "Code-level blast-radius and Cody-assisted impact questions are documented. Not a native Jira planning-time multi-source story reviewer.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Different workflow surface than Kernector planning protocol."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "NOT_APPLICABLE",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Code intelligence product; not RE conflict detection.",
+          "evidence_description": "Sourcegraph's documented product category is code search / intelligence / Cody. Business-requirement conflict detection is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Capability outside product scope as documented; scored separately for specialized competitors."
+          "verification_limitations": "Category mismatch — not a verified negative claim."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
+          "evidence_description": "Requirements supersession is outside Sourcegraph's documented code-intelligence category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
+          "evidence_description": "Multi-repo code hosts and optional docs/context sources; not Jira+Xray+API evidence packs.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Evidence types differ from #734 cross-source protocol."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
+          "evidence_description": "Requirements ALM traceability is outside Sourcegraph's documented category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
@@ -1781,99 +1783,99 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Finding call sites across repos supports impact discovery; contract/test/Jira linkage not product-equivalent without additional process.",
+          "evidence_description": "Cross-repo references can surface producer/consumer code relationships across teams.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Ownership/team semantics are inferred from code, not ALM ownership graphs."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify dedicated OpenAPI field breaking-change productization; missing documentation is not treated as unsupported.",
+          "evidence_description": "OpenAPI field-level breaking-change rulesets are outside Sourcegraph's documented category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
-          "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify hypothetical changes without two revisions; missing documentation is not treated as unsupported.",
+          "evidence_description": "Cody/search can reason about proposed edits; not a formal contract can-i-deploy matrix.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Docs-level capability; not measured against #734 GT."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "VERIFIED_PARTIAL",
-          "source_url": "https://sourcegraph.com/",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Code search can locate consumer usages; automated change-impact scoring with abstention not verified as Kernector-equivalent.",
+          "evidence_description": "Precise code intelligence / find-references and cross-repo navigation support consumer and call-site impact discovery.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Code-level impact only; not Jira requirement conflict detection."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
           "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify automated and manual test impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "Test discovery via code graph is possible; Xray/manual ALM test-impact product claim not verified. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
           "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify Jira/Xray integration; missing documentation is not treated as unsupported.",
+          "evidence_description": "No first-party Jira/Xray planning-time impact integration verified in docs reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
           "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify database schema change impact; missing documentation is not treated as unsupported.",
+          "evidence_description": "No clear affirmative DB-schema impact product claim located beyond generic code search. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
+          "evidence_description": "Proactive Jira warning surfaces are outside Sourcegraph's documented category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Category mismatch."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
+          "evidence_description": "Code host revision metadata supports provenance of code evidence; ALM freshness not primary.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Not equivalent to dual-reviewed planning-time evidence packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty/abstention in impact answers; missing documentation is not treated as unsupported.",
+          "evidence_description": "No first-class PASS/FAIL/UNCERTAIN abstention protocol documented for planning impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
-          "status": "VERIFIED_PARTIAL",
-          "source_url": "https://sourcegraph.com/docs",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://sourcegraph.com/docs/cody/clients/mcp",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Sourcegraph Cody / AI features and extensibility documented; MCP specifically may vary by release.",
+          "evidence_description": "Sourcegraph documents MCP client/server interoperability for Cody and agent workflows (official docs).",
           "evidence_type": "documentation",
-          "verification_limitations": "Confirm MCP vs Cody APIs per current docs before claiming MCP parity."
+          "verification_limitations": "Docs-verified MCP surface; hands-on tenant access not completed."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
@@ -1887,47 +1889,47 @@
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
           "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify BYOK / local models for Cody; missing documentation is not treated as unsupported.",
+          "evidence_description": "Customer-supplied / local LLM BYOK policy for Cody not confirmed as affirmative docs claim. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://sourcegraph.com/",
+          "source_url": "https://sourcegraph.com/docs",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Enterprise auth and repo permissions are core; AI feature isolation details not fully verified here.",
+          "evidence_description": "Enterprise auth, permissions, and self-host isolation documented at product level.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Tenant isolation details depend on deployment topology."
         },
         "vendor_independence": {
           "capability": "vendor_independence",
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Independent of Atlassian; commercial Sourcegraph vendor dependency remains.",
+          "evidence_description": "Self-hostable analysis of customer codebases; commercial Sourcegraph licensing for enterprise AI.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Independence from Atlassian/Tricentis yes; from Sourcegraph vendor no."
         },
         "onboarding_effort": {
           "capability": "onboarding_effort",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://sourcegraph.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
+          "evidence_description": "Self-hosted or Cloud onboarding with code host connections; well-documented enterprise path.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "No measured time-to-first-useful-result in this spike."
         },
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
-          "status": "UNKNOWN",
-          "source_url": "https://sourcegraph.com/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://sourcegraph.com/pricing",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No pricing figures recorded.",
+          "evidence_description": "Sourcegraph publishes Cloud/Enterprise commercial packaging; enterprise often quote-based.",
           "evidence_type": "documentation",
-          "verification_limitations": "Documentation-only review; no hands-on execution in this spike."
+          "verification_limitations": "Confirm live SKUs; no verified customer invoices."
         }
       }
     },
@@ -2161,39 +2163,39 @@
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for business_requirement_conflict_detection. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "CAST Imaging's documented category is application architecture / dependency graphs. This ALM requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for superseded_requirements_detection. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "CAST Imaging's documented category is application architecture / dependency graphs. This ALM requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for cross_source_evidence_discovery. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Multi-layer architecture artifacts (transactions, data graphs) within analyzed apps; not Jira+Xray packs.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Evidence types differ from #734 protocol."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for automatic_requirements_traceability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "CAST Imaging's documented category is application architecture / dependency graphs. This ALM requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
@@ -2216,48 +2218,48 @@
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Architecture impact ≠ OpenAPI field-level breaking-change rulesets. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "OpenAPI field-level breaking-change rulesets are outside CAST Imaging's documented category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch — architecture impact ≠ OpenAPI rulesets."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
-          "status": "UNKNOWN",
-          "source_url": "https://doc.castsoftware.com/imaging/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://doc.castsoftware.com/imaging/mcp-server/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for hypothetical_changes_without_two_revisions. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Documented 'check the impact of a change' workflows before modifying methods/services/tables.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Assumes objects already in CAST analysis."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "UNKNOWN",
-          "source_url": "https://doc.castsoftware.com/imaging/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://doc.castsoftware.com/imaging/mcp-server/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for consumer_code_and_sdk_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Change-impact MCP tools identify blast radius of code/service objects including consumers in the graph.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Requires analyzed application; not SDK packaging specifically."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
           "status": "UNKNOWN",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for automated_and_manual_test_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Test selection / ALM test impact not clearly documented as a first-party CAST Imaging claim. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No verified first-party Jira/Xray planning integration in docs reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "CAST Imaging's documented category is application architecture / dependency graphs. This ALM requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
@@ -2270,28 +2272,28 @@
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for proactive_jira_warnings. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "CAST Imaging's documented category is application architecture / dependency graphs. This ALM requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://doc.castsoftware.com/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for evidence_provenance_and_freshness. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Analysis results tied to published Imaging snapshots; ALM freshness not primary.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Not #734 dual-review packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
-          "source_url": "https://doc.castsoftware.com/imaging/",
+          "source_url": "https://doc.castsoftware.com/imaging/mcp-server/imaging/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public CAST Imaging claim for explicit_uncertainty_and_abstention. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "No first-class PASS/FAIL/UNCERTAIN abstention protocol documented for planning impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
@@ -2380,7 +2382,7 @@
           "status": "UNKNOWN",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for business_requirement_conflict_detection. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Test risk/prioritization documented; explicit business-requirement conflict detection not isolated. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
@@ -2389,70 +2391,70 @@
           "status": "UNKNOWN",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for superseded_requirements_detection. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Supersession detection not clearly documented as a distinct Xray AI capability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
-          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.getxray.app/space/XRAYCLOUD/1864335368/Xray%20MCP",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for cross_source_evidence_discovery. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Change Evaluator cross-references code/PR changes with Xray tests; multi-source within Jira+SCM.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Beta MCP; not full Jira+API+requirements packs."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for automatic_requirements_traceability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Xray links tests to Jira issues/requirements coverage; not full multi-ALM architecture traceability.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Jira/Xray coverage ≠ itemis ANALYZE-style end-to-end ALM."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for cross_repository_dependency_analysis. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Xray AI Hub's documented category is Jira test management / AI test impact. This OpenAPI/architecture or requirements-conflict capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
           "status": "UNKNOWN",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for cross_team_producer_consumer_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Producer/consumer API impact not a primary Xray AI claim. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for api_field_level_breaking_change_detection. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Xray AI Hub's documented category is Jira test management / AI test impact. This OpenAPI/architecture or requirements-conflict capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
-          "status": "UNKNOWN",
-          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.getxray.app/space/XRAYCLOUD/1864335368/Xray%20MCP",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for hypothetical_changes_without_two_revisions. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Change Evaluator assesses proposed PR/code changes against tests before merge.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Beta; code/PR oriented."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
           "status": "UNKNOWN",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for consumer_code_and_sdk_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SDK consumer impact beyond test linkage not clearly documented. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
@@ -2477,12 +2479,12 @@
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for database_schema_change_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Xray AI Hub's documented category is Jira test management / AI test impact. This OpenAPI/architecture or requirements-conflict capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
@@ -2495,21 +2497,22 @@
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
-          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.getxray.app/space/XRAYCLOUD/1864335368/Xray%20MCP",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for evidence_provenance_and_freshness. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Xray executions and linked issues provide test evidence provenance; freshness SLAs not published.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Not #734 dual-review packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
-          "status": "UNKNOWN",
-          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://docs.getxray.app/space/XRAYCLOUD/1864335368/Xray%20MCP",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for explicit_uncertainty_and_abstention. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Xray MCP Change Evaluator documents PASS/FAIL/UNCERTAIN risk outcomes — explicit uncertainty/abstention for test impact.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Beta MCP; scope is test impact, not full planning-time requirements conflict.",
+          "publication_date": "2026-10-20"
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
@@ -2535,7 +2538,7 @@
           "status": "UNKNOWN",
           "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public Xray AI Hub claim for byok_and_local_models. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Customer-supplied / local LLM BYOK for Xray AI Hub not confirmed in public docs reviewed. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
@@ -2602,30 +2605,30 @@
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for superseded_requirements_detection. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_PARTIAL",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for cross_source_evidence_discovery. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Issues/findings across projects and DevOps platforms; not Jira+Xray+API evidence packs.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Quality findings ≠ planning evidence protocol."
         },
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for automatic_requirements_traceability. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
@@ -2638,12 +2641,12 @@
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for cross_team_producer_consumer_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
@@ -2656,30 +2659,30 @@
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for hypothetical_changes_without_two_revisions. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for consumer_code_and_sdk_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "SonarQube focuses on code quality/security, not Xray-style test selection. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Xray-style ALM test selection is outside SonarQube's documented code-quality category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
@@ -2693,37 +2696,37 @@
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for database_schema_change_impact. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for proactive_jira_warnings. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
-          "status": "UNKNOWN",
-          "source_url": "https://www.sonarsource.com/products/sonarqube/",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://docs.sonarsource.com/sonarqube-server/discovering/sonarqube-server-editions",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for evidence_provenance_and_freshness. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Analysis tied to scan revisions / branches; ALM freshness not primary.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Not #734 dual-review packs."
         },
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for explicit_uncertainty_and_abstention. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Quality gates are pass/fail; planning-time UNCERTAIN abstention not documented. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
           "evidence_type": "documentation",
           "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
         },
@@ -2747,12 +2750,12 @@
         },
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
-          "status": "UNKNOWN",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No clear public SonarQube claim for byok_and_local_models. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarQube's documented category is code quality / SAST / SCA. This ALM/requirements or OpenAPI capability is outside that category.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Category mismatch."
         },
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
@@ -2910,14 +2913,14 @@
       "pct": 68.7
     },
     "updated_f1_f10": {
-      "cells": 151,
+      "cells": 65,
       "total": 230,
-      "pct": 65.7
+      "pct": 28.3
     },
     "updated_f1_f13": {
-      "cells": 191,
+      "cells": 76,
       "total": 299,
-      "pct": 63.9
+      "pct": 25.4
     }
   }
 }
