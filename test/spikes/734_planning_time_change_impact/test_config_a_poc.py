@@ -351,6 +351,61 @@ def test_parse_invalid_answer_abstains_all_dimensions() -> None:
     assert "invalid_model_answer" in pred["product_gaps"]
 
 
+def test_parse_missing_evidence_refs_keeps_citations_invalid() -> None:
+    answer = (
+        '{"impacts": [{"kind": "work_item", "target_id": "W1", '
+        '"evidence_refs": []}], "abstained_dimensions": [], '
+        '"unsupported_dimensions": [], "no_impact": false, "product_gaps": []}'
+    )
+    pred = parse_impact_answer(
+        answer,
+        case_id="c1",
+        adapter_version="0.1.0",
+        pins={"config": "A"},
+    )
+    assert pred["citations_valid"] is False
+    assert pred["impacts"] == []
+    assert "missing_evidence_refs" in pred["product_gaps"]
+    assert pred["rejected_answer"] == answer
+
+    ask = _FakeAsk(answer)
+    result = run_config_a_case(
+        _ctx(),
+        planning_snapshot=_snapshot(),
+        assemble_fn=lambda request: {},
+        list_relationships_fn=lambda project_id, key, filters=None: [],
+        ask=ask,
+        ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+        citation_context=_citation_ctx(),
+    )
+    assert result.citations_valid is False
+    assert result.prediction["citations_valid"] is False
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "The retrieved evidence is insufficient to answer.",
+        '```json\n{"impacts": [}\n```',
+        '{"impacts": [{"kind": "work_item", "target_id": "W1", '
+        '"evidence_refs": ["e1"], "confidence": "high"}], '
+        '"abstained_dimensions": [], "unsupported_dimensions": [], '
+        '"no_impact": false, "product_gaps": []}',
+    ],
+)
+def test_parse_malformed_answers_record_invalid_model_answer(answer: str) -> None:
+    pred = parse_impact_answer(
+        answer,
+        case_id="c1",
+        adapter_version="0.1.0",
+        pins={"config": "A"},
+    )
+    assert pred["impacts"] == []
+    assert "invalid_model_answer" in pred["product_gaps"]
+    assert pred["citations_valid"] is False
+    assert pred["rejected_answer"] == answer
+
+
 def test_prompt_hash_mismatch_rejected() -> None:
     pins = _full_pins()
     pins["prompt_content_hashes"] = {IMPACT_PROMPT_KEY: "0" * 64}

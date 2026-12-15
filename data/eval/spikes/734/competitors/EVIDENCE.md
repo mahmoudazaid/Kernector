@@ -56,7 +56,6 @@ Like-for-like F1–F10 improvement: −7 UNKNOWN cells (−3.0 pp). Remaining UN
 | Configs | Status |
 |---|---|
 | F1, F3, F4, F5, F11, F12 (hands-on priority) | `blocked_no_access` — access not completed |
-| G / G+oasdiff | External toolchain blockers unchanged (no Kernector simulation) |
 | F2, F6–F7, F9, F13 | `documentation_only` |
 | F8 | Docs resolved; still no hands-on tenant |
 | F10 | `not_applicable_future` |

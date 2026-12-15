@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
 from contracts.ground_truth import validate_ground_truth
-from contracts.predictions import validate_prediction
+from contracts.predictions import PredictionContractError, validate_prediction
 from contracts.scoring import (
     BinaryCounts,
     cluster_bootstrap_ci,
@@ -111,7 +113,16 @@ def test_unsupported_counts_as_fn_when_gt_positive() -> None:
     assert counts["tests"].false_negative == 1
 
 
-def test_out_of_scope_dimension_is_unscored() -> None:
+def test_out_of_scope_dimension_is_unscored(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from contracts import predictions as predictions_mod
+
+    monkeypatch.setitem(
+        predictions_mod.CONFIG_OUT_OF_SCOPE_DIMENSIONS,
+        "F2",
+        frozenset({"work_items", "requirements", "tests"}),
+    )
     gt = _gt(
         [
             {
@@ -132,6 +143,24 @@ def test_out_of_scope_dimension_is_unscored() -> None:
     assert counts["work_items"] == BinaryCounts(0, 0, 0)
     assert counts["requirements"] == BinaryCounts(0, 0, 0)
     assert counts["tests"] == BinaryCounts(0, 0, 0)
+
+
+def test_prediction_rejects_oos_outside_empty_allowlist() -> None:
+    with pytest.raises(PredictionContractError, match="allowlist"):
+        validate_prediction(
+            {
+                "case_id": "c-e",
+                "config": "E",
+                "adapter_version": "0.1.0",
+                "pins": {"config": "E"},
+                "impacts": [],
+                "abstained_dimensions": [],
+                "unsupported_dimensions": [],
+                "out_of_scope_dimensions": ["tests"],
+                "no_impact": True,
+                "product_gaps": [],
+            }
+        )
 
 
 def test_abstention_cannot_shrink_recall_denominator() -> None:
