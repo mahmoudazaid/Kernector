@@ -27,7 +27,7 @@ env:
 jobs:
   test:
     name: Required tests
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -70,7 +70,7 @@ jobs:
   publish:
     name: Build and push
     needs: test
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     outputs:
       sha_tag: ${{ steps.meta.outputs.sha_tag }}
       promote_stable: ${{ steps.meta.outputs.promote_stable }}
@@ -148,7 +148,7 @@ jobs:
   compose-smoke:
     name: Compose smoke
     needs: publish
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -187,7 +187,7 @@ jobs:
     name: Promote stable
     needs: [publish, compose-smoke]
     if: needs.publish.outputs.promote_stable == 'true'
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - name: Log in to GHCR
         uses: docker/login-action@v3
