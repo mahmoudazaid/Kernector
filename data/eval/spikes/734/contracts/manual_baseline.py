@@ -1,4 +1,4 @@
-"""PROTOCOL §9 manual baseline measurement schema."""
+"""PROTOCOL §11 manual baseline measurement schema."""
 
 from __future__ import annotations
 
@@ -17,7 +17,9 @@ REQUIRED_FIELDS = (
     "quality",
 )
 
-ALLOWED_CONDITIONS = frozenset({"manual", "kernector_assisted"})
+ALLOWED_CONDITIONS = frozenset(
+    {"manual", "kernector_assisted", "config_g_assisted"}
+)
 ALLOWED_EXPERIENCE = frozenset({"novice", "intermediate", "expert", "unknown"})
 
 REQUIRED_TIMING_KEYS = frozenset(
@@ -43,7 +45,7 @@ class ManualBaselineContractError(ValueError):
 
 @dataclass(frozen=True)
 class ManualBaselineRecord:
-    """One PROTOCOL §9 observation for a case × reviewer × condition."""
+    """One PROTOCOL §11 observation for a case × reviewer × condition."""
 
     record_id: str
     case_id: str
@@ -62,7 +64,7 @@ class ManualBaselineRecord:
 
 
 def validate_manual_baseline_record(raw: dict[str, Any]) -> ManualBaselineRecord:
-    """Validate a PROTOCOL §9 capture row."""
+    """Validate a PROTOCOL §11 capture row."""
     if not isinstance(raw, dict):
         raise ManualBaselineContractError("manual baseline must be an object")
     missing = [f for f in REQUIRED_FIELDS if f not in raw]

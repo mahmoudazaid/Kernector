@@ -98,14 +98,15 @@
         "F6",
         "G"
       ],
-      "verified_competitor_coverage": "Optic/PactFlow/Bump VERIFIED for contract niches",
+      "verified_competitor_coverage": "PactFlow/Bump VERIFIED for contract niches. Optic GitHub archived 2026-01-12 (Atlassian); do not treat as an active independent channel.",
       "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
       "target_customer_segment": "API-producing platform teams",
       "evidence_of_customer_spending": "Published SaaS pricing for PactFlow/Bump",
       "adoption_friction": "Entrenched contract-testing workflows",
       "switching_costs": "High for Pact replacement; lower as complement",
       "distribution_channels": [
-        "integrate with Pact/Optic",
+        "complement PactFlow/Bump",
+        "Atlassian contract-diff successors",
         "GitHub"
       ],
       "implementation_readiness": "PLANNED via #735 / G+oasdiff",
@@ -113,7 +114,7 @@
         "Provider-agnostic contract-change"
       ],
       "remaining_validation": [
-        "Hands-on F2/F5"
+        "Hands-on F5/F6; ignore archived Optic as primary path"
       ],
       "opportunity_class": "CROWDED_MARKET",
       "customer_willingness_to_pay": "deferred_to_725_343"
@@ -182,12 +183,20 @@
       "title": "Vendor-independent Change Intelligence",
       "existing_competitors": [
         "F1",
-        "F12",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
         "F8",
+        "F9",
+        "F10",
+        "F11",
+        "F12",
+        "F13",
         "G"
       ],
-      "verified_competitor_coverage": "F1/F12 VERIFIED_UNSUPPORTED for vendor independence; F8 SaaS Tricentis; G shows external toolchain without Kernector.",
-      "verified_differentiation": "Kernector platform self-host/BYOK IMPLEMENTED; commercial demand unvalidated. F1 DC connectors do NOT provide independent Rovo.",
+      "verified_competitor_coverage": "F1/F12 VERIFIED_UNSUPPORTED for vendor independence. Multiple others are VERIFIED_PARTIAL (F2–F5, F9–F11, F13) or SaaS-locked (F8). G shows an external toolchain without Kernector. Do not treat suite lock-in alone as a verified Kernector advantage.",
+      "verified_differentiation": "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis lock-in. Platform self-host exists; commercial demand and superiority vs PARTIAL competitors unvalidated.",
       "target_customer_segment": "Regulated / data-residency sensitive DE/EU buyers",
       "evidence_of_customer_spending": "Indirect (self-host Sonar/CAST buyers)",
       "adoption_friction": "Prefer suite convenience vs independence",
@@ -201,9 +210,10 @@
         "Productize planning impact on self-host"
       ],
       "remaining_validation": [
-        "#725/#343 WTP for independence"
+        "#725/#343 WTP for independence",
+        "Hands-on vs F4/F9/F11/F13"
       ],
-      "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
       "customer_willingness_to_pay": "deferred_to_725_343"
     },
     {
@@ -211,13 +221,14 @@
       "title": "Self-hosted and BYOK Change Intelligence",
       "existing_competitors": [
         "F1",
+        "F4",
         "F8",
+        "F9",
         "F11",
-        "F13",
-        "F4"
+        "F13"
       ],
-      "verified_competitor_coverage": "F1 Rovo not self-hosted; F8 SaaS-only; F11/F13/F4 offer self-host but different problem spaces.",
-      "verified_differentiation": "Intersection of self-host/BYOK + planning-time multi-source impact is sparsely covered",
+      "verified_competitor_coverage": "F1 Rovo not self-hosted; F8 SaaS-only. F4/F9/F11/F13 VERIFIED_SUPPORTED (or equivalent) for self-hosting, some with VERIFIED_PARTIAL planning-time impact. byok_and_local_models remains UNKNOWN for all F1–F13 — BYOK gaps are not established advantages.",
+      "verified_differentiation": "Hypothesis only: intersection of self-host + BYOK + planning-time multi-source impact. Cannot claim sparse coverage while BYOK is UNKNOWN and F4/F9/F11 already self-host.",
       "target_customer_segment": "Germany/EU enterprises with self-host mandates",
       "evidence_of_customer_spending": "Self-host Sonar/CAST/Teamscale spend exists for adjacent needs",
       "adoption_friction": "Ops burden",
@@ -232,9 +243,10 @@
         "partner playbooks"
       ],
       "remaining_validation": [
-        "Customer interviews #725/#343"
+        "Customer interviews #725/#343",
+        "Verify competitor BYOK (currently UNKNOWN)"
       ],
-      "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
       "customer_willingness_to_pay": "deferred_to_725_343"
     }
   ]

@@ -153,12 +153,12 @@
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
-          "status": "UNKNOWN",
-          "source_url": "https://www.atlassian.com/software/rovo",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://www.atlassian.com/platform/mcp",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Public Rovo pages emphasize Rovo agents; dedicated public MCP server docs for generic third-party agents were not confirmed in this pass. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "Atlassian documents a public Remote MCP Server platform page listing ChatGPT, Claude, Cursor, and VS Code as clients. Config G depends on Atlassian / Jira MCP access for external-toolchain runs.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Docs-verified MCP availability; hands-on auth/tenant access not completed in this spike. Rovo Cloud agents remain a separate surface."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
@@ -221,12 +221,12 @@
     "F2": {
       "name": "Optic",
       "priority": "P0",
-      "official_url": "https://www.useoptic.com/docs",
+      "official_url": "https://github.com/opticdev/optic/wiki",
       "capabilities": {
         "planning_time_change_impact": {
           "capability": "planning_time_change_impact",
-          "status": "VERIFIED_PARTIAL",
-          "source_url": "https://www.useoptic.com/docs",
+          "status": "UNKNOWN",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "API change review can occur before merge; broader planning-time business+Jira change impact not verified.",
           "evidence_type": "documentation",
@@ -235,7 +235,7 @@
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
           "status": "NOT_APPLICABLE",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Not a requirements-conflict product per reviewed materials.",
           "evidence_type": "documentation",
@@ -244,7 +244,7 @@
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify superseded requirements detection; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -253,7 +253,7 @@
         "cross_source_evidence_discovery": {
           "capability": "cross_source_evidence_discovery",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify cross source evidence discovery; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -262,7 +262,7 @@
         "automatic_requirements_traceability": {
           "capability": "automatic_requirements_traceability",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify automatic requirements traceability; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -271,7 +271,7 @@
         "cross_repository_dependency_analysis": {
           "capability": "cross_repository_dependency_analysis",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify cross repository dependency analysis; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -279,8 +279,8 @@
         },
         "cross_team_producer_consumer_impact": {
           "capability": "cross_team_producer_consumer_impact",
-          "status": "VERIFIED_PARTIAL",
-          "source_url": "https://www.useoptic.com/docs",
+          "status": "UNKNOWN",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "API contract change detection supports producer/consumer contract workflows; full cross-team Jira+code impact not verified as Kernector-equivalent.",
           "evidence_type": "documentation",
@@ -288,26 +288,27 @@
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
-          "status": "VERIFIED_SUPPORTED",
-          "source_url": "https://www.useoptic.com/docs",
+          "status": "VERIFIED_PARTIAL",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Optic documents OpenAPI diff / prevent-breaking-changes workflows.",
+          "evidence_description": "Historical Optic wiki/docs describe OpenAPI diff / prevent-breaking-changes workflows. The opticdev/optic GitHub repository was archived on 2026-01-12; Optic Labs is now part of Atlassian. www.useoptic.com resolves NXDOMAIN.",
           "evidence_type": "documentation",
-          "verification_limitations": "Product trajectory / Atlassian relationship remains a monitoring item."
+          "verification_limitations": "Do not treat as an active independent product. Prefer Atlassian-owned contract-diff surfaces for forward planning; archive status is a kill signal for new Optic-only integrations.",
+          "publication_date": "2026-01-12"
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
-          "status": "VERIFIED_PARTIAL",
-          "source_url": "https://www.useoptic.com/docs",
+          "status": "UNKNOWN",
+          "source_url": "https://github.com/opticdev/optic",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Optic can propose/spec changes against captured traffic or specs; two-revision semantics product-specific.",
+          "evidence_description": "Prior VERIFIED_PARTIAL claim relied on dead useoptic.com docs. Hypothetical-change semantics against archived Optic are unverified.",
           "evidence_type": "documentation",
-          "verification_limitations": "Exact hypothetical-story UX vs Kernector scenarios untested."
+          "verification_limitations": "Re-verify only against live Atlassian successors if needed."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify consumer SDK/code impact beyond OpenAPI diff; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -316,7 +317,7 @@
         "automated_and_manual_test_impact": {
           "capability": "automated_and_manual_test_impact",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify automated and manual test impact; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -325,7 +326,7 @@
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify Jira/Xray integration; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -334,7 +335,7 @@
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
           "status": "NOT_APPLICABLE",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "API contract tool; DB schema impact not product focus.",
           "evidence_type": "documentation",
@@ -343,7 +344,7 @@
         "proactive_jira_warnings": {
           "capability": "proactive_jira_warnings",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify proactive jira warnings; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -352,7 +353,7 @@
         "evidence_provenance_and_freshness": {
           "capability": "evidence_provenance_and_freshness",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify evidence provenance and freshness; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -361,7 +362,7 @@
         "explicit_uncertainty_and_abstention": {
           "capability": "explicit_uncertainty_and_abstention",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify explicit uncertainty and abstention; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -370,7 +371,7 @@
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify mcp and external ai interoperability; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -388,7 +389,7 @@
         "byok_and_local_models": {
           "capability": "byok_and_local_models",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify byok and local models; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -397,7 +398,7 @@
         "authorization_and_data_isolation": {
           "capability": "authorization_and_data_isolation",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify authorization and data isolation; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -415,7 +416,7 @@
         "onboarding_effort": {
           "capability": "onboarding_effort",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Official materials reviewed for this spike do not clearly verify onboarding effort; missing documentation is not treated as unsupported.",
           "evidence_type": "documentation",
@@ -424,7 +425,7 @@
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "No pricing figures recorded; do not invent commercial terms.",
           "evidence_type": "documentation",
@@ -852,11 +853,11 @@
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://teamscale.com/",
+          "source_url": "https://teamscale.com/pricing",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Teamscale publishes self-serve and professional pricing bands on its site (historically cited around €39/€115 per committer tiers on marketing pages). Treat as published list / marketing bands pending current cart verification.",
+          "evidence_description": "Live Teamscale pricing page (verified 2026-12-15): Starter €39 and Enterprise €115 per contributor per month, billed annually; on-premises included with Enterprise.",
           "evidence_type": "documentation",
-          "verification_limitations": "Pricing page structure changes; re-check live cart before commercial quotes. Not verified customer spend."
+          "verification_limitations": "Published list / marketing bands only; not verified customer invoices. Re-check live cart before commercial quotes."
         }
       }
     },
@@ -1225,12 +1226,12 @@
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_SUPPORTED",
           "source_url": "https://bump.sh/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify mcp and external ai interoperability; missing documentation is not treated as unsupported.",
+          "evidence_description": "Bump.sh product and pricing pages list MCP servers as a plan feature for external AI clients.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Docs/marketing claim; hands-on MCP session not run in this spike."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
@@ -1439,12 +1440,12 @@
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
-          "status": "UNKNOWN",
+          "status": "VERIFIED_SUPPORTED",
           "source_url": "https://codescene.com/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Official materials reviewed for this spike do not clearly verify MCP interoperability; missing documentation is not treated as unsupported.",
+          "evidence_description": "CodeScene home and pricing pages document a CodeHealth MCP Server for external AI clients.",
           "evidence_type": "documentation",
-          "verification_limitations": "Doc gap only — do not infer VERIFIED_UNSUPPORTED from silence."
+          "verification_limitations": "Docs/marketing claim; hands-on MCP session not run in this spike."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",
@@ -1496,9 +1497,9 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://codescene.com/pricing/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "CodeScene publishes plan pricing (published list).",
+          "evidence_description": "CodeScene publishes plan pricing on its pricing page (EUR bands observed in this pass, e.g. per active author monthly).",
           "evidence_type": "documentation",
-          "verification_limitations": "Enterprise quotes may differ."
+          "verification_limitations": "Enterprise quotes may differ; confirm live SKUs before quoting."
         }
       }
     },
@@ -2569,11 +2570,11 @@
         "pricing_and_tco": {
           "capability": "pricing_and_tco",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://www.getxray.app/pricing/",
+          "source_url": "https://marketplace.atlassian.com/apps/1211769/xray-test-management-for-jira",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Xray publishes Marketplace / edition pricing (Standard, Advanced, Enterprise) with AI feature limits by edition.",
+          "evidence_description": "Xray is Paid via Atlassian Marketplace (Standard/Advanced editions; Enterprise support SKU). getxray.app/pricing returns HTTP 404.",
           "evidence_type": "documentation",
-          "verification_limitations": "Published list; enterprise may negotiate. AI Hub limits are edition-based."
+          "verification_limitations": "Published Marketplace commercial model; enterprise may negotiate. AI Hub limits are edition-based."
         }
       }
     },
@@ -2584,21 +2585,21 @@
       "capabilities": {
         "planning_time_change_impact": {
           "capability": "planning_time_change_impact",
-          "status": "VERIFIED_UNSUPPORTED",
+          "status": "UNKNOWN",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Not a Jira planning-time multi-source change impact reviewer.",
+          "evidence_description": "No affirmative SonarQube documentation for Jira planning-time multi-source change impact was located. PR decoration alone is insufficient evidence.",
           "evidence_type": "documentation",
-          "verification_limitations": "Scope exclusion; PR decoration ≠ story planning impact."
+          "verification_limitations": "Do not auto-convert missing docs to VERIFIED_UNSUPPORTED."
         },
         "business_requirement_conflict_detection": {
           "capability": "business_requirement_conflict_detection",
-          "status": "VERIFIED_UNSUPPORTED",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No requirements conflict detection in SonarQube product scope.",
+          "evidence_description": "Requirements conflict detection is outside SonarQube's documented code-quality category (same treatment as CodeScene F7 for this capability).",
           "evidence_type": "documentation",
-          "verification_limitations": "Scope exclusion from official product description."
+          "verification_limitations": "Category mismatch — not a verified negative claim."
         },
         "superseded_requirements_detection": {
           "capability": "superseded_requirements_detection",
@@ -2647,12 +2648,12 @@
         },
         "api_field_level_breaking_change_detection": {
           "capability": "api_field_level_breaking_change_detection",
-          "status": "VERIFIED_UNSUPPORTED",
+          "status": "NOT_APPLICABLE",
           "source_url": "https://www.sonarsource.com/products/sonarqube/",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Product scope is code quality/SAST/SCA — not OpenAPI field-level breaking-change detection.",
+          "evidence_description": "SonarQube product pages describe code quality/SAST/SCA. OpenAPI field-level breaking-change detection is outside that documented product category; docs do not assert absence as a tested negative.",
           "evidence_type": "documentation",
-          "verification_limitations": "Scope exclusion from product docs/edition matrix."
+          "verification_limitations": "Category mismatch — do not score as measured unsupported."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
@@ -2729,12 +2730,12 @@
         },
         "mcp_and_external_ai_interoperability": {
           "capability": "mcp_and_external_ai_interoperability",
-          "status": "UNKNOWN",
-          "source_url": "https://www.sonarsource.com/products/sonarqube/",
+          "status": "VERIFIED_SUPPORTED",
+          "source_url": "https://docs.sonarsource.com/sonarqube-mcp-server",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "No verified SonarQube MCP server in docs reviewed this pass. Missing public documentation is not classified as VERIFIED_UNSUPPORTED.",
+          "evidence_description": "SonarSource documents a SonarQube MCP Server; the SonarQube product page lists MCP among integrations.",
           "evidence_type": "documentation",
-          "verification_limitations": "Public documentation silence or insufficient detail; hands-on not performed."
+          "verification_limitations": "Docs-verified; hands-on MCP session not run in this spike."
         },
         "self_hosted_deployment": {
           "capability": "self_hosted_deployment",

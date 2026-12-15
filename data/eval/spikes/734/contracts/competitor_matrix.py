@@ -23,7 +23,7 @@ COMPETITOR_META = {
     "F2": {
         "name": "Optic",
         "priority": "P0",
-        "official_url": "https://www.useoptic.com/docs",
+        "official_url": "https://github.com/opticdev/optic/wiki",
     },
     "F3": {
         "name": "itemis ANALYZE",

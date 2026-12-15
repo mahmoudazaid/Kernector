@@ -1,4 +1,4 @@
-"""Freeze and run-record pin contracts for #734 (PROTOCOL §12)."""
+"""Freeze and run-record pin contracts for #734 (PROTOCOL §14)."""
 
 from __future__ import annotations
 

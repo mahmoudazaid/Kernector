@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and append a PROTOCOL §9 manual baseline capture record."""
+"""Validate and append a PROTOCOL §11 manual baseline capture record."""
 
 from __future__ import annotations
 

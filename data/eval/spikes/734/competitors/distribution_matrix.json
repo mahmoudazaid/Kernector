@@ -73,67 +73,67 @@
     "F2": {
       "onboarding": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "integration_effort": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "manual_traceability": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "deployment": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "workflow_integration": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "switching_costs": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "marketplace": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "sales_model": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "regional_distribution": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "maintenance": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       },
       "security": {
         "status": "UNKNOWN",
-        "source_url": "https://www.useoptic.com/docs",
+        "source_url": "https://github.com/opticdev/optic/wiki",
         "notes": "Insufficient documentation for a verified classification this pass.",
         "measured": false
       }
@@ -795,8 +795,8 @@
       },
       "sales_model": {
         "status": "VERIFIED_PARTIAL",
-        "source_url": "https://www.getxray.app/pricing/",
-        "notes": "Marketplace self-serve + enterprise editions.",
+        "source_url": "https://marketplace.atlassian.com/apps/1211769/xray-test-management-for-jira",
+        "notes": "Marketplace self-serve + enterprise editions (getxray.app/pricing is 404).",
         "measured": false
       },
       "regional_distribution": {

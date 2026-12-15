@@ -44,11 +44,11 @@ Partner offices and marketplace listings are **not** treated as customer adoptio
 | Accenture client — European Financial Services (anonymized) | EU | Fintech | F11 CAST Imaging |
 | European energy provider (anonymized via Persistent) | EU | Enterprise Software | F11 CAST Imaging |
 
-No verified Egypt / KSA / UAE named customers in this pass. Complementary (not replacement) hypothesis for DE automotive buyers of F3/F4: vendor-independent planning-time change intelligence — WTP remains `#725`/`#343`.
+No verified Egypt / KSA named customers in this pass. SonarSource (F13) lists a UAE office on its contact page (`VERIFIED_OFFICE_OR_PARTNER`); that is not a named-customer claim. Complementary (not replacement) hypothesis for DE automotive buyers of F3/F4: vendor-independent planning-time change intelligence — WTP remains `#725`/`#343`.
 
 ## Pricing (evidence tiers)
 
-Published list / community / quote-only / SaaS tiers recorded per competitor in `pricing_matrix.json`. No invented enterprise contract values. Notable: SonarQube Community free/self-host; Xray/Atlassian seat-linked; CAST/Teamscale/itemis quote-led enterprise.
+Published list / community / quote-only / SaaS tiers recorded per competitor in `pricing_matrix.json`. No invented enterprise contract values. Notable: SonarQube Community free/self-host; Xray via Atlassian Marketplace (getxray.app/pricing 404); Teamscale published EUR list on teamscale.com/pricing; CodeScene published EUR plans; CAST/itemis quote-led enterprise.
 
 ## Adoption & distribution
 
@@ -58,7 +58,7 @@ Documented deployment, marketplace, and sales-model signals in `adoption_matrix.
 
 | Config | Status | Blocker |
 |---|---|---|
-| F1, F3, F4, F5, F11, F12 | documentation_only | Product/tenant access not completed |
+| F1, F3, F4, F5, F11, F12 | blocked_no_access | Product/tenant access not completed |
 | G / G+oasdiff | blocked / fail-closed stub | External Graphify + Claude Code + Jira MCP access |
 | F8 | docs resolved; no tenant | Tricentis SeaLights SaaS credentials |
 | F10 | not_applicable_future | DB-impact GT not approved |
@@ -68,8 +68,8 @@ Documented deployment, marketplace, and sales-model signals in `adoption_matrix.
 
 | Opportunity | Class |
 |---|---|
-| Vendor-independent Change Intelligence | EVIDENCE_BACKED_OPPORTUNITY |
-| Self-hosted and BYOK Change Intelligence | EVIDENCE_BACKED_OPPORTUNITY |
+| Vendor-independent Change Intelligence | PROMISING_HYPOTHESIS |
+| Self-hosted and BYOK Change Intelligence | PROMISING_HYPOTHESIS |
 | Jira Story Change Risk Reviewer | PROMISING_HYPOTHESIS |
 | Xray Manual and Automated Test Impact | PROMISING_HYPOTHESIS |
 | Planning-time BR Conflict Detection | CROWDED_MARKET |

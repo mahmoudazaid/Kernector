@@ -77,7 +77,7 @@
       "implementation_readiness": "PLANNED via #735 / G+oasdiff",
       "adoption_friction": "Entrenched contract-testing workflows",
       "remaining_validation_requirements": [
-        "Hands-on F2/F5"
+        "Hands-on F5/F6; ignore archived Optic as primary path"
       ],
       "recommended_action": "INTEGRATE",
       "opportunity_class": "CROWDED_MARKET",
@@ -130,20 +130,29 @@
       "title": "Vendor-independent Change Intelligence",
       "existing_competitors": [
         "F1",
-        "F12",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
         "F8",
+        "F9",
+        "F10",
+        "F11",
+        "F12",
+        "F13",
         "G"
       ],
-      "verified_differentiation": "Kernector platform self-host/BYOK IMPLEMENTED; commercial demand unvalidated. F1 DC connectors do NOT provide independent Rovo.",
+      "verified_differentiation": "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis lock-in. Platform self-host exists; commercial demand and superiority vs PARTIAL competitors unvalidated.",
       "evidence_strength": "documentation_only",
       "customer_problem_addressed": "Vendor-independent Change Intelligence",
       "implementation_readiness": "Platform ready; product EXPERIMENTAL",
       "adoption_friction": "Prefer suite convenience vs independence",
       "remaining_validation_requirements": [
-        "#725/#343 WTP for independence"
+        "#725/#343 WTP for independence",
+        "Hands-on vs F4/F9/F11/F13"
       ],
       "recommended_action": "IMPROVE",
-      "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
       "customer_willingness_to_pay": "deferred_to_725_343"
     },
     {
@@ -151,21 +160,23 @@
       "title": "Self-hosted and BYOK Change Intelligence",
       "existing_competitors": [
         "F1",
+        "F4",
         "F8",
+        "F9",
         "F11",
-        "F13",
-        "F4"
+        "F13"
       ],
-      "verified_differentiation": "Intersection of self-host/BYOK + planning-time multi-source impact is sparsely covered",
+      "verified_differentiation": "Hypothesis only: intersection of self-host + BYOK + planning-time multi-source impact. Cannot claim sparse coverage while BYOK is UNKNOWN and F4/F9/F11 already self-host.",
       "evidence_strength": "documentation_only",
       "customer_problem_addressed": "Self-hosted and BYOK Change Intelligence",
       "implementation_readiness": "Platform IMPLEMENTED; CI product EXPERIMENTAL",
       "adoption_friction": "Ops burden",
       "remaining_validation_requirements": [
-        "Customer interviews #725/#343"
+        "Customer interviews #725/#343",
+        "Verify competitor BYOK (currently UNKNOWN)"
       ],
       "recommended_action": "IMPROVE",
-      "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
       "customer_willingness_to_pay": "deferred_to_725_343"
     }
   ],

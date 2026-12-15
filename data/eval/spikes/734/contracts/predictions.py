@@ -31,7 +31,7 @@ class PredictedImpact:
 
 @dataclass(frozen=True)
 class ImpactPrediction:
-    """Validated prediction payload for config A."""
+    """Validated prediction payload for a single harness config."""
 
     case_id: str
     config: str
@@ -40,6 +40,7 @@ class ImpactPrediction:
     impacts: tuple[PredictedImpact, ...]
     abstained_dimensions: tuple[str, ...]
     unsupported_dimensions: tuple[str, ...]
+    out_of_scope_dimensions: tuple[str, ...]
     no_impact: bool
     product_gaps: tuple[str, ...]
     raw: dict[str, Any]
@@ -72,6 +73,11 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
 
     if not isinstance(raw["pins"], dict):
         raise PredictionContractError("pins must be an object")
+    pins_config = raw["pins"].get("config")
+    if pins_config is not None and str(pins_config) != config:
+        raise PredictionContractError(
+            f"pins.config {pins_config!r} must match config {config!r}"
+        )
 
     impacts_raw = raw["impacts"]
     if not isinstance(impacts_raw, list):
@@ -80,6 +86,16 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
     no_impact = raw["no_impact"] is True
     abstained = _dims(raw["abstained_dimensions"], "abstained_dimensions")
     unsupported = _dims(raw["unsupported_dimensions"], "unsupported_dimensions")
+    out_of_scope = _dims(
+        raw.get("out_of_scope_dimensions", []),
+        "out_of_scope_dimensions",
+    )
+    overlap = (set(abstained) | set(unsupported)) & set(out_of_scope)
+    if overlap:
+        raise PredictionContractError(
+            "out_of_scope_dimensions must not overlap abstained/unsupported: "
+            f"{sorted(overlap)}"
+        )
     gaps = raw["product_gaps"]
     if not isinstance(gaps, list):
         raise PredictionContractError("product_gaps must be a list")
@@ -87,10 +103,16 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
     if no_impact and len(impacts_raw) > 0:
         raise PredictionContractError("no_impact=true requires empty impacts")
 
-    if len(impacts_raw) == 0 and not no_impact and not abstained and not unsupported:
+    if (
+        len(impacts_raw) == 0
+        and not no_impact
+        and not abstained
+        and not unsupported
+        and not out_of_scope
+    ):
         raise PredictionContractError(
             "empty impacts require no_impact, abstained_dimensions, "
-            "or unsupported_dimensions"
+            "unsupported_dimensions, or out_of_scope_dimensions"
         )
 
     impacts: list[PredictedImpact] = []
@@ -128,6 +150,7 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
         impacts=tuple(impacts),
         abstained_dimensions=abstained,
         unsupported_dimensions=unsupported,
+        out_of_scope_dimensions=out_of_scope,
         no_impact=no_impact,
         product_gaps=tuple(str(g) for g in gaps),
         raw=raw,

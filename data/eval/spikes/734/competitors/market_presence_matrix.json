@@ -47,37 +47,37 @@
       "regions": {
         "germany": {
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
         },
         "eu": {
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "notes": "Global SaaS/product availability does not prove named EU customer adoption without case studies."
         },
         "egypt": {
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
         },
         "saudi_arabia": {
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
         },
         "uae": {
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
         },
         "other_gcc": {
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
         },
         "other_mena": {
           "status": "UNKNOWN",
-          "source_url": "https://www.useoptic.com/docs",
+          "source_url": "https://github.com/opticdev/optic/wiki",
           "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
         }
       }
@@ -486,14 +486,14 @@
       "name": "SonarQube",
       "regions": {
         "germany": {
-          "status": "UNKNOWN",
-          "source_url": "https://www.sonarsource.com/",
-          "notes": "Widespread Community Build usage plausible; verified named commercial DE customers not listed this pass."
+          "status": "VERIFIED_OFFICE_OR_PARTNER",
+          "source_url": "https://www.sonarsource.com/company/contact/",
+          "notes": "Official contact page lists a Bochum, Germany office."
         },
         "eu": {
           "status": "VERIFIED_OFFICE_OR_PARTNER",
-          "source_url": "https://www.sonarsource.com/",
-          "notes": "SonarSource is EU-headquartered (Geneva area) with broad European adoption; specific named DE/MENA customers not enumerated here."
+          "source_url": "https://www.sonarsource.com/company/contact/",
+          "notes": "SonarSource lists dual headquarters (Austin, Texas and Geneva, Switzerland) and European offices including Bochum and Barcelona. Geneva is Switzerland (not EU); EU presence is via offices/partners, not an 'EU HQ' claim. Named MENA customers not enumerated here."
         },
         "egypt": {
           "status": "UNKNOWN",
@@ -506,9 +506,9 @@
           "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
         },
         "uae": {
-          "status": "UNKNOWN",
-          "source_url": "https://www.sonarsource.com/products/sonarqube/",
-          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+          "status": "VERIFIED_OFFICE_OR_PARTNER",
+          "source_url": "https://www.sonarsource.com/company/contact/",
+          "notes": "Official contact page lists a United Arab Emirates office."
         },
         "other_gcc": {
           "status": "UNKNOWN",

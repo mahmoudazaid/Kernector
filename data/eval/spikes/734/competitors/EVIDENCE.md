@@ -17,7 +17,7 @@ Measured benchmark results: **not_executed** (documented claims only).
 | ID | Competitor | URL | Notes |
 |---|---|---|---|
 | F1 | Atlassian Jira Planner / Rovo / Teamwork Graph | https://www.atlassian.com/software/rovo | Cloud-first; DC→Cloud Teamwork Graph migration materials; vendor independence VERIFIED_UNSUPPORTED |
-| F2 | Optic | https://www.useoptic.com/docs | optic.dev empty; GitHub wiki; repo ARCHIVED |
+| F2 | Optic | https://github.com/opticdev/optic/wiki | useoptic.com NXDOMAIN; GitHub wiki; repo ARCHIVED 2026-01-12 (Atlassian) |
 | F3 | itemis ANALYZE | https://www.itemis.com/en/products/itemis-analyze/ | German industrial/automotive cases |
 | F4 | Teamscale | https://teamscale.com/ | CQSE; BMW / MAN case materials |
 | F5 | PactFlow | https://pactflow.io/ | SmartBear; contract testing |
@@ -55,7 +55,7 @@ Like-for-like F1–F10 improvement: −7 UNKNOWN cells (−3.0 pp). Remaining UN
 
 | Configs | Status |
 |---|---|
-| F1, F3, F4, F5, F11, F12 (hands-on priority) | `documentation_only` — access not completed |
+| F1, F3, F4, F5, F11, F12 (hands-on priority) | `blocked_no_access` — access not completed |
 | G / G+oasdiff | External toolchain blockers unchanged (no Kernector simulation) |
 | F2, F6–F7, F9, F13 | `documentation_only` |
 | F8 | Docs resolved; still no hands-on tenant |

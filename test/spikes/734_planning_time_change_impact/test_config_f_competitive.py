@@ -212,7 +212,7 @@ def test_feature_matrix_rejects_incomplete_competitor() -> None:
     def _cell() -> dict:
         return {
             "status": "UNKNOWN",
-            "source_url": "https://www.useoptic.com/docs",
+            "source_url": "https://github.com/opticdev/optic/wiki",
             "product_version_or_verification_date": "2026-12-15",
             "evidence_description": "placeholder",
             "evidence_type": "documentation",

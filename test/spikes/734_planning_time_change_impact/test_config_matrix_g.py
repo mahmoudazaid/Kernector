@@ -58,7 +58,7 @@ def test_run_record_pins_reject_unknown_config() -> None:
         validate_run_record_pins(_full_pins(config="Z"))
 
 
-def test_prediction_accepts_config_g_unsupported_stub() -> None:
+def test_prediction_accepts_config_g_out_of_scope_stub() -> None:
     pred = validate_prediction(
         {
             "case_id": "c-g1",
@@ -67,7 +67,8 @@ def test_prediction_accepts_config_g_unsupported_stub() -> None:
             "pins": {"config": "G"},
             "impacts": [],
             "abstained_dimensions": [],
-            "unsupported_dimensions": [
+            "unsupported_dimensions": [],
+            "out_of_scope_dimensions": [
                 "work_items",
                 "requirements",
                 "tests",
@@ -81,7 +82,7 @@ def test_prediction_accepts_config_g_unsupported_stub() -> None:
         }
     )
     assert pred.config == "G"
-    assert "work_items" in pred.unsupported_dimensions
+    assert "work_items" in pred.out_of_scope_dimensions
 
 
 def test_prediction_rejects_unknown_config_letter() -> None:
@@ -153,7 +154,86 @@ def test_comparative_metrics_reject_fabricated_measured_without_value() -> None:
         validate_comparative_metrics(raw)
 
 
-def test_config_g_poc_does_not_import_kernector_product() -> None:
+# Config G may import stdlib (minus importlib), contracts.*, and level-1 relatives.
+# Product trees, sibling poc.*, parent relatives, importlib, and __import__ are forbidden.
+_CONFIG_G_ALLOWED_TOP = frozenset(
+    {
+        "contracts",
+        "typing",
+        "__future__",
+        "sys",
+        "os",
+        "json",
+        "pathlib",
+        "dataclasses",
+        "collections",
+        "datetime",
+        "re",
+        "enum",
+        "abc",
+        "functools",
+        "itertools",
+        "copy",
+        "hashlib",
+        "uuid",
+        "math",
+        "time",
+        "warnings",
+        "contextlib",
+        "textwrap",
+        "string",
+        "traceback",
+        "logging",
+    }
+)
+_CONFIG_G_FORBIDDEN_TOP = frozenset(
+    {
+        "application",
+        "composition",
+        "presentation",
+        "domain",
+        "packs",
+        "infrastructure",
+        "poc",
+        "importlib",
+    }
+)
+
+
+def _config_g_import_offenses(tree: ast.AST, path_name: str) -> list[str]:
+    offenders: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                top = alias.name.split(".", 1)[0]
+                if top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
+                    offenders.append(f"{path_name}: import {alias.name}")
+        elif isinstance(node, ast.ImportFrom):
+            if node.level and node.level > 1:
+                offenders.append(
+                    f"{path_name}: relative import level={node.level} "
+                    "(only level-1 within config_g allowed)"
+                )
+                continue
+            if node.level == 1:
+                # Same-package helpers only; no module path into parent packages.
+                continue
+            mod = node.module or ""
+            top = mod.split(".", 1)[0] if mod else ""
+            if not top:
+                continue
+            if top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
+                offenders.append(f"{path_name}: from {mod}")
+        elif isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name) and func.id == "__import__":
+                offenders.append(f"{path_name}: __import__ call")
+            elif isinstance(func, ast.Attribute) and func.attr == "import_module":
+                offenders.append(f"{path_name}: import_module call")
+    return offenders
+
+
+def test_config_g_poc_import_allowlist() -> None:
     poc_root = (
         Path(__file__).resolve().parents[3]
         / "docs"
@@ -163,26 +243,36 @@ def test_config_g_poc_does_not_import_kernector_product() -> None:
         / "config_g"
     )
     assert poc_root.is_dir()
-    forbidden_prefixes = (
-        "application",
-        "composition",
-        "presentation",
-        "domain",
-        "packs",
-        "infrastructure",
-    )
     offenders: list[str] = []
     for path in poc_root.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    top = alias.name.split(".", 1)[0]
-                    if top in forbidden_prefixes:
-                        offenders.append(f"{path.name}: import {alias.name}")
-            elif isinstance(node, ast.ImportFrom):
-                mod = node.module or ""
-                top = mod.split(".", 1)[0] if mod else ""
-                if top in forbidden_prefixes:
-                    offenders.append(f"{path.name}: from {mod}")
+        offenders.extend(_config_g_import_offenses(tree, path.name))
     assert offenders == []
+
+
+def test_config_g_allowlist_rejects_poc_product_importlib_and_parent_relative() -> None:
+    """Guard regression: product trees, poc.*, importlib, __import__, parent relatives."""
+    cases = [
+        "import application.ask_knowledge",
+        "from poc.runner import run_config_a_case",
+        "from poc import impact_reasoner",
+        "import importlib",
+        "from importlib import import_module",
+        "from ..runner import run_config_a_case",
+        "from infrastructure.config import settings",
+        '__import__("application.project_context")',
+        'importlib.import_module("application.project_context")',
+    ]
+    for source in cases:
+        tree = ast.parse(source)
+        assert _config_g_import_offenses(tree, "probe.py"), source
+
+
+def test_config_g_allowlist_permits_level1_relative_and_contracts() -> None:
+    for source in (
+        "from . import helper",
+        "from contracts.predictions import validate_prediction",
+        "from typing import Any",
+    ):
+        tree = ast.parse(source)
+        assert _config_g_import_offenses(tree, "probe.py") == [], source

@@ -103,10 +103,18 @@ def apply_f1_revalidation(caps: dict[str, Any]) -> None:
         ),
         publication_date="2025-07-04",
     )
-    caps["mcp_and_external_ai_interoperability"] = unknown(
-        "https://www.atlassian.com/software/rovo",
-        "Public Rovo pages emphasize Rovo agents; dedicated public MCP server docs for "
-        "generic third-party agents were not confirmed in this pass.",
+    caps["mcp_and_external_ai_interoperability"] = cell(
+        "VERIFIED_SUPPORTED",
+        "https://www.atlassian.com/platform/mcp",
+        (
+            "Atlassian documents a public Remote MCP Server platform page listing "
+            "ChatGPT, Claude, Cursor, and VS Code as clients. Config G depends on "
+            "Atlassian / Jira MCP access for external-toolchain runs."
+        ),
+        limitations=(
+            "Docs-verified MCP availability; hands-on auth/tenant access not completed "
+            "in this spike. Rovo Cloud agents remain a separate surface."
+        ),
     )
     caps["pricing_and_tco"] = cell(
         "VERIFIED_PARTIAL",
@@ -195,15 +203,15 @@ def apply_f4_teamscale(caps: dict[str, Any]) -> None:
     )
     caps["pricing_and_tco"] = cell(
         "VERIFIED_PARTIAL",
-        "https://teamscale.com/",
+        "https://teamscale.com/pricing",
         (
-            "Teamscale publishes self-serve and professional pricing bands on its site "
-            "(historically cited around €39/€115 per committer tiers on marketing pages). "
-            "Treat as published list / marketing bands pending current cart verification."
+            "Live Teamscale pricing page (verified 2026-12-15): Starter €39 and "
+            "Enterprise €115 per contributor per month, billed annually; on-premises "
+            "included with Enterprise."
         ),
         limitations=(
-            "Pricing page structure changes; re-check live cart before commercial quotes. "
-            "Not verified customer spend."
+            "Published list / marketing bands only; not verified customer invoices. "
+            "Re-check live cart before commercial quotes."
         ),
     )
     caps["self_hosted_deployment"] = cell(
@@ -268,17 +276,42 @@ def apply_f5_pactflow(caps: dict[str, Any]) -> None:
 
 
 def apply_f2_optic(caps: dict[str, Any]) -> None:
+    # useoptic.com is NXDOMAIN; GitHub repo archived 2026-01-12 (Optic Labs → Atlassian).
+    optic_wiki = "https://github.com/opticdev/optic/wiki"
+    optic_repo = "https://github.com/opticdev/optic"
+    for cap in caps.values():
+        url = str(cap.get("source_url") or "")
+        if "useoptic.com" in url or "optic.dev" in url:
+            cap["source_url"] = optic_wiki
+            if cap.get("status") in {"VERIFIED_SUPPORTED", "VERIFIED_PARTIAL"}:
+                cap["status"] = "UNKNOWN"
+                cap["limitations"] = (
+                    "Prior claim cited dead useoptic.com host; re-verify against "
+                    "archived GitHub wiki or Atlassian successors only."
+                )
     caps["api_field_level_breaking_change_detection"] = cell(
-        "VERIFIED_SUPPORTED",
-        "https://www.useoptic.com/docs",
-        "Optic documents OpenAPI diff / prevent-breaking-changes workflows.",
-        limitations="Product trajectory / Atlassian relationship remains a monitoring item.",
+        "VERIFIED_PARTIAL",
+        optic_wiki,
+        (
+            "Historical Optic wiki/docs describe OpenAPI diff / prevent-breaking-changes "
+            "workflows. The opticdev/optic GitHub repository was archived on 2026-01-12; "
+            "Optic Labs is now part of Atlassian. www.useoptic.com resolves NXDOMAIN."
+        ),
+        limitations=(
+            "Do not treat as an active independent product. Prefer Atlassian-owned "
+            "contract-diff surfaces for forward planning; archive status is a kill "
+            "signal for new Optic-only integrations."
+        ),
+        publication_date="2026-01-12",
     )
     caps["hypothetical_changes_without_two_revisions"] = cell(
-        "VERIFIED_PARTIAL",
-        "https://www.useoptic.com/docs",
-        "Optic can propose/spec changes against captured traffic or specs; two-revision semantics product-specific.",
-        limitations="Exact hypothetical-story UX vs Kernector scenarios untested.",
+        "UNKNOWN",
+        optic_repo,
+        (
+            "Prior VERIFIED_PARTIAL claim relied on dead useoptic.com docs. "
+            "Hypothetical-change semantics against archived Optic are unverified."
+        ),
+        limitations="Re-verify only against live Atlassian successors if needed.",
     )
 
 
@@ -295,6 +328,15 @@ def apply_f6_bump(caps: dict[str, Any]) -> None:
         "Bump.sh publishes subscription pricing (published list).",
         limitations="Confirm current plan limits; not customer spend.",
     )
+    caps["mcp_and_external_ai_interoperability"] = cell(
+        "VERIFIED_SUPPORTED",
+        "https://bump.sh/",
+        (
+            "Bump.sh product and pricing pages list MCP servers as a plan feature for "
+            "external AI clients."
+        ),
+        limitations="Docs/marketing claim; hands-on MCP session not run in this spike.",
+    )
 
 
 def apply_f7_codescene(caps: dict[str, Any]) -> None:
@@ -307,8 +349,20 @@ def apply_f7_codescene(caps: dict[str, Any]) -> None:
     caps["pricing_and_tco"] = cell(
         "VERIFIED_PARTIAL",
         "https://codescene.com/pricing/",
-        "CodeScene publishes plan pricing (published list).",
-        limitations="Enterprise quotes may differ.",
+        (
+            "CodeScene publishes plan pricing on its pricing page (EUR bands observed "
+            "in this pass, e.g. per active author monthly)."
+        ),
+        limitations="Enterprise quotes may differ; confirm live SKUs before quoting.",
+    )
+    caps["mcp_and_external_ai_interoperability"] = cell(
+        "VERIFIED_SUPPORTED",
+        "https://codescene.com/",
+        (
+            "CodeScene home and pricing pages document a CodeHealth MCP Server for "
+            "external AI clients."
+        ),
+        limitations="Docs/marketing claim; hands-on MCP session not run in this spike.",
     )
 
 
@@ -463,9 +517,12 @@ def f12_xray_caps() -> dict[str, Any]:
     )
     caps["pricing_and_tco"] = cell(
         "VERIFIED_PARTIAL",
-        "https://www.getxray.app/pricing/",
-        "Xray publishes Marketplace / edition pricing (Standard, Advanced, Enterprise) with AI feature limits by edition.",
-        limitations="Published list; enterprise may negotiate. AI Hub limits are edition-based.",
+        "https://marketplace.atlassian.com/apps/1211769/xray-test-management-for-jira",
+        (
+            "Xray is Paid via Atlassian Marketplace (Standard/Advanced editions; "
+            "Enterprise support SKU). getxray.app/pricing returns HTTP 404."
+        ),
+        limitations="Published Marketplace commercial model; enterprise may negotiate. AI Hub limits are edition-based.",
     )
     caps["onboarding_effort"] = cell(
         "VERIFIED_PARTIAL",
@@ -534,31 +591,47 @@ def f13_sonar_caps() -> dict[str, Any]:
         "Requires scanner setup in CI and quality-gate configuration; well-documented community path.",
         limitations="No measured setup time in this spike.",
     )
-    caps["mcp_and_external_ai_interoperability"] = unknown(
-        product,
-        "No verified SonarQube MCP server in docs reviewed this pass.",
+    caps["mcp_and_external_ai_interoperability"] = cell(
+        "VERIFIED_SUPPORTED",
+        "https://docs.sonarsource.com/sonarqube-mcp-server",
+        (
+            "SonarSource documents a SonarQube MCP Server; the SonarQube product page "
+            "lists MCP among integrations."
+        ),
+        limitations="Docs-verified; hands-on MCP session not run in this spike.",
     )
     caps["automated_and_manual_test_impact"] = unknown(
         product,
         "SonarQube focuses on code quality/security, not Xray-style test selection.",
     )
+    # Missing docs ≠ VERIFIED_UNSUPPORTED (PROTOCOL §3.0). Align with F7 NOT_APPLICABLE.
     caps["api_field_level_breaking_change_detection"] = cell(
-        "VERIFIED_UNSUPPORTED",
+        "NOT_APPLICABLE",
         product,
-        "Product scope is code quality/SAST/SCA — not OpenAPI field-level breaking-change detection.",
-        limitations="Scope exclusion from product docs/edition matrix.",
+        (
+            "SonarQube product pages describe code quality/SAST/SCA. OpenAPI field-level "
+            "breaking-change detection is outside that documented product category; "
+            "docs do not assert absence as a tested negative."
+        ),
+        limitations="Category mismatch — do not score as measured unsupported.",
     )
     caps["planning_time_change_impact"] = cell(
-        "VERIFIED_UNSUPPORTED",
+        "UNKNOWN",
         product,
-        "Not a Jira planning-time multi-source change impact reviewer.",
-        limitations="Scope exclusion; PR decoration ≠ story planning impact.",
+        (
+            "No affirmative SonarQube documentation for Jira planning-time multi-source "
+            "change impact was located. PR decoration alone is insufficient evidence."
+        ),
+        limitations="Do not auto-convert missing docs to VERIFIED_UNSUPPORTED.",
     )
     caps["business_requirement_conflict_detection"] = cell(
-        "VERIFIED_UNSUPPORTED",
+        "NOT_APPLICABLE",
         product,
-        "No requirements conflict detection in SonarQube product scope.",
-        limitations="Scope exclusion from official product description.",
+        (
+            "Requirements conflict detection is outside SonarQube's documented code-quality "
+            "category (same treatment as CodeScene F7 for this capability)."
+        ),
+        limitations="Category mismatch — not a verified negative claim.",
     )
     return caps
 
@@ -775,18 +848,26 @@ def build_market_presence() -> dict[str, Any]:
         "Marketplace availability ≠ verified German customer adoption list.",
     )
 
-    # F13 SonarQube — global OSS + commercial
+    # F13 SonarQube — dual HQ (Austin TX + Geneva CH); offices in Bochum DE and UAE.
+    contact = "https://www.sonarsource.com/company/contact/"
     f13 = competitors["F13"]["regions"]
     f13["eu"] = presence_cell(
         "VERIFIED_OFFICE_OR_PARTNER",
-        "https://www.sonarsource.com/",
-        "SonarSource is EU-headquartered (Geneva area) with broad European adoption; "
-        "specific named DE/MENA customers not enumerated here.",
+        contact,
+        "SonarSource lists dual headquarters (Austin, Texas and Geneva, Switzerland) and "
+        "European offices including Bochum and Barcelona. Geneva is Switzerland (not EU); "
+        "EU presence is via offices/partners, not an 'EU HQ' claim. Named MENA customers "
+        "not enumerated here.",
     )
     f13["germany"] = presence_cell(
-        "UNKNOWN",
-        "https://www.sonarsource.com/",
-        "Widespread Community Build usage plausible; verified named commercial DE customers not listed this pass.",
+        "VERIFIED_OFFICE_OR_PARTNER",
+        contact,
+        "Official contact page lists a Bochum, Germany office.",
+    )
+    f13["uae"] = presence_cell(
+        "VERIFIED_OFFICE_OR_PARTNER",
+        contact,
+        "Official contact page lists a United Arab Emirates office.",
     )
 
     # F2/F5/F6/F7/F9 — global SaaS; named regional customers not verified
@@ -971,8 +1052,11 @@ def build_pricing() -> dict[str, Any]:
     )
     competitors["F2"] = row(
         "unknown",
-        "https://www.useoptic.com/docs",
-        "Current public pricing page not confirmed this pass; do not invent.",
+        "https://github.com/opticdev/optic/wiki",
+        (
+            "Optic public site NXDOMAIN; GitHub repo archived 2026-01-12 under Atlassian. "
+            "No live public pricing page confirmed this pass; do not invent."
+        ),
     )
     competitors["F3"] = row(
         "quote_only",
@@ -986,11 +1070,14 @@ def build_pricing() -> dict[str, Any]:
     )
     competitors["F4"] = row(
         "published_list",
-        "https://teamscale.com/",
-        "Marketing price bands historically per committer (e.g. € tiers); re-verify live pricing page before quotes.",
+        "https://teamscale.com/pricing",
+        (
+            "Live pricing page (2026-12-15): Starter €39 / Enterprise €115 per contributor "
+            "per month, billed annually; on-premises with Enterprise."
+        ),
         currency="EUR",
         billing_period="monthly_or_annual",
-        pricing_unit="per_committer",
+        pricing_unit="per_contributor",
         free_or_community="trial/community claims check live site",
         self_hosted_licensing="available",
         trial_availability="yes_per_marketing",
@@ -1019,9 +1106,9 @@ def build_pricing() -> dict[str, Any]:
     competitors["F7"] = row(
         "published_list",
         "https://codescene.com/pricing/",
-        "Published plan pricing.",
-        currency="USD",
-        pricing_unit="saas_or_seats",
+        "Published plan pricing in EUR (e.g. per active author monthly bands on pricing page).",
+        currency="EUR",
+        pricing_unit="per_active_author",
         trial_availability="yes_typical",
     )
     competitors["F8"] = row(
@@ -1057,8 +1144,11 @@ def build_pricing() -> dict[str, Any]:
     )
     competitors["F12"] = row(
         "published_list",
-        "https://www.getxray.app/pricing/",
-        "Atlassian Marketplace / Xray edition pricing (Standard/Advanced/Enterprise); AI limits by edition.",
+        "https://marketplace.atlassian.com/apps/1211769/xray-test-management-for-jira",
+        (
+            "Atlassian Marketplace listing (Paid via Atlassian; Standard/Advanced editions). "
+            "getxray.app/pricing returns HTTP 404."
+        ),
         currency="USD",
         billing_period="monthly_or_annual",
         pricing_unit="jira_users_or_edition",
@@ -1361,8 +1451,8 @@ def build_adoption() -> dict[str, Any]:
             ),
             "sales_model": adopt_cell(
                 "VERIFIED_PARTIAL",
-                "https://www.getxray.app/pricing/",
-                "Marketplace self-serve + enterprise editions.",
+                "https://marketplace.atlassian.com/apps/1211769/xray-test-management-for-jira",
+                "Marketplace self-serve + enterprise editions (getxray.app/pricing is 404).",
             ),
             "switching_costs": adopt_cell(
                 "VERIFIED_PARTIAL",
@@ -1513,16 +1603,23 @@ def build_market_entry_matrix() -> dict[str, Any]:
             "id": "cross_team_api_change_impact",
             "title": "Cross-team API Change Impact",
             "existing_competitors": ["F2", "F5", "F6", "G"],
-            "verified_competitor_coverage": "Optic/PactFlow/Bump VERIFIED for contract niches",
+            "verified_competitor_coverage": (
+                "PactFlow/Bump VERIFIED for contract niches. Optic GitHub archived "
+                "2026-01-12 (Atlassian); do not treat as an active independent channel."
+            ),
             "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
             "target_customer_segment": "API-producing platform teams",
             "evidence_of_customer_spending": "Published SaaS pricing for PactFlow/Bump",
             "adoption_friction": "Entrenched contract-testing workflows",
             "switching_costs": "High for Pact replacement; lower as complement",
-            "distribution_channels": ["integrate with Pact/Optic", "GitHub"],
+            "distribution_channels": [
+                "complement PactFlow/Bump",
+                "Atlassian contract-diff successors",
+                "GitHub",
+            ],
             "implementation_readiness": "PLANNED via #735 / G+oasdiff",
             "required_product_improvements": ["Provider-agnostic contract-change"],
-            "remaining_validation": ["Hands-on F2/F5"],
+            "remaining_validation": ["Hands-on F5/F6; ignore archived Optic as primary path"],
             "opportunity_class": "CROWDED_MARKET",
             "customer_willingness_to_pay": "deferred_to_725_343",
         },
@@ -1567,14 +1664,30 @@ def build_market_entry_matrix() -> dict[str, Any]:
         {
             "id": "vendor_independent_change_intelligence",
             "title": "Vendor-independent Change Intelligence",
-            "existing_competitors": ["F1", "F12", "F8", "G"],
+            "existing_competitors": [
+                "F1",
+                "F2",
+                "F3",
+                "F4",
+                "F5",
+                "F8",
+                "F9",
+                "F10",
+                "F11",
+                "F12",
+                "F13",
+                "G",
+            ],
             "verified_competitor_coverage": (
-                "F1/F12 VERIFIED_UNSUPPORTED for vendor independence; F8 SaaS Tricentis; "
-                "G shows external toolchain without Kernector."
+                "F1/F12 VERIFIED_UNSUPPORTED for vendor independence. Multiple others are "
+                "VERIFIED_PARTIAL (F2–F5, F9–F11, F13) or SaaS-locked (F8). G shows an "
+                "external toolchain without Kernector. Do not treat suite lock-in alone as "
+                "a verified Kernector advantage."
             ),
             "verified_differentiation": (
-                "Kernector platform self-host/BYOK IMPLEMENTED; commercial demand unvalidated. "
-                "F1 DC connectors do NOT provide independent Rovo."
+                "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis "
+                "lock-in. Platform self-host exists; commercial demand and superiority vs "
+                "PARTIAL competitors unvalidated."
             ),
             "target_customer_segment": "Regulated / data-residency sensitive DE/EU buyers",
             "evidence_of_customer_spending": "Indirect (self-host Sonar/CAST buyers)",
@@ -1583,18 +1696,28 @@ def build_market_entry_matrix() -> dict[str, Any]:
             "distribution_channels": ["direct self-host", "partners"],
             "implementation_readiness": "Platform ready; product EXPERIMENTAL",
             "required_product_improvements": ["Productize planning impact on self-host"],
-            "remaining_validation": ["#725/#343 WTP for independence"],
-            "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
+            "remaining_validation": [
+                "#725/#343 WTP for independence",
+                "Hands-on vs F4/F9/F11/F13",
+            ],
+            "opportunity_class": "PROMISING_HYPOTHESIS",
             "customer_willingness_to_pay": "deferred_to_725_343",
         },
         {
             "id": "self_hosted_byok_change_intelligence",
             "title": "Self-hosted and BYOK Change Intelligence",
-            "existing_competitors": ["F1", "F8", "F11", "F13", "F4"],
+            "existing_competitors": ["F1", "F4", "F8", "F9", "F11", "F13"],
             "verified_competitor_coverage": (
-                "F1 Rovo not self-hosted; F8 SaaS-only; F11/F13/F4 offer self-host but different problem spaces."
+                "F1 Rovo not self-hosted; F8 SaaS-only. F4/F9/F11/F13 VERIFIED_SUPPORTED "
+                "(or equivalent) for self-hosting, some with VERIFIED_PARTIAL planning-time "
+                "impact. byok_and_local_models remains UNKNOWN for all F1–F13 — BYOK gaps "
+                "are not established advantages."
             ),
-            "verified_differentiation": "Intersection of self-host/BYOK + planning-time multi-source impact is sparsely covered",
+            "verified_differentiation": (
+                "Hypothesis only: intersection of self-host + BYOK + planning-time "
+                "multi-source impact. Cannot claim sparse coverage while BYOK is UNKNOWN "
+                "and F4/F9/F11 already self-host."
+            ),
             "target_customer_segment": "Germany/EU enterprises with self-host mandates",
             "evidence_of_customer_spending": "Self-host Sonar/CAST/Teamscale spend exists for adjacent needs",
             "adoption_friction": "Ops burden",
@@ -1602,8 +1725,11 @@ def build_market_entry_matrix() -> dict[str, Any]:
             "distribution_channels": ["direct", "regional partners DE/EU"],
             "implementation_readiness": "Platform IMPLEMENTED; CI product EXPERIMENTAL",
             "required_product_improvements": ["Hardening", "partner playbooks"],
-            "remaining_validation": ["Customer interviews #725/#343"],
-            "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
+            "remaining_validation": [
+                "Customer interviews #725/#343",
+                "Verify competitor BYOK (currently UNKNOWN)",
+            ],
+            "opportunity_class": "PROMISING_HYPOTHESIS",
             "customer_willingness_to_pay": "deferred_to_725_343",
         },
     ]

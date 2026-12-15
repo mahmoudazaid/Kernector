@@ -79,6 +79,29 @@ def test_unsupported_counts_as_fn_when_gt_positive() -> None:
     assert counts["tests"].false_negative == 1
 
 
+def test_out_of_scope_dimension_is_unscored() -> None:
+    gt = _gt(
+        [
+            {
+                "kind": "work_item",
+                "target_id": "WI-1",
+                "evidence_refs": ["e1"],
+            }
+        ]
+    )
+    pred = _pred(
+        config="F2",
+        pins={"config": "F2"},
+        out_of_scope_dimensions=["work_items", "requirements", "tests"],
+        unsupported_dimensions=["conflicts"],
+        product_gaps=["api_contract_only"],
+    )
+    counts = score_prediction_against_gt(pred, gt)
+    assert counts["work_items"] == BinaryCounts(0, 0, 0)
+    assert counts["requirements"] == BinaryCounts(0, 0, 0)
+    assert counts["tests"] == BinaryCounts(0, 0, 0)
+
+
 def test_abstention_cannot_shrink_recall_denominator() -> None:
     gt = _gt(
         [

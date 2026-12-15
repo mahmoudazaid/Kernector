@@ -7,7 +7,7 @@ from typing import Any
 from contracts.predictions import ImpactPrediction, validate_prediction
 
 
-CORE_UNSUPPORTED = (
+CORE_DIMENSIONS = (
     "work_items",
     "requirements",
     "tests",
@@ -18,6 +18,7 @@ DEFAULT_GAPS = (
     "external_toolchain_not_executed",
     "awaiting_graphify_claude_jira_mcp_access",
     "no_kernector_seams_by_design",
+    "core_dimensions_unscored_until_external_run",
 )
 
 
@@ -35,9 +36,11 @@ def run_config_g_case(
     """
     Return a fail-closed Config G prediction.
 
-    When ``execute_external`` is False (default), mark all core dimensions
-    unsupported. Live Graphify / Claude Code / Jira MCP execution is out of
-    band for this stub and must not be simulated.
+    When ``execute_external`` is False (default), pre-declare all core
+    dimensions ``out_of_scope_dimensions`` so offline scoring stays unscored
+    (0/0/0) rather than inventing FN recall from a non-executed toolchain.
+    Live Graphify / Claude Code / Jira MCP execution is out of band for this
+    stub and must not be simulated.
     """
     if pins.get("config") != "G":
         raise ConfigGRunnerError("Config G runner requires pins.config == 'G'")
@@ -60,7 +63,8 @@ def run_config_g_case(
             "pins": pins,
             "impacts": [],
             "abstained_dimensions": [],
-            "unsupported_dimensions": list(CORE_UNSUPPORTED),
+            "unsupported_dimensions": [],
+            "out_of_scope_dimensions": list(CORE_DIMENSIONS),
             "no_impact": False,
             "product_gaps": gaps,
         }

@@ -143,9 +143,10 @@ Freeze before runs:
 - Canonical entity matching rules (id / normalized title / typed link)
 - Impact-type vocabulary
 - Micro vs macro acceptance metric (**TBD at feasibility freeze** — default proposal: micro for GO, macro reported)
-- Empty denominators, abstentions, duplicate predictions → unscored dimension, not automatic fail
+- Empty denominators and duplicate predictions → unscored dimension, not automatic fail
 - Precision ≥90% and Recall ≥80% on **lower** 95% CI bounds for statistical GO
-- Abstention / unsupported → count as false negative for recall denominators unless dimension is out of scope for that config and pre-declared
+- Abstention / unsupported → count as false negative for recall denominators
+- Pre-declared ``out_of_scope_dimensions`` (config does not claim the dimension) → unscored BinaryCounts(0,0,0), not FN
 
 Sample-size note: 139 / 246 are estimation-precision guides only. Recalculate N from expected performance above thresholds, power, clustering, and chosen CI method ([NIST handbook](https://www.itl.nist.gov/div898/handbook/)) before claiming GO N.
 

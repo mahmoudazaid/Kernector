@@ -56,10 +56,17 @@ def validate_comparative_metrics(raw: dict[str, Any]) -> dict[str, dict[str, Any
         notes = row.get("notes")
         if notes is not None and not isinstance(notes, str):
             raise ComparativeMetricsError(f"{key}.notes must be a string")
-        if status == "measured" and "value" not in row:
+        has_value = "value" in row
+        value = row.get("value") if has_value else None
+        if status == "measured":
+            if not has_value or value is None or value == "":
+                raise ComparativeMetricsError(
+                    f"{key}: measured status requires a non-empty value "
+                    "(do not invent results)"
+                )
+        elif has_value and value is not None and value != "":
             raise ComparativeMetricsError(
-                f"{key}: measured status requires an explicit value "
-                "(do not invent results)"
+                f"{key}: status {status!r} must not include a value"
             )
         out[key] = dict(row)
     return out

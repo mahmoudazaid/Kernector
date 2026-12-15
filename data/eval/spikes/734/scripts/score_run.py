@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Offline score Config A predictions against GT (never auto Technical GO)."""
+"""Offline score predictions against GT (never auto Technical GO).
+
+All predictions in ``--predictions-dir`` must share one config letter; that
+config is written into the Phase 1 report (no silent default to ``A``).
+"""
 
 from __future__ import annotations
 
@@ -31,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         "--predictions-dir",
         type=Path,
         required=True,
-        help="Directory of prediction JSON files",
+        help="Directory of prediction JSON files (single config only)",
     )
     parser.add_argument(
         "--ground-truth-dir",
@@ -70,8 +74,10 @@ def main(argv: list[str] | None = None) -> int:
 
     cluster_map = _load_json(args.cluster_map)
     pairs = []
+    configs: set[str] = set()
     for pred_path in sorted(args.predictions_dir.glob("*.json")):
         pred = validate_prediction(_load_json(pred_path))
+        configs.add(pred.config)
         gt_path = args.ground_truth_dir / pred_path.name
         if not gt_path.is_file():
             gt_path = args.ground_truth_dir / f"{pred.case_id}.json"
@@ -83,9 +89,19 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"missing cluster for case {pred.case_id}")
         pairs.append((pred, gt, str(cluster_id)))
 
+    if not pairs:
+        raise SystemExit(f"no prediction JSON files in {args.predictions_dir}")
+    if len(configs) != 1:
+        raise SystemExit(
+            "predictions-dir must contain exactly one config; "
+            f"found {sorted(configs)}"
+        )
+    config = next(iter(configs))
+
     result = score_cases(
         pairs,
         cluster_key=args.cluster_key,
+        config=config,
         gt_status=args.gt_status,
         safety_hard_fail=args.safety_hard_fail,
     )

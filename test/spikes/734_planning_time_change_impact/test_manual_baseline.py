@@ -1,4 +1,4 @@
-"""PROTOCOL §9 manual baseline schema + synthetic fixture tests."""
+"""PROTOCOL §11 manual baseline schema + synthetic fixture tests."""
 
 from __future__ import annotations
 

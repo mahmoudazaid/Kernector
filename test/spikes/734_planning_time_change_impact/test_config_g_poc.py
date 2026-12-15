@@ -17,11 +17,12 @@ def _pins(**overrides):
     return base
 
 
-def test_stub_marks_all_core_dimensions_unsupported() -> None:
+def test_stub_marks_core_dimensions_out_of_scope_when_not_executed() -> None:
     pred = run_config_g_case(case_id="case-g", pins=_pins())
     assert pred.config == "G"
     assert pred.impacts == ()
-    assert set(pred.unsupported_dimensions) == {
+    assert pred.unsupported_dimensions == ()
+    assert set(pred.out_of_scope_dimensions) == {
         "work_items",
         "requirements",
         "tests",

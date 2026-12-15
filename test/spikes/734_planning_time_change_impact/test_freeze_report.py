@@ -1,4 +1,4 @@
-"""Freeze + run-record + report contracts (PROTOCOL §12)."""
+"""Freeze + run-record + report contracts (PROTOCOL §14)."""
 
 from __future__ import annotations
 
