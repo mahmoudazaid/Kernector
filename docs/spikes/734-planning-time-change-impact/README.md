@@ -21,7 +21,7 @@ Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). R
 | ShopNova migration | In progress — hash drift awaiting owner reapproval |
 | Feasibility checkpoint | Pending inventory |
 | GT freeze | Not started |
-| Config A run | Not started |
+| Config A run | Harness ready; measured run pending auth / GT |
 | Phase 1 merge | Not started |
 
 ## Phase 1 DoD (summary)
@@ -29,9 +29,9 @@ Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). R
 1. ≥30 dual-reviewed core cases frozen with leakage controls
 2. Reusable foundation under `data/eval/spikes/734/` mergeable to `main`
 3. Config A executed via real Kernector capabilities only
-4. Metrics + 95% CIs + safety gates + manual baseline reported
-5. Decision: GO / Conditional GO / exploratory / Inconclusive
-6. Independent of `#608` / `#738` completion
+4. Metrics + 95% CIs + safety gates + manual baseline reported (A–F as available)
+5. Decision: GO / Conditional GO / exploratory / Inconclusive — no assumed Kernector superiority
+6. Independent of `#608` / `#738` completion for foundation merge
 
 ## Verify
 

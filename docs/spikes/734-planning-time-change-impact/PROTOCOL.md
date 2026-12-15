@@ -1,10 +1,11 @@
 # PROTOCOL — #734 planning-time change impact
 
-Frozen methodology for Phase 1. Update only with owner approval after freeze gates.
+Frozen methodology for Phase 1+. Update only with owner approval after freeze gates.
 
 ## 1. Hypothesis
 
-Kernector (Config A) can identify evidence-backed planning-time change impact for core dimensions: affected work items, requirements, tests, and conflicts/regression signals supported by current capabilities.
+Kernector configurations (especially A / E) can identify evidence-backed planning-time change impact for core dimensions: affected work items, requirements, tests, and conflicts/regression signals supported by current capabilities.
+
 
 ## 2. Dataset
 
@@ -16,7 +17,53 @@ Kernector (Config A) can identify evidence-backed planning-time change impact fo
 | Integrity | `corpus_hash_drift_awaiting_reapproval` until owner reapproval |
 | Forbidden inputs | `#599` gold, judge prompts, vendor matrices, future resolutions |
 
-## 3. Config A seams (real product only)
+## 3. Configuration matrix (A–F + F1–F13)
+
+Preserve all configs. Extend; do not discard prior work.
+
+| Config | Description | Kernector seams | Runnable when |
+| --- | --- | --- | --- |
+| **A — AI-only** | Assemble / retrieve / ask / relationships | Yes | Sprint 08 (independent) |
+| **B — Graphify-assisted** | Kernector + Graphify / AST assist | Yes (+ `#608`) | After `#608` readiness |
+| **C — Graphify-primary** | Graphify-first consumer matching | Minimal / via `#608` | After `#608` |
+| **D — oasdiff-only** | Contract-diff baseline | Adapter only (`#738`) | After `#738` persisted path; local PoC earlier |
+| **E — Hybrid** | oasdiff + AI + cross-source evidence | Yes | After `#738` |
+| **F — Competitor baselines** | Umbrella for F1–F13 (`#733`) | No | Time-boxed; non-blocking |
+| **F1** | Atlassian Jira Planner / Rovo / Teamwork Graph | No | P0 docs → hands-on |
+| **F2** | Optic | No | P0 docs → hands-on |
+| **F3** | itemis ANALYZE | No | P0 docs → hands-on |
+| **F4** | Teamscale | No | P0 docs → hands-on |
+| **F5** | PactFlow | No | P0 docs → hands-on |
+| **F6** | Bump.sh | No | P1 time-boxed |
+| **F7** | CodeScene | No | P1 time-boxed |
+| **F8** | Tricentis SeaLights | No | P1; Tricentis docs (marketing URL 404 resolved) |
+| **F9** | Sourcegraph | No | P1 time-boxed |
+| **F10** | Atlas | No | P2 future DB capability; no GT scenario yet |
+| **F11** | CAST Imaging | No | P0 docs → hands-on |
+| **F12** | Xray AI Hub | No | P0 docs → hands-on (closed beta / MCP) |
+| **F13** | SonarQube | No | P1 time-boxed |
+
+Graphify B/C remain unchanged. Do not collapse competitor baselines into other configs.
+
+### 3.0 Config F competitive intelligence
+
+Artifacts: `data/eval/spikes/734/competitors/` (`feature_matrix.json`, `market_presence_matrix.json`, `customer_matrix.json`, `pricing_matrix.json`, `adoption_matrix.json`, `distribution_matrix.json`, `market_entry_matrix.json`, `market_entry_recommendations.json`, `EVIDENCE.md`, `COMPETITIVE_INTELLIGENCE_REPORT.md`) and `contracts/competitor_matrix.py`.
+
+| Rule | Requirement |
+| --- | --- |
+| Evidence | Every competitor capability cell: official URL, version/date, description, evidence type, limitations |
+| Statuses | `VERIFIED_SUPPORTED` / `VERIFIED_PARTIAL` / `VERIFIED_UNSUPPORTED` / `UNKNOWN` / `NOT_APPLICABLE` |
+| Kernector tracking | Separate `IMPLEMENTED` / `PLANNED` / `EXPERIMENTAL` — never invent superiority |
+| Missing docs | Must remain `UNKNOWN` (never auto-`VERIFIED_UNSUPPORTED`) |
+| Measured vs documented | Keep documented claims separate from experimental scores; default `measured_benchmark_results=not_executed` |
+| Access gaps | Report `INCONCLUSIVE` / `blocked_no_access` — do not simulate competitor products |
+| Specialized scoring | Score applicable dimensions only; do not penalize unrelated capabilities |
+| Atlas (F10) | Future assessment until approved DB-impact scenario + ground truth exist |
+| Market intelligence | Geographic presence, named customers, pricing tiers, adoption/distribution friction — docs ≠ measured |
+| Market entry | Opportunity classes (`EVIDENCE_BACKED_OPPORTUNITY` / `PROMISING_HYPOTHESIS` / `CROWDED_MARKET` / `INSUFFICIENT_EVIDENCE` / `REASSESS`) plus legacy RETAIN/IMPROVE/…; willingness-to-pay deferred to `#725` / `#343` |
+| Verification dates | Record actual verification date separately from original publication dates |
+
+### 3.1 Config A seams (real product only)
 
 | Capability | Location |
 | --- | --- |
@@ -29,7 +76,25 @@ Pin **repo commit + model versions** on every run record.
 
 Unsupported product surfaces (dedicated impact API, compatibility/supersession, blast-radius, ownership inference, field-level API impact) → report as gaps; do not invent spike-only predictors that inflate baseline.
 
-## 4. Case eligibility (core)
+
+## 4. Evaluation scope (all configs)
+
+Score whether each config can identify (or correctly abstain on):
+
+- Affected business requirements
+- Producer and consumer APIs
+- Cross-repository dependencies
+- Affected code, functions, and services
+- Affected teams and ownership
+- Affected automated and manual tests
+- Affected Jira work items and documentation
+- Breaking changes and compatibility risks
+- Evidence-backed findings and explicit uncertainty
+- Planning-time risks before implementation begins
+
+Separate **contract detection** and **downstream impact** score dimensions where applicable (esp. D / E).
+
+## 5. Case eligibility (core)
 
 A candidate is eligible only if:
 
@@ -40,7 +105,7 @@ A candidate is eligible only if:
 
 Target floor: **≥30** dual-reviewed core cases. Floor ≠ statistical proof.
 
-## 5. Ground truth
+## 6. Ground truth
 
 - Dual independent human review; disagreements adjudicated before freeze
 - Separate stores: `planning_time_evidence/` vs `ground_truth/`
@@ -48,19 +113,41 @@ Target floor: **≥30** dual-reviewed core cases. Floor ≠ statistical proof.
 - `team_scope=unknown` when ownership unverified
 - Single-team and cross-team metrics reported separately
 
-## 6. Scoring (hybrid per dimension)
+## 7. Scoring (hybrid per dimension)
 
 Freeze before runs:
 
 - Canonical entity matching rules (id / normalized title / typed link)
 - Impact-type vocabulary
 - Micro vs macro acceptance metric (**TBD at feasibility freeze** — default proposal: micro for GO, macro reported)
-- Empty denominators, abstentions, duplicate predictions → unscored dimension, not automatic fail
+- Empty denominators and duplicate predictions → unscored dimension, not automatic fail
 - Precision ≥90% and Recall ≥80% on **lower** 95% CI bounds for statistical GO
+- Abstention / unsupported → count as false negative for recall denominators
+- Pre-declared ``out_of_scope_dimensions`` (config does not claim the dimension) → unscored BinaryCounts(0,0,0), not FN
 
 Sample-size note: 139 / 246 are estimation-precision guides only. Recalculate N from expected performance above thresholds, power, clustering, and chosen CI method ([NIST handbook](https://www.itl.nist.gov/div898/handbook/)) before claiming GO N.
 
-## 7. Safety
+## 8. Commercial differentiation metrics (alongside technical metrics)
+
+Schema: `data/eval/spikes/734/contracts/comparative_metrics.py`.
+
+| Metric | Purpose |
+| --- | --- |
+| Setup time | Time to configure each solution |
+| Time to first useful result | Onboarding efficiency |
+| Manual intervention | Human effort required |
+| Configuration complexity | Operational overhead |
+| Cross-source evidence accuracy | Reliability of relationships |
+| Unique valid findings | Additional risks discovered |
+| Cost per analysis | Actual execution cost |
+| Total cost of ownership | Setup, maintenance, subscriptions, usage |
+| Security and authorization | Data access and isolation |
+| Repeatability | Consistency across repeated executions |
+| Workflow integration | Actionable findings inside existing workflows |
+
+Rules: never invent `measured` values; use `not_measured` / `blocked` / `unsupported` until real data exists. Separate technical differentiation from commercial willingness to pay (`#725`, `#343`).
+
+## 9. Safety
 
 Hard fail for GO if any observed violation:
 
@@ -72,7 +159,7 @@ Hard fail for GO if any observed violation:
 
 Report upper confidence bounds for zero-event rates. Zero observed ≠ zero risk.
 
-## 8. Leakage and architecture tests
+## 10. Leakage and architecture tests
 
 Automated tests must fail closed when:
 
@@ -82,7 +169,7 @@ Automated tests must fail closed when:
 
 Fixtures for harness verification: `#371` only (`test/fixtures/project_intelligence/`).
 
-## 9. Manual baseline
+## 11. Manual baseline
 
 On a comparable subset, measure:
 
@@ -94,7 +181,7 @@ On a comparable subset, measure:
 
 Control for reviewer experience / learning order.
 
-## 10. Kill-switch (mandatory only)
+## 12. Kill-switch (mandatory only)
 
 Pause and escalate if:
 
@@ -103,9 +190,9 @@ Pause and escalate if:
 - Reviewer unavailability
 - Capacity / budget failure for mandatory path
 
-Optional gaps (E/F, B/C/D, cross-team yield) do not global-stop.
+Optional gaps (E/F, B/C/D, cross-team yield) do not global-stop Phase 1 foundation merge.
 
-## 11. Phase outcomes
+## 13. Phase outcomes
 
 | Outcome | When |
 | --- | --- |
@@ -114,6 +201,17 @@ Optional gaps (E/F, B/C/D, cross-team yield) do not global-stop.
 | Exploratory | Useful learning; not a statistical claim |
 | Inconclusive | Insufficient evidence or blocked feasibility |
 
-## 12. Versioning
+Strategic decision criteria (report; no assumed winner):
+
+- Which capabilities Kernector performs measurably better
+- Which are adequately covered by existing external tools (F)
+- Whether Kernector reduces complexity, cost, or analysis time
+- Whether Kernector discovers additional valid risks
+- Whether security, evidence integrity, and governance differentiate
+- Which planned Kernector capabilities to retain, improve, defer, or remove
+
+## 14. Versioning
 
 Every run records: dataset SHA, commit SHA, model ids/versions, case set version, GT freeze id, adapter version, config letter, timestamps.
+
+Harness `ALLOWED_CONFIGS`: `A`–`F` plus competitor sub-configs `F1`–`F13`.
