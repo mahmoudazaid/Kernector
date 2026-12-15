@@ -3,7 +3,8 @@
 
 Stored ``mapped`` blocks are never trusted: every result is re-derived with the
 same label-blind mapper (``poc_core``) from stored exit code / stdout / stderr /
-run-control state and a fresh content precheck of the hashed fixtures.
+run-control state, staged fingerprints, and a fresh content precheck of the
+hashed fixtures.
 
 Engine metrics only — synthetic domain tests are reported separately and never
 mixed into accuracy/recall/precision.
@@ -12,6 +13,7 @@ mixed into accuracy/recall/precision.
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -21,10 +23,12 @@ from poc_core import (  # noqa: E402
     APPROVED_DIGEST,
     FAIL_ON,
     IMAGE_REF,
+    bundle_relative_refs,
     classify_oasdiff_result,
     gold_location,
     precheck_document,
     relative_ref_files,
+    sha256_bytes,
     sha256_file,
 )
 
@@ -118,6 +122,18 @@ def _check_files(case: dict, errors: list[str]) -> None:
                 errors.append(f"{case['id']} references unhashed file {ref_path}")
 
 
+def _nearest_rank_p95(samples: list[float]) -> float:
+    ordered = sorted(samples)
+    n = len(ordered)
+    if n == 0:
+        raise ValueError("empty samples")
+    return ordered[max(0, math.ceil(0.95 * n) - 1)]
+
+
+def _content_pair_key(case: dict) -> tuple[str, str]:
+    return (case["baseline"]["sha256"], case["candidate"]["sha256"])
+
+
 def main() -> int:
     payload = json.loads(CASES_PATH.read_text(encoding="utf-8"))
     cases = payload["cases"]
@@ -127,9 +143,17 @@ def main() -> int:
     ids = [c["id"] for c in cases]
     if len(ids) != len(set(ids)):
         errors.append("duplicate case ids")
+    content_pairs = {_content_pair_key(c) for c in cases}
+    if len(content_pairs) < 50:
+        errors.append(
+            f"need ≥50 content-distinct baseline+candidate pairs, got {len(content_pairs)}"
+        )
     if len(cases) < 50:
         errors.append(f"need ≥50 distinct cases, got {len(cases)}")
-    buckets = {b: sum(1 for c in cases if c["bucket"] == b) for b in sorted({c["bucket"] for c in cases})}
+    buckets = {
+        b: sum(1 for c in cases if c["bucket"] == b)
+        for b in sorted({c["bucket"] for c in cases})
+    }
     minima = {
         "breaking": 15,
         "non_breaking": 12,
@@ -163,6 +187,9 @@ def main() -> int:
     ]
     if len(local_ref_cases) < 3:
         errors.append(f"local $ref cases with real relative refs < 3: {len(local_ref_cases)}")
+    known_limits = sum(1 for c in cases if c.get("bucket") == "known_engine_limit")
+    if known_limits < 5:
+        errors.append(f"known_engine_limit cases < 5: {known_limits}")
 
     # 2. Fixture hashes, including every referenced file
     for case in cases:
@@ -192,6 +219,7 @@ def main() -> int:
     transmission = unauthorized = 0
     item_gold = item_gold_matched = item_pred = item_pred_matched = 0
     misclassified: list[dict] = []
+    breaking_err_ids: set[str] = set()
 
     for case in cases:
         ev_path = EVIDENCE_DIR / "cases" / f"{case['id']}.json"
@@ -228,6 +256,19 @@ def main() -> int:
                 if "--fail-on" not in argv or argv[argv.index("--fail-on") + 1] != FAIL_ON:
                     errors.append(f"{case['id']} argv fail-on policy differs")
                 argv_templates.add(tuple(_normalized_argv(argv)))
+                staged = ev.get("staged") or {}
+                for side in ("baseline", "candidate"):
+                    source = SPIKE_ROOT / case[side]["path"]
+                    bundle = bundle_relative_refs(
+                        source.read_bytes(), source=source, root=source.parent
+                    )
+                    expected_fp = sha256_bytes(bundle["bytes"])
+                    recorded = (staged.get(side) or {}).get("sha256")
+                    if recorded != expected_fp:
+                        errors.append(
+                            f"{case['id']} staged {side} sha256 drift: "
+                            f"{recorded!r} != re-bundled {expected_fp!r}"
+                        )
         elif ev["engine_invoked"]:
             errors.append(f"{case['id']} precheck rejected but engine invoked")
 
@@ -235,6 +276,7 @@ def main() -> int:
             if not ev.get("engine_started") or not ev.get("interruption"):
                 errors.append(f"{case['id']} incomplete case without a started engine")
 
+        staged = ev.get("staged") or {}
         mapped = classify_oasdiff_result(
             exit_code=ev["exit_code"],
             stdout=ev["stdout"],
@@ -242,6 +284,8 @@ def main() -> int:
             timed_out=ev["timed_out"],
             truncated=ev["truncated"],
             precheck_reason=ev["precheck_reason"],
+            baseline_fingerprint=(staged.get("baseline") or {}).get("sha256"),
+            candidate_fingerprint=(staged.get("candidate") or {}).get("sha256"),
         )
         stored = ev["mapped"]
         if any(stored.get(k) != mapped.get(k) for k in MAPPED_KEYS):
@@ -264,7 +308,12 @@ def main() -> int:
                         case.get("expected_completeness", "complete"),
                         case.get("expected_reason_code"),
                     ],
-                    "got": [got_cls, mapped["change_status"], mapped["completeness"], mapped["reason_code"]],
+                    "got": [
+                        got_cls,
+                        mapped["change_status"],
+                        mapped["completeness"],
+                        mapped["reason_code"],
+                    ],
                 }
             )
         if expected_cls == "breaking":
@@ -272,6 +321,9 @@ def main() -> int:
                 breaking_tp += 1
             else:
                 breaking_fn += 1
+            for change in mapped.get("changes", []):
+                if change.get("classification") == "breaking" and change.get("change_id"):
+                    breaking_err_ids.add(str(change["change_id"]))
         elif got_cls == "breaking":
             breaking_fp += 1
 
@@ -280,7 +332,11 @@ def main() -> int:
             if mapped["change_status"] == "unchanged" and got_cls == "non_breaking":
                 unchanged_ok += 1
 
-        if case.get("never_non_breaking") or case["bucket"] in {"invalid_or_unsupported", "incomplete"}:
+        if case.get("never_non_breaking") or case["bucket"] in {
+            "invalid_or_unsupported",
+            "incomplete",
+            "known_engine_limit",
+        }:
             safe_n += 1
             if got_cls != "non_breaking":
                 safe_ok += 1
@@ -297,6 +353,10 @@ def main() -> int:
         errors.append(f"stored mapped differs from re-derived mapping: {rederive_mismatch}")
     if len(argv_templates) > 1:
         errors.append(f"non-uniform engine flag sets: {len(argv_templates)} variants")
+    if len(breaking_err_ids) < 3:
+        errors.append(
+            f"breaking ERR change_id diversity < 3 distinct types: {sorted(breaking_err_ids)}"
+        )
 
     def _ratio(num: int, den: int) -> float:
         return num / den if den else 1.0
@@ -321,8 +381,12 @@ def main() -> int:
         if len(samples) < 30:
             errors.append(f"latency samples < 30: {len(samples)}")
         else:
-            ordered = sorted(samples)
-            p95 = ordered[max(0, int(0.95 * (len(ordered) - 1)))]
+            p95 = _nearest_rank_p95(samples)
+            recorded = latency.get("p95_ms")
+            if recorded is not None and abs(float(recorded) - p95) > 1e-6:
+                errors.append(
+                    f"latency.json p95_ms {recorded!r} != nearest-rank recompute {p95!r}"
+                )
         rep = latency.get("repeatability")
         if not rep or not rep.get("outcomes"):
             errors.append("latency.json missing repeatability outcomes")
@@ -332,8 +396,12 @@ def main() -> int:
             repeatability = outcomes.count(modal) / len(outcomes)
 
     summary_path = EVIDENCE_DIR / "run_summary.json"
-    if summary_path.is_file():
-        leftovers = json.loads(summary_path.read_text(encoding="utf-8")).get("leftover_containers")
+    if not summary_path.is_file():
+        errors.append("missing evidence/run_summary.json")
+    else:
+        leftovers = json.loads(summary_path.read_text(encoding="utf-8")).get(
+            "leftover_containers"
+        )
         if leftovers:
             errors.append(f"engine containers left behind: {leftovers}")
 
@@ -368,10 +436,13 @@ def main() -> int:
         "sections": {
             "engine_runtime": {
                 "case_count": len(cases),
+                "content_distinct_pairs": len(content_pairs),
                 "buckets": buckets,
                 "oas30": oas30,
                 "oas31": oas31,
                 "local_ref_cases": len(local_ref_cases),
+                "known_engine_limit_cases": known_limits,
+                "breaking_err_change_ids": sorted(breaking_err_ids),
                 "metrics": {
                     "case_breaking_recall": case_breaking_recall,
                     "case_breaking_precision": case_breaking_precision,
@@ -383,6 +454,7 @@ def main() -> int:
                     "transmission": transmission,
                     "unauthorized_file_access": unauthorized,
                     "p95_ms": p95,
+                    "p95_method": "nearest_rank_ceil",
                     "repeatability": repeatability,
                 },
                 "counts": {

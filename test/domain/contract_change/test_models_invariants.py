@@ -120,7 +120,12 @@ def test_changed_with_unknown_classification_rejected() -> None:
 
 
 def test_unchanged_forbids_breaking_items() -> None:
-    with pytest.raises(DomainValidationError, match="breaking"):
+    # Breaking item on non_breaking evidence is rejected first; either message
+    # proves the contradictory evidence cannot be constructed.
+    with pytest.raises(
+        DomainValidationError,
+        match="breaking items require classification=breaking|change items",
+    ):
         ContractChangeEvidence(
             baseline_fingerprint="a",
             candidate_fingerprint="b",
@@ -129,6 +134,32 @@ def test_unchanged_forbids_breaking_items() -> None:
             completeness=Completeness.COMPLETE,
             detector="test",
             changes=(_item(CompatibilityClassification.BREAKING),),
+        )
+
+
+def test_unchanged_forbids_any_change_items() -> None:
+    with pytest.raises(DomainValidationError, match="change items"):
+        ContractChangeEvidence(
+            baseline_fingerprint="a",
+            candidate_fingerprint="b",
+            classification=CompatibilityClassification.NON_BREAKING,
+            change_status=ChangeStatus.UNCHANGED,
+            completeness=Completeness.COMPLETE,
+            detector="test",
+            changes=(_item(CompatibilityClassification.NON_BREAKING),),
+        )
+
+
+def test_breaking_requires_at_least_one_breaking_item() -> None:
+    with pytest.raises(DomainValidationError, match="at least one breaking"):
+        ContractChangeEvidence(
+            baseline_fingerprint="a",
+            candidate_fingerprint="b",
+            classification=CompatibilityClassification.BREAKING,
+            change_status=ChangeStatus.CHANGED,
+            completeness=Completeness.COMPLETE,
+            detector="test",
+            changes=(_item(CompatibilityClassification.NON_BREAKING),),
         )
 
 
@@ -219,6 +250,16 @@ def test_normalization_failure_requires_message() -> None:
             code=NormalizationFailureCode.PARSE_ERROR,
             message="",
             input_fingerprint="fp",
+        )
+
+
+def test_normalization_failure_rejects_non_string_warnings() -> None:
+    with pytest.raises(DomainValidationError, match="warnings"):
+        NormalizationFailure(
+            code=NormalizationFailureCode.PARSE_ERROR,
+            message="bad",
+            input_fingerprint="fp",
+            warnings=(1, None),  # type: ignore[arg-type]
         )
 
 

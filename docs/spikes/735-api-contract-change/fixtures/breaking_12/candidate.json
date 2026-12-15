@@ -60,7 +60,7 @@
       "Item4": {
         "properties": {
           "id": {
-            "type": "string"
+            "type": "integer"
           },
           "name": {
             "type": "string"
@@ -116,7 +116,7 @@
     }
   },
   "info": {
-    "title": "Sample API",
+    "title": "Breaking API 12",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",
@@ -181,6 +181,23 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Item3"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/4": {
+      "get": {
+        "operationId": "getItem4",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item4"
                 }
               }
             },

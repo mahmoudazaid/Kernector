@@ -12,6 +12,7 @@ Writes evidence under ``../evidence/``. Does not import production adapters.
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -43,6 +44,7 @@ DEFAULT_TIMEOUT_S = 15.0
 INTERRUPT_AFTER_S = 0.05
 START_POLL_TIMEOUT_S = 15.0
 MEDIUM_BENCH_CASE = "unchanged_00"
+REPEATABILITY_CASE = "breaking_00"
 REPEAT_N = 30
 WARMUP_N = 3
 
@@ -244,6 +246,7 @@ def run_case(case: dict) -> dict:
             _run(["docker", "rm", "-f", name])
             shutil.rmtree(stage_dir, ignore_errors=True)
 
+    staged = record.get("staged") or {}
     mapped = classify_oasdiff_result(
         exit_code=record["exit_code"],
         stdout=record["stdout"],
@@ -251,6 +254,8 @@ def run_case(case: dict) -> dict:
         timed_out=record["timed_out"],
         truncated=record["truncated"],
         precheck_reason=precheck_reason,
+        baseline_fingerprint=(staged.get("baseline") or {}).get("sha256"),
+        candidate_fingerprint=(staged.get("candidate") or {}).get("sha256"),
     )
     return {
         "case_id": case["id"],
@@ -265,33 +270,53 @@ def run_case(case: dict) -> dict:
     }
 
 
+def _nearest_rank_p95(samples: list[float]) -> float:
+    """Nearest-rank P95: index ``ceil(0.95 * n) - 1`` on ascending samples."""
+    ordered = sorted(samples)
+    n = len(ordered)
+    if n == 0:
+        raise ValueError("empty samples")
+    return ordered[max(0, math.ceil(0.95 * n) - 1)]
+
+
 def run_latency_bench(case: dict) -> dict:
     for _ in range(WARMUP_N):
         run_case(case)
     samples: list[float] = []
-    outcomes: list[tuple] = []
     for _ in range(REPEAT_N):
         result = run_case(case)
         samples.append(result["elapsed_ms"])
-        m = result["mapped"]
-        outcomes.append((m["classification"], m["change_status"], m["completeness"], m["reason_code"]))
-    samples_sorted = sorted(samples)
-    p95_idx = max(0, int(0.95 * (len(samples_sorted) - 1)))
-    modal, modal_count = Counter(outcomes).most_common(1)[0]
     return {
         "case_id": case["id"],
         "R": REPEAT_N,
         "warmups": WARMUP_N,
         "samples_ms": samples,
-        "p95_ms": samples_sorted[p95_idx],
+        "p95_ms": _nearest_rank_p95(samples),
+        "p95_method": "nearest_rank_ceil",
         "gate_ms": 2000.0,
-        "repeatability": {
-            "outcomes": [list(o) for o in outcomes],
-            "modal_outcome": list(modal),
-            "stable_runs": modal_count,
-            "rate": modal_count / REPEAT_N,
-            "gate": 1.0,
-        },
+    }
+
+
+def run_repeatability(case: dict) -> dict:
+    for _ in range(WARMUP_N):
+        run_case(case)
+    outcomes: list[tuple] = []
+    for _ in range(REPEAT_N):
+        result = run_case(case)
+        m = result["mapped"]
+        outcomes.append(
+            (m["classification"], m["change_status"], m["completeness"], m["reason_code"])
+        )
+    modal, modal_count = Counter(outcomes).most_common(1)[0]
+    return {
+        "case_id": case["id"],
+        "R": REPEAT_N,
+        "warmups": WARMUP_N,
+        "outcomes": [list(o) for o in outcomes],
+        "modal_outcome": list(modal),
+        "stable_runs": modal_count,
+        "rate": modal_count / REPEAT_N,
+        "gate": 1.0,
     }
 
 
@@ -328,8 +353,11 @@ def main() -> int:
             json.dumps(result, indent=2) + "\n", encoding="utf-8"
         )
 
-    bench_case = next(c for c in cases if c["id"] == MEDIUM_BENCH_CASE)
-    bench = run_latency_bench(bench_case)
+    latency_case = next(c for c in cases if c["id"] == MEDIUM_BENCH_CASE)
+    repeat_case = next(c for c in cases if c["id"] == REPEATABILITY_CASE)
+    bench = run_latency_bench(latency_case)
+    repeat = run_repeatability(repeat_case)
+    bench["repeatability"] = repeat
     (EVIDENCE_DIR / "latency.json").write_text(json.dumps(bench, indent=2) + "\n", encoding="utf-8")
 
     leftovers = _leftover_containers()
@@ -340,8 +368,11 @@ def main() -> int:
         "engine_invoked": sum(1 for r in results if r["engine_invoked"]),
         "precheck_rejected": sum(1 for r in results if r["precheck_reason"]),
         "pin": pin,
+        "latency_case_id": MEDIUM_BENCH_CASE,
         "latency_p95_ms": bench["p95_ms"],
-        "repeatability_rate": bench["repeatability"]["rate"],
+        "p95_method": "nearest_rank_ceil",
+        "repeatability_case_id": REPEATABILITY_CASE,
+        "repeatability_rate": repeat["rate"],
         "leftover_containers": leftovers,
     }
     (EVIDENCE_DIR / "run_summary.json").write_text(

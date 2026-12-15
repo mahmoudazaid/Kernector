@@ -3,225 +3,229 @@
   "R": 30,
   "warmups": 3,
   "samples_ms": [
-    179.7431660000015,
-    161.56233299999911,
-    193.2226249999971,
-    202.95200000000335,
-    235.51924999999585,
-    177.72674999999793,
-    169.83816699999466,
-    182.93616700000115,
-    203.93199999999467,
-    218.02674999999994,
-    180.36883399999937,
-    186.49208300000453,
-    325.22062500000004,
-    215.89008400000154,
-    180.364541000003,
-    235.01454200000182,
-    178.86358299999472,
-    198.07754100000352,
-    195.6150839999964,
-    183.9926249999948,
-    200.34100000000166,
-    232.89387499999492,
-    177.41637499999996,
-    209.53091700000215,
-    204.6858329999992,
-    212.78366700000362,
-    257.78329199999916,
-    188.8018749999958,
-    190.83512499999955,
-    166.91095800000255
+    345.7018329999997,
+    238.1590419999995,
+    221.8540830000002,
+    240.0119580000002,
+    244.05045800000025,
+    213.58316699999946,
+    180.60316599999737,
+    199.58754200000328,
+    607.3155000000021,
+    268.87687500000015,
+    258.1005420000011,
+    291.1994169999979,
+    256.8437080000017,
+    216.87029099999933,
+    265.0486249999986,
+    188.02870799999738,
+    186.4391250000068,
+    566.8794160000061,
+    276.153708999999,
+    229.5750830000003,
+    190.58091699999835,
+    193.35083299999667,
+    203.381708000002,
+    186.87445799999836,
+    190.50558299999665,
+    197.67941699999625,
+    203.93758400000195,
+    196.92608300000103,
+    183.21379199999654,
+    183.11775000000097
   ],
-  "p95_ms": 235.51924999999585,
+  "p95_ms": 566.8794160000061,
+  "p95_method": "nearest_rank_ceil",
   "gate_ms": 2000.0,
   "repeatability": {
+    "case_id": "breaking_00",
+    "R": 30,
+    "warmups": 3,
     "outcomes": [
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ],
       [
-        "non_breaking",
-        "unchanged",
+        "breaking",
+        "changed",
         "complete",
         null
       ]
     ],
     "modal_outcome": [
-      "non_breaking",
-      "unchanged",
+      "breaking",
+      "changed",
       "complete",
       null
     ],

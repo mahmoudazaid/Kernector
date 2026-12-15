@@ -27,7 +27,13 @@ def _write(path: Path, text: str) -> str:
     return _sha256_bytes(data)
 
 
-def _base_paths(version: str, n_ops: int = 8) -> dict:
+def _base_paths(
+    version: str,
+    n_ops: int = 8,
+    *,
+    title: str = "Sample API",
+    info_version: str = "1.0.0",
+) -> dict:
     paths: dict = {}
     for i in range(n_ops):
         paths[f"/items/{i}"] = {
@@ -58,41 +64,32 @@ def _base_paths(version: str, n_ops: int = 8) -> dict:
     }
     doc = {
         "openapi": version,
-        "info": {"title": "Sample API", "version": "1.0.0"},
+        "info": {"title": title, "version": info_version},
         "paths": paths,
         "components": {"schemas": schemas},
     }
     return doc
 
 
-def _dump(doc: dict, *, compact: bool = False) -> str:
-    if compact:
-        return json.dumps(doc, separators=(",", ":"), sort_keys=True) + "\n"
-    return json.dumps(doc, indent=2, sort_keys=True) + "\n"
+def _apply_breaking_mutation(cand: dict, idx: int) -> tuple[list[dict], list[str]]:
+    """Diversify ERR kinds so recall is not path-removal-only.
 
+    idx 0–4 keep multi path-removals; idx ≥5 cycle through distinct ERR types.
+    """
+    gold_items: list[dict] = []
+    tags: list[str] = []
+    case_id = f"breaking_{idx:02d}"
+    path_keys = list(cand["paths"])
+    target = f"/items/{idx % len(path_keys)}" if path_keys else "/items/0"
+    kind = "path_removed" if idx < 5 else (
+        "required_prop",
+        "response_removed",
+        "type_changed",
+        "request_required",
+        "status_removed",
+    )[(idx - 5) % 5]
 
-def _file_entry(path: Path, sha: str) -> dict:
-    return {"path": str(path.relative_to(SPIKE_ROOT)), "sha256": sha}
-
-
-def _clone(doc: dict) -> dict:
-    return json.loads(json.dumps(doc))
-
-
-def main() -> None:
-    cases: list[dict] = []
-    FIXTURES.mkdir(parents=True, exist_ok=True)
-
-    # --- breaking (15): include ≥5 multi-change; mix 3.0 / 3.1 ---
-    for idx in range(15):
-        ver = "3.0.3" if idx < 8 else "3.1.0"
-        oas_label = "openapi_3_0" if ver.startswith("3.0") else "openapi_3_1"
-        case_id = f"breaking_{idx:02d}"
-        base = _base_paths(ver)
-        cand = _clone(base)
-        gold_items: list[dict] = []
-        multi = idx < 5
-        # Always remove at least one operation (breaking).
+    if kind == "path_removed" or idx < 5:
         removed = cand["paths"].pop(f"/items/{idx % 8}", None)
         assert removed is not None
         gold_items.append(
@@ -102,8 +99,8 @@ def main() -> None:
                 "classification": "breaking",
             }
         )
-        if multi:
-            # Additional distinct path removals → one ERR each (stable vs property side-effects).
+        tags.append("path-removed")
+        if idx < 5:
             other_path = (idx + 1) % 8
             if other_path == idx % 8:
                 other_path = (other_path + 1) % 8
@@ -127,6 +124,112 @@ def main() -> None:
                         "classification": "breaking",
                     }
                 )
+        return gold_items, tags
+
+    schema_name = f"Item{idx % 8}"
+    # Gold locations use /paths/.../get so gold_location() matches oasdiff
+    # item_location() ("GET /items/N"). Schema pointers never match.
+    op_gold = f"/paths/~1items~1{idx % 8}/get"
+    if kind == "required_prop":
+        # Removing a required response property is ERR (adding one is INFO only).
+        schema = cand["components"]["schemas"][schema_name]
+        del schema["properties"]["id"]
+        schema["required"] = [r for r in schema.get("required", []) if r != "id"]
+        gold_items.append(
+            {
+                "change_id": f"{case_id}_rm_req_prop",
+                "location": op_gold,
+                "classification": "breaking",
+            }
+        )
+        tags.append("required-property-removed")
+    elif kind == "response_removed":
+        op = cand["paths"][target]["get"]
+        del op["responses"]["200"]
+        op["responses"]["204"] = {"description": "no content"}
+        gold_items.append(
+            {
+                "change_id": f"{case_id}_rm_resp",
+                "location": op_gold,
+                "classification": "breaking",
+            }
+        )
+        tags.append("response-removed")
+    elif kind == "type_changed":
+        cand["components"]["schemas"][schema_name]["properties"]["id"] = {
+            "type": "integer"
+        }
+        gold_items.append(
+            {
+                "change_id": f"{case_id}_type",
+                "location": op_gold,
+                "classification": "breaking",
+            }
+        )
+        tags.append("type-changed")
+    elif kind == "request_required":
+        cand["paths"][target]["get"]["requestBody"] = {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["payload"],
+                        "properties": {"payload": {"type": "string"}},
+                    }
+                }
+            },
+        }
+        gold_items.append(
+            {
+                "change_id": f"{case_id}_req_body",
+                "location": op_gold,
+                "classification": "breaking",
+            }
+        )
+        tags.append("request-body-required")
+    else:  # status_removed — drop 200, leave only an error response
+        op = cand["paths"][target]["get"]
+        del op["responses"]["200"]
+        op["responses"]["500"] = {"description": "error"}
+        gold_items.append(
+            {
+                "change_id": f"{case_id}_rm_200",
+                "location": op_gold,
+                "classification": "breaking",
+            }
+        )
+        tags.append("success-response-removed")
+    return gold_items, tags
+
+
+def _dump(doc: dict, *, compact: bool = False) -> str:
+    if compact:
+        return json.dumps(doc, separators=(",", ":"), sort_keys=True) + "\n"
+    return json.dumps(doc, indent=2, sort_keys=True) + "\n"
+
+
+def _file_entry(path: Path, sha: str) -> dict:
+    return {"path": str(path.relative_to(SPIKE_ROOT)), "sha256": sha}
+
+
+def _clone(doc: dict) -> dict:
+    return json.loads(json.dumps(doc))
+
+
+def main() -> None:
+    cases: list[dict] = []
+    FIXTURES.mkdir(parents=True, exist_ok=True)
+
+    # --- breaking (15): ≥5 multi-change; diversify ERR kinds for idx≥5 ---
+    for idx in range(15):
+        ver = "3.0.3" if idx < 8 else "3.1.0"
+        oas_label = "openapi_3_0" if ver.startswith("3.0") else "openapi_3_1"
+        case_id = f"breaking_{idx:02d}"
+        base = _base_paths(ver, title=f"Breaking API {idx}")
+        cand = _clone(base)
+        gold_items, _tags = _apply_breaking_mutation(cand, idx)
+        multi = idx < 5
         b_path = FIXTURES / case_id / "baseline.json"
         c_path = FIXTURES / case_id / "candidate.json"
         b_hash = _write(b_path, _dump(base))
@@ -191,12 +294,17 @@ def main() -> None:
             }
         )
 
-    # --- unchanged (5) ---
+    # --- unchanged (5): identical pairs, content-distinct across cases ---
     for idx in range(5):
         ver = "3.0.3" if idx < 3 else "3.1.0"
         oas_label = "openapi_3_0" if ver.startswith("3.0") else "openapi_3_1"
         case_id = f"unchanged_{idx:02d}"
-        base = _base_paths(ver, n_ops=4)
+        base = _base_paths(
+            ver,
+            n_ops=4 + idx,
+            title=f"Unchanged API {idx}",
+            info_version=f"1.{idx}.0",
+        )
         b_path = FIXTURES / case_id / "baseline.json"
         c_path = FIXTURES / case_id / "candidate.json"
         text = _dump(base)
@@ -465,8 +573,13 @@ def main() -> None:
         ver = "3.0.3" if idx < 2 else "3.1.0"
         oas_label = "openapi_3_0" if ver.startswith("3.0") else "openapi_3_1"
         case_id = f"incomplete_{idx:02d}"
-        n_ops = 600
-        base = _base_paths(ver, n_ops=n_ops)
+        n_ops = 600 + idx
+        base = _base_paths(
+            ver,
+            n_ops=n_ops,
+            title=f"Incomplete API {idx}",
+            info_version=f"0.{idx}.0",
+        )
         cand = _clone(base)
         for i in range(n_ops):
             cand["components"]["schemas"][f"Item{i}"]["properties"]["id"] = {
@@ -544,12 +657,16 @@ def main() -> None:
         ver = "3.0.3" if idx == 0 else "3.1.0"
         oas_label = "openapi_3_0" if ver.startswith("3.0") else "openapi_3_1"
         case_id = f"local_ref_{idx:02d}"
-        base = _base_paths(ver, n_ops=3)
+        base = _base_paths(ver, n_ops=3, title=f"Ref API {idx}")
         # extract schema to external file within fixture dir
         shared = {
             "type": "object",
             "required": ["id"],
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+            "properties": {
+                "id": {"type": "string"},
+                "name": {"type": "string"},
+                f"marker_{idx}": {"type": "string"},
+            },
         }
         shared_path = FIXTURES / case_id / "shared_schema.json"
         shared_hash = _write(shared_path, _dump(shared))
@@ -607,16 +724,222 @@ def main() -> None:
             }
         )
 
-    # Ensure OAS 3.0 / 3.1 minima with extra padding cases if needed
+    # Nested `#/` inside a companion must fail closed (not silently drop).
+    nested_id = "nested_fragment_ref"
+    nested_dir = FIXTURES / nested_id
+    nested_companion = {
+        "components": {
+            "schemas": {
+                "Outer": {
+                    "type": "object",
+                    "properties": {
+                        "inner": {"$ref": "#/components/schemas/Inner"},
+                    },
+                },
+                "Inner": {"type": "string"},
+            }
+        }
+    }
+    nested_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "Nested Fragment Ref", "version": "1.0.0"},
+        "paths": {
+            "/nested": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "$ref": "./schemas.json#/components/schemas/Outer"
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    nested_schema_path = nested_dir / "schemas.json"
+    nested_b_path = nested_dir / "baseline.json"
+    nested_c_path = nested_dir / "candidate.json"
+    nested_schema_hash = _write(nested_schema_path, _dump(nested_companion))
+    nested_b_hash = _write(nested_b_path, _dump(nested_base))
+    nested_c_hash = _write(nested_c_path, _dump(nested_base))
+    cases.append(
+        {
+            "id": nested_id,
+            "bucket": "known_engine_limit",
+            "openapi_family": "openapi_3_0",
+            "expected_classification": "unknown",
+            "expected_change_status": "unknown",
+            "expected_completeness": "complete",
+            "expected_reason_code": "comparison_failed",
+            "multi_change": False,
+            "gold_items": [],
+            "baseline": {
+                "path": str(nested_b_path.relative_to(SPIKE_ROOT)),
+                "sha256": nested_b_hash,
+            },
+            "candidate": {
+                "path": str(nested_c_path.relative_to(SPIKE_ROOT)),
+                "sha256": nested_c_hash,
+            },
+            "referenced_files": [
+                _file_entry(nested_schema_path, nested_schema_hash),
+            ],
+            "mode": "compare",
+            "never_non_breaking": True,
+            "notes": (
+                "Companion nested #/ fragment refs are not inlined; unresolved "
+                "relative refs must fail closed (never silent non_breaking)"
+            ),
+        }
+    )
+
+    def _known_limit_base(case_id: str) -> dict:
+        base = _base_paths("3.0.3", n_ops=2, title=f"Known limit {case_id}")
+        base["paths"]["/items/0"]["get"]["parameters"] = [
+            {
+                "name": "ids",
+                "in": "query",
+                "schema": {"type": "array", "items": {"type": "string"}},
+                "style": "form",
+                "explode": True,
+            }
+        ]
+        base["servers"] = [{"url": "/v1"}]
+        base["paths"]["/items/0"]["post"] = {
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/x-www-form-urlencoded": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "tags": {
+                                    "type": "array",
+                                    "items": {"type": "string"},
+                                }
+                            },
+                        },
+                        "encoding": {"tags": {"style": "form", "explode": True}},
+                    }
+                },
+            },
+            "responses": {"200": {"description": "ok"}},
+        }
+        return base
+
+    def _append_known_limit(case_id: str, mutate) -> None:
+        base = _known_limit_base(case_id)
+        cand = _clone(base)
+        mutate(cand)
+        b_path = FIXTURES / case_id / "baseline.json"
+        c_path = FIXTURES / case_id / "candidate.json"
+        b_hash = _write(b_path, _dump(base))
+        c_hash = _write(c_path, _dump(cand))
+        cases.append(
+            {
+                "id": case_id,
+                "bucket": "known_engine_limit",
+                "openapi_family": "openapi_3_0",
+                "expected_classification": "unknown",
+                "expected_change_status": "unknown",
+                "expected_completeness": "complete",
+                "expected_reason_code": "unconfirmed_change",
+                "multi_change": False,
+                "gold_items": [],
+                "baseline": {"path": str(b_path.relative_to(SPIKE_ROOT)), "sha256": b_hash},
+                "candidate": {"path": str(c_path.relative_to(SPIKE_ROOT)), "sha256": c_hash},
+                "mode": "compare",
+                "never_non_breaking": True,
+                "notes": (
+                    "Known oasdiff gap: structural delta may emit empty [] while "
+                    "fingerprints differ → unconfirmed_change (never non_breaking)"
+                ),
+            }
+        )
+
+    _append_known_limit(
+        "known_limit_explode_query",
+        lambda c: c["paths"]["/items/0"]["get"]["parameters"].__setitem__(
+            0, {**c["paths"]["/items/0"]["get"]["parameters"][0], "explode": False}
+        ),
+    )
+    _append_known_limit(
+        "known_limit_style_query",
+        lambda c: c["paths"]["/items/0"]["get"]["parameters"].__setitem__(
+            0,
+            {
+                **c["paths"]["/items/0"]["get"]["parameters"][0],
+                "style": "pipeDelimited",
+            },
+        ),
+    )
+    _append_known_limit(
+        "known_limit_encoding_explode",
+        lambda c: c["paths"]["/items/0"]["post"]["requestBody"]["content"][
+            "application/x-www-form-urlencoded"
+        ]["encoding"].__setitem__("tags", {"style": "form", "explode": False}),
+    )
+    _append_known_limit(
+        "known_limit_servers",
+        lambda c: c.__setitem__("servers", [{"url": "/v2"}]),
+    )
+
+    # Title-only change: can yield empty [] with fingerprint mismatch.
+    title_id = "title_only_empty_diff"
+    title_base = _base_paths("3.1.0", n_ops=3, title="Title Base")
+    title_cand = _clone(title_base)
+    title_cand["info"]["title"] = "Title Changed Only"
+    title_b_path = FIXTURES / title_id / "baseline.json"
+    title_c_path = FIXTURES / title_id / "candidate.json"
+    title_b_hash = _write(title_b_path, _dump(title_base))
+    title_c_hash = _write(title_c_path, _dump(title_cand))
+    cases.append(
+        {
+            "id": title_id,
+            "bucket": "known_engine_limit",
+            "openapi_family": "openapi_3_1",
+            "expected_classification": "unknown",
+            "expected_change_status": "unknown",
+            "expected_completeness": "complete",
+            "expected_reason_code": "unconfirmed_change",
+            "multi_change": False,
+            "gold_items": [],
+            "baseline": {
+                "path": str(title_b_path.relative_to(SPIKE_ROOT)),
+                "sha256": title_b_hash,
+            },
+            "candidate": {
+                "path": str(title_c_path.relative_to(SPIKE_ROOT)),
+                "sha256": title_c_hash,
+            },
+            "mode": "compare",
+            "never_non_breaking": True,
+            "notes": (
+                "Info.title-only delta: empty engine [] with distinct fingerprints "
+                "must be unconfirmed_change (never non_breaking)"
+            ),
+        }
+    )
+
+    # Ensure OAS 3.0 / 3.1 minima with real optional-prop INFO padding.
     def count_family(family: str) -> int:
         return sum(1 for c in cases if c.get("openapi_family") == family)
 
     pad = 0
     while count_family("openapi_3_0") < 20:
         case_id = f"pad_30_{pad:02d}"
-        base = _base_paths("3.0.3", n_ops=3)
+        base = _base_paths("3.0.3", n_ops=3 + (pad % 2), title=f"Pad Base {pad}")
         cand = _clone(base)
-        cand["info"]["title"] = f"Pad {pad}"
+        cand["components"]["schemas"]["Item0"]["properties"][f"extra_{pad}"] = {
+            "type": "string",
+            "description": f"optional pad field {pad}",
+        }
         b_path = FIXTURES / case_id / "baseline.json"
         c_path = FIXTURES / case_id / "candidate.json"
         b_hash = _write(b_path, _dump(base))
@@ -632,8 +955,8 @@ def main() -> None:
                 "multi_change": False,
                 "gold_items": [
                     {
-                        "change_id": f"{case_id}_title",
-                        "location": "/info/title",
+                        "change_id": f"{case_id}_opt_prop",
+                        "location": "/components/schemas/Item0",
                         "classification": "non_breaking",
                     }
                 ],
@@ -647,9 +970,12 @@ def main() -> None:
     pad = 0
     while count_family("openapi_3_1") < 20:
         case_id = f"pad_31_{pad:02d}"
-        base = _base_paths("3.1.0", n_ops=3)
+        base = _base_paths("3.1.0", n_ops=3 + (pad % 2), title=f"Pad31 Base {pad}")
         cand = _clone(base)
-        cand["info"]["title"] = f"Pad31 {pad}"
+        cand["components"]["schemas"]["Item0"]["properties"][f"extra31_{pad}"] = {
+            "type": "string",
+            "description": f"optional pad31 field {pad}",
+        }
         b_path = FIXTURES / case_id / "baseline.json"
         c_path = FIXTURES / case_id / "candidate.json"
         b_hash = _write(b_path, _dump(base))
@@ -665,8 +991,8 @@ def main() -> None:
                 "multi_change": False,
                 "gold_items": [
                     {
-                        "change_id": f"{case_id}_title",
-                        "location": "/info/title",
+                        "change_id": f"{case_id}_opt_prop",
+                        "location": "/components/schemas/Item0",
                         "classification": "non_breaking",
                     }
                 ],

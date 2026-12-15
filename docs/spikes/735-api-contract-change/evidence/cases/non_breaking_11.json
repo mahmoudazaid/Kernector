@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-non-breaking-11-4be77f77",
+    "k735-non-breaking-11-2ee3f4b1",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-vzr2qu1q:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-f7tgn0tr:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -64,7 +64,7 @@
   "stderr": "",
   "timed_out": false,
   "truncated": false,
-  "elapsed_ms": 193.03337499999884,
+  "elapsed_ms": 194.01400000000103,
   "mapped": {
     "classification": "non_breaking",
     "change_status": "changed",
@@ -84,5 +84,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-15T21:22:13.709588+00:00"
+  "captured_at": "2026-12-15T23:21:32.145579+00:00"
 }

@@ -3,6 +3,9 @@
     "id": {
       "type": "string"
     },
+    "marker_0": {
+      "type": "string"
+    },
     "name": {
       "type": "string"
     }

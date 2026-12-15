@@ -18,6 +18,10 @@ class SpecificationNormalizer(Protocol):
 
     Fakeable without converters or oasdiff. #735 does not ship a converter;
     Swagger 2.0 must yield ``NormalizationFailure(conversion_required)``.
+
+    Relative-file companions travel on
+    ``ContractDocumentInput.referenced_documents`` so #736 can bundle them
+    without inventing a second port argument.
     """
 
     def normalize(

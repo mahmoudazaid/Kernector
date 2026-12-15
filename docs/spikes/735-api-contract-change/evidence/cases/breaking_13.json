@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-breaking-13-38780613",
+    "k735-breaking-13-12afdf2c",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-x2hm65vm:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-i1ggj7f6:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -47,24 +47,24 @@
   "interruption": null,
   "staged": {
     "baseline": {
-      "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542",
+      "sha256": "8b4e9a0ca5d91d2d872281e441fed252e29da42f4906134a28c668ee47edb1da",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
     },
     "candidate": {
-      "sha256": "7e1d10f223a8ac42b961fd5d40e6c9240248b1d0658244304b618bd7692b9704",
+      "sha256": "01dc52abae6914704b5ee88c6ba8634d7fc4f7f5b51cc68453030bf0f3107d33",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
     }
   },
   "exit_code": 1,
-  "stdout": "[{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem5\",\"path\":\"/items/5\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":210,\"column\":7,\"endLine\":222,\"endColumn\":12},\"fingerprint\":\"43cd2c19eebd\"}]\n",
+  "stdout": "[{\"id\":\"request-body-added-required\",\"text\":\"added required request body\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem5\",\"path\":\"/items/5\",\"section\":\"paths\",\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":212,\"column\":9,\"endLine\":228,\"endColumn\":27},\"fingerprint\":\"71bb955d504e\"}]\n",
   "stderr": "",
   "timed_out": false,
   "truncated": false,
-  "elapsed_ms": 192.29149999999962,
+  "elapsed_ms": 534.267667,
   "mapped": {
     "classification": "breaking",
     "change_status": "changed",
@@ -72,11 +72,11 @@
     "reason_code": null,
     "changes": [
       {
-        "change_id": "api-path-removed-without-deprecation",
+        "change_id": "request-body-added-required",
         "location": "GET /items/5",
         "classification": "breaking",
         "severity": "err",
-        "summary": "API path removed without deprecation",
+        "summary": "added required request body",
         "provenance": "oasdiff"
       }
     ],
@@ -84,5 +84,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-15T21:22:10.031819+00:00"
+  "captured_at": "2026-12-15T23:21:27.785880+00:00"
 }

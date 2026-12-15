@@ -31,16 +31,11 @@
       },
       "Item2": {
         "properties": {
-          "id": {
-            "type": "string"
-          },
           "name": {
             "type": "string"
           }
         },
-        "required": [
-          "id"
-        ],
+        "required": [],
         "type": "object"
       },
       "Item3": {
@@ -116,7 +111,7 @@
     }
   },
   "info": {
-    "title": "Sample API",
+    "title": "Breaking API 10",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",
@@ -147,6 +142,23 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Item1"
+                }
+              }
+            },
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/items/2": {
+      "get": {
+        "operationId": "getItem2",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item2"
                 }
               }
             },

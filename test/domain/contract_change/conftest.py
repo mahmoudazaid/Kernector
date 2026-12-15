@@ -9,22 +9,24 @@ from domain.contract_change.models import (
     ContractDocumentProvenance,
     NormalizationFidelity,
     NormalizedContractSpec,
+    ReferencedContractDocument,
+    fingerprint_contract_document,
 )
-from domain.knowledge import fingerprint_text
 
 
 def make_document(
     raw: bytes = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}',
     *,
     declared_format: str = "openapi_3_0",
+    referenced_documents: tuple[ReferencedContractDocument, ...] = (),
 ) -> ContractDocumentInput:
-    text = raw.decode("utf-8", errors="replace")
     return ContractDocumentInput(
         raw_bytes=raw,
         media_hint="json",
         declared_format=declared_format,  # type: ignore[arg-type]
-        content_fingerprint=fingerprint_text(text),
+        content_fingerprint=fingerprint_contract_document(raw, referenced_documents),
         provenance=ContractDocumentProvenance(source_kind="synthetic_fixture"),
+        referenced_documents=referenced_documents,
     )
 
 

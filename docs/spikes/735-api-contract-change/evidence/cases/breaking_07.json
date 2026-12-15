@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-breaking-07-18e097f4",
+    "k735-breaking-07-b4857c7e",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-b25ekw_p:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-6a3sl5oo:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -47,24 +47,24 @@
   "interruption": null,
   "staged": {
     "baseline": {
-      "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8",
+      "sha256": "6918bae44948489ff47b33eacb4623d978c4804caed8d5e253f79bcb3fe299f1",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
     },
     "candidate": {
-      "sha256": "f3ec6978d1c92a1f11b56d85162c41ee63070b8f9144bc28d55ebf14ddf1f76d",
+      "sha256": "4c98c76445d9ebfcb8325a180e48d87a99fd5305e98067180d224001d75b5142",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
     }
   },
   "exit_code": 1,
-  "stdout": "[{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem7\",\"path\":\"/items/7\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":244,\"column\":7,\"endLine\":256,\"endColumn\":12},\"fingerprint\":\"92a8e08191ef\"}]\n",
+  "stdout": "[{\"id\":\"response-property-type-changed\",\"text\":\"the `id` response's property `type` changed from `string` to `integer` for status `200`\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem7\",\"path\":\"/items/7\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":105,\"column\":13},\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":105,\"column\":13},\"fingerprint\":\"6fe0091d5b0e\"}]\n",
   "stderr": "",
   "timed_out": false,
   "truncated": false,
-  "elapsed_ms": 178.70804100000015,
+  "elapsed_ms": 244.2850830000003,
   "mapped": {
     "classification": "breaking",
     "change_status": "changed",
@@ -72,11 +72,11 @@
     "reason_code": null,
     "changes": [
       {
-        "change_id": "api-path-removed-without-deprecation",
+        "change_id": "response-property-type-changed",
         "location": "GET /items/7",
         "classification": "breaking",
         "severity": "err",
-        "summary": "API path removed without deprecation",
+        "summary": "the `id` response's property `type` changed from `string` to `integer` for status `200`",
         "provenance": "oasdiff"
       }
     ],
@@ -84,5 +84,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-15T21:22:08.389016+00:00"
+  "captured_at": "2026-12-15T23:21:24.813001+00:00"
 }

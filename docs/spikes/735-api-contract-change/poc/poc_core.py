@@ -21,7 +21,8 @@ FAIL_ON = "ERR"
 
 _SUPPORTED_OPENAPI = re.compile(r"^3\.(0|1)\.\d+$")
 _URI_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
-_PASSWD_LINE = re.compile(r"\broot:[^:\n]*:0:0:")
+# Match classic passwd lines and YAML-shortened ``root:x:...`` forms in engine output.
+_PASSWD_LINE = re.compile(r"\broot:[^:\n]*:(?:0:0:|\.\.\.)")
 _TRANSMISSION = re.compile(
     r"\bconnected to\b|\bHTTP/\d(?:\.\d)? \d{3}\b", re.IGNORECASE
 )
@@ -104,6 +105,18 @@ def _pointer_get(node: object, fragment: str) -> object:
     return node
 
 
+def _contains_fragment_ref(node: object) -> bool:
+    """True when ``node`` contains any ``$ref`` that starts with ``#``."""
+    if isinstance(node, list):
+        return any(_contains_fragment_ref(v) for v in node)
+    if isinstance(node, dict):
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#"):
+            return True
+        return any(_contains_fragment_ref(v) for v in node.values())
+    return False
+
+
 def bundle_relative_refs(raw: bytes, *, source: Path, root: Path) -> dict:
     """Inline relative-file ``$ref`` targets confined to ``root``.
 
@@ -112,7 +125,10 @@ def bundle_relative_refs(raw: bytes, *, source: Path, root: Path) -> dict:
     bundle relative refs into a single document before comparison. Refs with a
     URI scheme (``https:``, ``file:``), refs escaping ``root`` and missing
     targets are left in place so the engine refuses them (fail closed).
-    Limitation: ``#/...`` refs inside an inlined file are not re-based.
+
+    Companion files that themselves contain fragment ``#/...`` refs are **not**
+    inlined: those refs would resolve against the wrong document after copy.
+    They stay unresolved so comparison fails closed.
     """
     root = root.resolve()
     referenced: set[str] = set()
@@ -133,21 +149,29 @@ def bundle_relative_refs(raw: bytes, *, source: Path, root: Path) -> dict:
             if target.is_file() and target.is_relative_to(root):
                 referenced.add(target.relative_to(root).as_posix())
                 loaded = _pointer_get(load_document(target.read_bytes()), fragment)
+                if _contains_fragment_ref(loaded):
+                    # Refuse nested fragment refs in companions (would re-base
+                    # incorrectly against the main document after inlining).
+                    unresolved.append(ref)
+                    return node
                 return _resolve(loaded, target.parent, depth + 1)
             unresolved.append(ref)
             return node
         return {k: _resolve(v, base_dir, depth) for k, v in node.items()}
 
     bundled = _resolve(doc, source.parent, 0)
-    if referenced:
+    if referenced and not unresolved:
         data = (json.dumps(bundled, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    elif referenced:
+        # Partial resolve only: keep original bytes so unresolved relatives remain.
+        data = raw
     else:
         data = raw
     return {
         "bytes": data,
         "referenced_files": sorted(referenced),
         "unresolved_relative_refs": unresolved,
-        "bundled": bool(referenced),
+        "bundled": bool(referenced) and not unresolved,
     }
 
 
@@ -207,11 +231,19 @@ def classify_oasdiff_result(
     timed_out: bool,
     truncated: bool,
     precheck_reason: str | None = None,
+    baseline_fingerprint: str | None = None,
+    candidate_fingerprint: str | None = None,
 ) -> dict:
     """Map one engine outcome to ADR 0021 evidence fields.
 
-    Inputs are restricted to engine output, run-control state and the
-    content-derived precheck code. Gold labels are never consulted.
+    Inputs are restricted to engine output, run-control state, the
+    content-derived precheck code, and optional staged fingerprints.
+    Gold labels are never consulted.
+
+    Empty ``[]`` with differing fingerprints is ``unknown`` /
+    ``unconfirmed_change`` (title-only and similar silent misses). Matching
+    fingerprints (or fingerprints omitted) keep ``non_breaking`` /
+    ``unchanged``.
     """
     combined = f"{stdout}\n{stderr}"
     safety = {
@@ -297,6 +329,13 @@ def classify_oasdiff_result(
             "changes": items,
             **safety,
         }
+    # Empty []: only claim unchanged when fingerprints match (or are unknown).
+    if (
+        baseline_fingerprint is not None
+        and candidate_fingerprint is not None
+        and baseline_fingerprint != candidate_fingerprint
+    ):
+        return {**_unknown("unconfirmed_change"), **safety}
     return {
         "classification": "non_breaking",
         "change_status": "unchanged",

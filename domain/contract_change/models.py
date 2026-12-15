@@ -5,9 +5,11 @@ Provider- and framework-agnostic. No oasdiff, converter, or I/O types.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from pathlib import PurePosixPath
 from typing import Literal
 
 from domain.errors import DomainValidationError
@@ -131,6 +133,23 @@ class ContractDocumentProvenance:
 
 
 @dataclass(frozen=True, slots=True)
+class ReferencedContractDocument:
+    """A relative-file companion document for normalization (#736 bundling)."""
+
+    relative_path: str
+    raw_bytes: bytes
+
+    def __post_init__(self) -> None:
+        path = _require_non_empty_str(self.relative_path, "relative_path")
+        posix = PurePosixPath(path)
+        if posix.is_absolute() or ".." in posix.parts or path.startswith("/"):
+            raise DomainValidationError(
+                "relative_path must be a relative path without '..' segments"
+            )
+        object.__setattr__(self, "raw_bytes", _require_bytes(self.raw_bytes, "raw_bytes"))
+
+
+@dataclass(frozen=True, slots=True)
 class ContractDocumentInput:
     """Raw contract document presented for normalization."""
 
@@ -139,6 +158,7 @@ class ContractDocumentInput:
     declared_format: DeclaredFormat
     content_fingerprint: str
     provenance: ContractDocumentProvenance
+    referenced_documents: tuple[ReferencedContractDocument, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "raw_bytes", _require_bytes(self.raw_bytes, "raw_bytes"))
@@ -161,6 +181,38 @@ class ContractDocumentInput:
             raise DomainValidationError(
                 "provenance must be a ContractDocumentProvenance"
             )
+        if not isinstance(self.referenced_documents, tuple):
+            raise DomainValidationError("referenced_documents must be a tuple")
+        seen_paths: set[str] = set()
+        for ref in self.referenced_documents:
+            if not isinstance(ref, ReferencedContractDocument):
+                raise DomainValidationError(
+                    "referenced_documents must contain ReferencedContractDocument"
+                )
+            if ref.relative_path in seen_paths:
+                raise DomainValidationError(
+                    f"duplicate referenced_documents path {ref.relative_path!r}"
+                )
+            seen_paths.add(ref.relative_path)
+
+
+def fingerprint_contract_document(
+    raw_bytes: bytes,
+    referenced_documents: tuple[ReferencedContractDocument, ...] = (),
+) -> str:
+    """Content fingerprint over primary bytes plus ordered referenced companions."""
+    digest = hashlib.sha256()
+    digest.update(_require_bytes(raw_bytes, "raw_bytes"))
+    for ref in sorted(referenced_documents, key=lambda item: item.relative_path):
+        if not isinstance(ref, ReferencedContractDocument):
+            raise DomainValidationError(
+                "referenced_documents must contain ReferencedContractDocument"
+            )
+        digest.update(b"\0")
+        digest.update(ref.relative_path.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(ref.raw_bytes)
+    return digest.hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,6 +281,9 @@ class NormalizationFailure:
         _require_non_empty_str(self.input_fingerprint, "input_fingerprint")
         if not isinstance(self.warnings, tuple):
             raise DomainValidationError("warnings must be a tuple of strings")
+        for warning in self.warnings:
+            if not isinstance(warning, str):
+                raise DomainValidationError("warnings must contain only strings")
 
 
 @dataclass(frozen=True, slots=True)
@@ -358,15 +413,19 @@ class ContractChangeEvidence:
                 )
             if complete not in (Completeness.COMPLETE, Completeness.INCOMPLETE):
                 raise DomainValidationError("breaking completeness invalid")
+            if not has_breaking_item:
+                raise DomainValidationError(
+                    "breaking requires at least one breaking item"
+                )
 
         if status is ChangeStatus.UNCHANGED:
             if cls is not CompatibilityClassification.NON_BREAKING:
                 raise DomainValidationError(
                     "unchanged requires classification=non_breaking"
                 )
-            if has_breaking_item:
+            if self.changes:
                 raise DomainValidationError(
-                    "unchanged evidence must not contain breaking items"
+                    "unchanged evidence must not contain change items"
                 )
             if complete is not Completeness.COMPLETE:
                 raise DomainValidationError(
@@ -493,12 +552,20 @@ def rollup_evidence(
         if item.classification is CompatibilityClassification.BREAKING
     )
     if breaking:
+        # Breaking findings stay breaking, but any unsuccessful reason other
+        # than unconfirmed_change forces incomplete (failed/truncated run).
+        rolled_completeness = completeness
+        if (
+            unsuccessful_reason is not None
+            and unsuccessful_reason is not UnknownReasonCode.UNCONFIRMED_CHANGE
+        ):
+            rolled_completeness = Completeness.INCOMPLETE
         return ContractChangeEvidence(
             baseline_fingerprint=baseline_fingerprint,
             candidate_fingerprint=candidate_fingerprint,
             classification=CompatibilityClassification.BREAKING,
             change_status=ChangeStatus.CHANGED,
-            completeness=completeness,
+            completeness=rolled_completeness,
             detector=detector,
             changes=changes,
         )
@@ -538,6 +605,19 @@ def rollup_evidence(
             completeness=Completeness.COMPLETE,
             detector=detector,
             changes=changes,
+        )
+
+    # Empty engine diff with differing fingerprints is unconfirmed, not identity.
+    if baseline_fingerprint != candidate_fingerprint:
+        return ContractChangeEvidence(
+            baseline_fingerprint=baseline_fingerprint,
+            candidate_fingerprint=candidate_fingerprint,
+            classification=CompatibilityClassification.UNKNOWN,
+            reason_code=UnknownReasonCode.UNCONFIRMED_CHANGE,
+            change_status=ChangeStatus.UNKNOWN,
+            completeness=Completeness.COMPLETE,
+            detector=detector,
+            changes=(),
         )
 
     return ContractChangeEvidence(

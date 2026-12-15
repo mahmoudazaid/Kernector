@@ -227,3 +227,51 @@ def test_rollup_mixed_non_breaking_and_unknown_is_unconfirmed() -> None:
     assert evidence.classification is CompatibilityClassification.UNKNOWN
     assert evidence.reason_code is UnknownReasonCode.UNCONFIRMED_CHANGE
     assert evidence.change_status is ChangeStatus.UNKNOWN
+
+
+def test_rollup_breaking_with_comparison_failed_is_incomplete() -> None:
+    evidence = rollup_evidence(
+        baseline_fingerprint="a",
+        candidate_fingerprint="b",
+        changes=(
+            ContractChangeItem(
+                change_id="b1",
+                location="GET /x",
+                classification=CompatibilityClassification.BREAKING,
+                severity="err",
+                summary="path removed",
+                provenance="fake",
+            ),
+        ),
+        completeness=Completeness.COMPLETE,
+        detector="fake",
+        unsuccessful_reason=UnknownReasonCode.COMPARISON_FAILED,
+    )
+    assert evidence.classification is CompatibilityClassification.BREAKING
+    assert evidence.completeness is Completeness.INCOMPLETE
+    assert evidence.reason_code is None
+
+
+def test_rollup_empty_diff_with_fingerprint_mismatch_is_unconfirmed() -> None:
+    evidence = rollup_evidence(
+        baseline_fingerprint="a",
+        candidate_fingerprint="b",
+        changes=(),
+        completeness=Completeness.COMPLETE,
+        detector="fake",
+    )
+    assert evidence.classification is CompatibilityClassification.UNKNOWN
+    assert evidence.reason_code is UnknownReasonCode.UNCONFIRMED_CHANGE
+    assert evidence.change_status is ChangeStatus.UNKNOWN
+
+
+def test_rollup_empty_diff_with_matching_fingerprints_is_unchanged() -> None:
+    evidence = rollup_evidence(
+        baseline_fingerprint="same",
+        candidate_fingerprint="same",
+        changes=(),
+        completeness=Completeness.COMPLETE,
+        detector="fake",
+    )
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
+    assert evidence.change_status is ChangeStatus.UNCHANGED
