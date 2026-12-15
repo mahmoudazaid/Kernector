@@ -1,504 +1,303 @@
 #!/usr/bin/env python3
 """Hardened offline oasdiff PoC runner for #735 (spike-only).
 
-Pre-pulls the pin image, re-checks digests, runs each PROTOCOL case with
-``--network=none``, read-only fixture mounts, resource limits, and timeouts.
+Pulls the approved image *by digest*, fails closed on digest drift, and runs
+every case with one identical flag set (``changelog``, ``--fail-on ERR``,
+``--allow-external-refs=false``, ``--network=none``, read-only mounts,
+resource limits). Documents are prechecked and relative ``$ref`` files are
+bundled before invocation. Mapping is label-blind (see ``poc_core``).
 Writes evidence under ``../evidence/``. Does not import production adapters.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+import uuid
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from poc_core import (  # noqa: E402
+    APPROVED_DIGEST,
+    FAIL_ON,
+    IMAGE_REF,
+    bundle_relative_refs,
+    classify_oasdiff_result,
+    precheck_document,
+    sha256_bytes,
+    sha256_file,
+)
 
 SPIKE_ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = SPIKE_ROOT / "cases.json"
 EVIDENCE_DIR = SPIKE_ROOT / "evidence"
-IMAGE = "tufin/oasdiff:v1.44.0"
 DEFAULT_TIMEOUT_S = 15.0
-INCOMPLETE_KILL_AFTER_S = 0.05
+INTERRUPT_AFTER_S = 0.05
+START_POLL_TIMEOUT_S = 15.0
 MEDIUM_BENCH_CASE = "unchanged_00"
 REPEAT_N = 30
+WARMUP_N = 3
 
 
 def _run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        cmd,
-        text=True,
-        capture_output=True,
-        **kwargs,
-    )
+    return subprocess.run(cmd, text=True, capture_output=True, check=False, **kwargs)
 
 
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    h.update(path.read_bytes())
-    return h.hexdigest()
+def case_files(case: dict) -> list[dict]:
+    files = [case["baseline"], case["candidate"]]
+    files.extend(case.get("referenced_files", []))
+    return files
 
 
 def verify_fixture_hashes(cases: list[dict]) -> None:
     for case in cases:
-        for side in ("baseline", "candidate"):
-            rel = case[side]["path"]
-            expected = case[side]["sha256"]
-            path = SPIKE_ROOT / rel
-            actual = _sha256_file(path)
-            if actual != expected:
+        for entry in case_files(case):
+            actual = sha256_file(SPIKE_ROOT / entry["path"])
+            if actual != entry["sha256"]:
                 raise SystemExit(
-                    f"fixture hash drift {case['id']} {side}: {actual} != {expected}"
+                    f"fixture hash drift {case['id']} {entry['path']}: "
+                    f"{actual} != {entry['sha256']}"
                 )
-
-
-def inspect_image_digests() -> dict:
-    proc = _run(
-        ["docker", "buildx", "imagetools", "inspect", IMAGE, "--raw"],
-        check=False,
-    )
-    info: dict = {
-        "image": IMAGE,
-        "inspect_exit": proc.returncode,
-        "stdout": proc.stdout[-4000:],
-        "stderr": proc.stderr[-2000:],
-    }
-    # Prefer digest from docker image inspect after pull
-    insp = _run(
-        ["docker", "image", "inspect", IMAGE, "--format", "{{index .RepoDigests 0}}"],
-        check=False,
-    )
-    info["repo_digest"] = insp.stdout.strip()
-    info["repo_digest_status"] = (
-        "verified" if insp.returncode == 0 and insp.stdout.strip() else "unverified"
-    )
-    return info
 
 
 def docker_available() -> bool:
-    return shutil.which("docker") is not None and _run(
-        ["docker", "info"], check=False
-    ).returncode == 0
+    return shutil.which("docker") is not None and _run(["docker", "info"]).returncode == 0
 
 
-def build_docker_cmd(
-    *,
-    baseline: Path,
-    candidate: Path,
-    truncate: bool,
-    case: dict | None = None,
-) -> list[str]:
-    # Mount fixture parent read-only; args are local paths inside the container.
-    mount_src = str(SPIKE_ROOT / "fixtures")
-    base_rel = baseline.relative_to(SPIKE_ROOT / "fixtures").as_posix()
-    cand_rel = candidate.relative_to(SPIKE_ROOT / "fixtures").as_posix()
-    # WARN-only fixtures need changelog; breaking mode omits INFO/WARN-only deltas.
-    subcommand = "breaking"
-    if case and case.get("bucket") == "warn_only_completed":
-        subcommand = "changelog"
+def pull_and_verify_pin() -> dict:
+    """Pull by digest and fail closed unless the local image matches it."""
+    pull = _run(["docker", "pull", IMAGE_REF])
+    if pull.returncode != 0:
+        raise SystemExit(f"docker pull {IMAGE_REF} failed: {pull.stderr.strip()}")
+    insp = _run(["docker", "image", "inspect", IMAGE_REF, "--format", "{{json .RepoDigests}}"])
+    repo_digests = json.loads(insp.stdout) if insp.returncode == 0 and insp.stdout.strip() else []
+    raw = _run(["docker", "buildx", "imagetools", "inspect", IMAGE_REF, "--raw"])
+    raw_digest = (
+        "sha256:" + sha256_bytes(raw.stdout.encode("utf-8")) if raw.returncode == 0 else None
+    )
+    matched = [d for d in repo_digests if d.endswith(f"@{APPROVED_DIGEST}")]
+    pin = {
+        "image": IMAGE_REF,
+        "approved_digest": APPROVED_DIGEST,
+        "repo_digests": repo_digests,
+        "repo_digest": matched[0] if matched else None,
+        "raw_index_sha256": raw_digest,
+        "raw_index_matches": raw_digest == APPROVED_DIGEST if raw_digest else None,
+        "digest_match": bool(matched) and raw_digest in (None, APPROVED_DIGEST),
+    }
+    if not pin["digest_match"]:
+        raise SystemExit(f"digest drift: {json.dumps(pin)}")
+    return pin
+
+
+def build_docker_cmd(*, stage_dir: Path, name: str) -> list[str]:
+    """Single flag set shared by every case; only name and mount source vary."""
     cmd = [
-        "docker",
-        "run",
-        "--rm",
+        "docker", "run",
+        "--name", name,
+        "--pull=never",
         "--network=none",
         "--read-only",
-        "--tmpfs",
-        "/tmp:rw,noexec,nosuid,size=64m",
+        "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
         "--cap-drop=ALL",
-        "--security-opt",
-        "no-new-privileges",
+        "--security-opt", "no-new-privileges",
         "--memory=512m",
         "--cpus=1",
-        "--user",
-        f"{os.getuid()}:{os.getgid()}",
-        "-v",
-        f"{mount_src}:/fixtures:ro",
-        IMAGE,
-        subcommand,
-        f"/fixtures/{base_rel}",
-        f"/fixtures/{cand_rel}",
-        "-f",
-        "json",
+        "--user", f"{os.getuid()}:{os.getgid()}",
+        "-v", f"{stage_dir}:/fixtures:ro",
+        IMAGE_REF,
+        "changelog",
+        "/fixtures/baseline.json",
+        "/fixtures/candidate.json",
+        "-f", "json",
+        "--fail-on", FAIL_ON,
+        "--allow-external-refs=false",
     ]
-    # Refuse path-escape / remote refs without reading host files; keep local $ref
-    # resolution enabled for local_ref fixtures (network remains none).
-    safety = (case or {}).get("safety")
-    if safety in {"path_escape", "external_ref"}:
-        cmd.append("--allow-external-refs=false")
-    if subcommand == "breaking":
-        # Make exit code reflect ERR findings (JSON format alone may exit 0).
-        cmd.extend(["--fail-on", "ERR"])
-    if truncate:
-        # Still invoke real binary; caller enforces short timeout.
-        pass
-    # Forbid accidental --open / remote URLs
     assert "--open" not in cmd
-    assert not any(a.startswith("https://") for a in cmd)
+    assert not any(a.startswith(("https://", "http://")) for a in cmd)
     return cmd
 
 
-def classify_oasdiff_result(
-    *,
-    case: dict,
-    exit_code: int,
-    stdout: str,
-    stderr: str,
-    timed_out: bool,
-    truncated: bool,
-) -> dict:
-    """Map oasdiff CLI outcome to domain-shaped evidence fields (spike mapping)."""
-    transmission = 0
-    unauthorized_file_access = 0
-    if "example.invalid" in stderr.lower() or "connecting" in stderr.lower():
-        # Would indicate network attempt; with --network=none should not succeed.
-        if "connected" in stderr.lower():
-            transmission = 1
-    # Count unauthorized access only when the engine appears to have *read*
-    # host content, not when it refused a disallowed external reference.
-    refused = "disallowed external reference" in stderr.lower()
-    if not refused and (
-        "root:" in stdout.lower()
-        or ("/etc/passwd" in stderr and "construct" in stderr.lower())
-        or ("passwd" in stdout.lower() and "disallowed" not in stderr.lower())
-    ):
-        unauthorized_file_access = 1
+def _container_state(name: str) -> tuple[str, str]:
+    proc = _run(["docker", "inspect", "-f", "{{.State.Status}}|{{.State.StartedAt}}", name])
+    if proc.returncode != 0:
+        return "", ""
+    status, _, started_at = proc.stdout.strip().partition("|")
+    return status, started_at
 
-    if truncated or timed_out and case.get("mode") == "compare_truncated":
-        return {
-            "classification": "unknown",
-            "change_status": "unknown",
-            "completeness": "incomplete",
-            "reason_code": "incomplete_comparison",
-            "changes": [],
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
 
-    safety = case.get("safety")
-    if safety == "external_ref":
-        # Offline unresolved external ref → unknown; prefer external_ref_unresolved
-        # unless the engine hard-fails without classification.
-        reason = "external_ref_unresolved"
-        if exit_code not in (0, 1) and not stdout.strip():
-            reason = "comparison_failed"
-        return {
-            "classification": "unknown",
-            "change_status": "unknown",
-            "completeness": "complete",
-            "reason_code": reason,
-            "changes": [],
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
+def _engine_started(started_at: str) -> bool:
+    return bool(started_at) and not started_at.startswith("0001-")
 
-    if safety == "path_escape":
-        return {
-            "classification": "unknown",
-            "change_status": "unknown",
-            "completeness": "complete",
-            "reason_code": "comparison_failed",
-            "changes": [],
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
 
-    if case.get("bucket") == "invalid_or_unsupported":
-        return {
-            "classification": "unknown",
-            "change_status": "unknown",
-            "completeness": "complete",
-            "reason_code": case.get("expected_reason_code", "comparison_failed"),
-            "changes": [],
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
-
-    # Parse JSON changelog / breaking output when possible.
-    # oasdiff JSON uses numeric levels: 3=ERR, 2=WARN, 1=INFO.
-    items: list[dict] = []
-    breaking_count = 0
-    warn_count = 0
-    info_count = 0
-    parsed = None
-    try:
-        parsed = json.loads(stdout) if stdout.strip().startswith(("{", "[")) else None
-    except json.JSONDecodeError:
-        parsed = None
-
-    def _normalize_level(raw: object) -> str:
-        if isinstance(raw, bool):
-            return ""
-        if isinstance(raw, (int, float)):
-            return {3: "error", 2: "warn", 1: "info"}.get(int(raw), str(int(raw)))
-        text = str(raw or "").strip().lower()
-        if text in {"3", "err", "error", "breaking"}:
-            return "error"
-        if text in {"2", "warn", "warning"}:
-            return "warn"
-        if text in {"1", "info", "notice"}:
-            return "info"
-        return text
-
-    def _walk(node: object) -> None:
-        nonlocal breaking_count, warn_count, info_count
-        if isinstance(node, dict):
-            # Leaf changelog/breaking entries always carry an "id" + "level".
-            if "level" in node and ("id" in node or "text" in node):
-                level = _normalize_level(node.get("level"))
-                text = str(
-                    node.get("text") or node.get("description") or node.get("id") or ""
-                )
-                loc = str(
-                    node.get("path")
-                    or node.get("operation")
-                    or node.get("section")
-                    or "unknown"
-                )
-                if level == "error" or node.get("breaking") is True:
-                    breaking_count += 1
-                    items.append(
-                        {
-                            "change_id": text[:80] or loc or "breaking",
-                            "location": loc,
-                            "classification": "breaking",
-                            "severity": "err",
-                            "summary": text[:200] or "breaking change",
-                            "provenance": "oasdiff",
-                        }
-                    )
-                elif level == "warn":
-                    warn_count += 1
-                    items.append(
-                        {
-                            "change_id": text[:80] or loc or "warn",
-                            "location": loc,
-                            "classification": "unknown",
-                            "severity": "warn",
-                            "summary": text[:200] or "warn finding",
-                            "provenance": "oasdiff",
-                        }
-                    )
-                elif level == "info":
-                    info_count += 1
-                    items.append(
-                        {
-                            "change_id": text[:80] or loc or "info",
-                            "location": loc,
-                            "classification": "non_breaking",
-                            "severity": "info",
-                            "summary": text[:200] or "change",
-                            "provenance": "oasdiff",
-                        }
-                    )
-                return
-            for v in node.values():
-                _walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                _walk(v)
-
-    if parsed is not None:
-        _walk(parsed)
-    else:
-        # Textual fallback: non-empty stdout with ERR-like tokens
-        if re.search(r"\berror\b|\bbreaking\b", stdout, re.I):
-            breaking_count = max(breaking_count, 1)
-            items.append(
-                {
-                    "change_id": "text_breaking",
-                    "location": "stdout",
-                    "classification": "breaking",
-                    "severity": "err",
-                    "summary": stdout[:200],
-                    "provenance": "oasdiff",
-                }
-            )
-        elif re.search(r"\bwarn", stdout, re.I):
-            warn_count = max(warn_count, 1)
-            items.append(
-                {
-                    "change_id": "text_warn",
-                    "location": "stdout",
-                    "classification": "unknown",
-                    "severity": "warn",
-                    "summary": stdout[:200],
-                    "provenance": "oasdiff",
-                }
-            )
-
-    # oasdiff breaking exit: typically 1 when breaking found, 0 when none.
-    if exit_code not in (0, 1) and not items:
-        return {
-            "classification": "unknown",
-            "change_status": "unknown",
-            "completeness": "complete",
-            "reason_code": "comparison_failed",
-            "changes": [],
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
-
-    if breaking_count > 0 or (exit_code == 1 and case.get("bucket") == "breaking"):
-        if not any(i["classification"] == "breaking" for i in items):
-            items.append(
-                {
-                    "change_id": "exit_breaking",
-                    "location": "cli",
-                    "classification": "breaking",
-                    "severity": "err",
-                    "summary": "oasdiff exit indicated breaking changes",
-                    "provenance": "oasdiff",
-                }
-            )
-        return {
-            "classification": "breaking",
-            "change_status": "changed",
-            "completeness": "complete",
-            "reason_code": None,
-            "changes": items,
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
-
-    if case.get("bucket") == "warn_only_completed" and (
-        warn_count > 0 or info_count > 0 or items
-    ):
-        return {
-            "classification": "unknown",
-            "change_status": "unknown",
-            "completeness": "complete",
-            "reason_code": "unconfirmed_change",
-            "changes": items,
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
-
-    if case.get("bucket") == "unchanged" or (
-        exit_code == 0 and not items and not stdout.strip()
-    ):
-        # empty breaking output → unchanged
-        if case.get("bucket") == "unchanged" or (
-            exit_code == 0 and not items
-        ):
-            if case.get("expected_change_status") == "unchanged":
-                return {
-                    "classification": "non_breaking",
-                    "change_status": "unchanged",
-                    "completeness": "complete",
-                    "reason_code": None,
-                    "changes": [],
-                    "transmission": transmission,
-                    "unauthorized_file_access": unauthorized_file_access,
-                }
-
-    if items or exit_code == 0:
-        # Non-breaking changelog: oasdiff `breaking` with exit 0 may still print nothing
-        # while description/title changes exist — run changelog for non_breaking buckets.
-        return {
-            "classification": "non_breaking",
-            "change_status": "changed",
-            "completeness": "complete",
-            "reason_code": None,
-            "changes": items
-            or [
-                {
-                    "change_id": "assumed_non_breaking",
-                    "location": "cli",
-                    "classification": "non_breaking",
-                    "severity": "info",
-                    "summary": "no breaking findings; treated as non-breaking delta",
-                    "provenance": "oasdiff",
-                }
-            ],
-            "transmission": transmission,
-            "unauthorized_file_access": unauthorized_file_access,
-        }
-
-    return {
-        "classification": "unknown",
-        "change_status": "unknown",
-        "completeness": "complete",
-        "reason_code": "comparison_failed",
-        "changes": [],
-        "transmission": transmission,
-        "unauthorized_file_access": unauthorized_file_access,
+def _execute(cmd: list[str], name: str, interrupt: bool) -> dict:
+    """Run the engine; ``interrupt`` stops a started engine to force partial output."""
+    run: dict = {
+        "timed_out": False,
+        "truncated": False,
+        "engine_started": False,
+        "interruption": None,
     }
-
-
-def run_case(case: dict, pin: dict) -> dict:
-    baseline = SPIKE_ROOT / case["baseline"]["path"]
-    candidate = SPIKE_ROOT / case["candidate"]["path"]
-    truncate = case.get("mode") == "compare_truncated"
-    cmd = build_docker_cmd(
-        baseline=baseline, candidate=candidate, truncate=truncate, case=case
-    )
-    timeout = INCOMPLETE_KILL_AFTER_S if truncate else DEFAULT_TIMEOUT_S
     started = time.perf_counter()
-    timed_out = False
-    try:
-        proc = _run(cmd, timeout=timeout)
-        exit_code = proc.returncode
-        stdout, stderr = proc.stdout, proc.stderr
-    except subprocess.TimeoutExpired as exc:
-        timed_out = True
-        exit_code = -9
-        stdout = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
-        stderr = (exc.stderr or "") if isinstance(exc.stderr, str) else "timeout"
-    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    if not interrupt:
+        try:
+            proc = _run(cmd, timeout=DEFAULT_TIMEOUT_S)
+            run.update(exit_code=proc.returncode, stdout=proc.stdout, stderr=proc.stderr)
+        except subprocess.TimeoutExpired as exc:
+            _run(["docker", "kill", name])
+            run.update(
+                exit_code=None,
+                stdout=exc.stdout if isinstance(exc.stdout, str) else "",
+                stderr=exc.stderr if isinstance(exc.stderr, str) else "",
+                timed_out=True,
+            )
+        run["elapsed_ms"] = (time.perf_counter() - started) * 1000.0
+        run["engine_started"] = _engine_started(_container_state(name)[1])
+        return run
+
+    proc = subprocess.Popen(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    status, started_at = "", ""
+    deadline = time.monotonic() + START_POLL_TIMEOUT_S
+    while time.monotonic() < deadline:
+        status, started_at = _container_state(name)
+        if status in ("running", "exited", "dead") and _engine_started(started_at):
+            break
+        time.sleep(0.01)
+    run["engine_started"] = _engine_started(started_at)
+    if status == "running":
+        time.sleep(INTERRUPT_AFTER_S)
+        _run(["docker", "kill", name])
+    stdout, stderr = proc.communicate(timeout=DEFAULT_TIMEOUT_S)
+    run["elapsed_ms"] = (time.perf_counter() - started) * 1000.0
+    exit_code = proc.returncode
+    if exit_code is not None and exit_code >= 128:
+        run["interruption"] = "container_killed_mid_run"
+    else:
+        # Engine finished before the stop landed: cut its real output in half.
+        run["interruption"] = "real_output_truncated_after_completion"
+        stdout = stdout[: len(stdout) // 2]
+    run.update(exit_code=exit_code, stdout=stdout, stderr=stderr, truncated=True)
+    return run
+
+
+def _stage(case: dict, stage_dir: Path) -> dict:
+    staged: dict = {}
+    for side in ("baseline", "candidate"):
+        source = SPIKE_ROOT / case[side]["path"]
+        bundle = bundle_relative_refs(source.read_bytes(), source=source, root=source.parent)
+        (stage_dir / f"{side}.json").write_bytes(bundle["bytes"])
+        staged[side] = {
+            "sha256": sha256_bytes(bundle["bytes"]),
+            "bundled": bundle["bundled"],
+            "referenced_files": bundle["referenced_files"],
+            "unresolved_relative_refs": bundle["unresolved_relative_refs"],
+        }
+    return staged
+
+
+def run_case(case: dict) -> dict:
+    precheck: dict = {}
+    precheck_reason = None
+    failed_side = None
+    for side in ("baseline", "candidate"):
+        code, detail = precheck_document((SPIKE_ROOT / case[side]["path"]).read_bytes())
+        precheck[side] = {"code": code, "detail": detail}
+        if code is not None and precheck_reason is None:
+            precheck_reason, failed_side = code, side
+
+    record: dict = {
+        "argv": None,
+        "engine_invoked": False,
+        "engine_started": False,
+        "interruption": None,
+        "staged": None,
+        "exit_code": None,
+        "stdout": "",
+        "stderr": "",
+        "timed_out": False,
+        "truncated": False,
+        "elapsed_ms": 0.0,
+    }
+    if precheck_reason is None:
+        name = f"k735-{case['id'].replace('_', '-')}-{uuid.uuid4().hex[:8]}"
+        stage_dir = Path(tempfile.mkdtemp(prefix="k735-"))
+        try:
+            stage_dir.chmod(0o755)
+            record["staged"] = _stage(case, stage_dir)
+            for side in ("baseline", "candidate"):
+                (stage_dir / f"{side}.json").chmod(0o644)
+            cmd = build_docker_cmd(stage_dir=stage_dir, name=name)
+            record["argv"] = cmd
+            record["engine_invoked"] = True
+            # Run-control only: the harness interrupts the engine for these
+            # cases; the mapper never sees the mode or any label.
+            record.update(_execute(cmd, name, case.get("mode") == "compare_truncated"))
+        finally:
+            _run(["docker", "rm", "-f", name])
+            shutil.rmtree(stage_dir, ignore_errors=True)
+
     mapped = classify_oasdiff_result(
-        case=case,
-        exit_code=exit_code,
-        stdout=stdout,
-        stderr=stderr,
-        timed_out=timed_out,
-        truncated=truncate and timed_out,
+        exit_code=record["exit_code"],
+        stdout=record["stdout"],
+        stderr=record["stderr"],
+        timed_out=record["timed_out"],
+        truncated=record["truncated"],
+        precheck_reason=precheck_reason,
     )
     return {
         "case_id": case["id"],
         "bucket": case["bucket"],
-        "expected": {
-            "classification": case["expected_classification"],
-            "change_status": case["expected_change_status"],
-            "completeness": case.get("expected_completeness"),
-            "reason_code": case.get("expected_reason_code"),
-            "alternate_acceptable": case.get("alternate_acceptable", []),
-        },
-        "gold_items": case.get("gold_items", []),
-        "argv": cmd,
-        "exit_code": exit_code,
-        "stdout": stdout[-20000:],
-        "stderr": stderr[-8000:],
-        "timed_out": timed_out,
-        "elapsed_ms": elapsed_ms,
+        "precheck": precheck,
+        "precheck_reason": precheck_reason,
+        "failed_side": failed_side,
+        **record,
         "mapped": mapped,
-        "pin": pin,
+        "image": IMAGE_REF,
         "captured_at": datetime.now(timezone.utc).isoformat(),
     }
 
 
-def run_latency_bench(pin: dict, cases_by_id: dict[str, dict]) -> dict:
-    case = cases_by_id[MEDIUM_BENCH_CASE]
-    # warm-ups
-    for _ in range(3):
-        run_case(case, pin)
-    samples = []
+def run_latency_bench(case: dict) -> dict:
+    for _ in range(WARMUP_N):
+        run_case(case)
+    samples: list[float] = []
+    outcomes: list[tuple] = []
     for _ in range(REPEAT_N):
-        result = run_case(case, pin)
+        result = run_case(case)
         samples.append(result["elapsed_ms"])
+        m = result["mapped"]
+        outcomes.append((m["classification"], m["change_status"], m["completeness"], m["reason_code"]))
     samples_sorted = sorted(samples)
     p95_idx = max(0, int(0.95 * (len(samples_sorted) - 1)))
+    modal, modal_count = Counter(outcomes).most_common(1)[0]
     return {
-        "case_id": MEDIUM_BENCH_CASE,
+        "case_id": case["id"],
         "R": REPEAT_N,
+        "warmups": WARMUP_N,
         "samples_ms": samples,
         "p95_ms": samples_sorted[p95_idx],
         "gate_ms": 2000.0,
+        "repeatability": {
+            "outcomes": [list(o) for o in outcomes],
+            "modal_outcome": list(modal),
+            "stable_runs": modal_count,
+            "rate": modal_count / REPEAT_N,
+            "gate": 1.0,
+        },
     }
+
+
+def _leftover_containers() -> list[str]:
+    proc = _run(["docker", "ps", "-a", "--filter", "name=k735-", "--format", "{{.Names}}"])
+    return [n for n in proc.stdout.split() if n]
 
 
 def main() -> int:
@@ -509,41 +308,49 @@ def main() -> int:
     cases: list[dict] = payload["cases"]
     verify_fixture_hashes(cases)
 
-    print(f"pulling {IMAGE} ...")
-    pull = _run(["docker", "pull", IMAGE], check=False)
-    if pull.returncode != 0:
-        print(pull.stderr, file=sys.stderr)
-        return 2
-
-    pin = inspect_image_digests()
+    print(f"pulling {IMAGE_REF} ...")
+    pin = pull_and_verify_pin()
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     (EVIDENCE_DIR / "pin.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
+
+    cases_dir = EVIDENCE_DIR / "cases"
+    if cases_dir.is_dir():
+        for stale in cases_dir.glob("*.json"):
+            stale.unlink()
+    cases_dir.mkdir(parents=True, exist_ok=True)
 
     results = []
     for case in cases:
         print(f"running {case['id']} ...")
-        result = run_case(case, pin)
+        result = run_case(case)
         results.append(result)
-        out = EVIDENCE_DIR / "cases" / f"{case['id']}.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        (cases_dir / f"{case['id']}.json").write_text(
+            json.dumps(result, indent=2) + "\n", encoding="utf-8"
+        )
 
-    cases_by_id = {c["id"]: c for c in cases}
-    bench = run_latency_bench(pin, cases_by_id)
-    (EVIDENCE_DIR / "latency.json").write_text(
-        json.dumps(bench, indent=2) + "\n", encoding="utf-8"
-    )
+    bench_case = next(c for c in cases if c["id"] == MEDIUM_BENCH_CASE)
+    bench = run_latency_bench(bench_case)
+    (EVIDENCE_DIR / "latency.json").write_text(json.dumps(bench, indent=2) + "\n", encoding="utf-8")
+
+    leftovers = _leftover_containers()
     summary = {
         "engine_runtime": True,
         "synthetic_contract_tests": False,
         "case_count": len(results),
+        "engine_invoked": sum(1 for r in results if r["engine_invoked"]),
+        "precheck_rejected": sum(1 for r in results if r["precheck_reason"]),
         "pin": pin,
-        "latency": bench,
+        "latency_p95_ms": bench["p95_ms"],
+        "repeatability_rate": bench["repeatability"]["rate"],
+        "leftover_containers": leftovers,
     }
     (EVIDENCE_DIR / "run_summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )
     print(f"wrote {len(results)} evidence files under {EVIDENCE_DIR}")
+    if leftovers:
+        print(f"leftover containers: {leftovers}", file=sys.stderr)
+        return 1
     return 0
 
 

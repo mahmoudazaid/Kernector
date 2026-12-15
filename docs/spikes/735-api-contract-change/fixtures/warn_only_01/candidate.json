@@ -68,16 +68,6 @@
     "/items/0": {
       "get": {
         "operationId": "getItem0",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "optional_1",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {

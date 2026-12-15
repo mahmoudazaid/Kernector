@@ -11,6 +11,7 @@ Spike-only evaluation of oasdiff as the first adapter candidate behind
 | `cases.json` | ≥50 labelled cases + fixture hashes |
 | `fixtures/` | Baseline/candidate OpenAPI pairs |
 | `scripts/generate_fixtures.py` | Deterministic fixture generator |
+| `poc/poc_core.py` | Approved digest, precheck, `$ref` bundling, label-blind mapper |
 | `poc/run_poc.py` | Hardened offline Docker runner |
 | `poc/validate_evidence.py` | Recount / recompute / enforce gates |
 | `evidence/` | Per-case stdout/stderr/exit + gate report |

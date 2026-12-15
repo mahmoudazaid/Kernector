@@ -10,6 +10,7 @@ from domain.contract_change.models import (
     Completeness,
     ContractChangeEvidence,
     ContractChangeItem,
+    ContractDocumentInput,
     NormalizationFailure,
     NormalizationFailureCode,
     NormalizationFidelity,
@@ -17,7 +18,7 @@ from domain.contract_change.models import (
     UnknownReasonCode,
 )
 from domain.errors import DomainValidationError
-from test.domain.contract_change.conftest import make_spec
+from test.domain.contract_change.conftest import make_document, make_spec
 
 
 def _item(
@@ -119,12 +120,52 @@ def test_changed_with_unknown_classification_rejected() -> None:
 
 
 def test_unchanged_forbids_breaking_items() -> None:
-    with pytest.raises(DomainValidationError, match="breaking items"):
+    with pytest.raises(DomainValidationError, match="breaking"):
         ContractChangeEvidence(
             baseline_fingerprint="a",
             candidate_fingerprint="b",
             classification=CompatibilityClassification.NON_BREAKING,
             change_status=ChangeStatus.UNCHANGED,
+            completeness=Completeness.COMPLETE,
+            detector="test",
+            changes=(_item(CompatibilityClassification.BREAKING),),
+        )
+
+
+def test_non_breaking_changed_rejects_breaking_item() -> None:
+    with pytest.raises(DomainValidationError, match="breaking items require"):
+        ContractChangeEvidence(
+            baseline_fingerprint="a",
+            candidate_fingerprint="b",
+            classification=CompatibilityClassification.NON_BREAKING,
+            change_status=ChangeStatus.CHANGED,
+            completeness=Completeness.COMPLETE,
+            detector="test",
+            changes=(_item(CompatibilityClassification.BREAKING),),
+        )
+
+
+def test_non_breaking_changed_rejects_unknown_item() -> None:
+    with pytest.raises(DomainValidationError, match="unknown items"):
+        ContractChangeEvidence(
+            baseline_fingerprint="a",
+            candidate_fingerprint="b",
+            classification=CompatibilityClassification.NON_BREAKING,
+            change_status=ChangeStatus.CHANGED,
+            completeness=Completeness.COMPLETE,
+            detector="test",
+            changes=(_item(CompatibilityClassification.UNKNOWN, severity="warn"),),
+        )
+
+
+def test_unknown_comparison_failed_rejects_breaking_item() -> None:
+    with pytest.raises(DomainValidationError, match="breaking items require"):
+        ContractChangeEvidence(
+            baseline_fingerprint="a",
+            candidate_fingerprint="b",
+            classification=CompatibilityClassification.UNKNOWN,
+            reason_code=UnknownReasonCode.COMPARISON_FAILED,
+            change_status=ChangeStatus.UNKNOWN,
             completeness=Completeness.COMPLETE,
             detector="test",
             changes=(_item(CompatibilityClassification.BREAKING),),
@@ -179,3 +220,38 @@ def test_normalization_failure_requires_message() -> None:
             message="",
             input_fingerprint="fp",
         )
+
+
+def test_contract_document_input_stores_bytes_copy() -> None:
+    buf = bytearray(b'{"openapi":"3.0.3"}')
+    document = ContractDocumentInput(
+        raw_bytes=buf,
+        media_hint="json",
+        declared_format="openapi_3_0",
+        content_fingerprint="fp",
+        provenance=make_document().provenance,
+    )
+    buf.extend(b"mutated")
+    assert document.raw_bytes == b'{"openapi":"3.0.3"}'
+    assert isinstance(document.raw_bytes, bytes)
+    hash(document)
+
+
+def test_normalized_spec_stores_bytes_copy() -> None:
+    from domain.contract_change.models import NormalizedContractSpec
+
+    buf = bytearray(b'{"openapi":"3.0.3","paths":{}}')
+    template = make_spec()
+    copied = NormalizedContractSpec(
+        normalized_bytes=buf,
+        normalized_format=template.normalized_format,
+        openapi_version=template.openapi_version,
+        fidelity=template.fidelity,
+        warnings=template.warnings,
+        original=template.original,
+        normalized_fingerprint=template.normalized_fingerprint,
+    )
+    buf.extend(b"mutated")
+    assert copied.normalized_bytes == b'{"openapi":"3.0.3","paths":{}}'
+    assert isinstance(copied.normalized_bytes, bytes)
+    hash(copied)

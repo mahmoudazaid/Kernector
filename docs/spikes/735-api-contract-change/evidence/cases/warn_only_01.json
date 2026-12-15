@@ -1,30 +1,24 @@
 {
   "case_id": "warn_only_01",
   "bucket": "warn_only_completed",
-  "expected": {
-    "classification": "unknown",
-    "change_status": "unknown",
-    "completeness": "complete",
-    "reason_code": "unconfirmed_change",
-    "alternate_acceptable": [
-      {
-        "classification": "non_breaking",
-        "change_status": "changed",
-        "completeness": "complete"
-      }
-    ]
-  },
-  "gold_items": [
-    {
-      "change_id": "warn_only_01_opt_param",
-      "location": "/paths/~1items~10/get/parameters",
-      "classification": "non_breaking"
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
     }
-  ],
+  },
+  "precheck_reason": null,
+  "failed_side": null,
   "argv": [
     "docker",
     "run",
-    "--rm",
+    "--name",
+    "k735-warn-only-01-45ea8680",
+    "--pull=never",
     "--network=none",
     "--read-only",
     "--tmpfs",
@@ -37,19 +31,40 @@
     "--user",
     "501:20",
     "-v",
-    "/Users/oie/development/Kernector/.worktrees/feat/735-contract-change-architecture/docs/spikes/735-api-contract-change/fixtures:/fixtures:ro",
-    "tufin/oasdiff:v1.44.0",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-2vums6hn:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
-    "/fixtures/warn_only_01/baseline.json",
-    "/fixtures/warn_only_01/candidate.json",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
     "-f",
-    "json"
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
   ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "e3155a5d7400617cd125967278114faadbc2e987c6dc1618432994eae24861b8",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "569628c7095f24a901624aa297734b35856c14757726987ffc4084923bb1d2fa",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
   "exit_code": 0,
-  "stdout": "[{\"id\":\"new-optional-request-parameter\",\"text\":\"added the new optional `query` request parameter `optional_1`\",\"level\":1,\"operation\":\"GET\",\"operationId\":\"getItem0\",\"path\":\"/items/0\",\"section\":\"paths\",\"revisionSource\":{\"file\":\"/fixtures/warn_only_01/candidate.json\",\"line\":73,\"column\":13,\"endLine\":78,\"endColumn\":14},\"fingerprint\":\"128fc719196f\"}]\n",
+  "stdout": "[{\"id\":\"request-parameter-removed\",\"text\":\"deleted the `query` request parameter `optional_1`\",\"comment\":\"This is a warning because some clients may return an error when receiving an unexpected parameter. It is recommended to deprecate the parameter first.\",\"level\":2,\"operation\":\"GET\",\"operationId\":\"getItem0\",\"path\":\"/items/0\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":73,\"column\":13,\"endLine\":78,\"endColumn\":14},\"fingerprint\":\"05555904af1e\"}]\n",
   "stderr": "",
   "timed_out": false,
-  "elapsed_ms": 177.68145800000036,
+  "truncated": false,
+  "elapsed_ms": 316.389375,
   "mapped": {
     "classification": "unknown",
     "change_status": "unknown",
@@ -57,24 +72,17 @@
     "reason_code": "unconfirmed_change",
     "changes": [
       {
-        "change_id": "added the new optional `query` request parameter `optional_1`",
-        "location": "/items/0",
-        "classification": "non_breaking",
-        "severity": "info",
-        "summary": "added the new optional `query` request parameter `optional_1`",
+        "change_id": "request-parameter-removed",
+        "location": "GET /items/0",
+        "classification": "unknown",
+        "severity": "warn",
+        "summary": "deleted the `query` request parameter `optional_1`",
         "provenance": "oasdiff"
       }
     ],
     "transmission": 0,
     "unauthorized_file_access": 0
   },
-  "pin": {
-    "image": "tufin/oasdiff:v1.44.0",
-    "inspect_exit": 0,
-    "stdout": "{\n  \"schemaVersion\": 2,\n  \"mediaType\": \"application/vnd.oci.image.index.v1+json\",\n  \"manifests\": [\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"amd64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"arm64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:79a9828e9e277ffef39e549ee7fa3c0ca6f181a84cb224d33053c1034890b8dd\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:6335c546b7ed43de6c0c69219d68c48f85c6dab9c61dd7acfa183b1db83dfcf7\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    }\n  ]\n}",
-    "stderr": "",
-    "repo_digest": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-    "repo_digest_status": "verified"
-  },
-  "captured_at": "2026-12-14T21:35:29.901364+00:00"
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-15T21:22:19.042415+00:00"
 }

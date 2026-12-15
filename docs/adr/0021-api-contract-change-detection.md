@@ -11,8 +11,9 @@ evidence). Merge of the implementing PR does **not** Accept this ADR.
 Dependent Stories [#736](https://github.com/mahmoudazaid/Kernector/issues/736)–[#738](https://github.com/mahmoudazaid/Kernector/issues/738)
 must not treat this document as Accepted until Gate B.
 
-ADR numbering: [ADR 0018](0018-client-mediated-work-item-execution.md) is
-reserved. [ADR 0020](0020-citation-navigation.md) is Accepted. This decision
+ADR numbering: ADR 0018 (client-mediated work item execution) is reserved by
+[PR #668](https://github.com/mahmoudazaid/Kernector/pull/668) and is not yet on
+`main`. [ADR 0020](0020-citation-navigation.md) is Accepted. This decision
 is **0021**.
 
 ## Context
@@ -110,6 +111,11 @@ Valid combinations (invalid combinations raise `DomainValidationError`):
 - `change_status=changed` ⇒ `classification ∈ {breaking, non_breaking}`
 - `change_status=unknown` ⇒ `classification=unknown`
 - `completeness=incomplete` ⇒ `classification ∈ {breaking, unknown}`
+- Any item with `classification=breaking` ⇒ evidence
+  `classification=breaking`
+- Items with `classification=unknown` are forbidden when evidence
+  `classification=non_breaking` (completed unknown items roll up to
+  `unknown` + `unconfirmed_change`)
 
 ### D7. Evidence shape (no persistence)
 
@@ -126,6 +132,24 @@ Overall rollup: any positively established breaking item ⇒ overall `breaking`
 ⇒ `non_breaking` + `changed`; else identical completed ⇒ `non_breaking` +
 `unchanged`.
 
+**Deferred typed fields (owned by [#738](https://github.com/mahmoudazaid/Kernector/issues/738)).**
+#735 keeps the D7 shape minimal. The following optional typed fields are
+explicitly **not** part of this decision and are deferred to #738, which must
+propose them (Gate A amendment of this ADR) before relying on them:
+item-level `category`, `previous_value`, `new_value`, `operation`,
+`field_path`; evidence-level `engine_name`, `engine_version`,
+`normalization_warnings`, `comparison_limitations`, `failed_side`,
+`failure_message`. Until then adapters encode operation + path in `location`
+and the engine identity in `detector`.
+
+`conversion_required` distinguishability: D5 maps both `conversion_required`
+and `unsupported_feature` normalization failures to
+`reason_code=unsupported_feature`, so evidence alone cannot tell "needs
+Swagger→OpenAPI conversion (#736)" from "unsupported OpenAPI feature". The
+`NormalizationFailure.code` keeps the distinction upstream; #738's deferred
+`failure_message` / `failed_side` fields (or a D4 reason-code amendment) must
+carry it into evidence if consumers need it.
+
 ### D8. oasdiff as first adapter candidate (spike evaluation)
 
 **Candidate:** [oasdiff](https://github.com/oasdiff/oasdiff) for #738
@@ -137,8 +161,18 @@ production adapter after Gate B and PoC gates.
 | Licence **Apache-2.0** | **Verified** (upstream LICENSE) |
 | Image tag `tufin/oasdiff:v1.44.0` linux/amd64 + linux/arm64 | **Verified** (Docker Hub; multi-arch index) |
 | Multi-arch index digest | **Verified** — `tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456` (linux/amd64 manifest `sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2`; linux/arm64 `sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78`) |
-| CLI exit-code mapping | **Measured** — JSON `-f json` alone may exit 0 with ERR findings; PoC uses `--fail-on ERR` so exit 1 when ERR present; numeric JSON `level` 3=ERR, 2=WARN, 1=INFO |
-| WARN / INFO-only deltas | **Measured** — `breaking` omits INFO-only; PoC uses `changelog` for `warn_only_completed` → `unknown` + `unconfirmed_change` |
+| Invocation | **Measured** — PoC pulls and runs `tufin/oasdiff@sha256:7e3e…be456` only (never the tag) and exits non-zero if the local repo digest differs |
+| Uniform flag set | **Measured** — every case runs `changelog -f json --fail-on ERR --allow-external-refs=false` with the same hardening flags; no per-case or per-label flags |
+| CLI exit-code mapping | **Measured** — with `--fail-on ERR`: exit 1 iff an ERR item is present, exit 0 otherwise; load failures exit 102 (unresolved ref) or 123 (disallowed external ref); signal exits (≥128) mean the run was stopped. Numeric JSON `level` 3=ERR, 2=WARN, 1=INFO |
+| ERR / WARN / INFO mapping | **Measured** — any ERR item ⇒ `breaking` + `changed`; WARN items without ERR ⇒ `unknown` + `unconfirmed_change` (completed, `change_status=unknown`); INFO-only completed ⇒ `non_breaking` + `changed`; empty `[]` ⇒ `non_breaking` + `unchanged` (see limits below) |
+| Version/shape precheck | **Measured requirement** — the engine diffs Swagger 2.0, `openapi: 4.0.0`, `{}` and path-less documents without error (reports ERR path removals), and `oasdiff validate` accepts `4.0.0`; callers must reject these before comparison (D2/D5) |
+| Relative `$ref` | **Measured requirement** — `--allow-external-refs=false` also refuses relative file refs; #736 normalization must bundle relative refs confined to the spec root into one document; URI-scheme refs (`https:`, `file:`) and root escapes stay refused (`external_ref_unresolved` / `comparison_failed`) |
+
+**Known engine limits (v1.44.0, measured):** accepts OpenAPI `4.0.0` and
+Swagger 2.0 input without error; misses Swagger 2.0 response schema type
+changes (returns `[]`); title/description-only changes return `[]`, so an
+engine `[]` does not prove byte identity — #738 must guard `unchanged` with
+normalized-fingerprint equality or report `changed` + `non_breaking`.
 
 **Self-hosted constraint:** no external transmission of specifications. PoC
 and future adapters must run offline (`--network=none` after pre-pull), local
@@ -189,32 +223,65 @@ Automated PROTOCOL validation must recount cases, verify fixture hashes,
 require evidence artifacts, recalculate metrics, and hard-fail non-waivable
 gates.
 
-### D9.1 Measured PoC results (2026-12-14, still Proposed)
+### D9.1 Measured PoC results (2026-12-15 re-run, still Proposed)
 
-Evidence: `docs/spikes/735-api-contract-change/evidence/gate_report.json`
-(pin `tufin/oasdiff:v1.44.0` / index digest above). **53** labelled cases
-(breaking 18, non_breaking 12, unchanged 5, invalid_or_unsupported 10,
-incomplete 3, warn_only_completed 5; OpenAPI 3.0×25, 3.1×22).
+Evidence: `docs/spikes/735-api-contract-change/evidence/gate_report.json`,
+pin `tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456`
+(verified against the local repo digest and the raw index manifest).
+**54** labelled cases (breaking 19 incl. 3 local `$ref` and 6 multi-change,
+non_breaking 12, unchanged 5, invalid_or_unsupported 10, incomplete 3,
+warn_only_completed 5; OpenAPI 3.0×25, 3.1×22).
+
+How the run was produced (re-run after PR #740 review):
+
+- One flag set for all cases; image run by digest only.
+- Mapping is label-blind (`poc/poc_core.py`): it reads only exit code,
+  stdout, stderr, timeout/truncation state and a content-derived precheck
+  code. `validate_evidence.py` re-derives every result from stored engine
+  output with the same mapper and rejects stored `mapped` blocks that differ.
+- 7 of 54 cases were rejected by the version/shape precheck before the engine
+  (2 parse errors, `{}`, missing paths, `openapi: 4.0.0` ×2, Swagger 2.0).
+  Measured engine-only behaviour on the same pairs: the 2 parse errors fail
+  to load (exit 102), but `{}`, missing paths, `4.0.0` and Swagger 2.0 come
+  back as ERR path removals (would map to `breaking`) and
+  `unsupported_version_same_paths` comes back as `[]` (would map to
+  `unchanged`). The precheck is therefore a hard requirement for #736/#738,
+  not a PoC convenience.
+- Local `$ref` cases pass only because relative refs are bundled before the
+  engine runs with external refs disabled.
+- Incomplete cases start the real engine on large documents and stop the
+  container mid-run (exit 137, empty output); all 3 were stopped mid-run.
 
 | Metric | Gate | Measured |
 | --- | --- | --- |
-| Case breaking recall | 100% (non-waivable) | **1.0** |
-| Case breaking precision | ≥0.95 | **1.0** |
-| Item breaking recall | 100% (non-waivable) | **1.0** |
-| Item breaking precision | ≥0.95 | **1.0** |
-| Overall accuracy | ≥0.95 | **1.0** |
+| Case breaking recall | 100% (non-waivable) | **1.0** (19/19) |
+| Case breaking precision | ≥0.95 | **1.0** (0 FP) |
+| Item breaking recall (operation + path match) | 100% (non-waivable) | **1.0** (28/28) |
+| Item breaking precision (operation + path match) | ≥0.95 | **1.0** (28/28) |
+| Overall accuracy | ≥0.95 | **1.0** (54/54) |
 | Unchanged detection | 100% | **1.0** |
 | Safe invalid/incomplete handling | 100% (non-waivable) | **1.0** |
 | Transmission | 0 (non-waivable) | **0** |
-| Unauthorized file access | 0 (non-waivable) | **0** |
-| P95 latency (R=30, `unchanged_00`) | ≤2000 ms | **~219 ms** |
+| Unauthorized file access (stdout + stderr) | 0 (non-waivable) | **0** |
+| P95 latency (R=30 after 3 warm-ups, `unchanged_00`, end-to-end `docker run`) | ≤2000 ms | **~236 ms** |
+| Repeatability (R=30, classification / change_status / completeness / reason stable) | 100% | **1.0** (30/30) |
 
-**Non-waivable failures:** none. **Negotiable failures:** none.
+**Non-waivable failures:** none on this fixture set. **Negotiable failures:**
+none on this fixture set.
 
-**oasdiff #738 GO:** PoC gates are green on this pin. That does **not** Accept
-this ADR or authorize a production adapter. **Gate B** (explicit owner
-approval) remains required before Status → Accepted and before #738 treats
-oasdiff as the selected adapter.
+Scope of these numbers: they cover the 54 synthetic fixtures only. The known
+engine limits in D8 (Swagger 2.0 response type changes and
+title/description-only changes return `[]`; 4.0.0 / Swagger 2.0 accepted
+without error) are not exercised as scored cases because the precheck rejects
+those inputs and no fixture is metadata-only. They are open risks for #738,
+not passed gates.
+
+**oasdiff #738 GO:** gates are green on this pin and fixture set, conditional
+on #736/#738 implementing the precheck, relative-`$ref` bundling and the
+`unchanged` fingerprint guard. That does **not** Accept this ADR or authorize
+a production adapter. **Gate B** (explicit owner approval) remains required
+before Status → Accepted and before #738 treats oasdiff as the selected
+adapter.
 
 ### D10. Story ownership boundaries
 

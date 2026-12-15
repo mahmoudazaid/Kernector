@@ -1,24 +1,24 @@
 {
   "case_id": "local_ref_02",
   "bucket": "breaking",
-  "expected": {
-    "classification": "breaking",
-    "change_status": "changed",
-    "completeness": "complete",
-    "reason_code": null,
-    "alternate_acceptable": []
-  },
-  "gold_items": [
-    {
-      "change_id": "local_ref_02_schema",
-      "location": "/paths/~1refed/get/responses/200",
-      "classification": "breaking"
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
     }
-  ],
+  },
+  "precheck_reason": null,
+  "failed_side": null,
   "argv": [
     "docker",
     "run",
-    "--rm",
+    "--name",
+    "k735-local-ref-02-c23d7277",
+    "--pull=never",
     "--network=none",
     "--read-only",
     "--tmpfs",
@@ -31,21 +31,44 @@
     "--user",
     "501:20",
     "-v",
-    "/Users/oie/development/Kernector/.worktrees/feat/735-contract-change-architecture/docs/spikes/735-api-contract-change/fixtures:/fixtures:ro",
-    "tufin/oasdiff:v1.44.0",
-    "breaking",
-    "/fixtures/local_ref_02/baseline.json",
-    "/fixtures/local_ref_02/candidate.json",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-46xk78c9:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
     "-f",
     "json",
     "--fail-on",
-    "ERR"
+    "ERR",
+    "--allow-external-refs=false"
   ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "62a5e66a321a8281fdaa1ff9bc10714ad329b94911de121b514382fdb97ffb98",
+      "bundled": true,
+      "referenced_files": [
+        "shared_schema.json"
+      ],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "95c79334637d2222f73217635b4e335805a08621b5347849377632a7587302f2",
+      "bundled": true,
+      "referenced_files": [
+        "shared_schema_candidate.json"
+      ],
+      "unresolved_relative_refs": []
+    }
+  },
   "exit_code": 1,
-  "stdout": "[{\"id\":\"response-property-type-changed\",\"text\":\"the `id` response's property `type` changed from `string` to `integer` for status `200`\",\"level\":3,\"operation\":\"GET\",\"path\":\"/refed\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/local_ref_02/shared_schema.json\",\"line\":4,\"column\":7},\"revisionSource\":{\"file\":\"/fixtures/local_ref_02/shared_schema_candidate.json\",\"line\":4,\"column\":7},\"fingerprint\":\"674cc64a7f30\"}]\n",
+  "stdout": "[{\"id\":\"response-property-type-changed\",\"text\":\"the `id` response's property `type` changed from `string` to `integer` for status `200`\",\"level\":3,\"operation\":\"GET\",\"path\":\"/refed\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":114,\"column\":23},\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":114,\"column\":23},\"fingerprint\":\"674cc64a7f30\"}]\n",
   "stderr": "",
   "timed_out": false,
-  "elapsed_ms": 210.9103329999993,
+  "truncated": false,
+  "elapsed_ms": 228.04179099999544,
   "mapped": {
     "classification": "breaking",
     "change_status": "changed",
@@ -53,8 +76,8 @@
     "reason_code": null,
     "changes": [
       {
-        "change_id": "the `id` response's property `type` changed from `string` to `integer` for statu",
-        "location": "/refed",
+        "change_id": "response-property-type-changed",
+        "location": "GET /refed",
         "classification": "breaking",
         "severity": "err",
         "summary": "the `id` response's property `type` changed from `string` to `integer` for status `200`",
@@ -64,13 +87,6 @@
     "transmission": 0,
     "unauthorized_file_access": 0
   },
-  "pin": {
-    "image": "tufin/oasdiff:v1.44.0",
-    "inspect_exit": 0,
-    "stdout": "{\n  \"schemaVersion\": 2,\n  \"mediaType\": \"application/vnd.oci.image.index.v1+json\",\n  \"manifests\": [\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"amd64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"arm64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:79a9828e9e277ffef39e549ee7fa3c0ca6f181a84cb224d33053c1034890b8dd\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:6335c546b7ed43de6c0c69219d68c48f85c6dab9c61dd7acfa183b1db83dfcf7\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    }\n  ]\n}",
-    "stderr": "",
-    "repo_digest": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-    "repo_digest_status": "verified"
-  },
-  "captured_at": "2026-12-14T21:35:31.051890+00:00"
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-15T21:22:21.025750+00:00"
 }

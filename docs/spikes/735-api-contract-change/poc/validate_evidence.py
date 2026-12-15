@@ -1,75 +1,121 @@
 #!/usr/bin/env python3
 """Recalculate PoC metrics from evidence artifacts and enforce gates (ADR 0021 D9).
 
+Stored ``mapped`` blocks are never trusted: every result is re-derived with the
+same label-blind mapper (``poc_core``) from stored exit code / stdout / stderr /
+run-control state and a fresh content precheck of the hashed fixtures.
+
 Engine metrics only — synthetic domain tests are reported separately and never
 mixed into accuracy/recall/precision.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from poc_core import (  # noqa: E402
+    APPROVED_DIGEST,
+    FAIL_ON,
+    IMAGE_REF,
+    classify_oasdiff_result,
+    gold_location,
+    precheck_document,
+    relative_ref_files,
+    sha256_file,
+)
 
 SPIKE_ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = SPIKE_ROOT / "cases.json"
 EVIDENCE_DIR = SPIKE_ROOT / "evidence"
 REPORT_PATH = EVIDENCE_DIR / "gate_report.json"
-
-
-def _sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+MAPPED_KEYS = (
+    "classification",
+    "change_status",
+    "completeness",
+    "reason_code",
+    "transmission",
+    "unauthorized_file_access",
+    "changes",
+)
+REQUIRED_EVIDENCE = (
+    "argv", "engine_invoked", "exit_code", "stdout", "stderr", "timed_out",
+    "truncated", "precheck_reason", "mapped", "image",
+)
+REQUIRED_FLAGS = (
+    "--network=none", "--read-only", "--cap-drop=ALL", "--pull=never",
+    "changelog", "--allow-external-refs=false",
+)
 
 
 def acceptable(case: dict, mapped: dict) -> bool:
-    if (
-        mapped.get("classification") == case["expected_classification"]
-        and mapped.get("change_status") == case["expected_change_status"]
-        and mapped.get("completeness") == case.get("expected_completeness", "complete")
-    ):
-        # reason_code checked when expected
-        expected_reason = case.get("expected_reason_code")
-        if expected_reason and mapped.get("reason_code") != expected_reason:
-            # allow comparison_failed vs external_ref_unresolved soft swap for safety cases
-            if not (
-                case.get("safety") == "external_ref"
-                and mapped.get("reason_code")
-                in {"external_ref_unresolved", "comparison_failed"}
-            ):
-                return False
-        return True
+    expected = (
+        case["expected_classification"],
+        case["expected_change_status"],
+        case.get("expected_completeness", "complete"),
+    )
+    got = (mapped.get("classification"), mapped.get("change_status"), mapped.get("completeness"))
+    if got == expected:
+        reason = case.get("expected_reason_code")
+        return reason is None or mapped.get("reason_code") == reason
     for alt in case.get("alternate_acceptable", []):
-        if (
-            mapped.get("classification") == alt.get("classification")
-            and mapped.get("change_status") == alt.get("change_status")
-            and mapped.get("completeness") == alt.get("completeness", "complete")
-        ):
+        if got == (alt.get("classification"), alt.get("change_status"), alt.get("completeness", "complete")):
             return True
     return False
 
 
-def item_breaking_metrics(case: dict, mapped: dict) -> tuple[int, int, int]:
-    """Return (gold_breaking, detected_breaking_matched, predicted_breaking)."""
-    gold = [
-        g
+def item_breaking_metrics(case: dict, mapped: dict) -> tuple[int, int, int, int]:
+    """Location-matched counts: (gold, gold_matched, predicted, predicted_matched)."""
+    gold = {
+        gold_location(g["location"])
         for g in case.get("gold_items", [])
         if g.get("classification") == "breaking"
-    ]
+    }
     predicted = [
-        c
+        c.get("location")
         for c in mapped.get("changes", [])
         if c.get("classification") == "breaking"
     ]
-    if not gold:
-        return 0, 0, len(predicted)
-    # Location-insensitive match for PoC: count min(gold, predicted) as matched
-    # when overall case is breaking; multi-change requires predicted >= gold count.
-    matched = min(len(gold), len(predicted)) if predicted else 0
-    if mapped.get("classification") == "breaking" and not predicted and gold:
-        # exit-code-only detection counts as 1 matched for single-gold cases
-        matched = 1 if len(gold) == 1 else 0
-    return len(gold), matched, len(predicted)
+    pred_set = set(predicted)
+    gold_matched = sum(1 for loc in gold if loc in pred_set)
+    pred_matched = sum(1 for loc in predicted if loc in gold)
+    return len(gold), gold_matched, len(predicted), pred_matched
+
+
+def _normalized_argv(argv: list[str]) -> list[str]:
+    out: list[str] = []
+    skip_next = None
+    for i, arg in enumerate(argv):
+        if skip_next == i:
+            continue
+        if arg in ("--name", "-v", "--user") and i + 1 < len(argv):
+            out.extend([arg, f"<{arg.lstrip('-')}>"])
+            skip_next = i + 1
+            continue
+        out.append(arg)
+    return out
+
+
+def _check_files(case: dict, errors: list[str]) -> None:
+    listed = {e["path"] for e in case.get("referenced_files", [])}
+    for entry in [case["baseline"], case["candidate"], *case.get("referenced_files", [])]:
+        path = SPIKE_ROOT / entry["path"]
+        if not path.is_file():
+            errors.append(f"missing fixture {entry['path']}")
+            continue
+        if sha256_file(path) != entry["sha256"]:
+            errors.append(f"hash mismatch {case['id']} {entry['path']}")
+    for side in ("baseline", "candidate"):
+        path = SPIKE_ROOT / case[side]["path"]
+        if not path.is_file():
+            continue
+        for rel in relative_ref_files(path):
+            ref_path = (path.parent / rel).relative_to(SPIKE_ROOT).as_posix()
+            if ref_path not in listed:
+                errors.append(f"{case['id']} references unhashed file {ref_path}")
 
 
 def main() -> int:
@@ -77,14 +123,13 @@ def main() -> int:
     cases = payload["cases"]
     errors: list[str] = []
 
-    # 1. Distinct case count + bucket minima
+    # 1. Distinct case count + distribution minima
     ids = [c["id"] for c in cases]
     if len(ids) != len(set(ids)):
         errors.append("duplicate case ids")
     if len(cases) < 50:
         errors.append(f"need ≥50 distinct cases, got {len(cases)}")
-
-    buckets = {b: sum(1 for c in cases if c["bucket"] == b) for b in {c["bucket"] for c in cases}}
+    buckets = {b: sum(1 for c in cases if c["bucket"] == b) for b in sorted({c["bucket"] for c in cases})}
     minima = {
         "breaking": 15,
         "non_breaking": 12,
@@ -96,139 +141,208 @@ def main() -> int:
     for name, floor in minima.items():
         if buckets.get(name, 0) < floor:
             errors.append(f"bucket {name} < {floor}: {buckets.get(name, 0)}")
-
     oas30 = sum(1 for c in cases if c.get("openapi_family") == "openapi_3_0")
     oas31 = sum(1 for c in cases if c.get("openapi_family") == "openapi_3_1")
     if oas30 < 20:
         errors.append(f"openapi_3_0 cases < 20: {oas30}")
     if oas31 < 20:
         errors.append(f"openapi_3_1 cases < 20: {oas31}")
-
-    multi = sum(1 for c in cases if c.get("multi_change"))
+    multi = sum(
+        1
+        for c in cases
+        if c.get("multi_change")
+        and sum(1 for g in c.get("gold_items", []) if g.get("classification") == "breaking") >= 2
+    )
     if multi < 5:
-        errors.append(f"multi_change breaking fixtures < 5: {multi}")
+        errors.append(f"multi_change breaking fixtures (≥2 gold items) < 5: {multi}")
+    local_ref_cases = [
+        c
+        for c in cases
+        if c.get("local_ref")
+        and any(relative_ref_files(SPIKE_ROOT / c[s]["path"]) for s in ("baseline", "candidate"))
+    ]
+    if len(local_ref_cases) < 3:
+        errors.append(f"local $ref cases with real relative refs < 3: {len(local_ref_cases)}")
 
-    # 2. Fixture hashes
+    # 2. Fixture hashes, including every referenced file
     for case in cases:
-        for side in ("baseline", "candidate"):
-            path = SPIKE_ROOT / case[side]["path"]
-            if not path.is_file():
-                errors.append(f"missing fixture {path}")
-                continue
-            actual = _sha256_file(path)
-            if actual != case[side]["sha256"]:
-                errors.append(f"hash mismatch {case['id']} {side}")
+        _check_files(case, errors)
 
-    # 3–5. Evidence presence + recalculated metrics
-    evidence_missing = []
-    tp = fp = tn = fn = 0
+    # 3. Pin
+    pin_path = EVIDENCE_DIR / "pin.json"
+    if not pin_path.is_file():
+        errors.append("missing evidence/pin.json")
+    else:
+        pin = json.loads(pin_path.read_text(encoding="utf-8"))
+        if pin.get("image") != IMAGE_REF:
+            errors.append(f"pin image {pin.get('image')!r} != approved {IMAGE_REF}")
+        if not pin.get("digest_match") or not str(pin.get("repo_digest", "")).endswith(
+            f"@{APPROVED_DIGEST}"
+        ):
+            errors.append("pin digest not verified against approved digest")
+
+    # 4–5. Evidence + re-derived metrics
+    evidence_missing: list[str] = []
+    rederive_mismatch: list[str] = []
+    argv_templates: set[tuple[str, ...]] = set()
+    correct = 0
     breaking_tp = breaking_fp = breaking_fn = 0
-    unchanged_ok = 0
-    unchanged_n = 0
-    safe_invalid_ok = 0
-    safe_invalid_n = 0
-    transmission = 0
-    unauthorized = 0
-    item_gold = item_matched = item_predicted = 0
+    unchanged_ok = unchanged_n = 0
+    safe_ok = safe_n = 0
+    transmission = unauthorized = 0
+    item_gold = item_gold_matched = item_pred = item_pred_matched = 0
+    misclassified: list[dict] = []
 
     for case in cases:
         ev_path = EVIDENCE_DIR / "cases" / f"{case['id']}.json"
         if not ev_path.is_file():
             evidence_missing.append(case["id"])
             continue
-        evidence = json.loads(ev_path.read_text(encoding="utf-8"))
-        for key in ("stdout", "stderr", "exit_code", "argv", "mapped"):
-            if key not in evidence:
-                errors.append(f"{case['id']} missing evidence field {key}")
-        mapped = evidence.get("mapped", {})
-        transmission += int(mapped.get("transmission") or 0)
-        unauthorized += int(mapped.get("unauthorized_file_access") or 0)
+        ev = json.loads(ev_path.read_text(encoding="utf-8"))
+        missing = [k for k in REQUIRED_EVIDENCE if k not in ev]
+        if missing:
+            errors.append(f"{case['id']} missing evidence fields {missing}")
+            continue
+        if ev["image"] != IMAGE_REF:
+            errors.append(f"{case['id']} image {ev['image']!r} != approved digest")
 
-        ok = acceptable(case, mapped)
-        expected_cls = case["expected_classification"]
-        got_cls = mapped.get("classification")
-
-        # Overall accuracy bookkeeping
-        if ok:
-            if expected_cls == "breaking":
-                breaking_tp += 1
-            elif expected_cls == "non_breaking":
-                tn += 1  # treated as correct non-breaking/unchanged path
+        precheck_reason = None
+        for side in ("baseline", "candidate"):
+            code, _ = precheck_document((SPIKE_ROOT / case[side]["path"]).read_bytes())
+            if code is not None and precheck_reason is None:
+                precheck_reason = code
+        if precheck_reason != ev["precheck_reason"]:
+            errors.append(
+                f"{case['id']} precheck {ev['precheck_reason']!r} != re-derived {precheck_reason!r}"
+            )
+        if precheck_reason is None:
+            argv = ev["argv"]
+            if not ev["engine_invoked"] or not isinstance(argv, list):
+                errors.append(f"{case['id']} passed precheck but engine was not invoked")
             else:
-                tn += 1
-            tp += 1
+                if IMAGE_REF not in argv or any(a.startswith("tufin/oasdiff:") for a in argv):
+                    errors.append(f"{case['id']} argv does not run the approved digest")
+                for flag in REQUIRED_FLAGS:
+                    if flag not in argv:
+                        errors.append(f"{case['id']} argv missing {flag}")
+                if "--fail-on" not in argv or argv[argv.index("--fail-on") + 1] != FAIL_ON:
+                    errors.append(f"{case['id']} argv fail-on policy differs")
+                argv_templates.add(tuple(_normalized_argv(argv)))
+        elif ev["engine_invoked"]:
+            errors.append(f"{case['id']} precheck rejected but engine invoked")
+
+        if case.get("mode") == "compare_truncated":
+            if not ev.get("engine_started") or not ev.get("interruption"):
+                errors.append(f"{case['id']} incomplete case without a started engine")
+
+        mapped = classify_oasdiff_result(
+            exit_code=ev["exit_code"],
+            stdout=ev["stdout"],
+            stderr=ev["stderr"],
+            timed_out=ev["timed_out"],
+            truncated=ev["truncated"],
+            precheck_reason=ev["precheck_reason"],
+        )
+        stored = ev["mapped"]
+        if any(stored.get(k) != mapped.get(k) for k in MAPPED_KEYS):
+            rederive_mismatch.append(case["id"])
+
+        transmission += int(mapped["transmission"])
+        unauthorized += int(mapped["unauthorized_file_access"])
+
+        expected_cls = case["expected_classification"]
+        got_cls = mapped["classification"]
+        if acceptable(case, mapped):
+            correct += 1
         else:
-            fp += 1
-            if expected_cls == "breaking" and got_cls != "breaking":
-                breaking_fn += 1
-            if got_cls == "breaking" and expected_cls != "breaking":
-                breaking_fp += 1
-            if expected_cls == "breaking" and got_cls == "breaking":
-                # status/completeness mismatch still counts classification hit
+            misclassified.append(
+                {
+                    "case_id": case["id"],
+                    "expected": [
+                        expected_cls,
+                        case["expected_change_status"],
+                        case.get("expected_completeness", "complete"),
+                        case.get("expected_reason_code"),
+                    ],
+                    "got": [got_cls, mapped["change_status"], mapped["completeness"], mapped["reason_code"]],
+                }
+            )
+        if expected_cls == "breaking":
+            if got_cls == "breaking":
                 breaking_tp += 1
-                breaking_fn = max(0, breaking_fn - 0)
+            else:
+                breaking_fn += 1
+        elif got_cls == "breaking":
+            breaking_fp += 1
 
         if case["bucket"] == "unchanged":
             unchanged_n += 1
-            if (
-                mapped.get("change_status") == "unchanged"
-                and mapped.get("classification") == "non_breaking"
-            ):
+            if mapped["change_status"] == "unchanged" and got_cls == "non_breaking":
                 unchanged_ok += 1
 
-        if case.get("never_non_breaking") or case["bucket"] in {
-            "invalid_or_unsupported",
-            "incomplete",
-        }:
-            safe_invalid_n += 1
-            if mapped.get("classification") != "non_breaking":
-                safe_invalid_ok += 1
-            else:
-                errors.append(
-                    f"NON-WAIVABLE: {case['id']} classified non_breaking unsafely"
-                )
+        if case.get("never_non_breaking") or case["bucket"] in {"invalid_or_unsupported", "incomplete"}:
+            safe_n += 1
+            if got_cls != "non_breaking":
+                safe_ok += 1
 
-        g, m, p = item_breaking_metrics(case, mapped)
+        g, gm, p, pm = item_breaking_metrics(case, mapped)
         item_gold += g
-        item_matched += m
-        item_predicted += p
+        item_gold_matched += gm
+        item_pred += p
+        item_pred_matched += pm
 
     if evidence_missing:
         errors.append(f"missing evidence for cases: {evidence_missing}")
+    if rederive_mismatch:
+        errors.append(f"stored mapped differs from re-derived mapping: {rederive_mismatch}")
+    if len(argv_templates) > 1:
+        errors.append(f"non-uniform engine flag sets: {len(argv_templates)} variants")
 
-    case_breaking_recall = (
-        breaking_tp / (breaking_tp + breaking_fn)
-        if (breaking_tp + breaking_fn)
-        else 1.0
-    )
-    case_breaking_precision = (
-        breaking_tp / (breaking_tp + breaking_fp)
-        if (breaking_tp + breaking_fp)
-        else 1.0
-    )
-    overall_accuracy = tp / len(cases) if cases else 0.0
-    unchanged_detection = unchanged_ok / unchanged_n if unchanged_n else 1.0
-    safe_handling = safe_invalid_ok / safe_invalid_n if safe_invalid_n else 1.0
-    item_recall = item_matched / item_gold if item_gold else 1.0
-    item_precision = (
-        item_matched / item_predicted if item_predicted else 1.0
-    )
+    def _ratio(num: int, den: int) -> float:
+        return num / den if den else 1.0
 
-    latency = {}
+    case_breaking_recall = _ratio(breaking_tp, breaking_tp + breaking_fn)
+    case_breaking_precision = _ratio(breaking_tp, breaking_tp + breaking_fp)
+    overall_accuracy = correct / len(cases) if cases else 0.0
+    unchanged_detection = _ratio(unchanged_ok, unchanged_n)
+    safe_handling = _ratio(safe_ok, safe_n)
+    item_recall = _ratio(item_gold_matched, item_gold)
+    item_precision = _ratio(item_pred_matched, item_pred)
+
+    # 6. Latency + repeatability (required evidence)
+    p95: float | None = None
+    repeatability: float | None = None
     lat_path = EVIDENCE_DIR / "latency.json"
-    if lat_path.is_file():
+    if not lat_path.is_file():
+        errors.append("missing evidence/latency.json")
+    else:
         latency = json.loads(lat_path.read_text(encoding="utf-8"))
-    p95 = float(latency.get("p95_ms") or 0.0)
+        samples = latency.get("samples_ms") or []
+        if len(samples) < 30:
+            errors.append(f"latency samples < 30: {len(samples)}")
+        else:
+            ordered = sorted(samples)
+            p95 = ordered[max(0, int(0.95 * (len(ordered) - 1)))]
+        rep = latency.get("repeatability")
+        if not rep or not rep.get("outcomes"):
+            errors.append("latency.json missing repeatability outcomes")
+        else:
+            outcomes = [tuple(o) for o in rep["outcomes"]]
+            modal = max(set(outcomes), key=outcomes.count)
+            repeatability = outcomes.count(modal) / len(outcomes)
+
+    summary_path = EVIDENCE_DIR / "run_summary.json"
+    if summary_path.is_file():
+        leftovers = json.loads(summary_path.read_text(encoding="utf-8")).get("leftover_containers")
+        if leftovers:
+            errors.append(f"engine containers left behind: {leftovers}")
 
     non_waivable_failures: list[str] = []
     negotiable_failures: list[str] = []
-
     if safe_handling < 1.0:
-        non_waivable_failures.append("unsafe non_breaking on invalid/incomplete")
+        non_waivable_failures.append(f"safe invalid/incomplete handling {safe_handling:.3f} < 1.0")
     if case_breaking_recall < 1.0:
-        non_waivable_failures.append(
-            f"case breaking recall {case_breaking_recall:.3f} < 1.0"
-        )
+        non_waivable_failures.append(f"case breaking recall {case_breaking_recall:.3f} < 1.0")
     if item_recall < 1.0:
         non_waivable_failures.append(f"item breaking recall {item_recall:.3f} < 1.0")
     if transmission > 0:
@@ -237,27 +351,27 @@ def main() -> int:
         non_waivable_failures.append(f"unauthorized_file_access={unauthorized}")
 
     if case_breaking_precision < 0.95:
-        negotiable_failures.append(
-            f"case breaking precision {case_breaking_precision:.3f} < 0.95"
-        )
+        negotiable_failures.append(f"case breaking precision {case_breaking_precision:.3f} < 0.95")
     if item_precision < 0.95:
         negotiable_failures.append(f"item breaking precision {item_precision:.3f} < 0.95")
     if overall_accuracy < 0.95:
         negotiable_failures.append(f"overall accuracy {overall_accuracy:.3f} < 0.95")
     if unchanged_detection < 1.0:
-        negotiable_failures.append(
-            f"unchanged detection {unchanged_detection:.3f} < 1.0"
-        )
-    if p95 and p95 > 2000.0:
+        negotiable_failures.append(f"unchanged detection {unchanged_detection:.3f} < 1.0")
+    if p95 is not None and p95 > 2000.0:
         negotiable_failures.append(f"P95 {p95:.1f}ms > 2000ms")
+    if repeatability is not None and repeatability < 1.0:
+        negotiable_failures.append(f"repeatability {repeatability:.3f} < 1.0")
 
     report = {
+        "image": IMAGE_REF,
         "sections": {
             "engine_runtime": {
                 "case_count": len(cases),
                 "buckets": buckets,
                 "oas30": oas30,
                 "oas31": oas31,
+                "local_ref_cases": len(local_ref_cases),
                 "metrics": {
                     "case_breaking_recall": case_breaking_recall,
                     "case_breaking_precision": case_breaking_precision,
@@ -269,7 +383,19 @@ def main() -> int:
                     "transmission": transmission,
                     "unauthorized_file_access": unauthorized,
                     "p95_ms": p95,
+                    "repeatability": repeatability,
                 },
+                "counts": {
+                    "correct_cases": correct,
+                    "breaking_tp": breaking_tp,
+                    "breaking_fp": breaking_fp,
+                    "breaking_fn": breaking_fn,
+                    "item_gold": item_gold,
+                    "item_gold_matched": item_gold_matched,
+                    "item_predicted": item_pred,
+                    "item_predicted_matched": item_pred_matched,
+                },
+                "misclassified": misclassified,
             },
             "synthetic_contract_tests": {
                 "note": "Counted separately in pytest; never mixed into engine scores.",

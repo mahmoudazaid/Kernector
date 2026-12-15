@@ -141,7 +141,7 @@ class ContractDocumentInput:
     provenance: ContractDocumentProvenance
 
     def __post_init__(self) -> None:
-        _require_bytes(self.raw_bytes, "raw_bytes")
+        object.__setattr__(self, "raw_bytes", _require_bytes(self.raw_bytes, "raw_bytes"))
         if self.media_hint not in ("json", "yaml", "unknown"):
             raise DomainValidationError(
                 "media_hint must be json|yaml|unknown, "
@@ -176,7 +176,11 @@ class NormalizedContractSpec:
     normalized_fingerprint: str
 
     def __post_init__(self) -> None:
-        _require_bytes(self.normalized_bytes, "normalized_bytes")
+        object.__setattr__(
+            self,
+            "normalized_bytes",
+            _require_bytes(self.normalized_bytes, "normalized_bytes"),
+        )
         if self.normalized_format not in ("openapi_3_0", "openapi_3_1"):
             raise DomainValidationError(
                 "normalized_format must be openapi_3_0 or openapi_3_1"
@@ -308,6 +312,19 @@ class ContractChangeEvidence:
             item.classification is CompatibilityClassification.BREAKING
             for item in self.changes
         )
+        has_unknown_item = any(
+            item.classification is CompatibilityClassification.UNKNOWN
+            for item in self.changes
+        )
+
+        if has_breaking_item and cls is not CompatibilityClassification.BREAKING:
+            raise DomainValidationError(
+                "breaking items require classification=breaking"
+            )
+        if has_unknown_item and cls is CompatibilityClassification.NON_BREAKING:
+            raise DomainValidationError(
+                "non_breaking evidence must not contain unknown items"
+            )
 
         if cls is CompatibilityClassification.UNKNOWN:
             if reason is None:
@@ -485,6 +502,17 @@ def rollup_evidence(
             detector=detector,
             changes=changes,
         )
+
+    has_unknown_item = any(
+        item.classification is CompatibilityClassification.UNKNOWN
+        for item in changes
+    )
+    if (
+        unsuccessful_reason is None
+        and completeness is Completeness.COMPLETE
+        and has_unknown_item
+    ):
+        unsuccessful_reason = UnknownReasonCode.UNCONFIRMED_CHANGE
 
     if unsuccessful_reason is not None or completeness is Completeness.INCOMPLETE:
         reason = unsuccessful_reason or UnknownReasonCode.INCOMPLETE_COMPARISON

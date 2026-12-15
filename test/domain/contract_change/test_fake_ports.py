@@ -81,14 +81,9 @@ class FakeChangeSource:
                 detector="fake",
             )
         if self.scenario == "warn_only":
-            return ContractChangeEvidence(
+            return rollup_evidence(
                 baseline_fingerprint=baseline.normalized_fingerprint,
                 candidate_fingerprint=candidate.normalized_fingerprint,
-                classification=CompatibilityClassification.UNKNOWN,
-                reason_code=UnknownReasonCode.UNCONFIRMED_CHANGE,
-                change_status=ChangeStatus.UNKNOWN,
-                completeness=Completeness.COMPLETE,
-                detector="fake",
                 changes=(
                     ContractChangeItem(
                         change_id="w1",
@@ -99,6 +94,8 @@ class FakeChangeSource:
                         provenance="fake",
                     ),
                 ),
+                completeness=Completeness.COMPLETE,
+                detector="fake",
             )
         if self.scenario == "breaking":
             return rollup_evidence(
@@ -176,5 +173,57 @@ def test_warn_only_complete_not_incomplete() -> None:
         baseline=make_spec(), candidate=make_spec()
     )
     assert evidence.completeness is Completeness.COMPLETE
+    assert evidence.reason_code is UnknownReasonCode.UNCONFIRMED_CHANGE
+    assert evidence.change_status is ChangeStatus.UNKNOWN
+
+
+def test_rollup_warn_only_is_unconfirmed_change() -> None:
+    evidence = rollup_evidence(
+        baseline_fingerprint="a",
+        candidate_fingerprint="b",
+        changes=(
+            ContractChangeItem(
+                change_id="w1",
+                location="/paths/~1x",
+                classification=CompatibilityClassification.UNKNOWN,
+                severity="warn",
+                summary="warn-only finding",
+                provenance="fake",
+            ),
+        ),
+        completeness=Completeness.COMPLETE,
+        detector="fake",
+    )
+    assert evidence.classification is CompatibilityClassification.UNKNOWN
+    assert evidence.reason_code is UnknownReasonCode.UNCONFIRMED_CHANGE
+    assert evidence.change_status is ChangeStatus.UNKNOWN
+
+
+def test_rollup_mixed_non_breaking_and_unknown_is_unconfirmed() -> None:
+    evidence = rollup_evidence(
+        baseline_fingerprint="a",
+        candidate_fingerprint="b",
+        changes=(
+            ContractChangeItem(
+                change_id="n1",
+                location="/info/description",
+                classification=CompatibilityClassification.NON_BREAKING,
+                severity="info",
+                summary="description change",
+                provenance="fake",
+            ),
+            ContractChangeItem(
+                change_id="w1",
+                location="/paths/~1x",
+                classification=CompatibilityClassification.UNKNOWN,
+                severity="warn",
+                summary="warn finding",
+                provenance="fake",
+            ),
+        ),
+        completeness=Completeness.COMPLETE,
+        detector="fake",
+    )
+    assert evidence.classification is CompatibilityClassification.UNKNOWN
     assert evidence.reason_code is UnknownReasonCode.UNCONFIRMED_CHANGE
     assert evidence.change_status is ChangeStatus.UNKNOWN

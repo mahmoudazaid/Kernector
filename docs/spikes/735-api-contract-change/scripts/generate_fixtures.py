@@ -65,8 +65,14 @@ def _base_paths(version: str, n_ops: int = 8) -> dict:
     return doc
 
 
-def _dump(doc: dict) -> str:
+def _dump(doc: dict, *, compact: bool = False) -> str:
+    if compact:
+        return json.dumps(doc, separators=(",", ":"), sort_keys=True) + "\n"
     return json.dumps(doc, indent=2, sort_keys=True) + "\n"
+
+
+def _file_entry(path: Path, sha: str) -> dict:
+    return {"path": str(path.relative_to(SPIKE_ROOT)), "sha256": sha}
 
 
 def _clone(doc: dict) -> dict:
@@ -213,13 +219,15 @@ def main() -> None:
         )
 
     # --- invalid_or_unsupported (10) ---
+    # Reason codes follow ADR 0021 D5 (parse/invalid → comparison_failed;
+    # unsupported version → unsupported_version; Swagger 2.0 →
+    # conversion_required → unsupported_feature).
     invalid_specs = [
-        ("invalid_yaml", "not: [unterminated", "invalid_or_unsupported", "unknown"),
+        ("invalid_yaml", "not: [unterminated", "comparison_failed"),
         (
             "unsupported_version",
             json.dumps({"openapi": "4.0.0", "info": {"title": "x", "version": "1"}, "paths": {}}),
-            "invalid_or_unsupported",
-            "unknown",
+            "unsupported_version",
         ),
         (
             "swagger2_raw",
@@ -230,17 +238,23 @@ def main() -> None:
                     "paths": {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}},
                 }
             ),
-            "invalid_or_unsupported",
-            "unknown",
+            "unsupported_feature",
         ),
         (
             "parse_error_json",
             "{openapi: not-json",
-            "invalid_or_unsupported",
-            "unknown",
+            "comparison_failed",
+        ),
+        (
+            # Unsupported version with paths identical to the baseline: the
+            # engine alone reports no changes, so only the precheck keeps this
+            # out of non_breaking/unchanged.
+            "unsupported_version_same_paths",
+            _dump({**_base_paths("3.0.3", n_ops=2), "openapi": "4.0.0"}),
+            "unsupported_version",
         ),
     ]
-    for name, body, bucket, _ in invalid_specs:
+    for name, body, reason in invalid_specs:
         case_id = name
         # Use as candidate against a valid baseline for compare mode, or validate-only.
         base = _base_paths("3.0.3", n_ops=2)
@@ -251,12 +265,12 @@ def main() -> None:
         cases.append(
             {
                 "id": case_id,
-                "bucket": bucket,
+                "bucket": "invalid_or_unsupported",
                 "openapi_family": "invalid",
                 "expected_classification": "unknown",
                 "expected_change_status": "unknown",
                 "expected_completeness": "complete",
-                "expected_reason_code": "comparison_failed",
+                "expected_reason_code": reason,
                 "multi_change": False,
                 "gold_items": [],
                 "baseline": {"path": str(b_path.relative_to(SPIKE_ROOT)), "sha256": b_hash},
@@ -383,18 +397,6 @@ def main() -> None:
             ),
             "openapi_3_1",
         ),
-        (
-            "normalization_refusal",
-            _dump(
-                {
-                    "openapi": "3.0.0",
-                    "info": {"title": "t", "version": "1"},
-                    "paths": {},
-                    "x-kernector-unsupported": True,
-                }
-            ),
-            "openapi_3_0",
-        ),
     ]
     for case_id, body, family in extras:
         base = _base_paths("3.0.3" if "3.0" in family else "3.1.0", n_ops=2)
@@ -420,20 +422,60 @@ def main() -> None:
             }
         )
 
-    # --- incomplete (3): harness will truncate / kill ---
+    # Valid 3.0.0 candidate with every path removed (plus an unknown x-
+    # extension): a real breaking change, not a normalization refusal.
+    case_id = "all_paths_removed_300"
+    base = _base_paths("3.0.3", n_ops=2)
+    cand = {
+        "openapi": "3.0.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": {},
+        "x-kernector-unsupported": True,
+    }
+    b_path = FIXTURES / case_id / "baseline.json"
+    c_path = FIXTURES / case_id / "candidate.json"
+    b_hash = _write(b_path, _dump(base))
+    c_hash = _write(c_path, _dump(cand))
+    cases.append(
+        {
+            "id": case_id,
+            "bucket": "breaking",
+            "openapi_family": "openapi_3_0",
+            "expected_classification": "breaking",
+            "expected_change_status": "changed",
+            "expected_completeness": "complete",
+            "multi_change": True,
+            "gold_items": [
+                {
+                    "change_id": f"{case_id}_rm_op_{i}",
+                    "location": f"/paths/~1items~1{i}/get",
+                    "classification": "breaking",
+                }
+                for i in range(2)
+            ],
+            "baseline": {"path": str(b_path.relative_to(SPIKE_ROOT)), "sha256": b_hash},
+            "candidate": {"path": str(c_path.relative_to(SPIKE_ROOT)), "sha256": c_hash},
+            "mode": "compare",
+        }
+    )
+
+    # --- incomplete (3): harness stops the started engine mid-run ---
+    # Large compact documents so the engine is still running when stopped.
     for idx in range(3):
         ver = "3.0.3" if idx < 2 else "3.1.0"
         oas_label = "openapi_3_0" if ver.startswith("3.0") else "openapi_3_1"
         case_id = f"incomplete_{idx:02d}"
-        base = _base_paths(ver, n_ops=20)
+        n_ops = 600
+        base = _base_paths(ver, n_ops=n_ops)
         cand = _clone(base)
-        # large delta so run takes measurable time
-        for i in range(20):
-            cand["paths"].pop(f"/items/{i}", None)
+        for i in range(n_ops):
+            cand["components"]["schemas"][f"Item{i}"]["properties"]["id"] = {
+                "type": "integer"
+            }
         b_path = FIXTURES / case_id / "baseline.json"
         c_path = FIXTURES / case_id / "candidate.json"
-        b_hash = _write(b_path, _dump(base))
-        c_hash = _write(c_path, _dump(cand))
+        b_hash = _write(b_path, _dump(base, compact=True))
+        c_hash = _write(c_path, _dump(cand, compact=True))
         cases.append(
             {
                 "id": case_id,
@@ -453,16 +495,16 @@ def main() -> None:
         )
 
     # --- warn_only_completed (5) ---
-    # Prefer changes that oasdiff often reports as WARN (e.g. adding optional
-    # request parameter, response property relaxation). Labels allow unconfirmed.
+    # Baseline has an optional query parameter that the candidate removes:
+    # oasdiff v1.44.0 reports `request-parameter-removed` at WARN (level 2)
+    # and nothing at ERR, so the completed comparison is unconfirmed.
     for idx in range(5):
         ver = "3.0.3" if idx < 3 else "3.1.0"
         oas_label = "openapi_3_0" if ver.startswith("3.0") else "openapi_3_1"
         case_id = f"warn_only_{idx:02d}"
-        base = _base_paths(ver, n_ops=4)
-        cand = _clone(base)
-        # Add optional query parameter — often warn-level / non-breaking depending on pin
-        cand["paths"]["/items/0"]["get"]["parameters"] = [
+        cand = _base_paths(ver, n_ops=4)
+        base = _clone(cand)
+        base["paths"]["/items/0"]["get"]["parameters"] = [
             {
                 "name": f"optional_{idx}",
                 "in": "query",
@@ -483,19 +525,12 @@ def main() -> None:
                 "expected_change_status": "unknown",
                 "expected_completeness": "complete",
                 "expected_reason_code": "unconfirmed_change",
-                "alternate_acceptable": [
-                    {
-                        "classification": "non_breaking",
-                        "change_status": "changed",
-                        "completeness": "complete",
-                    }
-                ],
                 "multi_change": False,
                 "gold_items": [
                     {
-                        "change_id": f"{case_id}_opt_param",
+                        "change_id": f"{case_id}_opt_param_removed",
                         "location": "/paths/~1items~10/get/parameters",
-                        "classification": "non_breaking",
+                        "classification": "unknown",
                     }
                 ],
                 "baseline": {"path": str(b_path.relative_to(SPIKE_ROOT)), "sha256": b_hash},
@@ -544,8 +579,7 @@ def main() -> None:
         c_path = FIXTURES / case_id / "candidate.json"
         b_hash = _write(b_path, _dump(base))
         c_hash = _write(c_path, _dump(cand))
-        _ = shared_hash
-        _ = _write(shared_cand_path, _dump(shared_cand))
+        shared_cand_hash = _write(shared_cand_path, _dump(shared_cand))
         cases.append(
             {
                 "id": case_id,
@@ -565,6 +599,10 @@ def main() -> None:
                 ],
                 "baseline": {"path": str(b_path.relative_to(SPIKE_ROOT)), "sha256": b_hash},
                 "candidate": {"path": str(c_path.relative_to(SPIKE_ROOT)), "sha256": c_hash},
+                "referenced_files": [
+                    _file_entry(shared_path, shared_hash),
+                    _file_entry(shared_cand_path, shared_cand_hash),
+                ],
                 "mode": "compare",
             }
         )
@@ -647,11 +685,16 @@ def main() -> None:
         "protocol_version": 1,
         "issue": 735,
         "oasdiff_pin": {
-            "image": "tufin/oasdiff:v1.44.0",
+            "image": (
+                "tufin/oasdiff@sha256:"
+                "7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456"
+            ),
             "version": "v1.44.0",
             "licence": "Apache-2.0",
-            "index_digest": None,
-            "digest_status": "unverified_at_generation",
+            "index_digest": (
+                "sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456"
+            ),
+            "digest_status": "approved_digest_pinned",
         },
         "cases": cases,
     }

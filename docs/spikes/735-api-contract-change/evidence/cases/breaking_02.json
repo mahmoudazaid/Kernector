@@ -1,34 +1,24 @@
 {
   "case_id": "breaking_02",
   "bucket": "breaking",
-  "expected": {
-    "classification": "breaking",
-    "change_status": "changed",
-    "completeness": "complete",
-    "reason_code": null,
-    "alternate_acceptable": []
-  },
-  "gold_items": [
-    {
-      "change_id": "breaking_02_rm_op",
-      "location": "/paths/~1items~12/get",
-      "classification": "breaking"
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
     },
-    {
-      "change_id": "breaking_02_rm_op_2",
-      "location": "/paths/~1items~13/get",
-      "classification": "breaking"
-    },
-    {
-      "change_id": "breaking_02_rm_op_3",
-      "location": "/paths/~1items~14/get",
-      "classification": "breaking"
+    "candidate": {
+      "code": null,
+      "detail": "ok"
     }
-  ],
+  },
+  "precheck_reason": null,
+  "failed_side": null,
   "argv": [
     "docker",
     "run",
-    "--rm",
+    "--name",
+    "k735-breaking-02-000c2658",
+    "--pull=never",
     "--network=none",
     "--read-only",
     "--tmpfs",
@@ -41,21 +31,40 @@
     "--user",
     "501:20",
     "-v",
-    "/Users/oie/development/Kernector/.worktrees/feat/735-contract-change-architecture/docs/spikes/735-api-contract-change/fixtures:/fixtures:ro",
-    "tufin/oasdiff:v1.44.0",
-    "breaking",
-    "/fixtures/breaking_02/baseline.json",
-    "/fixtures/breaking_02/candidate.json",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-h6ffrdjk:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
     "-f",
     "json",
     "--fail-on",
-    "ERR"
+    "ERR",
+    "--allow-external-refs=false"
   ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "44a61b692f072a297ac39d7300056d3185b063e0bde19fb7555ddcde6764fbd5",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
   "exit_code": 1,
-  "stdout": "[{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem2\",\"path\":\"/items/2\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/breaking_02/baseline.json\",\"line\":159,\"column\":7,\"endLine\":171,\"endColumn\":12},\"fingerprint\":\"abb0c08cf0a9\"},{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem3\",\"path\":\"/items/3\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/breaking_02/baseline.json\",\"line\":176,\"column\":7,\"endLine\":188,\"endColumn\":12},\"fingerprint\":\"b1f19696e929\"},{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem4\",\"path\":\"/items/4\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/breaking_02/baseline.json\",\"line\":193,\"column\":7,\"endLine\":205,\"endColumn\":12},\"fingerprint\":\"d6d9d6be213e\"}]\n",
+  "stdout": "[{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem2\",\"path\":\"/items/2\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":159,\"column\":7,\"endLine\":171,\"endColumn\":12},\"fingerprint\":\"abb0c08cf0a9\"},{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem3\",\"path\":\"/items/3\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":176,\"column\":7,\"endLine\":188,\"endColumn\":12},\"fingerprint\":\"b1f19696e929\"},{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem4\",\"path\":\"/items/4\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":193,\"column\":7,\"endLine\":205,\"endColumn\":12},\"fingerprint\":\"d6d9d6be213e\"}]\n",
   "stderr": "",
   "timed_out": false,
-  "elapsed_ms": 267.4527920000003,
+  "truncated": false,
+  "elapsed_ms": 204.5185000000025,
   "mapped": {
     "classification": "breaking",
     "change_status": "changed",
@@ -63,24 +72,24 @@
     "reason_code": null,
     "changes": [
       {
-        "change_id": "API path removed without deprecation",
-        "location": "/items/2",
+        "change_id": "api-path-removed-without-deprecation",
+        "location": "GET /items/2",
         "classification": "breaking",
         "severity": "err",
         "summary": "API path removed without deprecation",
         "provenance": "oasdiff"
       },
       {
-        "change_id": "API path removed without deprecation",
-        "location": "/items/3",
+        "change_id": "api-path-removed-without-deprecation",
+        "location": "GET /items/3",
         "classification": "breaking",
         "severity": "err",
         "summary": "API path removed without deprecation",
         "provenance": "oasdiff"
       },
       {
-        "change_id": "API path removed without deprecation",
-        "location": "/items/4",
+        "change_id": "api-path-removed-without-deprecation",
+        "location": "GET /items/4",
         "classification": "breaking",
         "severity": "err",
         "summary": "API path removed without deprecation",
@@ -90,13 +99,6 @@
     "transmission": 0,
     "unauthorized_file_access": 0
   },
-  "pin": {
-    "image": "tufin/oasdiff:v1.44.0",
-    "inspect_exit": 0,
-    "stdout": "{\n  \"schemaVersion\": 2,\n  \"mediaType\": \"application/vnd.oci.image.index.v1+json\",\n  \"manifests\": [\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"amd64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"arm64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:79a9828e9e277ffef39e549ee7fa3c0ca6f181a84cb224d33053c1034890b8dd\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:6335c546b7ed43de6c0c69219d68c48f85c6dab9c61dd7acfa183b1db83dfcf7\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    }\n  ]\n}",
-    "stderr": "",
-    "repo_digest": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-    "repo_digest_status": "verified"
-  },
-  "captured_at": "2026-12-14T21:35:22.011530+00:00"
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-15T21:22:06.978168+00:00"
 }

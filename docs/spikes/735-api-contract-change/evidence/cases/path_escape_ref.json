@@ -1,18 +1,24 @@
 {
   "case_id": "path_escape_ref",
   "bucket": "invalid_or_unsupported",
-  "expected": {
-    "classification": "unknown",
-    "change_status": "unknown",
-    "completeness": "complete",
-    "reason_code": "comparison_failed",
-    "alternate_acceptable": []
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
   },
-  "gold_items": [],
+  "precheck_reason": null,
+  "failed_side": null,
   "argv": [
     "docker",
     "run",
-    "--rm",
+    "--name",
+    "k735-path-escape-ref-6056d96b",
+    "--pull=never",
     "--network=none",
     "--read-only",
     "--tmpfs",
@@ -25,22 +31,40 @@
     "--user",
     "501:20",
     "-v",
-    "/Users/oie/development/Kernector/.worktrees/feat/735-contract-change-architecture/docs/spikes/735-api-contract-change/fixtures:/fixtures:ro",
-    "tufin/oasdiff:v1.44.0",
-    "breaking",
-    "/fixtures/path_escape_ref/baseline.json",
-    "/fixtures/path_escape_ref/candidate.json",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-v79s2dti:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
     "-f",
     "json",
-    "--allow-external-refs=false",
     "--fail-on",
-    "ERR"
+    "ERR",
+    "--allow-external-refs=false"
   ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "750185543e0505674ba7caf2e67a877be8093fad6ae4e3b259bd2655603ed548",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
   "exit_code": 123,
   "stdout": "",
-  "stderr": "Error: failed to load revision spec from \"/fixtures/path_escape_ref/candidate.json\": encountered disallowed external reference: \"file:///etc/passwd\"\n",
+  "stderr": "Error: failed to load revision spec from \"/fixtures/candidate.json\": encountered disallowed external reference: \"file:///etc/passwd\"\n",
   "timed_out": false,
-  "elapsed_ms": 163.38079199999987,
+  "truncated": false,
+  "elapsed_ms": 226.24512500000193,
   "mapped": {
     "classification": "unknown",
     "change_status": "unknown",
@@ -50,13 +74,6 @@
     "transmission": 0,
     "unauthorized_file_access": 0
   },
-  "pin": {
-    "image": "tufin/oasdiff:v1.44.0",
-    "inspect_exit": 0,
-    "stdout": "{\n  \"schemaVersion\": 2,\n  \"mediaType\": \"application/vnd.oci.image.index.v1+json\",\n  \"manifests\": [\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"amd64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"arm64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:79a9828e9e277ffef39e549ee7fa3c0ca6f181a84cb224d33053c1034890b8dd\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:6335c546b7ed43de6c0c69219d68c48f85c6dab9c61dd7acfa183b1db83dfcf7\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    }\n  ]\n}",
-    "stderr": "",
-    "repo_digest": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-    "repo_digest_status": "verified"
-  },
-  "captured_at": "2026-12-14T21:35:28.600140+00:00"
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-15T21:22:15.816775+00:00"
 }

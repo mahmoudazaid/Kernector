@@ -1,17 +1,19 @@
 {
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
   "sections": {
     "engine_runtime": {
-      "case_count": 53,
+      "case_count": 54,
       "buckets": {
-        "unchanged": 5,
+        "breaking": 19,
         "incomplete": 3,
-        "warn_only_completed": 5,
         "invalid_or_unsupported": 10,
         "non_breaking": 12,
-        "breaking": 18
+        "unchanged": 5,
+        "warn_only_completed": 5
       },
       "oas30": 25,
       "oas31": 22,
+      "local_ref_cases": 3,
       "metrics": {
         "case_breaking_recall": 1.0,
         "case_breaking_precision": 1.0,
@@ -22,8 +24,20 @@
         "item_breaking_precision": 1.0,
         "transmission": 0,
         "unauthorized_file_access": 0,
-        "p95_ms": 219.01141700000082
-      }
+        "p95_ms": 235.51924999999585,
+        "repeatability": 1.0
+      },
+      "counts": {
+        "correct_cases": 54,
+        "breaking_tp": 19,
+        "breaking_fp": 0,
+        "breaking_fn": 0,
+        "item_gold": 28,
+        "item_gold_matched": 28,
+        "item_predicted": 28,
+        "item_predicted_matched": 28
+      },
+      "misclassified": []
     },
     "synthetic_contract_tests": {
       "note": "Counted separately in pytest; never mixed into engine scores.",

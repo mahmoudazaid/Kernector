@@ -1,24 +1,24 @@
 {
   "case_id": "breaking_09",
   "bucket": "breaking",
-  "expected": {
-    "classification": "breaking",
-    "change_status": "changed",
-    "completeness": "complete",
-    "reason_code": null,
-    "alternate_acceptable": []
-  },
-  "gold_items": [
-    {
-      "change_id": "breaking_09_rm_op",
-      "location": "/paths/~1items~11/get",
-      "classification": "breaking"
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
     }
-  ],
+  },
+  "precheck_reason": null,
+  "failed_side": null,
   "argv": [
     "docker",
     "run",
-    "--rm",
+    "--name",
+    "k735-breaking-09-4db60c8a",
+    "--pull=never",
     "--network=none",
     "--read-only",
     "--tmpfs",
@@ -31,21 +31,40 @@
     "--user",
     "501:20",
     "-v",
-    "/Users/oie/development/Kernector/.worktrees/feat/735-contract-change-architecture/docs/spikes/735-api-contract-change/fixtures:/fixtures:ro",
-    "tufin/oasdiff:v1.44.0",
-    "breaking",
-    "/fixtures/breaking_09/baseline.json",
-    "/fixtures/breaking_09/candidate.json",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-o47mpiz2:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
     "-f",
     "json",
     "--fail-on",
-    "ERR"
+    "ERR",
+    "--allow-external-refs=false"
   ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "51cdff65615ada7a5edb603f41c882254b3520b27edbdfef1833638fd530f542",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "c2e9483bb91d8aa4ec6a816cc020986b987e76459450bdb2acaf39c98bae5363",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
   "exit_code": 1,
-  "stdout": "[{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem1\",\"path\":\"/items/1\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/breaking_09/baseline.json\",\"line\":142,\"column\":7,\"endLine\":154,\"endColumn\":12},\"fingerprint\":\"c4d3f3f02251\"}]\n",
+  "stdout": "[{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem1\",\"path\":\"/items/1\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":142,\"column\":7,\"endLine\":154,\"endColumn\":12},\"fingerprint\":\"c4d3f3f02251\"}]\n",
   "stderr": "",
   "timed_out": false,
-  "elapsed_ms": 182.8719999999997,
+  "truncated": false,
+  "elapsed_ms": 169.35262499999837,
   "mapped": {
     "classification": "breaking",
     "change_status": "changed",
@@ -53,8 +72,8 @@
     "reason_code": null,
     "changes": [
       {
-        "change_id": "API path removed without deprecation",
-        "location": "/items/1",
+        "change_id": "api-path-removed-without-deprecation",
+        "location": "GET /items/1",
         "classification": "breaking",
         "severity": "err",
         "summary": "API path removed without deprecation",
@@ -64,13 +83,6 @@
     "transmission": 0,
     "unauthorized_file_access": 0
   },
-  "pin": {
-    "image": "tufin/oasdiff:v1.44.0",
-    "inspect_exit": 0,
-    "stdout": "{\n  \"schemaVersion\": 2,\n  \"mediaType\": \"application/vnd.oci.image.index.v1+json\",\n  \"manifests\": [\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"amd64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n      \"size\": 1240,\n      \"platform\": {\n        \"architecture\": \"arm64\",\n        \"os\": \"linux\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:79a9828e9e277ffef39e549ee7fa3c0ca6f181a84cb224d33053c1034890b8dd\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:3e545fc75ea5c5351c01f63adca5e48480f25c6c50b16387212ae1babfb597e2\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    },\n    {\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"digest\": \"sha256:6335c546b7ed43de6c0c69219d68c48f85c6dab9c61dd7acfa183b1db83dfcf7\",\n      \"size\": 838,\n      \"annotations\": {\n        \"vnd.docker.reference.digest\": \"sha256:26e114eb234be1e61412fd9cd7cd640ede69d35935b224128e0aa333f2d70f78\",\n        \"vnd.docker.reference.type\": \"attestation-manifest\"\n      },\n      \"platform\": {\n        \"architecture\": \"unknown\",\n        \"os\": \"unknown\"\n      }\n    }\n  ]\n}",
-    "stderr": "",
-    "repo_digest": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-    "repo_digest_status": "verified"
-  },
-  "captured_at": "2026-12-14T21:35:23.523427+00:00"
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-15T21:22:08.876682+00:00"
 }

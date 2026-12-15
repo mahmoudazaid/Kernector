@@ -46,11 +46,19 @@ def test_bucket_and_version_minima(cases_payload: dict) -> None:
 
 def test_fixture_hashes_match_protocol(cases_payload: dict) -> None:
     for case in cases_payload["cases"]:
-        for side in ("baseline", "candidate"):
-            path = SPIKE_ROOT / case[side]["path"]
+        entries = [case["baseline"], case["candidate"], *case.get("referenced_files", [])]
+        for entry in entries:
+            path = SPIKE_ROOT / entry["path"]
             assert path.is_file(), path
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            assert digest == case[side]["sha256"], case["id"]
+            assert digest == entry["sha256"], (case["id"], entry["path"])
+
+
+def test_local_ref_cases_hash_shared_schemas(cases_payload: dict) -> None:
+    local = [c for c in cases_payload["cases"] if c.get("local_ref")]
+    assert len(local) >= 3
+    for case in local:
+        assert case.get("referenced_files"), case["id"]
 
 
 def test_validate_module_separates_synthetic_section() -> None:
