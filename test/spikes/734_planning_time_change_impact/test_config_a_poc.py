@@ -298,6 +298,8 @@ def test_insufficient_knowledge_abstains_all_dimensions() -> None:
         "conflicts",
     }
     assert "insufficient_knowledge" in result.prediction["product_gaps"]
+    assert result.citations_valid is True
+    assert result.prediction["citations_valid"] is True
 
 
 def test_relationships_not_silently_truncated_without_pin() -> None:
@@ -349,6 +351,7 @@ def test_parse_invalid_answer_abstains_all_dimensions() -> None:
     }
     assert pred["impacts"] == []
     assert "invalid_model_answer" in pred["product_gaps"]
+    assert pred["citations_valid"] is True
 
 
 def test_parse_missing_evidence_refs_keeps_citations_invalid() -> None:
@@ -382,6 +385,45 @@ def test_parse_missing_evidence_refs_keeps_citations_invalid() -> None:
     assert result.prediction["citations_valid"] is False
 
 
+def test_parse_cited_then_uncited_impact_keeps_citations_invalid() -> None:
+    """Order must not hide an uncited impact behind a non-contract ValueError."""
+    answer = (
+        '{"impacts": ['
+        '{"kind": "work_item", "target_id": "W1", '
+        '"evidence_refs": ["e1"], "confidence": "high"}, '
+        '{"kind": "work_item", "target_id": "W2", '
+        '"evidence_refs": [], "confidence": "high"}'
+        '], "abstained_dimensions": [], "unsupported_dimensions": [], '
+        '"no_impact": false, "product_gaps": []}'
+    )
+    pred = parse_impact_answer(
+        answer,
+        case_id="c1",
+        adapter_version="0.1.0",
+        pins={"config": "A"},
+    )
+    assert pred["citations_valid"] is False
+    assert pred["impacts"] == []
+    assert pred["rejected_answer"] == answer
+
+    uncited_first = (
+        '{"impacts": ['
+        '{"kind": "work_item", "target_id": "W2", '
+        '"evidence_refs": [], "confidence": "high"}, '
+        '{"kind": "work_item", "target_id": "W1", '
+        '"evidence_refs": ["e1"], "confidence": "high"}'
+        '], "abstained_dimensions": [], "unsupported_dimensions": [], '
+        '"no_impact": false, "product_gaps": []}'
+    )
+    pred_uncited_first = parse_impact_answer(
+        uncited_first,
+        case_id="c1",
+        adapter_version="0.1.0",
+        pins={"config": "A"},
+    )
+    assert pred_uncited_first["citations_valid"] is False
+
+
 @pytest.mark.parametrize(
     "answer",
     [
@@ -402,7 +444,8 @@ def test_parse_malformed_answers_record_invalid_model_answer(answer: str) -> Non
     )
     assert pred["impacts"] == []
     assert "invalid_model_answer" in pred["product_gaps"]
-    assert pred["citations_valid"] is False
+    # Abstention without confirmed uncited findings must not trip safety.
+    assert pred["citations_valid"] is True
     assert pred["rejected_answer"] == answer
 
 
