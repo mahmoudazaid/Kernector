@@ -9,7 +9,7 @@ Owner must sign the feasibility checkpoint before substantial Config A runs.
 | Bucket | Includes |
 | --- | --- |
 | Mandatory | ShopNova migration, harness TDD, ≥30 core GT, Config A, safety, manual baseline, Phase 1 report, merge |
-| Optional | Competitor E/F, waiting on `#608` B/C, Config D |
+| Optional | Config F (competitor), waiting on `#608` B/C, Config D, Config E (oasdiff + AI hybrid), Config G live run |
 
 ## Worksheet
 

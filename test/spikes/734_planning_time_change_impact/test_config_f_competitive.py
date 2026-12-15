@@ -62,6 +62,7 @@ def test_allowed_configs_include_f_subconfigs() -> None:
     for sub in COMPETITOR_SUBCONFIGS:
         assert sub in ALLOWED_CONFIGS
     assert "F" in ALLOWED_CONFIGS
+    assert "G" in ALLOWED_CONFIGS
 
 
 def test_competitor_subconfigs_are_f1_through_f13() -> None:

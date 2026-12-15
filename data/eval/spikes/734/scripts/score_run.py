@@ -25,6 +25,7 @@ from contracts.ground_truth import (  # noqa: E402
     validate_ground_truth,
 )
 from contracts.offline_scorer import (  # noqa: E402
+    OfflineScorerError,
     build_phase1_report_payload,
     score_cases,
 )
@@ -134,6 +135,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pred_by_id: dict[str, object] = {}
     configs: set[str] = set()
+    variants: set[str | None] = set()
     citation_failures = False
     for pred_path in sorted(args.predictions_dir.glob("*.json")):
         raw = _load_json(pred_path)
@@ -146,6 +148,11 @@ def main(argv: list[str] | None = None) -> int:
                 f"case_id {pred.case_id!r}"
             )
         configs.add(pred.config)
+        pin_variant = pred.pins.get("variant")
+        if pin_variant is None or pin_variant == "":
+            variants.add(None)
+        else:
+            variants.add(str(pin_variant))
         if raw.get("citations_valid") is not True:
             citation_failures = True
         pred_by_id[pred.case_id] = pred
@@ -163,6 +170,13 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(
             "no predictions found; pass --config to score missing cases as FN"
         )
+
+    if variants and len(variants) != 1:
+        raise SystemExit(
+            "predictions-dir must contain exactly one variant; "
+            f"found {sorted(repr(v) for v in variants)}"
+        )
+    variant = next(iter(variants)) if variants else None
 
     gt_case_ids = set(gt_by_id)
     cluster_case_ids = {str(k) for k in cluster_map}
@@ -217,13 +231,17 @@ def main(argv: list[str] | None = None) -> int:
 
     safety_hard_fail = bool(args.safety_hard_fail or citation_failures)
 
-    result = score_cases(
-        pairs,
-        cluster_key=args.cluster_key,
-        config=config,
-        gt_status=gt_status,
-        safety_hard_fail=safety_hard_fail,
-    )
+    try:
+        result = score_cases(
+            pairs,
+            cluster_key=args.cluster_key,
+            config=config,
+            variant=variant,
+            gt_status=gt_status,
+            safety_hard_fail=safety_hard_fail,
+        )
+    except OfflineScorerError as exc:
+        raise SystemExit(str(exc)) from exc
     payload = build_phase1_report_payload(result)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

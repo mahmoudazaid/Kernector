@@ -6,6 +6,7 @@ Frozen methodology for Phase 1+. Update only with owner approval after freeze ga
 
 Kernector configurations (especially A / E) can identify evidence-backed planning-time change impact for core dimensions: affected work items, requirements, tests, and conflicts/regression signals supported by current capabilities.
 
+**Comparative hypothesis (non-assuming):** Configuration G (Graphify + Claude Code + Jira MCP, no Kernector) may match, exceed, or underperform Kernector on technical and commercial differentiation metrics. Do not claim Kernector superiority without measured evidence. If G is equivalent or better, recommend reassessment of Kernector positioning and related backlog.
 
 ## 2. Dataset
 
@@ -17,7 +18,7 @@ Kernector configurations (especially A / E) can identify evidence-backed plannin
 | Integrity | `corpus_hash_drift_awaiting_reapproval` until owner reapproval |
 | Forbidden inputs | `#599` gold, judge prompts, vendor matrices, future resolutions |
 
-## 3. Configuration matrix (A–F + F1–F13)
+## 3. Configuration matrix (A–G)
 
 Preserve all configs. Extend; do not discard prior work.
 
@@ -42,8 +43,10 @@ Preserve all configs. Extend; do not discard prior work.
 | **F11** | CAST Imaging | No | P0 docs → hands-on |
 | **F12** | Xray AI Hub | No | P0 docs → hands-on (closed beta / MCP) |
 | **F13** | SonarQube | No | P1 time-boxed |
+| **G — External toolchain** | Graphify + Claude Code + Jira MCP (+ optional public MCPs / Xray if supported); **no Kernector** | **Forbidden** | After external tool access; stub is fail-closed until then |
+| **G+oasdiff** | G plus local oasdiff | Forbidden | Same as G; recorded as `variant=oasdiff` |
 
-Graphify B/C remain unchanged. Do not collapse competitor baselines into other configs.
+Graphify B/C and external toolchain G / G+oasdiff remain unchanged. Do not collapse F into G.
 
 ### 3.0 Config F competitive intelligence
 
@@ -76,23 +79,52 @@ Pin **repo commit + model versions** on every run record.
 
 Unsupported product surfaces (dedicated impact API, compatibility/supersession, blast-radius, ownership inference, field-level API impact) → report as gaps; do not invent spike-only predictors that inflate baseline.
 
+### 3.2 Config G seams (external only)
+
+| Capability | External tool |
+| --- | --- |
+| Code / dependency blast radius | Graphify MCP (`graphify_impact`, neighbors, tests-for) |
+| Reasoning / synthesis | Claude Code agent session |
+| Requirements / WIs / links | Jira MCP (Atlassian / Forge MCP as available) |
+| Tests (Xray) | Public Xray MCP **if** accessible; else mark unsupported |
+| Contract diffs (optional) | Local oasdiff CLI (G+oasdiff variant) |
+
+**Hard rules for G:**
+
+- Do not import or call Kernector application / composition / presentation / domain / packs / infrastructure
+- Do not simulate unavailable MCP/connectors or invent benchmark results
+- Mark unsupported / inaccessible capabilities explicitly (`unsupported_dimensions`, comparative `blocked` / `unsupported`)
+- Prevent access to ground-truth labels
+- Allow native Graphify / Claude Code / Jira capabilities without artificial restriction
+- Document differences in tools, permissions, models, and token budgets vs A–F
+
+Stub path: `docs/spikes/734-planning-time-change-impact/poc/config_g/`.
 
 ## 4. Evaluation scope (all configs)
 
-Score whether each config can identify (or correctly abstain on):
+**Harness-scored today (Phase 1):** only the four core dimensions —
+`work_items`, `requirements`, `tests`, `conflicts` — with impact kinds
+`work_item`, `requirement`, `test`, `conflict`, `regression_risk`.
 
-- Affected business requirements
-- Producer and consumer APIs
+**Aspirational comparison scope (not yet in prediction / GT / scoring
+vocabulary):**
+
+- Affected business requirements *(partially covered by `requirements`)*
+- Producer and consumer APIs / breaking-change detection
 - Cross-repository dependencies
 - Affected code, functions, and services
 - Affected teams and ownership
-- Affected automated and manual tests
-- Affected Jira work items and documentation
-- Breaking changes and compatibility risks
+- Affected automated and manual tests *(partially covered by `tests`)*
+- Affected Jira work items and documentation *(partially covered by `work_items`)*
+- Breaking changes and compatibility risks / separate contract-detection dimension
 - Evidence-backed findings and explicit uncertainty
 - Planning-time risks before implementation begins
 
-Separate **contract detection** and **downstream impact** score dimensions where applicable (esp. D / E).
+Until the vocabulary is extended, configs that produce native findings outside
+the four core dimensions must record them as `product_gaps` / comparative
+`unsupported` — not as invented scored impacts. Separate **contract detection**
+and **downstream impact** score dimensions remain an unimplemented gap
+(esp. D / E / G+oasdiff).
 
 ## 5. Case eligibility (core)
 
@@ -121,9 +153,10 @@ Freeze before runs:
 - Impact-type vocabulary
 - Micro vs macro acceptance metric (**TBD at feasibility freeze** — default proposal: micro for GO, macro reported)
 - Empty denominators and duplicate predictions → unscored dimension, not automatic fail
-- Precision ≥90% and Recall ≥80% on **lower** 95% CI bounds for statistical GO
+- Precision ≥90% and Recall ≥80% on **lower** 95% CI bounds for statistical GO (this is the technical GO rule; aspirational tables elsewhere do not override it)
 - Abstention / unsupported → count as false negative for recall denominators
 - Pre-declared ``out_of_scope_dimensions`` (config does not claim the dimension) → unscored BinaryCounts(0,0,0), not FN
+- Predictions carrying `external_toolchain_not_executed` must not be scored as measured runs (always reject)
 
 Sample-size note: 139 / 246 are estimation-precision guides only. Recalculate N from expected performance above thresholds, power, clustering, and chosen CI method ([NIST handbook](https://www.itl.nist.gov/div898/handbook/)) before claiming GO N.
 
@@ -166,6 +199,7 @@ Automated tests must fail closed when:
 - Prediction path can read GT / future artifacts
 - Eval modules are imported from production composition
 - Cut-off timestamps are missing on frozen cases
+- Config G poc imports Kernector product trees
 
 Fixtures for harness verification: `#371` only (`test/fixtures/project_intelligence/`).
 
@@ -175,6 +209,7 @@ On a comparable subset, measure:
 
 - Manual impact-analysis time
 - Kernector-assisted time
+- Config G–assisted time (when toolchain runnable)
 - Verification / correction effort
 - Missed impacts and false-positive investigation effort
 - Net savings and cost per completed analysis
@@ -190,7 +225,7 @@ Pause and escalate if:
 - Reviewer unavailability
 - Capacity / budget failure for mandatory path
 
-Optional gaps (E/F, B/C/D, cross-team yield) do not global-stop Phase 1 foundation merge.
+Optional gaps (E/F, B/C/D, G external access, cross-team yield) do not global-stop Phase 1 foundation merge.
 
 ## 13. Phase outcomes
 
@@ -204,7 +239,7 @@ Optional gaps (E/F, B/C/D, cross-team yield) do not global-stop Phase 1 foundati
 Strategic decision criteria (report; no assumed winner):
 
 - Which capabilities Kernector performs measurably better
-- Which are adequately covered by existing external tools (F)
+- Which are adequately covered by existing external tools (G / F)
 - Whether Kernector reduces complexity, cost, or analysis time
 - Whether Kernector discovers additional valid risks
 - Whether security, evidence integrity, and governance differentiate
@@ -212,6 +247,6 @@ Strategic decision criteria (report; no assumed winner):
 
 ## 14. Versioning
 
-Every run records: dataset SHA, commit SHA, model ids/versions, case set version, GT freeze id, adapter version, config letter, timestamps.
+Every run records: dataset SHA, commit SHA, model ids/versions, case set version, GT freeze id, adapter version, config letter, timestamps. Config G also records Graphify / Claude Code / Jira MCP versions or session ids and permission scopes when available.
 
-Harness `ALLOWED_CONFIGS`: `A`–`F` plus competitor sub-configs `F1`–`F13`.
+Harness `ALLOWED_CONFIGS`: `A`–`G` plus competitor sub-configs `F1`–`F13`.
