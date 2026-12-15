@@ -204,14 +204,18 @@ def parse_impact_answer(
             )
         return raw
     except (json.JSONDecodeError, ValueError, ImpactReasonerError, TypeError):
-        # Unparseable answers abstain without confirmed findings.
+        # Unparseable / non-contract ValueError (e.g. float("high") on confidence)
+        # still fail-closed when any impact lacked evidence_refs.
         return _invalid_model_answer_prediction(
             case_id=case_id,
             adapter_version=adapter_version,
             pins=pins,
             rejected_answer=text,
             product_gaps=["invalid_model_answer"],
-            citations_valid=True,
+            citations_valid=not (
+                isinstance(payload, dict)
+                and _citation_missing_from_impacts(payload.get("impacts"))
+            ),
         )
 
 
