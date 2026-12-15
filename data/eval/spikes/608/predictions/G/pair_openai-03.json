@@ -1,0 +1,12 @@
+{
+  "case_id": "pair_openai-03",
+  "baseline_id": "G",
+  "predicted_paths": [
+    "openai/__init__.py",
+    "openai/openai_response.py",
+    "openai/api_resources/__init__.py",
+    "openai/tests/test_exceptions.py"
+  ],
+  "abstained": false,
+  "planning_input_hash": "pair_openai-03"
+}

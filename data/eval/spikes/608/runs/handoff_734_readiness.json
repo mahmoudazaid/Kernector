@@ -1,0 +1,38 @@
+{
+  "config_b": "partial",
+  "config_c": "partial",
+  "baseline_map": {
+    "G": "C",
+    "G+M375": "B"
+  },
+  "blockers": [
+    "sourcegraph_not_measured",
+    "graphify_recall_below_70"
+  ],
+  "graphify_pins": {
+    "seven_checks": "docs/spikes/608-graphify-evaluation/deliverables/seven_checks.json",
+    "baseline_pins": {
+      "baselines_run": [
+        "M375",
+        "G",
+        "G+M375"
+      ],
+      "sourcegraph": "blocked",
+      "graphify_graphs_present": {
+        "stripe/stripe-python": true,
+        "openai/openai-python": true
+      },
+      "timings_sec_mean": {
+        "M375": 0.0007360436517046765,
+        "G": 2.675368570999126,
+        "G+M375": 6.812484934926033e-06,
+        "SG": null
+      },
+      "note": "G uses tip clone graph intersected with pre-change path index to avoid inventing post-merge paths.",
+      "graphify_commit": "27692ddcecec0e183315329e8f418a7c1ff62244"
+    },
+    "graphifyy_version": "0.9.130",
+    "license": "Apache-2.0"
+  },
+  "declares_734_product_decision": false
+}

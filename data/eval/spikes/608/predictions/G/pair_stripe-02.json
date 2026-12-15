@@ -1,0 +1,11 @@
+{
+  "case_id": "pair_stripe-02",
+  "baseline_id": "G",
+  "predicted_paths": [
+    "tests/test_http_client.py",
+    "tests/api_resources/abstract/test_custom_method.py",
+    "stripe/__init__.py"
+  ],
+  "abstained": false,
+  "planning_input_hash": "pair_stripe-02"
+}

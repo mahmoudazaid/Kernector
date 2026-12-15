@@ -1,0 +1,127 @@
+{
+  "status": "frozen",
+  "n_cases": 20,
+  "cases": [
+    {
+      "case_id": "pair_stripe-01",
+      "n_files": 3,
+      "n_tests": 0,
+      "n_excluded": 1
+    },
+    {
+      "case_id": "pair_stripe-02",
+      "n_files": 4,
+      "n_tests": 0,
+      "n_excluded": 1
+    },
+    {
+      "case_id": "pair_stripe-03",
+      "n_files": 3,
+      "n_tests": 0,
+      "n_excluded": 1
+    },
+    {
+      "case_id": "pair_stripe-04",
+      "n_files": 1,
+      "n_tests": 0,
+      "n_excluded": 2
+    },
+    {
+      "case_id": "pair_stripe-05",
+      "n_files": 1,
+      "n_tests": 1,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_stripe-06",
+      "n_files": 1,
+      "n_tests": 1,
+      "n_excluded": 1
+    },
+    {
+      "case_id": "pair_stripe-07",
+      "n_files": 7,
+      "n_tests": 2,
+      "n_excluded": 2
+    },
+    {
+      "case_id": "pair_stripe-08",
+      "n_files": 1,
+      "n_tests": 1,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_stripe-09",
+      "n_files": 4,
+      "n_tests": 1,
+      "n_excluded": 1
+    },
+    {
+      "case_id": "pair_stripe-10",
+      "n_files": 3,
+      "n_tests": 1,
+      "n_excluded": 2
+    },
+    {
+      "case_id": "pair_openai-01",
+      "n_files": 2,
+      "n_tests": 0,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-02",
+      "n_files": 2,
+      "n_tests": 0,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-03",
+      "n_files": 9,
+      "n_tests": 1,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-04",
+      "n_files": 2,
+      "n_tests": 0,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-05",
+      "n_files": 1,
+      "n_tests": 0,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-06",
+      "n_files": 2,
+      "n_tests": 1,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-07",
+      "n_files": 1,
+      "n_tests": 0,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-08",
+      "n_files": 1,
+      "n_tests": 1,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-09",
+      "n_files": 1,
+      "n_tests": 0,
+      "n_excluded": 0
+    },
+    {
+      "case_id": "pair_openai-10",
+      "n_files": 1,
+      "n_tests": 0,
+      "n_excluded": 0
+    }
+  ],
+  "manifest_sha256": "34221c7454d6e42885cafbe596c6fe97c29ea12512eac479706e2af4d3708ce6"
+}

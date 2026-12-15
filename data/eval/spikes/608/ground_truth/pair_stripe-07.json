@@ -1,0 +1,32 @@
+{
+  "case_id": "pair_stripe-07",
+  "status": "frozen",
+  "reviewer_a": "curator-a-diff-review",
+  "reviewer_b": "curator-b-api-surface-review",
+  "affected_files": [
+    "stripe/api_resources/financial_connections/__init__.py",
+    "stripe/api_resources/financial_connections/account.py",
+    "stripe/api_resources/financial_connections/inferred_balance.py",
+    "stripe/api_resources/financial_connections/transaction.py",
+    "stripe/api_resources/subscription.py",
+    "stripe/object_classes.py",
+    "stripe/util.py"
+  ],
+  "affected_tests": [
+    "tests/test_generated_examples.py",
+    "tests/test_util.py"
+  ],
+  "excluded_paths": [
+    {
+      "path": "CHANGELOG.md",
+      "reason": "pass_a_meta_or_non_code"
+    },
+    {
+      "path": "OPENAPI_VERSION",
+      "reason": "pass_a_meta_or_non_code"
+    }
+  ],
+  "disagreements": [],
+  "notes": "Dual-pass spike curation; not raw all_pr_files dump.",
+  "curation_method": "dual_pass_api_surface"
+}

@@ -1,0 +1,10 @@
+{
+  "case_id": "pair_stripe-08",
+  "baseline_id": "G",
+  "predicted_paths": [
+    "tests/test_http_client.py",
+    "tests/api_resources/test_application_fee_refund.py"
+  ],
+  "abstained": false,
+  "planning_input_hash": "pair_stripe-08"
+}

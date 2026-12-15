@@ -1,0 +1,33 @@
+{
+  "case_id": "pair_openai-02",
+  "baseline_id": "G+M375",
+  "predicted_paths": [
+    "openai/api_requestor.py",
+    "openai/openai_response.py",
+    "openai/tests/test_api_requestor.py",
+    "openai/__init__.py",
+    "openai/_openai_scripts.py",
+    "openai/api_resources/__init__.py",
+    "openai/api_resources/abstract/__init__.py",
+    "openai/api_resources/abstract/api_resource.py",
+    "openai/api_resources/abstract/createable_api_resource.py",
+    "openai/api_resources/abstract/deletable_api_resource.py",
+    "openai/api_resources/abstract/engine_api_resource.py",
+    "openai/api_resources/abstract/listable_api_resource.py",
+    "openai/api_resources/abstract/nested_resource_class_methods.py",
+    "openai/api_resources/abstract/updateable_api_resource.py",
+    "openai/api_resources/answer.py",
+    "openai/api_resources/classification.py",
+    "openai/api_resources/completion.py",
+    "openai/api_resources/customer.py",
+    "openai/api_resources/deployment.py",
+    "openai/api_resources/edit.py",
+    "openai/api_resources/embedding.py",
+    "openai/api_resources/engine.py",
+    "openai/api_resources/error_object.py",
+    "openai/api_resources/experimental/__init__.py",
+    "openai/api_resources/experimental/completion_config.py"
+  ],
+  "abstained": false,
+  "planning_input_hash": "pair_openai-02"
+}

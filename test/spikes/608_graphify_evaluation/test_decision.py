@@ -1,0 +1,47 @@
+"""Seam 4: 70% gate + unconditional-GO blockers."""
+
+from __future__ import annotations
+
+from contracts.decision import DecisionInput, decide
+
+
+def _base(**overrides) -> DecisionInput:
+    data = dict(
+        graphify_recall=0.75,
+        baseline_id="G",
+        n_cases=20,
+        n_numerator=15,
+        n_denominator=20,
+        manifest_frozen=True,
+        gt_frozen=True,
+        leakage_controls_green=True,
+        evidence_correctness_ok=True,
+        critical_security_checks_ok=True,
+        incomplete_denominators=False,
+    )
+    data.update(overrides)
+    return DecisionInput(**data)
+
+
+def test_go_when_recall_above_threshold_and_no_blockers() -> None:
+    result = decide(_base())
+    assert result.outcome == "GO"
+    assert result.recommend_graphify_default is True
+    assert result.scope == "issue_608_supplier_adapter_for_731"
+
+
+def test_never_unconditional_go_when_security_checks_fail() -> None:
+    result = decide(_base(critical_security_checks_ok=False))
+    assert result.outcome == "CONDITIONAL_GO"
+    assert result.conditions
+
+
+def test_no_go_below_threshold() -> None:
+    result = decide(_base(graphify_recall=0.5))
+    assert result.outcome == "NO_GO"
+    assert result.recommend_graphify_default is False
+
+
+def test_inconclusive_when_manifest_not_frozen() -> None:
+    result = decide(_base(manifest_frozen=False))
+    assert result.outcome == "INCONCLUSIVE"

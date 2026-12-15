@@ -1,0 +1,9 @@
+{
+  "case_id": "pair_openai-06",
+  "baseline_id": "G",
+  "predicted_paths": [
+    "openai/api_resources/completion.py"
+  ],
+  "abstained": false,
+  "planning_input_hash": "pair_openai-06"
+}

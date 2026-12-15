@@ -1,0 +1,11 @@
+{
+  "case_id": "pair_openai-10",
+  "baseline_id": "G",
+  "predicted_paths": [
+    "openai/api_resources/fine_tune.py",
+    "openai/cli.py",
+    "openai/tests/test_file_cli.py"
+  ],
+  "abstained": false,
+  "planning_input_hash": "pair_openai-10"
+}

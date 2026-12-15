@@ -1,0 +1,16 @@
+{
+  "case_id": "pair_stripe-05",
+  "status": "frozen",
+  "reviewer_a": "curator-a-diff-review",
+  "reviewer_b": "curator-b-api-surface-review",
+  "affected_files": [
+    "stripe/util.py"
+  ],
+  "affected_tests": [
+    "tests/test_util.py"
+  ],
+  "excluded_paths": [],
+  "disagreements": [],
+  "notes": "Dual-pass spike curation; not raw all_pr_files dump.",
+  "curation_method": "dual_pass_api_surface"
+}
