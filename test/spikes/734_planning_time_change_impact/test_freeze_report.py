@@ -220,6 +220,49 @@ def test_technical_go_conditional_when_sample_floors_unmet() -> None:
     assert technical_go_status(report) == "Conditional GO"
 
 
+def test_technical_go_conditional_only_when_outcome_is_go() -> None:
+    small = validate_phase1_report(
+        {
+            "config": "A",
+            "gt_status": "frozen",
+            "safety_hard_fail": False,
+            "ci_method": "cluster_bootstrap",
+            "cluster_key": "epic",
+            "precision_ci_lower": 0.95,
+            "recall_ci_lower": 0.90,
+            "outcome": "Inconclusive",
+            "n_cases": 1,
+            "n_clusters": 1,
+            "dimensions": {
+                "tests": {
+                    "n_cases": 1,
+                    "n_clusters": 1,
+                    "meets_phase1_targets": True,
+                }
+            },
+        }
+    )
+    assert technical_go_status(small) == "Inconclusive"
+
+
+def test_technical_go_rejects_go_without_dimensions() -> None:
+    report = validate_phase1_report(
+        {
+            "config": "A",
+            "gt_status": "frozen",
+            "safety_hard_fail": False,
+            "ci_method": "cluster_bootstrap",
+            "cluster_key": "epic",
+            "precision_ci_lower": 0.95,
+            "recall_ci_lower": 0.90,
+            "outcome": "GO",
+            "n_cases": 30,
+            "n_clusters": 5,
+        }
+    )
+    assert technical_go_status(report) == "Exploratory"
+
+
 def test_phase1_report_rejects_wilson_only_ci_method_for_go() -> None:
     with pytest.raises(ReportContractError, match="cluster_bootstrap"):
         validate_phase1_report(

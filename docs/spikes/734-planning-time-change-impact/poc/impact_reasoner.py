@@ -101,6 +101,43 @@ def _abstain_all_prediction(
     return raw
 
 
+def _citation_missing_from_impacts(impacts: Any) -> bool:
+    """True when any impact object has missing or empty evidence_refs."""
+    if not isinstance(impacts, list):
+        return False
+    for item in impacts:
+        if not isinstance(item, dict):
+            continue
+        refs = item.get("evidence_refs")
+        if not isinstance(refs, list) or not refs:
+            return True
+    return False
+
+
+def _invalid_model_answer_prediction(
+    *,
+    case_id: str,
+    adapter_version: str,
+    pins: dict[str, Any],
+    rejected_answer: str,
+    product_gaps: list[str],
+    citations_valid: bool = False,
+) -> dict[str, Any]:
+    raw = _abstain_all_prediction(
+        case_id=case_id,
+        adapter_version=adapter_version,
+        pins=pins,
+        product_gaps=product_gaps,
+    )
+    raw = {
+        **raw,
+        "citations_valid": citations_valid,
+        "rejected_answer": rejected_answer,
+    }
+    validate_prediction(raw)
+    return raw
+
+
 def parse_impact_answer(
     answer: str,
     *,
@@ -120,35 +157,58 @@ def parse_impact_answer(
 
     payload: dict[str, Any] | None = None
     try:
-        payload = json.loads(text)
-    except json.JSONDecodeError:
-        match = _JSON_FENCE.search(text)
-        if match:
-            payload = json.loads(match.group(1))
-    if not isinstance(payload, dict):
-        raise ImpactReasonerError("impact reasoner did not return JSON object")
+        try:
+            payload = json.loads(text)
+        except json.JSONDecodeError:
+            match = _JSON_FENCE.search(text)
+            if match:
+                payload = json.loads(match.group(1))
+        if not isinstance(payload, dict):
+            raise ImpactReasonerError("impact reasoner did not return JSON object")
 
-    raw = {
-        "case_id": case_id,
-        "config": "A",
-        "adapter_version": adapter_version,
-        "pins": pins,
-        "impacts": payload.get("impacts", []),
-        "abstained_dimensions": payload.get("abstained_dimensions", []),
-        "unsupported_dimensions": payload.get("unsupported_dimensions", []),
-        "no_impact": payload.get("no_impact", False),
-        "product_gaps": payload.get("product_gaps", []),
-    }
-    try:
-        validate_prediction(raw)
-    except PredictionContractError:
-        return _abstain_all_prediction(
+        raw = {
+            "case_id": case_id,
+            "config": "A",
+            "adapter_version": adapter_version,
+            "pins": pins,
+            "impacts": payload.get("impacts", []),
+            "abstained_dimensions": payload.get("abstained_dimensions", []),
+            "unsupported_dimensions": payload.get("unsupported_dimensions", []),
+            "no_impact": payload.get("no_impact", False),
+            "product_gaps": payload.get("product_gaps", []),
+        }
+        try:
+            validate_prediction(raw)
+        except PredictionContractError as exc:
+            if _citation_missing_from_impacts(raw.get("impacts")) or (
+                "evidence_refs" in str(exc)
+            ):
+                return _invalid_model_answer_prediction(
+                    case_id=case_id,
+                    adapter_version=adapter_version,
+                    pins=pins,
+                    rejected_answer=text,
+                    product_gaps=["missing_evidence_refs"],
+                    citations_valid=False,
+                )
+            return _invalid_model_answer_prediction(
+                case_id=case_id,
+                adapter_version=adapter_version,
+                pins=pins,
+                rejected_answer=text,
+                product_gaps=["invalid_model_answer"],
+                citations_valid=False,
+            )
+        return raw
+    except (json.JSONDecodeError, ValueError, ImpactReasonerError, TypeError):
+        return _invalid_model_answer_prediction(
             case_id=case_id,
             adapter_version=adapter_version,
             pins=pins,
+            rejected_answer=text,
             product_gaps=["invalid_model_answer"],
+            citations_valid=False,
         )
-    return raw
 
 
 def _extract_run(response: Any) -> dict[str, Any] | None:

@@ -145,13 +145,20 @@ def run_config_a_case(
         raw = {**raw, "product_gaps": gaps}
 
     prediction = validate_prediction(raw)
-    try:
-        validate_prediction_citations(prediction.impacts, context=citation_context)
-        citations_valid = True
-        citation_error = None
-    except CitationValidationError as exc:
+    # Parse-time citation failures must stay fail-closed (PROTOCOL §9).
+    if raw.get("citations_valid") is False:
         citations_valid = False
-        citation_error = str(exc)
+        citation_error = "citations_valid forced false by impact parser"
+    else:
+        try:
+            validate_prediction_citations(
+                prediction.impacts, context=citation_context
+            )
+            citations_valid = True
+            citation_error = None
+        except CitationValidationError as exc:
+            citations_valid = False
+            citation_error = str(exc)
 
     raw_with_citations = {**raw, "citations_valid": citations_valid}
     return ConfigARunResult(

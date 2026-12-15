@@ -59,7 +59,6 @@ Documented deployment, marketplace, and sales-model signals in `adoption_matrix.
 | Config | Status | Blocker |
 |---|---|---|
 | F1, F3, F4, F5, F11, F12 | blocked_no_access | Product/tenant access not completed |
-| G / G+oasdiff | blocked / fail-closed stub | External Graphify + Claude Code + Jira MCP access |
 | F8 | docs resolved; no tenant | Tricentis SeaLights SaaS credentials |
 | F10 | not_applicable_future | DB-impact GT not approved |
 | A–E | preserved | Unchanged |
@@ -81,7 +80,7 @@ UNKNOWN competitor cells are **not** treated as verified Kernector advantages.
 
 ## Remaining gaps
 
-- Hands-on F1/F3/F4/F5/F11/F12 and G execution
+- Hands-on F1/F3/F4/F5/F11/F12 execution
 - MENA named-customer and commercial-spend evidence
 - Verified actual customer spend (beyond case-study confirmation)
 - Atlas (F10) after DB scenario + GT approval
