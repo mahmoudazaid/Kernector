@@ -64,11 +64,17 @@ def main(argv: list[str] | None = None) -> int:
 
     # Validate the whole batch and resolve paths before writing anything.
     validated: list[tuple[Path, object]] = []
+    seen_record_ids: set[str] = set()
     for raw in records_raw:
         try:
             record = validate_manual_baseline_record(raw)
         except ManualBaselineContractError as exc:
             raise SystemExit(f"invalid record: {exc}") from exc
+        if record.record_id in seen_record_ids:
+            raise SystemExit(
+                f"duplicate record_id in batch: {record.record_id!r}"
+            )
+        seen_record_ids.add(record.record_id)
         out = _safe_output_path(args.output_dir, record.record_id)
         if out.exists():
             raise SystemExit(

@@ -84,6 +84,32 @@ def test_refuses_overwrite(tmp_path: Path) -> None:
     assert "overwrite" in (proc.stderr + proc.stdout).lower()
 
 
+def test_rejects_duplicate_record_id_in_batch(tmp_path: Path) -> None:
+    out_dir = tmp_path / "out"
+    inp = tmp_path / "dup.json"
+    inp.write_text(
+        json.dumps([_record("d"), _record("d")]) + "\n",
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(CAPTURE),
+            "--input",
+            str(inp),
+            "--output-dir",
+            str(out_dir),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "duplicate" in (proc.stderr + proc.stdout).lower()
+    assert not out_dir.exists() or list(out_dir.glob("*.json")) == []
+
+
 def test_rejects_path_escape_record_id(tmp_path: Path) -> None:
     out_dir = tmp_path / "out"
     inp = tmp_path / "escape.json"

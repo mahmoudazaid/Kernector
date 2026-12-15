@@ -29,7 +29,7 @@ REQUIRED_GT_FIELDS = (
 )
 
 ALLOWED_GT_STATUS = frozenset({"draft", "dual_reviewed", "frozen"})
-# Same vocabulary as ImpactCase.core_dimensions (PROTOCOL §5 / §7).
+# Same vocabulary as ImpactCase.core_dimensions (PROTOCOL §6 ground truth).
 ALLOWED_ABSTAIN_DIMENSIONS = CORE_DIMENSIONS
 
 

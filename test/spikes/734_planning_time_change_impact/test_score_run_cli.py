@@ -60,16 +60,17 @@ def _write_pred(
                 "adapter_version": "0.1.0",
                 "pins": pins,
                 "impacts": [],
-                "abstained_dimensions": [],
-                "unsupported_dimensions": [],
-                "out_of_scope_dimensions": [
+                "abstained_dimensions": [
                     "work_items",
                     "requirements",
                     "tests",
                     "conflicts",
                 ],
+                "unsupported_dimensions": [],
+                "out_of_scope_dimensions": [],
                 "no_impact": False,
                 "product_gaps": ["fixture"],
+                "citations_valid": True,
             },
             indent=2,
         )
@@ -300,6 +301,77 @@ def test_score_run_citations_invalid_forces_safety_hard_fail(tmp_path: Path) -> 
     assert proc.returncode == 0, proc.stderr + proc.stdout
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["safety_hard_fail"] is True
+
+
+def test_score_run_missing_citations_valid_forces_safety_hard_fail(
+    tmp_path: Path,
+) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    pred_path = preds / "c1.json"
+    _write_pred(pred_path, case_id="c1", config="A", pins_config="A")
+    raw = json.loads(pred_path.read_text(encoding="utf-8"))
+    raw.pop("citations_valid", None)
+    pred_path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["safety_hard_fail"] is True
+
+
+def test_score_run_rejects_prediction_for_unknown_case_id(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_pred(preds / "zz.json", case_id="zz", config="A", pins_config="A")
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "unknown case_ids" in (proc.stderr + proc.stdout).lower()
 
 
 def test_score_run_rejects_cluster_map_case_set_mismatch(tmp_path: Path) -> None:

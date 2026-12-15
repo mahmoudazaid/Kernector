@@ -108,8 +108,8 @@ def apply_f1_revalidation(caps: dict[str, Any]) -> None:
         "https://www.atlassian.com/platform/mcp",
         (
             "Atlassian documents a public Remote MCP Server platform page listing "
-            "ChatGPT, Claude, Cursor, and VS Code as clients. Config G depends on "
-            "Atlassian / Jira MCP access for external-toolchain runs."
+            "ChatGPT, Claude, Cursor, and VS Code as clients. External-toolchain "
+            "evaluation depends on Atlassian / Jira MCP access."
         ),
         limitations=(
             "Docs-verified MCP availability; hands-on auth/tenant access not completed "
@@ -125,6 +125,19 @@ def apply_f1_revalidation(caps: dict[str, Any]) -> None:
             "contracts are quote-based."
         ),
         limitations="List inclusion verified at marketing level; no customer spend figures.",
+    )
+    caps["jira_xray_integration"] = cell(
+        "VERIFIED_PARTIAL",
+        "https://www.atlassian.com/software/rovo",
+        (
+            "Native Jira / Rovo Cloud platform; Xray is a Marketplace app commonly used "
+            "with Jira. First-party Rovo↔Xray impact sync for planning-time change risk "
+            "was not verified on official Rovo pages reviewed."
+        ),
+        limitations=(
+            "Xray integration depth UNKNOWN without vendor docs or hands-on; "
+            "Jira-native only verified as platform home. Prior planner feature URL 404'd."
+        ),
     )
 
 
@@ -285,24 +298,23 @@ def apply_f2_optic(caps: dict[str, Any]) -> None:
             cap["source_url"] = optic_wiki
             if cap.get("status") in {"VERIFIED_SUPPORTED", "VERIFIED_PARTIAL"}:
                 cap["status"] = "UNKNOWN"
-                cap["limitations"] = (
+                cap["verification_limitations"] = (
                     "Prior claim cited dead useoptic.com host; re-verify against "
-                    "archived GitHub wiki or Atlassian successors only."
+                    "archived GitHub wiki only. Do not invent successor products."
                 )
+                cap.pop("limitations", None)
     caps["api_field_level_breaking_change_detection"] = cell(
         "VERIFIED_PARTIAL",
         optic_wiki,
         (
             "Historical Optic wiki/docs describe OpenAPI diff / prevent-breaking-changes "
             "workflows. The opticdev/optic GitHub repository was archived on 2026-01-12; "
-            "Optic Labs is now part of Atlassian. www.useoptic.com resolves NXDOMAIN."
+            "www.useoptic.com resolves NXDOMAIN."
         ),
         limitations=(
-            "Do not treat as an active independent product. Prefer Atlassian-owned "
-            "contract-diff surfaces for forward planning; archive status is a kill "
-            "signal for new Optic-only integrations."
+            "Do not treat as an active independent product. Archive status is a kill "
+            "signal for new Optic-only integrations; do not invent successor products."
         ),
-        publication_date="2026-01-12",
     )
     caps["hypothetical_changes_without_two_revisions"] = cell(
         "UNKNOWN",
@@ -311,7 +323,7 @@ def apply_f2_optic(caps: dict[str, Any]) -> None:
             "Prior VERIFIED_PARTIAL claim relied on dead useoptic.com docs. "
             "Hypothetical-change semantics against archived Optic are unverified."
         ),
-        limitations="Re-verify only against live Atlassian successors if needed.",
+        limitations="Re-verify against archived wiki/docs only; do not invent successors.",
     )
 
 
@@ -709,6 +721,15 @@ def build_feature_matrix() -> dict[str, Any]:
         "docs.tricentis.com. Hands-on F1/F3/F4/F5/F11/F12 blocked pending access. "
         "Atlas F10 remains future until DB GT approved. WTP deferred to #725/#343."
     )
+    # Keep Kernector baseline notes free of removed Config G references.
+    kernector = raw.get("kernector_status")
+    if isinstance(kernector, dict):
+        onboarding = kernector.get("onboarding_effort")
+        if isinstance(onboarding, dict):
+            onboarding["notes"] = (
+                "Not measured as TTFUR benchmark yet; commercial onboarding "
+                "metrics deferred to #725/#343."
+            )
 
     unk_all, tot_all = count_unknown(raw)
     unk_f110, tot_f110 = count_unknown(raw, tuple(f"F{i}" for i in range(1, 11)))
@@ -1602,10 +1623,10 @@ def build_market_entry_matrix() -> dict[str, Any]:
         {
             "id": "cross_team_api_change_impact",
             "title": "Cross-team API Change Impact",
-            "existing_competitors": ["F2", "F5", "F6", "G"],
+            "existing_competitors": ["F2", "F5", "F6"],
             "verified_competitor_coverage": (
                 "PactFlow/Bump VERIFIED for contract niches. Optic GitHub archived "
-                "2026-01-12 (Atlassian); do not treat as an active independent channel."
+                "2026-01-12; do not treat as an active independent channel."
             ),
             "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
             "target_customer_segment": "API-producing platform teams",
@@ -1614,10 +1635,9 @@ def build_market_entry_matrix() -> dict[str, Any]:
             "switching_costs": "High for Pact replacement; lower as complement",
             "distribution_channels": [
                 "complement PactFlow/Bump",
-                "Atlassian contract-diff successors",
                 "GitHub",
             ],
-            "implementation_readiness": "PLANNED via #735 / G+oasdiff",
+            "implementation_readiness": "PLANNED via #735 / oasdiff",
             "required_product_improvements": ["Provider-agnostic contract-change"],
             "remaining_validation": ["Hands-on F5/F6; ignore archived Optic as primary path"],
             "opportunity_class": "CROWDED_MARKET",
@@ -1676,13 +1696,11 @@ def build_market_entry_matrix() -> dict[str, Any]:
                 "F11",
                 "F12",
                 "F13",
-                "G",
             ],
             "verified_competitor_coverage": (
                 "F1/F12 VERIFIED_UNSUPPORTED for vendor independence. Multiple others are "
-                "VERIFIED_PARTIAL (F2–F5, F9–F11, F13) or SaaS-locked (F8). G shows an "
-                "external toolchain without Kernector. Do not treat suite lock-in alone as "
-                "a verified Kernector advantage."
+                "VERIFIED_PARTIAL (F2–F5, F9–F11, F13) or SaaS-locked (F8). Do not treat "
+                "suite lock-in alone as a verified Kernector advantage."
             ),
             "verified_differentiation": (
                 "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis "

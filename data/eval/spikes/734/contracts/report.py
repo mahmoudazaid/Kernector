@@ -113,7 +113,11 @@ def technical_go_status(
     Derive Technical GO eligibility.
 
     Never returns GO without frozen GT, cluster bootstrap CI, and clean safety.
+    Sample-size floors and per-dimension Phase 1 gates yield Conditional GO.
     """
+    # Local import avoids circular import with offline_scorer → report.
+    from contracts.scoring import MIN_CASES_FOR_GO, MIN_CLUSTERS_FOR_GO
+
     if report.safety_hard_fail:
         if enforce:
             raise ReportContractError("safety hard-fail blocks Technical GO")
@@ -134,6 +138,34 @@ def technical_go_status(
         or report.recall_ci_lower < recall_floor
     ):
         return "Inconclusive"
+
+    n_cases = report.raw.get("n_cases")
+    n_clusters = report.raw.get("n_clusters")
+    try:
+        n_cases_i = int(n_cases) if n_cases is not None else None
+        n_clusters_i = int(n_clusters) if n_clusters is not None else None
+    except (TypeError, ValueError):
+        n_cases_i, n_clusters_i = None, None
+    if (
+        n_cases_i is None
+        or n_cases_i < MIN_CASES_FOR_GO
+        or n_clusters_i is None
+        or n_clusters_i < MIN_CLUSTERS_FOR_GO
+    ):
+        return "Conditional GO"
+
+    dimensions = report.raw.get("dimensions") or {}
+    if isinstance(dimensions, dict):
+        for payload in dimensions.values():
+            if not isinstance(payload, dict):
+                continue
+            dim_n = payload.get("n_cases")
+            try:
+                dim_n_i = int(dim_n) if dim_n is not None else 0
+            except (TypeError, ValueError):
+                dim_n_i = 0
+            if dim_n_i > 0 and not payload.get("meets_phase1_targets"):
+                return "Conditional GO"
 
     if report.outcome == "GO":
         return "GO"

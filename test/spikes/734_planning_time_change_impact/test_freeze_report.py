@@ -195,6 +195,31 @@ def test_phase1_report_refuses_go_on_safety_hard_fail() -> None:
         technical_go_status(report, enforce=True)
 
 
+def test_technical_go_conditional_when_sample_floors_unmet() -> None:
+    report = validate_phase1_report(
+        {
+            "config": "A",
+            "gt_status": "frozen",
+            "safety_hard_fail": False,
+            "ci_method": "cluster_bootstrap",
+            "cluster_key": "epic",
+            "precision_ci_lower": 0.95,
+            "recall_ci_lower": 0.90,
+            "outcome": "GO",
+            "n_cases": 1,
+            "n_clusters": 1,
+            "dimensions": {
+                "tests": {
+                    "n_cases": 1,
+                    "n_clusters": 1,
+                    "meets_phase1_targets": False,
+                }
+            },
+        }
+    )
+    assert technical_go_status(report) == "Conditional GO"
+
+
 def test_phase1_report_rejects_wilson_only_ci_method_for_go() -> None:
     with pytest.raises(ReportContractError, match="cluster_bootstrap"):
         validate_phase1_report(

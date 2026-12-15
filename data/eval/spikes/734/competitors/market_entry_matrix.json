@@ -95,10 +95,9 @@
       "existing_competitors": [
         "F2",
         "F5",
-        "F6",
-        "G"
+        "F6"
       ],
-      "verified_competitor_coverage": "PactFlow/Bump VERIFIED for contract niches. Optic GitHub archived 2026-01-12 (Atlassian); do not treat as an active independent channel.",
+      "verified_competitor_coverage": "PactFlow/Bump VERIFIED for contract niches. Optic GitHub archived 2026-01-12; do not treat as an active independent channel.",
       "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
       "target_customer_segment": "API-producing platform teams",
       "evidence_of_customer_spending": "Published SaaS pricing for PactFlow/Bump",
@@ -106,10 +105,9 @@
       "switching_costs": "High for Pact replacement; lower as complement",
       "distribution_channels": [
         "complement PactFlow/Bump",
-        "Atlassian contract-diff successors",
         "GitHub"
       ],
-      "implementation_readiness": "PLANNED via #735 / G+oasdiff",
+      "implementation_readiness": "PLANNED via #735 / oasdiff",
       "required_product_improvements": [
         "Provider-agnostic contract-change"
       ],
@@ -192,10 +190,9 @@
         "F10",
         "F11",
         "F12",
-        "F13",
-        "G"
+        "F13"
       ],
-      "verified_competitor_coverage": "F1/F12 VERIFIED_UNSUPPORTED for vendor independence. Multiple others are VERIFIED_PARTIAL (F2–F5, F9–F11, F13) or SaaS-locked (F8). G shows an external toolchain without Kernector. Do not treat suite lock-in alone as a verified Kernector advantage.",
+      "verified_competitor_coverage": "F1/F12 VERIFIED_UNSUPPORTED for vendor independence. Multiple others are VERIFIED_PARTIAL (F2–F5, F9–F11, F13) or SaaS-locked (F8). Do not treat suite lock-in alone as a verified Kernector advantage.",
       "verified_differentiation": "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis lock-in. Platform self-host exists; commercial demand and superiority vs PARTIAL competitors unvalidated.",
       "target_customer_segment": "Regulated / data-residency sensitive DE/EU buyers",
       "evidence_of_customer_spending": "Indirect (self-host Sonar/CAST buyers)",

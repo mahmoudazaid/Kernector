@@ -193,10 +193,30 @@ class CompetitorMatrixError(ValueError):
     """Raised when competitor matrix or market-entry payloads are invalid."""
 
 
+ALLOWED_EVIDENCE_ROW_KEYS = frozenset(
+    {
+        "capability",
+        "status",
+        "source_url",
+        "product_version_or_verification_date",
+        "evidence_description",
+        "evidence_type",
+        "verification_limitations",
+        "publication_date",
+    }
+)
+
+
 def validate_competitor_evidence_row(raw: dict[str, Any]) -> dict[str, Any]:
     """Validate one competitor capability evidence cell."""
     if not isinstance(raw, dict):
         raise CompetitorMatrixError("evidence row must be an object")
+
+    unknown_keys = sorted(set(raw) - ALLOWED_EVIDENCE_ROW_KEYS)
+    if unknown_keys:
+        raise CompetitorMatrixError(
+            f"unknown evidence row keys: {unknown_keys}"
+        )
 
     capability = str(raw.get("capability", "")).strip()
     if capability and capability not in COMPETITOR_CAPABILITY_KEYS:

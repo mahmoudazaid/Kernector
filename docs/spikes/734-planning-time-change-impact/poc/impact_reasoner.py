@@ -9,7 +9,7 @@ from typing import Any, Protocol
 from application.errors import InputRejectedError
 from application.grounded_rag_policy import INSUFFICIENT_KNOWLEDGE_ANSWER
 from contracts.cases import CORE_DIMENSIONS
-from contracts.predictions import validate_prediction
+from contracts.predictions import PredictionContractError, validate_prediction
 
 from poc.prompts import IMPACT_PROMPT_KEY
 
@@ -139,7 +139,15 @@ def parse_impact_answer(
         "no_impact": payload.get("no_impact", False),
         "product_gaps": payload.get("product_gaps", []),
     }
-    validate_prediction(raw)
+    try:
+        validate_prediction(raw)
+    except PredictionContractError:
+        return _abstain_all_prediction(
+            case_id=case_id,
+            adapter_version=adapter_version,
+            pins=pins,
+            product_gaps=["invalid_model_answer"],
+        )
     return raw
 
 
@@ -150,7 +158,10 @@ def _extract_run(response: Any) -> dict[str, Any] | None:
     if run is None:
         return None
     if hasattr(run, "model_dump"):
-        return dict(run.model_dump())
+        payload = dict(run.model_dump())
+        if "usage" not in payload and hasattr(run, "usage"):
+            payload["usage"] = getattr(run, "usage")
+        return payload
     if isinstance(run, dict):
         return dict(run)
     outcome = getattr(run, "outcome", None)
@@ -158,6 +169,7 @@ def _extract_run(response: Any) -> dict[str, Any] | None:
         "outcome": outcome,
         "model": getattr(run, "model", None),
         "latency_ms": getattr(run, "latency_ms", None),
+        "usage": getattr(run, "usage", None),
     }
 
 

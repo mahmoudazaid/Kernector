@@ -21,6 +21,13 @@ ALLOWED_CONFIGS = frozenset(
     | {f"F{i}" for i in range(1, 14)}
 )
 
+# Fixed pre-run out-of-scope allowlist. Configs listed here may only declare
+# dimensions in their frozenset (A claims every core dimension).
+# Configs absent from this map are not constrained by the allowlist yet.
+CONFIG_OUT_OF_SCOPE_DIMENSIONS: dict[str, frozenset[str]] = {
+    "A": frozenset(),
+}
+
 
 @dataclass(frozen=True)
 class PredictedImpact:
@@ -93,6 +100,14 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
         raw.get("out_of_scope_dimensions", []),
         "out_of_scope_dimensions",
     )
+    if config in CONFIG_OUT_OF_SCOPE_DIMENSIONS:
+        allowed_oos = CONFIG_OUT_OF_SCOPE_DIMENSIONS[config]
+        undeclared = set(out_of_scope) - allowed_oos
+        if undeclared:
+            raise PredictionContractError(
+                f"config {config!r} out_of_scope_dimensions not in allowlist "
+                f"{sorted(allowed_oos)}: {sorted(undeclared)}"
+            )
     overlap = (set(abstained) | set(unsupported)) & set(out_of_scope)
     if overlap:
         raise PredictionContractError(
@@ -161,6 +176,12 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
         raise PredictionContractError(
             "unsupported_dimensions must not overlap impact kinds: "
             f"{sorted(unsupported_overlap)}"
+        )
+    oos_overlap = impact_dims & set(out_of_scope)
+    if oos_overlap:
+        raise PredictionContractError(
+            "out_of_scope_dimensions must not overlap impact kinds: "
+            f"{sorted(oos_overlap)}"
         )
 
     return ImpactPrediction(
