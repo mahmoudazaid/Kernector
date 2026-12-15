@@ -45,10 +45,13 @@ def _write_pred(
     case_id: str,
     config: str,
     pins_config: str | None = None,
+    variant: str | None = None,
 ) -> None:
     pins: dict = {"x": 1}
     if pins_config is not None:
         pins["config"] = pins_config
+    if variant is not None:
+        pins["variant"] = variant
     path.write_text(
         json.dumps(
             {
@@ -142,6 +145,89 @@ def test_score_run_reports_non_a_config(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr + proc.stdout
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["config"] == "G"
+    assert "variant" not in report
+
+
+def test_score_run_rejects_mixed_variants(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_pred(preds / "c1.json", case_id="c1", config="G", pins_config="G")
+    _write_pred(
+        preds / "c2.json",
+        case_id="c2",
+        config="G",
+        pins_config="G",
+        variant="oasdiff",
+    )
+    _write_gt(gts / "c1.json", "c1")
+    _write_gt(gts / "c2.json", "c2")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(
+        json.dumps({"c1": "e1", "c2": "e1"}) + "\n", encoding="utf-8"
+    )
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "exactly one variant" in (proc.stderr + proc.stdout)
+
+
+def test_score_run_reports_oasdiff_variant(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_pred(
+        preds / "c1.json",
+        case_id="c1",
+        config="G",
+        pins_config="G",
+        variant="oasdiff",
+    )
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["config"] == "G"
+    assert report["variant"] == "oasdiff"
 
 
 def test_score_run_missing_prediction_counts_as_fn(tmp_path: Path) -> None:

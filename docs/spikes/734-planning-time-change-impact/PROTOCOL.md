@@ -156,7 +156,7 @@ Freeze before runs:
 - Precision ≥90% and Recall ≥80% on **lower** 95% CI bounds for statistical GO (this is the technical GO rule; aspirational tables elsewhere do not override it)
 - Abstention / unsupported → count as false negative for recall denominators
 - Pre-declared ``out_of_scope_dimensions`` (config does not claim the dimension) → unscored BinaryCounts(0,0,0), not FN
-- Predictions carrying `external_toolchain_not_executed` must not be scored as measured runs (reject unless all core dimensions are pre-declared `out_of_scope_dimensions`)
+- Predictions carrying `external_toolchain_not_executed` must not be scored as measured runs (always reject)
 
 Sample-size note: 139 / 246 are estimation-precision guides only. Recalculate N from expected performance above thresholds, power, clustering, and chosen CI method ([NIST handbook](https://www.itl.nist.gov/div898/handbook/)) before claiming GO N.
 

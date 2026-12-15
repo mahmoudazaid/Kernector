@@ -197,6 +197,11 @@ def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
         variant = None
     else:
         variant = str(variant_raw)
+        if config != "G":
+            raise FreezeContractError(
+                "variant is only allowed for config G "
+                f"(got config={config!r}, variant={variant!r})"
+            )
         if variant not in ALLOWED_VARIANTS:
             raise FreezeContractError(
                 f"variant must be one of {sorted(ALLOWED_VARIANTS)} or absent; "

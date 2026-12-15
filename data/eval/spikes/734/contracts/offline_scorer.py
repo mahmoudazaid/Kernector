@@ -53,6 +53,7 @@ def score_cases(
     *,
     cluster_key: str = "epic",
     config: str = "A",
+    variant: str | None = None,
     gt_status: str = "absent",
     safety_hard_fail: bool = False,
     n_resamples: int = 500,
@@ -67,15 +68,14 @@ def score_cases(
     scored: list[ScoredCase] = []
     for prediction, gt, cluster_id in pairs:
         if "external_toolchain_not_executed" in prediction.product_gaps:
-            # Allow fully out-of-scope stubs (unscored 0/0/0); reject otherwise
-            # so unsupported/abstention paths cannot look like measured FN.
-            if set(prediction.out_of_scope_dimensions) < set(CORE_DIMENSIONS):
-                raise OfflineScorerError(
-                    f"case {prediction.case_id}: cannot score prediction with "
-                    "product_gaps containing external_toolchain_not_executed "
-                    "unless all core dimensions are out_of_scope "
-                    "(not a measured run)"
-                )
+            # Never count unexecuted external runs as measured evidence —
+            # including out_of_scope stubs that would otherwise score 0/0/0
+            # while still inflating n_cases / CIs.
+            raise OfflineScorerError(
+                f"case {prediction.case_id}: cannot score prediction with "
+                "product_gaps containing external_toolchain_not_executed "
+                "(not a measured run)"
+            )
         counts = score_prediction_against_gt(prediction, gt)
         scored.append(
             ScoredCase(
@@ -151,6 +151,8 @@ def score_cases(
         "n_cases": n_cases,
         "n_clusters": n_clusters,
     }
+    if variant is not None:
+        report_raw["variant"] = variant
     # validate_phase1_report allows absent; map if needed
     if report_raw["gt_status"] not in {
         "draft",

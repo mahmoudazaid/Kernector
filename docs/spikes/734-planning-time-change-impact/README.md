@@ -1,6 +1,6 @@
 # Planning-time change impact spike (#734)
 
-Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). Restored GitHub issue draft (owner approval required before update): [ISSUE_BODY_RESTORED.md](ISSUE_BODY_RESTORED.md).
+Human-facing execution index. Methodology lives in [PROTOCOL.md](PROTOCOL.md). Authoritative GitHub issue body: [ISSUE_BODY_RESTORED.md](ISSUE_BODY_RESTORED.md) (applied under `#734`).
 
 | Role | Location |
 | --- | --- |

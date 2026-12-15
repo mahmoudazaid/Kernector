@@ -80,6 +80,19 @@ def test_run_record_pins_reject_unknown_variant() -> None:
         validate_run_record_pins(_full_pins(variant="oasdif"))
 
 
+def test_run_record_pins_reject_variant_on_non_g_config() -> None:
+    with pytest.raises(FreezeContractError, match="variant is only allowed"):
+        validate_run_record_pins(
+            _full_pins(
+                config="A",
+                model_id="gpt-test",
+                prompt_content_hashes={"assemble": "d" * 64},
+                external_tool_versions={},
+                variant="oasdiff",
+            )
+        )
+
+
 def test_run_record_pins_accept_config_d_without_prompt_hashes() -> None:
     pins = validate_run_record_pins(
         _full_pins(
@@ -220,12 +233,12 @@ def test_comparative_metrics_reject_fabricated_measured_without_value() -> None:
         validate_comparative_metrics(raw)
 
 
-# Config G may import stdlib (minus importlib), contracts.* except ground_truth,
-# and level-1 relatives. Product trees, sibling poc.*, parent relatives,
-# importlib, and __import__ are forbidden.
+# Config G may import stdlib (minus importlib), only contracts.predictions /
+# contracts.freeze (not bare contracts or other contracts.*), and level-1
+# relatives. Product trees, sibling poc.*, parent relatives, importlib, and
+# __import__ are forbidden.
 _CONFIG_G_ALLOWED_TOP = frozenset(
     {
-        "contracts",
         "typing",
         "__future__",
         "sys",
@@ -254,6 +267,12 @@ _CONFIG_G_ALLOWED_TOP = frozenset(
         "pprint",
     }
 )
+_CONFIG_G_ALLOWED_CONTRACTS = frozenset(
+    {
+        "contracts.predictions",
+        "contracts.freeze",
+    }
+)
 _CONFIG_G_FORBIDDEN_TOP = frozenset(
     {
         "application",
@@ -264,13 +283,14 @@ _CONFIG_G_FORBIDDEN_TOP = frozenset(
         "infrastructure",
         "poc",
         "importlib",
+        "contracts",
     }
 )
 
 
-def _is_ground_truth_module(mod: str) -> bool:
-    return mod == "contracts.ground_truth" or mod.startswith(
-        "contracts.ground_truth."
+def _contracts_allowed(mod: str) -> bool:
+    return mod in _CONFIG_G_ALLOWED_CONTRACTS or any(
+        mod.startswith(f"{allowed}.") for allowed in _CONFIG_G_ALLOWED_CONTRACTS
     )
 
 
@@ -279,11 +299,13 @@ def _config_g_import_offenses(tree: ast.AST, path_name: str) -> list[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                top = alias.name.split(".", 1)[0]
-                if _is_ground_truth_module(alias.name):
-                    offenders.append(f"{path_name}: import {alias.name}")
+                name = alias.name
+                top = name.split(".", 1)[0]
+                if top == "contracts":
+                    if not _contracts_allowed(name):
+                        offenders.append(f"{path_name}: import {name}")
                 elif top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
-                    offenders.append(f"{path_name}: import {alias.name}")
+                    offenders.append(f"{path_name}: import {name}")
         elif isinstance(node, ast.ImportFrom):
             if node.level and node.level > 1:
                 offenders.append(
@@ -298,8 +320,11 @@ def _config_g_import_offenses(tree: ast.AST, path_name: str) -> list[str]:
             top = mod.split(".", 1)[0] if mod else ""
             if not top:
                 continue
-            if _is_ground_truth_module(mod):
-                offenders.append(f"{path_name}: from {mod}")
+            if top == "contracts":
+                # Reject bare `from contracts import ...` and any non-allowlisted
+                # contracts submodule (incl. ground_truth / offline_scorer).
+                if mod == "contracts" or not _contracts_allowed(mod):
+                    offenders.append(f"{path_name}: from {mod}")
             elif top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
                 offenders.append(f"{path_name}: from {mod}")
         elif isinstance(node, ast.Call):
@@ -340,6 +365,10 @@ def test_config_g_allowlist_rejects_poc_product_importlib_and_parent_relative() 
         "from ..runner import run_config_a_case",
         "from infrastructure.config import settings",
         "from contracts.ground_truth import validate_ground_truth",
+        "from contracts import ground_truth",
+        "import contracts",
+        "from contracts.scoring import GroundTruthRecord",
+        "from contracts.offline_scorer import score_cases",
         '__import__("application.project_context")',
         'importlib.import_module("application.project_context")',
     ]

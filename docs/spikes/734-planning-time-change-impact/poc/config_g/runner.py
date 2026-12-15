@@ -27,6 +27,38 @@ class ConfigGRunnerError(RuntimeError):
     """Raised when Config G is asked to fabricate results or use Kernector."""
 
 
+def _normalize_variant(value: Any) -> str | None:
+    if value is None or value == "":
+        return None
+    return str(value)
+
+
+def _resolve_variant(
+    *,
+    pins: dict[str, Any],
+    variant: str | None,
+) -> str | None:
+    """Resolve variant from the explicit arg and pins; reject mismatches."""
+    arg_variant = _normalize_variant(variant)
+    pins_variant = _normalize_variant(pins.get("variant"))
+    if (
+        arg_variant is not None
+        and pins_variant is not None
+        and arg_variant != pins_variant
+    ):
+        raise ConfigGRunnerError(
+            f"variant mismatch: argument={arg_variant!r} "
+            f"pins.variant={pins_variant!r}"
+        )
+    resolved = arg_variant if arg_variant is not None else pins_variant
+    if resolved is not None and resolved not in ALLOWED_VARIANTS:
+        raise ConfigGRunnerError(
+            f"unknown Config G variant {resolved!r}; "
+            f"allowed: {sorted(ALLOWED_VARIANTS)}"
+        )
+    return resolved
+
+
 def run_config_g_case(
     *,
     case_id: str,
@@ -37,20 +69,16 @@ def run_config_g_case(
     """
     Return a fail-closed Config G prediction.
 
-    When ``execute_external`` is False (default), pre-declare all core
-    dimensions ``out_of_scope_dimensions`` so offline scoring stays unscored
-    (0/0/0) rather than inventing FN recall from a non-executed toolchain.
-    Live Graphify / Claude Code / Jira MCP execution is out of band for this
-    stub and must not be simulated.
+    When ``execute_external`` is False (default), mark all core dimensions
+    ``unsupported_dimensions`` so offline scoring rejects the unexecuted
+    stub (``external_toolchain_not_executed``) rather than treating it as a
+    measured run. Live Graphify / Claude Code / Jira MCP execution is out of
+    band for this stub and must not be simulated.
     """
     if pins.get("config") != "G":
         raise ConfigGRunnerError("Config G runner requires pins.config == 'G'")
 
-    if variant is not None and variant not in ALLOWED_VARIANTS:
-        raise ConfigGRunnerError(
-            f"unknown Config G variant {variant!r}; "
-            f"allowed: {sorted(ALLOWED_VARIANTS)}"
-        )
+    resolved_variant = _resolve_variant(pins=pins, variant=variant)
 
     if execute_external:
         raise ConfigGRunnerError(
@@ -60,9 +88,11 @@ def run_config_g_case(
 
     gaps = list(DEFAULT_GAPS)
     pins_out = dict(pins)
-    if variant == "oasdiff":
+    if resolved_variant == "oasdiff":
         gaps.append("g_plus_oasdiff_variant_not_executed")
         pins_out["variant"] = "oasdiff"
+    elif "variant" in pins_out and not pins_out["variant"]:
+        pins_out.pop("variant", None)
 
     return validate_prediction(
         {
@@ -72,8 +102,8 @@ def run_config_g_case(
             "pins": pins_out,
             "impacts": [],
             "abstained_dimensions": [],
-            "unsupported_dimensions": [],
-            "out_of_scope_dimensions": list(CORE_DIMENSIONS),
+            "unsupported_dimensions": list(CORE_DIMENSIONS),
+            "out_of_scope_dimensions": [],
             "no_impact": False,
             "product_gaps": gaps,
         }

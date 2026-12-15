@@ -142,25 +142,33 @@ def validate_manual_baseline_record(raw: dict[str, Any]) -> ManualBaselineRecord
     )
 
 
+_ASSISTED_CONDITIONS = frozenset(
+    condition for condition in ALLOWED_CONDITIONS if condition != "manual"
+)
+
+
 def summarize_pair(
     manual: ManualBaselineRecord,
     assisted: ManualBaselineRecord,
 ) -> dict[str, Any]:
     """
-    Net savings for a comparable manual vs Kernector-assisted pair.
+    Net savings for a comparable manual vs assisted pair.
 
-    Requires same case_id; conditions must differ.
+    Accepts any assisted condition (``kernector_assisted``,
+    ``config_g_assisted``, …). Requires same case_id.
     """
     if manual.case_id != assisted.case_id:
         raise ManualBaselineContractError("pair requires same case_id")
-    if manual.condition != "manual" or assisted.condition != "kernector_assisted":
+    if manual.condition != "manual" or assisted.condition not in _ASSISTED_CONDITIONS:
         raise ManualBaselineContractError(
-            "pair requires manual + kernector_assisted conditions"
+            "pair requires manual + assisted conditions "
+            f"(assisted one of {sorted(_ASSISTED_CONDITIONS)})"
         )
     manual_total = manual.total_effort_minutes()
     assisted_total = assisted.total_effort_minutes()
     return {
         "case_id": manual.case_id,
+        "assisted_condition": assisted.condition,
         "manual_total_minutes": manual_total,
         "assisted_total_minutes": assisted_total,
         "net_savings_minutes": manual_total - assisted_total,
