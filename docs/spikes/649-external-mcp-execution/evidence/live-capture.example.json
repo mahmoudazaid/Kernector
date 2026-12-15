@@ -1,0 +1,78 @@
+{
+  "live": true,
+  "source": "stdio_mcp_capture",
+  "note": "EXAMPLE ONLY — replace with a real sanitized capture. Do not commit secrets. Do not point LIVE_CAPTURE_JSON at fixtures/.",
+  "tool_key": "jira_cloud_mcp",
+  "server_identity": "example-authorized-mcp-server",
+  "server_version": "live-capture",
+  "client_identity": "reference-stdio-capture",
+  "client_version": "649-spike",
+  "operation": "create_work_item",
+  "evidence_kind": "observed_mcp_transcript",
+  "claimed_identifier": "KERNECTORPROBE-1",
+  "destination": "example-authorized-mcp-server:KERNECTORPROBE:Task",
+  "tools_list": [
+    {
+      "name": "createJiraIssue",
+      "description": "Create a Jira issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectKey": { "type": "string" },
+          "summary": { "type": "string" },
+          "issueTypeName": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "searchJiraIssuesUsingJql",
+      "description": "Search issues",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jql": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "listJiraProjectIssueTypesMetadata",
+      "description": "List issue types",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectKey": { "type": "string" }
+        }
+      }
+    }
+  ],
+  "explicit_mappings": {
+    "create_work_item": "createJiraIssue",
+    "search_work_items": "searchJiraIssuesUsingJql",
+    "discover_issue_types": "listJiraProjectIssueTypesMetadata"
+  },
+  "calls": [
+    {
+      "tool": "listJiraProjectIssueTypesMetadata",
+      "arguments": { "projectKey": "KERNECTORPROBE" },
+      "result": { "issueTypes": [{ "name": "Task" }] },
+      "ok": true
+    },
+    {
+      "tool": "createJiraIssue",
+      "arguments": {
+        "projectKey": "KERNECTORPROBE",
+        "summary": "649 live probe",
+        "issueTypeName": "Task"
+      },
+      "result": { "key": "KERNECTORPROBE-1", "id": "10001" },
+      "ok": true
+    },
+    {
+      "tool": "searchJiraIssuesUsingJql",
+      "arguments": { "jql": "key = KERNECTORPROBE-1" },
+      "result": { "issues": [{ "key": "KERNECTORPROBE-1" }] },
+      "ok": true
+    }
+  ],
+  "captured_at": "1970-01-01T00:00:00+00:00"
+}
