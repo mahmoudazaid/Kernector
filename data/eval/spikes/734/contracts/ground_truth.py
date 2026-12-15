@@ -7,6 +7,7 @@ from typing import Any
 
 from contracts.cases import ALLOWED_IMPACT_KINDS, CORE_DIMENSIONS
 
+
 # Re-export for callers that historically imported kinds from this module.
 __all__ = (
     "ALLOWED_ABSTAIN_DIMENSIONS",

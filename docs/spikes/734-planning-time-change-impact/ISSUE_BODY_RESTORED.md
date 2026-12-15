@@ -2,7 +2,7 @@
 
 ## Objective
 
-Validate whether **Kernector can reliably identify evidence-backed change impact at story-planning time, before implementation begins**, within a single team and across multiple teams **where verified ownership evidence exists**, and whether hybrid tooling (oasdiff + AI + cross-source evidence) outperforms AI-only, oasdiff-only, Graphify/AST-assisted, competitor baselines.
+Validate whether **Kernector can reliably identify evidence-backed change impact at story-planning time, before implementation begins**, within a single team and across multiple teams **where verified ownership evidence exists**, and whether hybrid tooling (oasdiff + AI + cross-source evidence) outperforms AI-only, oasdiff-only, Graphify/AST-assisted, competitor baselines, and an **external toolchain without Kernector** (Configuration G).
 
 **Type:** Spike  
 **Release:** MVP  
@@ -11,7 +11,7 @@ Validate whether **Kernector can reliably identify evidence-backed change impact
 **Timebox:** Sprint 08 (independent configs) → complete configs that need persisted contract changes after `#738`  
 **Size:** XL
 
-> Dedicated technical benchmark. Does **not** replace `#608` (Graphify), `#715` (production accuracy gate), `#343` / `#725` (commercial validation). Competitor baselines live under **Configuration F** (F1–F13), coordinated with `#733` (not the outdated Config E designation). Keep oasdiff behind the provider-agnostic contract-change interface (`#735`–`#738`).
+> Dedicated technical benchmark. Does **not** replace `#608` (Graphify), `#715` (production accuracy gate), `#343` / `#725` (commercial validation). Competitor baselines live under **Configuration F** (F1–F13), coordinated with `#733` (not the outdated Config E designation). Keep oasdiff behind the provider-agnostic contract-change interface (`#735`–`#738`). Configuration G stays inside `#734` (no duplicate benchmark ticket).
 
 ## Business hypothesis
 
@@ -27,7 +27,7 @@ Given a proposed business or technical change, Kernector should identify, with s
 8. Potential conflicts, breaking changes, and regression risks
 9. Explicit uncertainty / unsupported outcomes when evidence is insufficient
 
-Every confirmed finding must include supporting evidence. **Do not assume the hybrid approach or Kernector is superior before obtaining evidence.**
+Every confirmed finding must include supporting evidence. **Do not assume the hybrid approach or Kernector is superior before obtaining evidence.** If Configuration G achieves equivalent or better measured results, explicitly recommend reassessing Kernector competitive positioning and affected backlog items.
 
 ## Supported scenarios
 
@@ -70,11 +70,13 @@ Evaluate **contract detection** and **downstream impact analysis** as separate s
 | **F11** | CAST Imaging | P0 — docs then hands-on |
 | **F12** | Xray AI Hub | P0 — docs then hands-on |
 | **F13** | SonarQube | P1 time-boxed |
+| **G — External toolchain (no Kernector)** | Graphify + Claude Code + Jira MCP (+ optional public MCPs / Xray if supported). Optional **G+oasdiff** variant. No Kernector retrieval, indexing, reasoning, orchestration, or analysis. | After external tool/credential access; stub is fail-closed until then |
 
-**Config F rules:** evidence-backed competitive & market intelligence matrices under `data/eval/spikes/734/competitors/` (feature, market presence, customers, pricing, adoption, distribution, market entry); missing docs → `UNKNOWN` (never invent unsupported); documented claims ≠ measured scores; no simulated competitor runs; market-entry opportunity classes are hypotheses only (willingness-to-pay → `#725` / `#343`). Preserve Graphify B/C unchanged.
+**Config F rules:** evidence-backed competitive & market intelligence matrices under `data/eval/spikes/734/competitors/` (feature, market presence, customers, pricing, adoption, distribution, market entry); missing docs → `UNKNOWN` (never invent unsupported); documented claims ≠ measured scores; no simulated competitor runs; market-entry opportunity classes are hypotheses only (willingness-to-pay → `#725` / `#343`). Preserve Graphify B/C and G/G+oasdiff unchanged.
 
 Preserve existing acceptance criteria and harness under `data/eval/spikes/734/` and `docs/spikes/734-planning-time-change-impact/`. Extend configs and case coverage without discarding prior Phase 1 foundation work.
 
+**Fair comparison for G:** reuse `#734` dataset, GT, scenarios, metrics, and safety gates; equivalent source-data access and comparable model configs where possible; document tool/permission/model/budget differences; allow native G capabilities; block GT access; never simulate unavailable integrations or invent results; mark unsupported capabilities explicitly.
 
 **Scheduling note:** Run independent `#734` configurations early in Sprint 08. Execute configurations that require persisted contract revisions only after `#738` completes. Dependency chain for product path: `#735 → #736 → #737 → #738 → #727`.
 
@@ -90,7 +92,7 @@ Preserve existing acceptance criteria and harness under `data/eval/spikes/734/` 
 | LLM token consumption and cost | Metered |
 | Unsupported / uncertain outcomes | Explicit abstention quality |
 
-### Commercial differentiation metrics (A–F)
+### Commercial differentiation metrics (A–G)
 
 | Metric | Purpose |
 | --- | --- |
@@ -108,15 +110,15 @@ Preserve existing acceptance criteria and harness under `data/eval/spikes/734/` 
 
 Schema: `data/eval/spikes/734/contracts/comparative_metrics.py`. Never invent measured values.
 
-### Proposed MVP-aligned targets (preserve any stricter approved thresholds)
+### Technical GO thresholds (authoritative — matches PROTOCOL §7)
 
-| Metric | Proposed target |
+| Metric | Target |
 | --- | --- |
-| API Breaking Change Recall | ≥95% |
-| Consumer Impact Recall | ≥90% |
-| Impact Precision | ≥90% |
+| Impact Precision | ≥90% on **lower** 95% CI bound |
+| Impact Recall | ≥80% on **lower** 95% CI bound |
 | Evidence traceability | 100% on confirmed findings |
-| Impact analysis time reduction | ≥50% vs manual baseline |
+
+`meets_phase1_targets` / `technical_go_status` enforce the 90/80 lower-bound rule above. Aspirational product metrics (e.g. API breaking-change recall, consumer-impact recall ≥90%, analysis-time reduction) are **not** technical GO gates until vocabulary and harness scoring cover them.
 
 Document measurement methods, baselines, dataset coverage, and limitations in the run report. Treat **technical GO** and **commercial GO** (`#725`) as separate decisions.
 
@@ -138,11 +140,11 @@ Document measurement methods, baselines, dataset coverage, and limitations in th
 
 ## Deliverables
 
-1. Extended configuration matrix (A–F + F1–F13) + PROTOCOL updates
+1. Extended configuration matrix (A–G + F1–F13) + PROTOCOL updates
 2. Reusable evaluation foundation under `data/eval/spikes/734/`
 3. Config F competitor feature matrix + evidence log under `data/eval/spikes/734/competitors/`
 4. Runs for independent configs in Sprint 08; hybrid/persisted configs after `#738`; F1–F5 hands-on when access exists
-5. Comparative report (A–F as available) with separate contract vs impact scores + commercial differentiation metrics
+5. Comparative report (A–G / F as available) with separate contract vs impact scores + commercial differentiation metrics
 6. Technical GO / Conditional GO / Inconclusive — **no commercial WTP claims**
 7. Strategic notes: RETAIN / IMPROVE / INTEGRATE / DEFER / REASSESS market-entry hypotheses; WTP deferred to `#725` / `#343`
 
@@ -163,6 +165,7 @@ Document measurement methods, baselines, dataset coverage, and limitations in th
 | --- | --- |
 | Execution index | `docs/spikes/734-planning-time-change-impact/README.md` |
 | Methodology | `docs/spikes/734-planning-time-change-impact/PROTOCOL.md` |
+| Config G stub | `docs/spikes/734-planning-time-change-impact/poc/config_g/` |
 | Harness | `data/eval/spikes/734/` |
 | Tests | `test/spikes/734_planning_time_change_impact/` |
 

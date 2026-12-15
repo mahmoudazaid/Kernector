@@ -4,9 +4,10 @@ Measure on a comparable subset (synthetic fixtures in CI until ShopNova evaluati
 
 - Manual impact-analysis time
 - Kernector-assisted time
+- Config G–assisted time (when the external toolchain is runnable)
 - Verification / correction effort
 - Missed-impact and false-positive investigation effort
-- Net savings and cost per completed analysis
+- Net savings and cost per completed analysis (pair via `summarize_pair`; condition retained in the summary)
 
 Control for reviewer experience / learning order (`order_index`, `reviewer_experience_band`).
 
