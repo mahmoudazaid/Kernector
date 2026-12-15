@@ -1,0 +1,163 @@
+"""score_run.py single-config enforcement + non-A report labeling."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SPIKE = Path(__file__).resolve().parents[3] / "data" / "eval" / "spikes" / "734"
+SCORE_RUN = SPIKE / "scripts" / "score_run.py"
+
+
+def _write_gt(path: Path, case_id: str) -> None:
+    path.write_text(
+        json.dumps(
+            {
+                "case_id": case_id,
+                "reviewer_a": "a",
+                "reviewer_b": "b",
+                "status": "dual_reviewed",
+                "impacts": [
+                    {
+                        "kind": "work_item",
+                        "target_id": "WI-1",
+                        "evidence_refs": ["e1"],
+                    }
+                ],
+                "no_impact": False,
+                "abstained_dimensions": [],
+                "evidence_refs": ["e1"],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def _write_pred(
+    path: Path,
+    *,
+    case_id: str,
+    config: str,
+    pins_config: str | None = None,
+) -> None:
+    pins: dict = {"x": 1}
+    if pins_config is not None:
+        pins["config"] = pins_config
+    path.write_text(
+        json.dumps(
+            {
+                "case_id": case_id,
+                "config": config,
+                "adapter_version": "0.1.0",
+                "pins": pins,
+                "impacts": [],
+                "abstained_dimensions": [],
+                "unsupported_dimensions": [],
+                "out_of_scope_dimensions": [
+                    "work_items",
+                    "requirements",
+                    "tests",
+                    "conflicts",
+                ],
+                "no_impact": False,
+                "product_gaps": ["fixture"],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def test_score_run_rejects_mixed_configs(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_pred(preds / "c1.json", case_id="c1", config="G")
+    _write_pred(preds / "c2.json", case_id="c2", config="F5")
+    _write_gt(gts / "c1.json", "c1")
+    _write_gt(gts / "c2.json", "c2")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(
+        json.dumps({"c1": "e1", "c2": "e1"}) + "\n", encoding="utf-8"
+    )
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "exactly one config" in (proc.stderr + proc.stdout)
+
+
+def test_score_run_reports_non_a_config(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_pred(preds / "c1.json", case_id="c1", config="G", pins_config="G")
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["config"] == "G"
+
+
+def test_validate_prediction_rejects_pins_config_mismatch() -> None:
+    from contracts.predictions import PredictionContractError, validate_prediction
+
+    with pytest.raises(PredictionContractError, match="pins.config"):
+        validate_prediction(
+            {
+                "case_id": "c1",
+                "config": "A",
+                "adapter_version": "0.1.0",
+                "pins": {"config": "G"},
+                "impacts": [],
+                "abstained_dimensions": [],
+                "unsupported_dimensions": ["work_items"],
+                "no_impact": False,
+                "product_gaps": [],
+            }
+        )

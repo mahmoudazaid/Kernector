@@ -1,4 +1,4 @@
-"""Freeze and run-record pin contracts for #734 (PROTOCOL §12)."""
+"""Freeze and run-record pin contracts for #734 (PROTOCOL §14)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,10 @@ from dataclasses import dataclass
 from typing import Any
 
 
-ALLOWED_CONFIGS = frozenset({"A"})
+ALLOWED_CONFIGS = frozenset(
+    {"A", "B", "C", "D", "E", "F", "G"}
+    | {f"F{i}" for i in range(1, 14)}
+)
 ALLOWED_FREEZE_STATUS = frozenset({"draft", "approved"})
 ALLOWED_CI_METHODS = frozenset({"cluster_bootstrap"})
 DRIFT_STATUS = "corpus_hash_drift_awaiting_reapproval"

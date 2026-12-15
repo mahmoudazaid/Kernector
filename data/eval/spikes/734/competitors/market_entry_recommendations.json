@@ -1,0 +1,184 @@
+{
+  "disclaimer": "Market-entry classifications for #734 competitive intelligence only. Do not claim commercial superiority. Customer willingness to pay remains with #725 and #343. UNKNOWN competitor capabilities are never treated as verified Kernector advantages. Also coordinates with #725 and #343.",
+  "candidates": [
+    {
+      "id": "jira_story_change_risk_reviewer",
+      "title": "Jira Story Change Risk Reviewer",
+      "existing_competitors": [
+        "F1",
+        "F3",
+        "F4",
+        "F12"
+      ],
+      "verified_differentiation": "Hypothesized multi-source provenance + abstention before coding — not hands-on verified vs F1/F12.",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Jira Story Change Risk Reviewer",
+      "implementation_readiness": "EXPERIMENTAL — Config A harness",
+      "adoption_friction": "Must integrate beside Rovo/Xray, not replace Jira",
+      "remaining_validation_requirements": [
+        "#725/#343",
+        "access for F1/F12"
+      ],
+      "recommended_action": "IMPROVE",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "planning_time_business_requirement_conflict",
+      "title": "Planning-time Business Requirement Conflict Detection",
+      "existing_competitors": [
+        "F3",
+        "F1"
+      ],
+      "verified_differentiation": "Insufficient hands-on proof vs itemis",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Planning-time Business Requirement Conflict Detection",
+      "implementation_readiness": "PLANNED",
+      "adoption_friction": "ASPICE buyers locked into specialized ALM",
+      "remaining_validation_requirements": [
+        "Do not sell as itemis replacement without evidence"
+      ],
+      "recommended_action": "INTEGRATE",
+      "opportunity_class": "CROWDED_MARKET",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "superseded_requirements_obsolete_functionality",
+      "title": "Superseded Requirements and Obsolete Functionality Detection",
+      "existing_competitors": [
+        "F3",
+        "F1",
+        "F9"
+      ],
+      "verified_differentiation": "Not verified",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Superseded Requirements and Obsolete Functionality Detection",
+      "implementation_readiness": "PLANNED",
+      "adoption_friction": "Needs trusted historical evidence",
+      "remaining_validation_requirements": [
+        "More evidence"
+      ],
+      "recommended_action": "REASSESS",
+      "opportunity_class": "INSUFFICIENT_EVIDENCE",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "cross_team_api_change_impact",
+      "title": "Cross-team API Change Impact",
+      "existing_competitors": [
+        "F2",
+        "F5",
+        "F6",
+        "G"
+      ],
+      "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Cross-team API Change Impact",
+      "implementation_readiness": "PLANNED via #735 / G+oasdiff",
+      "adoption_friction": "Entrenched contract-testing workflows",
+      "remaining_validation_requirements": [
+        "Hands-on F5/F6; ignore archived Optic as primary path"
+      ],
+      "recommended_action": "INTEGRATE",
+      "opportunity_class": "CROWDED_MARKET",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "xray_manual_automated_test_impact",
+      "title": "Xray Manual and Automated Test Impact",
+      "existing_competitors": [
+        "F12",
+        "F8",
+        "F4"
+      ],
+      "verified_differentiation": "Pre-implementation multi-source impact still unproven vs F12/F8",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Xray Manual and Automated Test Impact",
+      "implementation_readiness": "PLANNED",
+      "adoption_friction": "MCP beta access; Tricentis stack lock-in",
+      "remaining_validation_requirements": [
+        "Beta access",
+        "#725/#343"
+      ],
+      "recommended_action": "IMPROVE",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "automatic_cross_source_traceability",
+      "title": "Automatic Cross-source Traceability",
+      "existing_competitors": [
+        "F3",
+        "F1",
+        "F11",
+        "F9"
+      ],
+      "verified_differentiation": "Freshness/provenance hypothesis only",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Automatic Cross-source Traceability",
+      "implementation_readiness": "PLANNED/EXPERIMENTAL",
+      "adoption_friction": "Connector trust",
+      "remaining_validation_requirements": [
+        "Hands-on"
+      ],
+      "recommended_action": "INTEGRATE",
+      "opportunity_class": "CROWDED_MARKET",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "vendor_independent_change_intelligence",
+      "title": "Vendor-independent Change Intelligence",
+      "existing_competitors": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F8",
+        "F9",
+        "F10",
+        "F11",
+        "F12",
+        "F13",
+        "G"
+      ],
+      "verified_differentiation": "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis lock-in. Platform self-host exists; commercial demand and superiority vs PARTIAL competitors unvalidated.",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Vendor-independent Change Intelligence",
+      "implementation_readiness": "Platform ready; product EXPERIMENTAL",
+      "adoption_friction": "Prefer suite convenience vs independence",
+      "remaining_validation_requirements": [
+        "#725/#343 WTP for independence",
+        "Hands-on vs F4/F9/F11/F13"
+      ],
+      "recommended_action": "IMPROVE",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "self_hosted_byok_change_intelligence",
+      "title": "Self-hosted and BYOK Change Intelligence",
+      "existing_competitors": [
+        "F1",
+        "F4",
+        "F8",
+        "F9",
+        "F11",
+        "F13"
+      ],
+      "verified_differentiation": "Hypothesis only: intersection of self-host + BYOK + planning-time multi-source impact. Cannot claim sparse coverage while BYOK is UNKNOWN and F4/F9/F11 already self-host.",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Self-hosted and BYOK Change Intelligence",
+      "implementation_readiness": "Platform IMPLEMENTED; CI product EXPERIMENTAL",
+      "adoption_friction": "Ops burden",
+      "remaining_validation_requirements": [
+        "Customer interviews #725/#343",
+        "Verify competitor BYOK (currently UNKNOWN)"
+      ],
+      "recommended_action": "IMPROVE",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    }
+  ],
+  "verification_date": "2026-12-15"
+}

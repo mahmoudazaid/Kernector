@@ -1,4 +1,4 @@
-# Manual baseline captures (PROTOCOL §9)
+# Manual baseline captures (PROTOCOL §11)
 
 Measure on a comparable subset (synthetic fixtures in CI until ShopNova evaluation authorization):
 
@@ -17,4 +17,4 @@ uv run python data/eval/spikes/734/scripts/capture_manual_baseline.py \
   --input path/to/capture.json
 ```
 
-Do not shrink PROTOCOL §9 scope. ShopNova-backed captures require evaluation authorization.
+Do not shrink PROTOCOL §11 scope. ShopNova-backed captures require evaluation authorization.

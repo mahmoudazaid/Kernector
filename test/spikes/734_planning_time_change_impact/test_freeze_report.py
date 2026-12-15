@@ -1,4 +1,4 @@
-"""Freeze + run-record + report contracts (PROTOCOL §12)."""
+"""Freeze + run-record + report contracts (PROTOCOL §14)."""
 
 from __future__ import annotations
 
@@ -46,9 +46,9 @@ def test_run_record_pins_require_prompt_content_hashes() -> None:
         validate_run_record_pins(pins)
 
 
-def test_run_record_pins_reject_non_a_config() -> None:
+def test_run_record_pins_reject_unknown_config() -> None:
     with pytest.raises(FreezeContractError, match="config"):
-        validate_run_record_pins(_full_pins(config="D"))
+        validate_run_record_pins(_full_pins(config="Z"))
 
 
 def test_run_record_identity_excludes_wall_clock() -> None:

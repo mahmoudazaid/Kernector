@@ -104,7 +104,8 @@ def score_prediction_against_gt(
     Score one case.
 
     Abstention / unsupported with GT positives count as FN (do not shrink
-    recall denominators).
+    recall denominators). Pre-declared ``out_of_scope_dimensions`` stay
+    unscored (0/0/0) so unrelated capabilities are not penalized.
     """
     counts: dict[str, BinaryCounts] = {
         dim: BinaryCounts(0, 0, 0) for dim in CORE_DIMENSIONS
@@ -127,10 +128,15 @@ def score_prediction_against_gt(
 
     abstained = set(prediction.abstained_dimensions)
     unsupported = set(prediction.unsupported_dimensions)
+    out_of_scope = set(prediction.out_of_scope_dimensions)
 
     for dim in CORE_DIMENSIONS:
         gt_keys = gt_by_dim.get(dim, set())
         pred_keys = pred_by_dim.get(dim, set())
+
+        if dim in out_of_scope:
+            # Pre-declared out of scope: leave BinaryCounts(0, 0, 0).
+            continue
 
         if prediction.no_impact and gt_keys:
             counts[dim] = BinaryCounts(0, 0, len(gt_keys))

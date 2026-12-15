@@ -96,7 +96,7 @@ def evaluate_eligibility(
     core_dimensions_scorable_or_abstained: bool,
 ) -> EligibilityDecision:
     """
-    Apply fail-closed eligibility rules (PROTOCOL §4).
+    Apply fail-closed eligibility rules (PROTOCOL §5).
 
     Does not invent GT. Ownership defaults to unknown when unverified.
     ``dual_review_capacity`` is reviewer availability only; outcome evidence is

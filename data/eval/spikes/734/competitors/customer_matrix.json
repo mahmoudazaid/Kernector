@@ -1,0 +1,105 @@
+{
+  "verification_date": "2026-12-15",
+  "notes": "Only customers with official case study or on-page testimonial. Paid usage=confirmed means vendor presents them as customers; invoice amounts unknown. Willingness to buy Kernector is NOT inferred.",
+  "customers": [
+    {
+      "company": "BMW Group",
+      "country": "Germany",
+      "industry": "Automotive and Industrial Software",
+      "competitor": "F4",
+      "use_case": "Quality control and static analysis for safety-critical automotive software",
+      "business_outcome": "Established Quality Control process with Teamscale (qualitative case study; no numeric KPI published on page reviewed)",
+      "paid_usage": "confirmed",
+      "source_url": "https://teamscale.com/cases/bmw-group",
+      "kernector_opportunity": "Complementary: planning-time Jira/story change risk beside Teamscale code quality — hypothesis only; not a replacement claim. WTP → #725/#343."
+    },
+    {
+      "company": "MAN Truck & Bus",
+      "country": "Germany",
+      "industry": "Automotive and Industrial Software",
+      "competitor": "F4",
+      "use_case": "Automated monitoring of quality criteria for TargetLink models",
+      "business_outcome": "Custom quality model automation (case study qualitative)",
+      "paid_usage": "confirmed",
+      "source_url": "https://teamscale.com/cases",
+      "kernector_opportunity": "Complementary change-intelligence for cross-team API/story impact; hypothesis."
+    },
+    {
+      "company": "Knorr-Bremse",
+      "country": "Germany",
+      "industry": "Automotive and Industrial Software",
+      "competitor": "F3",
+      "use_case": "Toolchain-wide traceability analysis and visualization",
+      "business_outcome": "Named testimonial on itemis ANALYZE product page (qualitative)",
+      "paid_usage": "confirmed",
+      "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+      "kernector_opportunity": "Unlikely replacement in ASPICE/safety toolchain; possible complementary software-delivery pack outside regulated ALM — hypothesis."
+    },
+    {
+      "company": "KOSTAL",
+      "country": "Germany",
+      "industry": "Automotive and Industrial Software",
+      "competitor": "F3",
+      "use_case": "Automotive SPICE traceability requirements",
+      "business_outcome": "Supports ASPICE-relevant traceability (testimonial)",
+      "paid_usage": "confirmed",
+      "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+      "kernector_opportunity": "Complementary only outside core compliance toolchain; hypothesis."
+    },
+    {
+      "company": "I.G. Bauerhin GmbH",
+      "country": "Germany",
+      "industry": "Automotive and Industrial Software",
+      "competitor": "F3",
+      "use_case": "Traceability process efficiency / ASPICE conformity",
+      "business_outcome": "Published 70% efficiency increase for traceability processes (vendor page)",
+      "paid_usage": "confirmed",
+      "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+      "kernector_opportunity": "Outcome is traceability efficiency — crowded vs itemis; REASSESS for Kernector."
+    },
+    {
+      "company": "DENSO",
+      "country": "Japan",
+      "industry": "Automotive and Industrial Software",
+      "competitor": "F3",
+      "use_case": "End-to-end traceability for safety-critical systems",
+      "business_outcome": "Integrated toolchain testimonial (qualitative)",
+      "paid_usage": "confirmed",
+      "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+      "kernector_opportunity": "Outside primary DE/MENA focus; note global automotive pattern."
+    },
+    {
+      "company": "Atos (European application service centers)",
+      "country": "France",
+      "industry": "Enterprise Software",
+      "competitor": "F11",
+      "use_case": "Industrialize ADM with always-on application structure maps",
+      "business_outcome": "10–17% ADM efficiency savings; 33% knowledge transfer gain (CAST case PDF)",
+      "paid_usage": "confirmed",
+      "source_url": "https://www.castsoftware.com/hubfs/pdf-files/stories/Customer-Story_Atos.pdf",
+      "kernector_opportunity": "Complementary: CAST owns deep static architecture; Kernector could target planning-time Jira/Xray impact — hypothesis, not displacement."
+    },
+    {
+      "company": "Accenture client — European Financial Services (anonymized)",
+      "country": "EU (unspecified)",
+      "industry": "Fintech",
+      "competitor": "F11",
+      "use_case": "Modernization discovery for large VB/.NET/SQL applications",
+      "business_outcome": "Up to 30% effort reduction in documentation/understanding (Accenture quote)",
+      "paid_usage": "confirmed",
+      "source_url": "https://www.castsoftware.com/hubfs/Download_CS_Accenture-with-CAST-Imaging/Accenture-boosts-application-discovery-with-CAST-Imaging.pdf",
+      "kernector_opportunity": "End customer anonymized; SI motion suggests partner-led distribution hypothesis."
+    },
+    {
+      "company": "European energy provider (anonymized via Persistent)",
+      "country": "EU (unspecified)",
+      "industry": "Enterprise Software",
+      "competitor": "F11",
+      "use_case": "Modernization plan for 7MLOC multi-language monolith",
+      "business_outcome": "30% time saved understanding application; plan in six weeks",
+      "paid_usage": "confirmed",
+      "source_url": "https://learn.castsoftware.com/case-studies/persistent-slashes-time-in-building-modernization-plan-for-leading-energy-providers-key-application",
+      "kernector_opportunity": "Architecture modernization ≠ planning-time story risk; complementary hypothesis."
+    }
+  ]
+}
