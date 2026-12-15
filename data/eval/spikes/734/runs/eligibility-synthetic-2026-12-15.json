@@ -1,0 +1,109 @@
+{
+  "generated_at": "2026-12-15T11:16:22.249187+00:00",
+  "tickets_path": "data/eval/spikes/734/fixtures/synthetic_eligibility_tickets.json",
+  "shopnova_corpus": false,
+  "metadata_inspection_permitted": false,
+  "dual_review_capacity": false,
+  "floor": 1,
+  "total": 4,
+  "structurally_eligible_count": 2,
+  "eligible_core_count": 0,
+  "review_gated_count": 2,
+  "kill_switch": false,
+  "decisions": [
+    {
+      "source_id": "SYN-1",
+      "eligible_core": false,
+      "reasons": [
+        "has_title",
+        "source_type:user_story",
+        "planning_snapshot_recoverable",
+        "outcome_evidence_present",
+        "evidence_cutoff_explicit",
+        "core_dimensions_scorable_or_abstained",
+        "team_scope_unknown"
+      ],
+      "blocking_gaps": [
+        "dual_review_capacity_unavailable"
+      ]
+    },
+    {
+      "source_id": "SYN-2",
+      "eligible_core": false,
+      "reasons": [
+        "has_title",
+        "source_type:bug",
+        "planning_snapshot_recoverable",
+        "outcome_evidence_present",
+        "evidence_cutoff_explicit",
+        "core_dimensions_scorable_or_abstained",
+        "team_scope_unknown"
+      ],
+      "blocking_gaps": [
+        "dual_review_capacity_unavailable"
+      ]
+    },
+    {
+      "source_id": "SYN-3",
+      "eligible_core": false,
+      "reasons": [
+        "has_title",
+        "source_type:user_story",
+        "outcome_evidence_present",
+        "evidence_cutoff_explicit",
+        "core_dimensions_scorable_or_abstained",
+        "team_scope_unknown"
+      ],
+      "blocking_gaps": [
+        "planning_snapshot_not_recoverable",
+        "dual_review_capacity_unavailable"
+      ]
+    },
+    {
+      "source_id": "SYN-4",
+      "eligible_core": false,
+      "reasons": [
+        "has_title",
+        "planning_snapshot_recoverable",
+        "outcome_evidence_present",
+        "evidence_cutoff_explicit",
+        "core_dimensions_scorable_or_abstained",
+        "team_scope_unknown"
+      ],
+      "blocking_gaps": [
+        "epic_too_broad_for_core_v1",
+        "dual_review_capacity_unavailable"
+      ]
+    }
+  ],
+  "structural": [
+    {
+      "source_id": "SYN-1",
+      "structurally_eligible": true,
+      "review_gated": true,
+      "structural_gaps": []
+    },
+    {
+      "source_id": "SYN-2",
+      "structurally_eligible": true,
+      "review_gated": true,
+      "structural_gaps": []
+    },
+    {
+      "source_id": "SYN-3",
+      "structurally_eligible": false,
+      "review_gated": false,
+      "structural_gaps": [
+        "planning_snapshot_not_recoverable"
+      ]
+    },
+    {
+      "source_id": "SYN-4",
+      "structurally_eligible": false,
+      "review_gated": false,
+      "structural_gaps": [
+        "epic_too_broad_for_core_v1"
+      ]
+    }
+  ]
+}

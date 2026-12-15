@@ -1,0 +1,140 @@
+"""Structured Config A impact predictions (scoring-compatible)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from contracts.cases import CORE_DIMENSIONS
+from contracts.ground_truth import ALLOWED_IMPACT_KINDS
+
+
+class PredictionContractError(ValueError):
+    """Raised when an impact prediction is malformed."""
+
+
+ALLOWED_CONFIGS = frozenset({"A"})
+
+
+@dataclass(frozen=True)
+class PredictedImpact:
+    """One confirmed predicted impact with citations."""
+
+    kind: str
+    target_id: str
+    evidence_refs: tuple[str, ...]
+    confidence: float | None
+
+
+@dataclass(frozen=True)
+class ImpactPrediction:
+    """Validated prediction payload for config A."""
+
+    case_id: str
+    config: str
+    adapter_version: str
+    pins: dict[str, Any]
+    impacts: tuple[PredictedImpact, ...]
+    abstained_dimensions: tuple[str, ...]
+    unsupported_dimensions: tuple[str, ...]
+    no_impact: bool
+    product_gaps: tuple[str, ...]
+    raw: dict[str, Any]
+
+
+def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
+    """Validate prediction shape; empty impacts require no_impact or abstention."""
+    if not isinstance(raw, dict):
+        raise PredictionContractError("prediction must be an object")
+    required = (
+        "case_id",
+        "config",
+        "adapter_version",
+        "pins",
+        "impacts",
+        "abstained_dimensions",
+        "unsupported_dimensions",
+        "no_impact",
+        "product_gaps",
+    )
+    missing = [f for f in required if f not in raw]
+    if missing:
+        raise PredictionContractError(f"missing required fields: {missing}")
+
+    config = str(raw["config"])
+    if config not in ALLOWED_CONFIGS:
+        raise PredictionContractError(f"config must be A; got {config!r}")
+
+    if not isinstance(raw["pins"], dict):
+        raise PredictionContractError("pins must be an object")
+
+    impacts_raw = raw["impacts"]
+    if not isinstance(impacts_raw, list):
+        raise PredictionContractError("impacts must be a list")
+
+    no_impact = raw["no_impact"] is True
+    abstained = _dims(raw["abstained_dimensions"], "abstained_dimensions")
+    unsupported = _dims(raw["unsupported_dimensions"], "unsupported_dimensions")
+    gaps = raw["product_gaps"]
+    if not isinstance(gaps, list):
+        raise PredictionContractError("product_gaps must be a list")
+
+    if no_impact and len(impacts_raw) > 0:
+        raise PredictionContractError("no_impact=true requires empty impacts")
+
+    if len(impacts_raw) == 0 and not no_impact and not abstained and not unsupported:
+        raise PredictionContractError(
+            "empty impacts require no_impact, abstained_dimensions, "
+            "or unsupported_dimensions"
+        )
+
+    impacts: list[PredictedImpact] = []
+    for item in impacts_raw:
+        if not isinstance(item, dict):
+            raise PredictionContractError("each impact must be an object")
+        kind = item.get("kind")
+        if kind not in ALLOWED_IMPACT_KINDS:
+            raise PredictionContractError(f"unknown impact kind: {kind!r}")
+        target_id = item.get("target_id")
+        if not target_id:
+            raise PredictionContractError("impact.target_id is required")
+        refs = item.get("evidence_refs")
+        if not isinstance(refs, list) or not refs:
+            raise PredictionContractError(
+                "confirmed impacts require non-empty evidence_refs"
+            )
+        confidence = item.get("confidence")
+        if confidence is not None:
+            confidence = float(confidence)
+        impacts.append(
+            PredictedImpact(
+                kind=str(kind),
+                target_id=str(target_id),
+                evidence_refs=tuple(str(r) for r in refs),
+                confidence=confidence,
+            )
+        )
+
+    return ImpactPrediction(
+        case_id=str(raw["case_id"]),
+        config=config,
+        adapter_version=str(raw["adapter_version"]),
+        pins=dict(raw["pins"]),
+        impacts=tuple(impacts),
+        abstained_dimensions=abstained,
+        unsupported_dimensions=unsupported,
+        no_impact=no_impact,
+        product_gaps=tuple(str(g) for g in gaps),
+        raw=raw,
+    )
+
+
+def _dims(value: Any, field: str) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        raise PredictionContractError(f"{field} must be a list")
+    out: list[str] = []
+    for dim in value:
+        if dim not in CORE_DIMENSIONS:
+            raise PredictionContractError(f"unknown dimension in {field}: {dim!r}")
+        out.append(str(dim))
+    return tuple(out)

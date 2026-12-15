@@ -1,0 +1,20 @@
+{
+  "record_id": "mb-synth-001-assisted",
+  "case_id": "synth-case-001",
+  "reviewer_id": "rev-b",
+  "condition": "kernector_assisted",
+  "order_index": 1,
+  "reviewer_experience_band": "intermediate",
+  "timings_minutes": {
+    "impact_analysis": 20.0,
+    "verification_correction": 8.0,
+    "missed_impact_investigation": 3.0,
+    "false_positive_investigation": 4.0
+  },
+  "quality": {
+    "missed_impacts_count": 0,
+    "false_positives_investigated_count": 1
+  },
+  "cost_per_analysis": 80.0,
+  "notes": "synthetic PROTOCOL §9 fixture"
+}
