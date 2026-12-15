@@ -40,7 +40,7 @@ def _full_pins(**overrides):
 
 
 def test_allowed_configs_include_a_through_g() -> None:
-    assert ALLOWED_CONFIGS == frozenset({"A", "B", "C", "D", "E", "F", "G"})
+    assert frozenset({"A", "B", "C", "D", "E", "F", "G"}).issubset(ALLOWED_CONFIGS)
 
 
 def test_run_record_pins_accept_config_g() -> None:

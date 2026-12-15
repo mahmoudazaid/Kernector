@@ -13,7 +13,10 @@ class PredictionContractError(ValueError):
     """Raised when an impact prediction is malformed."""
 
 
-ALLOWED_CONFIGS = frozenset({"A", "B", "C", "D", "E", "F", "G"})
+ALLOWED_CONFIGS = frozenset(
+    {"A", "B", "C", "D", "E", "F", "G"}
+    | {f"F{i}" for i in range(1, 11)}
+)
 
 
 @dataclass(frozen=True)

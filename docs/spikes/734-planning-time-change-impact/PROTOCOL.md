@@ -29,9 +29,37 @@ Preserve all configs. Extend; do not discard prior work.
 | **C — Graphify-primary** | Graphify-first consumer matching | Minimal / via `#608` | After `#608` |
 | **D — oasdiff-only** | Contract-diff baseline | Adapter only (`#738`) | After `#738` persisted path; local PoC earlier |
 | **E — Hybrid** | oasdiff + AI + cross-source evidence | Yes | After `#738` |
-| **F — Competitor baselines** | External product baselines (`#733`) | No | Time-boxed; non-blocking |
+| **F — Competitor baselines** | Umbrella for F1–F10 (`#733`) | No | Time-boxed; non-blocking |
+| **F1** | Atlassian Jira Planner / Rovo / Teamwork Graph | No | P0 docs → hands-on |
+| **F2** | Optic | No | P0 docs → hands-on |
+| **F3** | itemis ANALYZE | No | P0 docs → hands-on |
+| **F4** | Teamscale | No | P0 docs → hands-on |
+| **F5** | PactFlow | No | P0 docs → hands-on |
+| **F6** | Bump.sh | No | P1 time-boxed |
+| **F7** | CodeScene | No | P1 time-boxed |
+| **F8** | Tricentis SeaLights | No | P1; INCONCLUSIVE if no access |
+| **F9** | Sourcegraph | No | P1 time-boxed |
+| **F10** | Atlas | No | P2 future DB capability; no GT scenario yet |
 | **G — External toolchain** | Graphify + Claude Code + Jira MCP (+ optional public MCPs / Xray if supported); **no Kernector** | **Forbidden** | After external tool access; stub is fail-closed until then |
 | **G+oasdiff** | G plus local oasdiff | Forbidden | Same as G; recorded as `variant=oasdiff` |
+
+Graphify B/C and external toolchain G / G+oasdiff remain unchanged. Do not collapse F into G.
+
+### 3.0 Config F competitive intelligence
+
+Artifacts: `data/eval/spikes/734/competitors/` (`feature_matrix.json`, `market_entry_recommendations.json`, `EVIDENCE.md`) and `contracts/competitor_matrix.py`.
+
+| Rule | Requirement |
+| --- | --- |
+| Evidence | Every competitor capability cell: official URL, version/date, description, evidence type, limitations |
+| Statuses | `VERIFIED_SUPPORTED` / `VERIFIED_PARTIAL` / `VERIFIED_UNSUPPORTED` / `UNKNOWN` / `NOT_APPLICABLE` |
+| Kernector tracking | Separate `IMPLEMENTED` / `PLANNED` / `EXPERIMENTAL` — never invent superiority |
+| Missing docs | Must remain `UNKNOWN` (never auto-`VERIFIED_UNSUPPORTED`) |
+| Measured vs documented | Keep documented claims separate from experimental scores; default `measured_benchmark_results=not_executed` |
+| Access gaps | Report `INCONCLUSIVE` / `blocked_no_access` — do not simulate competitor products |
+| Specialized scoring | Score applicable dimensions only; do not penalize unrelated capabilities |
+| Atlas (F10) | Future assessment until approved DB-impact scenario + ground truth exist |
+| Market entry | Hypotheses only (`RETAIN`/`IMPROVE`/`INTEGRATE`/`DEFER`/`REASSESS`); willingness-to-pay deferred to `#725` / `#343` |
 
 ### 3.1 Config A seams (real product only)
 
@@ -205,4 +233,4 @@ Strategic decision criteria (report; no assumed winner):
 
 Every run records: dataset SHA, commit SHA, model ids/versions, case set version, GT freeze id, adapter version, config letter, timestamps. Config G also records Graphify / Claude Code / Jira MCP versions or session ids and permission scopes when available.
 
-Harness `ALLOWED_CONFIGS`: `A`–`G`.
+Harness `ALLOWED_CONFIGS`: `A`–`G` plus competitor sub-configs `F1`–`F10`.

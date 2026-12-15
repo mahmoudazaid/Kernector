@@ -8,9 +8,11 @@ Reusable evaluation foundation for planning-time change impact.
 | `cases/` | Eligible case definitions (prediction inputs only) |
 | `planning_time_evidence/` | Cut-off-bounded evidence packs |
 | `ground_truth/` | Dual-reviewed GT (adapters must not read) |
-| `runs/` | Versioned Config A–G run records |
+| `runs/` | Versioned Config A–G / F1–F10 run records |
+| `competitors/` | Config F feature matrix, evidence log, market-entry hypotheses |
 | `scripts/` | Inventory / eligibility / integrity helpers |
 | `contracts/comparative_metrics.py` | Commercial differentiation metrics (A–G) |
+| `contracts/competitor_matrix.py` | Config F capability / evidence / market-entry schemas |
 
 Shared dataset: [`../../datasets/shopnova/v1/`](../../datasets/shopnova/v1/).
 
@@ -30,6 +32,8 @@ No new ADR for this harness slice (ADR 0017 §1: no new production ports/layers/
 Config A product orchestration lives under `docs/spikes/734-planning-time-change-impact/poc/` and wraps existing `build_ask_knowledge` / assemble / relationships factories only.
 
 Config G (external toolchain, no Kernector) lives under `docs/spikes/734-planning-time-change-impact/poc/config_g/`. It must not import product trees; the stub marks dimensions unsupported until live Graphify + Claude Code + Jira MCP access is available.
+
+Config F (competitor baselines F1–F10) lives under `competitors/`. Documentation-only cells are valid; hands-on gaps stay INCONCLUSIVE. Do not invent pricing, customers, or measured scores. `#733` coordinates Configuration F (not the outdated Config E designation).
 
 ## Authorization gates
 

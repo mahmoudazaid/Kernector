@@ -11,7 +11,7 @@ Validate whether **Kernector can reliably identify evidence-backed change impact
 **Timebox:** Sprint 08 (independent configs) → complete configs that need persisted contract changes after `#738`  
 **Size:** XL
 
-> Dedicated technical benchmark. Does **not** replace `#608` (Graphify), `#715` (production accuracy gate), `#343` / `#725` (commercial validation). Absorbs competitor Config E work previously scoped in `#733`. Keep oasdiff behind the provider-agnostic contract-change interface (`#735`–`#738`). Configuration G stays inside `#734` (no duplicate benchmark ticket).
+> Dedicated technical benchmark. Does **not** replace `#608` (Graphify), `#715` (production accuracy gate), `#343` / `#725` (commercial validation). Competitor baselines live under **Configuration F** (F1–F10), coordinated with `#733` (not the outdated Config E designation). Keep oasdiff behind the provider-agnostic contract-change interface (`#735`–`#738`). Configuration G stays inside `#734` (no duplicate benchmark ticket).
 
 ## Business hypothesis
 
@@ -56,8 +56,20 @@ Evaluate **contract detection** and **downstream impact analysis** as separate s
 | **C — Graphify-primary** | Graphify-primary consumer matching | After `#608` |
 | **D — oasdiff-only** | Contract change detection via oasdiff adapter only | After `#738` for persisted path; local PoC may run earlier |
 | **E — oasdiff + AI + cross-source evidence** | Hybrid: oasdiff contract deltas + AI + project evidence | After `#738` |
-| **F — Competitor baselines** | Relevant existing competitor configs (see `#733`) | Time-boxed; non-blocking for Phase 1 foundation merge |
+| **F — Competitor baselines** | Umbrella for F1–F10 (see `#733`) | Time-boxed; non-blocking for Phase 1 foundation merge |
+| **F1** | Atlassian Jira Planner / Rovo / Teamwork Graph | P0 — docs then hands-on |
+| **F2** | Optic | P0 — docs then hands-on |
+| **F3** | itemis ANALYZE | P0 — docs then hands-on |
+| **F4** | Teamscale | P0 — docs then hands-on |
+| **F5** | PactFlow | P0 — docs then hands-on |
+| **F6** | Bump.sh | P1 time-boxed |
+| **F7** | CodeScene | P1 time-boxed |
+| **F8** | Tricentis SeaLights | P1; INCONCLUSIVE if access unavailable |
+| **F9** | Sourcegraph | P1 time-boxed |
+| **F10** | Atlas | P2 future DB capability assessment |
 | **G — External toolchain (no Kernector)** | Graphify + Claude Code + Jira MCP (+ optional public MCPs / Xray if supported). Optional **G+oasdiff** variant. No Kernector retrieval, indexing, reasoning, orchestration, or analysis. | After external tool/credential access; stub is fail-closed until then |
+
+**Config F rules:** evidence-backed feature matrix under `data/eval/spikes/734/competitors/`; missing docs → `UNKNOWN` (never invent unsupported); documented claims ≠ measured scores; no simulated competitor runs; market-entry actions are hypotheses only (willingness-to-pay → `#725` / `#343`). Preserve Graphify B/C and G/G+oasdiff unchanged.
 
 Preserve existing acceptance criteria and harness under `data/eval/spikes/734/` and `docs/spikes/734-planning-time-change-impact/`. Extend configs and case coverage without discarding prior Phase 1 foundation work.
 
@@ -125,12 +137,13 @@ Document measurement methods, baselines, dataset coverage, and limitations in th
 
 ## Deliverables
 
-1. Extended configuration matrix (A–G) + PROTOCOL updates
+1. Extended configuration matrix (A–G + F1–F10) + PROTOCOL updates
 2. Reusable evaluation foundation under `data/eval/spikes/734/`
-3. Runs for independent configs in Sprint 08; hybrid/persisted configs after `#738`
-4. Comparative report (A–G as available) with separate contract vs impact scores + commercial differentiation metrics
-5. Technical GO / Conditional GO / Inconclusive — **no commercial WTP claims**
-6. Strategic notes: retain / improve / defer / remove planned Kernector capabilities based on measured G comparison
+3. Config F competitor feature matrix + evidence log under `data/eval/spikes/734/competitors/`
+4. Runs for independent configs in Sprint 08; hybrid/persisted configs after `#738`; F1–F5 hands-on when access exists
+5. Comparative report (A–G / F as available) with separate contract vs impact scores + commercial differentiation metrics
+6. Technical GO / Conditional GO / Inconclusive — **no commercial WTP claims**
+7. Strategic notes: RETAIN / IMPROVE / INTEGRATE / DEFER / REASSESS market-entry hypotheses; WTP deferred to `#725` / `#343`
 
 ## Dependencies
 
@@ -141,7 +154,7 @@ Document measurement methods, baselines, dataset coverage, and limitations in th
 | `#371` | Fixtures only |
 | `#715` | Later production accuracy gate |
 | `#725` / `#343` | Commercial validation (separate) |
-| `#733` | Competitor Config F coordination |
+| `#733` | Competitor Configuration F (F1–F10) coordination — not Config E |
 
 ## Docs map
 
