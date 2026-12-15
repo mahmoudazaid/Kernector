@@ -80,7 +80,7 @@ def test_score_run_rejects_mixed_configs(tmp_path: Path) -> None:
     gts = tmp_path / "gts"
     preds.mkdir()
     gts.mkdir()
-    _write_pred(preds / "c1.json", case_id="c1", config="G")
+    _write_pred(preds / "c1.json", case_id="c1", config="A")
     _write_pred(preds / "c2.json", case_id="c2", config="F5")
     _write_gt(gts / "c1.json", "c1")
     _write_gt(gts / "c2.json", "c2")
@@ -116,7 +116,7 @@ def test_score_run_reports_non_a_config(tmp_path: Path) -> None:
     gts = tmp_path / "gts"
     preds.mkdir()
     gts.mkdir()
-    _write_pred(preds / "c1.json", case_id="c1", config="G", pins_config="G")
+    _write_pred(preds / "c1.json", case_id="c1", config="F5", pins_config="F5")
     _write_gt(gts / "c1.json", "c1")
     cluster = tmp_path / "clusters.json"
     cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
@@ -141,7 +141,7 @@ def test_score_run_reports_non_a_config(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
     report = json.loads(out.read_text(encoding="utf-8"))
-    assert report["config"] == "G"
+    assert report["config"] == "F5"
 
 
 def test_validate_prediction_rejects_pins_config_mismatch() -> None:
@@ -153,7 +153,7 @@ def test_validate_prediction_rejects_pins_config_mismatch() -> None:
                 "case_id": "c1",
                 "config": "A",
                 "adapter_version": "0.1.0",
-                "pins": {"config": "G"},
+                "pins": {"config": "F5"},
                 "impacts": [],
                 "abstained_dimensions": [],
                 "unsupported_dimensions": ["work_items"],

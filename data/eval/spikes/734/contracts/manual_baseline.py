@@ -18,7 +18,7 @@ REQUIRED_FIELDS = (
 )
 
 ALLOWED_CONDITIONS = frozenset(
-    {"manual", "kernector_assisted", "config_g_assisted"}
+    {"manual", "kernector_assisted"}
 )
 ALLOWED_EXPERIENCE = frozenset({"novice", "intermediate", "expert", "unknown"})
 

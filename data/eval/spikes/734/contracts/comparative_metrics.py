@@ -1,4 +1,4 @@
-"""Commercial differentiation metrics for #734 config comparison (A–G).
+"""Commercial differentiation metrics for #734 config comparison (A–F).
 
 Technical precision/recall remain in scoring/report contracts. These metrics
 compare operational cost and workflow fit. Never invent measured values.
