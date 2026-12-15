@@ -12,8 +12,13 @@ from application.project.assemble_context import AssembleProjectContextRequest
 from contracts.citation_validation import CitationContext, EvidenceIndexEntry
 from contracts.freeze import FreezeContractError
 from poc.eval_context import EvalRunContext
-from poc.impact_reasoner import IMPACT_PROMPT_KEY, build_impact_query, parse_impact_answer
-from poc.prompts import Spike734PromptRepository, build_spike734_prompt_repository
+from poc.impact_reasoner import build_impact_query, parse_impact_answer
+from poc.prompts import (
+    IMPACT_PROMPT_KEY,
+    Spike734PromptRepository,
+    build_spike734_prompt_repository,
+    impact_prompt_content_hash,
+)
 from poc.relationship_filters import (
     UnsupportedRelationshipFilterError,
     validate_relationship_filters,
@@ -52,7 +57,9 @@ def _full_pins(**overrides) -> dict[str, Any]:
         "working_tree_dirty": False,
         "model_id": "test-model",
         "model_version": "1",
-        "prompt_content_hashes": {IMPACT_PROMPT_KEY: "c" * 64},
+        "prompt_content_hashes": {
+            IMPACT_PROMPT_KEY: impact_prompt_content_hash()
+        },
         "decoding": {"temperature": 0.0, "top_p": 1.0, "max_tokens": 512},
         "retrieval_limit": 8,
         "assemble_token_budget": 4000,
@@ -87,7 +94,7 @@ def _ctx(**overrides) -> EvalRunContext:
         query="impact?",
         pins=_full_pins(),
         index_root="/tmp/index",
-        shopnova_eval_authorized=False,
+        shopnova_eval_authorized=True,
     )
     base.update(overrides)
     return EvalRunContext(**base)
@@ -325,15 +332,84 @@ def test_build_impact_query_fits_max_input() -> None:
     assert truncated is True
 
 
-def test_parse_rejects_abstain_overlap_impacts() -> None:
-    from contracts.predictions import PredictionContractError
+def test_parse_invalid_answer_abstains_all_dimensions() -> None:
+    pred = parse_impact_answer(
+        '{"impacts": [{"kind": "work_item", "target_id": "WI-1", '
+        '"evidence_refs": ["e1"]}], "abstained_dimensions": ["work_items"], '
+        '"unsupported_dimensions": [], "no_impact": false, "product_gaps": []}',
+        case_id="c1",
+        adapter_version="0.1.0",
+        pins={"config": "A"},
+    )
+    assert set(pred["abstained_dimensions"]) == {
+        "work_items",
+        "requirements",
+        "tests",
+        "conflicts",
+    }
+    assert pred["impacts"] == []
+    assert "invalid_model_answer" in pred["product_gaps"]
 
-    with pytest.raises(PredictionContractError, match="abstained"):
-        parse_impact_answer(
-            '{"impacts": [{"kind": "work_item", "target_id": "WI-1", '
-            '"evidence_refs": ["e1"]}], "abstained_dimensions": ["work_items"], '
-            '"unsupported_dimensions": [], "no_impact": false, "product_gaps": []}',
-            case_id="c1",
-            adapter_version="0.1.0",
-            pins={"config": "A"},
+
+def test_prompt_hash_mismatch_rejected() -> None:
+    pins = _full_pins()
+    pins["prompt_content_hashes"] = {IMPACT_PROMPT_KEY: "0" * 64}
+    with pytest.raises(ConfigARunnerError, match="prompt_content_hashes"):
+        run_config_a_case(
+            _ctx(pins=pins),
+            planning_snapshot=_snapshot(),
+            assemble_fn=lambda request: {},
+            list_relationships_fn=lambda project_id, key, filters=None: [],
+            ask=_FakeAsk("{}"),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
         )
+
+
+def test_ask_run_model_mismatch_rejected() -> None:
+    class _AskWithModel(_FakeAsk):
+        def execute(self, request: Any, settings: Any = None) -> _AskResponse:
+            self.calls.append((request, settings))
+
+            @dataclass
+            class _Run:
+                outcome: str
+                model: str
+                usage: dict[str, int]
+
+            return _AskResponse(
+                answer=self.answer,
+                run=_Run(
+                    outcome=self.outcome,
+                    model="OTHER-model",
+                    usage={"prompt_tokens": 1, "completion_tokens": 1},
+                ),
+            )
+
+    with pytest.raises(ConfigARunnerError, match="model"):
+        run_config_a_case(
+            _ctx(),
+            planning_snapshot=_snapshot(),
+            assemble_fn=lambda request: {},
+            list_relationships_fn=lambda project_id, key, filters=None: [],
+            ask=_AskWithModel(
+                '{"impacts": [], "abstained_dimensions": [], '
+                '"unsupported_dimensions": [], "no_impact": true, '
+                '"product_gaps": []}'
+            ),
+            ask_request_factory=lambda **kwargs: AskRequest(**kwargs),
+            citation_context=_citation_ctx(),
+        )
+
+
+def test_impact_prompt_lists_allowed_kinds_and_dimensions() -> None:
+    from contracts.cases import ALLOWED_IMPACT_KINDS, CORE_DIMENSIONS
+
+    repo = build_spike734_prompt_repository()
+    system = repo.all()[IMPACT_PROMPT_KEY].system
+    for kind in ALLOWED_IMPACT_KINDS:
+        assert kind in system
+    for dim in CORE_DIMENSIONS:
+        assert dim in system
+    assert "evidence_refs" in system
+    assert len(impact_prompt_content_hash()) == 64

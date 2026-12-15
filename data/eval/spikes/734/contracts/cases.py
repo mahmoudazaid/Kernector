@@ -29,8 +29,10 @@ KIND_TO_DIMENSION = {
     "conflict": "conflicts",
     "regression_risk": "conflicts",
 }
+# Use gold_labels (not ticket ``labels``) so ordinary Jira/ShopNova label
+# fields are not treated as ground-truth leakage.
 FORBIDDEN_GT_KEYS = frozenset(
-    {"ground_truth", "expected_impacts", "gold", "labels"}
+    {"ground_truth", "expected_impacts", "gold", "gold_labels"}
 )
 
 

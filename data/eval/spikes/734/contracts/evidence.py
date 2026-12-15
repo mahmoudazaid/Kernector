@@ -80,8 +80,12 @@ def validate_evidence_pack(raw: dict[str, Any]) -> EvidencePack:
                 f"artifacts[{index}] must not include GT fields: "
                 f"{sorted(art_forbidden)}"
             )
-        revision_at = artifact.get("revision_at") or artifact.get("evidence_at")
-        if not revision_at:
+        timestamps = []
+        for field in ("revision_at", "evidence_at"):
+            value = artifact.get(field)
+            if value not in (None, ""):
+                timestamps.append((field, str(value)))
+        if not timestamps:
             raise EvidencePackError(
                 f"artifacts[{index}] requires revision_at or evidence_at"
             )
@@ -90,14 +94,15 @@ def validate_evidence_pack(raw: dict[str, Any]) -> EvidencePack:
             or artifact.get("id")
             or f"artifact-{index}"
         )
-        try:
-            assert_evidence_at_or_before_cutoff(
-                evidence_at=str(revision_at),
-                cutoff_at=cutoff,
-                evidence_id=artifact_id,
-            )
-        except LeakageError as exc:
-            raise EvidencePackError(str(exc)) from exc
+        for field, stamp in timestamps:
+            try:
+                assert_evidence_at_or_before_cutoff(
+                    evidence_at=stamp,
+                    cutoff_at=cutoff,
+                    evidence_id=f"{artifact_id}:{field}",
+                )
+            except LeakageError as exc:
+                raise EvidencePackError(str(exc)) from exc
         artifacts.append(artifact)
 
     return EvidencePack(

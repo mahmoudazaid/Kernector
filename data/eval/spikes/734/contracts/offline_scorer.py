@@ -80,6 +80,18 @@ def score_cases(
     n_clusters = len({c.cluster_id for c in scored})
 
     for dim in sorted(CORE_DIMENSIONS):
+        contributing = [
+            c
+            for c in scored
+            if (
+                c.counts[dim].true_positive
+                + c.counts[dim].false_positive
+                + c.counts[dim].false_negative
+            )
+            > 0
+        ]
+        dim_n_cases = len(contributing)
+        dim_n_clusters = len({c.cluster_id for c in contributing})
         rows = [
             {"cluster": c.cluster_id, "counts": c.counts[dim]} for c in scored
         ]
@@ -103,16 +115,16 @@ def score_cases(
             "precision_ci_lower": dim_score.precision_ci_lower,
             "recall_ci_lower": dim_score.recall_ci_lower,
             "ci_method": "cluster_bootstrap",
-            "n_clusters": boot.n_clusters,
-            "n_cases": n_cases,
+            "n_clusters": dim_n_clusters,
+            "n_cases": dim_n_cases,
             "wilson_diagnostic": {
                 "precision_ci_lower": wilson.precision_ci_lower,
                 "recall_ci_lower": wilson.recall_ci_lower,
             },
             "meets_phase1_targets": meets_phase1_targets(
                 dim_score,
-                n_clusters=n_clusters,
-                n_cases=n_cases,
+                n_clusters=dim_n_clusters,
+                n_cases=dim_n_cases,
             ),
         }
         if dim_score.precision_ci_lower is not None:

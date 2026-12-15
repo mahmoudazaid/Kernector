@@ -109,11 +109,11 @@
         "jira_xray_integration": {
           "capability": "jira_xray_integration",
           "status": "VERIFIED_PARTIAL",
-          "source_url": "https://www.atlassian.com/software/jira/features/planner",
+          "source_url": "https://www.atlassian.com/software/rovo",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Native Jira platform; Xray is a Marketplace app commonly used with Jira. First-party Rovo↔Xray impact sync for planning-time change risk was not verified on official Rovo pages reviewed.",
+          "evidence_description": "Native Jira / Rovo Cloud platform; Xray is a Marketplace app commonly used with Jira. First-party Rovo↔Xray impact sync for planning-time change risk was not verified on official Rovo pages reviewed.",
           "evidence_type": "documentation",
-          "verification_limitations": "Xray integration depth UNKNOWN without vendor docs or hands-on; Jira-native only verified as platform home."
+          "verification_limitations": "Xray integration depth UNKNOWN without vendor docs or hands-on; Jira-native only verified as platform home. Prior planner feature URL 404'd."
         },
         "database_schema_change_impact": {
           "capability": "database_schema_change_impact",
@@ -156,7 +156,7 @@
           "status": "VERIFIED_SUPPORTED",
           "source_url": "https://www.atlassian.com/platform/mcp",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Atlassian documents a public Remote MCP Server platform page listing ChatGPT, Claude, Cursor, and VS Code as clients. Config G depends on Atlassian / Jira MCP access for external-toolchain runs.",
+          "evidence_description": "Atlassian documents a public Remote MCP Server platform page listing ChatGPT, Claude, Cursor, and VS Code as clients. External-toolchain evaluation depends on Atlassian / Jira MCP access.",
           "evidence_type": "documentation",
           "verification_limitations": "Docs-verified MCP availability; hands-on auth/tenant access not completed in this spike. Rovo Cloud agents remain a separate surface."
         },
@@ -291,10 +291,9 @@
           "status": "VERIFIED_PARTIAL",
           "source_url": "https://github.com/opticdev/optic/wiki",
           "product_version_or_verification_date": "2026-12-15",
-          "evidence_description": "Historical Optic wiki/docs describe OpenAPI diff / prevent-breaking-changes workflows. The opticdev/optic GitHub repository was archived on 2026-01-12; Optic Labs is now part of Atlassian. www.useoptic.com resolves NXDOMAIN.",
+          "evidence_description": "Historical Optic wiki/docs describe OpenAPI diff / prevent-breaking-changes workflows. The opticdev/optic GitHub repository was archived on 2026-01-12; www.useoptic.com resolves NXDOMAIN.",
           "evidence_type": "documentation",
-          "verification_limitations": "Do not treat as an active independent product. Prefer Atlassian-owned contract-diff surfaces for forward planning; archive status is a kill signal for new Optic-only integrations.",
-          "publication_date": "2026-01-12"
+          "verification_limitations": "Do not treat as an active independent product. Archive status is a kill signal for new Optic-only integrations; do not invent successor products."
         },
         "hypothetical_changes_without_two_revisions": {
           "capability": "hypothetical_changes_without_two_revisions",
@@ -303,7 +302,7 @@
           "product_version_or_verification_date": "2026-12-15",
           "evidence_description": "Prior VERIFIED_PARTIAL claim relied on dead useoptic.com docs. Hypothetical-change semantics against archived Optic are unverified.",
           "evidence_type": "documentation",
-          "verification_limitations": "Re-verify only against live Atlassian successors if needed."
+          "verification_limitations": "Re-verify against archived wiki/docs only; do not invent successors."
         },
         "consumer_code_and_sdk_impact": {
           "capability": "consumer_code_and_sdk_impact",
@@ -2881,7 +2880,7 @@
     },
     "onboarding_effort": {
       "status": "EXPERIMENTAL",
-      "notes": "Not measured as TTFUR benchmark yet; Config G commercial metrics reserved."
+      "notes": "Not measured as TTFUR benchmark yet; commercial onboarding metrics deferred to #725/#343."
     },
     "pricing_and_tco": {
       "status": "PLANNED",

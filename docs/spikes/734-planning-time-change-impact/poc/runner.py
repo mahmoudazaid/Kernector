@@ -18,6 +18,7 @@ from contracts.predictions import validate_prediction
 
 from poc.eval_context import EvalRunContext
 from poc.impact_reasoner import build_impact_query, run_impact_reasoning
+from poc.prompts import IMPACT_PROMPT_KEY, impact_prompt_content_hash
 from poc.relationship_filters import validate_relationship_filters
 
 
@@ -48,13 +49,14 @@ def run_config_a_case(
     citation_context: CitationContext,
     relationship_filters: dict[str, str] | None = None,
     adapter_version: str = "0.1.0",
-    shopnova_content: bool = False,
+    shopnova_content: bool = True,
     max_input_length: int = 10_000,
 ) -> ConfigARunResult:
     """
     Execute Config A pipeline for one case.
 
-    Never reads ground truth. ShopNova content requires evaluation authorization.
+    Never reads ground truth. ShopNova content is the default path and requires
+    evaluation authorization (pass ``shopnova_content=False`` for synthetic).
     Assemble/list call sites use product request shapes.
     """
     if shopnova_content and not ctx.shopnova_eval_authorized:
@@ -63,6 +65,13 @@ def run_config_a_case(
         )
 
     pins = validate_run_record_pins(ctx.pins)
+    expected_prompt_hash = impact_prompt_content_hash()
+    pinned_prompt_hash = pins.prompt_content_hashes.get(IMPACT_PROMPT_KEY)
+    if pinned_prompt_hash != expected_prompt_hash:
+        raise ConfigARunnerError(
+            f"prompt_content_hashes[{IMPACT_PROMPT_KEY!r}] must equal "
+            f"impact_prompt_content_hash(); got {pinned_prompt_hash!r}"
+        )
 
     present_gt = FORBIDDEN_GT_KEYS.intersection(planning_snapshot)
     if present_gt:
@@ -95,13 +104,11 @@ def run_config_a_case(
     )
 
     relationship_items = _as_sequence(relationships)
-    limit = pins.raw.get("relationship_summary_limit")
+    limit = pins.relationship_summary_limit
     omitted = 0
-    if limit is not None:
-        limit_int = int(limit)
-        if len(relationship_items) > limit_int:
-            omitted = len(relationship_items) - limit_int
-            relationship_items = relationship_items[:limit_int]
+    if limit is not None and len(relationship_items) > limit:
+        omitted = len(relationship_items) - limit
+        relationship_items = relationship_items[:limit]
 
     assemble_summary = _summarize(assemble_bundle)
     relationship_summary = _summarize(relationship_items)
@@ -124,6 +131,7 @@ def run_config_a_case(
         settings=decoding,
         max_input_length=max_input_length,
     )
+    _assert_ask_run_matches_pins(pins.model_id, ask_run)
     if truncated:
         gaps = list(raw.get("product_gaps") or [])
         if "query_truncated_to_max_input_length" not in gaps:
@@ -154,6 +162,25 @@ def run_config_a_case(
         query_truncated=truncated,
         ask_run=ask_run,
     )
+
+
+def _assert_ask_run_matches_pins(
+    pinned_model_id: str, ask_run: dict[str, Any] | None
+) -> None:
+    """Fail closed when ask metadata reports a model other than the pin."""
+    if not ask_run:
+        return
+    reported = ask_run.get("model")
+    if reported is None:
+        reported = ask_run.get("model_id")
+    if reported is None:
+        return
+    reported_s = str(reported).strip()
+    if reported_s and reported_s != pinned_model_id:
+        raise ConfigARunnerError(
+            f"ask run model {reported_s!r} does not match pins.model_id "
+            f"{pinned_model_id!r}"
+        )
 
 
 def _assert_citation_context_matches(

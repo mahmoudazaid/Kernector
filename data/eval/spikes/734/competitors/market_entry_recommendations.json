@@ -68,13 +68,12 @@
       "existing_competitors": [
         "F2",
         "F5",
-        "F6",
-        "G"
+        "F6"
       ],
       "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
       "evidence_strength": "documentation_only",
       "customer_problem_addressed": "Cross-team API Change Impact",
-      "implementation_readiness": "PLANNED via #735 / G+oasdiff",
+      "implementation_readiness": "PLANNED via #735 / oasdiff",
       "adoption_friction": "Entrenched contract-testing workflows",
       "remaining_validation_requirements": [
         "Hands-on F5/F6; ignore archived Optic as primary path"
@@ -139,8 +138,7 @@
         "F10",
         "F11",
         "F12",
-        "F13",
-        "G"
+        "F13"
       ],
       "verified_differentiation": "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis lock-in. Platform self-host exists; commercial demand and superiority vs PARTIAL competitors unvalidated.",
       "evidence_strength": "documentation_only",

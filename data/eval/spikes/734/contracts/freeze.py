@@ -57,6 +57,7 @@ class RunRecordPins:
     gt_freeze_id: str | None
     cluster_key: str
     ci_method: str
+    relationship_summary_limit: int | None
     raw: dict[str, Any]
 
     def identity_payload(self) -> dict[str, Any]:
@@ -79,6 +80,7 @@ class RunRecordPins:
             "gt_freeze_id": self.gt_freeze_id,
             "cluster_key": self.cluster_key,
             "ci_method": self.ci_method,
+            "relationship_summary_limit": self.relationship_summary_limit,
         }
 
     def identity_hash(self) -> str:
@@ -178,6 +180,19 @@ def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
             )
         gt_freeze_id = gt_freeze_id.strip()
 
+    relationship_summary_limit: int | None = None
+    if "relationship_summary_limit" in raw and raw["relationship_summary_limit"] is not None:
+        try:
+            relationship_summary_limit = int(raw["relationship_summary_limit"])
+        except (TypeError, ValueError) as exc:
+            raise FreezeContractError(
+                "relationship_summary_limit must be a non-negative integer"
+            ) from exc
+        if relationship_summary_limit < 0:
+            raise FreezeContractError(
+                "relationship_summary_limit must be a non-negative integer"
+            )
+
     return RunRecordPins(
         config=config,
         adapter_version=adapter_version,
@@ -194,6 +209,7 @@ def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
         gt_freeze_id=gt_freeze_id,
         cluster_key=cluster_key,
         ci_method=ci_method,
+        relationship_summary_limit=relationship_summary_limit,
         raw=raw,
     )
 

@@ -177,6 +177,22 @@ def test_evidence_row_rejects_invented_status() -> None:
         )
 
 
+def test_evidence_row_rejects_unknown_keys() -> None:
+    with pytest.raises(CompetitorMatrixError, match="unknown evidence row keys"):
+        validate_competitor_evidence_row(
+            {
+                "capability": "pricing_and_tco",
+                "status": "UNKNOWN",
+                "source_url": "https://example.com",
+                "product_version_or_verification_date": "2026-12-15",
+                "evidence_description": "ok",
+                "evidence_type": "documentation",
+                "verification_limitations": "n/a",
+                "limitations": "wrong schema field",
+            }
+        )
+
+
 def test_missing_docs_must_not_become_unsupported() -> None:
     """Absent documentation → UNKNOWN, never auto-UNSUPPORTED."""
     row = validate_competitor_evidence_row(

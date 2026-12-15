@@ -146,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"case_id {pred.case_id!r}"
             )
         configs.add(pred.config)
-        if raw.get("citations_valid") is False:
+        if raw.get("citations_valid") is not True:
             citation_failures = True
         pred_by_id[pred.case_id] = pred
 
@@ -173,6 +173,12 @@ def main(argv: list[str] | None = None) -> int:
             "frozen case set mismatch between GT and cluster-map; "
             f"missing_from_cluster={missing_cluster}; "
             f"extra_in_cluster={extra_cluster}"
+        )
+    unknown_preds = sorted(set(pred_by_id) - gt_case_ids)
+    if unknown_preds:
+        raise SystemExit(
+            "predictions for unknown case_ids (not in ground-truth set): "
+            f"{unknown_preds}"
         )
 
     pairs = []
