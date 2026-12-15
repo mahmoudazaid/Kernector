@@ -2,12 +2,12 @@
 
 ## A
 
-- Status: `blocked`
-- Blocker: No frozen dual-reviewed GT / eligible_core=0; ShopNova drift; Config A harness ready but measured run pending
+- Status: `exploratory_partial`
+- Blocker: Acceptance blocked: eligible_core=0; drift awaiting reapproval; AskKnowledge workspace run not executed. Exploratory corpus probe completed.
 - Missing: approved corpus + ≥30 frozen cases + auth for assemble/ask
-- Access: Workspace credentials for seeded ShopNova (or private) index
+- Access: Workspace credentials for seeded ShopNova index
 - Issues: #734, #725
-- Minimum action: Clear corpus approval + freeze GT holdout, then run poc/runner.py
+- Minimum action: Owner reapproval + GT freeze, then poc/runner.py measured acceptance run
 
 ## B
 
@@ -47,7 +47,7 @@
 
 ## F
 
-- Status: `documentation_only`
+- Status: `documentation_verified`
 - Blocker: Hands-on F1–F13 competitor tenants not authorized; matrices are docs research
 - Missing: Trial licenses / tenant access per competitor
 - Access: F1 Atlassian Cloud+Rovo; F3 itemis; F4 Teamscale; F5 PactFlow; F11 CAST; F12 Xray MCP beta; others as applicable

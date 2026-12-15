@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-15T20:24:14.302089+00:00",
-  "commit_sha": "71dce006a735135331a039afdba3bc765ed704a2",
+  "generated_at": "2026-12-15T21:22:26.110866+00:00",
+  "commit_sha": "eb94e557dcefc239283af172f0c5ea895f7c84a8",
   "eligible_core": 0,
   "why_eligible_core_zero": [
     "ShopNova integrity_status is corpus_hash_drift_awaiting_reapproval",
@@ -27,17 +27,25 @@
     "integrity_status": "corpus_hash_drift_awaiting_reapproval",
     "root_basename": "v1"
   },
+  "dataset_policy": {
+    "active_corpus": "anonymized ShopNova v1 (tracked in git)",
+    "ticket_count": 589,
+    "private_env_var": "KERNECTOR_EVAL_PRIVATE_DATASET_ROOT",
+    "private_data_used_in_this_pr": false,
+    "real_customer_data": false,
+    "owner_decision": "Continue ShopNova for exploratory evaluation; real-world private validation is a separate future phase. Do not modify .gitignore for ShopNova; do not silently approve corpus drift for acceptance.",
+    "integrity": {
+      "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "matches_pinned_observed": true,
+      "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+      "silently_approved": false
+    }
+  },
   "private_dataset_support": {
     "env_var": "KERNECTOR_EVAL_PRIVATE_DATASET_ROOT",
-    "gitignored_roots": [
-      "data/eval/private/",
-      ".kernector-private-datasets/"
-    ],
+    "deferred_to_future_phase": true,
     "raw_data_committed": false,
-    "external_transmission_default": false,
-    "local_only_processing": true,
-    "approval_gates_respected": true,
-    "notes": "Set KERNECTOR_EVAL_PRIVATE_DATASET_ROOT to an approved local corpus layout (corpus.json + dataset_meta.json). Fingerprints only — never commit raw confidential tickets."
+    "notes": "Private-root loader remains available for a future authorized phase. This #734 exploratory pass uses in-repo anonymized ShopNova only."
   },
   "shopnova_inventory": {
     "ticket_count": 589,

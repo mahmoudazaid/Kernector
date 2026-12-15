@@ -2,23 +2,13 @@
 
 ## Headline
 
-Documentation research reduced UNKNOWN capability cells from **191/299 (63.9%)** to **76/299 (25.4%)**. Hands-on competitor runs remain **0**. Measured acceptance-grade benchmarks remain **blocked** (`eligible_core=0`).
-
-## Comparison table
-
-| Metric | Previous | Updated | Target | Remaining gap |
-| --- | ---: | ---: | ---: | ---: |
-| UNKNOWN cells | 191 / 299 | 76 / 299 | &lt;15% (~45) | 31 cells / 10.4 pp |
-| UNKNOWN % | 63.9% | 25.4% | &lt;15% | 10.4 pp |
-| Hands-on competitors | 0 | 0 | ≥1 measured F* | access |
-| eligible_core | 0 | 0 | ≥30 | snapshots + dual review + reapproval |
-| Acceptance-grade runs | 0 | 0 | A + available | GT freeze |
-| Precision / Recall LB | n/a | null | ≥90% / ≥80% | unmeasured |
+Documentation research reduced UNKNOWN capability cells from **191/299 (63.9%)** to **76/299 (25.4%)**. Hands-on competitor runs remain **0**. **Exploratory** ShopNova corpus probe executed (relationship retrieval); **acceptance** remains **INCONCLUSIVE** (`eligible_core=0`). Modes are not mixed.
 
 ## Decision
 
 | Gate | Status |
 | --- | --- |
+| Exploratory (ShopNova anonymized) | **Executed** — corpus adjacency / evidence coverage (not planning-time validation) |
 | Technical GO / NO-GO / INCONCLUSIVE | **INCONCLUSIVE** (no measured A–G/F scores on frozen GT) |
 | Commercial validation (#725/#343) | **Deferred** — WTP not claimed |
 | PROTOCOL thresholds relaxed? | **No** (Precision LB≥90%, Recall LB≥80% unchanged) |
@@ -33,11 +23,12 @@ Sparse market coverage for **planning-time multi-source impact with explicit abs
 
 ## What was executed
 
-- Evidence-backed F1–F13 capability matrix refresh (no guessing → UNKNOWN kept when docs silent)
-- Private dataset path support (`KERNECTOR_EVAL_PRIVATE_DATASET_ROOT`, gitignored roots)
-- Eligibility rejection breakdown (ShopNova snapshots absent; dual-review unavailable; hash drift)
-- Benchmark blockers for A–G / F / manual baseline documented
+- Owner-authorized exploratory inspection of all **589** anonymized ShopNova tickets
+- Config **A** offline corpus relationship-retrieval probe (AskKnowledge workspace ask not run)
+- Config **F** documentation-verified F1–F13 matrices (no tenant execution)
+- Eligibility rejection breakdown (snapshots absent; dual-review unavailable; hash drift documented, not silently approved)
+- Benchmark blockers for B–E / G / manual baseline documented
 
 ## What remains blocked
 
-See `execution_blockers.md` and `dataset_eligibility_report.md`.
+See `execution_blockers.md` and `dataset_eligibility_report.md`. Exploratory results must not be presented as acceptance.

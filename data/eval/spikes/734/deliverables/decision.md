@@ -19,8 +19,11 @@ Null metrics are intentional — never treat missing measurements as zero.
 
 | Gate | Result |
 | --- | --- |
-| Technical | **INCONCLUSIVE** — docs research advanced; no measured holdout scores |
+| Exploratory (ShopNova anonymized) | **Executed** — 589 tickets inspected; mean relationship-retrieval coverage 0.9801; Config A corpus probe + Config F docs matrices. Not acceptance-grade. |
+| Technical (acceptance) | **INCONCLUSIVE** — `eligible_core=0`; no measured holdout Precision/Recall; gates not relaxed |
 | Commercial validation | **Deferred** to #725 / #343 (WTP not claimed) |
+
+Corpus hash drift remains **documented, not silently approved**. Owner authorized exploratory use of the existing anonymized ShopNova dataset; acceptance reapproval is a separate decision.
 
 ## Strongest verified differentiator (docs-only)
 

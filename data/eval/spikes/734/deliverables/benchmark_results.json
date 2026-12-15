@@ -1,15 +1,43 @@
 {
-  "generated_at": "2026-12-15T20:24:14.327865+00:00",
+  "generated_at": "2026-12-15T21:22:26.132633+00:00",
+  "modes": {
+    "exploratory": {
+      "executed": true,
+      "acceptance_grade": false,
+      "sample_size": 589,
+      "mean_relationship_retrieval_coverage": 0.9801,
+      "limitations": [
+        "Retrospective corpus — no planning_revision_id / evidence_cutoff_at; temporal leakage uncontrolled",
+        "Scenario tags are proxy heuristics, not dual-reviewed ground truth",
+        "Precision/recall/F1 omitted — no frozen independent labels",
+        "Config A AI ask / assemble against live index not executed (auth + eligible freeze)",
+        "Not planning-time validation; do not present as acceptance"
+      ]
+    },
+    "acceptance": {
+      "mode": "acceptance",
+      "status": "INCONCLUSIVE",
+      "acceptance_grade": false,
+      "measured": false,
+      "eligible_core": 0,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "thresholds_relaxed": false,
+      "note": "Acceptance gates preserved; unmet requirements → INCONCLUSIVE"
+    }
+  },
   "protocol_acceptance": {
     "precision_lower_95_bound": 0.9,
     "recall_lower_95_bound": 0.8,
-    "thresholds_relaxed": false
+    "thresholds_relaxed": false,
+    "status": "INCONCLUSIVE"
   },
   "eligible_cases": 0,
   "gt_freeze_id": null,
   "configurations": {
     "A": {
-      "status": "blocked",
+      "status": "exploratory_partial",
       "measured": false,
       "precision": null,
       "recall": null,
@@ -30,14 +58,20 @@
       "cost_per_analysis_usd": null,
       "time_saved_vs_manual": null,
       "repeatability": null,
-      "sample_size": 0,
+      "sample_size": 589,
       "denominator": 0,
       "ci95_precision": null,
       "ci95_recall": null,
       "acceptance_grade": false,
-      "exploratory": false,
-      "blocker": "No frozen dual-reviewed GT / eligible_core=0; ShopNova drift; Config A harness ready but measured run pending",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "exploratory": true,
+      "mode": "exploratory",
+      "exploratory_metric": {
+        "mean_relationship_retrieval_coverage": 0.9801,
+        "tickets_inspected": 589,
+        "measurement_scope": "corpus_relationship_retrieval_and_evidence_coverage"
+      },
+      "blocker": "Acceptance blocked: eligible_core=0; drift awaiting reapproval; AskKnowledge workspace run not executed. Exploratory corpus probe completed.",
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "B": {
       "status": "blocked",
@@ -67,8 +101,10 @@
       "ci95_recall": null,
       "acceptance_grade": false,
       "exploratory": false,
+      "mode": null,
+      "exploratory_metric": null,
       "blocker": "Graphify-assisted path depends on Graphify integration work",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "C": {
       "status": "blocked",
@@ -98,8 +134,10 @@
       "ci95_recall": null,
       "acceptance_grade": false,
       "exploratory": false,
+      "mode": null,
+      "exploratory_metric": null,
       "blocker": "Graphify-primary same dependency as B",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "D": {
       "status": "blocked",
@@ -129,8 +167,10 @@
       "ci95_recall": null,
       "acceptance_grade": false,
       "exploratory": false,
+      "mode": null,
+      "exploratory_metric": null,
       "blocker": "oasdiff-only config awaits persisted contract-change architecture",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "E": {
       "status": "blocked",
@@ -160,11 +200,13 @@
       "ci95_recall": null,
       "acceptance_grade": false,
       "exploratory": false,
+      "mode": null,
+      "exploratory_metric": null,
       "blocker": "Hybrid AI + oasdiff + cross-source evidence blocked on D + eligible cases",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "F": {
-      "status": "documentation_only",
+      "status": "documentation_verified",
       "measured": false,
       "precision": null,
       "recall": null,
@@ -190,9 +232,13 @@
       "ci95_precision": null,
       "ci95_recall": null,
       "acceptance_grade": false,
-      "exploratory": false,
+      "exploratory": true,
+      "mode": "exploratory",
+      "exploratory_metric": {
+        "scope": "documentation_matrices_f1_f13"
+      },
       "blocker": "Hands-on F1–F13 competitor tenants not authorized; matrices are docs research",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "G": {
       "status": "blocked_stub",
@@ -222,8 +268,10 @@
       "ci95_recall": null,
       "acceptance_grade": false,
       "exploratory": false,
+      "mode": null,
+      "exploratory_metric": null,
       "blocker": "External toolchain stub is fail-closed; live Graphify + Claude Code + Jira MCP not recorded",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "G+oasdiff": {
       "status": "blocked",
@@ -253,8 +301,10 @@
       "ci95_recall": null,
       "acceptance_grade": false,
       "exploratory": false,
+      "mode": null,
+      "exploratory_metric": null,
       "blocker": "Depends on G live run + local oasdiff",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     },
     "manual_baseline": {
       "status": "harness_ready_no_cases",
@@ -284,9 +334,11 @@
       "ci95_recall": null,
       "acceptance_grade": false,
       "exploratory": false,
+      "mode": null,
+      "exploratory_metric": null,
       "blocker": "Manual baseline capture scripts exist; no eligible frozen cases to time",
-      "note": "Null metrics are intentional — missing measurements must not be plotted as zero."
+      "note": "Null P/R/F1 intentional — no independent GT; missing must not plot as zero."
     }
   },
-  "summary": "No acceptance-grade or exploratory measured runs executed — eligible_core=0."
+  "summary": "Exploratory corpus probe executed on ShopNova; acceptance remains INCONCLUSIVE (eligible_core=0). Modes are not mixed."
 }
