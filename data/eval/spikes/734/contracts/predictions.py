@@ -13,7 +13,7 @@ class PredictionContractError(ValueError):
     """Raised when an impact prediction is malformed."""
 
 
-ALLOWED_CONFIGS = frozenset({"A"})
+ALLOWED_CONFIGS = frozenset({"A", "B", "C", "D", "E", "F", "G"})
 
 
 @dataclass(frozen=True)
@@ -63,7 +63,9 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
 
     config = str(raw["config"])
     if config not in ALLOWED_CONFIGS:
-        raise PredictionContractError(f"config must be A; got {config!r}")
+        raise PredictionContractError(
+            f"config must be one of {sorted(ALLOWED_CONFIGS)}; got {config!r}"
+        )
 
     if not isinstance(raw["pins"], dict):
         raise PredictionContractError("pins must be an object")

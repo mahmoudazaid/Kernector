@@ -8,8 +8,9 @@ Reusable evaluation foundation for planning-time change impact.
 | `cases/` | Eligible case definitions (prediction inputs only) |
 | `planning_time_evidence/` | Cut-off-bounded evidence packs |
 | `ground_truth/` | Dual-reviewed GT (adapters must not read) |
-| `runs/` | Versioned Config A (and optional) run records |
+| `runs/` | Versioned Config A–G run records |
 | `scripts/` | Inventory / eligibility / integrity helpers |
+| `contracts/comparative_metrics.py` | Commercial differentiation metrics (A–G) |
 
 Shared dataset: [`../../datasets/shopnova/v1/`](../../datasets/shopnova/v1/).
 
@@ -27,6 +28,8 @@ No new ADR for this harness slice (ADR 0017 §1: no new production ports/layers/
 | [0006](../../../../docs/adr/0006-workspace-scope-identity.md) / [0014](../../../../docs/adr/0014-trusted-workspace-context.md) / [0015](../../../../docs/adr/0015-workspace-scoped-vector-lexical.md) / [0016](../../../../docs/adr/0016-permission-catalog-and-rbac.md) | Workspace isolation for seeded eval runs |
 
 Config A product orchestration lives under `docs/spikes/734-planning-time-change-impact/poc/` and wraps existing `build_ask_knowledge` / assemble / relationships factories only.
+
+Config G (external toolchain, no Kernector) lives under `docs/spikes/734-planning-time-change-impact/poc/config_g/`. It must not import product trees; the stub marks dimensions unsupported until live Graphify + Claude Code + Jira MCP access is available.
 
 ## Authorization gates
 
