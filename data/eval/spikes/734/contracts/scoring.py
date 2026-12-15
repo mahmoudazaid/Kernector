@@ -8,18 +8,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from contracts.cases import CORE_DIMENSIONS
+from contracts.cases import CORE_DIMENSIONS, KIND_TO_DIMENSION
 from contracts.ground_truth import GroundTruthRecord
 from contracts.predictions import ImpactPrediction
 
-
-KIND_TO_DIMENSION = {
-    "work_item": "work_items",
-    "requirement": "requirements",
-    "test": "tests",
-    "conflict": "conflicts",
-    "regression_risk": "conflicts",
-}
+MIN_CLUSTERS_FOR_GO = 2
+MIN_CASES_FOR_GO = 30
 
 
 @dataclass(frozen=True)
@@ -80,10 +74,17 @@ def meets_phase1_targets(
     precision_floor: float = 0.90,
     recall_floor: float = 0.80,
     require_cluster_bootstrap: bool = True,
+    n_clusters: int | None = None,
+    n_cases: int | None = None,
 ) -> bool:
     """Statistical GO uses lower CI bounds; require cluster bootstrap for GO."""
     if require_cluster_bootstrap and score.ci_method != "cluster_bootstrap":
         return False
+    if require_cluster_bootstrap:
+        if n_clusters is None or n_clusters < MIN_CLUSTERS_FOR_GO:
+            return False
+        if n_cases is None or n_cases < MIN_CASES_FOR_GO:
+            return False
     if score.precision_ci_lower is None or score.recall_ci_lower is None:
         return False
     return (
@@ -106,16 +107,18 @@ def score_prediction_against_gt(
     Abstention / unsupported with GT positives count as FN (do not shrink
     recall denominators). Pre-declared ``out_of_scope_dimensions`` stay
     unscored (0/0/0) so unrelated capabilities are not penalized.
+    Dimensions where GT abstained are skipped (unscored 0/0/0).
     """
     counts: dict[str, BinaryCounts] = {
         dim: BinaryCounts(0, 0, 0) for dim in CORE_DIMENSIONS
     }
 
+    gt_abstained = set(gt.abstained_dimensions)
     gt_by_dim: dict[str, set[tuple[str, str]]] = defaultdict(set)
     for item in gt.impacts:
         kind = str(item["kind"])
         dim = KIND_TO_DIMENSION.get(kind)
-        if dim is None:
+        if dim is None or dim in gt_abstained:
             continue
         gt_by_dim[dim].add(_impact_key(kind, str(item["target_id"])))
 
@@ -131,6 +134,10 @@ def score_prediction_against_gt(
     out_of_scope = set(prediction.out_of_scope_dimensions)
 
     for dim in CORE_DIMENSIONS:
+        if dim in gt_abstained:
+            # GT abstention: dimension is unscored for this case.
+            continue
+
         gt_keys = gt_by_dim.get(dim, set())
         pred_keys = pred_by_dim.get(dim, set())
 

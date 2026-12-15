@@ -90,6 +90,9 @@ def score_cases(
     precision_lowers: list[float] = []
     recall_lowers: list[float] = []
 
+    n_cases = len(scored)
+    n_clusters = len({c.cluster_id for c in scored})
+
     for dim in sorted(CORE_DIMENSIONS):
         rows = [
             {"cluster": c.cluster_id, "counts": c.counts[dim]} for c in scored
@@ -114,11 +117,17 @@ def score_cases(
             "precision_ci_lower": dim_score.precision_ci_lower,
             "recall_ci_lower": dim_score.recall_ci_lower,
             "ci_method": "cluster_bootstrap",
+            "n_clusters": boot.n_clusters,
+            "n_cases": n_cases,
             "wilson_diagnostic": {
                 "precision_ci_lower": wilson.precision_ci_lower,
                 "recall_ci_lower": wilson.recall_ci_lower,
             },
-            "meets_phase1_targets": meets_phase1_targets(dim_score),
+            "meets_phase1_targets": meets_phase1_targets(
+                dim_score,
+                n_clusters=n_clusters,
+                n_cases=n_cases,
+            ),
         }
         if dim_score.precision_ci_lower is not None:
             precision_lowers.append(dim_score.precision_ci_lower)
@@ -139,7 +148,8 @@ def score_cases(
         "recall_ci_lower": headline_r,
         "outcome": None,
         "dimensions": dimension_reports,
-        "n_cases": len(scored),
+        "n_cases": n_cases,
+        "n_clusters": n_clusters,
     }
     # validate_phase1_report allows absent; map if needed
     if report_raw["gt_status"] not in {

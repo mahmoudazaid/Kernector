@@ -22,6 +22,27 @@ from contracts.manual_baseline import (  # noqa: E402
 DEFAULT_DIR = HARNESS_ROOT / "runs" / "manual_baseline"
 
 
+def _safe_output_path(output_dir: Path, record_id: str) -> Path:
+    """Resolve record path under output_dir; reject path escape."""
+    if not record_id or record_id != Path(record_id).name:
+        raise SystemExit(
+            f"record_id must be a plain filename stem, got {record_id!r}"
+        )
+    if any(part in {"..", ".", ""} for part in Path(record_id).parts):
+        raise SystemExit(f"record_id path escape rejected: {record_id!r}")
+    if "/" in record_id or "\\" in record_id:
+        raise SystemExit(f"record_id path escape rejected: {record_id!r}")
+    output_root = output_dir.resolve()
+    out = (output_dir / f"{record_id}.json").resolve()
+    try:
+        out.relative_to(output_root)
+    except ValueError as exc:
+        raise SystemExit(
+            f"record path escapes output-dir: {out} not under {output_root}"
+        ) from exc
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -39,16 +60,25 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     payload = json.loads(args.input.read_text(encoding="utf-8"))
-    records = payload if isinstance(payload, list) else [payload]
+    records_raw = payload if isinstance(payload, list) else [payload]
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    written = []
-    for raw in records:
+    # Validate the whole batch and resolve paths before writing anything.
+    validated: list[tuple[Path, object]] = []
+    for raw in records_raw:
         try:
             record = validate_manual_baseline_record(raw)
         except ManualBaselineContractError as exc:
             raise SystemExit(f"invalid record: {exc}") from exc
-        out = args.output_dir / f"{record.record_id}.json"
+        out = _safe_output_path(args.output_dir, record.record_id)
+        if out.exists():
+            raise SystemExit(
+                f"refusing to overwrite existing baseline record: {out}"
+            )
+        validated.append((out, record))
+
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for out, record in validated:
         out.write_text(
             json.dumps(record.raw, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",

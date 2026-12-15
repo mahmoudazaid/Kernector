@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Offline score predictions against GT (never auto Technical GO).
 
-All predictions in ``--predictions-dir`` must share one config letter; that
-config is written into the Phase 1 report (no silent default to ``A``).
+Matches predictions to GT by ``case_id`` only. Missing predictions become
+synthetic abstain-all FN rows. Frozen case set requires cluster_map keys to
+equal the GT case set. ``gt_status`` is the least-advanced status among loaded
+GT records. ``citations_valid: false`` forces ``safety_hard_fail``.
 """
 
 from __future__ import annotations
@@ -17,7 +19,11 @@ HARNESS_ROOT = Path(__file__).resolve().parents[1]
 if str(HARNESS_ROOT) not in sys.path:
     sys.path.insert(0, str(HARNESS_ROOT))
 
-from contracts.ground_truth import validate_ground_truth  # noqa: E402
+from contracts.cases import CORE_DIMENSIONS  # noqa: E402
+from contracts.ground_truth import (  # noqa: E402
+    ALLOWED_GT_STATUS,
+    validate_ground_truth,
+)
 from contracts.offline_scorer import (  # noqa: E402
     OfflineScorerError,
     build_phase1_report_payload,
@@ -26,8 +32,32 @@ from contracts.offline_scorer import (  # noqa: E402
 from contracts.predictions import validate_prediction  # noqa: E402
 
 
+_STATUS_RANK = {"draft": 0, "dual_reviewed": 1, "frozen": 2}
+
+
 def _load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _least_advanced_status(statuses: set[str]) -> str:
+    if not statuses:
+        return "absent"
+    return min(statuses, key=lambda s: _STATUS_RANK.get(s, -1))
+
+
+def _synthetic_missing_prediction(*, case_id: str, config: str) -> dict:
+    return {
+        "case_id": case_id,
+        "config": config,
+        "adapter_version": "missing",
+        "pins": {"config": config},
+        "impacts": [],
+        "abstained_dimensions": list(CORE_DIMENSIONS),
+        "unsupported_dimensions": [],
+        "no_impact": False,
+        "product_gaps": ["missing_prediction"],
+        "citations_valid": False,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         "--ground-truth-dir",
         type=Path,
         required=True,
-        help="Directory of GT JSON files (same case_id stems)",
+        help="Directory of GT JSON files (matched by case_id)",
     )
     parser.add_argument(
         "--cluster-map",
@@ -52,8 +82,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--gt-status",
-        default="absent",
-        help="Report gt_status (default absent; frozen required for GO path)",
+        default=None,
+        help=(
+            "Optional ceiling label; report uses least-advanced status among "
+            "loaded GT records (never invents frozen)"
+        ),
     )
     parser.add_argument(
         "--cluster-key",
@@ -71,41 +104,121 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Mark safety_hard_fail in the report",
     )
+    parser.add_argument(
+        "--config",
+        default=None,
+        help="Required when predictions-dir is empty but GT cases exist",
+    )
     args = parser.parse_args(argv)
 
     cluster_map = _load_json(args.cluster_map)
-    pairs = []
-    configs: set[str] = set()
-    for pred_path in sorted(args.predictions_dir.glob("*.json")):
-        pred = validate_prediction(_load_json(pred_path))
-        configs.add(pred.config)
-        gt_path = args.ground_truth_dir / pred_path.name
-        if not gt_path.is_file():
-            gt_path = args.ground_truth_dir / f"{pred.case_id}.json"
-        if not gt_path.is_file():
-            raise SystemExit(f"missing GT for case {pred.case_id}: {gt_path}")
-        gt = validate_ground_truth(_load_json(gt_path))
-        cluster_id = cluster_map.get(pred.case_id)
-        if cluster_id is None:
-            raise SystemExit(f"missing cluster for case {pred.case_id}")
-        pairs.append((pred, gt, str(cluster_id)))
+    if not isinstance(cluster_map, dict):
+        raise SystemExit("cluster-map must be a JSON object")
 
-    if not pairs:
-        raise SystemExit(f"no prediction JSON files in {args.predictions_dir}")
-    if len(configs) != 1:
+    gt_by_id: dict[str, object] = {}
+    gt_statuses: set[str] = set()
+    for gt_path in sorted(args.ground_truth_dir.glob("*.json")):
+        raw = _load_json(gt_path)
+        gt = validate_ground_truth(raw)
+        if gt.case_id in gt_by_id:
+            raise SystemExit(f"duplicate GT case_id: {gt.case_id}")
+        if gt_path.stem != gt.case_id:
+            raise SystemExit(
+                f"GT filename stem {gt_path.stem!r} must equal case_id "
+                f"{gt.case_id!r}"
+            )
+        gt_by_id[gt.case_id] = gt
+        gt_statuses.add(gt.status)
+
+    if not gt_by_id:
+        raise SystemExit(f"no ground-truth JSON files in {args.ground_truth_dir}")
+
+    pred_by_id: dict[str, object] = {}
+    configs: set[str] = set()
+    citation_failures = False
+    for pred_path in sorted(args.predictions_dir.glob("*.json")):
+        raw = _load_json(pred_path)
+        pred = validate_prediction(raw)
+        if pred.case_id in pred_by_id:
+            raise SystemExit(f"duplicate prediction case_id: {pred.case_id}")
+        if pred_path.stem != pred.case_id:
+            raise SystemExit(
+                f"prediction filename stem {pred_path.stem!r} must equal "
+                f"case_id {pred.case_id!r}"
+            )
+        configs.add(pred.config)
+        if raw.get("citations_valid") is False:
+            citation_failures = True
+        pred_by_id[pred.case_id] = pred
+
+    if configs and len(configs) != 1:
         raise SystemExit(
             "predictions-dir must contain exactly one config; "
             f"found {sorted(configs)}"
         )
-    config = next(iter(configs))
+    if configs:
+        config = next(iter(configs))
+    elif args.config:
+        config = str(args.config)
+    else:
+        raise SystemExit(
+            "no predictions found; pass --config to score missing cases as FN"
+        )
+
+    gt_case_ids = set(gt_by_id)
+    cluster_case_ids = {str(k) for k in cluster_map}
+    if cluster_case_ids != gt_case_ids:
+        missing_cluster = sorted(gt_case_ids - cluster_case_ids)
+        extra_cluster = sorted(cluster_case_ids - gt_case_ids)
+        raise SystemExit(
+            "frozen case set mismatch between GT and cluster-map; "
+            f"missing_from_cluster={missing_cluster}; "
+            f"extra_in_cluster={extra_cluster}"
+        )
+
+    pairs = []
+    for case_id in sorted(gt_case_ids):
+        gt = gt_by_id[case_id]
+        pred = pred_by_id.get(case_id)
+        if pred is None:
+            pred = validate_prediction(
+                _synthetic_missing_prediction(case_id=case_id, config=config)
+            )
+            citation_failures = True
+        cluster_id = cluster_map.get(case_id)
+        if cluster_id is None:
+            raise SystemExit(f"missing cluster for case {case_id}")
+        pairs.append((pred, gt, str(cluster_id)))
+
+    derived_status = _least_advanced_status(gt_statuses)
+    if args.gt_status is not None:
+        flag_status = str(args.gt_status)
+        if flag_status not in ALLOWED_GT_STATUS and flag_status != "absent":
+            raise SystemExit(f"invalid --gt-status: {flag_status!r}")
+        # Flag may only lower (or match) derived status; never invent frozen.
+        if flag_status == "absent":
+            gt_status = "absent"
+        elif _STATUS_RANK.get(flag_status, -1) > _STATUS_RANK.get(
+            derived_status, -1
+        ):
+            raise SystemExit(
+                f"--gt-status {flag_status!r} exceeds least-advanced loaded "
+                f"GT status {derived_status!r}"
+            )
+        else:
+            gt_status = flag_status
+    else:
+        gt_status = derived_status
+
+    safety_hard_fail = bool(args.safety_hard_fail or citation_failures)
 
     try:
         result = score_cases(
             pairs,
             cluster_key=args.cluster_key,
             config=config,
-            gt_status=args.gt_status,
-            safety_hard_fail=args.safety_hard_fail,
+            gt_status=gt_status,
+            safety_hard_fail=safety_hard_fail,
         )
     except OfflineScorerError as exc:
         raise SystemExit(str(exc)) from exc

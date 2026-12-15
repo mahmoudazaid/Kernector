@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from contracts.cases import CaseContractError, validate_case
+from contracts.cases import FORBIDDEN_GT_KEYS, CaseContractError, validate_case
 from contracts.eligibility import planning_snapshot_reconstructable
+from contracts.leakage import LeakageError, assert_evidence_at_or_before_cutoff
 
 
 class EvidencePackError(ValueError):
@@ -45,8 +46,7 @@ def validate_evidence_pack(raw: dict[str, Any]) -> EvidencePack:
     if not isinstance(raw, dict):
         raise EvidencePackError("evidence pack must be an object")
 
-    forbidden = {"ground_truth", "expected_impacts", "gold", "labels"}
-    present = forbidden.intersection(raw)
+    present = FORBIDDEN_GT_KEYS.intersection(raw)
     if present:
         raise EvidencePackError(
             f"evidence pack must not include GT fields: {sorted(present)}"
@@ -69,14 +69,45 @@ def validate_evidence_pack(raw: dict[str, Any]) -> EvidencePack:
             "at/before evidence_cutoff_at"
         )
 
+    cutoff = str(raw["evidence_cutoff_at"])
+    artifacts: list[dict[str, Any]] = []
+    for index, artifact in enumerate(raw["artifacts"]):
+        if not isinstance(artifact, dict):
+            raise EvidencePackError(f"artifacts[{index}] must be an object")
+        art_forbidden = FORBIDDEN_GT_KEYS.intersection(artifact)
+        if art_forbidden:
+            raise EvidencePackError(
+                f"artifacts[{index}] must not include GT fields: "
+                f"{sorted(art_forbidden)}"
+            )
+        revision_at = artifact.get("revision_at") or artifact.get("evidence_at")
+        if not revision_at:
+            raise EvidencePackError(
+                f"artifacts[{index}] requires revision_at or evidence_at"
+            )
+        artifact_id = str(
+            artifact.get("artifact_id")
+            or artifact.get("id")
+            or f"artifact-{index}"
+        )
+        try:
+            assert_evidence_at_or_before_cutoff(
+                evidence_at=str(revision_at),
+                cutoff_at=cutoff,
+                evidence_id=artifact_id,
+            )
+        except LeakageError as exc:
+            raise EvidencePackError(str(exc)) from exc
+        artifacts.append(artifact)
+
     return EvidencePack(
         case_id=str(raw["case_id"]),
         source_id=str(raw["source_id"]),
-        evidence_cutoff_at=str(raw["evidence_cutoff_at"]),
+        evidence_cutoff_at=cutoff,
         planning_revision_id=str(raw["planning_revision_id"]),
         content_hash=str(raw["content_hash"]),
         revision_at=str(raw["revision_at"]),
-        artifacts=tuple(a for a in raw["artifacts"] if isinstance(a, dict)),
+        artifacts=tuple(artifacts),
         raw=raw,
     )
 

@@ -74,6 +74,77 @@ def test_corpus_drift_blocks_approved_freeze() -> None:
         )
 
 
+def test_approved_freeze_rejects_null_blank_required_fields() -> None:
+    with pytest.raises(FreezeContractError, match="missing required"):
+        validate_freeze_record(
+            {
+                "freeze_id": "freeze-1",
+                "status": "approved",
+                "corpus_integrity_status": "approved",
+                "case_set_version": "",
+                "gt_freeze_id": "gt-1",
+                "cluster_key": "epic",
+                "ci_method": "cluster_bootstrap",
+                "pins": _full_pins(gt_freeze_id="gt-1"),
+            }
+        )
+
+
+def test_approved_freeze_requires_gt_and_clean_matching_pins() -> None:
+    with pytest.raises(FreezeContractError, match="gt_freeze_id"):
+        validate_freeze_record(
+            {
+                "freeze_id": "freeze-1",
+                "status": "approved",
+                "corpus_integrity_status": "approved",
+                "case_set_version": "v0",
+                "gt_freeze_id": None,
+                "cluster_key": "epic",
+                "ci_method": "cluster_bootstrap",
+                "pins": _full_pins(),
+            }
+        )
+    with pytest.raises(FreezeContractError, match="working_tree_dirty"):
+        validate_freeze_record(
+            {
+                "freeze_id": "freeze-1",
+                "status": "approved",
+                "corpus_integrity_status": "approved",
+                "case_set_version": "v0",
+                "gt_freeze_id": "gt-1",
+                "cluster_key": "epic",
+                "ci_method": "cluster_bootstrap",
+                "pins": _full_pins(
+                    gt_freeze_id="gt-1",
+                    working_tree_dirty=True,
+                    case_set_version="v0",
+                ),
+            }
+        )
+    record = validate_freeze_record(
+        {
+            "freeze_id": "freeze-1",
+            "status": "approved",
+            "corpus_integrity_status": "approved",
+            "case_set_version": "v0",
+            "gt_freeze_id": "gt-1",
+            "cluster_key": "epic",
+            "ci_method": "cluster_bootstrap",
+            "pins": _full_pins(
+                gt_freeze_id="gt-1",
+                case_set_version="v0",
+                working_tree_dirty=False,
+            ),
+        }
+    )
+    assert record.status == "approved"
+
+
+def test_run_record_pins_reject_null_retrieval_limit() -> None:
+    with pytest.raises(FreezeContractError, match="retrieval_limit"):
+        validate_run_record_pins(_full_pins(retrieval_limit=None))
+
+
 def test_draft_freeze_allows_drift_status() -> None:
     record = validate_freeze_record(
         {

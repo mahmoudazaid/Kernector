@@ -33,10 +33,25 @@ def _valid_pack(**overrides):
         "planning_revision_id": "rev-1",
         "content_hash": "hash-1",
         "revision_at": "2023-12-01T00:00:00Z",
-        "artifacts": [{"artifact_id": "art-1", "kind": "work_item"}],
+        "artifacts": [
+            {
+                "artifact_id": "art-1",
+                "kind": "work_item",
+                "revision_at": "2023-12-01T00:00:00Z",
+            }
+        ],
     }
     base.update(overrides)
     return base
+
+
+def test_evidence_pack_requires_artifact_timestamps() -> None:
+    with pytest.raises(EvidencePackError, match="revision_at|evidence_at"):
+        validate_evidence_pack(
+            _valid_pack(
+                artifacts=[{"artifact_id": "art-1", "kind": "work_item"}]
+            )
+        )
 
 
 def test_evidence_pack_requires_revision_identity() -> None:

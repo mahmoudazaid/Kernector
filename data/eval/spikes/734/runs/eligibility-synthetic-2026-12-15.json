@@ -1,15 +1,20 @@
 {
-  "generated_at": "2026-12-15T11:16:22.249187+00:00",
+  "generated_at": "2026-12-15T12:55:07.570545+00:00",
   "tickets_path": "data/eval/spikes/734/fixtures/synthetic_eligibility_tickets.json",
   "shopnova_corpus": false,
+  "synthetic_corpus": true,
+  "path_looks_like_shopnova": false,
   "metadata_inspection_permitted": false,
   "dual_review_capacity": false,
-  "floor": 1,
+  "floor": 30,
+  "commit_sha": "e96551438b91bbfa3ea770595b453829aaee753b",
+  "working_tree_dirty": true,
+  "dataset_sha256": "30adb761c13078a89045acf11c3f9535c250faefc486957fe56fa36b4327ae40",
   "total": 4,
   "structurally_eligible_count": 2,
   "eligible_core_count": 0,
   "review_gated_count": 2,
-  "kill_switch": false,
+  "kill_switch": true,
   "decisions": [
     {
       "source_id": "SYN-1",

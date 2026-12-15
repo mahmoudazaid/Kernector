@@ -19,6 +19,19 @@ ALLOWED_TEAM_SCOPES = frozenset({"single_team", "cross_team", "unknown"})
 CORE_DIMENSIONS = frozenset(
     {"work_items", "requirements", "tests", "conflicts"}
 )
+ALLOWED_IMPACT_KINDS = frozenset(
+    {"work_item", "requirement", "test", "conflict", "regression_risk"}
+)
+KIND_TO_DIMENSION = {
+    "work_item": "work_items",
+    "requirement": "requirements",
+    "test": "tests",
+    "conflict": "conflicts",
+    "regression_risk": "conflicts",
+}
+FORBIDDEN_GT_KEYS = frozenset(
+    {"ground_truth", "expected_impacts", "gold", "labels"}
+)
 
 
 class CaseContractError(ValueError):
@@ -59,8 +72,7 @@ def validate_case(raw: dict[str, Any]) -> ImpactCase:
         raise CaseContractError(f"unknown core_dimensions: {unknown}")
 
     # Fail closed: GT keys must not appear on prediction cases.
-    forbidden = {"ground_truth", "expected_impacts", "gold", "labels"}
-    present = forbidden.intersection(raw)
+    present = FORBIDDEN_GT_KEYS.intersection(raw)
     if present:
         raise CaseContractError(
             f"prediction case must not include GT fields: {sorted(present)}"

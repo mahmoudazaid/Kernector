@@ -45,6 +45,38 @@ def _pred(**overrides):
     return validate_prediction(base)
 
 
+def test_gt_abstained_dimension_is_unscored() -> None:
+    gt = validate_ground_truth(
+        {
+            "case_id": "c1",
+            "reviewer_a": "a",
+            "reviewer_b": "b",
+            "status": "dual_reviewed",
+            "impacts": [
+                {
+                    "kind": "work_item",
+                    "target_id": "WI-1",
+                    "evidence_refs": ["e1"],
+                }
+            ],
+            "no_impact": False,
+            "abstained_dimensions": ["work_items"],
+            "evidence_refs": ["e1"],
+        }
+    )
+    pred = _pred(
+        impacts=[
+            {
+                "kind": "work_item",
+                "target_id": "WI-1",
+                "evidence_refs": ["e1"],
+            }
+        ]
+    )
+    counts = score_prediction_against_gt(pred, gt)
+    assert counts["work_items"] == BinaryCounts(0, 0, 0)
+
+
 def test_abstention_counts_as_fn_when_gt_positive() -> None:
     gt = _gt(
         [
@@ -148,4 +180,21 @@ def test_cluster_bootstrap_ci_on_synthetic_clusters() -> None:
     score = dimension_score_from_bootstrap(
         boot, BinaryCounts(true_positive=20, false_positive=0, false_negative=0)
     )
-    assert meets_phase1_targets(score, require_cluster_bootstrap=True)
+    assert meets_phase1_targets(
+        score,
+        require_cluster_bootstrap=True,
+        n_clusters=2,
+        n_cases=30,
+    )
+    assert not meets_phase1_targets(
+        score,
+        require_cluster_bootstrap=True,
+        n_clusters=1,
+        n_cases=30,
+    )
+    assert not meets_phase1_targets(
+        score,
+        require_cluster_bootstrap=True,
+        n_clusters=2,
+        n_cases=10,
+    )
