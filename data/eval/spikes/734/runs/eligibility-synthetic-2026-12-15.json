@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T12:55:07.570545+00:00",
+  "generated_at": "2026-12-15T18:33:34.383077+00:00",
   "tickets_path": "data/eval/spikes/734/fixtures/synthetic_eligibility_tickets.json",
   "shopnova_corpus": false,
   "synthetic_corpus": true,
@@ -7,8 +7,8 @@
   "metadata_inspection_permitted": false,
   "dual_review_capacity": false,
   "floor": 30,
-  "commit_sha": "e96551438b91bbfa3ea770595b453829aaee753b",
-  "working_tree_dirty": true,
+  "commit_sha": "3d2dcccbaf52e4b3e09df6aa51f89aad7c23d46a",
+  "working_tree_dirty": false,
   "dataset_sha256": "30adb761c13078a89045acf11c3f9535c250faefc486957fe56fa36b4327ae40",
   "total": 4,
   "structurally_eligible_count": 2,
