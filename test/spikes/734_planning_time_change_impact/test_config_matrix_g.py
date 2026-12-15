@@ -116,31 +116,97 @@ def test_run_record_pins_reject_unknown_config() -> None:
         validate_run_record_pins(_full_pins(config="Z"))
 
 
-def test_prediction_accepts_config_g_out_of_scope_stub() -> None:
+def test_prediction_rejects_config_g_out_of_scope_stub() -> None:
+    with pytest.raises(PredictionContractError, match="allowlist"):
+        validate_prediction(
+            {
+                "case_id": "c-g1",
+                "config": "G",
+                "adapter_version": "0.1.0-g-stub",
+                "pins": {"config": "G"},
+                "impacts": [],
+                "abstained_dimensions": [],
+                "unsupported_dimensions": [],
+                "out_of_scope_dimensions": [
+                    "work_items",
+                    "requirements",
+                    "tests",
+                    "conflicts",
+                ],
+                "no_impact": False,
+                "product_gaps": [
+                    "external_toolchain_not_executed",
+                    "awaiting_graphify_claude_jira_mcp_access",
+                ],
+            }
+        )
+
+
+def test_prediction_rejects_unknown_variant() -> None:
+    with pytest.raises(PredictionContractError, match="pins.variant"):
+        validate_prediction(
+            {
+                "case_id": "c-g-var",
+                "config": "G",
+                "adapter_version": "0.1.0-g-stub",
+                "pins": {"config": "G", "variant": "oasdif"},
+                "impacts": [],
+                "abstained_dimensions": [],
+                "unsupported_dimensions": [
+                    "work_items",
+                    "requirements",
+                    "tests",
+                    "conflicts",
+                ],
+                "no_impact": False,
+                "product_gaps": ["external_toolchain_not_executed"],
+            }
+        )
+
+
+def test_prediction_rejects_variant_on_non_g_config() -> None:
+    with pytest.raises(PredictionContractError, match="only allowed for config G"):
+        validate_prediction(
+            {
+                "case_id": "c-a-var",
+                "config": "A",
+                "adapter_version": "0.1.0",
+                "pins": {"config": "A", "variant": "oasdiff"},
+                "impacts": [],
+                "abstained_dimensions": [
+                    "work_items",
+                    "requirements",
+                    "tests",
+                    "conflicts",
+                ],
+                "unsupported_dimensions": [],
+                "no_impact": False,
+                "product_gaps": [],
+            }
+        )
+
+
+def test_prediction_accepts_config_g_oasdiff_variant() -> None:
     pred = validate_prediction(
         {
-            "case_id": "c-g1",
+            "case_id": "c-g-oas",
             "config": "G",
             "adapter_version": "0.1.0-g-stub",
-            "pins": {"config": "G"},
+            "pins": {"config": "G", "variant": "oasdiff"},
             "impacts": [],
             "abstained_dimensions": [],
-            "unsupported_dimensions": [],
-            "out_of_scope_dimensions": [
+            "unsupported_dimensions": [
                 "work_items",
                 "requirements",
                 "tests",
                 "conflicts",
             ],
             "no_impact": False,
-            "product_gaps": [
-                "external_toolchain_not_executed",
-                "awaiting_graphify_claude_jira_mcp_access",
-            ],
+            "product_gaps": ["external_toolchain_not_executed"],
         }
     )
     assert pred.config == "G"
-    assert "work_items" in pred.out_of_scope_dimensions
+    assert pred.pins.get("variant") == "oasdiff"
 
 
 def test_prediction_rejects_pins_config_mismatch() -> None:

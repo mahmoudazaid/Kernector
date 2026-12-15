@@ -94,24 +94,21 @@ def test_offline_scorer_rejects_unexecuted_external_toolchain() -> None:
 
 
 def test_offline_scorer_rejects_out_of_scope_unexecuted_stub() -> None:
-    gt = _gt(
-        "c-g-oos",
-        [{"kind": "work_item", "target_id": "WI-1", "evidence_refs": ["e1"]}],
-    )
-    pred = _pred(
-        "c-g-oos",
-        config="G",
-        pins={"config": "G"},
-        out_of_scope_dimensions=[
-            "work_items",
-            "requirements",
-            "tests",
-            "conflicts",
-        ],
-        product_gaps=["external_toolchain_not_executed"],
-    )
-    with pytest.raises(OfflineScorerError, match="external_toolchain_not_executed"):
-        score_cases([(pred, gt, "epic-g-oos")], gt_status="absent", n_resamples=10)
+    from contracts.predictions import PredictionContractError
+
+    with pytest.raises(PredictionContractError, match="allowlist"):
+        _pred(
+            "c-g-oos",
+            config="G",
+            pins={"config": "G"},
+            out_of_scope_dimensions=[
+                "work_items",
+                "requirements",
+                "tests",
+                "conflicts",
+            ],
+            product_gaps=["external_toolchain_not_executed"],
+        )
 
 
 def test_offline_scorer_abstention_does_not_hide_fn() -> None:

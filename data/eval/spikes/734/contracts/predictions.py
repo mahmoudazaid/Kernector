@@ -10,6 +10,7 @@ from contracts.cases import (
     CORE_DIMENSIONS,
     KIND_TO_DIMENSION,
 )
+from contracts.freeze import ALLOWED_VARIANTS
 
 
 class PredictionContractError(ValueError):
@@ -87,6 +88,17 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
         raise PredictionContractError(
             f"pins.config {pins_config!r} must match config {config!r}"
         )
+    pins_variant = raw["pins"].get("variant")
+    if pins_variant is not None and str(pins_variant) != "":
+        if config != "G":
+            raise PredictionContractError(
+                "pins.variant is only allowed for config G"
+            )
+        if str(pins_variant) not in ALLOWED_VARIANTS:
+            raise PredictionContractError(
+                f"pins.variant must be one of {sorted(ALLOWED_VARIANTS)}; "
+                f"got {pins_variant!r}"
+            )
 
     impacts_raw = raw["impacts"]
     if not isinstance(impacts_raw, list):
