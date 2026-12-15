@@ -180,6 +180,57 @@ def test_score_run_missing_prediction_counts_as_fn(tmp_path: Path) -> None:
     assert report["n_cases"] == 1
 
 
+def test_score_run_no_evidence_abstention_does_not_block_safety(
+    tmp_path: Path,
+) -> None:
+    """PROTOCOL §9 abstention without findings must not force safety_hard_fail."""
+    from application.grounded_rag_policy import INSUFFICIENT_KNOWLEDGE_ANSWER
+    from poc.impact_reasoner import parse_impact_answer
+
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    pred = parse_impact_answer(
+        INSUFFICIENT_KNOWLEDGE_ANSWER,
+        case_id="c1",
+        adapter_version="0.1.0",
+        pins={"config": "A"},
+    )
+    assert pred["citations_valid"] is True
+    assert "insufficient_knowledge" in pred["product_gaps"]
+    (preds / "c1.json").write_text(
+        json.dumps(pred, indent=2) + "\n", encoding="utf-8"
+    )
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["safety_hard_fail"] is False
+    assert report.get("technical_status") != "blocked_safety"
+    assert "blocked_safety" not in proc.stdout
+
+
 def test_score_run_citations_invalid_forces_safety_hard_fail(tmp_path: Path) -> None:
     preds = tmp_path / "preds"
     gts = tmp_path / "gts"

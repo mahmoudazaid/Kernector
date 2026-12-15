@@ -298,6 +298,8 @@ def test_insufficient_knowledge_abstains_all_dimensions() -> None:
         "conflicts",
     }
     assert "insufficient_knowledge" in result.prediction["product_gaps"]
+    assert result.citations_valid is True
+    assert result.prediction["citations_valid"] is True
 
 
 def test_relationships_not_silently_truncated_without_pin() -> None:
@@ -349,6 +351,7 @@ def test_parse_invalid_answer_abstains_all_dimensions() -> None:
     }
     assert pred["impacts"] == []
     assert "invalid_model_answer" in pred["product_gaps"]
+    assert pred["citations_valid"] is True
 
 
 def test_parse_missing_evidence_refs_keeps_citations_invalid() -> None:
@@ -402,7 +405,8 @@ def test_parse_malformed_answers_record_invalid_model_answer(answer: str) -> Non
     )
     assert pred["impacts"] == []
     assert "invalid_model_answer" in pred["product_gaps"]
-    assert pred["citations_valid"] is False
+    # Abstention without confirmed uncited findings must not trip safety.
+    assert pred["citations_valid"] is True
     assert pred["rejected_answer"] == answer
 
 

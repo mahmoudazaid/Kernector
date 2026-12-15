@@ -95,7 +95,8 @@ def _abstain_all_prediction(
         "unsupported_dimensions": [],
         "no_impact": False,
         "product_gaps": product_gaps,
-        "citations_valid": False,
+        # Honest abstention without claimed impacts is not a citation safety fail.
+        "citations_valid": True,
     }
     validate_prediction(raw)
     return raw
@@ -197,17 +198,20 @@ def parse_impact_answer(
                 pins=pins,
                 rejected_answer=text,
                 product_gaps=["invalid_model_answer"],
-                citations_valid=False,
+                citations_valid=not _citation_missing_from_impacts(
+                    raw.get("impacts")
+                ),
             )
         return raw
     except (json.JSONDecodeError, ValueError, ImpactReasonerError, TypeError):
+        # Unparseable answers abstain without confirmed findings.
         return _invalid_model_answer_prediction(
             case_id=case_id,
             adapter_version=adapter_version,
             pins=pins,
             rejected_answer=text,
             product_gaps=["invalid_model_answer"],
-            citations_valid=False,
+            citations_valid=True,
         )
 
 
