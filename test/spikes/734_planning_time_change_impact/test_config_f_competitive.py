@@ -1,4 +1,4 @@
-"""Config F competitor sub-configs F1–F10 and competitive intelligence contracts."""
+"""Config F competitor sub-configs F1–F13 and competitive intelligence contracts."""
 
 from __future__ import annotations
 
@@ -12,13 +12,20 @@ from contracts.competitor_matrix import (
     ALLOWED_EVIDENCE_TYPES,
     ALLOWED_KERNECTOR_STATUSES,
     ALLOWED_MARKET_ACTIONS,
+    ALLOWED_OPPORTUNITY_CLASSES,
     COMPETITOR_CAPABILITY_KEYS,
+    COMPETITOR_META,
     COMPETITOR_SUBCONFIGS,
     CompetitorMatrixError,
     load_and_validate_feature_matrix,
+    validate_adoption_matrix,
     validate_competitor_evidence_row,
+    validate_customer_matrix,
     validate_feature_matrix,
+    validate_market_entry_matrix,
     validate_market_entry_recommendations,
+    validate_market_presence_matrix,
+    validate_pricing_matrix,
 )
 from contracts.freeze import ALLOWED_CONFIGS, FreezeContractError, validate_run_record_pins
 from contracts.predictions import validate_prediction
@@ -58,8 +65,11 @@ def test_allowed_configs_include_f_subconfigs() -> None:
     assert "G" in ALLOWED_CONFIGS
 
 
-def test_competitor_subconfigs_are_f1_through_f10() -> None:
-    assert COMPETITOR_SUBCONFIGS == tuple(f"F{i}" for i in range(1, 11))
+def test_competitor_subconfigs_are_f1_through_f13() -> None:
+    assert COMPETITOR_SUBCONFIGS == tuple(f"F{i}" for i in range(1, 14))
+    assert COMPETITOR_META["F11"]["name"] == "CAST Imaging"
+    assert COMPETITOR_META["F12"]["name"] == "Xray AI Hub"
+    assert COMPETITOR_META["F13"]["name"] == "SonarQube"
 
 
 def test_run_record_pins_accept_f1_and_f5() -> None:
@@ -258,3 +268,74 @@ def test_no_measured_benchmark_scores_invented_in_matrix() -> None:
             "inconclusive",
             "not_applicable_future",
         }, sub
+
+
+def test_verification_date_is_current_pass() -> None:
+    matrix = load_and_validate_feature_matrix(COMPETITORS_DIR / "feature_matrix.json")
+    assert matrix["verification_date"] == "2026-12-15"
+    assert "2026-03-15" not in json.dumps(matrix)
+
+
+def test_sealights_evidence_uses_tricentis_docs() -> None:
+    matrix = load_and_validate_feature_matrix(COMPETITORS_DIR / "feature_matrix.json")
+    f8 = matrix["competitors"]["F8"]
+    assert "docs.tricentis.com" in f8["official_url"]
+    impact = f8["capabilities"]["automated_and_manual_test_impact"]
+    assert impact["status"] == "VERIFIED_SUPPORTED"
+    assert "docs.tricentis.com" in impact["source_url"]
+    assert f8["capabilities"]["self_hosted_deployment"]["status"] == "VERIFIED_UNSUPPORTED"
+
+
+def test_f1_vendor_independence_revalidated() -> None:
+    matrix = load_and_validate_feature_matrix(COMPETITORS_DIR / "feature_matrix.json")
+    f1 = matrix["competitors"]["F1"]["capabilities"]
+    assert f1["vendor_independence"]["status"] == "VERIFIED_UNSUPPORTED"
+    assert f1["self_hosted_deployment"]["status"] == "VERIFIED_PARTIAL"
+    assert "data-center" in f1["self_hosted_deployment"]["source_url"]
+
+
+def test_market_presence_customer_pricing_adoption_entry_validate() -> None:
+    presence = validate_market_presence_matrix(
+        json.loads((COMPETITORS_DIR / "market_presence_matrix.json").read_text())
+    )
+    assert set(presence["competitors"]) == set(COMPETITOR_SUBCONFIGS)
+
+    customers = validate_customer_matrix(
+        json.loads((COMPETITORS_DIR / "customer_matrix.json").read_text())
+    )
+    assert len(customers["customers"]) >= 5
+    assert all(c["paid_usage"] in {"confirmed", "unconfirmed", "unknown"} for c in customers["customers"])
+
+    pricing = validate_pricing_matrix(
+        json.loads((COMPETITORS_DIR / "pricing_matrix.json").read_text())
+    )
+    assert set(pricing["competitors"]) == set(COMPETITOR_SUBCONFIGS)
+
+    adoption = validate_adoption_matrix(
+        json.loads((COMPETITORS_DIR / "adoption_matrix.json").read_text())
+    )
+    assert set(adoption["competitors"]) == set(COMPETITOR_SUBCONFIGS)
+
+    distribution = validate_adoption_matrix(
+        json.loads((COMPETITORS_DIR / "distribution_matrix.json").read_text())
+    )
+    assert set(distribution["competitors"]) == set(COMPETITOR_SUBCONFIGS)
+
+    entry = validate_market_entry_matrix(
+        json.loads((COMPETITORS_DIR / "market_entry_matrix.json").read_text())
+    )
+    assert len(entry["opportunities"]) >= 8
+    for opp in entry["opportunities"]:
+        assert opp["opportunity_class"] in ALLOWED_OPPORTUNITY_CLASSES
+        assert opp["customer_willingness_to_pay"] in {
+            "deferred_to_725_343",
+            "not_validated",
+        }
+
+
+def test_unknown_coverage_not_artificially_zero() -> None:
+    matrix = load_and_validate_feature_matrix(COMPETITORS_DIR / "feature_matrix.json")
+    cov = matrix.get("unknown_coverage") or {}
+    updated = cov.get("updated_f1_f13") or {}
+    assert updated.get("cells", 0) > 0
+    assert updated.get("pct", 100) < 100

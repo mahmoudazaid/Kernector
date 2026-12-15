@@ -29,7 +29,7 @@ Preserve all configs. Extend; do not discard prior work.
 | **C — Graphify-primary** | Graphify-first consumer matching | Minimal / via `#608` | After `#608` |
 | **D — oasdiff-only** | Contract-diff baseline | Adapter only (`#738`) | After `#738` persisted path; local PoC earlier |
 | **E — Hybrid** | oasdiff + AI + cross-source evidence | Yes | After `#738` |
-| **F — Competitor baselines** | Umbrella for F1–F10 (`#733`) | No | Time-boxed; non-blocking |
+| **F — Competitor baselines** | Umbrella for F1–F13 (`#733`) | No | Time-boxed; non-blocking |
 | **F1** | Atlassian Jira Planner / Rovo / Teamwork Graph | No | P0 docs → hands-on |
 | **F2** | Optic | No | P0 docs → hands-on |
 | **F3** | itemis ANALYZE | No | P0 docs → hands-on |
@@ -37,9 +37,12 @@ Preserve all configs. Extend; do not discard prior work.
 | **F5** | PactFlow | No | P0 docs → hands-on |
 | **F6** | Bump.sh | No | P1 time-boxed |
 | **F7** | CodeScene | No | P1 time-boxed |
-| **F8** | Tricentis SeaLights | No | P1; INCONCLUSIVE if no access |
+| **F8** | Tricentis SeaLights | No | P1; Tricentis docs (marketing URL 404 resolved) |
 | **F9** | Sourcegraph | No | P1 time-boxed |
 | **F10** | Atlas | No | P2 future DB capability; no GT scenario yet |
+| **F11** | CAST Imaging | No | P0 docs → hands-on |
+| **F12** | Xray AI Hub | No | P0 docs → hands-on (closed beta / MCP) |
+| **F13** | SonarQube | No | P1 time-boxed |
 | **G — External toolchain** | Graphify + Claude Code + Jira MCP (+ optional public MCPs / Xray if supported); **no Kernector** | **Forbidden** | After external tool access; stub is fail-closed until then |
 | **G+oasdiff** | G plus local oasdiff | Forbidden | Same as G; recorded as `variant=oasdiff` |
 
@@ -47,7 +50,7 @@ Graphify B/C and external toolchain G / G+oasdiff remain unchanged. Do not colla
 
 ### 3.0 Config F competitive intelligence
 
-Artifacts: `data/eval/spikes/734/competitors/` (`feature_matrix.json`, `market_entry_recommendations.json`, `EVIDENCE.md`) and `contracts/competitor_matrix.py`.
+Artifacts: `data/eval/spikes/734/competitors/` (`feature_matrix.json`, `market_presence_matrix.json`, `customer_matrix.json`, `pricing_matrix.json`, `adoption_matrix.json`, `distribution_matrix.json`, `market_entry_matrix.json`, `market_entry_recommendations.json`, `EVIDENCE.md`, `COMPETITIVE_INTELLIGENCE_REPORT.md`) and `contracts/competitor_matrix.py`.
 
 | Rule | Requirement |
 | --- | --- |
@@ -59,7 +62,9 @@ Artifacts: `data/eval/spikes/734/competitors/` (`feature_matrix.json`, `market_e
 | Access gaps | Report `INCONCLUSIVE` / `blocked_no_access` — do not simulate competitor products |
 | Specialized scoring | Score applicable dimensions only; do not penalize unrelated capabilities |
 | Atlas (F10) | Future assessment until approved DB-impact scenario + ground truth exist |
-| Market entry | Hypotheses only (`RETAIN`/`IMPROVE`/`INTEGRATE`/`DEFER`/`REASSESS`); willingness-to-pay deferred to `#725` / `#343` |
+| Market intelligence | Geographic presence, named customers, pricing tiers, adoption/distribution friction — docs ≠ measured |
+| Market entry | Opportunity classes (`EVIDENCE_BACKED_OPPORTUNITY` / `PROMISING_HYPOTHESIS` / `CROWDED_MARKET` / `INSUFFICIENT_EVIDENCE` / `REASSESS`) plus legacy RETAIN/IMPROVE/…; willingness-to-pay deferred to `#725` / `#343` |
+| Verification dates | Record actual verification date separately from original publication dates |
 
 ### 3.1 Config A seams (real product only)
 
@@ -233,4 +238,4 @@ Strategic decision criteria (report; no assumed winner):
 
 Every run records: dataset SHA, commit SHA, model ids/versions, case set version, GT freeze id, adapter version, config letter, timestamps. Config G also records Graphify / Claude Code / Jira MCP versions or session ids and permission scopes when available.
 
-Harness `ALLOWED_CONFIGS`: `A`–`G` plus competitor sub-configs `F1`–`F10`.
+Harness `ALLOWED_CONFIGS`: `A`–`G` plus competitor sub-configs `F1`–`F13`.

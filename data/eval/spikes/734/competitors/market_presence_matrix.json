@@ -1,0 +1,526 @@
+{
+  "verification_date": "2026-12-15",
+  "disclaimer": "Presence cells distinguish named customers, offices/partners, and marketplace-only. Do not infer market share. MENA often UNKNOWN.",
+  "competitors": {
+    "F1": {
+      "name": "Atlassian Jira Planner / Rovo / Teamwork Graph",
+      "regions": {
+        "germany": {
+          "status": "VERIFIED_OFFICE_OR_PARTNER",
+          "source_url": "https://www.atlassian.com/",
+          "notes": "Atlassian marketplace/partner ecosystem active in Germany; named Rovo customers not verified here."
+        },
+        "eu": {
+          "status": "VERIFIED_OFFICE_OR_PARTNER",
+          "source_url": "https://www.atlassian.com/",
+          "notes": "Atlassian has established EU commercial presence (offices/partners). Named Germany Rovo-specific customers not verified in this pass → not VERIFIED_CUSTOMERS."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.atlassian.com/",
+          "notes": "Regional Atlassian availability likely via Cloud; local named customers/partners not verified."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.atlassian.com/",
+          "notes": "Regional Atlassian availability likely via Cloud; local named customers/partners not verified."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.atlassian.com/",
+          "notes": "Regional Atlassian availability likely via Cloud; local named customers/partners not verified."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.atlassian.com/",
+          "notes": "Regional Atlassian availability likely via Cloud; local named customers/partners not verified."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.atlassian.com/",
+          "notes": "Regional Atlassian availability likely via Cloud; local named customers/partners not verified."
+        }
+      }
+    },
+    "F2": {
+      "name": "Optic",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.useoptic.com/docs",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "eu": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.useoptic.com/docs",
+          "notes": "Global SaaS/product availability does not prove named EU customer adoption without case studies."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.useoptic.com/docs",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.useoptic.com/docs",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.useoptic.com/docs",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.useoptic.com/docs",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.useoptic.com/docs",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F3": {
+      "name": "itemis ANALYZE",
+      "regions": {
+        "germany": {
+          "status": "VERIFIED_CUSTOMERS",
+          "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+          "notes": "Named German/EU automotive customers quoted on product page (Knorr-Bremse, KOSTAL, I.G. Bauerhin, DENSO). Paid usage confirmed as customers of the product; invoice amounts unknown."
+        },
+        "eu": {
+          "status": "VERIFIED_CUSTOMERS",
+          "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+          "notes": "Same named customers; itemis AG is EU/Germany-based vendor."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F4": {
+      "name": "Teamscale",
+      "regions": {
+        "germany": {
+          "status": "VERIFIED_CUSTOMERS",
+          "source_url": "https://teamscale.com/cases/bmw-group",
+          "notes": "Official case studies: BMW Group quality control; MAN Truck & Bus quality analysis. German vendor CQSE/Teamscale. Do not extrapolate market share."
+        },
+        "eu": {
+          "status": "VERIFIED_CUSTOMERS",
+          "source_url": "https://teamscale.com/cases",
+          "notes": "German automotive cases imply EU commercial adoption; additional EU logos not over-interpreted."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://teamscale.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://teamscale.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://teamscale.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://teamscale.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://teamscale.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F5": {
+      "name": "PactFlow",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://pactflow.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "eu": {
+          "status": "UNKNOWN",
+          "source_url": "https://pactflow.io/",
+          "notes": "Global SaaS/product availability does not prove named EU customer adoption without case studies."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://pactflow.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://pactflow.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://pactflow.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://pactflow.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://pactflow.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F6": {
+      "name": "Bump.sh",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://bump.sh/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "eu": {
+          "status": "UNKNOWN",
+          "source_url": "https://bump.sh/",
+          "notes": "Global SaaS/product availability does not prove named EU customer adoption without case studies."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://bump.sh/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://bump.sh/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://bump.sh/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://bump.sh/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://bump.sh/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F7": {
+      "name": "CodeScene",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://codescene.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "eu": {
+          "status": "UNKNOWN",
+          "source_url": "https://codescene.com/",
+          "notes": "Global SaaS/product availability does not prove named EU customer adoption without case studies."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://codescene.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://codescene.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://codescene.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://codescene.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://codescene.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F8": {
+      "name": "Tricentis SeaLights",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+          "notes": "Tricentis present in DE market generally; SeaLights-named DE customers not verified."
+        },
+        "eu": {
+          "status": "VERIFIED_OFFICE_OR_PARTNER",
+          "source_url": "https://www.tricentis.com/",
+          "notes": "Tricentis is a global vendor with EU presence; SeaLights-specific named regional customers not verified."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F9": {
+      "name": "Sourcegraph",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://sourcegraph.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "eu": {
+          "status": "UNKNOWN",
+          "source_url": "https://sourcegraph.com/",
+          "notes": "Global SaaS/product availability does not prove named EU customer adoption without case studies."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://sourcegraph.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://sourcegraph.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://sourcegraph.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://sourcegraph.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://sourcegraph.com/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F10": {
+      "name": "Atlas",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://atlasgo.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "eu": {
+          "status": "UNKNOWN",
+          "source_url": "https://atlasgo.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://atlasgo.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://atlasgo.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://atlasgo.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://atlasgo.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://atlasgo.io/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F11": {
+      "name": "CAST Imaging",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.castsoftware.com/",
+          "notes": "EU cases exist; Germany-specific named customers not isolated in sources reviewed."
+        },
+        "eu": {
+          "status": "VERIFIED_CUSTOMERS",
+          "source_url": "https://learn.castsoftware.com/case-studies/persistent-slashes-time-in-building-modernization-plan-for-leading-energy-providers-key-application",
+          "notes": "Case studies reference European energy provider, European public transport SI engagement, Atos European application service centers, Accenture European FS client — customers often anonymized."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.castsoftware.com/",
+          "notes": "No reliable MENA named-customer evidence located this pass."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.castsoftware.com/",
+          "notes": "No reliable MENA named-customer evidence located this pass."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.castsoftware.com/",
+          "notes": "No reliable MENA named-customer evidence located this pass."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.castsoftware.com/",
+          "notes": "No reliable MENA named-customer evidence located this pass."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.castsoftware.com/",
+          "notes": "No reliable MENA named-customer evidence located this pass."
+        }
+      }
+    },
+    "F12": {
+      "name": "Xray AI Hub",
+      "regions": {
+        "germany": {
+          "status": "VERIFIED_MARKETPLACE_ONLY",
+          "source_url": "https://www.getxray.app/",
+          "notes": "Marketplace availability ≠ verified German customer adoption list."
+        },
+        "eu": {
+          "status": "VERIFIED_MARKETPLACE_ONLY",
+          "source_url": "https://www.getxray.app/",
+          "notes": "Xray available on Atlassian Marketplace EU-wide; named regional customers not verified."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    },
+    "F13": {
+      "name": "SonarQube",
+      "regions": {
+        "germany": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.sonarsource.com/",
+          "notes": "Widespread Community Build usage plausible; verified named commercial DE customers not listed this pass."
+        },
+        "eu": {
+          "status": "VERIFIED_OFFICE_OR_PARTNER",
+          "source_url": "https://www.sonarsource.com/",
+          "notes": "SonarSource is EU-headquartered (Geneva area) with broad European adoption; specific named DE/MENA customers not enumerated here."
+        },
+        "egypt": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.sonarsource.com/products/sonarqube/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "saudi_arabia": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.sonarsource.com/products/sonarqube/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "uae": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.sonarsource.com/products/sonarqube/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_gcc": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.sonarsource.com/products/sonarqube/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        },
+        "other_mena": {
+          "status": "UNKNOWN",
+          "source_url": "https://www.sonarsource.com/products/sonarqube/",
+          "notes": "No reliable named-customer or office evidence located for this region in this pass. Do not infer share from logos/jobs/partners alone."
+        }
+      }
+    }
+  }
+}

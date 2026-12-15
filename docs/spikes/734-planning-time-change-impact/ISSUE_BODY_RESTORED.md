@@ -11,7 +11,7 @@ Validate whether **Kernector can reliably identify evidence-backed change impact
 **Timebox:** Sprint 08 (independent configs) → complete configs that need persisted contract changes after `#738`  
 **Size:** XL
 
-> Dedicated technical benchmark. Does **not** replace `#608` (Graphify), `#715` (production accuracy gate), `#343` / `#725` (commercial validation). Competitor baselines live under **Configuration F** (F1–F10), coordinated with `#733` (not the outdated Config E designation). Keep oasdiff behind the provider-agnostic contract-change interface (`#735`–`#738`). Configuration G stays inside `#734` (no duplicate benchmark ticket).
+> Dedicated technical benchmark. Does **not** replace `#608` (Graphify), `#715` (production accuracy gate), `#343` / `#725` (commercial validation). Competitor baselines live under **Configuration F** (F1–F13), coordinated with `#733` (not the outdated Config E designation). Keep oasdiff behind the provider-agnostic contract-change interface (`#735`–`#738`). Configuration G stays inside `#734` (no duplicate benchmark ticket).
 
 ## Business hypothesis
 
@@ -56,7 +56,7 @@ Evaluate **contract detection** and **downstream impact analysis** as separate s
 | **C — Graphify-primary** | Graphify-primary consumer matching | After `#608` |
 | **D — oasdiff-only** | Contract change detection via oasdiff adapter only | After `#738` for persisted path; local PoC may run earlier |
 | **E — oasdiff + AI + cross-source evidence** | Hybrid: oasdiff contract deltas + AI + project evidence | After `#738` |
-| **F — Competitor baselines** | Umbrella for F1–F10 (see `#733`) | Time-boxed; non-blocking for Phase 1 foundation merge |
+| **F — Competitor baselines** | Umbrella for F1–F13 (see `#733`) | Time-boxed; non-blocking for Phase 1 foundation merge |
 | **F1** | Atlassian Jira Planner / Rovo / Teamwork Graph | P0 — docs then hands-on |
 | **F2** | Optic | P0 — docs then hands-on |
 | **F3** | itemis ANALYZE | P0 — docs then hands-on |
@@ -64,12 +64,15 @@ Evaluate **contract detection** and **downstream impact analysis** as separate s
 | **F5** | PactFlow | P0 — docs then hands-on |
 | **F6** | Bump.sh | P1 time-boxed |
 | **F7** | CodeScene | P1 time-boxed |
-| **F8** | Tricentis SeaLights | P1; INCONCLUSIVE if access unavailable |
+| **F8** | Tricentis SeaLights | P1; Tricentis docs (marketing 404 resolved) |
 | **F9** | Sourcegraph | P1 time-boxed |
 | **F10** | Atlas | P2 future DB capability assessment |
+| **F11** | CAST Imaging | P0 — docs then hands-on |
+| **F12** | Xray AI Hub | P0 — docs then hands-on |
+| **F13** | SonarQube | P1 time-boxed |
 | **G — External toolchain (no Kernector)** | Graphify + Claude Code + Jira MCP (+ optional public MCPs / Xray if supported). Optional **G+oasdiff** variant. No Kernector retrieval, indexing, reasoning, orchestration, or analysis. | After external tool/credential access; stub is fail-closed until then |
 
-**Config F rules:** evidence-backed feature matrix under `data/eval/spikes/734/competitors/`; missing docs → `UNKNOWN` (never invent unsupported); documented claims ≠ measured scores; no simulated competitor runs; market-entry actions are hypotheses only (willingness-to-pay → `#725` / `#343`). Preserve Graphify B/C and G/G+oasdiff unchanged.
+**Config F rules:** evidence-backed competitive & market intelligence matrices under `data/eval/spikes/734/competitors/` (feature, market presence, customers, pricing, adoption, distribution, market entry); missing docs → `UNKNOWN` (never invent unsupported); documented claims ≠ measured scores; no simulated competitor runs; market-entry opportunity classes are hypotheses only (willingness-to-pay → `#725` / `#343`). Preserve Graphify B/C and G/G+oasdiff unchanged.
 
 Preserve existing acceptance criteria and harness under `data/eval/spikes/734/` and `docs/spikes/734-planning-time-change-impact/`. Extend configs and case coverage without discarding prior Phase 1 foundation work.
 
@@ -137,7 +140,7 @@ Document measurement methods, baselines, dataset coverage, and limitations in th
 
 ## Deliverables
 
-1. Extended configuration matrix (A–G + F1–F10) + PROTOCOL updates
+1. Extended configuration matrix (A–G + F1–F13) + PROTOCOL updates
 2. Reusable evaluation foundation under `data/eval/spikes/734/`
 3. Config F competitor feature matrix + evidence log under `data/eval/spikes/734/competitors/`
 4. Runs for independent configs in Sprint 08; hybrid/persisted configs after `#738`; F1–F5 hands-on when access exists
@@ -154,7 +157,7 @@ Document measurement methods, baselines, dataset coverage, and limitations in th
 | `#371` | Fixtures only |
 | `#715` | Later production accuracy gate |
 | `#725` / `#343` | Commercial validation (separate) |
-| `#733` | Competitor Configuration F (F1–F10) coordination — not Config E |
+| `#733` | Competitor Configuration F (F1–F13) coordination — not Config E |
 
 ## Docs map
 

@@ -1,106 +1,173 @@
 {
-  "verification_date": "2026-03-15",
-  "disclaimer": "These are market-entry hypotheses for #734 Config F only. They do not claim market demand, willingness to pay, or commercial superiority. Customer validation remains with #725 and #343. Technical differentiation is separated from customer willingness to pay.",
+  "disclaimer": "Market-entry classifications for #734 competitive intelligence only. Do not claim commercial superiority. Customer willingness to pay remains with #725 and #343. UNKNOWN competitor capabilities are never treated as verified Kernector advantages. Also coordinates with #725 and #343.",
   "candidates": [
     {
       "id": "jira_story_change_risk_reviewer",
       "title": "Jira Story Change Risk Reviewer",
-      "existing_competitors": ["F1", "F3", "F4", "F7"],
-      "verified_differentiation": "Atlassian Rovo/Planner owns the Jira surface; Kernector's hypothesized edge is planning-time multi-source change risk with provenance and abstention before coding — not verified as superior in hands-on F1 runs yet.",
+      "existing_competitors": [
+        "F1",
+        "F3",
+        "F4",
+        "F12"
+      ],
+      "verified_differentiation": "Hypothesized multi-source provenance + abstention before coding — not hands-on verified vs F1/F12.",
       "evidence_strength": "documentation_only",
-      "customer_problem_addressed": "Review proposed Jira work for downstream risk before implementation starts.",
-      "implementation_readiness": "EXPERIMENTAL — Config A harness + AskKnowledge PoC; not GA.",
-      "adoption_friction": "High if sold as Jira replacement; lower if integrated beside Jira/Rovo. Requires trusted connectors and evidence freshness.",
+      "customer_problem_addressed": "Jira Story Change Risk Reviewer",
+      "implementation_readiness": "EXPERIMENTAL — Config A harness",
+      "adoption_friction": "Must integrate beside Rovo/Xray, not replace Jira",
       "remaining_validation_requirements": [
-        "Hands-on F1 comparison on frozen #734 scenarios",
-        "Customer interviews via #725/#343",
-        "Measure time-to-first-useful-result vs Rovo"
+        "#725/#343",
+        "access for F1/F12"
       ],
       "recommended_action": "IMPROVE",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "planning_time_business_requirement_conflict",
+      "title": "Planning-time Business Requirement Conflict Detection",
+      "existing_competitors": [
+        "F3",
+        "F1"
+      ],
+      "verified_differentiation": "Insufficient hands-on proof vs itemis",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Planning-time Business Requirement Conflict Detection",
+      "implementation_readiness": "PLANNED",
+      "adoption_friction": "ASPICE buyers locked into specialized ALM",
+      "remaining_validation_requirements": [
+        "Do not sell as itemis replacement without evidence"
+      ],
+      "recommended_action": "INTEGRATE",
+      "opportunity_class": "CROWDED_MARKET",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "superseded_requirements_obsolete_functionality",
+      "title": "Superseded Requirements and Obsolete Functionality Detection",
+      "existing_competitors": [
+        "F3",
+        "F1",
+        "F9"
+      ],
+      "verified_differentiation": "Not verified",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Superseded Requirements and Obsolete Functionality Detection",
+      "implementation_readiness": "PLANNED",
+      "adoption_friction": "Needs trusted historical evidence",
+      "remaining_validation_requirements": [
+        "More evidence"
+      ],
+      "recommended_action": "REASSESS",
+      "opportunity_class": "INSUFFICIENT_EVIDENCE",
       "customer_willingness_to_pay": "deferred_to_725_343"
     },
     {
       "id": "cross_team_api_change_impact",
       "title": "Cross-team API Change Impact",
-      "existing_competitors": ["F2", "F5", "F6", "G"],
-      "verified_differentiation": "Optic, PactFlow, and Bump.sh adequately cover contract/breaking-change niches. Kernector differentiation would require joining API diffs with Jira/Xray/code evidence — not proven better than specializing tools.",
+      "existing_competitors": [
+        "F2",
+        "F5",
+        "F6",
+        "G"
+      ],
+      "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
       "evidence_strength": "documentation_only",
-      "customer_problem_addressed": "Understand producer/consumer blast radius of API changes across teams.",
-      "implementation_readiness": "PLANNED/EXPERIMENTAL — #735 and G+oasdiff paths; Kernector-native GA incomplete.",
-      "adoption_friction": "Competing with entrenched Pact/Optic/Bump workflows; INTEGRATE likely better than replace.",
+      "customer_problem_addressed": "Cross-team API Change Impact",
+      "implementation_readiness": "PLANNED via #735 / G+oasdiff",
+      "adoption_friction": "Entrenched contract-testing workflows",
       "remaining_validation_requirements": [
-        "Hands-on F2/F5/F6 on API scenarios",
-        "Clarify Optic archive/Atlassian trajectory",
-        "No invented benchmarks"
+        "Hands-on F2/F5"
       ],
       "recommended_action": "INTEGRATE",
+      "opportunity_class": "CROWDED_MARKET",
       "customer_willingness_to_pay": "deferred_to_725_343"
     },
     {
-      "id": "xray_test_impact_before_implementation",
-      "title": "Xray Test Impact before implementation",
-      "existing_competitors": ["F8", "F1", "F4"],
-      "verified_differentiation": "Tricentis quality intelligence / change-based testing is a strong incumbent claim; SeaLights-specific docs were INCONCLUSIVE (404). Kernector edge would be pre-implementation Jira→Xray impact with uncertainty — unverified hands-on.",
-      "evidence_strength": "inconclusive_for_F8",
-      "customer_problem_addressed": "Know which manual/automated Xray tests are affected before coding.",
-      "implementation_readiness": "PLANNED — scenarios exist; product incomplete.",
-      "adoption_friction": "Xray customers may already buy Tricentis stacks; integration vs displacement.",
-      "remaining_validation_requirements": [
-        "Obtain SeaLights-specific evidence or mark INCONCLUSIVE",
-        "Hands-on Xray scenario scoring",
-        "#725/#343 validation"
+      "id": "xray_manual_automated_test_impact",
+      "title": "Xray Manual and Automated Test Impact",
+      "existing_competitors": [
+        "F12",
+        "F8",
+        "F4"
       ],
-      "recommended_action": "REASSESS",
-      "customer_willingness_to_pay": "deferred_to_725_343"
-    },
-    {
-      "id": "business_requirement_conflict_detection",
-      "title": "Business Requirement Conflict Detection",
-      "existing_competitors": ["F3", "F1"],
-      "verified_differentiation": "itemis ANALYZE is a verified requirements/traceability specialist. Kernector must not claim superiority without hands-on F3 and customer proof.",
+      "verified_differentiation": "Pre-implementation multi-source impact still unproven vs F12/F8",
       "evidence_strength": "documentation_only",
-      "customer_problem_addressed": "Detect conflicting or superseded business requirements before delivery investment.",
-      "implementation_readiness": "PLANNED — frozen scenarios; not GA.",
-      "adoption_friction": "Safety-critical RE buyers already use specialized ALM/RE tools; regulated-domain trust gap.",
+      "customer_problem_addressed": "Xray Manual and Automated Test Impact",
+      "implementation_readiness": "PLANNED",
+      "adoption_friction": "MCP beta access; Tricentis stack lock-in",
       "remaining_validation_requirements": [
-        "Hands-on F3 on conflict/supersession scenarios",
-        "Segment fit vs itemis (regulated vs software-delivery packs)"
+        "Beta access",
+        "#725/#343"
       ],
-      "recommended_action": "RETAIN",
+      "recommended_action": "IMPROVE",
+      "opportunity_class": "PROMISING_HYPOTHESIS",
       "customer_willingness_to_pay": "deferred_to_725_343"
     },
     {
       "id": "automatic_cross_source_traceability",
       "title": "Automatic Cross-source Traceability",
-      "existing_competitors": ["F3", "F1", "F9"],
-      "verified_differentiation": "Traceability is crowded (itemis, Atlassian graph, code search). Kernector hypothesis is automatic cross-source evidence with freshness — documentation-only so far.",
-      "evidence_strength": "documentation_only",
-      "customer_problem_addressed": "Maintain living links across Jira, code, APIs, and tests without manual matrices.",
-      "implementation_readiness": "PLANNED/EXPERIMENTAL.",
-      "adoption_friction": "Requires broad connector trust; competing with Teamwork Graph for Atlassian-centric orgs.",
-      "remaining_validation_requirements": [
-        "Compare F1 Teamwork Graph vs Kernector evidence protocol",
-        "Customer validation #725/#343"
+      "existing_competitors": [
+        "F3",
+        "F1",
+        "F11",
+        "F9"
       ],
-      "recommended_action": "IMPROVE",
+      "verified_differentiation": "Freshness/provenance hypothesis only",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Automatic Cross-source Traceability",
+      "implementation_readiness": "PLANNED/EXPERIMENTAL",
+      "adoption_friction": "Connector trust",
+      "remaining_validation_requirements": [
+        "Hands-on"
+      ],
+      "recommended_action": "INTEGRATE",
+      "opportunity_class": "CROWDED_MARKET",
       "customer_willingness_to_pay": "deferred_to_725_343"
     },
     {
       "id": "vendor_independent_change_intelligence",
       "title": "Vendor-independent Change Intelligence",
-      "existing_competitors": ["F1", "F4", "F9", "G"],
-      "verified_differentiation": "Self-hosted + BYOK + MCP interoperability are IMPLEMENTED platform traits for Kernector; commercial willingness to pay for vendor independence is unvalidated. Config G shows external toolchains can approximate pieces without Kernector.",
-      "evidence_strength": "platform_implemented_plus_documentation_competitors",
-      "customer_problem_addressed": "Avoid lock-in while getting planning-time change intelligence across tools.",
-      "implementation_readiness": "Platform IMPLEMENTED; change-intelligence product EXPERIMENTAL.",
-      "adoption_friction": "Buyers may prefer suite convenience (Atlassian/Tricentis) over independence.",
-      "remaining_validation_requirements": [
-        "Config G commercial metrics without inventing scores",
-        "#725/#343 willingness-to-pay for independence",
-        "Hands-on F1–F5"
+      "existing_competitors": [
+        "F1",
+        "F12",
+        "F8",
+        "G"
       ],
-      "recommended_action": "RETAIN",
+      "verified_differentiation": "Kernector platform self-host/BYOK IMPLEMENTED; commercial demand unvalidated. F1 DC connectors do NOT provide independent Rovo.",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Vendor-independent Change Intelligence",
+      "implementation_readiness": "Platform ready; product EXPERIMENTAL",
+      "adoption_friction": "Prefer suite convenience vs independence",
+      "remaining_validation_requirements": [
+        "#725/#343 WTP for independence"
+      ],
+      "recommended_action": "IMPROVE",
+      "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "self_hosted_byok_change_intelligence",
+      "title": "Self-hosted and BYOK Change Intelligence",
+      "existing_competitors": [
+        "F1",
+        "F8",
+        "F11",
+        "F13",
+        "F4"
+      ],
+      "verified_differentiation": "Intersection of self-host/BYOK + planning-time multi-source impact is sparsely covered",
+      "evidence_strength": "documentation_only",
+      "customer_problem_addressed": "Self-hosted and BYOK Change Intelligence",
+      "implementation_readiness": "Platform IMPLEMENTED; CI product EXPERIMENTAL",
+      "adoption_friction": "Ops burden",
+      "remaining_validation_requirements": [
+        "Customer interviews #725/#343"
+      ],
+      "recommended_action": "IMPROVE",
+      "opportunity_class": "EVIDENCE_BACKED_OPPORTUNITY",
       "customer_willingness_to_pay": "deferred_to_725_343"
     }
-  ]
+  ],
+  "verification_date": "2026-12-15"
 }

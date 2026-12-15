@@ -10,7 +10,7 @@ from typing import Any
 
 ALLOWED_CONFIGS = frozenset(
     {"A", "B", "C", "D", "E", "F", "G"}
-    | {f"F{i}" for i in range(1, 11)}
+    | {f"F{i}" for i in range(1, 14)}
 )
 ALLOWED_FREEZE_STATUS = frozenset({"draft", "approved"})
 ALLOWED_CI_METHODS = frozenset({"cluster_bootstrap"})

@@ -15,7 +15,7 @@ class PredictionContractError(ValueError):
 
 ALLOWED_CONFIGS = frozenset(
     {"A", "B", "C", "D", "E", "F", "G"}
-    | {f"F{i}" for i in range(1, 11)}
+    | {f"F{i}" for i in range(1, 14)}
 )
 
 

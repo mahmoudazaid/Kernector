@@ -1,4 +1,4 @@
-"""Competitive feature matrix and market-entry contracts for #734 Config F.
+"""Competitive & market intelligence contracts for #734 Config F (F1–F13).
 
 Documented claims stay separate from experimentally measured benchmark results.
 Missing documentation must never be auto-classified as VERIFIED_UNSUPPORTED.
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 
-COMPETITOR_SUBCONFIGS = tuple(f"F{i}" for i in range(1, 11))
+COMPETITOR_SUBCONFIGS = tuple(f"F{i}" for i in range(1, 14))
 
 COMPETITOR_META = {
     "F1": {
@@ -53,7 +53,7 @@ COMPETITOR_META = {
     "F8": {
         "name": "Tricentis SeaLights",
         "priority": "P1",
-        "official_url": "https://www.tricentis.com/",
+        "official_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
     },
     "F9": {
         "name": "Sourcegraph",
@@ -64,6 +64,21 @@ COMPETITOR_META = {
         "name": "Atlas",
         "priority": "P2",
         "official_url": "https://atlasgo.io/",
+    },
+    "F11": {
+        "name": "CAST Imaging",
+        "priority": "P0",
+        "official_url": "https://www.castsoftware.com/imaging/capabilities",
+    },
+    "F12": {
+        "name": "Xray AI Hub",
+        "priority": "P0",
+        "official_url": "https://www.getxray.app/xrays-ai-capabilities/",
+    },
+    "F13": {
+        "name": "SonarQube",
+        "priority": "P1",
+        "official_url": "https://www.sonarsource.com/products/sonarqube/",
     },
 }
 
@@ -120,6 +135,16 @@ ALLOWED_MARKET_ACTIONS = frozenset(
     {"RETAIN", "IMPROVE", "INTEGRATE", "DEFER", "REASSESS"}
 )
 
+ALLOWED_OPPORTUNITY_CLASSES = frozenset(
+    {
+        "EVIDENCE_BACKED_OPPORTUNITY",
+        "PROMISING_HYPOTHESIS",
+        "CROWDED_MARKET",
+        "INSUFFICIENT_EVIDENCE",
+        "REASSESS",
+    }
+)
+
 ALLOWED_EXECUTION_STATUS = frozenset(
     {
         "documentation_only",
@@ -128,6 +153,39 @@ ALLOWED_EXECUTION_STATUS = frozenset(
         "inconclusive",
         "not_applicable_future",
     }
+)
+
+ALLOWED_PRESENCE_STATUSES = frozenset(
+    {
+        "VERIFIED_CUSTOMERS",
+        "VERIFIED_OFFICE_OR_PARTNER",
+        "VERIFIED_MARKETPLACE_ONLY",
+        "UNKNOWN",
+        "NOT_APPLICABLE",
+    }
+)
+
+ALLOWED_PAID_USAGE = frozenset({"confirmed", "unconfirmed", "unknown"})
+
+ALLOWED_PRICE_TIERS = frozenset(
+    {
+        "published_list",
+        "verified_customer_spend",
+        "unconfirmed_third_party_estimate",
+        "quote_only",
+        "unknown",
+        "not_applicable",
+    }
+)
+
+MARKET_REGIONS = (
+    "germany",
+    "eu",
+    "egypt",
+    "saudi_arabia",
+    "uae",
+    "other_gcc",
+    "other_mena",
 )
 
 
@@ -177,14 +235,13 @@ def validate_competitor_evidence_row(raw: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(limitations, str) or not limitations.strip():
         raise CompetitorMatrixError("verification_limitations is required")
 
-    # Guardrail: do not invent measured experimental results in doc cells.
     if evidence_type == "hands_on_execution" and status == "UNKNOWN":
         raise CompetitorMatrixError(
             "hands_on_execution evidence cannot remain UNKNOWN without notes "
             "clarifying inconclusive outcome"
         )
 
-    return {
+    out = {
         "capability": capability or None,
         "status": status,
         "source_url": source_url.strip(),
@@ -193,6 +250,12 @@ def validate_competitor_evidence_row(raw: dict[str, Any]) -> dict[str, Any]:
         "evidence_type": evidence_type,
         "verification_limitations": limitations.strip(),
     }
+    pub = raw.get("publication_date")
+    if pub is not None:
+        if not isinstance(pub, str):
+            raise CompetitorMatrixError("publication_date must be a string")
+        out["publication_date"] = pub.strip()
+    return out
 
 
 def _validate_capability_cell(
@@ -319,6 +382,7 @@ def validate_feature_matrix(raw: dict[str, Any]) -> dict[str, Any]:
         "kernector": out_kernector,
         "execution_status": out_exec,
         "notes": raw.get("notes"),
+        "unknown_coverage": raw.get("unknown_coverage"),
     }
 
 
@@ -389,3 +453,224 @@ def validate_market_entry_recommendations(raw: dict[str, Any]) -> dict[str, Any]
         "candidates": out,
         "verification_date": raw.get("verification_date"),
     }
+
+
+def validate_market_presence_matrix(raw: dict[str, Any]) -> dict[str, Any]:
+    """Validate geographic market presence matrix."""
+    if not isinstance(raw, dict):
+        raise CompetitorMatrixError("market presence matrix must be an object")
+    verification_date = raw.get("verification_date")
+    if not isinstance(verification_date, str) or not verification_date.strip():
+        raise CompetitorMatrixError("verification_date is required")
+    competitors = raw.get("competitors")
+    if not isinstance(competitors, dict):
+        raise CompetitorMatrixError("competitors must be an object")
+    missing = [c for c in COMPETITOR_SUBCONFIGS if c not in competitors]
+    if missing:
+        raise CompetitorMatrixError(f"missing competitors: {missing}")
+    for config_id in COMPETITOR_SUBCONFIGS:
+        entry = competitors[config_id]
+        if not isinstance(entry, dict):
+            raise CompetitorMatrixError(f"{config_id} must be an object")
+        regions = entry.get("regions")
+        if not isinstance(regions, dict):
+            raise CompetitorMatrixError(f"{config_id}.regions must be an object")
+        for region in MARKET_REGIONS:
+            cell = regions.get(region)
+            if not isinstance(cell, dict):
+                raise CompetitorMatrixError(
+                    f"{config_id}.regions.{region} must be an object"
+                )
+            status = str(cell.get("status", "")).strip()
+            if status not in ALLOWED_PRESENCE_STATUSES:
+                raise CompetitorMatrixError(
+                    f"{config_id}.{region}.status invalid: {status!r}"
+                )
+            src = cell.get("source_url")
+            if not isinstance(src, str) or not src.startswith(("http://", "https://")):
+                raise CompetitorMatrixError(
+                    f"{config_id}.{region}.source_url required"
+                )
+            notes = cell.get("notes")
+            if not isinstance(notes, str) or not notes.strip():
+                raise CompetitorMatrixError(f"{config_id}.{region}.notes required")
+    return raw
+
+
+def validate_customer_matrix(raw: dict[str, Any]) -> dict[str, Any]:
+    """Validate named customer intelligence rows."""
+    if not isinstance(raw, dict):
+        raise CompetitorMatrixError("customer matrix must be an object")
+    if not isinstance(raw.get("verification_date"), str):
+        raise CompetitorMatrixError("verification_date is required")
+    customers = raw.get("customers")
+    if not isinstance(customers, list):
+        raise CompetitorMatrixError("customers must be a list")
+    required = (
+        "company",
+        "country",
+        "industry",
+        "competitor",
+        "use_case",
+        "business_outcome",
+        "paid_usage",
+        "source_url",
+        "kernector_opportunity",
+    )
+    for idx, row in enumerate(customers):
+        if not isinstance(row, dict):
+            raise CompetitorMatrixError(f"customers[{idx}] must be an object")
+        missing = [f for f in required if f not in row]
+        if missing:
+            raise CompetitorMatrixError(f"customers[{idx}] missing: {missing}")
+        if row["competitor"] not in COMPETITOR_SUBCONFIGS and row["competitor"] != "G":
+            raise CompetitorMatrixError(
+                f"customers[{idx}].competitor must be F1–F13 or G"
+            )
+        if row["paid_usage"] not in ALLOWED_PAID_USAGE:
+            raise CompetitorMatrixError(
+                f"customers[{idx}].paid_usage invalid: {row['paid_usage']!r}"
+            )
+        src = row["source_url"]
+        if not isinstance(src, str) or not src.startswith(("http://", "https://")):
+            raise CompetitorMatrixError(f"customers[{idx}].source_url invalid")
+    return raw
+
+
+def validate_pricing_matrix(raw: dict[str, Any]) -> dict[str, Any]:
+    """Validate pricing and licensing matrix."""
+    if not isinstance(raw, dict):
+        raise CompetitorMatrixError("pricing matrix must be an object")
+    if not isinstance(raw.get("verification_date"), str):
+        raise CompetitorMatrixError("verification_date is required")
+    competitors = raw.get("competitors")
+    if not isinstance(competitors, dict):
+        raise CompetitorMatrixError("competitors must be an object")
+    missing = [c for c in COMPETITOR_SUBCONFIGS if c not in competitors]
+    if missing:
+        raise CompetitorMatrixError(f"missing competitors: {missing}")
+    for config_id in COMPETITOR_SUBCONFIGS:
+        entry = competitors[config_id]
+        if not isinstance(entry, dict):
+            raise CompetitorMatrixError(f"{config_id} must be an object")
+        tier = str(entry.get("pricing_evidence_tier", "")).strip()
+        if tier not in ALLOWED_PRICE_TIERS:
+            raise CompetitorMatrixError(
+                f"{config_id}.pricing_evidence_tier invalid: {tier!r}"
+            )
+        src = entry.get("source_url")
+        if not isinstance(src, str) or not src.startswith(("http://", "https://")):
+            raise CompetitorMatrixError(f"{config_id}.source_url required")
+        notes = entry.get("notes")
+        if not isinstance(notes, str) or not notes.strip():
+            raise CompetitorMatrixError(f"{config_id}.notes required")
+    return raw
+
+
+def validate_adoption_matrix(raw: dict[str, Any]) -> dict[str, Any]:
+    """Validate adoption / distribution friction matrix."""
+    if not isinstance(raw, dict):
+        raise CompetitorMatrixError("adoption matrix must be an object")
+    if not isinstance(raw.get("verification_date"), str):
+        raise CompetitorMatrixError("verification_date is required")
+    competitors = raw.get("competitors")
+    if not isinstance(competitors, dict):
+        raise CompetitorMatrixError("competitors must be an object")
+    dims = (
+        "onboarding",
+        "integration_effort",
+        "manual_traceability",
+        "deployment",
+        "workflow_integration",
+        "switching_costs",
+        "marketplace",
+        "sales_model",
+        "regional_distribution",
+        "maintenance",
+        "security",
+    )
+    missing = [c for c in COMPETITOR_SUBCONFIGS if c not in competitors]
+    if missing:
+        raise CompetitorMatrixError(f"missing competitors: {missing}")
+    for config_id in COMPETITOR_SUBCONFIGS:
+        entry = competitors[config_id]
+        if not isinstance(entry, dict):
+            raise CompetitorMatrixError(f"{config_id} must be an object")
+        for dim in dims:
+            cell = entry.get(dim)
+            if not isinstance(cell, dict):
+                raise CompetitorMatrixError(f"{config_id}.{dim} must be an object")
+            status = str(cell.get("status", "")).strip()
+            if status not in ALLOWED_COMPETITOR_STATUSES:
+                raise CompetitorMatrixError(
+                    f"{config_id}.{dim}.status invalid: {status!r}"
+                )
+            src = cell.get("source_url")
+            if not isinstance(src, str) or not src.startswith(("http://", "https://")):
+                raise CompetitorMatrixError(f"{config_id}.{dim}.source_url required")
+            notes = cell.get("notes")
+            if not isinstance(notes, str) or not notes.strip():
+                raise CompetitorMatrixError(f"{config_id}.{dim}.notes required")
+            if "measured" not in cell:
+                raise CompetitorMatrixError(
+                    f"{config_id}.{dim}.measured required (bool)"
+                )
+    return raw
+
+
+def validate_market_entry_matrix(raw: dict[str, Any]) -> dict[str, Any]:
+    """Validate opportunity classification matrix (no WTP claims)."""
+    if not isinstance(raw, dict):
+        raise CompetitorMatrixError("market entry matrix must be an object")
+    disclaimer = raw.get("disclaimer")
+    if not isinstance(disclaimer, str) or "725" not in disclaimer:
+        raise CompetitorMatrixError(
+            "disclaimer must reference #725/#343 willingness-to-pay separation"
+        )
+    opportunities = raw.get("opportunities")
+    if not isinstance(opportunities, list) or not opportunities:
+        raise CompetitorMatrixError("opportunities must be a non-empty list")
+    required = (
+        "id",
+        "title",
+        "existing_competitors",
+        "verified_competitor_coverage",
+        "verified_differentiation",
+        "target_customer_segment",
+        "evidence_of_customer_spending",
+        "adoption_friction",
+        "switching_costs",
+        "distribution_channels",
+        "implementation_readiness",
+        "required_product_improvements",
+        "remaining_validation",
+        "opportunity_class",
+        "customer_willingness_to_pay",
+    )
+    for idx, row in enumerate(opportunities):
+        if not isinstance(row, dict):
+            raise CompetitorMatrixError(f"opportunities[{idx}] must be an object")
+        missing = [f for f in required if f not in row]
+        if missing:
+            raise CompetitorMatrixError(f"opportunities[{idx}] missing: {missing}")
+        oc = str(row["opportunity_class"]).strip()
+        if oc not in ALLOWED_OPPORTUNITY_CLASSES:
+            raise CompetitorMatrixError(
+                f"opportunities[{idx}].opportunity_class invalid: {oc!r}"
+            )
+        wtp = str(row["customer_willingness_to_pay"]).strip()
+        if wtp not in {"deferred_to_725_343", "not_validated"}:
+            raise CompetitorMatrixError(
+                f"opportunities[{idx}].customer_willingness_to_pay must defer "
+                "to #725/#343"
+            )
+        if not isinstance(row["existing_competitors"], list):
+            raise CompetitorMatrixError(
+                f"opportunities[{idx}].existing_competitors must be a list"
+            )
+    return raw
+
+
+def validate_distribution_matrix(raw: dict[str, Any]) -> dict[str, Any]:
+    """Alias structure: distribution lives alongside adoption; validate shared shape."""
+    return validate_adoption_matrix(raw)

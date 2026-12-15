@@ -1,0 +1,890 @@
+{
+  "verification_date": "2026-12-15",
+  "disclaimer": "measured=false for all cells — no timed onboarding experiments executed. Documented capabilities only.",
+  "competitors": {
+    "F1": {
+      "onboarding": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Included in Cloud for eligible plans — low friction if already on Atlassian Cloud. Not measured.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.atlassian.com/migration/rovo-connectors-data-center",
+        "notes": "Cloud SaaS Rovo; DC content via connectors into Cloud. Not fully self-hosted.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Native Jira/Confluence/Rovo surface.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "High if displacing Atlassian suite; low as add-on inside suite.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://www.atlassian.com/",
+        "notes": "Atlassian product/marketplace ecosystem.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Self-serve Cloud + enterprise sales.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.atlassian.com/software/rovo",
+        "notes": "Cloud permissions/Teamwork Graph respect access; org admin controls.",
+        "measured": false
+      }
+    },
+    "F2": {
+      "onboarding": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.useoptic.com/docs",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F3": {
+      "onboarding": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Connectors across engineering tools; non-invasive layer — setup non-trivial. Not measured.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Reduces manual matrices but link maintenance still part of process.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Enterprise ALM-style deployment; confirm SaaS vs self-host with vendor.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "High in regulated ASPICE toolchains once embedded.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Enterprise / partner-led (quote).",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "German vendor with DE automotive customers.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.itemis.com/en/products/itemis-analyze/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F4": {
+      "onboarding": {
+        "status": "UNKNOWN",
+        "source_url": "https://teamscale.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://teamscale.com/",
+        "notes": "Requires analysis pipeline / VCS integration.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://teamscale.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://teamscale.com/",
+        "notes": "Self-hosted and cloud options per marketing.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "UNKNOWN",
+        "source_url": "https://teamscale.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "UNKNOWN",
+        "source_url": "https://teamscale.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://teamscale.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://teamscale.com/",
+        "notes": "Self-serve tiers + enterprise.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://teamscale.com/cases/bmw-group",
+        "notes": "Strong Germany automotive footprint (case studies).",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://teamscale.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://teamscale.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F5": {
+      "onboarding": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://docs.pactflow.io/",
+        "notes": "Requires contract tests and CI wiring. Not measured.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://pactflow.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://pactflow.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "UNKNOWN",
+        "source_url": "https://pactflow.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://pactflow.io/",
+        "notes": "CI/CD and broker workflows; GitHub etc. common.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://pactflow.io/",
+        "notes": "High once contract suites exist; complementary to Kernector more than replace.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://pactflow.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://pactflow.io/pricing/",
+        "notes": "Self-serve SaaS + enterprise (SmartBear).",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://pactflow.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://pactflow.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://pactflow.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F6": {
+      "onboarding": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://bump.sh/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F7": {
+      "onboarding": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://codescene.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F8": {
+      "onboarding": {
+        "status": "UNKNOWN",
+        "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://docs.tricentis.com/tosca-latest/en-us/content/sealights_integration/sealights_integration_overview.htm",
+        "notes": "Agents, build session IDs, Tosca Cloud execution path.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://docs.tricentis.com/tosca-latest/en-us/content/sealights_integration/sealights_integration_overview.htm",
+        "notes": "SeaLights SaaS-only per Tosca docs.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://docs.tricentis.com/tosca-latest/en-us/content/sealights_integration/sealights_integration_overview.htm",
+        "notes": "Tosca/CI oriented; not native Jira planning.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "UNKNOWN",
+        "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.tricentis.com/",
+        "notes": "Enterprise sales (Tricentis).",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://docs.tricentis.com/all/manuals/sealights.htm",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F9": {
+      "onboarding": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://sourcegraph.com/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F10": {
+      "onboarding": {
+        "status": "NOT_APPLICABLE",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Future DB-impact scope until GT approved.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "UNKNOWN",
+        "source_url": "https://atlasgo.io/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      }
+    },
+    "F11": {
+      "onboarding": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://doc.castsoftware.com/imaging/",
+        "notes": "Source packaging + analysis nodes; multi-step. Case studies report weeks for deep understanding — not our measurement.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.castsoftware.com/imaging/capabilities",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.castsoftware.com/imaging/capabilities",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://doc.castsoftware.com/imaging/install/global/docker/",
+        "notes": "Self-hosted Docker scenarios documented.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://doc.castsoftware.com/imaging/mcp-server/connect/",
+        "notes": "MCP for AI clients; IDE/Jira native planning not primary.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://doc.castsoftware.com/imaging/",
+        "notes": "High once analysis corpus established; complementary positioning for Kernector.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.castsoftware.com/",
+        "notes": "Atlassian Marketplace presence not verified for Imaging core.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.castsoftware.com/",
+        "notes": "Enterprise + SI partner motion (Persistent, Accenture, Atos cases).",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.castsoftware.com/imaging/capabilities",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.castsoftware.com/imaging/capabilities",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://doc.castsoftware.com/imaging/install/before-you-start/components/",
+        "notes": "Auth/SSO components documented.",
+        "measured": false
+      }
+    },
+    "F12": {
+      "onboarding": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+        "notes": "Low if Xray already installed; MCP closed-beta is an access blocker.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.getxray.app/",
+        "notes": "Cloud and DC Xray; AI/MCP edition-dependent.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+        "notes": "Native Jira + Xray; Rovo summarizer; MCP agents.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+        "notes": "High for test management replacement; Kernector complementary for planning-time impact.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://www.getxray.app/",
+        "notes": "Atlassian Marketplace distribution.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.getxray.app/pricing/",
+        "notes": "Marketplace self-serve + enterprise editions.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.getxray.app/xrays-ai-capabilities/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://docs.getxray.app/space/XRAYCLOUD/1864335368/Xray%20MCP",
+        "notes": "MCP uses Xray user permissions.",
+        "measured": false
+      }
+    },
+    "F13": {
+      "onboarding": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.sonarsource.com/products/sonarqube/",
+        "notes": "CI scanner setup well documented; Community path. Not measured here.",
+        "measured": false
+      },
+      "integration_effort": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.sonarsource.com/products/sonarqube/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "manual_traceability": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.sonarsource.com/products/sonarqube/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "deployment": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://www.sonarsource.com/plans-and-pricing/sonarqube/",
+        "notes": "Self-hosted Community/Server; Cloud separate.",
+        "measured": false
+      },
+      "workflow_integration": {
+        "status": "VERIFIED_SUPPORTED",
+        "source_url": "https://docs.sonarsource.com/sonarqube-server/discovering/sonarqube-server-editions",
+        "notes": "GitHub/GitLab/Azure DevOps/Bitbucket; Jira Cloud on Server editions.",
+        "measured": false
+      },
+      "switching_costs": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.sonarsource.com/products/sonarqube/",
+        "notes": "High once quality gates entrenched; different problem space than Kernector planning impact.",
+        "measured": false
+      },
+      "marketplace": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.sonarsource.com/products/sonarqube/",
+        "notes": "IDE plugins and marketplace extensions common; not Atlassian-app primary.",
+        "measured": false
+      },
+      "sales_model": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://www.sonarsource.com/plans-and-pricing/sonarqube/",
+        "notes": "Self-serve Developer trial + enterprise sales.",
+        "measured": false
+      },
+      "regional_distribution": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.sonarsource.com/products/sonarqube/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "maintenance": {
+        "status": "UNKNOWN",
+        "source_url": "https://www.sonarsource.com/products/sonarqube/",
+        "notes": "Insufficient documentation for a verified classification this pass.",
+        "measured": false
+      },
+      "security": {
+        "status": "VERIFIED_PARTIAL",
+        "source_url": "https://docs.sonarsource.com/sonarqube-server/discovering/sonarqube-server-editions",
+        "notes": "IdP/governance features on Enterprise+.",
+        "measured": false
+      }
+    }
+  }
+}

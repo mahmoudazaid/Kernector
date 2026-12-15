@@ -8,8 +8,8 @@ Reusable evaluation foundation for planning-time change impact.
 | `cases/` | Eligible case definitions (prediction inputs only) |
 | `planning_time_evidence/` | Cut-off-bounded evidence packs |
 | `ground_truth/` | Dual-reviewed GT (adapters must not read) |
-| `runs/` | Versioned Config A–G / F1–F10 run records |
-| `competitors/` | Config F feature matrix, evidence log, market-entry hypotheses |
+| `runs/` | Versioned Config A–G / F1–F13 run records |
+| `competitors/` | Config F competitive & market intelligence matrices (F1–F13) |
 | `scripts/` | Inventory / eligibility / integrity helpers |
 | `contracts/comparative_metrics.py` | Commercial differentiation metrics (A–G) |
 | `contracts/competitor_matrix.py` | Config F capability / evidence / market-entry schemas |
@@ -33,7 +33,7 @@ Config A product orchestration lives under `docs/spikes/734-planning-time-change
 
 Config G (external toolchain, no Kernector) lives under `docs/spikes/734-planning-time-change-impact/poc/config_g/`. It must not import product trees; the stub marks dimensions unsupported until live Graphify + Claude Code + Jira MCP access is available.
 
-Config F (competitor baselines F1–F10) lives under `competitors/`. Documentation-only cells are valid; hands-on gaps stay INCONCLUSIVE. Do not invent pricing, customers, or measured scores. `#733` coordinates Configuration F (not the outdated Config E designation).
+Config F (competitor baselines F1–F13) lives under `competitors/`. Matrices: feature, market presence, customers, pricing, adoption, distribution, market entry. Documentation-only cells are valid; hands-on gaps stay INCONCLUSIVE. Do not invent pricing, customers, or measured scores. `#733` coordinates Configuration F (not the outdated Config E designation).
 
 ## Authorization gates
 
