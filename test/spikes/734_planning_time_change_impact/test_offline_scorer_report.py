@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
+
 from contracts.ground_truth import validate_ground_truth
-from contracts.offline_scorer import build_phase1_report_payload, score_cases
+from contracts.offline_scorer import (
+    OfflineScorerError,
+    build_phase1_report_payload,
+    score_cases,
+)
 from contracts.predictions import validate_prediction
 
 
@@ -64,6 +70,53 @@ def test_offline_scorer_blocks_go_without_frozen_gt() -> None:
     assert payload["technical_status"] == "blocked_awaiting_gt"
     assert payload["ci_method"] == "cluster_bootstrap"
     assert payload.get("outcome") is None
+
+
+def test_offline_scorer_rejects_unexecuted_external_toolchain() -> None:
+    gt = _gt(
+        "c-g",
+        [{"kind": "work_item", "target_id": "WI-1", "evidence_refs": ["e1"]}],
+    )
+    pred = _pred(
+        "c-g",
+        config="G",
+        pins={"config": "G"},
+        unsupported_dimensions=[
+            "work_items",
+            "requirements",
+            "tests",
+            "conflicts",
+        ],
+        product_gaps=["external_toolchain_not_executed"],
+    )
+    with pytest.raises(OfflineScorerError, match="external_toolchain_not_executed"):
+        score_cases([(pred, gt, "epic-g")], gt_status="absent", n_resamples=10)
+
+
+def test_offline_scorer_allows_out_of_scope_unexecuted_stub() -> None:
+    gt = _gt(
+        "c-g-oos",
+        [{"kind": "work_item", "target_id": "WI-1", "evidence_refs": ["e1"]}],
+    )
+    pred = _pred(
+        "c-g-oos",
+        config="G",
+        pins={"config": "G"},
+        out_of_scope_dimensions=[
+            "work_items",
+            "requirements",
+            "tests",
+            "conflicts",
+        ],
+        product_gaps=["external_toolchain_not_executed"],
+    )
+    result = score_cases(
+        [(pred, gt, "epic-g-oos")],
+        gt_status="absent",
+        n_resamples=10,
+    )
+    assert result.totals["work_items"].false_negative == 0
+    assert result.totals["work_items"].true_positive == 0
 
 
 def test_offline_scorer_abstention_does_not_hide_fn() -> None:

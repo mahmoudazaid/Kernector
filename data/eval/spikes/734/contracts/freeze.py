@@ -12,6 +12,9 @@ ALLOWED_CONFIGS = frozenset(
     {"A", "B", "C", "D", "E", "F", "G"}
     | {f"F{i}" for i in range(1, 14)}
 )
+# Configs that may run without an LLM prompt (empty prompt_content_hashes OK).
+PROMPTLESS_CONFIGS = frozenset({"D"})
+ALLOWED_VARIANTS = frozenset({"oasdiff"})
 ALLOWED_FREEZE_STATUS = frozenset({"draft", "approved"})
 ALLOWED_CI_METHODS = frozenset({"cluster_bootstrap"})
 DRIFT_STATUS = "corpus_hash_drift_awaiting_reapproval"
@@ -40,7 +43,7 @@ class FreezeContractError(ValueError):
 
 @dataclass(frozen=True)
 class RunRecordPins:
-    """Reproducibility pins for a Config A run (LLM text not in identity)."""
+    """Reproducibility pins for a scored run (LLM text not in identity)."""
 
     config: str
     adapter_version: str
@@ -57,11 +60,13 @@ class RunRecordPins:
     gt_freeze_id: str | None
     cluster_key: str
     ci_method: str
+    variant: str | None
+    external_tool_versions: dict[str, str]
     raw: dict[str, Any]
 
     def identity_payload(self) -> dict[str, Any]:
         """Stable identity fields (excludes wall-clock timestamps)."""
-        return {
+        payload: dict[str, Any] = {
             "config": self.config,
             "adapter_version": self.adapter_version,
             "dataset_sha256": self.dataset_sha256,
@@ -79,7 +84,12 @@ class RunRecordPins:
             "gt_freeze_id": self.gt_freeze_id,
             "cluster_key": self.cluster_key,
             "ci_method": self.ci_method,
+            "variant": self.variant,
+            "external_tool_versions": dict(
+                sorted(self.external_tool_versions.items())
+            ),
         }
+        return payload
 
     def identity_hash(self) -> str:
         payload = json.dumps(
@@ -118,9 +128,12 @@ def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
         )
 
     hashes = raw["prompt_content_hashes"]
-    if not isinstance(hashes, dict) or not hashes:
+    if not isinstance(hashes, dict):
+        raise FreezeContractError("prompt_content_hashes must be an object")
+    if not hashes and config not in PROMPTLESS_CONFIGS:
         raise FreezeContractError(
-            "prompt_content_hashes must be a non-empty object"
+            "prompt_content_hashes must be a non-empty object "
+            f"(empty allowed only for promptless configs {sorted(PROMPTLESS_CONFIGS)})"
         )
     for key, value in hashes.items():
         if not isinstance(key, str) or not isinstance(value, str) or not value:
@@ -146,6 +159,35 @@ def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
     if gt_freeze_id is not None:
         gt_freeze_id = str(gt_freeze_id)
 
+    variant_raw = raw.get("variant")
+    variant: str | None
+    if variant_raw is None or variant_raw == "":
+        variant = None
+    else:
+        variant = str(variant_raw)
+        if variant not in ALLOWED_VARIANTS:
+            raise FreezeContractError(
+                f"variant must be one of {sorted(ALLOWED_VARIANTS)} or absent; "
+                f"got {variant!r}"
+            )
+
+    tool_versions_raw = raw.get("external_tool_versions", {})
+    if tool_versions_raw is None:
+        tool_versions_raw = {}
+    if not isinstance(tool_versions_raw, dict):
+        raise FreezeContractError("external_tool_versions must be an object")
+    external_tool_versions: dict[str, str] = {}
+    for key, value in tool_versions_raw.items():
+        if not isinstance(key, str) or not key:
+            raise FreezeContractError(
+                "external_tool_versions keys must be non-empty strings"
+            )
+        if not isinstance(value, str) or not value.strip():
+            raise FreezeContractError(
+                "external_tool_versions values must be non-empty strings"
+            )
+        external_tool_versions[key] = value
+
     return RunRecordPins(
         config=config,
         adapter_version=str(raw["adapter_version"]),
@@ -162,6 +204,8 @@ def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
         gt_freeze_id=gt_freeze_id,
         cluster_key=cluster_key,
         ci_method=ci_method,
+        variant=variant,
+        external_tool_versions=external_tool_versions,
         raw=raw,
     )
 

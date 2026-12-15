@@ -19,6 +19,7 @@ if str(HARNESS_ROOT) not in sys.path:
 
 from contracts.ground_truth import validate_ground_truth  # noqa: E402
 from contracts.offline_scorer import (  # noqa: E402
+    OfflineScorerError,
     build_phase1_report_payload,
     score_cases,
 )
@@ -98,13 +99,16 @@ def main(argv: list[str] | None = None) -> int:
         )
     config = next(iter(configs))
 
-    result = score_cases(
-        pairs,
-        cluster_key=args.cluster_key,
-        config=config,
-        gt_status=args.gt_status,
-        safety_hard_fail=args.safety_hard_fail,
-    )
+    try:
+        result = score_cases(
+            pairs,
+            cluster_key=args.cluster_key,
+            config=config,
+            gt_status=args.gt_status,
+            safety_hard_fail=args.safety_hard_fail,
+        )
+    except OfflineScorerError as exc:
+        raise SystemExit(str(exc)) from exc
     payload = build_phase1_report_payload(result)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

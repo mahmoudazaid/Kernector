@@ -12,7 +12,11 @@ from contracts.comparative_metrics import (
     ComparativeMetricsError,
     validate_comparative_metrics,
 )
-from contracts.freeze import ALLOWED_CONFIGS, FreezeContractError, validate_run_record_pins
+from contracts.freeze import (
+    ALLOWED_CONFIGS,
+    FreezeContractError,
+    validate_run_record_pins,
+)
 from contracts.predictions import PredictionContractError, validate_prediction
 from contracts.report import ReportContractError, validate_phase1_report
 
@@ -34,6 +38,11 @@ def _full_pins(**overrides):
         "gt_freeze_id": None,
         "cluster_key": "epic",
         "ci_method": "cluster_bootstrap",
+        "external_tool_versions": {
+            "graphify": "0.0.0-stub",
+            "claude_code": "unpinned",
+            "jira_mcp": "unpinned",
+        },
     }
     base.update(overrides)
     return base
@@ -46,11 +55,47 @@ def test_allowed_configs_include_a_through_g() -> None:
 def test_run_record_pins_accept_config_g() -> None:
     pins = validate_run_record_pins(_full_pins())
     assert pins.config == "G"
+    assert pins.external_tool_versions["graphify"] == "0.0.0-stub"
 
 
-def test_run_record_pins_accept_config_d() -> None:
-    pins = validate_run_record_pins(_full_pins(config="D", model_id="oasdiff"))
+def test_run_record_pins_variant_changes_identity() -> None:
+    plain = validate_run_record_pins(_full_pins())
+    with_variant = validate_run_record_pins(_full_pins(variant="oasdiff"))
+    assert plain.identity_hash() != with_variant.identity_hash()
+    assert with_variant.variant == "oasdiff"
+
+
+def test_run_record_pins_tool_versions_change_identity() -> None:
+    a = validate_run_record_pins(
+        _full_pins(external_tool_versions={"graphify": "1.0.0"})
+    )
+    b = validate_run_record_pins(
+        _full_pins(external_tool_versions={"graphify": "2.0.0"})
+    )
+    assert a.identity_hash() != b.identity_hash()
+
+
+def test_run_record_pins_reject_unknown_variant() -> None:
+    with pytest.raises(FreezeContractError, match="variant"):
+        validate_run_record_pins(_full_pins(variant="oasdif"))
+
+
+def test_run_record_pins_accept_config_d_without_prompt_hashes() -> None:
+    pins = validate_run_record_pins(
+        _full_pins(
+            config="D",
+            model_id="oasdiff",
+            prompt_content_hashes={},
+            external_tool_versions={"oasdiff": "1.0.0"},
+        )
+    )
     assert pins.config == "D"
+    assert pins.prompt_content_hashes == {}
+
+
+def test_run_record_pins_reject_empty_prompt_hashes_for_config_g() -> None:
+    with pytest.raises(FreezeContractError, match="prompt_content_hashes"):
+        validate_run_record_pins(_full_pins(prompt_content_hashes={}))
 
 
 def test_run_record_pins_reject_unknown_config() -> None:
@@ -83,6 +128,23 @@ def test_prediction_accepts_config_g_out_of_scope_stub() -> None:
     )
     assert pred.config == "G"
     assert "work_items" in pred.out_of_scope_dimensions
+
+
+def test_prediction_rejects_pins_config_mismatch() -> None:
+    with pytest.raises(PredictionContractError, match="pins.config"):
+        validate_prediction(
+            {
+                "case_id": "c1",
+                "config": "A",
+                "adapter_version": "0.1.0",
+                "pins": {"config": "G"},
+                "impacts": [],
+                "abstained_dimensions": [],
+                "unsupported_dimensions": ["work_items"],
+                "no_impact": False,
+                "product_gaps": [],
+            }
+        )
 
 
 def test_prediction_rejects_unknown_config_letter() -> None:
@@ -130,7 +192,10 @@ def test_phase1_report_rejects_unknown_config() -> None:
 
 
 def test_comparative_metrics_require_all_commercial_keys() -> None:
-    raw = {key: {"status": "not_measured", "notes": "pending"} for key in COMPARATIVE_METRIC_KEYS}
+    raw = {
+        key: {"status": "not_measured", "notes": "pending"}
+        for key in COMPARATIVE_METRIC_KEYS
+    }
     validated = validate_comparative_metrics(raw)
     assert set(validated.keys()) == set(COMPARATIVE_METRIC_KEYS)
 
@@ -147,15 +212,17 @@ def test_comparative_metrics_reject_missing_key() -> None:
 
 def test_comparative_metrics_reject_fabricated_measured_without_value() -> None:
     raw = {
-        key: {"status": "not_measured", "notes": "pending"} for key in COMPARATIVE_METRIC_KEYS
+        key: {"status": "not_measured", "notes": "pending"}
+        for key in COMPARATIVE_METRIC_KEYS
     }
     raw["cost_per_analysis"] = {"status": "measured", "notes": "invented"}
     with pytest.raises(ComparativeMetricsError, match="value"):
         validate_comparative_metrics(raw)
 
 
-# Config G may import stdlib (minus importlib), contracts.*, and level-1 relatives.
-# Product trees, sibling poc.*, parent relatives, importlib, and __import__ are forbidden.
+# Config G may import stdlib (minus importlib), contracts.* except ground_truth,
+# and level-1 relatives. Product trees, sibling poc.*, parent relatives,
+# importlib, and __import__ are forbidden.
 _CONFIG_G_ALLOWED_TOP = frozenset(
     {
         "contracts",
@@ -184,6 +251,7 @@ _CONFIG_G_ALLOWED_TOP = frozenset(
         "string",
         "traceback",
         "logging",
+        "pprint",
     }
 )
 _CONFIG_G_FORBIDDEN_TOP = frozenset(
@@ -200,13 +268,21 @@ _CONFIG_G_FORBIDDEN_TOP = frozenset(
 )
 
 
+def _is_ground_truth_module(mod: str) -> bool:
+    return mod == "contracts.ground_truth" or mod.startswith(
+        "contracts.ground_truth."
+    )
+
+
 def _config_g_import_offenses(tree: ast.AST, path_name: str) -> list[str]:
     offenders: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 top = alias.name.split(".", 1)[0]
-                if top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
+                if _is_ground_truth_module(alias.name):
+                    offenders.append(f"{path_name}: import {alias.name}")
+                elif top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
                     offenders.append(f"{path_name}: import {alias.name}")
         elif isinstance(node, ast.ImportFrom):
             if node.level and node.level > 1:
@@ -222,7 +298,9 @@ def _config_g_import_offenses(tree: ast.AST, path_name: str) -> list[str]:
             top = mod.split(".", 1)[0] if mod else ""
             if not top:
                 continue
-            if top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
+            if _is_ground_truth_module(mod):
+                offenders.append(f"{path_name}: from {mod}")
+            elif top in _CONFIG_G_FORBIDDEN_TOP or top not in _CONFIG_G_ALLOWED_TOP:
                 offenders.append(f"{path_name}: from {mod}")
         elif isinstance(node, ast.Call):
             func = node.func
@@ -234,6 +312,7 @@ def _config_g_import_offenses(tree: ast.AST, path_name: str) -> list[str]:
 
 
 def test_config_g_poc_import_allowlist() -> None:
+    """Config G may only import allowlisted modules (no GT / product / poc)."""
     poc_root = (
         Path(__file__).resolve().parents[3]
         / "docs"
@@ -251,7 +330,7 @@ def test_config_g_poc_import_allowlist() -> None:
 
 
 def test_config_g_allowlist_rejects_poc_product_importlib_and_parent_relative() -> None:
-    """Guard regression: product trees, poc.*, importlib, __import__, parent relatives."""
+    """Guard regression: product trees, poc.*, GT, importlib, __import__, parents."""
     cases = [
         "import application.ask_knowledge",
         "from poc.runner import run_config_a_case",
@@ -260,6 +339,7 @@ def test_config_g_allowlist_rejects_poc_product_importlib_and_parent_relative() 
         "from importlib import import_module",
         "from ..runner import run_config_a_case",
         "from infrastructure.config import settings",
+        "from contracts.ground_truth import validate_ground_truth",
         '__import__("application.project_context")',
         'importlib.import_module("application.project_context")',
     ]
@@ -272,6 +352,7 @@ def test_config_g_allowlist_permits_level1_relative_and_contracts() -> None:
     for source in (
         "from . import helper",
         "from contracts.predictions import validate_prediction",
+        "from contracts.freeze import ALLOWED_VARIANTS",
         "from typing import Any",
     ):
         tree = ast.parse(source)

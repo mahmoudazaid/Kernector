@@ -24,6 +24,10 @@ from contracts.scoring import (
 )
 
 
+class OfflineScorerError(ValueError):
+    """Raised when offline scoring cannot produce a measured result."""
+
+
 @dataclass(frozen=True)
 class ScoredCase:
     """Per-case confusion counts keyed by dimension."""
@@ -62,6 +66,16 @@ def score_cases(
     """
     scored: list[ScoredCase] = []
     for prediction, gt, cluster_id in pairs:
+        if "external_toolchain_not_executed" in prediction.product_gaps:
+            # Allow fully out-of-scope stubs (unscored 0/0/0); reject otherwise
+            # so unsupported/abstention paths cannot look like measured FN.
+            if set(prediction.out_of_scope_dimensions) < set(CORE_DIMENSIONS):
+                raise OfflineScorerError(
+                    f"case {prediction.case_id}: cannot score prediction with "
+                    "product_gaps containing external_toolchain_not_executed "
+                    "unless all core dimensions are out_of_scope "
+                    "(not a measured run)"
+                )
         counts = score_prediction_against_gt(prediction, gt)
         scored.append(
             ScoredCase(

@@ -20,7 +20,7 @@ ALLOWED_GT_STATUS = frozenset({"draft", "dual_reviewed", "frozen"})
 ALLOWED_IMPACT_KINDS = frozenset(
     {"work_item", "requirement", "test", "conflict", "regression_risk"}
 )
-# Same vocabulary as ImpactCase.core_dimensions (PROTOCOL §5 / §6).
+# Same vocabulary as ImpactCase.core_dimensions (PROTOCOL §5 / §7).
 ALLOWED_ABSTAIN_DIMENSIONS = CORE_DIMENSIONS
 
 

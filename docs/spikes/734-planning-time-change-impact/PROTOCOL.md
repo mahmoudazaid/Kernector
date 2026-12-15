@@ -102,20 +102,29 @@ Stub path: `docs/spikes/734-planning-time-change-impact/poc/config_g/`.
 
 ## 4. Evaluation scope (all configs)
 
-Score whether each config can identify (or correctly abstain on):
+**Harness-scored today (Phase 1):** only the four core dimensions —
+`work_items`, `requirements`, `tests`, `conflicts` — with impact kinds
+`work_item`, `requirement`, `test`, `conflict`, `regression_risk`.
 
-- Affected business requirements
-- Producer and consumer APIs
+**Aspirational comparison scope (not yet in prediction / GT / scoring
+vocabulary):**
+
+- Affected business requirements *(partially covered by `requirements`)*
+- Producer and consumer APIs / breaking-change detection
 - Cross-repository dependencies
 - Affected code, functions, and services
 - Affected teams and ownership
-- Affected automated and manual tests
-- Affected Jira work items and documentation
-- Breaking changes and compatibility risks
+- Affected automated and manual tests *(partially covered by `tests`)*
+- Affected Jira work items and documentation *(partially covered by `work_items`)*
+- Breaking changes and compatibility risks / separate contract-detection dimension
 - Evidence-backed findings and explicit uncertainty
 - Planning-time risks before implementation begins
 
-Separate **contract detection** and **downstream impact** score dimensions where applicable (esp. D / E / G+oasdiff).
+Until the vocabulary is extended, configs that produce native findings outside
+the four core dimensions must record them as `product_gaps` / comparative
+`unsupported` — not as invented scored impacts. Separate **contract detection**
+and **downstream impact** score dimensions remain an unimplemented gap
+(esp. D / E / G+oasdiff).
 
 ## 5. Case eligibility (core)
 
@@ -144,9 +153,10 @@ Freeze before runs:
 - Impact-type vocabulary
 - Micro vs macro acceptance metric (**TBD at feasibility freeze** — default proposal: micro for GO, macro reported)
 - Empty denominators and duplicate predictions → unscored dimension, not automatic fail
-- Precision ≥90% and Recall ≥80% on **lower** 95% CI bounds for statistical GO
+- Precision ≥90% and Recall ≥80% on **lower** 95% CI bounds for statistical GO (this is the technical GO rule; aspirational tables elsewhere do not override it)
 - Abstention / unsupported → count as false negative for recall denominators
 - Pre-declared ``out_of_scope_dimensions`` (config does not claim the dimension) → unscored BinaryCounts(0,0,0), not FN
+- Predictions carrying `external_toolchain_not_executed` must not be scored as measured runs (reject unless all core dimensions are pre-declared `out_of_scope_dimensions`)
 
 Sample-size note: 139 / 246 are estimation-precision guides only. Recalculate N from expected performance above thresholds, power, clustering, and chosen CI method ([NIST handbook](https://www.itl.nist.gov/div898/handbook/)) before claiming GO N.
 

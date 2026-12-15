@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from contracts.freeze import ALLOWED_VARIANTS
 from contracts.predictions import ImpactPrediction, validate_prediction
 
 
@@ -45,6 +46,12 @@ def run_config_g_case(
     if pins.get("config") != "G":
         raise ConfigGRunnerError("Config G runner requires pins.config == 'G'")
 
+    if variant is not None and variant not in ALLOWED_VARIANTS:
+        raise ConfigGRunnerError(
+            f"unknown Config G variant {variant!r}; "
+            f"allowed: {sorted(ALLOWED_VARIANTS)}"
+        )
+
     if execute_external:
         raise ConfigGRunnerError(
             "live Graphify/Claude Code/Jira MCP execution is not wired; "
@@ -52,15 +59,17 @@ def run_config_g_case(
         )
 
     gaps = list(DEFAULT_GAPS)
+    pins_out = dict(pins)
     if variant == "oasdiff":
         gaps.append("g_plus_oasdiff_variant_not_executed")
+        pins_out["variant"] = "oasdiff"
 
     return validate_prediction(
         {
             "case_id": case_id,
             "config": "G",
-            "adapter_version": str(pins.get("adapter_version", "0.1.0-g-stub")),
-            "pins": pins,
+            "adapter_version": str(pins_out.get("adapter_version", "0.1.0-g-stub")),
+            "pins": pins_out,
             "impacts": [],
             "abstained_dimensions": [],
             "unsupported_dimensions": [],

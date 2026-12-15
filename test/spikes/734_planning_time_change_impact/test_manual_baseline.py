@@ -60,6 +60,17 @@ def test_invalid_condition_fails() -> None:
         validate_manual_baseline_record(_valid(condition="llm_judge"))
 
 
+def test_config_g_assisted_condition_accepted() -> None:
+    record = validate_manual_baseline_record(
+        _valid(
+            record_id="mb-synth-001-config-g",
+            condition="config_g_assisted",
+            order_index=2,
+        )
+    )
+    assert record.condition == "config_g_assisted"
+
+
 def test_summarize_pair_net_savings() -> None:
     manual = validate_manual_baseline_record(_valid())
     assisted = validate_manual_baseline_record(

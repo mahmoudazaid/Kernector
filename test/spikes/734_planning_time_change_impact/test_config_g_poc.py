@@ -40,14 +40,20 @@ def test_stub_rejects_execute_external_simulation() -> None:
         )
 
 
-def test_oasdiff_variant_records_gap_without_inventing_results() -> None:
+def test_oasdiff_variant_records_gap_and_pin() -> None:
     pred = run_config_g_case(
         case_id="case-g-oasdiff",
         pins=_pins(),
         variant="oasdiff",
     )
     assert "g_plus_oasdiff_variant_not_executed" in pred.product_gaps
+    assert pred.pins.get("variant") == "oasdiff"
     assert pred.impacts == ()
+
+
+def test_unknown_variant_rejected() -> None:
+    with pytest.raises(ConfigGRunnerError, match="unknown Config G variant"):
+        run_config_g_case(case_id="case-g", pins=_pins(), variant="oasdif")
 
 
 def test_wrong_config_letter_rejected() -> None:

@@ -110,15 +110,15 @@ Preserve existing acceptance criteria and harness under `data/eval/spikes/734/` 
 
 Schema: `data/eval/spikes/734/contracts/comparative_metrics.py`. Never invent measured values.
 
-### Proposed MVP-aligned targets (preserve any stricter approved thresholds)
+### Technical GO thresholds (authoritative — matches PROTOCOL §7)
 
-| Metric | Proposed target |
+| Metric | Target |
 | --- | --- |
-| API Breaking Change Recall | ≥95% |
-| Consumer Impact Recall | ≥90% |
-| Impact Precision | ≥90% |
+| Impact Precision | ≥90% on **lower** 95% CI bound |
+| Impact Recall | ≥80% on **lower** 95% CI bound |
 | Evidence traceability | 100% on confirmed findings |
-| Impact analysis time reduction | ≥50% vs manual baseline |
+
+`meets_phase1_targets` / `technical_go_status` enforce the 90/80 lower-bound rule above. Aspirational product metrics (e.g. API breaking-change recall, consumer-impact recall ≥90%, analysis-time reduction) are **not** technical GO gates until vocabulary and harness scoring cover them.
 
 Document measurement methods, baselines, dataset coverage, and limitations in the run report. Treat **technical GO** and **commercial GO** (`#725`) as separate decisions.
 

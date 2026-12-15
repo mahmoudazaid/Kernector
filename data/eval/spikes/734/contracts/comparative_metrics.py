@@ -32,8 +32,18 @@ class ComparativeMetricsError(ValueError):
     """Raised when comparative metric payloads are incomplete or fabricated."""
 
 
+def _value_is_nonempty(value: Any) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, str) and not value.strip():
+        return False
+    if isinstance(value, (list, dict, tuple, set)) and len(value) == 0:
+        return False
+    return True
+
+
 def validate_comparative_metrics(raw: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Validate comparative metric rows; measured rows require an explicit value."""
+    """Validate comparative metric rows; measured rows require a non-empty value."""
     if not isinstance(raw, dict):
         raise ComparativeMetricsError("comparative metrics must be an object")
 
@@ -59,12 +69,12 @@ def validate_comparative_metrics(raw: dict[str, Any]) -> dict[str, dict[str, Any
         has_value = "value" in row
         value = row.get("value") if has_value else None
         if status == "measured":
-            if not has_value or value is None or value == "":
+            if not has_value or not _value_is_nonempty(value):
                 raise ComparativeMetricsError(
                     f"{key}: measured status requires a non-empty value "
                     "(do not invent results)"
                 )
-        elif has_value and value is not None and value != "":
+        elif has_value and _value_is_nonempty(value):
             raise ComparativeMetricsError(
                 f"{key}: status {status!r} must not include a value"
             )
