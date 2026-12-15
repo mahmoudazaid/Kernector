@@ -103,19 +103,47 @@ class FreezeRecord:
     raw: dict[str, Any]
 
 
+def _require_nonblank_str(raw: dict[str, Any], field: str) -> str:
+    if field not in raw:
+        raise FreezeContractError(f"missing required pin fields: ['{field}']")
+    value = raw[field]
+    if value is None:
+        raise FreezeContractError(f"{field} must not be null")
+    if not isinstance(value, str):
+        raise FreezeContractError(f"{field} must be a string")
+    text = value.strip()
+    if not text:
+        raise FreezeContractError(f"{field} must be a non-empty string")
+    return text
+
+
 def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
-    """Validate reproducibility pins; fail closed on missing fields."""
+    """Validate reproducibility pins; fail closed on missing/null/blank fields."""
     if not isinstance(raw, dict):
         raise FreezeContractError("pins must be an object")
     missing = [f for f in REQUIRED_PIN_FIELDS if f not in raw]
     if missing:
         raise FreezeContractError(f"missing required pin fields: {missing}")
 
-    config = str(raw["config"])
+    config = _require_nonblank_str(raw, "config")
     if config not in ALLOWED_CONFIGS:
         raise FreezeContractError(
             f"config must be one of {sorted(ALLOWED_CONFIGS)}; got {config!r}"
         )
+
+    adapter_version = _require_nonblank_str(raw, "adapter_version")
+    dataset_sha256 = _require_nonblank_str(raw, "dataset_sha256")
+    commit_sha = _require_nonblank_str(raw, "commit_sha")
+    model_id = _require_nonblank_str(raw, "model_id")
+    model_version = _require_nonblank_str(raw, "model_version")
+    case_set_version = _require_nonblank_str(raw, "case_set_version")
+    cluster_key = _require_nonblank_str(raw, "cluster_key")
+    ci_method = _require_nonblank_str(raw, "ci_method")
+
+    if "working_tree_dirty" not in raw or raw["working_tree_dirty"] is None:
+        raise FreezeContractError("working_tree_dirty must be a boolean")
+    if not isinstance(raw["working_tree_dirty"], bool):
+        raise FreezeContractError("working_tree_dirty must be a boolean")
 
     hashes = raw["prompt_content_hashes"]
     if not isinstance(hashes, dict) or not hashes:
@@ -132,33 +160,37 @@ def validate_run_record_pins(raw: dict[str, Any]) -> RunRecordPins:
     if not isinstance(decoding, dict):
         raise FreezeContractError("decoding must be an object")
 
-    ci_method = str(raw["ci_method"])
     if ci_method not in ALLOWED_CI_METHODS:
         raise FreezeContractError(
             f"ci_method must be one of {sorted(ALLOWED_CI_METHODS)}"
         )
 
-    cluster_key = str(raw["cluster_key"]).strip()
-    if not cluster_key:
-        raise FreezeContractError("cluster_key is required")
+    if raw["retrieval_limit"] is None:
+        raise FreezeContractError("retrieval_limit must not be null")
+    if raw["assemble_token_budget"] is None:
+        raise FreezeContractError("assemble_token_budget must not be null")
 
     gt_freeze_id = raw.get("gt_freeze_id")
     if gt_freeze_id is not None:
-        gt_freeze_id = str(gt_freeze_id)
+        if not isinstance(gt_freeze_id, str) or not gt_freeze_id.strip():
+            raise FreezeContractError(
+                "gt_freeze_id must be a non-empty string when set"
+            )
+        gt_freeze_id = gt_freeze_id.strip()
 
     return RunRecordPins(
         config=config,
-        adapter_version=str(raw["adapter_version"]),
-        dataset_sha256=str(raw["dataset_sha256"]),
-        commit_sha=str(raw["commit_sha"]),
-        working_tree_dirty=bool(raw["working_tree_dirty"]),
-        model_id=str(raw["model_id"]),
-        model_version=str(raw["model_version"]),
+        adapter_version=adapter_version,
+        dataset_sha256=dataset_sha256,
+        commit_sha=commit_sha,
+        working_tree_dirty=raw["working_tree_dirty"],
+        model_id=model_id,
+        model_version=model_version,
         prompt_content_hashes={str(k): str(v) for k, v in hashes.items()},
         decoding=dict(decoding),
         retrieval_limit=int(raw["retrieval_limit"]),
         assemble_token_budget=int(raw["assemble_token_budget"]),
-        case_set_version=str(raw["case_set_version"]),
+        case_set_version=case_set_version,
         gt_freeze_id=gt_freeze_id,
         cluster_key=cluster_key,
         ci_method=ci_method,
@@ -209,15 +241,52 @@ def validate_freeze_record(raw: dict[str, Any]) -> FreezeRecord:
     pins = validate_run_record_pins(raw["pins"])
     gt_freeze_id = raw.get("gt_freeze_id")
     if gt_freeze_id is not None:
-        gt_freeze_id = str(gt_freeze_id)
+        if not isinstance(gt_freeze_id, str) or not gt_freeze_id.strip():
+            raise FreezeContractError(
+                "gt_freeze_id must be a non-empty string when set"
+            )
+        gt_freeze_id = gt_freeze_id.strip()
+
+    case_set_version = str(raw["case_set_version"]).strip()
+    cluster_key = str(raw["cluster_key"]).strip()
+    if not case_set_version or not cluster_key:
+        raise FreezeContractError(
+            "case_set_version and cluster_key must be non-empty"
+        )
+
+    if status == "approved":
+        if not gt_freeze_id:
+            raise FreezeContractError(
+                "approved freeze requires gt_freeze_id"
+            )
+        if pins.working_tree_dirty:
+            raise FreezeContractError(
+                "approved freeze requires working_tree_dirty=false"
+            )
+        if pins.gt_freeze_id != gt_freeze_id:
+            raise FreezeContractError(
+                "approved freeze gt_freeze_id must match pins.gt_freeze_id"
+            )
+        if pins.case_set_version != case_set_version:
+            raise FreezeContractError(
+                "approved freeze case_set_version must match pins.case_set_version"
+            )
+        if pins.cluster_key != cluster_key:
+            raise FreezeContractError(
+                "approved freeze cluster_key must match pins.cluster_key"
+            )
+        if pins.ci_method != ci_method:
+            raise FreezeContractError(
+                "approved freeze ci_method must match pins.ci_method"
+            )
 
     return FreezeRecord(
         freeze_id=str(raw["freeze_id"]),
         status=status,
         corpus_integrity_status=corpus_status,
-        case_set_version=str(raw["case_set_version"]),
+        case_set_version=case_set_version,
         gt_freeze_id=gt_freeze_id,
-        cluster_key=str(raw["cluster_key"]),
+        cluster_key=cluster_key,
         ci_method=ci_method,
         pins=pins,
         raw=raw,

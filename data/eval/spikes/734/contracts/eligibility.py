@@ -183,7 +183,8 @@ def _ticket_signals(ticket: dict[str, Any]) -> dict[str, Any]:
         outcome = bool(ticket.get("outcome_evidence_refs"))
     dims = ticket.get("core_dimensions_scorable_or_abstained")
     if dims is None:
-        dims = True
+        # Fail closed: scorability must be explicitly assessed.
+        dims = False
     ownership = ticket.get("ownership_verified")
     return {
         "planning_snapshot_recoverable": reconstructable,

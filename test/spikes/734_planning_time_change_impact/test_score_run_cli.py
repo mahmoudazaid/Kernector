@@ -144,6 +144,164 @@ def test_score_run_reports_non_a_config(tmp_path: Path) -> None:
     assert report["config"] == "F5"
 
 
+def test_score_run_missing_prediction_counts_as_fn(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--config",
+            "A",
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["safety_hard_fail"] is True
+    assert report["n_cases"] == 1
+
+
+def test_score_run_citations_invalid_forces_safety_hard_fail(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    pred_path = preds / "c1.json"
+    _write_pred(pred_path, case_id="c1", config="A", pins_config="A")
+    raw = json.loads(pred_path.read_text(encoding="utf-8"))
+    raw["citations_valid"] = False
+    pred_path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(json.dumps({"c1": "e1"}) + "\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["safety_hard_fail"] is True
+
+
+def test_score_run_rejects_cluster_map_case_set_mismatch(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_pred(preds / "c1.json", case_id="c1", config="A", pins_config="A")
+    _write_gt(gts / "c1.json", "c1")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(
+        json.dumps({"c1": "e1", "c2": "e1"}) + "\n", encoding="utf-8"
+    )
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "frozen case set mismatch" in (proc.stderr + proc.stdout)
+
+
+def test_score_run_gt_status_is_least_advanced(tmp_path: Path) -> None:
+    preds = tmp_path / "preds"
+    gts = tmp_path / "gts"
+    preds.mkdir()
+    gts.mkdir()
+    _write_pred(preds / "c1.json", case_id="c1", config="A", pins_config="A")
+    _write_pred(preds / "c2.json", case_id="c2", config="A", pins_config="A")
+    _write_gt(gts / "c1.json", "c1")
+    draft = {
+        "case_id": "c2",
+        "reviewer_a": "a",
+        "reviewer_b": "b",
+        "status": "draft",
+        "impacts": [
+            {
+                "kind": "work_item",
+                "target_id": "WI-1",
+                "evidence_refs": ["e1"],
+            }
+        ],
+        "no_impact": False,
+        "abstained_dimensions": [],
+    }
+    (gts / "c2.json").write_text(json.dumps(draft, indent=2) + "\n", encoding="utf-8")
+    cluster = tmp_path / "clusters.json"
+    cluster.write_text(
+        json.dumps({"c1": "e1", "c2": "e2"}) + "\n", encoding="utf-8"
+    )
+    out = tmp_path / "report.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCORE_RUN),
+            "--predictions-dir",
+            str(preds),
+            "--ground-truth-dir",
+            str(gts),
+            "--cluster-map",
+            str(cluster),
+            "--output",
+            str(out),
+        ],
+        cwd=str(SPIKE),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["gt_status"] == "draft"
+
+
 def test_validate_prediction_rejects_pins_config_mismatch() -> None:
     from contracts.predictions import PredictionContractError, validate_prediction
 

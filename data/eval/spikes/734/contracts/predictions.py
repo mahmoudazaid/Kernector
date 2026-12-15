@@ -5,8 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from contracts.cases import CORE_DIMENSIONS
-from contracts.ground_truth import ALLOWED_IMPACT_KINDS
+from contracts.cases import (
+    ALLOWED_IMPACT_KINDS,
+    CORE_DIMENSIONS,
+    KIND_TO_DIMENSION,
+)
 
 
 class PredictionContractError(ValueError):
@@ -140,6 +143,24 @@ def validate_prediction(raw: dict[str, Any]) -> ImpactPrediction:
                 evidence_refs=tuple(str(r) for r in refs),
                 confidence=confidence,
             )
+        )
+
+    impact_dims = {
+        KIND_TO_DIMENSION[impact.kind]
+        for impact in impacts
+        if impact.kind in KIND_TO_DIMENSION
+    }
+    abstain_overlap = impact_dims & set(abstained)
+    if abstain_overlap:
+        raise PredictionContractError(
+            "abstained_dimensions must not overlap impact kinds: "
+            f"{sorted(abstain_overlap)}"
+        )
+    unsupported_overlap = impact_dims & set(unsupported)
+    if unsupported_overlap:
+        raise PredictionContractError(
+            "unsupported_dimensions must not overlap impact kinds: "
+            f"{sorted(unsupported_overlap)}"
         )
 
     return ImpactPrediction(
