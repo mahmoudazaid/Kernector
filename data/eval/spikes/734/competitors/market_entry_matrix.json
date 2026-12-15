@@ -1,0 +1,250 @@
+{
+  "verification_date": "2026-12-15",
+  "disclaimer": "Market-entry classifications for #734 competitive intelligence only. Do not claim commercial superiority. Customer willingness to pay remains with #725 and #343. UNKNOWN competitor capabilities are never treated as verified Kernector advantages.",
+  "opportunities": [
+    {
+      "id": "jira_story_change_risk_reviewer",
+      "title": "Jira Story Change Risk Reviewer",
+      "existing_competitors": [
+        "F1",
+        "F3",
+        "F4",
+        "F12"
+      ],
+      "verified_competitor_coverage": "F1 owns Jira/Rovo surface (PARTIAL planning impact). F12 strengthens in-Jira test impact (beta MCP). F3/F4 cover RE/quality niches.",
+      "verified_differentiation": "Hypothesized multi-source provenance + abstention before coding — not hands-on verified vs F1/F12.",
+      "target_customer_segment": "Software delivery teams on Jira (fintech, SaaS, telecom)",
+      "evidence_of_customer_spending": "Atlassian Cloud + Xray Marketplace pricing show spend on adjacent problems; not Kernector WTP.",
+      "adoption_friction": "Must integrate beside Rovo/Xray, not replace Jira",
+      "switching_costs": "Low as add-on; high as suite replacement",
+      "distribution_channels": [
+        "Atlassian Marketplace hypothesis",
+        "direct enterprise"
+      ],
+      "implementation_readiness": "EXPERIMENTAL — Config A harness",
+      "required_product_improvements": [
+        "Hands-on F1/F12 benchmarks",
+        "Connector trust + freshness"
+      ],
+      "remaining_validation": [
+        "#725/#343",
+        "access for F1/F12"
+      ],
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "planning_time_business_requirement_conflict",
+      "title": "Planning-time Business Requirement Conflict Detection",
+      "existing_competitors": [
+        "F3",
+        "F1"
+      ],
+      "verified_competitor_coverage": "F3 verified for traceability/impact; conflict semantics often UNKNOWN.",
+      "verified_differentiation": "Insufficient hands-on proof vs itemis",
+      "target_customer_segment": "Regulated automotive vs software-delivery packs (segment carefully)",
+      "evidence_of_customer_spending": "itemis customers paying for traceability (DE automotive)",
+      "adoption_friction": "ASPICE buyers locked into specialized ALM",
+      "switching_costs": "High in regulated toolchains",
+      "distribution_channels": [
+        "direct",
+        "system integrators"
+      ],
+      "implementation_readiness": "PLANNED",
+      "required_product_improvements": [
+        "F3 hands-on",
+        "segment strategy"
+      ],
+      "remaining_validation": [
+        "Do not sell as itemis replacement without evidence"
+      ],
+      "opportunity_class": "CROWDED_MARKET",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "superseded_requirements_obsolete_functionality",
+      "title": "Superseded Requirements and Obsolete Functionality Detection",
+      "existing_competitors": [
+        "F3",
+        "F1",
+        "F9"
+      ],
+      "verified_competitor_coverage": "Mostly UNKNOWN/PARTIAL across matrix",
+      "verified_differentiation": "Not verified",
+      "target_customer_segment": "Multi-team product orgs with long-lived backlogs",
+      "evidence_of_customer_spending": "INSUFFICIENT for this specific problem",
+      "adoption_friction": "Needs trusted historical evidence",
+      "switching_costs": "Unknown",
+      "distribution_channels": [
+        "direct"
+      ],
+      "implementation_readiness": "PLANNED",
+      "required_product_improvements": [
+        "Scenario scoring",
+        "competitor hands-on"
+      ],
+      "remaining_validation": [
+        "More evidence"
+      ],
+      "opportunity_class": "INSUFFICIENT_EVIDENCE",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "cross_team_api_change_impact",
+      "title": "Cross-team API Change Impact",
+      "existing_competitors": [
+        "F2",
+        "F5",
+        "F6"
+      ],
+      "verified_competitor_coverage": "PactFlow/Bump VERIFIED for contract niches. Optic GitHub archived 2026-01-12; do not treat as an active independent channel.",
+      "verified_differentiation": "Only if joined with Jira/Xray/code — unproven",
+      "target_customer_segment": "API-producing platform teams",
+      "evidence_of_customer_spending": "Published SaaS pricing for PactFlow/Bump",
+      "adoption_friction": "Entrenched contract-testing workflows",
+      "switching_costs": "High for Pact replacement; lower as complement",
+      "distribution_channels": [
+        "complement PactFlow/Bump",
+        "GitHub"
+      ],
+      "implementation_readiness": "PLANNED via #735 / oasdiff",
+      "required_product_improvements": [
+        "Provider-agnostic contract-change"
+      ],
+      "remaining_validation": [
+        "Hands-on F5/F6; ignore archived Optic as primary path"
+      ],
+      "opportunity_class": "CROWDED_MARKET",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "xray_manual_automated_test_impact",
+      "title": "Xray Manual and Automated Test Impact",
+      "existing_competitors": [
+        "F12",
+        "F8",
+        "F4"
+      ],
+      "verified_competitor_coverage": "F12 VERIFIED_SUPPORTED for AI test impact (MCP beta). F8 VERIFIED_SUPPORTED change-based testing via SeaLights docs. F4 Test-Gap case studies.",
+      "verified_differentiation": "Pre-implementation multi-source impact still unproven vs F12/F8",
+      "target_customer_segment": "Jira+Xray QA orgs",
+      "evidence_of_customer_spending": "Xray Marketplace pricing; Tricentis enterprise",
+      "adoption_friction": "MCP beta access; Tricentis stack lock-in",
+      "switching_costs": "High vs Xray/SeaLights replacement",
+      "distribution_channels": [
+        "Atlassian Marketplace",
+        "complement Xray"
+      ],
+      "implementation_readiness": "PLANNED",
+      "required_product_improvements": [
+        "Xray connector depth",
+        "F12 hands-on"
+      ],
+      "remaining_validation": [
+        "Beta access",
+        "#725/#343"
+      ],
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "automatic_cross_source_traceability",
+      "title": "Automatic Cross-source Traceability",
+      "existing_competitors": [
+        "F3",
+        "F1",
+        "F11",
+        "F9"
+      ],
+      "verified_competitor_coverage": "F3 strong; F1 Teamwork Graph; F11 architecture graphs",
+      "verified_differentiation": "Freshness/provenance hypothesis only",
+      "target_customer_segment": "Multi-tool software delivery (non-ASPICE) teams",
+      "evidence_of_customer_spending": "itemis/CAST case studies show spend on related problems",
+      "adoption_friction": "Connector trust",
+      "switching_costs": "Medium",
+      "distribution_channels": [
+        "direct",
+        "SI partners"
+      ],
+      "implementation_readiness": "PLANNED/EXPERIMENTAL",
+      "required_product_improvements": [
+        "Evidence protocol completeness"
+      ],
+      "remaining_validation": [
+        "Hands-on"
+      ],
+      "opportunity_class": "CROWDED_MARKET",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "vendor_independent_change_intelligence",
+      "title": "Vendor-independent Change Intelligence",
+      "existing_competitors": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F8",
+        "F9",
+        "F10",
+        "F11",
+        "F12",
+        "F13"
+      ],
+      "verified_competitor_coverage": "F1/F12 VERIFIED_UNSUPPORTED for vendor independence. Multiple others are VERIFIED_PARTIAL (F2–F5, F9–F11, F13) or SaaS-locked (F8). Do not treat suite lock-in alone as a verified Kernector advantage.",
+      "verified_differentiation": "Hypothesis: multi-source planning-time impact without Atlassian/Tricentis lock-in. Platform self-host exists; commercial demand and superiority vs PARTIAL competitors unvalidated.",
+      "target_customer_segment": "Regulated / data-residency sensitive DE/EU buyers",
+      "evidence_of_customer_spending": "Indirect (self-host Sonar/CAST buyers)",
+      "adoption_friction": "Prefer suite convenience vs independence",
+      "switching_costs": "Depends on suite depth",
+      "distribution_channels": [
+        "direct self-host",
+        "partners"
+      ],
+      "implementation_readiness": "Platform ready; product EXPERIMENTAL",
+      "required_product_improvements": [
+        "Productize planning impact on self-host"
+      ],
+      "remaining_validation": [
+        "#725/#343 WTP for independence",
+        "Hands-on vs F4/F9/F11/F13"
+      ],
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    },
+    {
+      "id": "self_hosted_byok_change_intelligence",
+      "title": "Self-hosted and BYOK Change Intelligence",
+      "existing_competitors": [
+        "F1",
+        "F4",
+        "F8",
+        "F9",
+        "F11",
+        "F13"
+      ],
+      "verified_competitor_coverage": "F1 Rovo not self-hosted; F8 SaaS-only. F4/F9/F11/F13 VERIFIED_SUPPORTED (or equivalent) for self-hosting, some with VERIFIED_PARTIAL planning-time impact. byok_and_local_models remains UNKNOWN for all F1–F13 — BYOK gaps are not established advantages.",
+      "verified_differentiation": "Hypothesis only: intersection of self-host + BYOK + planning-time multi-source impact. Cannot claim sparse coverage while BYOK is UNKNOWN and F4/F9/F11 already self-host.",
+      "target_customer_segment": "Germany/EU enterprises with self-host mandates",
+      "evidence_of_customer_spending": "Self-host Sonar/CAST/Teamscale spend exists for adjacent needs",
+      "adoption_friction": "Ops burden",
+      "switching_costs": "Medium",
+      "distribution_channels": [
+        "direct",
+        "regional partners DE/EU"
+      ],
+      "implementation_readiness": "Platform IMPLEMENTED; CI product EXPERIMENTAL",
+      "required_product_improvements": [
+        "Hardening",
+        "partner playbooks"
+      ],
+      "remaining_validation": [
+        "Customer interviews #725/#343",
+        "Verify competitor BYOK (currently UNKNOWN)"
+      ],
+      "opportunity_class": "PROMISING_HYPOTHESIS",
+      "customer_willingness_to_pay": "deferred_to_725_343"
+    }
+  ]
+}

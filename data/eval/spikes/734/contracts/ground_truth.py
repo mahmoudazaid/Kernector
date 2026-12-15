@@ -5,7 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from contracts.cases import CORE_DIMENSIONS
+from contracts.cases import ALLOWED_IMPACT_KINDS, CORE_DIMENSIONS
+
+
+# Re-export for callers that historically imported kinds from this module.
+__all__ = (
+    "ALLOWED_ABSTAIN_DIMENSIONS",
+    "ALLOWED_GT_STATUS",
+    "ALLOWED_IMPACT_KINDS",
+    "GroundTruthContractError",
+    "GroundTruthRecord",
+    "REQUIRED_GT_FIELDS",
+    "validate_ground_truth",
+)
 
 
 REQUIRED_GT_FIELDS = (
@@ -17,10 +29,7 @@ REQUIRED_GT_FIELDS = (
 )
 
 ALLOWED_GT_STATUS = frozenset({"draft", "dual_reviewed", "frozen"})
-ALLOWED_IMPACT_KINDS = frozenset(
-    {"work_item", "requirement", "test", "conflict", "regression_risk"}
-)
-# Same vocabulary as ImpactCase.core_dimensions (PROTOCOL §4 / §6).
+# Same vocabulary as ImpactCase.core_dimensions (PROTOCOL §6 ground truth).
 ALLOWED_ABSTAIN_DIMENSIONS = CORE_DIMENSIONS
 
 
