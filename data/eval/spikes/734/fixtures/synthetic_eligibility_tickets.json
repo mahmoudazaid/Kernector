@@ -1,0 +1,43 @@
+[
+  {
+    "source_id": "SYN-1",
+    "title": "Synthetic reconstructable story",
+    "source_type": "user_story",
+    "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+    "planning_revision_id": "rev-1",
+    "content_hash": "hash-1",
+    "revision_at": "2023-06-01T00:00:00Z",
+    "outcome_evidence_exists": true,
+    "core_dimensions_scorable_or_abstained": true
+  },
+  {
+    "source_id": "SYN-2",
+    "title": "Synthetic bug with reconstructable snapshot",
+    "source_type": "bug",
+    "evidence_cutoff_at": "2024-06-01T00:00:00Z",
+    "planning_revision_id": "rev-2",
+    "content_hash": "hash-2",
+    "revision_at": "2024-01-15T00:00:00Z",
+    "outcome_evidence_exists": true,
+    "core_dimensions_scorable_or_abstained": true
+  },
+  {
+    "source_id": "SYN-3",
+    "title": "Timestamp-only (not reconstructable)",
+    "source_type": "user_story",
+    "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+    "outcome_evidence_exists": true,
+    "core_dimensions_scorable_or_abstained": true
+  },
+  {
+    "source_id": "SYN-4",
+    "title": "Epic too broad",
+    "source_type": "epic",
+    "evidence_cutoff_at": "2024-01-01T00:00:00Z",
+    "planning_revision_id": "rev-4",
+    "content_hash": "hash-4",
+    "revision_at": "2023-01-01T00:00:00Z",
+    "outcome_evidence_exists": true,
+    "core_dimensions_scorable_or_abstained": true
+  }
+]

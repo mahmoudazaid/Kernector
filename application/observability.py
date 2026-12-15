@@ -33,6 +33,7 @@ _ALLOWED_FIELDS: frozenset[str] = frozenset(
         "case_id",
         "error_type",
         "exception_type",
+        "reason",
         "path",
         "prompt_tokens",
         "completion_tokens",

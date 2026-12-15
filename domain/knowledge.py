@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from math import isfinite
@@ -247,10 +247,17 @@ class ProcessingProfile:
 
 @dataclass(frozen=True, slots=True)
 class SourceDocument:
-    """A knowledge document available for retrieval."""
+    """A knowledge document available for retrieval.
+
+    ``location_provenance`` is optional raw producer provenance or an accepted
+    form (ADR 0020 D3 / #698). Create-time does **not** Protocol-check or call
+    ``accept_location_provenance``; soft-reject happens at ingest only.
+    """
 
     metadata: SourceMetadata
     content: str
+    _: KW_ONLY
+    location_provenance: object | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.metadata, SourceMetadata):
@@ -259,6 +266,7 @@ class SourceDocument:
                 f"got {type(self.metadata).__name__}"
             )
         _require_text(self.content, "content")
+        # Intentionally no provenance Protocol / accept checks here.
 
     @property
     def reference(self) -> SourceReference:
