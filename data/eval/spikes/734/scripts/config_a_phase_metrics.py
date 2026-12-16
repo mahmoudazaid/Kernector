@@ -11,7 +11,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from outcomes import summarize_outcomes
+from contracts.outcomes import summarize_outcomes
 
 PHASE_FILES: tuple[tuple[str, str], ...] = (
     ("original", "config_a_exploratory_results.json"),
