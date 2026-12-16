@@ -1,0 +1,99 @@
+{
+  "generated_at": "2026-12-16T00:05:38.411669+00:00",
+  "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+  "eligible_core": 0,
+  "why_eligible_core_zero": [
+    "ShopNova integrity_status is corpus_hash_drift_awaiting_reapproval",
+    "Zero tickets expose planning_revision_id / content_hash / evidence_cutoff_at / revision_at",
+    "Dual-review capacity flag is false (no assigned dual reviewers)",
+    "Ground truth freeze not started (cases/ and ground_truth/ empty aside from READMEs)",
+    "PROTOCOL §5 fail-closed: do not fabricate snapshots or GT to force eligibility"
+  ],
+  "dataset_fingerprint": {
+    "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "item_count": 589,
+    "source_type_counts": {
+      "bug": 55,
+      "epic": 12,
+      "sub_task": 3,
+      "task": 44,
+      "technical_story": 38,
+      "test": 303,
+      "test_execution": 1,
+      "test_plan": 2,
+      "user_story": 131
+    },
+    "is_private": false,
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+    "root_basename": "v1"
+  },
+  "dataset_policy": {
+    "active_corpus": "anonymized ShopNova v1 (tracked in git)",
+    "ticket_count": 589,
+    "private_env_var": "KERNECTOR_EVAL_PRIVATE_DATASET_ROOT",
+    "private_data_used_in_this_pr": false,
+    "real_customer_data": false,
+    "owner_decision": "Continue ShopNova for exploratory evaluation; real-world private validation is a separate future phase. Do not modify .gitignore for ShopNova; do not silently approve corpus drift for acceptance.",
+    "integrity": {
+      "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+      "matches_pinned_observed": true,
+      "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+      "silently_approved": false
+    }
+  },
+  "private_dataset_support": {
+    "env_var": "KERNECTOR_EVAL_PRIVATE_DATASET_ROOT",
+    "deferred_to_future_phase": true,
+    "raw_data_committed": false,
+    "notes": "Private-root loader remains available for a future authorized phase. This #734 exploratory pass uses in-repo anonymized ShopNova only."
+  },
+  "shopnova_inventory": {
+    "ticket_count": 589,
+    "primary_change_candidates": 268,
+    "by_source_type": {
+      "epic": 12,
+      "user_story": 131,
+      "test": 303,
+      "bug": 55,
+      "technical_story": 38,
+      "task": 44,
+      "sub_task": 3,
+      "test_plan": 2,
+      "test_execution": 1
+    },
+    "planning_snapshot_fields_present": {
+      "planning_revision_id": 0,
+      "content_hash": 0,
+      "evidence_cutoff_at": 0,
+      "revision_at": 0,
+      "outcome_evidence_refs": 0
+    },
+    "with_relationships": 508
+  },
+  "rejection_breakdown": {
+    "missing_planning_time_evidence": 268,
+    "missing_historical_snapshots": 268,
+    "missing_relationships": 67,
+    "insufficient_ground_truth": 268,
+    "temporal_leakage_risk_uncontrolled": 268,
+    "source_type_not_primary_change": 321,
+    "dual_review_capacity_unavailable": 589,
+    "corpus_hash_drift_awaiting_reapproval": 589,
+    "other_eligibility_failures": 0
+  },
+  "synthetic_eligibility_fixture": {
+    "path": "data/eval/spikes/734/runs/eligibility-synthetic-2026-12-15.json",
+    "eligible_core_count": 0,
+    "structurally_eligible_count": 2,
+    "review_gated_count": 2,
+    "kill_switch": true,
+    "note": "Synthetic fixture confirms dual_review gate; 2/4 structurally eligible when snapshots present."
+  },
+  "minimum_actions_to_unblock": [
+    "Owner reapproval of ShopNova corpus hash (clear drift status → approved)",
+    "Capture historical planning revisions (revision_id + content_hash + revision_at ≤ cutoff)",
+    "Assign two distinct dual reviewers and set dual_review_capacity",
+    "Freeze ≥30 dual-reviewed core cases with leakage controls",
+    "Optional: point KERNECTOR_EVAL_PRIVATE_DATASET_ROOT at authorized private corpus with same schema"
+  ]
+}

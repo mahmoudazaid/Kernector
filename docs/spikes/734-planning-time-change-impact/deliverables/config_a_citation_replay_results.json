@@ -1,0 +1,997 @@
+{
+  "acceptance_grade": false,
+  "baseline_path": "/Users/oie/development/Kernector/docs/spikes/734-planning-time-change-impact/deliverables/config_a_exploratory_results.json",
+  "cases": [
+    {
+      "abstained_dimensions": [],
+      "ask_run": {
+        "latency_ms": 25055,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 3400,
+          "cost": null,
+          "prompt_tokens": 3818,
+          "total_tokens": 7218
+        }
+      },
+      "baseline_citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-361",
+      "baseline_citations_valid": false,
+      "case_id": "SHN-187",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-187",
+      "citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-337",
+      "citations_valid": false,
+      "claim_citation_total": 7,
+      "claim_citation_valid": 3,
+      "claim_diagnoses": [
+        {
+          "error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-337",
+          "kind": "conflict",
+          "target_id": "shopnova-eval/SHN:SHN-361",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (work_item/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-361",
+          "kind": "work_item",
+          "target_id": "shopnova-eval/SHN:SHN-337",
+          "valid": false
+        },
+        {
+          "error": null,
+          "kind": "requirement",
+          "target_id": "shopnova-eval/SHN:SHN-187",
+          "valid": true
+        },
+        {
+          "error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-187): shopnova-eval/SHN:SHN-187",
+          "kind": "test",
+          "target_id": "shopnova-eval/SHN:SHN-187",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-361",
+          "kind": "test",
+          "target_id": "shopnova-eval/SHN:SHN-361",
+          "valid": false
+        },
+        {
+          "error": null,
+          "kind": "regression_risk",
+          "target_id": "shopnova-eval/SHN:SHN-583",
+          "valid": true
+        },
+        {
+          "error": null,
+          "kind": "regression_risk",
+          "target_id": "shopnova-eval/SHN:SHN-533",
+          "valid": true
+        }
+      ],
+      "impact_count": 7,
+      "latency_ms": 25055,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "citation_validation_failure",
+      "prediction": {
+        "abstained_dimensions": [],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-187",
+        "citations_valid": false,
+        "claim_citation_total": 7,
+        "claim_citation_valid": 3,
+        "config": "A",
+        "impacts": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-361",
+              "shopnova-eval/SHN:SHN-337"
+            ],
+            "kind": "conflict",
+            "target_id": "shopnova-eval/SHN:SHN-361"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-337"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-187",
+              "shopnova-eval/SHN:SHN-352"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-187"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-187"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-361",
+              "shopnova-eval/SHN:SHN-337"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-361"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-583"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-583"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-533"
+          }
+        ],
+        "no_impact": [],
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-583",
+              "shopnova-eval/SHN:SHN-352",
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "gap": "No canonical/spec'd mapping for Warehouse name in reservation list (leads to incorrect warehouse display)."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "gap": "No explicit job-status polling/retry specification (retry limits, progress UI) for refresh that launches background job."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "gap": "Unclear source/mapping for Product name displayed in Item column (causes product-name display bugs)."
+          },
+          "query_truncated_to_max_input_length"
+        ],
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-583",
+            "shopnova-eval/SHN:SHN-352",
+            "shopnova-eval/SHN:SHN-187"
+          ],
+          "gap": "No canonical/spec'd mapping for Warehouse name in reservation list (leads to incorrect warehouse display)."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-337",
+            "shopnova-eval/SHN:SHN-361"
+          ],
+          "gap": "No explicit job-status polling/retry specification (retry limits, progress UI) for refresh that launches background job."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-533",
+            "shopnova-eval/SHN:SHN-187"
+          ],
+          "gap": "Unclear source/mapping for Product name displayed in Item column (causes product-name display bugs)."
+        },
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 10,
+      "relationships_omitted": 0,
+      "replay": true,
+      "source_type": "user_story",
+      "status": "ok",
+      "title": "Stock Reservation Entry Monitoring List \u2014 Warehouse Coverage",
+      "token_usage": {
+        "completion_tokens": 3400,
+        "cost": null,
+        "prompt_tokens": 3818,
+        "total_tokens": 7218
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [
+        "conflicts",
+        "requirements",
+        "tests",
+        "work_items"
+      ],
+      "ask_run": {
+        "latency_ms": 20021,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 2747,
+          "cost": null,
+          "prompt_tokens": 3687,
+          "total_tokens": 6434
+        }
+      },
+      "baseline_citation_error": null,
+      "baseline_citations_valid": true,
+      "case_id": "SHN-533",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-533",
+      "citation_error": null,
+      "citations_valid": null,
+      "claim_citation_total": 0,
+      "claim_citation_valid": 0,
+      "claim_diagnoses": [],
+      "impact_count": 0,
+      "latency_ms": 20021,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "invalid_model_response",
+      "prediction": {
+        "abstained_dimensions": [
+          "conflicts",
+          "requirements",
+          "tests",
+          "work_items"
+        ],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-533",
+        "citations_valid": null,
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "config": "A",
+        "impacts": [],
+        "no_impact": false,
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          "invalid_model_answer",
+          "query_truncated_to_max_input_length"
+        ],
+        "rejected_answer": "{\n  \"impacts\": [\n    {\n      \"kind\": \"regression_risk\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-502\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-533\",\n        \"shopnova-eval/SHN:SHN-502\"\n      ]\n    },\n    {\n      \"kind\": \"test\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-502\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-502\",\n        \"shopnova-eval/SHN:SHN-533\",\n        \"shopnova-eval/SHN:SHN-583\"\n      ]\n    },\n    {\n      \"kind\": \"work_item\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-533\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-533\",\n        \"shopnova-eval/SHN:SHN-502\"\n      ]\n    },\n    {\n      \"kind\": \"requirement\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-187\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-187\",\n        \"shopnova-eval/SHN:SHN-533\"\n      ]\n    },\n    {\n      \"kind\": \"requirement\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-352\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-352\",\n        \"shopnova-eval/SHN:SHN-583\",\n        \"shopnova-eval/SHN:SHN-533\"\n      ]\n    },\n    {\n      \"kind\": \"test\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-583\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-583\",\n        \"shopnova-eval/SHN:SHN-502\",\n        \"shopnova-eval/SHN:SHN-533\"\n      ]\n    }\n  ],\n  \"abstained_dimensions\": [\n    \"conflicts\"\n  ],\n  \"unsupported_dimensions\": [],\n  \"no_impact\": [],\n  \"product_gaps\": [\n    {\n      \"description\": \"Missing or blank Product/Item name in Stock Reservation Entry list (list cell blank for affected reservation).\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-533\",\n        \"shopnova-eval/SHN:SHN-502\"\n      ]\n    },\n    {\n      \"description\": \"Incorrect Warehouse name displayed in the stock reservation list (mapping/display problem).\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-583\",\n        \"shopnova-eval/SHN:SHN-502\",\n        \"shopnova-eval/SHN:SHN-352\"\n      ]\n    },\n    {\n      \"description\": \"Test coverage gap for verifying required list columns and summary counters (Product, Warehouse, Reservation Status, Reserved Quantity) and mapping correctness.\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-502\",\n        \"shopnova-eval/SHN:SHN-510\",\n        \"shopnova-eval/SHN:SHN-533\",\n        \"shopnova-eval/SHN:SHN-583\"\n      ]\n    },\n    {\n      \"description\": \"Possible data-source / mapping inconsistency vs. preferred source (native Stock Reservation Entry / bin availability) impacting displayed fields.\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-187\",\n        \"shopnova-eval/SHN:SHN-188\",\n        \"shopnova-eval/SHN:SHN-533\",\n        \"shopnova-eval/SHN:SHN-583\"\n      ]\n    }\n  ]\n}",
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        "invalid_model_answer",
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 2,
+      "relationships_omitted": 0,
+      "replay": true,
+      "source_type": "bug",
+      "status": "ok",
+      "title": "Product name displayed incorrectly in the Stock Reservation Entry list",
+      "token_usage": {
+        "completion_tokens": 2747,
+        "cost": null,
+        "prompt_tokens": 3687,
+        "total_tokens": 6434
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [],
+      "ask_run": {
+        "latency_ms": 21803,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 3327,
+          "cost": null,
+          "prompt_tokens": 3836,
+          "total_tokens": 7163
+        }
+      },
+      "baseline_citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-337",
+      "baseline_citations_valid": false,
+      "case_id": "SHN-337",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-337",
+      "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-361",
+      "citations_valid": false,
+      "claim_citation_total": 8,
+      "claim_citation_valid": 1,
+      "claim_diagnoses": [
+        {
+          "error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-361",
+          "kind": "requirement",
+          "target_id": "shopnova-eval/SHN:SHN-337",
+          "valid": false
+        },
+        {
+          "error": null,
+          "kind": "work_item",
+          "target_id": "shopnova-eval/SHN:SHN-361",
+          "valid": true
+        },
+        {
+          "error": "citation does not support claimed impact (regression_risk/shopnova-eval/SHN:SHN-362): shopnova-eval/SHN:SHN-361",
+          "kind": "regression_risk",
+          "target_id": "shopnova-eval/SHN:SHN-362",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-508): shopnova-eval/SHN:SHN-509",
+          "kind": "test",
+          "target_id": "shopnova-eval/SHN:SHN-508",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-337",
+          "kind": "conflict",
+          "target_id": "shopnova-eval/SHN:SHN-361",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-533): shopnova-eval/SHN:SHN-533",
+          "kind": "requirement",
+          "target_id": "shopnova-eval/SHN:SHN-533",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (work_item/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-337",
+          "kind": "work_item",
+          "target_id": "shopnova-eval/SHN:SHN-361",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-187): shopnova-eval/SHN:SHN-187",
+          "kind": "test",
+          "target_id": "shopnova-eval/SHN:SHN-187",
+          "valid": false
+        }
+      ],
+      "impact_count": 8,
+      "latency_ms": 21803,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "citation_validation_failure",
+      "prediction": {
+        "abstained_dimensions": [],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-337",
+        "citations_valid": false,
+        "claim_citation_total": 8,
+        "claim_citation_valid": 1,
+        "config": "A",
+        "impacts": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-337"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-361"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-362",
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-362"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-509",
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-508"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-361",
+              "shopnova-eval/SHN:SHN-337"
+            ],
+            "kind": "conflict",
+            "target_id": "shopnova-eval/SHN:SHN-361"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-533"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-361",
+              "shopnova-eval/SHN:SHN-337"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-361"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-187",
+              "shopnova-eval/SHN:SHN-362"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-187"
+          }
+        ],
+        "no_impact": [],
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-361",
+              "shopnova-eval/SHN:SHN-337"
+            ],
+            "gap": "Confusing duplicate 'Refresh' behaviors in UI; requires renaming and clarified workflow (Sync Inventory vs Load Data)."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "gap": "Missing progress/feedback for background job launched by Refresh; backend retry and progress bar recommended."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-362"
+            ],
+            "gap": "Incorrect user message shown when filter returns no reservations (shows update/Refresh prompt instead of 'no matching reservations')."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "gap": "Blank Product/Item name cell observed in reservation list \u2014 data/display gap vs acceptance criteria for list columns."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-509",
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "gap": "Need explicit tests and handling for inventory reservation service unavailability and detail-view failures."
+          },
+          "query_truncated_to_max_input_length"
+        ],
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-361",
+            "shopnova-eval/SHN:SHN-337"
+          ],
+          "gap": "Confusing duplicate 'Refresh' behaviors in UI; requires renaming and clarified workflow (Sync Inventory vs Load Data)."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-361"
+          ],
+          "gap": "Missing progress/feedback for background job launched by Refresh; backend retry and progress bar recommended."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-362"
+          ],
+          "gap": "Incorrect user message shown when filter returns no reservations (shows update/Refresh prompt instead of 'no matching reservations')."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-533",
+            "shopnova-eval/SHN:SHN-187"
+          ],
+          "gap": "Blank Product/Item name cell observed in reservation list \u2014 data/display gap vs acceptance criteria for list columns."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-508",
+            "shopnova-eval/SHN:SHN-509",
+            "shopnova-eval/SHN:SHN-188"
+          ],
+          "gap": "Need explicit tests and handling for inventory reservation service unavailability and detail-view failures."
+        },
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 3,
+      "relationships_omitted": 0,
+      "replay": true,
+      "source_type": "technical_story",
+      "status": "ok",
+      "title": "Inventory Reservation: Refresh action",
+      "token_usage": {
+        "completion_tokens": 3327,
+        "cost": null,
+        "prompt_tokens": 3836,
+        "total_tokens": 7163
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [
+        "conflicts",
+        "requirements",
+        "tests",
+        "work_items"
+      ],
+      "ask_run": {
+        "latency_ms": 29780,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 4366,
+          "cost": null,
+          "prompt_tokens": 3062,
+          "total_tokens": 7428
+        }
+      },
+      "baseline_citation_error": null,
+      "baseline_citations_valid": true,
+      "case_id": "SHN-738",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-738",
+      "citation_error": null,
+      "citations_valid": null,
+      "claim_citation_total": 0,
+      "claim_citation_valid": 0,
+      "claim_diagnoses": [],
+      "impact_count": 0,
+      "latency_ms": 29780,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "invalid_model_response",
+      "prediction": {
+        "abstained_dimensions": [
+          "conflicts",
+          "requirements",
+          "tests",
+          "work_items"
+        ],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-738",
+        "citations_valid": null,
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "config": "A",
+        "impacts": [],
+        "no_impact": false,
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          "invalid_model_answer"
+        ],
+        "rejected_answer": "{\n  \"impacts\": [\n    {\n      \"kind\": \"requirement\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-740\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-1064\",\n        \"shopnova-eval/SHN:SHN-740\"\n      ]\n    },\n    {\n      \"kind\": \"work_item\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-741\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-1064\",\n        \"shopnova-eval/SHN:SHN-741\"\n      ]\n    },\n    {\n      \"kind\": \"work_item\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-742\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-1064\",\n        \"shopnova-eval/SHN:SHN-742\",\n        \"shopnova-eval/SHN:SHN-740\"\n      ]\n    },\n    {\n      \"kind\": \"test\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-639\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-639\",\n        \"shopnova-eval/SHN:SHN-1064\"\n      ]\n    },\n    {\n      \"kind\": \"regression_risk\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-740\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-740\",\n        \"shopnova-eval/SHN:SHN-1064\",\n        \"shopnova-eval/SHN:SHN-639\"\n      ]\n    },\n    {\n      \"kind\": \"requirement\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-157\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-157\",\n        \"shopnova-eval/SHN:SHN-743\",\n        \"shopnova-eval/SHN:SHN-1064\"\n      ]\n    }\n  ],\n  \"abstained_dimensions\": [\n    \"conflicts\"\n  ],\n  \"unsupported_dimensions\": [],\n  \"no_impact\": [],\n  \"product_gaps\": [\n    {\n      \"gap\": \"External reports: authentication and error handling are out of scope (no plan in these artifacts to handle auth or unavailable external links).\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-190\"\n      ]\n    },\n    {\n      \"gap\": \"Backend currently exposes alerts and warehouse transfer links using mock data; needs concrete backend integration work to serve real data.\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-740\",\n        \"shopnova-eval/SHN:SHN-1064\"\n      ]\n    },\n    {\n      \"gap\": \"Frontend metrics and warehouse transfer-links UI require integration changes to consume real backend data (FE tasks exist but need backend hookup).\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-741\",\n        \"shopnova-eval/SHN:SHN-742\",\n        \"shopnova-eval/SHN:SHN-1064\"\n      ]\n    },\n    {\n      \"gap\": \"Real-time behaviour acceptance (e.g., reservation state changes within 5s) must be validated against real data sources.\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-639\",\n        \"shopnova-eval/SHN:SHN-1064\"\n      ]\n    }\n  ]\n}",
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        "invalid_model_answer"
+      ],
+      "query_truncated": false,
+      "relationship_count": 1,
+      "relationships_omitted": 0,
+      "replay": true,
+      "source_type": "task",
+      "status": "ok",
+      "title": "Dashboard UI/UX",
+      "token_usage": {
+        "completion_tokens": 4366,
+        "cost": null,
+        "prompt_tokens": 3062,
+        "total_tokens": 7428
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [],
+      "ask_run": {
+        "latency_ms": 22456,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 3243,
+          "cost": null,
+          "prompt_tokens": 3659,
+          "total_tokens": 6902
+        }
+      },
+      "baseline_citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+      "baseline_citations_valid": false,
+      "case_id": "SHN-508",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-508",
+      "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+      "citations_valid": false,
+      "claim_citation_total": 5,
+      "claim_citation_valid": 1,
+      "claim_diagnoses": [
+        {
+          "error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+          "kind": "requirement",
+          "target_id": "shopnova-eval/SHN:SHN-188",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-503): shopnova-eval/SHN:SHN-508",
+          "kind": "test",
+          "target_id": "shopnova-eval/SHN:SHN-503",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (work_item/shopnova-eval/SHN:SHN-187): shopnova-eval/SHN:SHN-508",
+          "kind": "work_item",
+          "target_id": "shopnova-eval/SHN:SHN-187",
+          "valid": false
+        },
+        {
+          "error": "citation does not support claimed impact (regression_risk/shopnova-eval/SHN:SHN-513): shopnova-eval/SHN:SHN-508",
+          "kind": "regression_risk",
+          "target_id": "shopnova-eval/SHN:SHN-513",
+          "valid": false
+        },
+        {
+          "error": null,
+          "kind": "conflict",
+          "target_id": "shopnova-eval/SHN:SHN-188",
+          "valid": true
+        }
+      ],
+      "impact_count": 5,
+      "latency_ms": 22456,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "citation_validation_failure",
+      "prediction": {
+        "abstained_dimensions": [],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-508",
+        "citations_valid": false,
+        "claim_citation_total": 5,
+        "claim_citation_valid": 1,
+        "config": "A",
+        "impacts": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-188",
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-188"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-503",
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-503"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-187",
+              "shopnova-eval/SHN:SHN-185"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-187"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-513",
+              "shopnova-eval/SHN:SHN-503"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-513"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "kind": "conflict",
+            "target_id": "shopnova-eval/SHN:SHN-188"
+          }
+        ],
+        "no_impact": [],
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          {
+            "description": "Acceptance criteria for Stock Reservation monitoring list behavior when stock data is unavailable appears incomplete / truncated; explicit error-message acceptance for the list view is not present in the provided text.",
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "id": "gap-1"
+          },
+          {
+            "description": "Negative / service-unavailable test coverage for the Inventory Reservation list view is not shown; existing tests focus on successful data loads (SHN-503) while SHN-508/SHN-509 capture error cases for overall reservation service and details service respectively.",
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-503",
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-509"
+            ],
+            "id": "gap-2"
+          },
+          "query_truncated_to_max_input_length"
+        ],
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        {
+          "description": "Acceptance criteria for Stock Reservation monitoring list behavior when stock data is unavailable appears incomplete / truncated; explicit error-message acceptance for the list view is not present in the provided text.",
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-187"
+          ],
+          "id": "gap-1"
+        },
+        {
+          "description": "Negative / service-unavailable test coverage for the Inventory Reservation list view is not shown; existing tests focus on successful data loads (SHN-503) while SHN-508/SHN-509 capture error cases for overall reservation service and details service respectively.",
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-503",
+            "shopnova-eval/SHN:SHN-508",
+            "shopnova-eval/SHN:SHN-509"
+          ],
+          "id": "gap-2"
+        },
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 1,
+      "relationships_omitted": 0,
+      "replay": true,
+      "source_type": "test",
+      "status": "ok",
+      "title": "Admin sees error when inventory reservation service is unavailable",
+      "token_usage": {
+        "completion_tokens": 3243,
+        "cost": null,
+        "prompt_tokens": 3659,
+        "total_tokens": 6902
+      },
+      "unsupported_dimensions": []
+    }
+  ],
+  "comparison_vs_baseline": [
+    {
+      "baseline_citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-361",
+      "baseline_citations_valid": false,
+      "case_id": "SHN-187",
+      "changed": false,
+      "claim_citation_total": 7,
+      "claim_citation_valid": 3,
+      "impact_count": 7,
+      "outcome": "citation_validation_failure",
+      "replay_citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-337",
+      "replay_citations_valid": false
+    },
+    {
+      "baseline_citation_error": null,
+      "baseline_citations_valid": true,
+      "case_id": "SHN-533",
+      "changed": true,
+      "claim_citation_total": 0,
+      "claim_citation_valid": 0,
+      "impact_count": 0,
+      "outcome": "invalid_model_response",
+      "replay_citation_error": null,
+      "replay_citations_valid": null
+    },
+    {
+      "baseline_citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-337",
+      "baseline_citations_valid": false,
+      "case_id": "SHN-337",
+      "changed": false,
+      "claim_citation_total": 8,
+      "claim_citation_valid": 1,
+      "impact_count": 8,
+      "outcome": "citation_validation_failure",
+      "replay_citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-361",
+      "replay_citations_valid": false
+    },
+    {
+      "baseline_citation_error": null,
+      "baseline_citations_valid": true,
+      "case_id": "SHN-738",
+      "changed": true,
+      "claim_citation_total": 0,
+      "claim_citation_valid": 0,
+      "impact_count": 0,
+      "outcome": "invalid_model_response",
+      "replay_citation_error": null,
+      "replay_citations_valid": null
+    },
+    {
+      "baseline_citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+      "baseline_citations_valid": false,
+      "case_id": "SHN-508",
+      "changed": false,
+      "claim_citation_total": 5,
+      "claim_citation_valid": 1,
+      "impact_count": 5,
+      "outcome": "citation_validation_failure",
+      "replay_citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+      "replay_citations_valid": false
+    }
+  ],
+  "config": "A",
+  "dataset": {
+    "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+    "item_count": 589,
+    "root": "/Users/oie/development/Kernector/data/eval/datasets/shopnova/v1"
+  },
+  "exploratory": true,
+  "generated_at": "2026-12-15T23:22:48.231537Z",
+  "index": {
+    "embedding_model": "{\"base_url\":\"https://openrouter.ai/api/v1\",\"model_id\":\"qwen/qwen3-embedding-8b\",\"parameters\":{},\"provider\":\"openrouter\"}",
+    "failures": [],
+    "indexed_documents": 50,
+    "processing_fingerprint": "b9a0f6a2c524e0827f2373498252be4ebdf62db238fb7c86719112c4ffa3a5d2",
+    "requested_documents": 50
+  },
+  "measured": false,
+  "mode": "exploratory_citation_replay",
+  "note": "Identical saved predictions re-validated with catalog-canonical citation index; no new LLM calls.",
+  "pins": {
+    "adapter_version": "0.1.0",
+    "assemble_token_budget": 4000,
+    "case_set_version": "exploratory-smoke-v1",
+    "ci_method": "cluster_bootstrap",
+    "cluster_key": "shopnova-config-a-exploratory",
+    "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+    "config": "A",
+    "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "decoding": {
+      "temperature": 0.0
+    },
+    "gt_freeze_id": null,
+    "model_id": "openai/gpt-5-mini",
+    "model_version": "openai/gpt-5-mini",
+    "prompt_content_hashes": {
+      "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+    },
+    "relationship_summary_limit": 40,
+    "retrieval_limit": 8,
+    "working_tree_dirty": true
+  },
+  "providers": {
+    "chat_model": "openai/gpt-5-mini",
+    "chat_provider": "openrouter",
+    "embedding_model": "qwen/qwen3-embedding-8b",
+    "embedding_provider": "openrouter"
+  },
+  "spike": "734-planning-time-change-impact",
+  "summary": {
+    "case_citation_applicable": 3,
+    "case_citation_valid": 0,
+    "case_count": 5,
+    "citation_validation_failure": 3,
+    "citations_not_applicable": 2,
+    "citations_valid_true": 0,
+    "claim_citation_total": 20,
+    "claim_citation_valid": 5,
+    "execution_failure": 0,
+    "invalid_model_response": 2,
+    "legitimate_abstention": 0,
+    "successful_ai_execution": 5,
+    "total_impacts": 20,
+    "valid_model_response": 3,
+    "valid_prediction_with_impacts": 0
+  }
+}

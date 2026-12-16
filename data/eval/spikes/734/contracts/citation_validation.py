@@ -109,3 +109,90 @@ def validate_prediction_citations(
     """Validate all confirmed impacts' citations."""
     for impact in impacts:
         validate_citations_for_impact(impact, context=context)
+
+
+@dataclass(frozen=True)
+class ClaimCitationDiagnosis:
+    """Per-claim citation diagnosis (does not short-circuit)."""
+
+    target_id: str
+    kind: str
+    valid: bool
+    error: str | None
+
+
+@dataclass(frozen=True)
+class CitationValiditySummary:
+    """Aggregate citation validity with explicit numerators/denominators."""
+
+    case_status: str
+    case_valid: bool | None
+    claim_valid_count: int
+    claim_total: int
+
+    @property
+    def claim_level_rate(self) -> float | None:
+        if self.claim_total <= 0:
+            return None
+        return self.claim_valid_count / self.claim_total
+
+
+def diagnose_prediction_citations(
+    impacts: list[PredictedImpact] | tuple[PredictedImpact, ...],
+    *,
+    context: CitationContext,
+) -> tuple[ClaimCitationDiagnosis, ...]:
+    """Validate every claim for diagnostics; overall remains fail-closed elsewhere."""
+    diagnoses: list[ClaimCitationDiagnosis] = []
+    for impact in impacts:
+        try:
+            validate_citations_for_impact(impact, context=context)
+            diagnoses.append(
+                ClaimCitationDiagnosis(
+                    target_id=impact.target_id,
+                    kind=impact.kind,
+                    valid=True,
+                    error=None,
+                )
+            )
+        except CitationValidationError as exc:
+            diagnoses.append(
+                ClaimCitationDiagnosis(
+                    target_id=impact.target_id,
+                    kind=impact.kind,
+                    valid=False,
+                    error=str(exc),
+                )
+            )
+    return tuple(diagnoses)
+
+
+def summarize_citation_validity(
+    diagnoses: list[ClaimCitationDiagnosis]
+    | tuple[ClaimCitationDiagnosis, ...]
+    | ClaimCitationDiagnosis,
+) -> CitationValiditySummary:
+    """
+    Summarize citation validity from claim diagnoses.
+
+    Empty diagnoses → NOT_APPLICABLE (no claims requiring citations).
+    """
+    if isinstance(diagnoses, ClaimCitationDiagnosis):
+        items: tuple[ClaimCitationDiagnosis, ...] = (diagnoses,)
+    else:
+        items = tuple(diagnoses)
+    if not items:
+        return CitationValiditySummary(
+            case_status="not_applicable",
+            case_valid=None,
+            claim_valid_count=0,
+            claim_total=0,
+        )
+    valid_count = sum(1 for d in items if d.valid)
+    all_valid = valid_count == len(items)
+    return CitationValiditySummary(
+        case_status="valid" if all_valid else "invalid",
+        case_valid=all_valid,
+        claim_valid_count=valid_count,
+        claim_total=len(items),
+    )

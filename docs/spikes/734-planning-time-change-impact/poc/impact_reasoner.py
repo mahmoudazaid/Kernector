@@ -95,8 +95,8 @@ def _abstain_all_prediction(
         "unsupported_dimensions": [],
         "no_impact": False,
         "product_gaps": product_gaps,
-        # Honest abstention without claimed impacts is not a citation safety fail.
-        "citations_valid": True,
+        # No claims requiring citations → NOT_APPLICABLE (not a success).
+        "citations_valid": None,
     }
     validate_prediction(raw)
     return raw
@@ -192,30 +192,37 @@ def parse_impact_answer(
                     product_gaps=["missing_evidence_refs"],
                     citations_valid=False,
                 )
+            # Rejected payload with uncited impacts → False; otherwise N/A.
+            citations_valid = (
+                False
+                if _citation_missing_from_impacts(raw.get("impacts"))
+                else None
+            )
             return _invalid_model_answer_prediction(
                 case_id=case_id,
                 adapter_version=adapter_version,
                 pins=pins,
                 rejected_answer=text,
                 product_gaps=["invalid_model_answer"],
-                citations_valid=not _citation_missing_from_impacts(
-                    raw.get("impacts")
-                ),
+                citations_valid=citations_valid,
             )
         return raw
     except (json.JSONDecodeError, ValueError, ImpactReasonerError, TypeError):
         # Unparseable / non-contract ValueError (e.g. float("high") on confidence)
         # still fail-closed when any impact lacked evidence_refs.
+        citations_valid = (
+            False
+            if isinstance(payload, dict)
+            and _citation_missing_from_impacts(payload.get("impacts"))
+            else None
+        )
         return _invalid_model_answer_prediction(
             case_id=case_id,
             adapter_version=adapter_version,
             pins=pins,
             rejected_answer=text,
             product_gaps=["invalid_model_answer"],
-            citations_valid=not (
-                isinstance(payload, dict)
-                and _citation_missing_from_impacts(payload.get("impacts"))
-            ),
+            citations_valid=citations_valid,
         )
 
 

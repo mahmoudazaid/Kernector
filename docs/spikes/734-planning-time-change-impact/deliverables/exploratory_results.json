@@ -1,0 +1,734 @@
+{
+  "generated_at": "2026-12-15T21:22:25.896756+00:00",
+  "commit_sha": "eb94e557dcefc239283af172f0c5ea895f7c84a8",
+  "dataset_id": "kernector.datasets.shopnova.v1",
+  "ticket_count": 589,
+  "integrity": {
+    "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "expected_observed_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "matches_pinned_observed": true,
+    "approved_corpus_sha256": "5dcef253a29f7b8a352723a1704edf37b24d31bfc51a0c05f5872fbe1a78eb58",
+    "matches_approved": false,
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+    "drift_investigation": "Observed corpus SHA matches the pinned EXPECTED_OBSERVED_SHA256. integrity_status remains corpus_hash_drift_awaiting_reapproval because approved_corpus_sha256 differs. Owner authorized exploratory use without silent acceptance reapproval — acceptance stays INCONCLUSIVE.",
+    "silently_approved": false
+  },
+  "mode_gates": {
+    "exploratory": {
+      "allowed": true,
+      "reasons": [
+        "integrity_status remains corpus_hash_drift_awaiting_reapproval; exploratory authorized without silent acceptance reapproval"
+      ]
+    },
+    "acceptance": {
+      "allowed": false,
+      "inconclusive": true,
+      "reasons": [
+        "corpus_hash_drift_awaiting_reapproval: owner reapproval required",
+        "corpus_hash_drift_awaiting_reapproval — owner reapproval required before acceptance freeze (observed SHA may match pin; approved hash still differs)",
+        "dual_review_capacity unavailable",
+        "historical planning snapshots missing",
+        "eligible_core=0",
+        "no frozen dual-reviewed ground truth"
+      ]
+    }
+  },
+  "configurations": {
+    "A": {
+      "status": "EXPLORATORY",
+      "exploratory_executed": true,
+      "acceptance_executed": false,
+      "blocker_acceptance": "eligible_core=0; drift awaiting reapproval; no dual-reviewed GT",
+      "missing_dependency": "approved corpus + frozen GT + workspace auth for AskKnowledge",
+      "related_issues": [
+        "#734",
+        "#725"
+      ],
+      "required_action": "Owner reapproval + GT freeze, then poc/runner.py measured run"
+    },
+    "B": {
+      "status": "BLOCKED",
+      "exploratory_executed": false,
+      "acceptance_executed": false,
+      "blocker": "Graphify-assisted path not integrated",
+      "missing_dependency": "Graphify MCP indexing + Kernector adapter",
+      "related_issues": [
+        "#608"
+      ],
+      "required_action": "Complete #608 or mark out of Phase 1 scope"
+    },
+    "C": {
+      "status": "BLOCKED",
+      "exploratory_executed": false,
+      "acceptance_executed": false,
+      "blocker": "Graphify-primary same dependency as B",
+      "missing_dependency": "Graphify MCP",
+      "related_issues": [
+        "#608"
+      ],
+      "required_action": "Same as B"
+    },
+    "D": {
+      "status": "BLOCKED",
+      "exploratory_executed": false,
+      "acceptance_executed": false,
+      "blocker": "oasdiff-only awaits contract-change architecture",
+      "missing_dependency": "oasdiff wiring / OpenAPI revision fixtures",
+      "related_issues": [
+        "#738"
+      ],
+      "required_action": "Land #738 or provide approved OpenAPI revision pairs"
+    },
+    "E": {
+      "status": "BLOCKED",
+      "exploratory_executed": false,
+      "acceptance_executed": false,
+      "blocker": "Hybrid path blocked on D + acceptance-ready cases",
+      "missing_dependency": "#738 + frozen GT + multi-source packs",
+      "related_issues": [
+        "#738",
+        "#734"
+      ],
+      "required_action": "Unblock A (acceptance) and D first"
+    },
+    "F": {
+      "status": "DOCUMENTATION_VERIFIED",
+      "exploratory_executed": true,
+      "acceptance_executed": false,
+      "blocker_hands_on": "Competitor tenants not authorized",
+      "missing_dependency": "Trial licenses per F1–F13",
+      "related_issues": [
+        "#733",
+        "#734"
+      ],
+      "required_action": "Obtain authorized trials; do not simulate scores"
+    },
+    "G": {
+      "status": "BLOCKED",
+      "exploratory_executed": false,
+      "acceptance_executed": false,
+      "blocker": "External toolchain stub fail-closed",
+      "missing_dependency": "Live Graphify + Claude Code + Jira MCP sessions",
+      "related_issues": [
+        "#734"
+      ],
+      "required_action": "Replace stub after indexed repos + same snapshot discipline as A"
+    }
+  },
+  "exploratory": {
+    "mode": "exploratory",
+    "acceptance_grade": false,
+    "exploratory": true,
+    "measured": true,
+    "measurement_scope": "corpus_relationship_retrieval_and_evidence_coverage",
+    "sample_size": 589,
+    "tickets_inspected": 589,
+    "exclusions": [],
+    "exclusion_count": 0,
+    "primary_change_candidates": 268,
+    "tickets_with_relationships": 508,
+    "mean_relationship_retrieval_coverage": 0.9801,
+    "retrieval_quality": [
+      {
+        "config": "A_corpus_probe",
+        "metric": "mean_relationship_retrieval_coverage",
+        "value": 0.9801,
+        "status": "EXPLORATORY",
+        "n": 508
+      }
+    ],
+    "evidence_coverage": {
+      "has_acceptance_criteria": 280,
+      "has_components": 589,
+      "has_description": 507,
+      "has_relationships": 508,
+      "has_test_plans": 99,
+      "has_manual_test_steps": 46,
+      "has_attachments": 60
+    },
+    "scenario_distribution": {
+      "requirement_to_code_traceability_partial": 135,
+      "impacted_tests_observable": 369,
+      "cross_source_evidence_correlation": 30,
+      "missing_test_link_hypothesis": 194,
+      "superseded_or_conflict_hypothesis": 25,
+      "api_breaking_change_hypothesis": 192,
+      "potentially_obsolete_context_hypothesis": 21,
+      "relationship_graph_only": 12,
+      "cross_team_dependency_hypothesis": 16
+    },
+    "precision_recall": [],
+    "latency": [],
+    "cost_accuracy": [],
+    "failure_distribution": [
+      {
+        "category": "missing_relationship_targets",
+        "count": 14,
+        "status": "EXPLORATORY"
+      },
+      {
+        "category": "primary_without_test_link_hypothesis",
+        "count": 194,
+        "status": "EXPLORATORY"
+      }
+    ],
+    "cases_summary_path_note": "Full per-ticket cases omitted from dashboard embed; examples retained",
+    "concrete_examples": [
+      {
+        "input_ticket": {
+          "source_id": "SHN-187",
+          "source_type": "user_story",
+          "title": "Stock Reservation Entry Monitoring List — Warehouse Coverage",
+          "status": "Ready for delivery"
+        },
+        "scenario_tag": "impacted_tests_observable",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 10,
+          "relationship_types": {
+            "Epic Link": 1,
+            "Relates": 5,
+            "Tests": 4
+          },
+          "neighbor_sample": [
+            {
+              "source_id": "SHN-156",
+              "source_type": "epic",
+              "title": "Inventory Reservation",
+              "status": "Backlog",
+              "relationship_type": "Epic Link"
+            },
+            {
+              "source_id": "SHN-337",
+              "source_type": "technical_story",
+              "title": "Inventory Reservation: Refresh action",
+              "status": "Ready for test",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-352",
+              "source_type": "technical_story",
+              "title": "Add warehouse information to inventory reservation details",
+              "status": "Testing Done",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-583",
+              "source_type": "bug",
+              "title": "Incorrect warehouse name displayed in the stock reservation list",
+              "status": "Open",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-533",
+              "source_type": "bug",
+              "title": "Product name displayed incorrectly in the Stock Reservation Entry list",
+              "status": "Testing Done",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-361",
+              "source_type": "bug",
+              "title": "Refresh button and Refresh link have confusing behaviors",
+              "status": "Testing Done",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-503",
+              "source_type": "test",
+              "title": "Admin navigates to inventory reservation details from list row",
+              "status": "To Do",
+              "relationship_type": "Tests"
+            },
+            {
+              "source_id": "SHN-507",
+              "source_type": "test",
+              "title": "Admin uses pagination when inventory reservation list has more than ten items",
+              "status": "To Do",
+              "relationship_type": "Tests"
+            }
+          ]
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": true,
+            "has_attachments": false,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": 1.0
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      },
+      {
+        "input_ticket": {
+          "source_id": "SHN-337",
+          "source_type": "technical_story",
+          "title": "Inventory Reservation: Refresh action",
+          "status": "Ready for test"
+        },
+        "scenario_tag": "missing_test_link_hypothesis",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 3,
+          "relationship_types": {
+            "Epic Link": 1,
+            "Relates": 2
+          },
+          "neighbor_sample": [
+            {
+              "source_id": "SHN-156",
+              "source_type": "epic",
+              "title": "Inventory Reservation",
+              "status": "Backlog",
+              "relationship_type": "Epic Link"
+            },
+            {
+              "source_id": "SHN-185",
+              "source_type": "user_story",
+              "title": "Stock Reservation Entry Monitoring List",
+              "status": "Ready for delivery",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-187",
+              "source_type": "user_story",
+              "title": "Stock Reservation Entry Monitoring List — Warehouse Coverage",
+              "status": "Ready for delivery",
+              "relationship_type": "Relates"
+            }
+          ]
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": true,
+            "has_attachments": true,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": 1.0
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      },
+      {
+        "input_ticket": {
+          "source_id": "SHN-533",
+          "source_type": "bug",
+          "title": "Product name displayed incorrectly in the Stock Reservation Entry list",
+          "status": "Testing Done"
+        },
+        "scenario_tag": "cross_source_evidence_correlation",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 2,
+          "relationship_types": {
+            "Bug Produced": 1,
+            "Relates": 1
+          },
+          "neighbor_sample": [
+            {
+              "source_id": "SHN-502",
+              "source_type": "test",
+              "title": "Admin views stock reservation list with required columns and data",
+              "status": "To Do",
+              "relationship_type": "Bug Produced"
+            },
+            {
+              "source_id": "SHN-187",
+              "source_type": "user_story",
+              "title": "Stock Reservation Entry Monitoring List — Warehouse Coverage",
+              "status": "Ready for delivery",
+              "relationship_type": "Relates"
+            }
+          ]
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": true,
+            "has_attachments": true,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": 1.0
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      },
+      {
+        "input_ticket": {
+          "source_id": "SHN-774",
+          "source_type": "bug",
+          "title": "Empty warehouse (no stock item) incorrectly counted in Warehouses Offline on Dashboard",
+          "status": "Open"
+        },
+        "scenario_tag": "api_breaking_change_hypothesis",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 2,
+          "relationship_types": {
+            "Bug Produced": 1,
+            "Relates": 1
+          },
+          "neighbor_sample": [
+            {
+              "source_id": "SHN-765",
+              "source_type": "test",
+              "title": "Admin Sees Warehouse With No Stock Item Counted In Total Warehouses Only",
+              "status": "To Do",
+              "relationship_type": "Bug Produced"
+            },
+            {
+              "source_id": "SHN-719",
+              "source_type": "user_story",
+              "title": "Key ShopNova Metrics at a Glance",
+              "status": "Ready for delivery",
+              "relationship_type": "Relates"
+            }
+          ]
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": true,
+            "has_attachments": false,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": 1.0
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      },
+      {
+        "input_ticket": {
+          "source_id": "SHN-362",
+          "source_type": "bug",
+          "title": "Stock reservation status filter displays an incorrect message when no matching reservations exist",
+          "status": "Testing Done"
+        },
+        "scenario_tag": "superseded_or_conflict_hypothesis",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 2,
+          "relationship_types": {
+            "Bug Produced": 1,
+            "Relates": 1
+          },
+          "neighbor_sample": [
+            {
+              "source_id": "SHN-512",
+              "source_type": "test",
+              "title": "Admin filters stock reservation list by Delivered status",
+              "status": "Done",
+              "relationship_type": "Bug Produced"
+            },
+            {
+              "source_id": "SHN-185",
+              "source_type": "user_story",
+              "title": "Stock Reservation Entry Monitoring List",
+              "status": "Ready for delivery",
+              "relationship_type": "Relates"
+            }
+          ]
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": true,
+            "has_attachments": false,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": 1.0
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      },
+      {
+        "input_ticket": {
+          "source_id": "SHN-948",
+          "source_type": "user_story",
+          "title": "Integration - Transfer Routing Details",
+          "status": "Draft"
+        },
+        "scenario_tag": "cross_team_dependency_hypothesis",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 0,
+          "relationship_types": {},
+          "neighbor_sample": []
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": false,
+            "has_attachments": true,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": null
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      },
+      {
+        "input_ticket": {
+          "source_id": "SHN-185",
+          "source_type": "user_story",
+          "title": "Stock Reservation Entry Monitoring List",
+          "status": "Ready for delivery"
+        },
+        "scenario_tag": "requirement_to_code_traceability_partial",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 10,
+          "relationship_types": {
+            "Epic Link": 1,
+            "Relates": 4,
+            "Tests": 5
+          },
+          "neighbor_sample": [
+            {
+              "source_id": "SHN-156",
+              "source_type": "epic",
+              "title": "Inventory Reservation",
+              "status": "Backlog",
+              "relationship_type": "Epic Link"
+            },
+            {
+              "source_id": "SHN-337",
+              "source_type": "technical_story",
+              "title": "Inventory Reservation: Refresh action",
+              "status": "Ready for test",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-351",
+              "source_type": "technical_story",
+              "title": "Replace columns in the stock reservation list",
+              "status": "Testing Done",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-361",
+              "source_type": "bug",
+              "title": "Refresh button and Refresh link have confusing behaviors",
+              "status": "Testing Done",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-362",
+              "source_type": "bug",
+              "title": "Stock reservation status filter displays an incorrect message when no matching reservations exist",
+              "status": "Testing Done",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-510",
+              "source_type": "test",
+              "title": "Admin views stock reservation page with counters and required list columns",
+              "status": "Done",
+              "relationship_type": "Tests"
+            },
+            {
+              "source_id": "SHN-511",
+              "source_type": "test",
+              "title": "Admin filters stock reservation list by Reserved status",
+              "status": "Done",
+              "relationship_type": "Tests"
+            },
+            {
+              "source_id": "SHN-513",
+              "source_type": "test",
+              "title": "Admin refreshes inventory reservation list from inventory service",
+              "status": "To Do",
+              "relationship_type": "Tests"
+            }
+          ]
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": true,
+            "has_attachments": true,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": 1.0
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      },
+      {
+        "input_ticket": {
+          "source_id": "SHN-1052",
+          "source_type": "bug",
+          "title": "Overall Stock Health shows \"—\" instead of matching Stock Availability API On-Hand and Reserved",
+          "status": "Open"
+        },
+        "scenario_tag": "potentially_obsolete_context_hypothesis",
+        "expected_impact": null,
+        "expected_impact_note": "Not independently established — dual review unavailable",
+        "actual_detected_impact": {
+          "resolved_neighbors": 3,
+          "relationship_types": {
+            "Bug Produced": 1,
+            "Relates": 2
+          },
+          "neighbor_sample": [
+            {
+              "source_id": "SHN-1051",
+              "source_type": "test",
+              "title": "Admin Sees Overall Stock Health Matching Stock Availability API On-Hand And Reserved On Stock Item Status Card",
+              "status": "To Do",
+              "relationship_type": "Bug Produced"
+            },
+            {
+              "source_id": "SHN-899",
+              "source_type": "user_story",
+              "title": "View Stock Item Status Summary",
+              "status": "Ready for delivery",
+              "relationship_type": "Relates"
+            },
+            {
+              "source_id": "SHN-954",
+              "source_type": "task",
+              "title": "get value of stock item On-Hand and Reserved utilization from Stock Availability API",
+              "status": "Done",
+              "relationship_type": "Relates"
+            }
+          ]
+        },
+        "supporting_evidence": {
+          "evidence_flags": {
+            "has_description": true,
+            "has_acceptance_criteria": true,
+            "has_relationships": true,
+            "has_attachments": true,
+            "has_test_plans": false,
+            "has_manual_test_steps": false,
+            "has_components": true
+          },
+          "retrieval_coverage": 1.0
+        },
+        "missed_evidence": {
+          "missing_relationship_targets": [],
+          "note": "Targets referenced but absent from corpus adjacency"
+        },
+        "incorrect_findings": null,
+        "incorrect_findings_note": "No GT to score incorrect findings against",
+        "root_cause": "Exploratory corpus probe only — Config A AI ask / Graphify / oasdiff paths not executed",
+        "recommended_improvement": "Freeze dual-reviewed GT with planning snapshots; enable Config A ask + #608/#738 integrations for measured impact",
+        "observation_vs_hypothesis": "hypothesis_tagged_from_observable_fields"
+      }
+    ],
+    "limitations": [
+      "Retrospective corpus — no planning_revision_id / evidence_cutoff_at; temporal leakage uncontrolled",
+      "Scenario tags are proxy heuristics, not dual-reviewed ground truth",
+      "Precision/recall/F1 omitted — no frozen independent labels",
+      "Config A AI ask / assemble against live index not executed (auth + eligible freeze)",
+      "Not planning-time validation; do not present as acceptance"
+    ],
+    "configurations_executed": {
+      "A": {
+        "status": "EXPLORATORY",
+        "partial": true,
+        "what_ran": "Offline corpus relationship retrieval + evidence coverage on all tickets",
+        "what_did_not_run": "AskKnowledge impact reasoning / citation validation against workspace index"
+      },
+      "F": {
+        "status": "DOCUMENTATION_VERIFIED",
+        "partial": false,
+        "what_ran": "Competitor documentation matrices F1–F13 (no tenant execution)"
+      }
+    }
+  },
+  "acceptance": {
+    "mode": "acceptance",
+    "status": "INCONCLUSIVE",
+    "acceptance_grade": false,
+    "measured": false,
+    "eligible_core": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "thresholds_relaxed": false,
+    "note": "Acceptance gates preserved; unmet requirements → INCONCLUSIVE"
+  },
+  "disclaimer": "Exploratory results are not planning-time validation and must not be presented as acceptance-grade PROTOCOL outcomes."
+}
