@@ -1,0 +1,494 @@
+{
+  "status": "draft",
+  "pairs": [
+    {
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python"
+    },
+    {
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python"
+    }
+  ],
+  "sampling_window": {
+    "query": "created:2023-01-01..2025-06-30",
+    "sort": "closed_at_asc_then_pr_number",
+    "source": "gh_search_issues_is_pr_is_merged",
+    "per_pair_target": 10,
+    "max_candidates_per_pair": 100
+  },
+  "cases": [
+    {
+      "case_id": "pair_stripe-01",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 912,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/912",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates for beta branch",
+      "merged_at": "2023-01-05T22:47:46Z",
+      "candidate_files": [
+        "OPENAPI_VERSION",
+        "stripe/api_resources/account.py",
+        "stripe/api_resources/customer.py",
+        "stripe/api_resources/quote.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_stripe-02",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 914,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/914",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates for beta branch",
+      "merged_at": "2023-01-12T18:56:08Z",
+      "candidate_files": [
+        "OPENAPI_VERSION",
+        "stripe/api_resources/quote.py",
+        "stripe/api_resources/tax/__init__.py",
+        "stripe/api_resources/tax/registration.py",
+        "stripe/object_classes.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_stripe-03",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 915,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/915",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates for beta branch",
+      "merged_at": "2023-01-19T22:30:29Z",
+      "candidate_files": [
+        "OPENAPI_VERSION",
+        "stripe/api_resources/tax/__init__.py",
+        "stripe/api_resources/tax/settings.py",
+        "stripe/object_classes.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_stripe-04",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 917,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/917",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates for beta branch",
+      "merged_at": "2023-01-27T00:12:48Z",
+      "candidate_files": [
+        "CHANGELOG.md",
+        "OPENAPI_VERSION",
+        "stripe/api_resources/tax/transaction.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_stripe-05",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 913,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/913",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "Pass params into logger.{info,debug}",
+      "merged_at": "2023-01-30T19:56:58Z",
+      "candidate_files": [
+        "stripe/util.py",
+        "tests/test_util.py"
+      ],
+      "exclusion_reason": "unrelated_to_producer_api_change"
+    },
+    {
+      "case_id": "pair_stripe-06",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 920,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/920",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates",
+      "merged_at": "2023-02-02T20:32:53Z",
+      "candidate_files": [
+        "OPENAPI_VERSION",
+        "stripe/api_resources/subscription.py",
+        "tests/test_generated_examples.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_stripe-07",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 921,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/921",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates for beta branch",
+      "merged_at": "2023-02-02T23:50:33Z",
+      "candidate_files": [
+        "CHANGELOG.md",
+        "OPENAPI_VERSION",
+        "stripe/api_resources/financial_connections/__init__.py",
+        "stripe/api_resources/financial_connections/account.py",
+        "stripe/api_resources/financial_connections/inferred_balance.py",
+        "stripe/api_resources/financial_connections/transaction.py",
+        "stripe/api_resources/subscription.py",
+        "stripe/object_classes.py",
+        "stripe/util.py",
+        "tests/test_generated_examples.py",
+        "tests/test_util.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_stripe-08",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 923,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/923",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "Revert \"Pass params into logger.{info,debug}\"",
+      "merged_at": "2023-02-06T18:03:19Z",
+      "candidate_files": [
+        "stripe/util.py",
+        "tests/test_util.py"
+      ],
+      "exclusion_reason": "revert_pr"
+    },
+    {
+      "case_id": "pair_stripe-09",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 924,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/924",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates",
+      "merged_at": "2023-02-16T22:45:31Z",
+      "candidate_files": [
+        "OPENAPI_VERSION",
+        "stripe/api_resources/account.py",
+        "stripe/api_resources/checkout/session.py",
+        "stripe/api_resources/invoice_item.py",
+        "stripe/api_resources/terminal/reader.py",
+        "tests/test_generated_examples.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_stripe-10",
+      "pair_id": "pair_stripe",
+      "producer_repo": "stripe/openapi",
+      "consumer_repo": "stripe/stripe-python",
+      "pr_number": 931,
+      "pr_url": "https://github.com/stripe/stripe-python/pull/931",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "API Updates for beta branch",
+      "merged_at": "2023-02-24T01:29:36Z",
+      "candidate_files": [
+        "CHANGELOG.md",
+        "OPENAPI_VERSION",
+        "stripe/api_resources/account.py",
+        "stripe/api_resources/checkout/session.py",
+        "stripe/api_resources/invoice_item.py",
+        "tests/test_generated_examples.py"
+      ],
+      "exclusion_reason": "suspected_regen_or_bulk_api_updates"
+    },
+    {
+      "case_id": "pair_openai-01",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 165,
+      "pr_url": "https://github.com/openai/openai-python/pull/165",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "[Azure] Add \"deployments.*\" commands to the CLI",
+      "merged_at": "2023-01-06T19:32:03Z",
+      "candidate_files": [
+        "openai/cli.py",
+        "openai/object_classes.py"
+      ]
+    },
+    {
+      "case_id": "pair_openai-02",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 167,
+      "pr_url": "https://github.com/openai/openai-python/pull/167",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "Fix API requestor hanging when not using a global session",
+      "merged_at": "2023-01-06T20:15:43Z",
+      "candidate_files": [
+        "openai/api_requestor.py",
+        "openai/api_resources/file.py"
+      ]
+    },
+    {
+      "case_id": "pair_openai-03",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 168,
+      "pr_url": "https://github.com/openai/openai-python/pull/168",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "Remove search, answers, classifications",
+      "merged_at": "2023-01-06T20:40:33Z",
+      "candidate_files": [
+        "openai/__init__.py",
+        "openai/api_resources/__init__.py",
+        "openai/api_resources/answer.py",
+        "openai/api_resources/classification.py",
+        "openai/api_resources/engine.py",
+        "openai/api_resources/file.py",
+        "openai/api_resources/search.py",
+        "openai/cli.py",
+        "openai/tests/test_endpoints.py",
+        "openai/validators.py"
+      ]
+    },
+    {
+      "case_id": "pair_openai-04",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 169,
+      "pr_url": "https://github.com/openai/openai-python/pull/169",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "Add optional mask for dalle's edit api (#157)",
+      "merged_at": "2023-01-06T22:11:38Z",
+      "candidate_files": [
+        "openai/api_resources/image.py",
+        "openai/cli.py"
+      ]
+    },
+    {
+      "case_id": "pair_openai-05",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 176,
+      "pr_url": "https://github.com/openai/openai-python/pull/176",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "Fix `FineTune.stream_events`",
+      "merged_at": "2023-01-12T05:35:31Z",
+      "candidate_files": [
+        "openai/api_resources/fine_tune.py"
+      ]
+    },
+    {
+      "case_id": "pair_openai-06",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 172,
+      "pr_url": "https://github.com/openai/openai-python/pull/172",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "Several fixes to make `Completion.acreate(stream=True)` work",
+      "merged_at": "2023-01-12T17:55:40Z",
+      "candidate_files": [
+        "openai/api_requestor.py",
+        "openai/api_resources/abstract/engine_api_resource.py",
+        "openai/tests/asyncio/test_endpoints.py"
+      ]
+    },
+    {
+      "case_id": "pair_openai-07",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 179,
+      "pr_url": "https://github.com/openai/openai-python/pull/179",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "Another async iterator that needs to be consumed with async for",
+      "merged_at": "2023-01-12T20:53:45Z",
+      "candidate_files": [
+        "openai/api_resources/fine_tune.py"
+      ]
+    },
+    {
+      "case_id": "pair_openai-08",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 177,
+      "pr_url": "https://github.com/openai/openai-python/pull/177",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "Fix some typing issues",
+      "merged_at": "2023-01-13T01:06:42Z",
+      "candidate_files": [
+        "openai/api_requestor.py",
+        "openai/tests/asyncio/test_endpoints.py"
+      ],
+      "exclusion_reason": "unrelated_to_producer_api_change"
+    },
+    {
+      "case_id": "pair_openai-09",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 178,
+      "pr_url": "https://github.com/openai/openai-python/pull/178",
+      "eligibility": "excluded",
+      "planning_input_reconstructable": false,
+      "pr_title": "Change request logs to debug level",
+      "merged_at": "2023-01-13T01:06:50Z",
+      "candidate_files": [
+        "openai/api_requestor.py"
+      ],
+      "exclusion_reason": "unrelated_to_producer_api_change"
+    },
+    {
+      "case_id": "pair_openai-10",
+      "pair_id": "pair_openai",
+      "producer_repo": "openai/openai-openapi",
+      "consumer_repo": "openai/openai-python",
+      "pr_number": 187,
+      "pr_url": "https://github.com/openai/openai-python/pull/187",
+      "eligibility": "eligible",
+      "planning_input_reconstructable": true,
+      "pr_title": "[Azure] Add fine_tunes.delete CLI command",
+      "merged_at": "2023-01-17T15:57:37Z",
+      "candidate_files": [
+        "openai/cli.py"
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "pr_number": 170,
+      "pair_id": "pair_openai",
+      "reason": "planning_input_unreconstructable"
+    },
+    {
+      "pr_number": 175,
+      "pair_id": "pair_openai",
+      "reason": "docs_ci_or_meta_only"
+    },
+    {
+      "pr_number": 182,
+      "pair_id": "pair_openai",
+      "reason": "planning_input_unreconstructable"
+    },
+    {
+      "pr_number": 188,
+      "pair_id": "pair_openai",
+      "reason": "docs_ci_or_meta_only"
+    },
+    {
+      "pr_number": 923,
+      "pair_id": "pair_stripe",
+      "reason": "revert_pr",
+      "case_id": "pair_stripe-08",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 177,
+      "pair_id": "pair_openai",
+      "reason": "unrelated_to_producer_api_change",
+      "case_id": "pair_openai-08",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 178,
+      "pair_id": "pair_openai",
+      "reason": "unrelated_to_producer_api_change",
+      "case_id": "pair_openai-09",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 912,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-01",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 914,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-02",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 915,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-03",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 917,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-04",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 913,
+      "pair_id": "pair_stripe",
+      "reason": "unrelated_to_producer_api_change",
+      "case_id": "pair_stripe-05",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 920,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-06",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 921,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-07",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 924,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-09",
+      "phase": "post_hoc_protocol_audit"
+    },
+    {
+      "pr_number": 931,
+      "pair_id": "pair_stripe",
+      "reason": "suspected_regen_or_bulk_api_updates",
+      "case_id": "pair_stripe-10",
+      "phase": "post_hoc_protocol_audit"
+    }
+  ],
+  "notes": "INVALIDATED pending re-freeze: prior eligible set included regen-only codegen, revert pairs, and unrelated PRs (PROTOCOL \u00a73). Re-run sample_public_prs.py with updated exclusions before evaluation."
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "pair_openai-07",
+  "planning_story": "Another async iterator that needs to be consumed with async for",
+  "producer_pre_sha": "5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b",
+  "consumer_pre_sha": "e7ee4daaa5b2f4b90c519faee993377ab691559d",
+  "producer_repo": "openai/openai-openapi",
+  "consumer_repo": "openai/openai-python",
+  "requirement_change_statement": "Planning requirement from consumer PR title/body as of open time: Another async iterator that needs to be consumed with async for",
+  "pins": {
+    "consumer_base_sha": "e7ee4daaa5b2f4b90c519faee993377ab691559d",
+    "pr_created_at": "2023-01-12T20:01:37Z"
+  }
+}

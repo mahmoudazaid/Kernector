@@ -1,0 +1,24 @@
+{
+  "case_id": "pair_openai-03",
+  "status": "draft",
+  "reviewer_a": "",
+  "reviewer_b": "",
+  "affected_files": [
+    "openai/__init__.py",
+    "openai/api_resources/__init__.py",
+    "openai/api_resources/answer.py",
+    "openai/api_resources/classification.py",
+    "openai/api_resources/engine.py",
+    "openai/api_resources/file.py",
+    "openai/api_resources/search.py",
+    "openai/cli.py",
+    "openai/validators.py"
+  ],
+  "affected_tests": [
+    "openai/tests/test_endpoints.py"
+  ],
+  "excluded_paths": [],
+  "disagreements": [],
+  "notes": "Draft heuristic curation only. PROTOCOL \u00a75 requires two named human reviewers before status=frozen; do not score until then.",
+  "curation_method": "heuristic_draft_pending_human_dual_review"
+}

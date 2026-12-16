@@ -1,0 +1,13 @@
+{
+  "case_id": "pair_stripe-09",
+  "planning_story": "API Updates\n\nCodegen for openapi v225.\ncc @stripe/api-libraries\n\n##",
+  "producer_pre_sha": "6a3eb79f208ef7e081ff34ff06bf231c7be5a95f",
+  "consumer_pre_sha": "660cdaa1c9215ab46f624b20035d56e76ea5d28c",
+  "producer_repo": "stripe/openapi",
+  "consumer_repo": "stripe/stripe-python",
+  "requirement_change_statement": "Planning requirement from consumer PR title/body as of open time: API Updates",
+  "pins": {
+    "consumer_base_sha": "660cdaa1c9215ab46f624b20035d56e76ea5d28c",
+    "pr_created_at": "2023-02-08T22:35:33Z"
+  }
+}

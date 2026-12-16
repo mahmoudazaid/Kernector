@@ -1,0 +1,14 @@
+{
+  "case_id": "pair_openai-09",
+  "status": "draft",
+  "reviewer_a": "",
+  "reviewer_b": "",
+  "affected_files": [
+    "openai/api_requestor.py"
+  ],
+  "affected_tests": [],
+  "excluded_paths": [],
+  "disagreements": [],
+  "notes": "Draft heuristic curation only. PROTOCOL \u00a75 requires two named human reviewers before status=frozen; do not score until then.",
+  "curation_method": "heuristic_draft_pending_human_dual_review"
+}
