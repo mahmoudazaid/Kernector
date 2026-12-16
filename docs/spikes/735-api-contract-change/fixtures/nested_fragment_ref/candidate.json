@@ -1,4 +1,11 @@
 {
+  "components": {
+    "schemas": {
+      "Inner": {
+        "type": "string"
+      }
+    }
+  },
   "info": {
     "title": "Nested Fragment Ref",
     "version": "1.0.0"
@@ -12,7 +19,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "./schemas.json#/components/schemas/Outer"
+                  "$ref": "./schemas_candidate.json#/components/schemas/Outer"
                 }
               }
             },

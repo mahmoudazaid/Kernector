@@ -725,9 +725,11 @@ def main() -> None:
         )
 
     # Nested `#/` inside a companion must fail closed (not silently drop).
+    # Main docs define Inner so a naive bundler would re-base the companion
+    # fragment onto the main schema and miss the candidate type change.
     nested_id = "nested_fragment_ref"
     nested_dir = FIXTURES / nested_id
-    nested_companion = {
+    nested_companion_base = {
         "components": {
             "schemas": {
                 "Outer": {
@@ -740,7 +742,20 @@ def main() -> None:
             }
         }
     }
-    nested_base = {
+    nested_companion_cand = {
+        "components": {
+            "schemas": {
+                "Outer": {
+                    "type": "object",
+                    "properties": {
+                        "inner": {"$ref": "#/components/schemas/Inner"},
+                    },
+                },
+                "Inner": {"type": "integer"},
+            }
+        }
+    }
+    nested_main = {
         "openapi": "3.0.3",
         "info": {"title": "Nested Fragment Ref", "version": "1.0.0"},
         "paths": {
@@ -761,13 +776,26 @@ def main() -> None:
                 }
             }
         },
+        "components": {
+            "schemas": {
+                "Inner": {"type": "string"},
+            }
+        },
     }
+    nested_main_cand = _clone(nested_main)
+    nested_main_cand["paths"]["/nested"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"] = {"$ref": "./schemas_candidate.json#/components/schemas/Outer"}
     nested_schema_path = nested_dir / "schemas.json"
+    nested_schema_cand_path = nested_dir / "schemas_candidate.json"
     nested_b_path = nested_dir / "baseline.json"
     nested_c_path = nested_dir / "candidate.json"
-    nested_schema_hash = _write(nested_schema_path, _dump(nested_companion))
-    nested_b_hash = _write(nested_b_path, _dump(nested_base))
-    nested_c_hash = _write(nested_c_path, _dump(nested_base))
+    nested_schema_hash = _write(nested_schema_path, _dump(nested_companion_base))
+    nested_schema_cand_hash = _write(
+        nested_schema_cand_path, _dump(nested_companion_cand)
+    )
+    nested_b_hash = _write(nested_b_path, _dump(nested_main))
+    nested_c_hash = _write(nested_c_path, _dump(nested_main_cand))
     cases.append(
         {
             "id": nested_id,
@@ -789,12 +817,13 @@ def main() -> None:
             },
             "referenced_files": [
                 _file_entry(nested_schema_path, nested_schema_hash),
+                _file_entry(nested_schema_cand_path, nested_schema_cand_hash),
             ],
             "mode": "compare",
             "never_non_breaking": True,
             "notes": (
-                "Companion nested #/ fragment refs are not inlined; unresolved "
-                "relative refs must fail closed (never silent non_breaking)"
+                "Main defines Inner; companion nested #/ must not be inlined "
+                "(naive rebase would miss Inner type change → silent non_breaking)"
             ),
         }
     )
@@ -888,6 +917,47 @@ def main() -> None:
     _append_known_limit(
         "known_limit_servers",
         lambda c: c.__setitem__("servers", [{"url": "/v2"}]),
+    )
+
+    # Missed opaque delta + harmless INFO must still be unconfirmed.
+    info_opaque_id = "known_limit_info_plus_opaque"
+    info_opaque_base = _known_limit_base(info_opaque_id)
+    info_opaque_cand = _clone(info_opaque_base)
+    info_opaque_cand["servers"] = [{"url": "/v2"}]
+    info_opaque_cand["components"]["schemas"]["Item0"]["properties"]["nickname"] = {
+        "type": "string",
+        "description": "optional INFO-only addition",
+    }
+    info_opaque_b_path = FIXTURES / info_opaque_id / "baseline.json"
+    info_opaque_c_path = FIXTURES / info_opaque_id / "candidate.json"
+    info_opaque_b_hash = _write(info_opaque_b_path, _dump(info_opaque_base))
+    info_opaque_c_hash = _write(info_opaque_c_path, _dump(info_opaque_cand))
+    cases.append(
+        {
+            "id": info_opaque_id,
+            "bucket": "known_engine_limit",
+            "openapi_family": "openapi_3_0",
+            "expected_classification": "unknown",
+            "expected_change_status": "unknown",
+            "expected_completeness": "complete",
+            "expected_reason_code": "unconfirmed_change",
+            "multi_change": False,
+            "gold_items": [],
+            "baseline": {
+                "path": str(info_opaque_b_path.relative_to(SPIKE_ROOT)),
+                "sha256": info_opaque_b_hash,
+            },
+            "candidate": {
+                "path": str(info_opaque_c_path.relative_to(SPIKE_ROOT)),
+                "sha256": info_opaque_c_hash,
+            },
+            "mode": "compare",
+            "never_non_breaking": True,
+            "notes": (
+                "servers change (oasdiff-blind) plus optional property INFO must "
+                "still map to unconfirmed_change, never non_breaking"
+            ),
+        }
     )
 
     # Title-only change: can yield empty [] with fingerprint mismatch.

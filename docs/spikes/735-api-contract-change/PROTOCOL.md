@@ -24,15 +24,17 @@ Minimum distribution (enforced by `poc/validate_evidence.py`):
 
 | Bucket | Min |
 | --- | --- |
-| breaking | 15 (≥5 multi-change with ≥2 gold breaking items) |
+| breaking | 15 (≥5 multi-change with ≥2 gold breaking items; ≥3 distinct ERR `change_id` kinds) |
 | non_breaking | 12 |
-| unchanged | 5 |
+| unchanged | 5 (content-distinct pairs) |
 | invalid_or_unsupported | 10 |
 | incomplete | 3 |
 | warn_only_completed | 5 (real WARN-level findings, no ERR) |
+| known_engine_limit | 5 (engine `[]` / opaque miss; expected `unknown` + `unconfirmed_change`) |
 | OpenAPI 3.0 family | ≥20 |
 | OpenAPI 3.1 family | ≥20 |
 | Local `$ref` cases with real relative refs | ≥3 |
+| Content-distinct baseline+candidate pairs | ≥50 |
 
 ## 3. Hardened execution
 
@@ -50,8 +52,11 @@ Minimum distribution (enforced by `poc/validate_evidence.py`):
   ADR 0021 D5 without invoking the engine.
 - **Relative `$ref` bundling**: relative file refs confined to the case
   directory are inlined into a staged single-file document (required for #736
-  because `--allow-external-refs=false` refuses relative refs too). Scheme refs
-  (`https:`, `file:`) and root escapes are left for the engine to refuse.
+  because `--allow-external-refs=false` refuses relative refs too). Companion
+  files that themselves contain fragment `#/...` refs are **not** inlined
+  (those fragments would re-base against the wrong document); leave unresolved
+  and fail closed. Scheme refs (`https:`, `file:`) and root escapes are left
+  for the engine to refuse.
 - Named containers, removed with `docker rm -f` in `finally`; the run fails if
   any `k735-*` container remains.
 - Incomplete cases: the harness starts the real engine on large documents,
@@ -62,9 +67,11 @@ Minimum distribution (enforced by `poc/validate_evidence.py`):
 
 ## 4. Mapping (label-blind)
 
-`poc/poc_core.classify_oasdiff_result` receives only exit code, stdout,
-stderr, timed_out/truncated state and the precheck code. It never reads
-buckets, `expected_*` or gold items.
+`poc/poc_core.classify_oasdiff_result` receives exit code, stdout, stderr,
+timed_out/truncated state, the precheck code, staged fingerprints, and
+opaque-surface digests (`servers`, parameter `style`/`explode`/`allowReserved`,
+`encoding`, `callbacks`, `xml`). It never reads buckets, `expected_*` or gold
+items.
 
 | Engine outcome | Evidence |
 | --- | --- |
@@ -74,8 +81,10 @@ buckets, `expected_*` or gold items.
 | Unparseable stdout, or exit 1 without ERR item | `unknown` + `comparison_failed` |
 | Any ERR item | `breaking` + `changed` |
 | WARN item(s), no ERR | `unknown` + `unconfirmed_change` |
-| INFO only | `non_breaking` + `changed` |
-| `[]` | `non_breaking` + `unchanged` |
+| No ERR, opaque-surface digest mismatch | `unknown` + `unconfirmed_change` (even when INFO items are present) |
+| INFO only, opaque surfaces match | `non_breaking` + `changed` |
+| `[]` with matching fingerprints | `non_breaking` + `unchanged` |
+| `[]` with differing fingerprints | `unknown` + `unconfirmed_change` (never `non_breaking`) |
 
 ## 5. Metric formulas
 
@@ -85,12 +94,15 @@ Declared before run (ADR 0021 D9):
 - Case breaking precision = TP_break / (TP_break + FP_break) → gate **≥95%**
 - Overall accuracy = correct_cases / N → gate **≥95%**
 - Unchanged detection = unchanged_ok / unchanged_n → gate **100%**
-- Safe invalid/incomplete = never `non_breaking` → gate **100%**
+- Safe invalid/incomplete/known-limit = never `non_breaking` → gate **100%**
 - Item breaking recall / precision matched by operation + path → **100%** / **≥95%**
 - Transmission destinations non-local → **0**
 - Unauthorized file access (passwd content in stdout or stderr) → **0**
-- P95 latency on medium unchanged case, R=30 → **≤2000 ms**
-- Repeatability: share of the R=30 bench runs with the modal outcome → **100%**
+- P95 latency on `unchanged_00`, R=30 after 3 warm-ups, nearest-rank
+  `ceil(0.95*n)-1` → **≤2000 ms**
+- Repeatability: R=30 on `breaking_00` (a case that emits findings); share of
+  runs with the modal
+  `(classification, change_status, completeness, reason_code)` → **100%**
 
 ## 6. Non-waivable vs negotiable
 
@@ -106,8 +118,9 @@ packaging/digest logistics.
 2. `python3 poc/run_poc.py`
 3. `python3 poc/validate_evidence.py` — recounts cases, hashes every
    referenced file, checks pin and argv digest/flag uniformity, re-derives
-   every mapping from stored engine output, requires `latency.json`
-   (including repeatability), recalculates metrics; exit 1 on non-waivable or
+   every mapping from stored engine output (including opaque digests),
+   requires `latency.json` / `run_summary.json` (including repeatability on a
+   findings case), recalculates metrics; exit 1 on non-waivable or
    protocol errors, 3 on negotiable failures.
 
 ## 8. Separation

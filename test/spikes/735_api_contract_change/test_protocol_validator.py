@@ -102,3 +102,51 @@ def test_empty_diff_fingerprint_mismatch_is_unconfirmed() -> None:
     assert mapped["reason_code"] == "unconfirmed_change"
     assert mapped["completeness"] == "complete"
     assert mapped["change_status"] == "unknown"
+
+
+def test_info_plus_opaque_mismatch_is_unconfirmed() -> None:
+    info_item = [
+        {
+            "id": "response-optional-property-added",
+            "text": "added optional property",
+            "level": 1,
+            "operation": "GET",
+            "path": "/items/0",
+        }
+    ]
+    mapped = classify_oasdiff_result(
+        exit_code=0,
+        stdout=json.dumps(info_item),
+        stderr="",
+        timed_out=False,
+        truncated=False,
+        baseline_fingerprint="aaa",
+        candidate_fingerprint="bbb",
+        baseline_opaque="opaque-a",
+        candidate_opaque="opaque-b",
+    )
+    assert mapped["classification"] == "unknown"
+    assert mapped["reason_code"] == "unconfirmed_change"
+    assert mapped["change_status"] == "unknown"
+    assert mapped["changes"]
+
+
+def test_validate_evidence_passes_on_committed_artifacts() -> None:
+    """CI guard: committed evidence must keep PROTOCOL gates green."""
+    import runpy
+
+    validate_path = SPIKE_ROOT / "poc" / "validate_evidence.py"
+    assert validate_path.is_file()
+    if not (SPIKE_ROOT / "evidence" / "gate_report.json").is_file():
+        pytest.skip("evidence not generated yet")
+    # Run as __main__ would, but capture SystemExit code.
+    try:
+        runpy.run_path(str(validate_path), run_name="__not_main__")
+        # Importing without __main__ just defines helpers; invoke main().
+        sys.path.insert(0, str(POC_DIR))
+        import validate_evidence as ve  # noqa: E402
+
+        code = ve.main()
+    except SystemExit as exc:
+        code = int(exc.code or 0)
+    assert code == 0, "validate_evidence.py must exit 0 on committed evidence"

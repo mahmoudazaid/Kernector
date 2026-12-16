@@ -12,9 +12,48 @@ from domain.errors import DomainValidationError
 from test.domain.contract_change.conftest import make_document
 
 
-def test_referenced_document_rejects_parent_segments() -> None:
+@pytest.mark.parametrize(
+    "path",
+    [
+        "../secret.json",
+        "file:///etc/passwd",
+        "https://h/x.json",
+        r"..\secret.json",
+        r"C:\x.json",
+        "./a.json",
+        "/abs.json",
+        "a//b.json",
+        "a/./b.json",
+        "a/../b.json",
+    ],
+)
+def test_referenced_document_rejects_unsafe_paths(path: str) -> None:
     with pytest.raises(DomainValidationError, match="relative_path"):
-        ReferencedContractDocument(relative_path="../secret.json", raw_bytes=b"{}")
+        ReferencedContractDocument(relative_path=path, raw_bytes=b"{}")
+
+
+def test_fingerprint_normalizes_line_endings() -> None:
+    lf = fingerprint_contract_document(b'{"a":1}\n')
+    crlf = fingerprint_contract_document(b'{"a":1}\r\n')
+    assert lf == crlf
+
+
+def test_fingerprint_avoids_nul_join_collisions() -> None:
+    primary = b"primary"
+    a = fingerprint_contract_document(
+        primary,
+        (
+            ReferencedContractDocument(relative_path="a", raw_bytes=b"X\0b\0Y"),
+        ),
+    )
+    b = fingerprint_contract_document(
+        primary,
+        (
+            ReferencedContractDocument(relative_path="a", raw_bytes=b"X"),
+            ReferencedContractDocument(relative_path="b", raw_bytes=b"Y"),
+        ),
+    )
+    assert a != b
 
 
 def test_document_input_accepts_referenced_companions() -> None:

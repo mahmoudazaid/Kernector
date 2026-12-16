@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-broken-local-ref-555b2101",
+    "k735-broken-local-ref-a822e035",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-lspat1dt:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-kk_p5lxy:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -48,12 +48,14 @@
   "staged": {
     "baseline": {
       "sha256": "933ee2d27deb7946656371e051b3f656e50e3bbdf2a613e87806dd22ab89d58f",
+      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
     },
     "candidate": {
       "sha256": "80f09d3e7ae84905f4ba8e7e2c6d58dfbd54ab747c505656c500c899d524dca9",
+      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
@@ -64,7 +66,7 @@
   "stderr": "Error: failed to load revision spec from \"/fixtures/candidate.json\": failed to resolve \"Missing\" in fragment in URI: \"#/components/schemas/Missing\": map key \"Missing\" not found\n",
   "timed_out": false,
   "truncated": false,
-  "elapsed_ms": 283.96800000000155,
+  "elapsed_ms": 158.53170899208635,
   "mapped": {
     "classification": "unknown",
     "change_status": "unknown",
@@ -75,5 +77,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-15T23:21:35.703586+00:00"
+  "captured_at": "2026-12-16T08:25:52.416671+00:00"
 }

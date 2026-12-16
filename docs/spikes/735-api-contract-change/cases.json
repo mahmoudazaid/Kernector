@@ -1434,21 +1434,25 @@
       "gold_items": [],
       "baseline": {
         "path": "fixtures/nested_fragment_ref/baseline.json",
-        "sha256": "394b1d60415a19e051f0959dc6d178a15d8056d8b8f5175daf1e64c0b3ee38a7"
+        "sha256": "07ddc00bac297c81089cd0d6ca22135282087b041052cef68ca3b9f155ad3ee4"
       },
       "candidate": {
         "path": "fixtures/nested_fragment_ref/candidate.json",
-        "sha256": "394b1d60415a19e051f0959dc6d178a15d8056d8b8f5175daf1e64c0b3ee38a7"
+        "sha256": "756b5bd71d1936d0f78aafc23497e8a10dc7e5b8dfb98a3857ecdc8bac7c4bfb"
       },
       "referenced_files": [
         {
           "path": "fixtures/nested_fragment_ref/schemas.json",
           "sha256": "f3cb42388e181f8fc02360fba83e34506887afac4145c56d38c105967b56be67"
+        },
+        {
+          "path": "fixtures/nested_fragment_ref/schemas_candidate.json",
+          "sha256": "46d1f8a0b122e326db5327782524f8a73e474cd69c4f8c1c8447fc0f2c238372"
         }
       ],
       "mode": "compare",
       "never_non_breaking": true,
-      "notes": "Companion nested #/ fragment refs are not inlined; unresolved relative refs must fail closed (never silent non_breaking)"
+      "notes": "Main defines Inner; companion nested #/ must not be inlined (naive rebase would miss Inner type change \u2192 silent non_breaking)"
     },
     {
       "id": "known_limit_explode_query",
@@ -1537,6 +1541,28 @@
       "mode": "compare",
       "never_non_breaking": true,
       "notes": "Known oasdiff gap: structural delta may emit empty [] while fingerprints differ \u2192 unconfirmed_change (never non_breaking)"
+    },
+    {
+      "id": "known_limit_info_plus_opaque",
+      "bucket": "known_engine_limit",
+      "openapi_family": "openapi_3_0",
+      "expected_classification": "unknown",
+      "expected_change_status": "unknown",
+      "expected_completeness": "complete",
+      "expected_reason_code": "unconfirmed_change",
+      "multi_change": false,
+      "gold_items": [],
+      "baseline": {
+        "path": "fixtures/known_limit_info_plus_opaque/baseline.json",
+        "sha256": "c20a9d56b9801515ada7affeaf5b5ced6fb3c09741aa1bd2fd7e5e3e639ef822"
+      },
+      "candidate": {
+        "path": "fixtures/known_limit_info_plus_opaque/candidate.json",
+        "sha256": "f92b6aab6ab5578987f8d985ecd77a789c88f2f94bd69356f39eaa1c521be8ce"
+      },
+      "mode": "compare",
+      "never_non_breaking": true,
+      "notes": "servers change (oasdiff-blind) plus optional property INFO must still map to unconfirmed_change, never non_breaking"
     },
     {
       "id": "title_only_empty_diff",

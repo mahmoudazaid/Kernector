@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-incomplete-00-8f23e705",
+    "k735-incomplete-00-b05c1801",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-0qdgp4x2:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-ct663_63:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -48,12 +48,14 @@
   "staged": {
     "baseline": {
       "sha256": "b334be31f288a4ce109c565ad38e442f4af7004babbf278c8ddb38fa0d814525",
+      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
     },
     "candidate": {
       "sha256": "bf7cf58e704e0b1ad50d8c30a148f648ce8eea2982d5be5d4d684142c658356a",
+      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
@@ -64,7 +66,7 @@
   "stderr": "",
   "timed_out": false,
   "truncated": true,
-  "elapsed_ms": 481.31566700000053,
+  "elapsed_ms": 247.38312495173886,
   "mapped": {
     "classification": "unknown",
     "change_status": "unknown",
@@ -75,5 +77,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-15T23:21:36.657965+00:00"
+  "captured_at": "2026-12-16T08:25:52.930293+00:00"
 }

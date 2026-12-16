@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-nested-fragment-ref-adbae1b0",
+    "k735-nested-fragment-ref-d56287da",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-_2xfz7pm:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-6hdhzw71:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -47,7 +47,8 @@
   "interruption": null,
   "staged": {
     "baseline": {
-      "sha256": "394b1d60415a19e051f0959dc6d178a15d8056d8b8f5175daf1e64c0b3ee38a7",
+      "sha256": "07ddc00bac297c81089cd0d6ca22135282087b041052cef68ca3b9f155ad3ee4",
+      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "bundled": false,
       "referenced_files": [
         "schemas.json"
@@ -57,13 +58,14 @@
       ]
     },
     "candidate": {
-      "sha256": "394b1d60415a19e051f0959dc6d178a15d8056d8b8f5175daf1e64c0b3ee38a7",
+      "sha256": "756b5bd71d1936d0f78aafc23497e8a10dc7e5b8dfb98a3857ecdc8bac7c4bfb",
+      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "bundled": false,
       "referenced_files": [
-        "schemas.json"
+        "schemas_candidate.json"
       ],
       "unresolved_relative_refs": [
-        "./schemas.json#/components/schemas/Outer"
+        "./schemas_candidate.json#/components/schemas/Outer"
       ]
     }
   },
@@ -72,7 +74,7 @@
   "stderr": "Error: failed to load base spec from \"/fixtures/baseline.json\": encountered disallowed external reference: \"./schemas.json#/components/schemas/Outer\"\n",
   "timed_out": false,
   "truncated": false,
-  "elapsed_ms": 369.8143750000007,
+  "elapsed_ms": 166.69458302203566,
   "mapped": {
     "classification": "unknown",
     "change_status": "unknown",
@@ -83,5 +85,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-15T23:21:40.683100+00:00"
+  "captured_at": "2026-12-16T08:25:55.898970+00:00"
 }

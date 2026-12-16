@@ -1,4 +1,11 @@
 {
+  "components": {
+    "schemas": {
+      "Inner": {
+        "type": "string"
+      }
+    }
+  },
   "info": {
     "title": "Nested Fragment Ref",
     "version": "1.0.0"

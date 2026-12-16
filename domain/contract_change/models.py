@@ -6,14 +6,14 @@ Provider- and framework-agnostic. No oasdiff, converter, or I/O types.
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from pathlib import PurePosixPath
 from typing import Literal
 
 from domain.errors import DomainValidationError
-from domain.knowledge import SourceReference
+from domain.knowledge import SourceReference, fingerprint_text
 
 
 class NormalizationFidelity(StrEnum):
@@ -132,6 +132,15 @@ class ContractDocumentProvenance:
             )
 
 
+def _is_safe_relative_path(path: str) -> bool:
+    """Reject URI schemes, Windows paths, ``.`` / ``..`` segments, and empty parts."""
+    if any(c in path for c in "\\:\0") or any(
+        part in ("", ".", "..") for part in path.split("/")
+    ):
+        return False
+    return True
+
+
 @dataclass(frozen=True, slots=True)
 class ReferencedContractDocument:
     """A relative-file companion document for normalization (#736 bundling)."""
@@ -141,10 +150,11 @@ class ReferencedContractDocument:
 
     def __post_init__(self) -> None:
         path = _require_non_empty_str(self.relative_path, "relative_path")
-        posix = PurePosixPath(path)
-        if posix.is_absolute() or ".." in posix.parts or path.startswith("/"):
+        if not _is_safe_relative_path(path):
             raise DomainValidationError(
-                "relative_path must be a relative path without '..' segments"
+                "relative_path must be a safe relative path without "
+                "'.'/'..' segments, URI schemes, or backslashes; strip a "
+                "leading './' before constructing"
             )
         object.__setattr__(self, "raw_bytes", _require_bytes(self.raw_bytes, "raw_bytes"))
 
@@ -190,29 +200,52 @@ class ContractDocumentInput:
                     "referenced_documents must contain ReferencedContractDocument"
                 )
             if ref.relative_path in seen_paths:
-                raise DomainValidationError(
-                    f"duplicate referenced_documents path {ref.relative_path!r}"
-                )
+                raise DomainValidationError("duplicate referenced_documents path")
             seen_paths.add(ref.relative_path)
+        expected = fingerprint_contract_document(
+            self.raw_bytes, self.referenced_documents
+        )
+        if self.content_fingerprint != expected:
+            raise DomainValidationError(
+                "content_fingerprint must match fingerprint_contract_document"
+            )
+
+
+def _fingerprint_file_bytes(raw_bytes: bytes) -> str:
+    """Per-file content hash via ADR 0012 ``fingerprint_text`` (LF-normalized)."""
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise DomainValidationError(
+            "contract document bytes must be UTF-8 for fingerprinting"
+        ) from exc
+    return fingerprint_text(text)
 
 
 def fingerprint_contract_document(
     raw_bytes: bytes,
     referenced_documents: tuple[ReferencedContractDocument, ...] = (),
 ) -> str:
-    """Content fingerprint over primary bytes plus ordered referenced companions."""
-    digest = hashlib.sha256()
-    digest.update(_require_bytes(raw_bytes, "raw_bytes"))
+    """Content fingerprint over primary + companions (ADR 0012 + ADR 0021 D2).
+
+    Each file is hashed with ``fingerprint_text`` (line endings normalized to
+    LF). The composite is the SHA-256 of a canonical JSON list of
+    ``[path, file_hash]`` pairs (primary path is ``""``), so length-bearing
+    structure cannot collide across companion layouts.
+    """
+    entries: list[list[str]] = [
+        ["", _fingerprint_file_bytes(_require_bytes(raw_bytes, "raw_bytes"))]
+    ]
     for ref in sorted(referenced_documents, key=lambda item: item.relative_path):
         if not isinstance(ref, ReferencedContractDocument):
             raise DomainValidationError(
                 "referenced_documents must contain ReferencedContractDocument"
             )
-        digest.update(b"\0")
-        digest.update(ref.relative_path.encode("utf-8"))
-        digest.update(b"\0")
-        digest.update(ref.raw_bytes)
-    return digest.hexdigest()
+        entries.append([ref.relative_path, _fingerprint_file_bytes(ref.raw_bytes)])
+    encoded = json.dumps(
+        entries, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    )
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -431,6 +464,10 @@ class ContractChangeEvidence:
                 raise DomainValidationError(
                     "unchanged requires completeness=complete"
                 )
+            if self.baseline_fingerprint != self.candidate_fingerprint:
+                raise DomainValidationError(
+                    "unchanged requires equal baseline and candidate fingerprints"
+                )
 
         if status is ChangeStatus.CHANGED:
             if cls not in (
@@ -439,6 +476,10 @@ class ContractChangeEvidence:
             ):
                 raise DomainValidationError(
                     "changed requires breaking or non_breaking classification"
+                )
+            if not self.changes:
+                raise DomainValidationError(
+                    "changed requires at least one change item"
                 )
 
         if status is ChangeStatus.UNKNOWN:

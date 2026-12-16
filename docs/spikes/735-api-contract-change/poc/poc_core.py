@@ -223,6 +223,43 @@ def _unknown(reason: str, completeness: str = "complete", changes: list | None =
     }
 
 
+def _collect_opaque_surface(node: object, out: list[object], path: str = "") -> None:
+    """Collect oasdiff-blind fields: servers, style/explode/allowReserved, encoding, callbacks, xml."""
+    if isinstance(node, list):
+        for index, item in enumerate(node):
+            _collect_opaque_surface(item, out, f"{path}/{index}")
+        return
+    if not isinstance(node, dict):
+        return
+    if path == "" and "servers" in node:
+        out.append(["servers", node.get("servers")])
+    for key in ("style", "explode", "allowReserved"):
+        if key in node:
+            out.append([f"{path}/{key}", node.get(key)])
+    if "encoding" in node:
+        out.append([f"{path}/encoding", node.get("encoding")])
+    if "callbacks" in node:
+        out.append([f"{path}/callbacks", node.get("callbacks")])
+    if "xml" in node:
+        out.append([f"{path}/xml", node.get("xml")])
+    for key, value in node.items():
+        if key in ("servers", "encoding", "callbacks", "xml"):
+            continue
+        _collect_opaque_surface(value, out, f"{path}/{key}")
+
+
+def opaque_surface_digest(raw: bytes) -> str | None:
+    """Hash fields oasdiff is known to miss; ``None`` when the document cannot be parsed."""
+    try:
+        doc = load_document(raw)
+    except (UnicodeDecodeError, ValueError):
+        return None
+    surface: list[object] = []
+    _collect_opaque_surface(doc, surface)
+    encoded = json.dumps(surface, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return sha256_bytes(encoded.encode("utf-8"))
+
+
 def classify_oasdiff_result(
     *,
     exit_code: int | None,
@@ -233,17 +270,20 @@ def classify_oasdiff_result(
     precheck_reason: str | None = None,
     baseline_fingerprint: str | None = None,
     candidate_fingerprint: str | None = None,
+    baseline_opaque: str | None = None,
+    candidate_opaque: str | None = None,
 ) -> dict:
     """Map one engine outcome to ADR 0021 evidence fields.
 
     Inputs are restricted to engine output, run-control state, the
-    content-derived precheck code, and optional staged fingerprints.
-    Gold labels are never consulted.
+    content-derived precheck code, staged fingerprints, and opaque-surface
+    digests. Gold labels are never consulted.
 
     Empty ``[]`` with differing fingerprints is ``unknown`` /
-    ``unconfirmed_change`` (title-only and similar silent misses). Matching
-    fingerprints (or fingerprints omitted) keep ``non_breaking`` /
-    ``unchanged``.
+    ``unconfirmed_change``. INFO-only (or empty) results still become
+    ``unknown`` when opaque-surface digests differ (servers / style /
+    explode / encoding / callbacks / xml), because those deltas can ride
+    alongside a harmless INFO finding.
     """
     combined = f"{stdout}\n{stderr}"
     safety = {
@@ -320,6 +360,21 @@ def classify_oasdiff_result(
         }
     if any(i["classification"] == "unknown" for i in items):
         return {**_unknown("unconfirmed_change", changes=items), **safety}
+
+    opaque_mismatch = (
+        baseline_opaque is not None
+        and candidate_opaque is not None
+        and baseline_opaque != candidate_opaque
+    )
+    fingerprint_mismatch = (
+        baseline_fingerprint is not None
+        and candidate_fingerprint is not None
+        and baseline_fingerprint != candidate_fingerprint
+    )
+    # No ERR: opaque-surface or fingerprint mismatch ⇒ unconfirmed (never
+    # non_breaking), even when INFO items are present.
+    if opaque_mismatch or (fingerprint_mismatch and not items):
+        return {**_unknown("unconfirmed_change", changes=items), **safety}
     if items:
         return {
             "classification": "non_breaking",
@@ -329,13 +384,6 @@ def classify_oasdiff_result(
             "changes": items,
             **safety,
         }
-    # Empty []: only claim unchanged when fingerprints match (or are unknown).
-    if (
-        baseline_fingerprint is not None
-        and candidate_fingerprint is not None
-        and baseline_fingerprint != candidate_fingerprint
-    ):
-        return {**_unknown("unconfirmed_change"), **safety}
     return {
         "classification": "non_breaking",
         "change_status": "unchanged",

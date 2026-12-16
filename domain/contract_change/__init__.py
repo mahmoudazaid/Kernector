@@ -13,8 +13,10 @@ from domain.contract_change.models import (
     NormalizationFidelity,
     NormalizationSuccess,
     NormalizedContractSpec,
+    ReferencedContractDocument,
     UnknownReasonCode,
     evidence_from_normalization_failure,
+    fingerprint_contract_document,
     rollup_evidence,
 )
 from domain.contract_change.ports import ContractChangeSource, SpecificationNormalizer
@@ -33,8 +35,10 @@ __all__ = [
     "NormalizationFidelity",
     "NormalizationSuccess",
     "NormalizedContractSpec",
+    "ReferencedContractDocument",
     "SpecificationNormalizer",
     "UnknownReasonCode",
     "evidence_from_normalization_failure",
+    "fingerprint_contract_document",
     "rollup_evidence",
 ]

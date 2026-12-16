@@ -2,21 +2,21 @@
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
   "sections": {
     "engine_runtime": {
-      "case_count": 60,
-      "content_distinct_pairs": 60,
+      "case_count": 61,
+      "content_distinct_pairs": 61,
       "buckets": {
         "breaking": 19,
         "incomplete": 3,
         "invalid_or_unsupported": 10,
-        "known_engine_limit": 6,
+        "known_engine_limit": 7,
         "non_breaking": 12,
         "unchanged": 5,
         "warn_only_completed": 5
       },
-      "oas30": 30,
+      "oas30": 31,
       "oas31": 23,
       "local_ref_cases": 3,
-      "known_engine_limit_cases": 6,
+      "known_engine_limit_cases": 7,
       "breaking_err_change_ids": [
         "api-path-removed-without-deprecation",
         "request-body-added-required",
@@ -34,12 +34,12 @@
         "item_breaking_precision": 1.0,
         "transmission": 0,
         "unauthorized_file_access": 0,
-        "p95_ms": 566.8794160000061,
+        "p95_ms": 258.9314999640919,
         "p95_method": "nearest_rank_ceil",
         "repeatability": 1.0
       },
       "counts": {
-        "correct_cases": 60,
+        "correct_cases": 61,
         "breaking_tp": 19,
         "breaking_fp": 0,
         "breaking_fn": 0,

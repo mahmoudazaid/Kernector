@@ -31,7 +31,9 @@ Constraints from existing decisions:
 - Project Intelligence ([ADR 0011](0011-project-intelligence-foundation.md)) —
   pack owns `api_contract` context vocabulary; core owns comparison ports.
 - Fingerprints ([ADR 0012](0012-document-identity-fingerprints-sync-state.md)) —
-  reuse `fingerprint_text` / content fingerprint vocabulary; no parallel hash.
+  reuse `fingerprint_text` per file (LF-normalized); composite via
+  `fingerprint_contract_document` as SHA-256 of a canonical JSON
+  `[path, file_hash]` list (primary path `""`). No ad-hoc byte concat hash.
 - Trusted workspace ([ADR 0014](0014-trusted-workspace-context.md)) — boundary
   awareness for later N2.3 persistence only.
 - Governance ([ADR 0017](0017-architecture-governance-and-extension-standards.md))
@@ -57,10 +59,14 @@ may later *consume* evidence; it does not own comparison Protocols.
 - `ContractDocumentInput` carries the primary document plus optional
   `referenced_documents: tuple[ReferencedContractDocument, ...]` (relative
   path + bytes). Upload and path-backed inputs can therefore supply companion
-  files without assuming a live filesystem root.
+  files without assuming a live filesystem root. Relative paths must be safe
+  (no `\` / `:` / NUL, no `""` / `.` / `..` segments); callers strip a leading
+  `./` before constructing. `content_fingerprint` must equal
+  `fingerprint_contract_document(...)`.
 - `fingerprint_contract_document(raw_bytes, referenced_documents=...)` hashes
-  the primary bytes and every referenced companion (sorted by relative path)
-  so a change to a companion alone changes the fingerprint.
+  each file with `fingerprint_text`, then hashes the sorted
+  `[path, file_hash]` list so a companion-only change is visible and
+  length-bearing layouts cannot collide.
 - `NormalizationSuccess` is allowed **only** when
   `fidelity ∈ {exact, equivalent}` (lossless). Constructor rejects
   `lossy` / `unsupported` / `invalid`.
@@ -113,9 +119,11 @@ Valid combinations (invalid combinations raise `DomainValidationError`):
   `change_status ∈ {changed, unchanged}`, `completeness=complete`
 - `classification=breaking` ⇒ `reason_code is None`, `change_status=changed`,
   `completeness ∈ {complete, incomplete}`
-- `change_status=unchanged` ⇒ `classification=non_breaking`, no breaking
-  items, `completeness=complete`
-- `change_status=changed` ⇒ `classification ∈ {breaking, non_breaking}`
+- `change_status=unchanged` ⇒ `classification=non_breaking`, empty
+  `changes`, equal baseline/candidate fingerprints, `completeness=complete`
+- `change_status=changed` ⇒ `classification ∈ {breaking, non_breaking}` and
+  at least one change item (empty `changes` with differing fingerprints must
+  not be constructed as `non_breaking`)
 - `change_status=unknown` ⇒ `classification=unknown`
 - `completeness=incomplete` ⇒ `classification ∈ {breaking, unknown}`
 - Any item with `classification=breaking` ⇒ evidence
@@ -173,18 +181,23 @@ production adapter after Gate B and PoC gates.
 | Invocation | **Measured** — PoC pulls and runs `tufin/oasdiff@sha256:7e3e…be456` only (never the tag) and exits non-zero if the local repo digest differs |
 | Uniform flag set | **Measured** — every case runs `changelog -f json --fail-on ERR --allow-external-refs=false` with the same hardening flags; no per-case or per-label flags |
 | CLI exit-code mapping | **Measured** — with `--fail-on ERR`: exit 1 iff an ERR item is present, exit 0 otherwise; load failures exit 102 (unresolved ref) or 123 (disallowed external ref); signal exits (≥128) mean the run was stopped. Numeric JSON `level` 3=ERR, 2=WARN, 1=INFO |
-| ERR / WARN / INFO mapping | **Measured** — any ERR item ⇒ `breaking` + `changed`; WARN items without ERR ⇒ `unknown` + `unconfirmed_change` (completed, `change_status=unknown`); INFO-only completed ⇒ `non_breaking` + `changed`; empty `[]` with matching fingerprints ⇒ `non_breaking` + `unchanged`; empty `[]` with differing fingerprints ⇒ `unknown` + `unconfirmed_change` (never `non_breaking`) |
+| ERR / WARN / INFO mapping | **Measured** — any ERR item ⇒ `breaking` + `changed`; WARN items without ERR ⇒ `unknown` + `unconfirmed_change` (completed, `change_status=unknown`); no ERR with opaque-surface mismatch (`servers`, parameter `style`/`explode`/`allowReserved`, `encoding`, `callbacks`, `xml`) ⇒ `unknown` + `unconfirmed_change` even when INFO items are present; INFO-only with matching opaque surfaces ⇒ `non_breaking` + `changed`; empty `[]` with matching fingerprints ⇒ `non_breaking` + `unchanged`; empty `[]` with differing fingerprints ⇒ `unknown` + `unconfirmed_change` (never `non_breaking`) |
 | Version/shape precheck | **Measured requirement** — the engine diffs Swagger 2.0, `openapi: 4.0.0`, `{}` and path-less documents without error (reports ERR path removals), and `oasdiff validate` accepts `4.0.0`; callers must reject these before comparison (D2/D5) |
 | Relative `$ref` | **Measured requirement** — `--allow-external-refs=false` also refuses relative file refs; #736 normalization must bundle relative refs confined to the supplied `referenced_documents` / spec root into one document. Companion files that themselves contain fragment `#/...` refs must **not** be inlined (those fragments would re-base against the wrong document); leave them unresolved and fail closed. URI-scheme refs (`https:`, `file:`) and root escapes stay refused (`external_ref_unresolved` / `comparison_failed`) |
 
 **Known engine limits (v1.44.0, measured):** accepts OpenAPI `4.0.0` and
 Swagger 2.0 input without error; misses Swagger 2.0 response schema type
-changes (returns `[]`); title/description-only changes and some
-parameter/schema deltas also return `[]`. An engine `[]` does **not** prove
-semantic identity. #738 **must** compare normalized fingerprints: matching
-fingerprints may report `non_breaking` + `unchanged`; differing fingerprints
-with empty `[]` must report `unknown` + `unconfirmed_change` (completeness
-`complete`). Never map fingerprint-mismatched empty `[]` to `non_breaking`.
+changes (returns `[]`); title/description-only changes return `[]`;
+parameter `style` / `explode` / `allowReserved`, request-body `encoding`,
+`servers`, `callbacks`, and `xml` deltas are also silent or can ride beside
+an INFO-only finding. An engine `[]` (or INFO-only with an opaque miss) does
+**not** prove semantic identity. #738 **must** compare normalized fingerprints
+and the opaque surface above: matching fingerprints may report
+`non_breaking` + `unchanged`; differing fingerprints with empty `[]`, or any
+opaque-surface mismatch without ERR, must report `unknown` +
+`unconfirmed_change` (completeness `complete`). Never map those cases to
+`non_breaking`. This PoC fixture set does **not** measure authentication,
+parameter validation-constraint, or full response-schema coverage for #738.
 
 **Self-hosted constraint:** no external transmission of specifications. PoC
 and future adapters must run offline (`--network=none` after pre-pull), local
@@ -243,10 +256,10 @@ gates.
 Evidence: `docs/spikes/735-api-contract-change/evidence/gate_report.json`,
 pin `tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456`
 (verified against the local repo digest and the raw index manifest).
-**60** labelled cases (breaking 19 incl. 3 local `$ref` and 5 multi-change;
+**61** labelled cases (breaking 19 incl. 3 local `$ref` and 6 multi-change;
 non_breaking 12; unchanged 5; invalid_or_unsupported 10; incomplete 3;
-warn_only_completed 5; known_engine_limit 6; OpenAPI 3.0×30, 3.1×23).
-Content-distinct baseline+candidate pairs: **60**. Breaking ERR diversity:
+warn_only_completed 5; known_engine_limit 7; OpenAPI 3.0×31, 3.1×23).
+Content-distinct baseline+candidate pairs: **61**. Breaking ERR diversity:
 `api-path-removed-without-deprecation`, `request-body-added-required`,
 `response-property-type-changed`, `response-required-property-removed`,
 `response-success-status-removed` (≥3 required).
@@ -255,11 +268,11 @@ How the run was produced (re-run after PR #740 review):
 
 - One flag set for all cases; image run by digest only.
 - Mapping is label-blind (`poc/poc_core.py`): it reads only exit code,
-  stdout, stderr, timeout/truncation state, staged fingerprints, and a
-  content-derived precheck code. `validate_evidence.py` re-derives every
-  result from stored engine output with the same mapper and rejects stored
-  `mapped` blocks that differ.
-- 7 of 60 cases were rejected by the version/shape precheck before the engine
+  stdout, stderr, timeout/truncation state, staged fingerprints,
+  opaque-surface digests, and a content-derived precheck code.
+  `validate_evidence.py` re-derives every result from stored engine output
+  with the same mapper and rejects stored `mapped` blocks that differ.
+- 7 of 61 cases were rejected by the version/shape precheck before the engine
   (2 parse errors, `{}`, missing paths, `openapi: 4.0.0` ×2, Swagger 2.0).
   Measured engine-only behaviour on the same pairs: the 2 parse errors fail
   to load (exit 102), but `{}`, missing paths, `4.0.0` and Swagger 2.0 come
@@ -269,11 +282,13 @@ How the run was produced (re-run after PR #740 review):
   not a PoC convenience.
 - Local `$ref` cases pass only because relative refs are bundled before the
   engine runs with external refs disabled; nested companion `#/` fragments
-  fail closed (`nested_fragment_ref`).
+  fail closed (`nested_fragment_ref`, with main-document `Inner` so a naive
+  rebase would miss the candidate type change).
 - Incomplete cases start the real engine on large documents and stop the
   container mid-run (exit 137, empty output); all 3 were stopped mid-run.
 - `known_engine_limit` cases (title-only, explode/style/encoding/servers,
-  nested fragment) exercise empty-`[]` / fail-closed fingerprint rules.
+  INFO+opaque, nested fragment) exercise empty-`[]` / opaque-miss /
+  fail-closed rules.
 
 | Metric | Gate | Measured |
 | --- | --- | --- |
@@ -281,29 +296,42 @@ How the run was produced (re-run after PR #740 review):
 | Case breaking precision | ≥0.95 | **1.0** (0 FP) |
 | Item breaking recall (operation + path match) | 100% (non-waivable) | **1.0** (28/28) |
 | Item breaking precision (operation + path match) | ≥0.95 | **1.0** (28/28) |
-| Overall accuracy | ≥0.95 | **1.0** (60/60) |
+| Overall accuracy | ≥0.95 | **1.0** (61/61) |
 | Unchanged detection | 100% | **1.0** |
 | Safe invalid/incomplete/known-limit handling | 100% (non-waivable) | **1.0** |
 | Transmission | 0 (non-waivable) | **0** |
 | Unauthorized file access (stdout + stderr) | 0 (non-waivable) | **0** |
-| P95 latency (R=30 after 3 warm-ups, `unchanged_00`, end-to-end `docker run`, nearest-rank) | ≤2000 ms | **~567 ms** |
+| P95 latency (R=30 after 3 warm-ups, `unchanged_00`, end-to-end `docker run`, nearest-rank) | ≤2000 ms | **~259 ms** |
 | Repeatability (R=30 on `breaking_00`, classification / change_status / completeness / reason stable) | 100% | **1.0** (30/30) |
 
 **Non-waivable failures:** none on this fixture set. **Negotiable failures:**
 none on this fixture set.
 
-Scope of these numbers: they cover the 60 synthetic fixtures only, including
-scored `known_engine_limit` cases for empty-`[]` fingerprint mismatch and
-nested-fragment fail-closed. Precheck-rejected invalid inputs remain a
-hard requirement for #736/#738, not a waived gate.
+**Gate B honesty — known breaking misses outside the recall figure:** four
+`known_engine_limit` cases (`explode`, `style`, `encoding`, `servers`) are
+real breaking structural deltas that oasdiff does not emit as ERR. Their
+expected result is `unknown` + `unconfirmed_change` (safe), so they are
+**excluded** from the 19/19 breaking recall numerator/denominator. If they
+were scored as required breaking detections, case recall would be 19/23
+(~83%), below the non-waivable 100% gate. Owner approval at Gate B must
+explicitly accept that these (and similar opaque misses) are handled as
+`unknown` rather than counted as breaking TPs. Authentication, parameter
+validation-constraint, and broader schema coverage are not measured here.
+
+Scope of these numbers: they cover the 61 synthetic fixtures only, including
+scored `known_engine_limit` cases for empty-`[]` fingerprint mismatch,
+opaque-surface mismatch (including INFO+opaque), and nested-fragment
+fail-closed. Precheck-rejected invalid inputs remain a hard requirement for
+#736/#738, not a waived gate.
 
 **oasdiff #738 GO:** gates are green on this pin and fixture set, conditional
 on #736/#738 implementing the precheck, relative-`$ref` bundling (without
-inlining nested companion `#/` fragments), and the empty-`[]` fingerprint
-guard (`unknown` + `unconfirmed_change`, never `non_breaking`). That does
-**not** Accept this ADR or authorize a production adapter. **Gate B**
-(explicit owner approval) remains required before Status → Accepted and
-before #738 treats oasdiff as the selected adapter.
+inlining nested companion `#/` fragments), the empty-`[]` fingerprint
+guard, and opaque-surface comparison (`unknown` + `unconfirmed_change`,
+never `non_breaking`). That does **not** Accept this ADR or authorize a
+production adapter. **Gate B** (explicit owner approval) remains required
+before Status → Accepted and before #738 treats oasdiff as the selected
+adapter.
 
 ### D10. Story ownership boundaries
 

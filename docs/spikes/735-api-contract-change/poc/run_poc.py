@@ -32,6 +32,7 @@ from poc_core import (  # noqa: E402
     IMAGE_REF,
     bundle_relative_refs,
     classify_oasdiff_result,
+    opaque_surface_digest,
     precheck_document,
     sha256_bytes,
     sha256_file,
@@ -198,6 +199,7 @@ def _stage(case: dict, stage_dir: Path) -> dict:
         (stage_dir / f"{side}.json").write_bytes(bundle["bytes"])
         staged[side] = {
             "sha256": sha256_bytes(bundle["bytes"]),
+            "opaque_digest": opaque_surface_digest(bundle["bytes"]),
             "bundled": bundle["bundled"],
             "referenced_files": bundle["referenced_files"],
             "unresolved_relative_refs": bundle["unresolved_relative_refs"],
@@ -256,6 +258,8 @@ def run_case(case: dict) -> dict:
         precheck_reason=precheck_reason,
         baseline_fingerprint=(staged.get("baseline") or {}).get("sha256"),
         candidate_fingerprint=(staged.get("candidate") or {}).get("sha256"),
+        baseline_opaque=(staged.get("baseline") or {}).get("opaque_digest"),
+        candidate_opaque=(staged.get("candidate") or {}).get("opaque_digest"),
     )
     return {
         "case_id": case["id"],

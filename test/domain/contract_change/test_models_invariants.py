@@ -264,18 +264,57 @@ def test_normalization_failure_rejects_non_string_warnings() -> None:
 
 
 def test_contract_document_input_stores_bytes_copy() -> None:
+    from domain.contract_change.models import fingerprint_contract_document
+
     buf = bytearray(b'{"openapi":"3.0.3"}')
     document = ContractDocumentInput(
         raw_bytes=buf,
         media_hint="json",
         declared_format="openapi_3_0",
-        content_fingerprint="fp",
+        content_fingerprint=fingerprint_contract_document(bytes(buf)),
         provenance=make_document().provenance,
     )
     buf.extend(b"mutated")
     assert document.raw_bytes == b'{"openapi":"3.0.3"}'
     assert isinstance(document.raw_bytes, bytes)
     hash(document)
+
+
+def test_unchanged_requires_equal_fingerprints() -> None:
+    with pytest.raises(DomainValidationError, match="equal .* fingerprints"):
+        ContractChangeEvidence(
+            baseline_fingerprint="a",
+            candidate_fingerprint="b",
+            classification=CompatibilityClassification.NON_BREAKING,
+            change_status=ChangeStatus.UNCHANGED,
+            completeness=Completeness.COMPLETE,
+            detector="test",
+            changes=(),
+        )
+
+
+def test_changed_requires_at_least_one_item() -> None:
+    with pytest.raises(DomainValidationError, match="at least one change item"):
+        ContractChangeEvidence(
+            baseline_fingerprint="a",
+            candidate_fingerprint="b",
+            classification=CompatibilityClassification.NON_BREAKING,
+            change_status=ChangeStatus.CHANGED,
+            completeness=Completeness.COMPLETE,
+            detector="test",
+            changes=(),
+        )
+
+
+def test_content_fingerprint_must_match_helper() -> None:
+    with pytest.raises(DomainValidationError, match="content_fingerprint"):
+        ContractDocumentInput(
+            raw_bytes=b'{"openapi":"3.0.3"}',
+            media_hint="json",
+            declared_format="openapi_3_0",
+            content_fingerprint="not-the-real-hash",
+            provenance=make_document().provenance,
+        )
 
 
 def test_normalized_spec_stores_bytes_copy() -> None:

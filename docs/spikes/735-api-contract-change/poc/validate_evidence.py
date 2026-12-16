@@ -26,6 +26,7 @@ from poc_core import (  # noqa: E402
     bundle_relative_refs,
     classify_oasdiff_result,
     gold_location,
+    opaque_surface_digest,
     precheck_document,
     relative_ref_files,
     sha256_bytes,
@@ -190,6 +191,13 @@ def main() -> int:
     known_limits = sum(1 for c in cases if c.get("bucket") == "known_engine_limit")
     if known_limits < 5:
         errors.append(f"known_engine_limit cases < 5: {known_limits}")
+    unchanged_pairs = {
+        _content_pair_key(c) for c in cases if c.get("bucket") == "unchanged"
+    }
+    if len(unchanged_pairs) < 5:
+        errors.append(
+            f"unchanged content-distinct pairs < 5: {len(unchanged_pairs)}"
+        )
 
     # 2. Fixture hashes, including every referenced file
     for case in cases:
@@ -277,6 +285,23 @@ def main() -> int:
                 errors.append(f"{case['id']} incomplete case without a started engine")
 
         staged = ev.get("staged") or {}
+        baseline_opaque = (staged.get("baseline") or {}).get("opaque_digest")
+        candidate_opaque = (staged.get("candidate") or {}).get("opaque_digest")
+        if baseline_opaque is None or candidate_opaque is None:
+            # Recompute from fixtures when older evidence omitted opaque digests.
+            for side, key in (("baseline", "baseline_opaque"), ("candidate", "candidate_opaque")):
+                source = SPIKE_ROOT / case[side]["path"]
+                try:
+                    bundle = bundle_relative_refs(
+                        source.read_bytes(), source=source, root=source.parent
+                    )
+                    digest = opaque_surface_digest(bundle["bytes"])
+                except (ValueError, KeyError, UnicodeDecodeError, OSError):
+                    digest = None
+                if side == "baseline":
+                    baseline_opaque = baseline_opaque or digest
+                else:
+                    candidate_opaque = candidate_opaque or digest
         mapped = classify_oasdiff_result(
             exit_code=ev["exit_code"],
             stdout=ev["stdout"],
@@ -286,6 +311,8 @@ def main() -> int:
             precheck_reason=ev["precheck_reason"],
             baseline_fingerprint=(staged.get("baseline") or {}).get("sha256"),
             candidate_fingerprint=(staged.get("candidate") or {}).get("sha256"),
+            baseline_opaque=baseline_opaque,
+            candidate_opaque=candidate_opaque,
         )
         stored = ev["mapped"]
         if any(stored.get(k) != mapped.get(k) for k in MAPPED_KEYS):
@@ -392,8 +419,39 @@ def main() -> int:
             errors.append("latency.json missing repeatability outcomes")
         else:
             outcomes = [tuple(o) for o in rep["outcomes"]]
+            if len(outcomes) < 30:
+                errors.append(f"repeatability outcomes < 30: {len(outcomes)}")
             modal = max(set(outcomes), key=outcomes.count)
             repeatability = outcomes.count(modal) / len(outcomes)
+            # D9: repeatability must use a case that emits findings, not empty [].
+            summary = json.loads(
+                (EVIDENCE_DIR / "run_summary.json").read_text(encoding="utf-8")
+            ) if (EVIDENCE_DIR / "run_summary.json").is_file() else {}
+            rep_case_id = (
+                latency.get("repeatability_case_id")
+                or summary.get("repeatability_case_id")
+                or rep.get("case_id")
+            )
+            if not rep_case_id:
+                errors.append("repeatability case_id missing")
+            else:
+                rep_ev_path = EVIDENCE_DIR / "cases" / f"{rep_case_id}.json"
+                if not rep_ev_path.is_file():
+                    errors.append(f"repeatability case evidence missing: {rep_case_id}")
+                else:
+                    rep_mapped = json.loads(rep_ev_path.read_text(encoding="utf-8")).get(
+                        "mapped", {}
+                    )
+                    if not rep_mapped.get("changes"):
+                        errors.append(
+                            f"repeatability case {rep_case_id} has no findings "
+                            "(must not be empty [])"
+                        )
+                    if rep_mapped.get("classification") != "breaking":
+                        errors.append(
+                            f"repeatability case {rep_case_id} must be breaking "
+                            f"(got {rep_mapped.get('classification')!r})"
+                        )
 
     summary_path = EVIDENCE_DIR / "run_summary.json"
     if not summary_path.is_file():
