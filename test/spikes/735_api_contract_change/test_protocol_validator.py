@@ -219,7 +219,7 @@ def test_opaque_shared_residual_mismatches() -> None:
 
 
 def test_opaque_covered_leaves_are_not_mismatches() -> None:
-    """info.version / constraints / operationId are oasdiff-covered leaves."""
+    """info.version / maxLength / operationId are covered at locations oasdiff reports."""
     base = _minimal_openapi()
     bumped = _minimal_openapi()
     bumped["info"]["version"] = "2"
@@ -240,6 +240,305 @@ def test_opaque_covered_leaves_are_not_mismatches() -> None:
     op_id["paths"]["/items"]["get"]["operationId"] = "listItems"
     assert (
         opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(op_id).encode())
+        is False
+    )
+
+
+def _doc_with_header(header: dict, *, openapi: str = "3.0.3") -> dict:
+    return {
+        "openapi": openapi,
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/items": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "headers": {"X-Meta": header},
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {"id": {"type": "string"}},
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+
+
+def _doc_with_query_param(param: dict, *, openapi: str = "3.0.3") -> dict:
+    return {
+        "openapi": openapi,
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            **param,
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+
+
+def _doc_with_request_body(schema: dict, *, openapi: str = "3.0.3") -> dict:
+    return {
+        "openapi": openapi,
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": schema}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+
+
+def _doc_with_response_schema(schema: dict, *, openapi: str = "3.0.3") -> dict:
+    return {
+        "openapi": openapi,
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/items": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {"application/json": {"schema": schema}},
+                        }
+                    }
+                }
+            }
+        },
+    }
+
+
+def test_opaque_unreported_combinations_are_mismatches() -> None:
+    """Measured oasdiff-silent keyword×location pairs must opaque-mismatch."""
+    cases = json.loads(
+        (Path(__file__).parent / "opaque_unreported_cases.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert len(cases) >= 28
+    for case in cases:
+        openapi = case.get("openapi", "3.0.3")
+        if "base_header" in case:
+            base = _doc_with_header(case["base_header"], openapi=openapi)
+            cand = _doc_with_header(case["cand_header"], openapi=openapi)
+        elif "param_patch" in case:
+            base = _doc_with_query_param(case["param_patch"], openapi=openapi)
+            cand = _doc_with_query_param(case["cand_param_patch"], openapi=openapi)
+        elif "body_schema" in case:
+            base = _doc_with_request_body(case["body_schema"], openapi=openapi)
+            cand = _doc_with_request_body(case["cand_body_schema"], openapi=openapi)
+        elif "response_schema" in case:
+            base = _doc_with_response_schema(case["response_schema"], openapi=openapi)
+            cand = _doc_with_response_schema(
+                case["cand_response_schema"], openapi=openapi
+            )
+        else:
+            raise AssertionError(f"unknown case shape: {case['id']}")
+        # Harmless optional property next to the silent change (as in the review matrix).
+        if "get" in cand["paths"]["/items"]:
+            resp = cand["paths"]["/items"]["get"]["responses"]["200"]
+            content = resp.setdefault("content", {}).setdefault(
+                "application/json", {"schema": {"type": "object", "properties": {}}}
+            )
+            schema = content.setdefault(
+                "schema", {"type": "object", "properties": {}}
+            )
+            schema.setdefault("properties", {})["nick"] = {"type": "string"}
+        assert (
+            opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(cand).encode())
+            is True
+        ), case["id"]
+
+
+def test_opaque_ref_targets_and_header_content_mismatch() -> None:
+    """$ref retargets and shared header content changes must opaque-mismatch."""
+    base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "components": {
+            "requestBodies": {
+                "A": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {"f": {"type": "string", "format": "binary"}},
+                            },
+                            "encoding": {"f": {"explode": False}},
+                        }
+                    }
+                },
+                "B": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {"f": {"type": "string", "format": "binary"}},
+                            },
+                            "encoding": {"f": {"explode": True}},
+                        }
+                    }
+                },
+            },
+            "responses": {
+                "OkA": {
+                    "description": "ok",
+                    "headers": {
+                        "X-Meta": {
+                            "schema": {"type": "array", "items": {"type": "string"}},
+                            "explode": False,
+                        }
+                    },
+                },
+                "OkB": {
+                    "description": "ok",
+                    "headers": {
+                        "X-Meta": {
+                            "schema": {"type": "array", "items": {"type": "string"}},
+                            "explode": True,
+                        }
+                    },
+                },
+            },
+            "headers": {
+                "Shared": {
+                    "content": {
+                        "application/json": {"schema": {"type": "object"}},
+                    }
+                }
+            },
+        },
+        "paths": {
+            "/items": {
+                "post": {
+                    "requestBody": {"$ref": "#/components/requestBodies/A"},
+                    "responses": {
+                        "200": {"$ref": "#/components/responses/OkA"},
+                        "201": {
+                            "description": "created",
+                            "headers": {
+                                "X-Item": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {"type": "string"},
+                                    }
+                                }
+                            },
+                        },
+                        "202": {
+                            "description": "accepted",
+                            "headers": {"X-Shared": {"$ref": "#/components/headers/Shared"}},
+                        },
+                    },
+                }
+            }
+        },
+    }
+    body_retarget = json.loads(json.dumps(base))
+    body_retarget["paths"]["/items"]["post"]["requestBody"] = {
+        "$ref": "#/components/requestBodies/B"
+    }
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base).encode(), json.dumps(body_retarget).encode()
+        )
+        is True
+    )
+
+    resp_retarget = json.loads(json.dumps(base))
+    resp_retarget["paths"]["/items"]["post"]["responses"]["200"] = {
+        "$ref": "#/components/responses/OkB"
+    }
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base).encode(), json.dumps(resp_retarget).encode()
+        )
+        is True
+    )
+
+    header_items = json.loads(json.dumps(base))
+    header_items["paths"]["/items"]["post"]["responses"]["201"]["headers"]["X-Item"][
+        "schema"
+    ]["items"]["type"] = "integer"
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base).encode(), json.dumps(header_items).encode()
+        )
+        is True
+    )
+
+    shared_header = json.loads(json.dumps(base))
+    shared_header["components"]["headers"]["Shared"]["content"] = {
+        "application/xml": {"schema": {"type": "object"}}
+    }
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base).encode(), json.dumps(shared_header).encode()
+        )
+        is True
+    )
+
+
+def test_opaque_safe_response_body_and_security_additions() -> None:
+    """Response content added / security alternative prepended are not opaque."""
+    base_204 = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/items": {
+                "get": {"responses": {"204": {"description": "empty"}}}
+            }
+        },
+    }
+    with_body = json.loads(json.dumps(base_204))
+    with_body["paths"]["/items"]["get"]["responses"]["204"]["content"] = {
+        "application/json": {"schema": {"type": "object"}}
+    }
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base_204).encode(), json.dumps(with_body).encode()
+        )
+        is False
+    )
+
+    base_sec = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/items": {
+                "get": {
+                    "security": [{"k": []}],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    prepended = json.loads(json.dumps(base_sec))
+    prepended["paths"]["/items"]["get"]["security"] = [{"b": []}, {"k": []}]
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base_sec).encode(), json.dumps(prepended).encode()
+        )
         is False
     )
 

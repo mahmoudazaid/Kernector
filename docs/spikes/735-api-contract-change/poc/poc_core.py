@@ -274,13 +274,9 @@ _OASDIFF_CHECKED_KEYS = frozenset(
         "allOf",
         "oneOf",
         "anyOf",
-        "not",
         "enum",
-        "const",
         "default",
         "nullable",
-        "readOnly",
-        "writeOnly",
         "minimum",
         "maximum",
         "exclusiveMinimum",
@@ -289,9 +285,6 @@ _OASDIFF_CHECKED_KEYS = frozenset(
         "maxLength",
         "minItems",
         "maxItems",
-        "uniqueItems",
-        "pattern",
-        "multipleOf",
         "minProperties",
         "maxProperties",
         "requestBody",
@@ -370,6 +363,29 @@ def _param_map(params: object, root: object | None) -> dict[tuple[str, str], obj
     return out
 
 
+def _expand(node: object, root: object | None, stack: tuple[str, ...] = ()) -> object:
+    """Inline local component refs and drop text-only keys (cycle-safe)."""
+    if isinstance(node, list):
+        return [_expand(item, root, stack) for item in node]
+    if not isinstance(node, dict):
+        return node
+    ref = node.get("$ref")
+    if isinstance(ref, str) and ref not in stack:
+        target = _resolve_local_component_ref(node, root)
+        if target is not node:
+            return _expand(target, root, (*stack, ref))
+    out: dict[str, object] = {}
+    for key, value in node.items():
+        if key == "properties" and isinstance(value, dict):
+            # Property names are data: keep one called "title" or "description".
+            out[key] = {
+                name: _expand(child, root, stack) for name, child in value.items()
+            }
+        elif key not in _TEXT_ONLY_KEYS:
+            out[key] = _expand(value, root, stack)
+    return out
+
+
 def _residual_projection(node: object) -> object:
     """Project one tree to residual fields only (for per-doc digest / drift)."""
     if isinstance(node, list):
@@ -421,6 +437,7 @@ def _shared_opaque_differs(
     as_map: bool = False,
     components_children: bool = False,
     exact_content: bool = False,
+    seen_refs: set[tuple[str, str]] | None = None,
 ) -> bool:
     """True when residual fields differ on elements present in both trees.
 
@@ -428,16 +445,39 @@ def _shared_opaque_differs(
     ``components_children``: every child of ``components`` is also a map.
     ``exact_content``: compare ``content`` exactly (parameters/headers); body
     content stays shared-key.
-    Covered leaves (version, maxLength, enum order, …) are ignored.
+    Covered leaves that oasdiff reports at that location are ignored; keywords
+    measured as silent (``pattern``, ``multipleOf``, …) stay residual.
     """
+    if seen_refs is None:
+        seen_refs = set()
+
     if isinstance(baseline, dict) and isinstance(candidate, dict):
+        if not as_map and baseline.get("$ref") != candidate.get("$ref"):
+            pair = (str(baseline.get("$ref")), str(candidate.get("$ref")))
+            if pair in seen_refs:
+                return False
+            seen_refs.add(pair)
+            baseline = _resolve_local_component_ref(baseline, root_base)
+            candidate = _resolve_local_component_ref(candidate, root_cand)
+            if not isinstance(baseline, dict) or not isinstance(candidate, dict):
+                return _canonical(baseline) != _canonical(candidate)
+
+        if not as_map:
+            left_ap = baseline.get("additionalProperties", True)
+            right_ap = candidate.get("additionalProperties", True)
+            if not (isinstance(left_ap, dict) and isinstance(right_ap, dict)):
+                if left_ap != right_ap:
+                    return True
+            if len(baseline.get("allOf") or []) != len(candidate.get("allOf") or []):
+                return True
+
         if as_map:
             for child in set(baseline) & set(candidate):
                 left, right = baseline[child], candidate[child]
-                # Only components' direct children become maps; property names
-                # like ``content`` / ``headers`` stay ordinary schema objects.
-                child_as_map = components_children and isinstance(left, dict) and isinstance(
-                    right, dict
+                child_as_map = (
+                    components_children
+                    and isinstance(left, dict)
+                    and isinstance(right, dict)
                 )
                 if _shared_opaque_differs(
                     left,
@@ -446,11 +486,11 @@ def _shared_opaque_differs(
                     root_cand=root_cand,
                     as_map=child_as_map,
                     exact_content=exact_content,
+                    seen_refs=seen_refs,
                 ):
                     return True
             return False
 
-        # components: every child group is a map.
         if "components" in baseline and "components" in candidate:
             left_c, right_c = baseline["components"], candidate["components"]
             if isinstance(left_c, dict) and isinstance(right_c, dict):
@@ -461,45 +501,59 @@ def _shared_opaque_differs(
                     root_cand=root_cand,
                     as_map=True,
                     components_children=True,
+                    seen_refs=seen_refs,
                 ):
                     return True
 
-        # content: exact on parameters/headers; shared-key on bodies.
         if "content" in baseline and "content" in candidate:
             left_ct, right_ct = baseline["content"], candidate["content"]
-            use_exact = exact_content or _looks_like_parameter(baseline) or _looks_like_parameter(
-                candidate
+            use_exact = (
+                exact_content
+                or _looks_like_parameter(baseline)
+                or _looks_like_parameter(candidate)
             )
             if use_exact:
                 if _canonical(left_ct) != _canonical(right_ct):
                     return True
             elif isinstance(left_ct, dict) and isinstance(right_ct, dict):
-                if _shared_opaque_differs(left_ct, right_ct, root_base=root_base,
-                    root_cand=root_cand, as_map=True):
+                if _shared_opaque_differs(
+                    left_ct,
+                    right_ct,
+                    root_base=root_base,
+                    root_cand=root_cand,
+                    as_map=True,
+                    seen_refs=seen_refs,
+                ):
                     return True
             elif _canonical(left_ct) != _canonical(right_ct):
                 return True
 
-        # Name-keyed maps on this object (not free-form property names).
         for map_key in _MAP_CONTAINERS:
             if map_key == "content":
-                continue  # handled above
+                continue
             if map_key not in baseline or map_key not in candidate:
                 continue
             left_map, right_map = baseline[map_key], candidate[map_key]
             if not isinstance(left_map, dict) or not isinstance(right_map, dict):
                 continue
-            child_exact = exact_content or map_key == "headers"
+            # Shared response headers: exact compare with refs expanded.
+            if map_key == "headers":
+                for name in set(left_map) & set(right_map):
+                    if _canonical(_expand(left_map[name], root_base)) != _canonical(
+                        _expand(right_map[name], root_cand)
+                    ):
+                        return True
+                continue
             if _shared_opaque_differs(
                 left_map,
                 right_map,
                 root_base=root_base,
-                    root_cand=root_cand,
+                root_cand=root_cand,
                 as_map=True,
-                exact_content=child_exact,
+                exact_content=exact_content,
+                seen_refs=seen_refs,
             ):
                 return True
-            # oasdiff misses removing/changing the ``default`` response key.
             if map_key == "responses":
                 if ("default" in left_map) != ("default" in right_map):
                     return True
@@ -508,14 +562,21 @@ def _shared_opaque_differs(
                         left_map["default"],
                         right_map["default"],
                         root_base=root_base,
-                    root_cand=root_cand,
+                        root_cand=root_cand,
+                        seen_refs=seen_refs,
                     ):
                         return True
 
         for op in _PATH_OPERATIONS:
             if op not in baseline or op not in candidate:
                 continue
-            if _shared_opaque_differs(baseline[op], candidate[op], root_base=root_base, root_cand=root_cand):
+            if _shared_opaque_differs(
+                baseline[op],
+                candidate[op],
+                root_base=root_base,
+                root_cand=root_cand,
+                seen_refs=seen_refs,
+            ):
                 return True
 
         if "parameters" in baseline and "parameters" in candidate:
@@ -527,8 +588,9 @@ def _shared_opaque_differs(
                         left_map[key],
                         right_map[key],
                         root_base=root_base,
-                    root_cand=root_cand,
+                        root_cand=root_cand,
                         exact_content=True,
+                        seen_refs=seen_refs,
                     ):
                         return True
             elif _shared_opaque_differs(
@@ -536,53 +598,64 @@ def _shared_opaque_differs(
                 candidate["parameters"],
                 root_base=root_base,
                 root_cand=root_cand,
+                seen_refs=seen_refs,
             ):
                 return True
 
-        # Walk covered containers for nested residual; ignore covered leaves.
         for key in sorted(set(baseline) & set(candidate)):
             if key in _TEXT_ONLY_KEYS or key in _MAP_CONTAINERS or key in _PATH_OPERATIONS:
                 continue
-            if key in {"parameters", "components", "content"}:
+            if key in {"parameters", "components", "content", "security"}:
                 continue
             if isinstance(key, str) and key.startswith("x-"):
                 continue
             if key in _OASDIFF_CHECKED_KEYS:
                 left, right = baseline[key], candidate[key]
                 if isinstance(left, dict) and isinstance(right, dict):
-                    if _shared_opaque_differs(left, right, root_base=root_base,
-                    root_cand=root_cand, exact_content=exact_content):
+                    if _shared_opaque_differs(
+                        left,
+                        right,
+                        root_base=root_base,
+                        root_cand=root_cand,
+                        exact_content=exact_content,
+                        seen_refs=seen_refs,
+                    ):
                         return True
                 elif isinstance(left, list) and isinstance(right, list):
-                    # Covered lists (enum, required, oneOf): ignore order/values;
-                    # only walk object items for nested residual.
                     for index in range(min(len(left), len(right))):
-                        if isinstance(left[index], dict) and isinstance(right[index], dict):
+                        if isinstance(left[index], dict) and isinstance(
+                            right[index], dict
+                        ):
                             if _shared_opaque_differs(
                                 left[index],
                                 right[index],
                                 root_base=root_base,
                                 root_cand=root_cand,
+                                seen_refs=seen_refs,
                             ):
                                 return True
                 continue
-            # Residual field on a shared element.
             if _canonical(baseline[key]) != _canonical(candidate[key]):
                 return True
 
         for key in set(baseline) | set(candidate):
             if key in _TEXT_ONLY_KEYS or key in _MAP_CONTAINERS or key in _PATH_OPERATIONS:
                 continue
-            if key in {"parameters", "components", "content"} or key in _OASDIFF_CHECKED_KEYS:
+            if key in {"parameters", "components", "content", "security"}:
+                continue
+            if key in _OASDIFF_CHECKED_KEYS:
                 continue
             if isinstance(key, str) and key.startswith("x-"):
                 continue
             if (key in baseline) != (key in candidate):
                 return True
-        # schema ↔ content switches on shared parameters / media objects.
-        for key in ("schema", "content"):
-            if (key in baseline) != (key in candidate):
-                return True
+        # schema ↔ content switches only on parameters / headers.
+        if exact_content or _looks_like_parameter(baseline) or _looks_like_parameter(
+            candidate
+        ):
+            for key in ("schema", "content"):
+                if (key in baseline) != (key in candidate):
+                    return True
         return False
 
     if isinstance(baseline, list) and isinstance(candidate, list):
@@ -591,8 +664,12 @@ def _shared_opaque_differs(
             right_map = _param_map(candidate, root_cand)
             for key in set(left_map) & set(right_map):
                 if _shared_opaque_differs(
-                    left_map[key], right_map[key], root_base=root_base,
-                    root_cand=root_cand, exact_content=True
+                    left_map[key],
+                    right_map[key],
+                    root_base=root_base,
+                    root_cand=root_cand,
+                    exact_content=True,
+                    seen_refs=seen_refs,
                 ):
                     return True
             return False
@@ -603,11 +680,11 @@ def _shared_opaque_differs(
                     candidate[index],
                     root_base=root_base,
                     root_cand=root_cand,
+                    seen_refs=seen_refs,
                 ):
                     return True
         return False
 
-    # Covered leaves and other primitives: not residual by themselves.
     return False
 
 
@@ -626,8 +703,8 @@ def opaque_surfaces_differ(baseline_raw: bytes, candidate_raw: bytes) -> bool | 
     Only elements present in both documents are compared. Parameters match by
     ``(in, name)`` (resolving local ``#/components/parameters/...`` refs);
     property / path / response keys match by name. Text-only fields and
-    oasdiff-covered leaves are ignored (reverse allowlist). New endpoints or
-    newly added properties therefore do not create a mismatch.
+    oasdiff-covered leaves *at locations where oasdiff reports them* are
+    ignored. New endpoints or newly added properties do not create a mismatch.
     """
     try:
         baseline = load_document(baseline_raw)
@@ -635,8 +712,13 @@ def opaque_surfaces_differ(baseline_raw: bytes, candidate_raw: bytes) -> bool | 
     except (UnicodeDecodeError, ValueError):
         return None
     return _shared_opaque_differs(
-        baseline, candidate, root_base=baseline, root_cand=candidate
+        baseline,
+        candidate,
+        root_base=baseline,
+        root_cand=candidate,
+        seen_refs=set(),
     )
+
 
 def classify_oasdiff_result(
     *,

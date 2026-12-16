@@ -181,7 +181,7 @@ production adapter after Gate B and PoC gates.
 | Invocation | **Measured** — PoC pulls and runs `tufin/oasdiff@sha256:7e3e…be456` only (never the tag) and exits non-zero if the local repo digest differs |
 | Uniform flag set | **Measured** — every case runs `changelog -f json --fail-on ERR --allow-external-refs=false` with the same hardening flags; no per-case or per-label flags |
 | CLI exit-code mapping | **Measured** — with `--fail-on ERR`: exit 1 iff an ERR item is present, exit 0 otherwise; load failures exit 102 (unresolved ref) or 123 (disallowed external ref); signal exits (≥128) mean the run was stopped. Numeric JSON `level` 3=ERR, 2=WARN, 1=INFO |
-| ERR / WARN / INFO mapping | **Measured** — any ERR item ⇒ `breaking` + `changed`; WARN items without ERR ⇒ `unknown` + `unconfirmed_change` (completed, `change_status=unknown`); no ERR with opaque-surface mismatch on shared elements (reverse allowlist: fields oasdiff does not cover — e.g. `servers`, `style`/`explode`/`allowReserved`, `encoding`, `allowEmptyValue`, OAuth `flows`, `links`, `schema`↔`content` — ignoring text-only `description`/`example`/`tags`; compare only elements present in both documents, parameters by `in`+`name`, properties/paths by name) ⇒ `unknown` + `unconfirmed_change` even when INFO items are present; INFO-only with matching opaque surfaces ⇒ `non_breaking` + `changed`; empty `[]` with matching fingerprints ⇒ `non_breaking` + `unchanged`; empty `[]` with differing fingerprints ⇒ `unknown` + `unconfirmed_change` (never `non_breaking`) |
+| ERR / WARN / INFO mapping | **Measured** — any ERR item ⇒ `breaking` + `changed`; WARN items without ERR ⇒ `unknown` + `unconfirmed_change` (completed, `change_status=unknown`); no ERR with opaque-surface mismatch on shared elements (reverse allowlist: fields oasdiff does not report **at that location** — e.g. `servers`, `style`/`explode`/`allowReserved`, `encoding`, `allowEmptyValue`, OAuth `flows`, `links`, `schema`↔`content` on parameters/headers, most response-header schema keywords, parameter `multipleOf`/`uniqueItems`/`additionalProperties`/`not`/`const`/`readOnly`/`writeOnly`/`allOf` length, body-root `pattern`/`readOnly`/`writeOnly` — ignoring text-only `description`/`example`/`tags`; compare only elements present in both documents, parameters by `in`+`name`, properties/paths by name; resolve differing `$ref`s; exact shared response headers with refs expanded) ⇒ `unknown` + `unconfirmed_change` even when INFO items are present; INFO-only with matching opaque surfaces ⇒ `non_breaking` + `changed`; empty `[]` with matching fingerprints ⇒ `non_breaking` + `unchanged`; empty `[]` with differing fingerprints ⇒ `unknown` + `unconfirmed_change` (never `non_breaking`) |
 | Version/shape precheck | **Measured requirement** — the engine diffs Swagger 2.0, `openapi: 4.0.0`, `{}` and path-less documents without error (reports ERR path removals), and `oasdiff validate` accepts `4.0.0`; callers must reject these before comparison (D2/D5) |
 | Relative `$ref` | **Measured requirement** — `--allow-external-refs=false` also refuses relative file refs; #736 normalization must bundle relative refs confined to the supplied `referenced_documents` / spec root into one document. Companion files that themselves contain fragment `#/...` refs must **not** be inlined (those fragments would re-base against the wrong document); leave them unresolved and fail closed. URI-scheme refs (`https:`, `file:`) and root escapes stay refused (`external_ref_unresolved` / `comparison_failed`) |
 
@@ -191,16 +191,29 @@ changes (returns `[]`); title/description-only changes return `[]`;
 parameter `style` / `explode` / `allowReserved`, request-body `encoding`,
 `servers` (including path/operation), `callbacks`, `xml`, `allowEmptyValue`,
 OAuth `flows`, `links`, and `schema`↔`content` parameter switches are also
-silent or can ride beside an INFO-only finding. An engine `[]` (or INFO-only
-with an opaque miss) does **not** prove semantic identity. #738 **must**
-compare normalized fingerprints and a reverse-allowlist opaque surface on
-shared elements only (ignore text-only fields; do not treat new endpoints or
-new properties as opaque mismatches): matching fingerprints may report
-`non_breaking` + `unchanged`; differing fingerprints with empty `[]`, or any
-opaque-surface mismatch without ERR, must report `unknown` +
-`unconfirmed_change` (completeness `complete`). Never map those cases to
-`non_breaking`. This PoC fixture set does **not** measure authentication,
-parameter validation-constraint, or full response-schema coverage for #738.
+silent or can ride beside an INFO-only finding. Coverage is **location-
+dependent**: oasdiff often ignores most changes inside response-header
+schemas (array `items` type, nested property type/removal, `enum`,
+`pattern`, `default`, `not`, `additionalProperties`, `oneOf`/`anyOf`/`allOf`
+members, `multipleOf`, `uniqueItems`, `readOnly`/`writeOnly`, `const`); on
+query-parameter schemas it misses `multipleOf`, `uniqueItems`, boolean
+`additionalProperties`, added `not`/`allOf` members, `readOnly`/`writeOnly`,
+and `const`; on body-root schemas it misses `pattern` and
+`readOnly`/`writeOnly` (and `uniqueItems` on response bodies / response
+properties). Differing `$ref` targets (requestBody / response / header) and
+shared-header `content` behind an unchanged `$ref` are also silent. An engine
+`[]` (or INFO-only with an opaque miss) does **not** prove semantic identity.
+#738 **must** compare normalized fingerprints and a reverse-allowlist opaque
+surface of fields oasdiff does not report **at that location**, on shared
+elements only (ignore text-only fields; do not treat new endpoints or new
+properties as opaque mismatches; resolve differing `$ref`s; exact shared
+response headers): matching fingerprints may report `non_breaking` +
+`unchanged`; differing fingerprints with empty `[]`, or any opaque-surface
+mismatch without ERR, must report `unknown` + `unconfirmed_change`
+(completeness `complete`). Never map those cases to `non_breaking`. This PoC
+fixture set does **not** measure authentication or full response-schema
+coverage for #738; unreported keyword×location pairs are pinned in
+`test/spikes/735_api_contract_change/opaque_unreported_cases.json`.
 
 **Self-hosted constraint:** no external transmission of specifications. PoC
 and future adapters must run offline (`--network=none` after pre-pull), local
