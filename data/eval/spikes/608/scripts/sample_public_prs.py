@@ -141,23 +141,49 @@ def classify_files(paths: list[str]) -> tuple[bool, str | None]:
 
 
 
-def exclusion_reason_for_pr(pr: dict, files: list[str]) -> str | None:
+# Manually reviewed PROTOCOL §3 exclusions (title keywords are unreliable for these).
+# Keyed by (consumer_repo, pr_number) -> reason.
+MANUAL_EXCLUSIONS: dict[tuple[str, int], str] = {
+    ("stripe/stripe-python", 912): "regen_only_codegen",
+    ("stripe/stripe-python", 913): "unrelated_to_producer_api_change",
+    ("stripe/stripe-python", 914): "regen_only_codegen",
+    ("stripe/stripe-python", 915): "regen_only_codegen",
+    ("stripe/stripe-python", 917): "regen_only_codegen",
+    ("stripe/stripe-python", 920): "regen_only_codegen",
+    ("stripe/stripe-python", 921): "regen_only_codegen",
+    ("stripe/stripe-python", 923): "revert_pr",
+    ("stripe/stripe-python", 924): "regen_only_codegen",
+    ("stripe/stripe-python", 931): "regen_only_codegen",
+    ("stripe/stripe-python", 934): "regen_only_codegen",
+    ("openai/openai-python", 177): "unrelated_to_producer_api_change",
+    ("openai/openai-python", 178): "unrelated_to_producer_api_change",
+}
+
+
+def exclusion_reason_for_pr(
+    pr: dict, files: list[str], *, consumer_repo: str | None = None
+) -> str | None:
     """PROTOCOL §3 exclusions beyond path classification."""
+    number = int(pr["number"])
+    repo = consumer_repo or str(pr.get("repository_url") or "")
+    # Prefer explicit consumer_repo from sample_pair.
+    if consumer_repo:
+        manual = MANUAL_EXCLUSIONS.get((consumer_repo, number))
+        if manual:
+            return manual
+
     title = (pr.get("title") or "").strip()
     body = (pr.get("body") or "").strip()
     lower_title = title.lower()
-    lower_body = body.lower()
-    joined = f"{lower_title}\n{lower_body}"
+    joined = f"{lower_title}\n{body.lower()}"
 
     if re.search(r"\brevert\b", lower_title) or lower_title.startswith("revert "):
         return "revert_pr"
-    # Generated SDK / openapi codegen-only consumer PRs
-    if re.search(r"codegen for openapi", lower_title) or re.search(
+    # Codegen string often lives in the body (Stripe "API Updates" titles).
+    if re.search(r"codegen for openapi", joined) or re.search(
         r"\b(openapi codegen|regenerat(e|ed|ion)|auto[- ]?generated sdk)\b", joined
     ):
-        # Allow only when marked separately by caller; default exclude
         return "regen_only_codegen"
-    # Unrelated: logging/typing/docs without API surface intent markers
     unrelated_markers = (
         "change request logs",
         "fix some typing",
@@ -167,19 +193,7 @@ def exclusion_reason_for_pr(pr: dict, files: list[str]) -> str | None:
         "ci:",
         "docs:",
     )
-    api_markers = (
-        "api",
-        "endpoint",
-        "resource",
-        "client",
-        "openapi",
-        "request",
-        "response",
-        "sdk",
-    )
-    if any(m in lower_title for m in unrelated_markers) and not any(
-        m in lower_title for m in api_markers
-    ):
+    if any(m in joined for m in unrelated_markers):
         return "unrelated_to_producer_api_change"
     return None
 
@@ -219,7 +233,7 @@ def sample_pair(pair: dict) -> tuple[list[dict], list[dict]]:
                 }
             )
             continue
-        protocol_reason = exclusion_reason_for_pr(pr, files)
+        protocol_reason = exclusion_reason_for_pr(pr, files, consumer_repo=repo)
         if protocol_reason:
             exclusions.append(
                 {

@@ -70,6 +70,12 @@ before claiming matcher-assisted production readiness.
 
 Report per baseline, per-pair, aggregate: Recall, Precision, Precision@K (K=10), file/test recall, evidence correctness, coverage, abstention, latency/cost, Wilson 95% CIs, n / numerator / denominator.
 
+Prediction lists for FO, G, and G+FO are each capped at the same path budget
+`k` (default 25). When a consumer tree has fewer than `k` Python files, cap at
+the tree size so a baseline cannot report more paths than exist. Interpret
+recall against that capped `k` — large `k` relative to a small repo inflates
+chance recall and must not be read as production accuracy.
+
 Primary gate (aligned with #608): **G+FO** recall ≥ 0.70 → recommend Graphify-assisted
 default for #731 only after FO is replaced by measured #375 matchers (or owner
 approves the proxy). Report **G** separately for Config C readiness.

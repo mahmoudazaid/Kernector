@@ -218,7 +218,8 @@ def build_query(story: str, index: list[str]) -> str:
         path_toks = set(re.findall(r"[a-z_][a-z0-9_]{2,}", stem))
         for t in story_toks & path_toks:
             df[t] += 1
-    ranked = sorted(story_toks, key=lambda t: (df.get(t, 0), t))
+    # Prefer tokens that appear in at least one path; then rarer tokens.
+    ranked = sorted(story_toks, key=lambda t: (df[t] == 0, df[t], t))
     return " ".join(ranked[:24]) if ranked else stripped[:2000]
 
 
@@ -255,11 +256,10 @@ def predict_graphify(
     seen: set[str] = set()
     for match in re.findall(r"[\w./-]+\.py", text):
         path = match.lstrip("./")
-        candidates = [
-            p
-            for p in index
-            if p == path or p.endswith("/" + path) or p.endswith(path)
-        ]
+        # Exact path first; then suffix with a path-separator boundary only.
+        candidates = [p for p in index_list if p == path]
+        if not candidates:
+            candidates = [p for p in index_list if p.endswith("/" + path)]
         for c in candidates:
             if c not in seen:
                 seen.add(c)
@@ -286,12 +286,33 @@ def main() -> int:
     for p in (PLAN,):
         assert_no_gt_read(p)
 
-    manifest = json.loads((CASES / "manifest.json").read_text(encoding="utf-8"))
+    sys.path.insert(0, str(HARNESS))
+    from spike608_contracts.leakage import assert_planning_time_payload
+    from spike608_contracts.manifest import TARGET_CASE_COUNT, load_manifest
+
+    manifest_obj = load_manifest(CASES / "manifest.json")
+    if manifest_obj.status != "frozen":
+        print(
+            f"refusing baselines: manifest status={manifest_obj.status!r} "
+            "(PROTOCOL §3 requires frozen before evaluation)",
+            file=sys.stderr,
+        )
+        return 1
+    if len(manifest_obj.eligible_cases) != TARGET_CASE_COUNT:
+        print(
+            f"refusing baselines: expected {TARGET_CASE_COUNT} eligible cases, "
+            f"got {len(manifest_obj.eligible_cases)}",
+            file=sys.stderr,
+        )
+        return 1
+
+    manifest = manifest_obj.raw
     graphify = REPO / ".venv" / "bin" / "graphify"
     if not graphify.exists():
         print(f"graphify missing at {graphify}", file=sys.stderr)
         return 1
 
+    pred_k = 25
     timings: dict[str, list[float]] = {"FO": [], "G": [], "G+FO": [], "SG": []}
     baselines = ["FO", "G", "G+FO"]
     graph_pins: dict[str, dict[str, str | bool | None]] = {}
@@ -304,16 +325,18 @@ def main() -> int:
         plan_path = PLAN / f"{case_id}.json"
         assert_no_gt_read(plan_path)
         planning = json.loads(plan_path.read_text(encoding="utf-8"))
-        sys.path.insert(0, str(HARNESS))
-        from spike608_contracts.leakage import assert_planning_time_payload
-
         assert_planning_time_payload(planning)
 
         repo = planning["consumer_repo"]
         sha = planning["consumer_pre_sha"]
         idx_path = INDEX_DIR / f"{case_id}.json"
-        if idx_path.exists():
-            index = json.loads(idx_path.read_text(encoding="utf-8"))["paths"]
+        cached = (
+            json.loads(idx_path.read_text(encoding="utf-8"))
+            if idx_path.exists()
+            else {}
+        )
+        if cached.get("sha") == sha:
+            index = cached["paths"]
         else:
             index = fetch_prechange_index(repo, sha)
             idx_path.write_text(
@@ -354,13 +377,15 @@ def main() -> int:
             "graph_path": relpath_or_none(graph),
         }
 
+        case_k = min(pred_k, len(index)) if index else 0
+
         t0 = time.perf_counter()
-        fo_pred = predict_filename_overlap(story, index)
+        fo_pred = predict_filename_overlap(story, index, k=case_k)
         timings["FO"].append(time.perf_counter() - t0)
 
         t0 = time.perf_counter()
         g_pred, query = predict_graphify(
-            story, index_set, index, graph, graphify
+            story, index_set, index, graph, graphify, k=case_k
         )
         timings["G"].append(time.perf_counter() - t0)
 
@@ -371,6 +396,8 @@ def main() -> int:
             if p not in seen:
                 seen.add(p)
                 union.append(p)
+            if len(union) >= case_k:
+                break
         timings["G+FO"].append(time.perf_counter() - t0)
 
         payloads = {
@@ -417,19 +444,28 @@ def main() -> int:
         encoding="utf-8",
     )
 
+    graphs_ok = [
+        v for v in graph_pins.values() if v.get("graph_path") and v.get("leakage_ok")
+    ]
     pins = {
         "baselines_run": baselines,
         "sourcegraph": "blocked",
         "graphify_graphs": graph_pins,
-        "leakage_controls_green": leakage_ok_all
-        and all(bool(v.get("leakage_ok")) for v in graph_pins.values()),
+        "prediction_path_cap_k": pred_k,
+        "leakage_controls_green": (
+            leakage_ok_all
+            and len(graph_pins) > 0
+            and len(graphs_ok) == len(graph_pins)
+            and all(bool(v.get("leakage_ok")) for v in graph_pins.values())
+        ),
         "timings_sec_mean": {
             k: (sum(v) / len(v) if v else None) for k, v in timings.items()
         },
         "note": (
             "G builds one graph per case at consumer_pre_sha. "
             "FO is filename-overlap only (#375 matchers not measured). "
-            "G abstains when Graphify returns no paths."
+            "G abstains when Graphify returns no paths. "
+            f"FO/G/G+FO each capped at k={pred_k}."
         ),
     }
     (RUNS / "baseline_pins.json").write_text(

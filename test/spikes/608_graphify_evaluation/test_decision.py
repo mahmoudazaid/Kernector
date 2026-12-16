@@ -29,26 +29,38 @@ def _base(**overrides) -> DecisionInput:
 
 
 def test_go_when_recall_above_threshold_and_no_blockers() -> None:
-    result = decide(_base())
+    result = decide(_base(matchers_measured_or_proxy_approved=True))
     assert result.outcome == "GO"
     assert result.recommend_graphify_default is True
     assert result.scope == "issue_608_supplier_adapter_for_731"
 
 
+def test_conditional_go_without_matcher_gate_does_not_recommend() -> None:
+    result = decide(_base(matchers_measured_or_proxy_approved=False))
+    assert result.outcome == "CONDITIONAL_GO"
+    assert result.recommend_graphify_default is False
+    assert any("FO proxy" in c or "matchers" in c.lower() for c in result.conditions)
+
+
 def test_never_unconditional_go_when_security_checks_fail() -> None:
-    result = decide(_base(critical_security_checks_ok=False))
+    result = decide(
+        _base(
+            critical_security_checks_ok=False,
+            matchers_measured_or_proxy_approved=True,
+        )
+    )
     assert result.outcome == "CONDITIONAL_GO"
     assert result.conditions
 
 
 def test_no_go_below_threshold() -> None:
-    result = decide(_base(graphify_recall=0.5))
+    result = decide(_base(graphify_recall=0.5, matchers_measured_or_proxy_approved=True))
     assert result.outcome == "NO_GO"
     assert result.recommend_graphify_default is False
 
 
 def test_inconclusive_when_manifest_not_frozen() -> None:
-    result = decide(_base(manifest_frozen=False))
+    result = decide(_base(manifest_frozen=False, matchers_measured_or_proxy_approved=True))
     assert result.outcome == "INCONCLUSIVE"
 
 
@@ -81,5 +93,11 @@ def test_committed_seven_checks_fail_critical_security_gate() -> None:
     seven = json.loads(seven_path.read_text(encoding="utf-8"))
     assert mod.critical_security_ok(seven) is False
 
-    result = decide(_base(critical_security_checks_ok=False, graphify_recall=0.75))
+    result = decide(
+        _base(
+            critical_security_checks_ok=False,
+            graphify_recall=0.75,
+            matchers_measured_or_proxy_approved=True,
+        )
+    )
     assert result.outcome == "CONDITIONAL_GO"

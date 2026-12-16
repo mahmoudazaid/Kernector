@@ -17,9 +17,9 @@ Supplier/adapter evaluation for Graphify as a candidate `#731` code-usage eviden
 | Gate | Status |
 | --- | --- |
 | Plan approved | Yes |
-| Manifest freeze | **frozen** — 20 eligible cases (`data/eval/spikes/608/cases/manifest.json`) |
+| Manifest freeze | **draft** — 8 eligible cases left; must be re-sampled and re-frozen (`data/eval/spikes/608/cases/manifest.json`) |
 | Seven checks | **filled** — CLI measured; hosted unverified (`deliverables/seven_checks.json`) |
-| Recall baselines | **measured** — FO / G / G+FO; SG blocked (`deliverables/recall_report.json`) |
+| Recall baselines | **invalidated** — tip-clone / harness issues; remeasure after freeze (`deliverables/recall_report.json`) |
 | #608 decision (#731 only) | **INCONCLUSIVE** for Graphify-as-default (`deliverables/decision.md`) |
 | #734 Config B/C readiness | Exported under `deliverables/handoff_734/` — **not** product GO/NO-GO |
 | Proposed ADR | `docs/adr/0022-code-usage-evidence-port.md` |

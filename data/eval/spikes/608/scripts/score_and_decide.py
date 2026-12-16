@@ -63,6 +63,7 @@ def write_inconclusive(
             evidence_correctness_ok=False,
             critical_security_checks_ok=False,
             incomplete_denominators=True,
+            matchers_measured_or_proxy_approved=False,
             notes="; ".join(reasons),
         )
     )
@@ -186,9 +187,23 @@ def main() -> int:
     try:
         manifest = load_manifest(CASES / "manifest.json")
         gt_index = json.loads((GT_DIR / "index.json").read_text(encoding="utf-8"))
-        gt_frozen = gt_index.get("status") == "frozen"
+        expected_manifest_sha = manifest_sha256(manifest.raw)
+        index_sha = str(gt_index.get("manifest_sha256") or "")
+        if index_sha != expected_manifest_sha:
+            raise ManifestError(
+                f"cannot score: GT index manifest_sha256={index_sha!r} "
+                f"!= current manifest {expected_manifest_sha!r}"
+            )
+        per_case_frozen = all(
+            validate_ground_truth(
+                json.loads((GT_DIR / f"{c.case_id}.json").read_text(encoding="utf-8"))
+            ).status
+            == "frozen"
+            for c in manifest.eligible_cases
+        )
+        gt_frozen = gt_index.get("status") == "frozen" and per_case_frozen
         assert_can_score(manifest=manifest, gt_frozen=gt_frozen)
-    except (ManifestError, FileNotFoundError, json.JSONDecodeError) as exc:
+    except (ManifestError, FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
         write_inconclusive(
             reasons=[
                 f"cannot score: {exc}",
@@ -327,6 +342,8 @@ def main() -> int:
             evidence_correctness_ok=evidence_ok,
             critical_security_checks_ok=security_ok,
             incomplete_denominators=gate_den <= 0,
+            # FO ≠ #375 matchers; owner must approve proxy or measure matchers.
+            matchers_measured_or_proxy_approved=False,
         )
     )
     decision_dict = decision_to_dict(decision)

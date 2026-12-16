@@ -27,6 +27,7 @@ class DecisionInput:
     evidence_correctness_ok: bool
     critical_security_checks_ok: bool
     incomplete_denominators: bool
+    matchers_measured_or_proxy_approved: bool = False
     notes: str = ""
 
 
@@ -80,6 +81,11 @@ def decide(inp: DecisionInput) -> DecisionResult:
         blockers.append("critical seven-check security/permission/write-back not ok")
     if not inp.evidence_correctness_ok:
         blockers.append("evidence correctness systematically failed")
+    if not inp.matchers_measured_or_proxy_approved:
+        blockers.append(
+            "FO proxy only — measure #375 matchers or get owner proxy approval "
+            "before recommending Graphify (PROTOCOL §7 / ADR 0022 D3)"
+        )
 
     above = inp.graphify_recall >= RECALL_THRESHOLD
     if above and not blockers:
@@ -94,9 +100,11 @@ def decide(inp: DecisionInput) -> DecisionResult:
         )
     if above and blockers:
         conditions.extend(blockers)
+        # PROTOCOL §7: do not recommend Graphify while FO is an unapproved proxy.
+        recommend = inp.matchers_measured_or_proxy_approved
         return DecisionResult(
             outcome="CONDITIONAL_GO",
-            recommend_graphify_default=True,
+            recommend_graphify_default=recommend,
             conditions=tuple(conditions),
             reasons=(
                 f"{inp.baseline_id} recall {inp.graphify_recall:.3f} >= {RECALL_THRESHOLD}",

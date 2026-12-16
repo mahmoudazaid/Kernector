@@ -29,8 +29,8 @@ GT not dual-reviewed, corpus PROTOCOL §3 gaps). Current spike outcome is
 (see `docs/spikes/608-graphify-evaluation/deliverables/`). Hosted Graphify /
 Jira DC permissions and write-back remain **unverified** (unknown → no).
 Sourcegraph is **blocked** until a real search is implemented (binary presence
-≠ measured). Filename-overlap (**FO**) was measured as a proxy; **#375 matchers
-were not measured**.
+≠ measured). No baseline result is currently valid: filename-overlap (**FO**) is
+only a proxy, and the **#375 matchers were not measured**.
 
 This ADR locks the **port shape and supplier policy** for #731. It does **not**
 decide [#734](https://github.com/mahmoudazaid/Kernector/issues/734) product-level
