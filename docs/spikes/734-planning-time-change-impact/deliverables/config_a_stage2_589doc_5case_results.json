@@ -1,0 +1,1495 @@
+{
+  "acceptance_grade": false,
+  "blockers": [
+    "corpus_hash_drift_awaiting_reapproval: owner reapproval required",
+    "corpus_hash_drift_awaiting_reapproval \u2014 owner reapproval required before acceptance freeze (observed SHA may match pin; approved hash still differs)",
+    "dual_review_capacity unavailable",
+    "historical planning snapshots missing",
+    "eligible_core=0",
+    "no frozen dual-reviewed ground truth",
+    "eligible_core=0 \u2014 acceptance remains INCONCLUSIVE"
+  ],
+  "cases": [
+    {
+      "abstained_dimensions": [],
+      "ask_run": {
+        "latency_ms": 22485,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 3148,
+          "cost": null,
+          "prompt_tokens": 3824,
+          "total_tokens": 6972
+        }
+      },
+      "case_id": "SHN-187",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-187",
+      "citation_error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-187): shopnova-eval/SHN:SHN-187",
+      "citations_valid": false,
+      "claim_citation_total": 7,
+      "claim_citation_valid": 2,
+      "impact_count": 7,
+      "latency_ms": 22485,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "citation_validation_failure",
+      "prediction": {
+        "abstained_dimensions": [],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-187",
+        "citations_valid": false,
+        "claim_citation_total": 7,
+        "claim_citation_valid": 2,
+        "config": "A",
+        "impacts": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-187"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-188"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-187",
+              "shopnova-eval/SHN:SHN-510",
+              "shopnova-eval/SHN:SHN-583"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-187"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-583",
+              "shopnova-eval/SHN:SHN-510"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-583"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-361"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-337"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-510"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-533"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-188",
+              "shopnova-eval/SHN:SHN-187"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-188"
+          }
+        ],
+        "no_impact": [],
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          {
+            "description": "Detail table has no search or filtering in this release.",
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-188"
+            ]
+          },
+          {
+            "description": "Warehouse name mapping/display is reported incorrect on the Stock Reservation page.",
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-583"
+            ]
+          },
+          {
+            "description": "Refresh/load behavior needs consolidation (single Refresh action, retry/progress and job-status handling).",
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-361"
+            ]
+          },
+          "query_truncated_to_max_input_length"
+        ],
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        {
+          "description": "Detail table has no search or filtering in this release.",
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-188"
+          ]
+        },
+        {
+          "description": "Warehouse name mapping/display is reported incorrect on the Stock Reservation page.",
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-583"
+          ]
+        },
+        {
+          "description": "Refresh/load behavior needs consolidation (single Refresh action, retry/progress and job-status handling).",
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-337",
+            "shopnova-eval/SHN:SHN-361"
+          ]
+        },
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 10,
+      "relationships_omitted": 0,
+      "source_type": "user_story",
+      "status": "ok",
+      "title": "Stock Reservation Entry Monitoring List \u2014 Warehouse Coverage",
+      "token_usage": {
+        "completion_tokens": 3148,
+        "cost": null,
+        "prompt_tokens": 3824,
+        "total_tokens": 6972
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [],
+      "ask_run": {
+        "latency_ms": 19339,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 2871,
+          "cost": null,
+          "prompt_tokens": 3870,
+          "total_tokens": 6741
+        }
+      },
+      "case_id": "SHN-533",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-533",
+      "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-502): shopnova-eval/SHN:SHN-533",
+      "citations_valid": false,
+      "claim_citation_total": 7,
+      "claim_citation_valid": 0,
+      "impact_count": 7,
+      "latency_ms": 19339,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "citation_validation_failure",
+      "prediction": {
+        "abstained_dimensions": [],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-533",
+        "citations_valid": false,
+        "claim_citation_total": 7,
+        "claim_citation_valid": 0,
+        "config": "A",
+        "impacts": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-502"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-502"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-187",
+              "shopnova-eval/SHN:SHN-583"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-187"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-663"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-663"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-595"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-595"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-533",
+              "shopnova-eval/SHN:SHN-502"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-533"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-510",
+              "shopnova-eval/SHN:SHN-533"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-510"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-583",
+              "shopnova-eval/SHN:SHN-502",
+              "shopnova-eval/SHN:SHN-533"
+            ],
+            "kind": "conflict",
+            "target_id": "shopnova-eval/SHN:SHN-583"
+          }
+        ],
+        "no_impact": [],
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          "shopnova-eval/SHN:SHN-533",
+          "shopnova-eval/SHN:SHN-583",
+          "shopnova-eval/SHN:SHN-502",
+          "shopnova-eval/SHN:SHN-187",
+          "query_truncated_to_max_input_length"
+        ],
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        "shopnova-eval/SHN:SHN-533",
+        "shopnova-eval/SHN:SHN-583",
+        "shopnova-eval/SHN:SHN-502",
+        "shopnova-eval/SHN:SHN-187",
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 2,
+      "relationships_omitted": 0,
+      "source_type": "bug",
+      "status": "ok",
+      "title": "Product name displayed incorrectly in the Stock Reservation Entry list",
+      "token_usage": {
+        "completion_tokens": 2871,
+        "cost": null,
+        "prompt_tokens": 3870,
+        "total_tokens": 6741
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [],
+      "ask_run": {
+        "latency_ms": 22025,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 3124,
+          "cost": null,
+          "prompt_tokens": 3466,
+          "total_tokens": 6590
+        }
+      },
+      "case_id": "SHN-337",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-337",
+      "citation_error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-337",
+      "citations_valid": false,
+      "claim_citation_total": 5,
+      "claim_citation_valid": 0,
+      "impact_count": 5,
+      "latency_ms": 22025,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "citation_validation_failure",
+      "prediction": {
+        "abstained_dimensions": [],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-337",
+        "citations_valid": false,
+        "claim_citation_total": 5,
+        "claim_citation_valid": 0,
+        "config": "A",
+        "impacts": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-507",
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "kind": "test",
+            "target_id": "shopnova-eval/SHN:SHN-337"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-187",
+              "shopnova-eval/SHN:SHN-156"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-337"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "kind": "conflict",
+            "target_id": "shopnova-eval/SHN:SHN-188"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-156"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-337"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-509",
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-508"
+          }
+        ],
+        "no_impact": [],
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-188"
+            ],
+            "gap": "SHN-337 (Refresh action) lacks explicit acceptance criteria for exact UI messaging/behavior when the background job is not finished (button/label, retry semantics, and when to show the existing generic error)."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-508",
+              "shopnova-eval/SHN:SHN-509"
+            ],
+            "gap": "No explicit test cases tying the refresh-job behavior to service-unavailable scenarios (service errors are specified in SHN-508 and SHN-509 but not linked to SHN-337)."
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-337",
+              "shopnova-eval/SHN:SHN-507"
+            ],
+            "gap": "Interaction between the refresh/job workflow and list pagination (more-than-ten items behavior) is unspecified."
+          },
+          "query_truncated_to_max_input_length"
+        ],
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-337",
+            "shopnova-eval/SHN:SHN-188"
+          ],
+          "gap": "SHN-337 (Refresh action) lacks explicit acceptance criteria for exact UI messaging/behavior when the background job is not finished (button/label, retry semantics, and when to show the existing generic error)."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-337",
+            "shopnova-eval/SHN:SHN-508",
+            "shopnova-eval/SHN:SHN-509"
+          ],
+          "gap": "No explicit test cases tying the refresh-job behavior to service-unavailable scenarios (service errors are specified in SHN-508 and SHN-509 but not linked to SHN-337)."
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-337",
+            "shopnova-eval/SHN:SHN-507"
+          ],
+          "gap": "Interaction between the refresh/job workflow and list pagination (more-than-ten items behavior) is unspecified."
+        },
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 3,
+      "relationships_omitted": 0,
+      "source_type": "technical_story",
+      "status": "ok",
+      "title": "Inventory Reservation: Refresh action",
+      "token_usage": {
+        "completion_tokens": 3124,
+        "cost": null,
+        "prompt_tokens": 3466,
+        "total_tokens": 6590
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [
+        "tests"
+      ],
+      "ask_run": {
+        "latency_ms": 29767,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 4326,
+          "cost": null,
+          "prompt_tokens": 2998,
+          "total_tokens": 7324
+        }
+      },
+      "case_id": "SHN-738",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-738",
+      "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-1032): shopnova-eval/SHN:SHN-1032",
+      "citations_valid": false,
+      "claim_citation_total": 11,
+      "claim_citation_valid": 3,
+      "impact_count": 11,
+      "latency_ms": 29767,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "citation_validation_failure",
+      "prediction": {
+        "abstained_dimensions": [
+          "tests"
+        ],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-738",
+        "citations_valid": false,
+        "claim_citation_total": 11,
+        "claim_citation_valid": 3,
+        "config": "A",
+        "impacts": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-1032",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-1032"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-1078",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-1078"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-742",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-742"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-743",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-743"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-665",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-665"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-332",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "requirement",
+            "target_id": "shopnova-eval/SHN:SHN-332"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-1032",
+              "shopnova-eval/SHN:SHN-157",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-157"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-332",
+              "shopnova-eval/SHN:SHN-738"
+            ],
+            "kind": "regression_risk",
+            "target_id": "shopnova-eval/SHN:SHN-332"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-1032"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-1032"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-1078"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-1078"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-742"
+            ],
+            "kind": "work_item",
+            "target_id": "shopnova-eval/SHN:SHN-742"
+          }
+        ],
+        "no_impact": [],
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-1032"
+            ],
+            "gap": "Dashboard currently using mock data for up/warehouse transfer links; needs replacement with real data"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-1078",
+              "shopnova-eval/SHN:SHN-742"
+            ],
+            "gap": "Warehouse transfer links UI/management/listing required to be integrated with Dashboard UI"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-743"
+            ],
+            "gap": "Fulfillment connection details UI surface needed for Dashboard/fulfillment flows"
+          },
+          {
+            "evidence_refs": [
+              "shopnova-eval/SHN:SHN-665"
+            ],
+            "gap": "View stock item configuration UI considerations relevant to Dashboard"
+          }
+        ],
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-1032"
+          ],
+          "gap": "Dashboard currently using mock data for up/warehouse transfer links; needs replacement with real data"
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-1078",
+            "shopnova-eval/SHN:SHN-742"
+          ],
+          "gap": "Warehouse transfer links UI/management/listing required to be integrated with Dashboard UI"
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-743"
+          ],
+          "gap": "Fulfillment connection details UI surface needed for Dashboard/fulfillment flows"
+        },
+        {
+          "evidence_refs": [
+            "shopnova-eval/SHN:SHN-665"
+          ],
+          "gap": "View stock item configuration UI considerations relevant to Dashboard"
+        }
+      ],
+      "query_truncated": false,
+      "relationship_count": 1,
+      "relationships_omitted": 0,
+      "source_type": "task",
+      "status": "ok",
+      "title": "Dashboard UI/UX",
+      "token_usage": {
+        "completion_tokens": 4326,
+        "cost": null,
+        "prompt_tokens": 2998,
+        "total_tokens": 7324
+      },
+      "unsupported_dimensions": []
+    },
+    {
+      "abstained_dimensions": [
+        "conflicts",
+        "requirements",
+        "tests",
+        "work_items"
+      ],
+      "ask_run": {
+        "latency_ms": 23291,
+        "model": "openai/gpt-5-mini",
+        "outcome": "success",
+        "usage": {
+          "completion_tokens": 3459,
+          "cost": null,
+          "prompt_tokens": 3489,
+          "total_tokens": 6948
+        }
+      },
+      "case_id": "SHN-508",
+      "catalog_source_id": "shopnova-eval/SHN:SHN-508",
+      "citation_error": null,
+      "citations_valid": null,
+      "claim_citation_total": 0,
+      "claim_citation_valid": 0,
+      "impact_count": 0,
+      "latency_ms": 23291,
+      "missing_evidence_impacts": [],
+      "model": "openai/gpt-5-mini",
+      "outcome": "invalid_model_response",
+      "prediction": {
+        "abstained_dimensions": [
+          "conflicts",
+          "requirements",
+          "tests",
+          "work_items"
+        ],
+        "adapter_version": "0.1.0",
+        "case_id": "SHN-508",
+        "citations_valid": null,
+        "claim_citation_total": 0,
+        "claim_citation_valid": 0,
+        "config": "A",
+        "impacts": [],
+        "no_impact": false,
+        "pins": {
+          "adapter_version": "0.1.0",
+          "assemble_token_budget": 4000,
+          "case_set_version": "exploratory-smoke-v1",
+          "ci_method": "cluster_bootstrap",
+          "cluster_key": "shopnova-config-a-exploratory",
+          "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+          "config": "A",
+          "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+          "decoding": {
+            "temperature": 0.0
+          },
+          "gt_freeze_id": null,
+          "model_id": "openai/gpt-5-mini",
+          "model_version": "openai/gpt-5-mini",
+          "prompt_content_hashes": {
+            "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+          },
+          "relationship_summary_limit": 40,
+          "retrieval_limit": 8,
+          "working_tree_dirty": true
+        },
+        "product_gaps": [
+          "invalid_model_answer",
+          "query_truncated_to_max_input_length"
+        ],
+        "rejected_answer": "{\n  \"impacts\": [\n    {\n      \"kind\": \"requirement\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-188\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-188\",\n        \"shopnova-eval/SHN:SHN-508\",\n        \"shopnova-eval/SHN:SHN-509\"\n      ]\n    },\n    {\n      \"kind\": \"regression_risk\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-503\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-503\",\n        \"shopnova-eval/SHN:SHN-513\",\n        \"shopnova-eval/SHN:SHN-508\"\n      ]\n    },\n    {\n      \"kind\": \"work_item\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-156\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-156\",\n        \"shopnova-eval/SHN:SHN-188\",\n        \"shopnova-eval/SHN:SHN-508\"\n      ]\n    },\n    {\n      \"kind\": \"test\",\n      \"target_id\": \"shopnova-eval/SHN:SHN-595\",\n      \"evidence_refs\": [\n        \"shopnova-eval/SHN:SHN-595\",\n        \"shopnova-eval/SHN:SHN-508\",\n        \"shopnova-eval/SHN:SHN-663\"\n      ]\n    }\n  ],\n  \"abstained_dimensions\": [\n    \"conflicts\"\n  ],\n  \"unsupported_dimensions\": [],\n  \"no_impact\": [],\n  \"product_gaps\": [\n    \"requirements\",\n    \"work_items\"\n  ]\n}",
+        "unsupported_dimensions": []
+      },
+      "product_gaps": [
+        "invalid_model_answer",
+        "query_truncated_to_max_input_length"
+      ],
+      "query_truncated": true,
+      "relationship_count": 1,
+      "relationships_omitted": 0,
+      "source_type": "test",
+      "status": "ok",
+      "title": "Admin sees error when inventory reservation service is unavailable",
+      "token_usage": {
+        "completion_tokens": 3459,
+        "cost": null,
+        "prompt_tokens": 3489,
+        "total_tokens": 6948
+      },
+      "unsupported_dimensions": []
+    }
+  ],
+  "config": "A",
+  "config_title": "Config A \u2014 AssembleProjectContext + AskKnowledge",
+  "dataset": {
+    "corpus_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "integrity_status": "corpus_hash_drift_awaiting_reapproval",
+    "is_private": false,
+    "item_count": 589,
+    "root": "/Users/oie/development/Kernector/data/eval/datasets/shopnova/v1"
+  },
+  "exploratory": true,
+  "gates": {
+    "acceptance": {
+      "acceptance_inconclusive": true,
+      "allowed": false,
+      "reasons": [
+        "corpus_hash_drift_awaiting_reapproval: owner reapproval required",
+        "corpus_hash_drift_awaiting_reapproval \u2014 owner reapproval required before acceptance freeze (observed SHA may match pin; approved hash still differs)",
+        "dual_review_capacity unavailable",
+        "historical planning snapshots missing",
+        "eligible_core=0",
+        "no frozen dual-reviewed ground truth"
+      ]
+    },
+    "exploratory": {
+      "acceptance_inconclusive": true,
+      "allowed": true,
+      "reasons": [
+        "integrity_status remains corpus_hash_drift_awaiting_reapproval; exploratory authorized without silent acceptance reapproval"
+      ]
+    }
+  },
+  "generated_at": "2026-12-15T23:37:47.371848Z",
+  "index": {
+    "embedding_model": "{\"base_url\":\"https://openrouter.ai/api/v1\",\"model_id\":\"qwen/qwen3-embedding-8b\",\"parameters\":{},\"provider\":\"openrouter\"}",
+    "failures": [],
+    "indexed_documents": 589,
+    "indexed_source_ids": [
+      "SHN-156",
+      "SHN-187",
+      "SHN-508",
+      "SHN-507",
+      "SHN-503",
+      "SHN-502",
+      "SHN-533",
+      "SHN-583",
+      "SHN-337",
+      "SHN-352",
+      "SHN-361",
+      "SHN-185",
+      "SHN-510",
+      "SHN-511",
+      "SHN-512",
+      "SHN-362",
+      "SHN-351",
+      "SHN-504",
+      "SHN-188",
+      "SHN-509",
+      "SHN-513",
+      "SHN-514",
+      "SHN-189",
+      "SHN-505",
+      "SHN-506",
+      "SHN-190",
+      "SHN-191",
+      "SHN-157",
+      "SHN-738",
+      "SHN-739",
+      "SHN-740",
+      "SHN-741",
+      "SHN-742",
+      "SHN-743",
+      "SHN-1064",
+      "SHN-639",
+      "SHN-993",
+      "SHN-763",
+      "SHN-764",
+      "SHN-765",
+      "SHN-766",
+      "SHN-767",
+      "SHN-768",
+      "SHN-769",
+      "SHN-770",
+      "SHN-771",
+      "SHN-773",
+      "SHN-774",
+      "SHN-775",
+      "SHN-640",
+      "SHN-641",
+      "SHN-642",
+      "SHN-720",
+      "SHN-776",
+      "SHN-777",
+      "SHN-778",
+      "SHN-779",
+      "SHN-780",
+      "SHN-781",
+      "SHN-782",
+      "SHN-783",
+      "SHN-784",
+      "SHN-785",
+      "SHN-786",
+      "SHN-787",
+      "SHN-788",
+      "SHN-789",
+      "SHN-790",
+      "SHN-791",
+      "SHN-792",
+      "SHN-793",
+      "SHN-794",
+      "SHN-795",
+      "SHN-796",
+      "SHN-797",
+      "SHN-798",
+      "SHN-799",
+      "SHN-800",
+      "SHN-801",
+      "SHN-802",
+      "SHN-803",
+      "SHN-804",
+      "SHN-805",
+      "SHN-721",
+      "SHN-812",
+      "SHN-813",
+      "SHN-814",
+      "SHN-815",
+      "SHN-816",
+      "SHN-817",
+      "SHN-818",
+      "SHN-819",
+      "SHN-820",
+      "SHN-821",
+      "SHN-822",
+      "SHN-823",
+      "SHN-824",
+      "SHN-825",
+      "SHN-826",
+      "SHN-827",
+      "SHN-828",
+      "SHN-829",
+      "SHN-830",
+      "SHN-831",
+      "SHN-719",
+      "SHN-760",
+      "SHN-761",
+      "SHN-762",
+      "SHN-772",
+      "SHN-745",
+      "SHN-746",
+      "SHN-722",
+      "SHN-723",
+      "SHN-724",
+      "SHN-725",
+      "SHN-726",
+      "SHN-727",
+      "SHN-832",
+      "SHN-833",
+      "SHN-834",
+      "SHN-835",
+      "SHN-836",
+      "SHN-837",
+      "SHN-838",
+      "SHN-839",
+      "SHN-840",
+      "SHN-841",
+      "SHN-842",
+      "SHN-843",
+      "SHN-844",
+      "SHN-845",
+      "SHN-846",
+      "SHN-847",
+      "SHN-848",
+      "SHN-849",
+      "SHN-850",
+      "SHN-851",
+      "SHN-852",
+      "SHN-853",
+      "SHN-854",
+      "SHN-872",
+      "SHN-1024",
+      "SHN-1032",
+      "SHN-806",
+      "SHN-807",
+      "SHN-808",
+      "SHN-809",
+      "SHN-810",
+      "SHN-749",
+      "SHN-750",
+      "SHN-751",
+      "SHN-752",
+      "SHN-753",
+      "SHN-754",
+      "SHN-134",
+      "SHN-135",
+      "SHN-136",
+      "SHN-137",
+      "SHN-138",
+      "SHN-139",
+      "SHN-141",
+      "SHN-142",
+      "SHN-153",
+      "SHN-154",
+      "SHN-155",
+      "SHN-158",
+      "SHN-162",
+      "SHN-163",
+      "SHN-164",
+      "SHN-165",
+      "SHN-166",
+      "SHN-167",
+      "SHN-168",
+      "SHN-169",
+      "SHN-170",
+      "SHN-171",
+      "SHN-186",
+      "SHN-192",
+      "SHN-287",
+      "SHN-288",
+      "SHN-294",
+      "SHN-295",
+      "SHN-296",
+      "SHN-297",
+      "SHN-298",
+      "SHN-299",
+      "SHN-300",
+      "SHN-324",
+      "SHN-328",
+      "SHN-329",
+      "SHN-330",
+      "SHN-331",
+      "SHN-332",
+      "SHN-333",
+      "SHN-340",
+      "SHN-342",
+      "SHN-343",
+      "SHN-344",
+      "SHN-345",
+      "SHN-346",
+      "SHN-347",
+      "SHN-348",
+      "SHN-354",
+      "SHN-356",
+      "SHN-357",
+      "SHN-463",
+      "SHN-464",
+      "SHN-466",
+      "SHN-467",
+      "SHN-476",
+      "SHN-477",
+      "SHN-478",
+      "SHN-479",
+      "SHN-480",
+      "SHN-481",
+      "SHN-482",
+      "SHN-483",
+      "SHN-484",
+      "SHN-485",
+      "SHN-486",
+      "SHN-487",
+      "SHN-488",
+      "SHN-489",
+      "SHN-490",
+      "SHN-491",
+      "SHN-492",
+      "SHN-493",
+      "SHN-494",
+      "SHN-495",
+      "SHN-496",
+      "SHN-497",
+      "SHN-498",
+      "SHN-499",
+      "SHN-500",
+      "SHN-501",
+      "SHN-515",
+      "SHN-516",
+      "SHN-517",
+      "SHN-518",
+      "SHN-519",
+      "SHN-520",
+      "SHN-521",
+      "SHN-522",
+      "SHN-523",
+      "SHN-524",
+      "SHN-525",
+      "SHN-526",
+      "SHN-527",
+      "SHN-528",
+      "SHN-531",
+      "SHN-532",
+      "SHN-534",
+      "SHN-535",
+      "SHN-536",
+      "SHN-1080",
+      "SHN-1079",
+      "SHN-1078",
+      "SHN-1077",
+      "SHN-1069",
+      "SHN-1068",
+      "SHN-1066",
+      "SHN-1065",
+      "SHN-1056",
+      "SHN-1052",
+      "SHN-1051",
+      "SHN-1050",
+      "SHN-1049",
+      "SHN-1048",
+      "SHN-1047",
+      "SHN-1044",
+      "SHN-1043",
+      "SHN-1042",
+      "SHN-1041",
+      "SHN-1040",
+      "SHN-1039",
+      "SHN-1038",
+      "SHN-1037",
+      "SHN-1036",
+      "SHN-1034",
+      "SHN-1033",
+      "SHN-1031",
+      "SHN-1030",
+      "SHN-1028",
+      "SHN-1027",
+      "SHN-1026",
+      "SHN-1025",
+      "SHN-1023",
+      "SHN-1022",
+      "SHN-1021",
+      "SHN-1020",
+      "SHN-1019",
+      "SHN-1018",
+      "SHN-1017",
+      "SHN-1016",
+      "SHN-1015",
+      "SHN-1014",
+      "SHN-1013",
+      "SHN-1012",
+      "SHN-1011",
+      "SHN-1010",
+      "SHN-1009",
+      "SHN-1008",
+      "SHN-1007",
+      "SHN-1006",
+      "SHN-1005",
+      "SHN-1004",
+      "SHN-1003",
+      "SHN-1002",
+      "SHN-1001",
+      "SHN-1000",
+      "SHN-999",
+      "SHN-998",
+      "SHN-997",
+      "SHN-996",
+      "SHN-995",
+      "SHN-994",
+      "SHN-992",
+      "SHN-991",
+      "SHN-990",
+      "SHN-989",
+      "SHN-988",
+      "SHN-987",
+      "SHN-986",
+      "SHN-985",
+      "SHN-984",
+      "SHN-983",
+      "SHN-982",
+      "SHN-981",
+      "SHN-980",
+      "SHN-979",
+      "SHN-978",
+      "SHN-977",
+      "SHN-976",
+      "SHN-975",
+      "SHN-974",
+      "SHN-973",
+      "SHN-972",
+      "SHN-971",
+      "SHN-970",
+      "SHN-969",
+      "SHN-968",
+      "SHN-967",
+      "SHN-966",
+      "SHN-965",
+      "SHN-964",
+      "SHN-963",
+      "SHN-962",
+      "SHN-960",
+      "SHN-959",
+      "SHN-958",
+      "SHN-954",
+      "SHN-953",
+      "SHN-948",
+      "SHN-947",
+      "SHN-946",
+      "SHN-945",
+      "SHN-944",
+      "SHN-942",
+      "SHN-941",
+      "SHN-940",
+      "SHN-939",
+      "SHN-938",
+      "SHN-937",
+      "SHN-936",
+      "SHN-935",
+      "SHN-934",
+      "SHN-933",
+      "SHN-932",
+      "SHN-931",
+      "SHN-930",
+      "SHN-929",
+      "SHN-928",
+      "SHN-927",
+      "SHN-926",
+      "SHN-925",
+      "SHN-924",
+      "SHN-923",
+      "SHN-922",
+      "SHN-921",
+      "SHN-920",
+      "SHN-919",
+      "SHN-918",
+      "SHN-906",
+      "SHN-905",
+      "SHN-904",
+      "SHN-902",
+      "SHN-901",
+      "SHN-900",
+      "SHN-899",
+      "SHN-898",
+      "SHN-897",
+      "SHN-896",
+      "SHN-895",
+      "SHN-894",
+      "SHN-893",
+      "SHN-892",
+      "SHN-891",
+      "SHN-890",
+      "SHN-889",
+      "SHN-888",
+      "SHN-887",
+      "SHN-886",
+      "SHN-885",
+      "SHN-884",
+      "SHN-883",
+      "SHN-882",
+      "SHN-880",
+      "SHN-879",
+      "SHN-878",
+      "SHN-877",
+      "SHN-876",
+      "SHN-875",
+      "SHN-874",
+      "SHN-873",
+      "SHN-871",
+      "SHN-870",
+      "SHN-869",
+      "SHN-868",
+      "SHN-867",
+      "SHN-866",
+      "SHN-865",
+      "SHN-864",
+      "SHN-863",
+      "SHN-862",
+      "SHN-861",
+      "SHN-860",
+      "SHN-859",
+      "SHN-858",
+      "SHN-857",
+      "SHN-856",
+      "SHN-855",
+      "SHN-757",
+      "SHN-756",
+      "SHN-755",
+      "SHN-747",
+      "SHN-737",
+      "SHN-736",
+      "SHN-735",
+      "SHN-734",
+      "SHN-733",
+      "SHN-732",
+      "SHN-731",
+      "SHN-730",
+      "SHN-729",
+      "SHN-728",
+      "SHN-718",
+      "SHN-717",
+      "SHN-716",
+      "SHN-715",
+      "SHN-714",
+      "SHN-713",
+      "SHN-712",
+      "SHN-711",
+      "SHN-710",
+      "SHN-709",
+      "SHN-708",
+      "SHN-707",
+      "SHN-706",
+      "SHN-705",
+      "SHN-704",
+      "SHN-703",
+      "SHN-702",
+      "SHN-701",
+      "SHN-700",
+      "SHN-699",
+      "SHN-698",
+      "SHN-697",
+      "SHN-696",
+      "SHN-695",
+      "SHN-694",
+      "SHN-693",
+      "SHN-692",
+      "SHN-691",
+      "SHN-690",
+      "SHN-689",
+      "SHN-688",
+      "SHN-687",
+      "SHN-686",
+      "SHN-685",
+      "SHN-684",
+      "SHN-683",
+      "SHN-682",
+      "SHN-681",
+      "SHN-680",
+      "SHN-679",
+      "SHN-678",
+      "SHN-677",
+      "SHN-676",
+      "SHN-675",
+      "SHN-674",
+      "SHN-673",
+      "SHN-672",
+      "SHN-671",
+      "SHN-670",
+      "SHN-669",
+      "SHN-668",
+      "SHN-667",
+      "SHN-666",
+      "SHN-665",
+      "SHN-664",
+      "SHN-663",
+      "SHN-662",
+      "SHN-661",
+      "SHN-660",
+      "SHN-659",
+      "SHN-658",
+      "SHN-657",
+      "SHN-656",
+      "SHN-655",
+      "SHN-654",
+      "SHN-653",
+      "SHN-652",
+      "SHN-651",
+      "SHN-650",
+      "SHN-649",
+      "SHN-648",
+      "SHN-647",
+      "SHN-646",
+      "SHN-645",
+      "SHN-644",
+      "SHN-643",
+      "SHN-638",
+      "SHN-637",
+      "SHN-636",
+      "SHN-635",
+      "SHN-634",
+      "SHN-633",
+      "SHN-632",
+      "SHN-631",
+      "SHN-630",
+      "SHN-629",
+      "SHN-628",
+      "SHN-627",
+      "SHN-622",
+      "SHN-621",
+      "SHN-620",
+      "SHN-618",
+      "SHN-617",
+      "SHN-616",
+      "SHN-615",
+      "SHN-614",
+      "SHN-602",
+      "SHN-601",
+      "SHN-600",
+      "SHN-599",
+      "SHN-598",
+      "SHN-597",
+      "SHN-596",
+      "SHN-595",
+      "SHN-594",
+      "SHN-593",
+      "SHN-592",
+      "SHN-591",
+      "SHN-590",
+      "SHN-587",
+      "SHN-586",
+      "SHN-585",
+      "SHN-584",
+      "SHN-576",
+      "SHN-575",
+      "SHN-574",
+      "SHN-573",
+      "SHN-572",
+      "SHN-571",
+      "SHN-570",
+      "SHN-569",
+      "SHN-568",
+      "SHN-567",
+      "SHN-566",
+      "SHN-565",
+      "SHN-564",
+      "SHN-563",
+      "SHN-562",
+      "SHN-561",
+      "SHN-560",
+      "SHN-559",
+      "SHN-558",
+      "SHN-557",
+      "SHN-556",
+      "SHN-555",
+      "SHN-554",
+      "SHN-553",
+      "SHN-552",
+      "SHN-551",
+      "SHN-550",
+      "SHN-549",
+      "SHN-548",
+      "SHN-546",
+      "SHN-537"
+    ],
+    "processing_fingerprint": "b9a0f6a2c524e0827f2373498252be4ebdf62db238fb7c86719112c4ffa3a5d2",
+    "requested_documents": 589
+  },
+  "measured": false,
+  "metrics": {
+    "accuracy": null,
+    "f1": null,
+    "precision": null,
+    "recall": null
+  },
+  "mode": "exploratory",
+  "pins": {
+    "adapter_version": "0.1.0",
+    "assemble_token_budget": 4000,
+    "case_set_version": "exploratory-smoke-v1",
+    "ci_method": "cluster_bootstrap",
+    "cluster_key": "shopnova-config-a-exploratory",
+    "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
+    "config": "A",
+    "dataset_sha256": "216d60511d5a8b5da7e97abdcf340c0b0a0416cab0536356edde26585aed5195",
+    "decoding": {
+      "temperature": 0.0
+    },
+    "gt_freeze_id": null,
+    "model_id": "openai/gpt-5-mini",
+    "model_version": "openai/gpt-5-mini",
+    "prompt_content_hashes": {
+      "spike734_impact_identification": "17a3efd1e0f4674f89e54298ddfaded359f91f2ccc0655195f40005cee4ce7c4"
+    },
+    "relationship_summary_limit": 40,
+    "retrieval_limit": 8,
+    "working_tree_dirty": true
+  },
+  "project_id": "prj_db1c10a5c106488c82cf5a5fc32b4ad7",
+  "providers": {
+    "chat_model": "openai/gpt-5-mini",
+    "chat_provider": "openrouter",
+    "embedding_model": "qwen/qwen3-embedding-8b",
+    "embedding_provider": "openrouter"
+  },
+  "spike": "734-planning-time-change-impact",
+  "summary": {
+    "case_citation_applicable": 4,
+    "case_citation_valid": 0,
+    "case_count": 5,
+    "citation_validation_failure": 4,
+    "citations_not_applicable": 1,
+    "citations_valid_true": 0,
+    "claim_citation_total": 30,
+    "claim_citation_valid": 5,
+    "execution_failure": 0,
+    "execution_failures": 0,
+    "invalid_model_response": 1,
+    "legitimate_abstention": 0,
+    "ok": 5,
+    "successful_ai_execution": 5,
+    "total_impacts": 30,
+    "valid_model_response": 4,
+    "valid_prediction_with_impacts": 0
+  },
+  "workspace_dir": "/Users/oie/development/Kernector/data/eval/spikes/734/.run/config_a_stage2_589doc",
+  "workspace_id": "spike734-config-a"
+}

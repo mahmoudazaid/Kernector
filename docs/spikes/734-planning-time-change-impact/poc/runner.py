@@ -10,6 +10,8 @@ from contracts.cases import FORBIDDEN_GT_KEYS
 from contracts.citation_validation import (
     CitationContext,
     CitationValidationError,
+    diagnose_prediction_citations,
+    summarize_citation_validity,
     validate_prediction_citations,
 )
 from contracts.eligibility import planning_snapshot_reconstructable
@@ -24,14 +26,20 @@ from poc.relationship_filters import validate_relationship_filters
 
 @dataclass(frozen=True)
 class ConfigARunResult:
-    """Validated prediction + citation / truncation provenance."""
+    """Validated prediction + citation / truncation provenance.
+
+    ``citations_valid`` is ``None`` (NOT_APPLICABLE) when there are no impact
+    claims requiring citations; ``True``/``False`` otherwise.
+    """
 
     prediction: dict[str, Any]
-    citations_valid: bool
+    citations_valid: bool | None
     citation_error: str | None
     relationships_omitted: int = 0
     query_truncated: bool = False
     ask_run: dict[str, Any] | None = None
+    claim_citation_valid: int = 0
+    claim_citation_total: int = 0
 
 
 class ConfigARunnerError(ValueError):
@@ -145,11 +153,32 @@ def run_config_a_case(
         raw = {**raw, "product_gaps": gaps}
 
     prediction = validate_prediction(raw)
+    claim_valid = 0
+    claim_total = len(prediction.impacts)
     # Parse-time citation failures must stay fail-closed (PROTOCOL §9).
     if raw.get("citations_valid") is False:
         citations_valid = False
         citation_error = "citations_valid forced false by impact parser"
+        if prediction.impacts:
+            diagnoses = diagnose_prediction_citations(
+                prediction.impacts, context=citation_context
+            )
+            summary = summarize_citation_validity(diagnoses)
+            claim_valid = summary.claim_valid_count
+            claim_total = summary.claim_total
+    elif not prediction.impacts:
+        # Zero-impact responses are not citation validation attempts.
+        citations_valid = None
+        citation_error = None
+        claim_valid = 0
+        claim_total = 0
     else:
+        diagnoses = diagnose_prediction_citations(
+            prediction.impacts, context=citation_context
+        )
+        summary = summarize_citation_validity(diagnoses)
+        claim_valid = summary.claim_valid_count
+        claim_total = summary.claim_total
         try:
             validate_prediction_citations(
                 prediction.impacts, context=citation_context
@@ -160,7 +189,12 @@ def run_config_a_case(
             citations_valid = False
             citation_error = str(exc)
 
-    raw_with_citations = {**raw, "citations_valid": citations_valid}
+    raw_with_citations = {
+        **raw,
+        "citations_valid": citations_valid,
+        "claim_citation_valid": claim_valid,
+        "claim_citation_total": claim_total,
+    }
     return ConfigARunResult(
         prediction=raw_with_citations,
         citations_valid=citations_valid,
@@ -168,6 +202,8 @@ def run_config_a_case(
         relationships_omitted=omitted,
         query_truncated=truncated,
         ask_run=ask_run,
+        claim_citation_valid=claim_valid,
+        claim_citation_total=claim_total,
     )
 
 

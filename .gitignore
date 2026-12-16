@@ -66,4 +66,9 @@ data/auth/
 data/eval/spikes/**/.run/
 docs/spikes/**/poc/**/graphify-out/
 
+# Private evaluation corpora / results (raw tickets, OpenAPI, PII) — never commit
+data/eval/private/**
+!data/eval/private/README.md
+.kernector-private-datasets/
+
 actions-runner/

@@ -153,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
             variants.add(None)
         else:
             variants.add(str(pin_variant))
-        if raw.get("citations_valid") is not True:
+        # Missing key → hard fail. False → hard fail. None (N/A) and True → OK.
+        if "citations_valid" not in raw or raw.get("citations_valid") is False:
             citation_failures = True
         pred_by_id[pred.case_id] = pred
 
