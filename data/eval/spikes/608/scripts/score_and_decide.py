@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from collections import defaultdict
@@ -11,6 +12,7 @@ from pathlib import Path
 HARNESS = Path(__file__).resolve().parents[1]
 REPO = Path(__file__).resolve().parents[5]
 CASES = HARNESS / "cases"
+PLAN = CASES / "planning_inputs"
 GT_DIR = HARNESS / "ground_truth"
 PRED = HARNESS / "predictions"
 RUNS = HARNESS / "runs"
@@ -19,6 +21,14 @@ DELIVERABLES = REPO / "docs" / "spikes" / "608-graphify-evaluation" / "deliverab
 # Gate uses Graphify + filename-overlap (issue #608 / PROTOCOL).
 GATE_BASELINE = "G+FO"
 SCORED_BASELINES = ["FO", "G", "G+FO"]
+
+
+def planning_input_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class PredictionBindingError(ValueError):
+    """Prediction files do not match the current planning inputs / SHAs."""
 
 
 def critical_security_ok(seven: dict) -> bool:
@@ -219,6 +229,53 @@ def main() -> int:
             reasons=[
                 "leakage_controls_green is false — graphs must match consumer_pre_sha",
                 "prior tip-clone Graphify results are invalidated",
+            ],
+            seven=seven,
+        )
+        return 0
+
+    try:
+        for case in manifest.eligible_cases:
+            plan_path = PLAN / f"{case.case_id}.json"
+            planning = json.loads(plan_path.read_text(encoding="utf-8"))
+            expected_hash = planning_input_sha256(plan_path)
+            expected_sha = str(planning.get("consumer_pre_sha") or "")
+            for baseline_id in SCORED_BASELINES:
+                pred_path = PRED / baseline_id / f"{case.case_id}.json"
+                if not pred_path.exists():
+                    raise PredictionBindingError(
+                        f"missing prediction {baseline_id}/{case.case_id}.json"
+                    )
+                pred = json.loads(pred_path.read_text(encoding="utf-8"))
+                got_hash = str(pred.get("planning_input_hash") or "")
+                if got_hash != expected_hash:
+                    raise PredictionBindingError(
+                        f"{baseline_id}/{case.case_id}: planning_input_hash "
+                        f"{got_hash!r} != current planning {expected_hash!r}"
+                    )
+                got_graph = pred.get("graph_sha")
+                # FO may omit graph_sha; G / G+FO must pin consumer_pre_sha.
+                if baseline_id in {"G", "G+FO"}:
+                    if got_graph != expected_sha:
+                        raise PredictionBindingError(
+                            f"{baseline_id}/{case.case_id}: graph_sha "
+                            f"{got_graph!r} != consumer_pre_sha {expected_sha!r}"
+                        )
+                elif got_graph not in (None, "", expected_sha):
+                    raise PredictionBindingError(
+                        f"{baseline_id}/{case.case_id}: graph_sha "
+                        f"{got_graph!r} != consumer_pre_sha {expected_sha!r}"
+                    )
+    except (
+        PredictionBindingError,
+        FileNotFoundError,
+        json.JSONDecodeError,
+        KeyError,
+    ) as exc:
+        write_inconclusive(
+            reasons=[
+                f"cannot score: prediction binding failed: {exc}",
+                "re-run baselines after re-sampling; stale predictions must not score",
             ],
             seven=seven,
         )

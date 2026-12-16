@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -69,3 +70,65 @@ def test_manual_list_covers_round1_codegen_prs() -> None:
             )
             == "regen_only_codegen"
         )
+
+
+def test_round3_manual_and_merge_heuristics() -> None:
+    mod = _load()
+    assert (
+        mod.exclusion_reason_for_pr(
+            {"number": 943, "title": "Merge master into beta", "body": "sync"},
+            files=["stripe/x.py"],
+            consumer_repo="stripe/stripe-python",
+        )
+        == "unrelated_to_producer_api_change"
+    )
+    assert (
+        mod.exclusion_reason_for_pr(
+            {"number": 1008, "title": "Remove six", "body": "cleanup"},
+            files=["stripe/x.py"],
+            consumer_repo="stripe/stripe-python",
+        )
+        == "unrelated_to_producer_api_change"
+    )
+    assert (
+        mod.exclusion_reason_for_pr(
+            {
+                "number": 999999,
+                "title": "Merge master into beta branch",
+                "body": "routine sync",
+            },
+            files=["stripe/x.py"],
+            consumer_repo="stripe/stripe-python",
+        )
+        == "unrelated_to_producer_api_change"
+    )
+
+
+def test_sampler_always_writes_draft_status(tmp_path, monkeypatch) -> None:
+    """Sampling never auto-freezes; humans freeze after PROTOCOL §3 review."""
+    mod = _load()
+    monkeypatch.setattr(mod, "OUT", tmp_path)
+    monkeypatch.setattr(
+        mod,
+        "sample_pair",
+        lambda pair: (
+            [
+                {
+                    "case_id": f"{pair['pair_id']}-{i:02d}",
+                    "pair_id": pair["pair_id"],
+                    "producer_repo": pair["producer_repo"],
+                    "consumer_repo": pair["consumer_repo"],
+                    "pr_number": i,
+                    "pr_url": f"https://example.test/{i}",
+                    "eligibility": "eligible",
+                    "planning_input_reconstructable": True,
+                }
+                for i in range(1, 11)
+            ],
+            [],
+        ),
+    )
+    assert mod.main() == 0
+    written = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert written["status"] == "draft"
+    assert len(written["cases"]) == 20

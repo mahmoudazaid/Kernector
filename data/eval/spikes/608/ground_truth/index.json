@@ -123,6 +123,6 @@
       "n_excluded": 0
     }
   ],
-  "manifest_sha256": "34221c7454d6e42885cafbe596c6fe97c29ea12512eac479706e2af4d3708ce6",
+  "manifest_sha256": "9789f3155454a92d59cbdb56c0ff0ca9b29e36f7c1574e2e6a403e42d980607e",
   "note": "Not dual-reviewed; scoring must refuse until frozen."
 }

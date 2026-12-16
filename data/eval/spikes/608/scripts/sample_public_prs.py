@@ -155,6 +155,13 @@ MANUAL_EXCLUSIONS: dict[tuple[str, int], str] = {
     ("stripe/stripe-python", 924): "regen_only_codegen",
     ("stripe/stripe-python", 931): "regen_only_codegen",
     ("stripe/stripe-python", 934): "regen_only_codegen",
+    # Round-3 PROTOCOL §3 review (auto-sample still filled Stripe with these).
+    ("stripe/stripe-python", 943): "unrelated_to_producer_api_change",  # merge master→beta
+    ("stripe/stripe-python", 996): "unrelated_to_producer_api_change",  # streaming tests only
+    ("stripe/stripe-python", 998): "unrelated_to_producer_api_change",  # deprecate test decorator
+    ("stripe/stripe-python", 1008): "unrelated_to_producer_api_change",  # remove six
+    ("stripe/stripe-python", 1010): "unrelated_to_producer_api_change",  # import cleanup
+    ("stripe/stripe-python", 1012): "unrelated_to_producer_api_change",  # remove util.utf8
     ("openai/openai-python", 177): "unrelated_to_producer_api_change",
     ("openai/openai-python", 178): "unrelated_to_producer_api_change",
 }
@@ -179,6 +186,11 @@ def exclusion_reason_for_pr(
 
     if re.search(r"\brevert\b", lower_title) or lower_title.startswith("revert "):
         return "revert_pr"
+    # Branch sync / merge-only PRs are not producer API consumer adaptations.
+    if re.search(r"\bmerge\b.+\binto\b", lower_title) or re.search(
+        r"\b(merge master|merge main|sync (master|main|beta))\b", joined
+    ):
+        return "unrelated_to_producer_api_change"
     # Codegen string often lives in the body (Stripe "API Updates" titles).
     if re.search(r"codegen for openapi", joined) or re.search(
         r"\b(openapi codegen|regenerat(e|ed|ion)|auto[- ]?generated sdk)\b", joined
@@ -192,6 +204,11 @@ def exclusion_reason_for_pr(
         "chore:",
         "ci:",
         "docs:",
+        "remove six",
+        "deprecate",
+        "cleanup",
+        "clean up",
+        "enable streaming tests",
     )
     if any(m in joined for m in unrelated_markers):
         return "unrelated_to_producer_api_change"
@@ -285,7 +302,10 @@ def main() -> int:
             file=sys.stderr,
         )
 
-    status = "frozen" if len(all_cases) == 20 else "draft"
+    # Never auto-freeze: PROTOCOL §3 requires a human review of every case
+    # (codegen/merge/cleanup exclusions are incomplete heuristics). Flip to
+    # frozen by hand after review, same as ground-truth dual review.
+    status = "draft"
     manifest = {
         "status": status,
         "pairs": list(PAIRS),
@@ -299,15 +319,18 @@ def main() -> int:
         "cases": all_cases,
         "exclusions": all_exclusions[:200],
         "notes": (
-            "Freeze before evaluation; GT curated separately from candidate_files. "
-            "Window starts 2023 so producer OpenAPI repos exist for pair realism."
+            "Always written as draft. Freeze by hand after checking every case "
+            "against PROTOCOL §3; GT curated separately from candidate_files. "
+            "Window starts 2023 so producer OpenAPI repos exist for pair realism. "
+            "Stripe pair is codegen-heavy — consider a replacement pair if "
+            "hand-written API adaptations stay scarce."
         ),
     }
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "manifest.json"
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {path} status={status} eligible={len(all_cases)}")
-    return 0 if status == "frozen" else 1
+    return 0 if len(all_cases) == 20 else 1
 
 
 if __name__ == "__main__":
