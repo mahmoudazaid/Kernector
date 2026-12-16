@@ -22,12 +22,15 @@ Existing baseline: deterministic relationship matchers under
 (`software_delivery.matchers.v1`, [ADR 0011](0011-project-intelligence-foundation.md)).
 
 Spike [#608](https://github.com/mahmoudazaid/Kernector/issues/608) evaluated
-OSS Graphify CLI (Access C; package `graphifyy`, Apache-2.0) against a frozen
-20-case public corpus with leak-safe planning-time inputs. Measured **G**
-(Graphify-only) recall was **below** the 70% gate on that sample
+OSS Graphify CLI (Access C; package `graphifyy`, Apache-2.0). The first tip-clone
+measurement pass is **invalidated** (wrong consumer SHAs, FO mislabeled as M375,
+GT not dual-reviewed, corpus PROTOCOL §3 gaps). Current spike outcome is
+**INCONCLUSIVE** pending re-freeze + remeasure at `consumer_pre_sha`
 (see `docs/spikes/608-graphify-evaluation/deliverables/`). Hosted Graphify /
-Jira DC permissions and write-back were **unverified** (unknown → no).
-Sourcegraph was **blocked** (`src` CLI absent).
+Jira DC permissions and write-back remain **unverified** (unknown → no).
+Sourcegraph is **blocked** until a real search is implemented (binary presence
+≠ measured). Filename-overlap (**FO**) was measured as a proxy; **#375 matchers
+were not measured**.
 
 This ADR locks the **port shape and supplier policy** for #731. It does **not**
 decide [#734](https://github.com/mahmoudazaid/Kernector/issues/734) product-level
@@ -80,17 +83,18 @@ outcome labels.
 
 ### D3. Supplier policy (from #608)
 
-Given spike measurements on the frozen n=20 public sample:
+Given the **invalidated** tip-clone pass and current **INCONCLUSIVE** spike state:
 
 | Option | Spike signal | Policy for #731 |
 | --- | --- | --- |
-| Graphify OSS CLI as **default** sole adapter | **G** recall &lt; 70% | **Do not** adopt as default sole adapter on this evidence alone |
-| Graphify-assisted (#375 + Graphify) | **G+M375** improved vs G but still &lt; 70% on sample | Eligible only as **optional assist** behind the port after a follow-up measured gate — not unconditional default |
-| Keep #375/#729 matchers | **M375** baseline measured | **Retain** as the default production path until a stronger supplier clears the gate |
-| Sourcegraph | `blocked` / not measured | Re-evaluate when executable with comparable pins; do not invent scores |
+| Graphify OSS CLI as **default** sole adapter | Prior tip-clone **G** numbers invalidated; no trusted gate pass | **Do not** adopt as default on current evidence |
+| Graphify-assisted | Gate baseline is **G+FO** (filename-overlap proxy); **#375 matchers not measured** | Eligible only after real matcher measurement (or explicit owner approval of FO proxy) clears ≥70% |
+| Keep #375/#729 matchers | Not measured in #608 (FO ≠ matchers) | **Retain** as the default production path until a stronger supplier clears a trusted gate |
+| Sourcegraph | `blocked` / not measured | Re-evaluate when a real search runs with comparable pins; do not invent scores |
 
-Spike outcome recorded as **NO_GO** for “Graphify as default self-hosted #731
-adapter” under the published 70% **G** gate. n=20 is a spike sample — not
+Spike outcome recorded as **INCONCLUSIVE** for “Graphify as default self-hosted
+#731 adapter” until corpus re-freeze, dual-reviewed GT, and per-case
+`consumer_pre_sha` graphs are remeasured. n=20 remains a spike sample — not
 production accuracy proof (#715 gold-set gates remain separate).
 
 ### D4. Adapter placement
@@ -100,7 +104,8 @@ When an external supplier adapter is approved later:
 - Live under `infrastructure/` (or pack-local adapter wired only via composition)
 - **Never** under experimental spike trees imported by production
 - Architecture tests forbid production → `docs/spikes/608*` / `data/eval/spikes/608*`
-  Graphify module imports
+  Graphify module imports, including `import graphify` / `graphifyy`
+  (pinned by `test/spikes/608_graphify_evaluation/test_608_architecture_boundary.py`)
 - Secrets only via env / secret store; never in tracked eval artifacts
 - Public-repo-only probes for untrusted hosted uploads unless explicitly authorized
 

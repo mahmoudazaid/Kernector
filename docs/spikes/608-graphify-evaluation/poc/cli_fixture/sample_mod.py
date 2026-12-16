@@ -3,3 +3,6 @@ def hello(name: str) -> str:
 
 def caller():
     return hello('x')
+
+def hello2(name: str) -> str:
+    return hello(name)

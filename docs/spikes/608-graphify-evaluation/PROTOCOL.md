@@ -56,18 +56,27 @@ Not “all files in the PR.” Independently curate `affected_files` / `affected
 
 | Id | Meaning | #734 map |
 | --- | --- | --- |
-| M375 | #375 matchers-only | (local) |
+| FO | Filename-overlap heuristic (**not** #375 production matchers) | (local proxy) |
 | G | Graphify-only | Config **C** |
-| G+M375 | Graphify + matchers | Config **B** |
+| G+FO | Graphify + filename-overlap | Config **B** (assist proxy) |
 | SG | Sourcegraph | optional |
+
+Issue #608 asked for Graphify **plus Kernector's matchers**. This spike did **not**
+run `packs/software_delivery/relationship/matchers/`; FO is an explicit proxy so
+metrics are not mislabeled as M375. A follow-up must measure real #375 matchers
+before claiming matcher-assisted production readiness.
 
 ## 7. Metrics & gates
 
 Report per baseline, per-pair, aggregate: Recall, Precision, Precision@K (K=10), file/test recall, evidence correctness, coverage, abstention, latency/cost, Wilson 95% CIs, n / numerator / denominator.
 
-Primary gate: **G** recall ≥ 0.70 → recommend Graphify as default #731 self-hosted adapter; else Sourcegraph or keep #375/#729.
+Primary gate (aligned with #608): **G+FO** recall ≥ 0.70 → recommend Graphify-assisted
+default for #731 only after FO is replaced by measured #375 matchers (or owner
+approves the proxy). Report **G** separately for Config C readiness.
 
-Never unconditional GO when critical security checks fail, leakage controls fail, or denominators are incomplete.
+Never unconditional GO when critical security checks fail (checks 1–3 each need a
+**measured yes**), leakage controls fail (graphs must be at `consumer_pre_sha`),
+or denominators are incomplete.
 
 n=20 is a spike sample — not production accuracy proof.
 

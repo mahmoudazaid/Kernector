@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from contracts.evidence_matrix import (
+from spike608_contracts.evidence_matrix import (
     EvidenceMatrixError,
     unknown_as_no,
     validate_matrix,

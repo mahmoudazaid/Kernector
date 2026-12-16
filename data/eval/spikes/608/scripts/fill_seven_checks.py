@@ -3,20 +3,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
 from pathlib import Path
 
 HARNESS = Path(__file__).resolve().parents[1]
-OUT = (
-    Path(__file__).resolve().parents[4]
-    / "docs"
-    / "spikes"
-    / "608-graphify-evaluation"
-    / "deliverables"
-)
-# parents: scripts(0)->608(1)->spikes(2)->eval(3)->data(4)->repo(5)
 REPO = Path(__file__).resolve().parents[5]
 DELIVERABLES = REPO / "docs" / "spikes" / "608-graphify-evaluation" / "deliverables"
 RUNS = HARNESS / "runs"
@@ -41,7 +34,6 @@ def main() -> int:
     code, help_out = run([str(graphify), "--help"], cwd=REPO)
     cli_present = code == 0 and "Usage: graphify" in help_out
 
-    # Licence pin from installed package metadata / site-packages
     lic_code, lic_out = run(
         [
             str(REPO / ".venv" / "bin" / "python"),
@@ -71,10 +63,7 @@ def main() -> int:
             apache_ok = True
             license_field = "Apache-2.0"
 
-    # Freshness: exercise update --help / watch presence in CLI help
-    freshness_ok = cli_present and ("update" in help_out and "watch" in help_out)
-
-    # Citations: create tiny fixture and update graph if possible
+    # Check 4: real freshness probe — edit fixture, update, confirm graph hash changes.
     poc = REPO / "docs" / "spikes" / "608-graphify-evaluation" / "poc" / "cli_fixture"
     poc.mkdir(parents=True, exist_ok=True)
     sample = poc / "sample_mod.py"
@@ -83,28 +72,47 @@ def main() -> int:
         "def caller():\n    return hello('x')\n",
         encoding="utf-8",
     )
-    cite_verified = False
-    cite_notes = ""
+    freshness_ok = False
+    freshness_notes = "update/watch words in --help alone are declared evidence only"
+    cite_ok = False
+    cite_notes = (
+        "No probe for exact field values / stable citation links "
+        "(#608 check 5); unknown→no"
+    )
     if cli_present:
-        rc, out = run([str(graphify), "update", str(poc), "--no-cluster"], cwd=REPO)
+        run([str(graphify), "update", str(poc), "--no-cluster"], cwd=REPO)
         graph_json = poc / "graphify-out" / "graph.json"
         if not graph_json.exists():
             graph_json = poc / "graph.json"
-        if graph_json.exists():
-            try:
-                g = json.loads(graph_json.read_text(encoding="utf-8"))
-                nodes = g.get("nodes") or g.get("Nodes") or []
-                # Look for file path evidence on any node
-                for node in nodes:
-                    blob = json.dumps(node)
-                    if "sample_mod.py" in blob:
-                        cite_verified = True
-                        break
-                cite_notes = f"update_rc={rc}; nodes={len(nodes)}"
-            except json.JSONDecodeError:
-                cite_notes = "graph.json unreadable"
+        before = (
+            hashlib.sha256(graph_json.read_bytes()).hexdigest()
+            if graph_json.exists()
+            else None
+        )
+        sample.write_text(
+            sample.read_text(encoding="utf-8")
+            + "\ndef hello2(name: str) -> str:\n    return hello(name)\n",
+            encoding="utf-8",
+        )
+        run([str(graphify), "update", str(poc), "--no-cluster"], cwd=REPO)
+        after = (
+            hashlib.sha256(graph_json.read_bytes()).hexdigest()
+            if graph_json.exists()
+            else None
+        )
+        if before and after and before != after:
+            freshness_ok = True
+            freshness_notes = (
+                "edited fixture and confirmed graph.json digest changed after update"
+            )
         else:
-            cite_notes = f"no graph.json after update; rc={rc}; {out[:200]}"
+            freshness_notes = (
+                f"incremental freshness not proven "
+                f"(before={before is not None}, after={after is not None}, "
+                f"changed={before != after if before and after else False})"
+            )
+
+    sample_rel = str(sample.relative_to(REPO))
 
     records = [
         {
@@ -153,19 +161,19 @@ def main() -> int:
             "answer": freshness_ok,
             "evidence_tier": "runtime_verified" if freshness_ok else "declared",
             "surface": "cli",
-            "availability_status": "measured" if freshness_ok else "blocked",
-            "sources": ["graphify update", "graphify watch"],
-            "notes": "CLI exposes update/watch; local rebuild path verified via help + update probe.",
+            "availability_status": "measured" if freshness_ok else "unverified",
+            "sources": ["graphify update", sample_rel],
+            "notes": freshness_notes,
         },
         {
             "check_id": 5,
             "name": "citations",
-            "answer": cite_verified,
-            "evidence_tier": "runtime_verified" if cite_verified else "declared",
+            "answer": False,
+            "evidence_tier": "declared",
             "surface": "cli",
-            "availability_status": "measured" if cite_verified else "blocked",
-            "sources": [str(sample), "graphify update"],
-            "notes": cite_notes or "citation node→file not confirmed",
+            "availability_status": "unverified",
+            "sources": [sample_rel],
+            "notes": cite_notes,
         },
         {
             "check_id": 6,
@@ -201,18 +209,17 @@ def main() -> int:
             "answer": False,
             "evidence_tier": "declared",
             "surface": "cli",
-            "availability_status": "measured" if cli_present else "blocked",
-            "sources": ["graphify query", "PROTOCOL §7"],
+            "availability_status": "unverified",
+            "sources": ["PROTOCOL §7"],
             "notes": (
-                "CLI indexes existing code; no evidence it predicts files before code exists. "
-                "unknown→no."
+                "No probe run for predicting files before code exists; "
+                "CLI indexes existing code. unknown→no."
             ),
         },
     ]
 
-    # Validate via contract
     sys.path.insert(0, str(HARNESS))
-    from contracts.evidence_matrix import validate_matrix
+    from spike608_contracts.evidence_matrix import validate_matrix
 
     validated = validate_matrix(records)
 
@@ -247,7 +254,8 @@ def main() -> int:
                 "cli_present": cli_present,
                 "graphifyy_version": version,
                 "license_field": license_field,
-                "cite_verified": cite_verified,
+                "freshness_ok": freshness_ok,
+                "citations_ok": False,
             },
             indent=2,
         )

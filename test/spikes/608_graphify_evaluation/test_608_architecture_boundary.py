@@ -1,4 +1,8 @@
-"""Seam 5: production trees must not import #608 spike Graphify modules."""
+"""Seam 5: production trees must not import #608 spike Graphify modules.
+
+Pins ADR 0022 D4 (Proposed): forbid production → spike Graphify / `graphify`
+imports and docs/spikes/608* references from production trees.
+"""
 
 from __future__ import annotations
 
@@ -18,6 +22,9 @@ PRODUCTION_ROOTS = (
 FORBIDDEN_SNIPPETS = (
     "data.eval.spikes.608",
     "data/eval/spikes/608",
+    "docs/spikes/608",
+    "docs.spikes.608",
+    "spike608_contracts",
     "spike608",
     "graphifyy",
     "Graphify-Labs",
@@ -25,18 +32,28 @@ FORBIDDEN_SNIPPETS = (
 FORBIDDEN_PATH_RE = re.compile(r"""["']spikes["']\s*[,/]\s*["']608["']""")
 
 
-def forbidden_contracts_import(tree: ast.AST) -> str | None:
+def forbidden_graphify_import(tree: ast.AST) -> str | None:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 name = alias.name
-                if name == "contracts" or name.startswith("contracts."):
+                if name == "graphify" or name.startswith("graphify."):
+                    return f"import {name}"
+                if name == "graphifyy" or name.startswith("graphifyy."):
+                    return f"import {name}"
+                if name == "spike608_contracts" or name.startswith(
+                    "spike608_contracts."
+                ):
                     return f"import {name}"
         elif isinstance(node, ast.ImportFrom):
             if node.level and node.level > 0:
                 continue
             mod = node.module or ""
-            if mod == "contracts" or mod.startswith("contracts."):
+            if mod == "graphify" or mod.startswith("graphify."):
+                return f"from {mod} import ..."
+            if mod == "graphifyy" or mod.startswith("graphifyy."):
+                return f"from {mod} import ..."
+            if mod == "spike608_contracts" or mod.startswith("spike608_contracts."):
                 return f"from {mod} import ..."
     return None
 
@@ -59,13 +76,9 @@ def test_production_trees_do_not_reference_608_eval_harness() -> None:
                 tree = ast.parse(text, filename=str(path))
             except SyntaxError:
                 continue
-            hit = forbidden_contracts_import(tree)
+            hit = forbidden_graphify_import(tree)
             if hit:
-                # infrastructure may import many things; only flag level-0 contracts
-                # if it's clearly the eval harness — skip generic false positives by
-                # requiring 608 snippet co-occurrence.
-                if "608" in text or "spike" in text.lower():
-                    offenders.append(f"{rel}: {hit}")
+                offenders.append(f"{rel}: {hit}")
     assert offenders == []
 
 

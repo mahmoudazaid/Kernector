@@ -1,5 +1,5 @@
 {
-  "status": "frozen",
+  "status": "draft",
   "n_cases": 20,
   "cases": [
     {
@@ -123,5 +123,6 @@
       "n_excluded": 0
     }
   ],
-  "manifest_sha256": "34221c7454d6e42885cafbe596c6fe97c29ea12512eac479706e2af4d3708ce6"
+  "manifest_sha256": "34221c7454d6e42885cafbe596c6fe97c29ea12512eac479706e2af4d3708ce6",
+  "note": "Not dual-reviewed; scoring must refuse until frozen."
 }

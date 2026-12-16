@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from contracts.manifest import (
+from spike608_contracts.manifest import (
     ManifestError,
     assert_can_score,
     validate_manifest,

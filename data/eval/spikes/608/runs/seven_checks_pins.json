@@ -2,5 +2,6 @@
   "cli_present": true,
   "graphifyy_version": "0.9.130",
   "license_field": "Apache-2.0",
-  "cite_verified": true
+  "freshness_ok": true,
+  "citations_ok": false
 }

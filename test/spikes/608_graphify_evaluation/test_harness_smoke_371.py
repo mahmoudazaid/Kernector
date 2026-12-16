@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from contracts.scoring import score_paths
+from spike608_contracts.scoring import score_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = REPO_ROOT / "test" / "fixtures" / "project_intelligence"

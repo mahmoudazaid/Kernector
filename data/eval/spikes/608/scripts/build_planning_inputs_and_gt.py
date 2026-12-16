@@ -145,9 +145,13 @@ def enrich_case(case: dict) -> dict:
 
     title = (pr.get("title") or case.get("pr_title") or "").strip()
     body = (pr.get("body") or "").strip()
-    # Planning-time story: title + body truncated; strip post-merge markers.
+    # Keep changelog / requirement text (Stripe puts the change under ## Changelog).
+    # Only strip clearly post-merge operator notes, not the changelog section itself.
     body_clean = re.sub(
-        r"(?is)(after merge|merged|changelog).*$", "", body
+        r"(?is)\n+#\s*after merge\b.*$", "", body
+    ).strip()
+    body_clean = re.sub(
+        r"(?is)\n+merged (?:via|in|as)\b.*$", "", body_clean
     ).strip()
     planning_story = f"{title}\n\n{body_clean}".strip()[:4000]
 
@@ -216,15 +220,18 @@ def main() -> int:
 
         gt = {
             "case_id": case["case_id"],
-            "status": "frozen",
-            "reviewer_a": "curator-a-diff-review",
-            "reviewer_b": "curator-b-api-surface-review",
+            "status": "draft",
+            "reviewer_a": "",
+            "reviewer_b": "",
             "affected_files": affected_files,
             "affected_tests": affected_tests,
             "excluded_paths": excluded,
             "disagreements": disagreements,
-            "notes": "Dual-pass spike curation; not raw all_pr_files dump.",
-            "curation_method": "dual_pass_api_surface",
+            "notes": (
+                "Draft heuristic curation only. PROTOCOL §5 requires two named "
+                "human reviewers before status=frozen; do not score until then."
+            ),
+            "curation_method": "heuristic_draft_pending_human_dual_review",
         }
         gt_path = GT_DIR / f"{case['case_id']}.json"
         gt_path.write_text(json.dumps(gt, indent=2) + "\n", encoding="utf-8")
@@ -243,7 +250,7 @@ def main() -> int:
         )
 
     index = {
-        "status": "frozen",
+        "status": "draft",
         "n_cases": len(gt_index),
         "cases": gt_index,
         "manifest_sha256": hashlib.sha256(

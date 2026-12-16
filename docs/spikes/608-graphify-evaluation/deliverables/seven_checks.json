@@ -57,22 +57,21 @@
       "availability_status": "measured",
       "sources": [
         "graphify update",
-        "graphify watch"
+        "docs/spikes/608-graphify-evaluation/poc/cli_fixture/sample_mod.py"
       ],
-      "notes": "CLI exposes update/watch; local rebuild path verified via help + update probe."
+      "notes": "edited fixture and confirmed graph.json digest changed after update"
     },
     {
       "check_id": 5,
       "name": "citations",
-      "answer": true,
-      "evidence_tier": "runtime_verified",
+      "answer": false,
+      "evidence_tier": "declared",
       "surface": "cli",
-      "availability_status": "measured",
+      "availability_status": "unverified",
       "sources": [
-        "/Users/oie/development/Kernector/.worktrees/spike/608-graphify-evaluation/docs/spikes/608-graphify-evaluation/poc/cli_fixture/sample_mod.py",
-        "graphify update"
+        "docs/spikes/608-graphify-evaluation/poc/cli_fixture/sample_mod.py"
       ],
-      "notes": "update_rc=0; nodes=3"
+      "notes": "No probe for exact field values / stable citation links (#608 check 5); unknown\u2192no"
     },
     {
       "check_id": 6,
@@ -105,12 +104,11 @@
       "answer": false,
       "evidence_tier": "declared",
       "surface": "cli",
-      "availability_status": "measured",
+      "availability_status": "unverified",
       "sources": [
-        "graphify query",
         "PROTOCOL \u00a77"
       ],
-      "notes": "CLI indexes existing code; no evidence it predicts files before code exists. unknown\u2192no."
+      "notes": "No probe run for predicting files before code exists; CLI indexes existing code. unknown\u2192no."
     }
   ]
 }

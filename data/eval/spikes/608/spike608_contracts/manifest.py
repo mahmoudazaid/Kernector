@@ -12,7 +12,7 @@ from typing import Any
 ALLOWED_ELIGIBILITY = frozenset({"eligible", "ineligible", "excluded", "replaced"})
 ALLOWED_FREEZE = frozenset({"draft", "frozen"})
 TARGET_CASE_COUNT = 20
-BASELINES = frozenset({"M375", "G", "G+M375", "SG"})
+BASELINES = frozenset({"FO", "G", "G+FO", "SG"})
 
 
 class ManifestError(ValueError):

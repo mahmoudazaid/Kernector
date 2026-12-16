@@ -1,9 +1,0 @@
-{
-  "case_id": "pair_openai-05",
-  "baseline_id": "G+M375",
-  "predicted_paths": [
-    "openai/version.py"
-  ],
-  "abstained": false,
-  "planning_input_hash": "pair_openai-05"
-}

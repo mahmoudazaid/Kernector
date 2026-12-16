@@ -9,6 +9,7 @@ sorted closed_at ascending then pr_number (documented in PROTOCOL).
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -138,6 +139,51 @@ def classify_files(paths: list[str]) -> tuple[bool, str | None]:
     return True, None
 
 
+
+
+def exclusion_reason_for_pr(pr: dict, files: list[str]) -> str | None:
+    """PROTOCOL §3 exclusions beyond path classification."""
+    title = (pr.get("title") or "").strip()
+    body = (pr.get("body") or "").strip()
+    lower_title = title.lower()
+    lower_body = body.lower()
+    joined = f"{lower_title}\n{lower_body}"
+
+    if re.search(r"\brevert\b", lower_title) or lower_title.startswith("revert "):
+        return "revert_pr"
+    # Generated SDK / openapi codegen-only consumer PRs
+    if re.search(r"codegen for openapi", lower_title) or re.search(
+        r"\b(openapi codegen|regenerat(e|ed|ion)|auto[- ]?generated sdk)\b", joined
+    ):
+        # Allow only when marked separately by caller; default exclude
+        return "regen_only_codegen"
+    # Unrelated: logging/typing/docs without API surface intent markers
+    unrelated_markers = (
+        "change request logs",
+        "fix some typing",
+        "typing issues",
+        "bump dependency",
+        "chore:",
+        "ci:",
+        "docs:",
+    )
+    api_markers = (
+        "api",
+        "endpoint",
+        "resource",
+        "client",
+        "openapi",
+        "request",
+        "response",
+        "sdk",
+    )
+    if any(m in lower_title for m in unrelated_markers) and not any(
+        m in lower_title for m in api_markers
+    ):
+        return "unrelated_to_producer_api_change"
+    return None
+
+
 def planning_reconstructable(pr: dict) -> bool:
     body = (pr.get("body") or "").strip()
     title = (pr.get("title") or "").strip()
@@ -170,6 +216,17 @@ def sample_pair(pair: dict) -> tuple[list[dict], list[dict]]:
                     "pr_number": number,
                     "pair_id": pair["pair_id"],
                     "reason": reason,
+                }
+            )
+            continue
+        protocol_reason = exclusion_reason_for_pr(pr, files)
+        if protocol_reason:
+            exclusions.append(
+                {
+                    "pr_number": number,
+                    "pair_id": pair["pair_id"],
+                    "reason": protocol_reason,
+                    "pr_title": pr.get("title"),
                 }
             )
             continue

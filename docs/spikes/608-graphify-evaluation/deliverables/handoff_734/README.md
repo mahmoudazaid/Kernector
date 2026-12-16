@@ -1,9 +1,9 @@
 # #734 Config B/C readiness package (from #608)
 
-Maps **G → Config C**, **G+M375 → Config B**.
+Maps **G → Config C**, **G+FO → Config B** (FO = filename-overlap; #375 matchers not measured).
 
 Does **not** declare #734 product GO/NO-GO.
 
-- config_b: `partial`
-- config_c: `partial`
-- blockers: ['sourcegraph_not_measured', 'graphify_recall_below_70']
+- config_b: `blocked`
+- config_c: `blocked`
+- blockers: ['cannot score: cannot score: manifest not frozen', 'corpus/GT must be frozen with dual human review before GO/NO_GO', 'remeasure Graphify at consumer_pre_sha after harness fixes']

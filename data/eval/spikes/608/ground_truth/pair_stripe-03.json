@@ -1,8 +1,8 @@
 {
   "case_id": "pair_stripe-03",
-  "status": "frozen",
-  "reviewer_a": "curator-a-diff-review",
-  "reviewer_b": "curator-b-api-surface-review",
+  "status": "draft",
+  "reviewer_a": "",
+  "reviewer_b": "",
   "affected_files": [
     "stripe/api_resources/tax/__init__.py",
     "stripe/api_resources/tax/settings.py",
@@ -16,6 +16,6 @@
     }
   ],
   "disagreements": [],
-  "notes": "Dual-pass spike curation; not raw all_pr_files dump.",
-  "curation_method": "dual_pass_api_surface"
+  "notes": "Draft heuristic curation only. PROTOCOL \u00a75 requires two named human reviewers before status=frozen; do not score until then.",
+  "curation_method": "heuristic_draft_pending_human_dual_review"
 }

@@ -1,9 +1,0 @@
-{
-  "case_id": "pair_openai-08",
-  "baseline_id": "G",
-  "predicted_paths": [
-    "openai/tests/test_exceptions.py"
-  ],
-  "abstained": false,
-  "planning_input_hash": "pair_openai-08"
-}

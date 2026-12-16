@@ -1,5 +1,5 @@
 {
   "baseline_id": "SG",
   "availability_status": "blocked",
-  "reason": "src CLI not found"
+  "reason": "Sourcegraph search not implemented; do not invent scores"
 }

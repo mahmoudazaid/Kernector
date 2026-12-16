@@ -1,9 +1,0 @@
-{
-  "case_id": "pair_openai-04",
-  "baseline_id": "M375",
-  "predicted_paths": [
-    "openai/api_resources/edit.py"
-  ],
-  "abstained": false,
-  "planning_input_hash": "pair_openai-04"
-}

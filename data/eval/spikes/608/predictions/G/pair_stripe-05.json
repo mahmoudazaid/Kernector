@@ -1,9 +1,0 @@
-{
-  "case_id": "pair_stripe-05",
-  "baseline_id": "G",
-  "predicted_paths": [
-    "tests/test_http_client.py"
-  ],
-  "abstained": false,
-  "planning_input_hash": "pair_stripe-05"
-}

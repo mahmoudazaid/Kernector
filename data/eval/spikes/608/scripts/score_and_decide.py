@@ -16,43 +16,220 @@ PRED = HARNESS / "predictions"
 RUNS = HARNESS / "runs"
 DELIVERABLES = REPO / "docs" / "spikes" / "608-graphify-evaluation" / "deliverables"
 
+# Gate uses Graphify + filename-overlap (issue #608 / PROTOCOL).
+GATE_BASELINE = "G+FO"
+SCORED_BASELINES = ["FO", "G", "G+FO"]
 
-def main() -> int:
+
+def critical_security_ok(seven: dict) -> bool:
+    """Checks 1–3 must each have a measured yes (PROTOCOL §7 / #608)."""
+    by_id: dict[int, list[dict]] = {}
+    for rec in seven.get("records") or []:
+        by_id.setdefault(int(rec["check_id"]), []).append(rec)
+    for check_id in (1, 2, 3):
+        records = by_id.get(check_id) or []
+        if not any(
+            r.get("answer") is True and r.get("availability_status") == "measured"
+            for r in records
+        ):
+            return False
+    return True
+
+
+def write_inconclusive(
+    *,
+    reasons: list[str],
+    report: dict | None = None,
+    seven: dict | None = None,
+) -> None:
     sys.path.insert(0, str(HARNESS))
-    from contracts.baselines import readiness_payload
-    from contracts.decision import DecisionInput, decide, decision_to_dict
-    from contracts.ground_truth import all_gt_paths, validate_ground_truth
-    from contracts.manifest import assert_can_score, load_manifest, manifest_sha256
-    from contracts.scoring import aggregate_recall, score_paths
-
-    manifest = load_manifest(CASES / "manifest.json")
-    gt_index = json.loads((GT_DIR / "index.json").read_text(encoding="utf-8"))
-    gt_frozen = gt_index.get("status") == "frozen"
-    assert_can_score(manifest=manifest, gt_frozen=gt_frozen)
+    from spike608_contracts.baselines import readiness_payload
+    from spike608_contracts.decision import DecisionInput, decide, decision_to_dict
 
     DELIVERABLES.mkdir(parents=True, exist_ok=True)
     handoff = DELIVERABLES / "handoff_734"
     handoff.mkdir(parents=True, exist_ok=True)
 
-    baselines = ["M375", "G", "G+M375"]
-    sg_status_path = PRED / "SG" / "_status.json"
-    sg_blocked = sg_status_path.exists()
+    decision = decide(
+        DecisionInput(
+            graphify_recall=None,
+            baseline_id=GATE_BASELINE,
+            n_cases=0,
+            n_numerator=0,
+            n_denominator=0,
+            manifest_frozen=False,
+            gt_frozen=False,
+            leakage_controls_green=False,
+            evidence_correctness_ok=False,
+            critical_security_checks_ok=False,
+            incomplete_denominators=True,
+            notes="; ".join(reasons),
+        )
+    )
+    # Force INCONCLUSIVE with explicit review reasons even if decide() only
+    # returns the first freeze failure reason.
+    from spike608_contracts.decision import DecisionResult
+
+    decision = DecisionResult(
+        outcome="INCONCLUSIVE",
+        recommend_graphify_default=False,
+        conditions=(),
+        reasons=tuple(reasons) or decision.reasons,
+    )
+    decision_dict = decision_to_dict(decision)
+    decision_dict["metrics_snapshot"] = (report or {}).get("baselines", {}).get(
+        GATE_BASELINE
+    )
+    decision_dict["sg_status"] = "blocked"
+    decision_dict["invalidation_notes"] = reasons
+
+    (DELIVERABLES / "decision.md").write_text(
+        "# Decision — #608 (supplier/adapter for #731 only)\n\n"
+        f"**Outcome:** {decision.outcome}\n\n"
+        f"**Recommend Graphify as default #731 adapter:** "
+        f"{decision.recommend_graphify_default}\n\n"
+        "## Reasons\n\n"
+        + "\n".join(f"- {r}" for r in decision.reasons)
+        + "\n\n## Conditions\n\n- (none)\n\n"
+        "**Not a #734 product GO/NO-GO.** Prior tip-clone measurements are "
+        "invalidated; re-freeze corpus, dual-review GT, and remeasure at "
+        "`consumer_pre_sha` before GO/NO_GO.\n",
+        encoding="utf-8",
+    )
+    (DELIVERABLES / "decision.json").write_text(
+        json.dumps(decision_dict, indent=2) + "\n", encoding="utf-8"
+    )
+    if report is not None:
+        (DELIVERABLES / "recall_report.json").write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        )
+    else:
+        (DELIVERABLES / "recall_report.json").write_text(
+            json.dumps(
+                {
+                    "status": "invalidated",
+                    "gate_baseline": GATE_BASELINE,
+                    "reasons": reasons,
+                    "baselines": {},
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+    readiness = readiness_payload(
+        config_b="blocked",
+        config_c="blocked",
+        blockers=list(reasons),
+        graphify_pins={
+            "seven_checks": "docs/spikes/608-graphify-evaluation/deliverables/seven_checks.json",
+            "status": "inconclusive_pending_remeasure",
+            "graphifyy_version": (seven or {}).get("graphifyy_version"),
+            "license": "Apache-2.0",
+        },
+    )
+    (handoff / "readiness.json").write_text(
+        json.dumps(readiness, indent=2) + "\n", encoding="utf-8"
+    )
+    (RUNS / "handoff_734_readiness.json").write_text(
+        json.dumps(readiness, indent=2) + "\n", encoding="utf-8"
+    )
+    (handoff / "README.md").write_text(
+        "# #734 Config B/C readiness package (from #608)\n\n"
+        "Maps **G → Config C**, **G+FO → Config B** "
+        "(FO = filename-overlap; #375 matchers not measured).\n\n"
+        "Does **not** declare #734 product GO/NO-GO.\n\n"
+        f"- config_b: `{readiness['config_b']}`\n"
+        f"- config_c: `{readiness['config_c']}`\n"
+        f"- blockers: {readiness['blockers']}\n",
+        encoding="utf-8",
+    )
+    (handoff / "scores.json").write_text(
+        json.dumps(
+            {
+                "status": "invalidated",
+                "gate_baseline": GATE_BASELINE,
+                "reasons": reasons,
+                "declares_734_product_decision": False,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps({"decision": "INCONCLUSIVE", "reasons": reasons}, indent=2))
+
+
+def main() -> int:
+    sys.path.insert(0, str(HARNESS))
+    from spike608_contracts.baselines import readiness_payload
+    from spike608_contracts.decision import DecisionInput, decide, decision_to_dict
+    from spike608_contracts.ground_truth import all_gt_paths, validate_ground_truth
+    from spike608_contracts.manifest import (
+        ManifestError,
+        assert_can_score,
+        load_manifest,
+        manifest_sha256,
+    )
+    from spike608_contracts.scoring import _wilson_interval, aggregate_recall, score_paths
+
+    seven_path = DELIVERABLES / "seven_checks.json"
+    seven = json.loads(seven_path.read_text(encoding="utf-8")) if seven_path.exists() else {}
+
+    pins = {}
+    bp = RUNS / "baseline_pins.json"
+    if bp.exists():
+        pins = json.loads(bp.read_text(encoding="utf-8"))
+    leakage_ok = bool(pins.get("leakage_controls_green"))
+
+    try:
+        manifest = load_manifest(CASES / "manifest.json")
+        gt_index = json.loads((GT_DIR / "index.json").read_text(encoding="utf-8"))
+        gt_frozen = gt_index.get("status") == "frozen"
+        assert_can_score(manifest=manifest, gt_frozen=gt_frozen)
+    except (ManifestError, FileNotFoundError, json.JSONDecodeError) as exc:
+        write_inconclusive(
+            reasons=[
+                f"cannot score: {exc}",
+                "corpus/GT must be frozen with dual human review before GO/NO_GO",
+                "remeasure Graphify at consumer_pre_sha after harness fixes",
+            ],
+            seven=seven,
+        )
+        return 0
+
+    if not leakage_ok:
+        write_inconclusive(
+            reasons=[
+                "leakage_controls_green is false — graphs must match consumer_pre_sha",
+                "prior tip-clone Graphify results are invalidated",
+            ],
+            seven=seven,
+        )
+        return 0
+
+    DELIVERABLES.mkdir(parents=True, exist_ok=True)
+    handoff = DELIVERABLES / "handoff_734"
+    handoff.mkdir(parents=True, exist_ok=True)
 
     report: dict = {
         "n_cases": len(manifest.eligible_cases),
         "manifest_sha256": manifest_sha256(manifest.raw),
+        "gate_baseline": GATE_BASELINE,
         "baselines": {},
         "statistical_limitations": (
             "n=20 is a spike sample, not statistically proven production accuracy; "
-            "do not equate ≥70% observed with #715 gold-set production gates."
+            "do not equate ≥70% observed with #715 gold-set production gates. "
+            "FO is filename-overlap only; #375 matchers were not measured."
         ),
     }
 
-    g_recall = None
-    g_num = g_den = 0
+    gate_recall = None
+    gate_num = gate_den = 0
     evidence_ok = True
 
-    for baseline_id in baselines:
+    for baseline_id in SCORED_BASELINES:
         case_scores = []
         per_pair: dict[str, list] = defaultdict(list)
         coverage = 0
@@ -81,7 +258,6 @@ def main() -> int:
             file_scores.append(score_paths(predicted, list(gt.affected_files), k=10))
             test_scores.append(score_paths(predicted, list(gt.affected_tests), k=10))
 
-            # Evidence correctness proxy: predicted path must exist in prechange index
             idx = CASES / "prechange_indexes" / f"{case.case_id}.json"
             if idx.exists():
                 allowed = set(json.loads(idx.read_text())["paths"])
@@ -106,6 +282,7 @@ def main() -> int:
                 "n_cases": len(scores),
             }
 
+        lo, hi = _wilson_interval(num, den)
         entry = {
             "recall": micro,
             "numerator": num,
@@ -119,62 +296,50 @@ def main() -> int:
                 / max(1, sum(1 for s in case_scores if s.precision is not None))
             ),
             "precision_at_10_mean": (
-                sum(s.precision_at_k for s in case_scores if s.precision_at_k is not None)
+                sum(
+                    s.precision_at_k
+                    for s in case_scores
+                    if s.precision_at_k is not None
+                )
                 / max(1, sum(1 for s in case_scores if s.precision_at_k is not None))
             ),
             "per_pair": pair_metrics,
-            "wilson_recall": {
-                "lower": case_scores[0].recall_ci_lower if case_scores else None,
-                "note": "per-case Wilson available; aggregate uses micro-average TP/denom",
-            },
+            "recall_ci_95": {"lower": lo, "upper": hi},
         }
-        # Aggregate Wilson on micro counts
-        from contracts.scoring import _wilson_interval
-
-        lo, hi = _wilson_interval(num, den)
-        entry["recall_ci_95"] = {"lower": lo, "upper": hi}
 
         report["baselines"][baseline_id] = entry
-        if baseline_id == "G":
-            g_recall = micro
-            g_num, g_den = num, den
+        if baseline_id == GATE_BASELINE:
+            gate_recall = micro
+            gate_num, gate_den = num, den
 
-    # Decision for #731 only
-    seven = json.loads(
-        (DELIVERABLES / "seven_checks.json").read_text(encoding="utf-8")
-    )
-    # Critical security checks 1-3: recommendation must not assume hosted Jira yes
-    critical_ok = True
-    for rec in seven["records"]:
-        if rec["check_id"] in {1, 2, 3} and rec.get("answer") is True and rec.get("surface") == "hosted":
-            # hosted yes without measured would be bad; our fills are no/unverified
-            if rec.get("availability_status") != "measured":
-                critical_ok = False
+    security_ok = critical_security_ok(seven)
 
     decision = decide(
         DecisionInput(
-            graphify_recall=g_recall,
-            baseline_id="G",
+            graphify_recall=gate_recall,
+            baseline_id=GATE_BASELINE,
             n_cases=len(manifest.eligible_cases),
-            n_numerator=g_num,
-            n_denominator=g_den,
+            n_numerator=gate_num,
+            n_denominator=gate_den,
             manifest_frozen=True,
             gt_frozen=True,
-            leakage_controls_green=True,
+            leakage_controls_green=leakage_ok,
             evidence_correctness_ok=evidence_ok,
-            critical_security_checks_ok=critical_ok,
-            incomplete_denominators=g_den <= 0,
+            critical_security_checks_ok=security_ok,
+            incomplete_denominators=gate_den <= 0,
         )
     )
     decision_dict = decision_to_dict(decision)
-    decision_dict["metrics_snapshot"] = report["baselines"].get("G")
-    decision_dict["sg_status"] = "blocked" if sg_blocked else "measured"
+    decision_dict["metrics_snapshot"] = report["baselines"].get(GATE_BASELINE)
+    decision_dict["sg_status"] = "blocked"
+    decision_dict["critical_security_checks_ok"] = security_ok
 
     (DELIVERABLES / "decision.md").write_text(
         "# Decision — #608 (supplier/adapter for #731 only)\n\n"
         f"**Outcome:** {decision.outcome}\n\n"
         f"**Recommend Graphify as default #731 adapter:** "
         f"{decision.recommend_graphify_default}\n\n"
+        f"**Gate baseline:** `{GATE_BASELINE}`\n\n"
         "## Reasons\n\n"
         + "\n".join(f"- {r}" for r in decision.reasons)
         + "\n\n## Conditions\n\n"
@@ -193,13 +358,8 @@ def main() -> int:
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
 
-    # #734 handoff
-    pins = {}
-    bp = RUNS / "baseline_pins.json"
-    if bp.exists():
-        pins = json.loads(bp.read_text())
     g_entry = report["baselines"].get("G") or {}
-    gm = report["baselines"].get("G+M375") or {}
+    gm = report["baselines"].get("G+FO") or {}
 
     def cfg_status(entry: dict) -> str:
         if not entry or entry.get("recall") is None:
@@ -210,19 +370,13 @@ def main() -> int:
             return "ready"
         return "partial"
 
-    # Relative pins for portable handoff (avoid machine-local absolute paths).
-    pin_graphs = {}
-    for repo_id, graph_path in (pins.get("graphify_graphs") or {}).items():
-        pin_graphs[repo_id] = (
-            "data/eval/spikes/608/.run/clones/.../graphify-out/graph.json"
-            if graph_path
-            else None
-        )
     portable_pins = {
         "baselines_run": pins.get("baselines_run"),
-        "sourcegraph": pins.get("sourcegraph"),
+        "sourcegraph": "blocked",
+        "leakage_controls_green": pins.get("leakage_controls_green"),
         "graphify_graphs_present": {
-            k: v is not None for k, v in (pins.get("graphify_graphs") or {}).items()
+            k: bool((v or {}).get("graph_path"))
+            for k, v in (pins.get("graphify_graphs") or {}).items()
         },
         "timings_sec_mean": pins.get("timings_sec_mean"),
         "note": pins.get("note"),
@@ -231,14 +385,13 @@ def main() -> int:
     readiness = readiness_payload(
         config_b=cfg_status(gm),
         config_c=cfg_status(g_entry),
-        blockers=(
-            ["sourcegraph_not_measured"] if sg_blocked else []
-        )
+        blockers=["sourcegraph_not_measured"]
         + (
-            ["graphify_recall_below_70"]
-            if (g_recall is not None and g_recall < 0.70)
+            ["graphify_assist_recall_below_70"]
+            if (gate_recall is not None and gate_recall < 0.70)
             else []
-        ),
+        )
+        + ([] if security_ok else ["critical_security_checks_not_measured_yes"]),
         graphify_pins={
             "seven_checks": "docs/spikes/608-graphify-evaluation/deliverables/seven_checks.json",
             "baseline_pins": portable_pins,
@@ -249,25 +402,26 @@ def main() -> int:
     (handoff / "readiness.json").write_text(
         json.dumps(readiness, indent=2) + "\n", encoding="utf-8"
     )
-    # Mirror machine-readable copies
     (RUNS / "handoff_734_readiness.json").write_text(
         json.dumps(readiness, indent=2) + "\n", encoding="utf-8"
     )
     (handoff / "README.md").write_text(
         "# #734 Config B/C readiness package (from #608)\n\n"
-        "Maps **G → Config C**, **G+M375 → Config B**.\n\n"
+        "Maps **G → Config C**, **G+FO → Config B** "
+        "(FO = filename-overlap; #375 matchers not measured).\n\n"
         "Does **not** declare #734 product GO/NO-GO.\n\n"
         f"- config_b: `{readiness['config_b']}`\n"
         f"- config_c: `{readiness['config_c']}`\n"
         f"- blockers: {readiness['blockers']}\n",
         encoding="utf-8",
     )
-    # Copy score summary
     (handoff / "scores.json").write_text(
         json.dumps(
             {
                 "G": report["baselines"].get("G"),
-                "G+M375": report["baselines"].get("G+M375"),
+                "G+FO": report["baselines"].get("G+FO"),
+                "FO": report["baselines"].get("FO"),
+                "gate_baseline": GATE_BASELINE,
                 "declares_734_product_decision": False,
             },
             indent=2,
@@ -276,7 +430,16 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    print(json.dumps({"decision": decision.outcome, "G_recall": g_recall}, indent=2))
+    print(
+        json.dumps(
+            {
+                "decision": decision.outcome,
+                "gate_baseline": GATE_BASELINE,
+                "gate_recall": gate_recall,
+            },
+            indent=2,
+        )
+    )
     return 0
 
 

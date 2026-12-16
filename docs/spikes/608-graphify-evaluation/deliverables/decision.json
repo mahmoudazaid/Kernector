@@ -1,45 +1,19 @@
 {
   "scope": "issue_608_supplier_adapter_for_731",
-  "outcome": "NO_GO",
+  "outcome": "INCONCLUSIVE",
   "recommend_graphify_default": false,
   "conditions": [],
   "reasons": [
-    "G recall 0.100 < 0.7",
-    "prefer Sourcegraph or keep #375/#729 matchers"
+    "cannot score: cannot score: manifest not frozen",
+    "corpus/GT must be frozen with dual human review before GO/NO_GO",
+    "remeasure Graphify at consumer_pre_sha after harness fixes"
   ],
   "not_734_product_decision": true,
-  "metrics_snapshot": {
-    "recall": 0.1,
-    "numerator": 6,
-    "denominator": 60,
-    "file_recall": 0.12,
-    "test_recall": 0.0,
-    "coverage": 0.95,
-    "abstention_rate": 0.05,
-    "precision_macro_mean": 0.06561403508771929,
-    "precision_at_10_mean": 0.07192982456140351,
-    "per_pair": {
-      "pair_stripe": {
-        "recall": 0.0,
-        "numerator": 0,
-        "denominator": 35,
-        "n_cases": 10
-      },
-      "pair_openai": {
-        "recall": 0.24,
-        "numerator": 6,
-        "denominator": 25,
-        "n_cases": 10
-      }
-    },
-    "wilson_recall": {
-      "lower": 0.0,
-      "note": "per-case Wilson available; aggregate uses micro-average TP/denom"
-    },
-    "recall_ci_95": {
-      "lower": 0.04664219945723587,
-      "upper": 0.20149694492511044
-    }
-  },
-  "sg_status": "blocked"
+  "metrics_snapshot": null,
+  "sg_status": "blocked",
+  "invalidation_notes": [
+    "cannot score: cannot score: manifest not frozen",
+    "corpus/GT must be frozen with dual human review before GO/NO_GO",
+    "remeasure Graphify at consumer_pre_sha after harness fixes"
+  ]
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from contracts.leakage import (
+from spike608_contracts.leakage import (
     LeakageError,
     assert_planning_time_payload,
     assert_predictor_path_allowed,

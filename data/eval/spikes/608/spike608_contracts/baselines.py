@@ -6,12 +6,13 @@ from dataclasses import dataclass
 from typing import Any
 
 
-BASELINE_IDS = frozenset({"M375", "G", "G+M375", "SG"})
+# FO = filename-overlap heuristic (not the #375 production matchers).
+# G+FO = Graphify unioned with FO. Real #375 matchers were not measured in #608.
+BASELINE_IDS = frozenset({"FO", "G", "G+FO", "SG"})
 
-# Keep #734 Config B/C naming unchanged; map explicitly.
 HANDOFF_MAP = {
     "G": "C",  # Graphify-primary readiness
-    "G+M375": "B",  # Graphify-assisted readiness
+    "G+FO": "B",  # Graphify + filename-overlap assist (not real matchers)
 }
 
 
@@ -26,9 +27,19 @@ class BaselineSpec:
 
 
 BASELINE_SPECS = (
-    BaselineSpec("M375", "#375 matchers-only", None, True),
+    BaselineSpec(
+        "FO",
+        "filename-overlap heuristic (not #375 matchers)",
+        None,
+        True,
+    ),
     BaselineSpec("G", "Graphify-only (OSS CLI)", "C", True),
-    BaselineSpec("G+M375", "Graphify + #375 matchers", "B", True),
+    BaselineSpec(
+        "G+FO",
+        "Graphify + filename-overlap (not #375 matchers)",
+        "B",
+        True,
+    ),
     BaselineSpec("SG", "Sourcegraph-only", None, False),
 )
 
@@ -66,4 +77,7 @@ def readiness_payload(
         "blockers": list(blockers),
         "graphify_pins": dict(graphify_pins),
         "declares_734_product_decision": False,
+        "matcher_baseline_note": (
+            "FO/G+FO use filename-overlap only; #375 matchers were not measured."
+        ),
     }

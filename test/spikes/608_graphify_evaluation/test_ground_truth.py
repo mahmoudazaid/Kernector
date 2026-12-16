@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from contracts.ground_truth import GroundTruthError, all_gt_paths, validate_ground_truth
+from spike608_contracts.ground_truth import GroundTruthError, all_gt_paths, validate_ground_truth
 
 
 def test_dual_reviewed_requires_distinct_reviewers() -> None:

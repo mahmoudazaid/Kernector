@@ -52,10 +52,15 @@ def validate_ground_truth(raw: dict[str, Any]) -> GroundTruthRecord:
 
     reviewer_a = str(raw["reviewer_a"]).strip()
     reviewer_b = str(raw["reviewer_b"]).strip()
-    if not reviewer_a or not reviewer_b:
-        raise GroundTruthError("reviewer_a and reviewer_b are required")
-    if status in {"dual_reviewed", "frozen"} and reviewer_a == reviewer_b:
-        raise GroundTruthError("dual review requires two distinct reviewers")
+    if status in {"dual_reviewed", "frozen"}:
+        if not reviewer_a or not reviewer_b:
+            raise GroundTruthError(
+                "reviewer_a and reviewer_b are required when status is "
+                "dual_reviewed or frozen"
+            )
+        if reviewer_a == reviewer_b:
+            raise GroundTruthError("dual review requires two distinct reviewers")
+    # draft may omit named humans until PROTOCOL §5 dual review completes.
 
     for key in ("affected_files", "affected_tests"):
         if not isinstance(raw[key], list):

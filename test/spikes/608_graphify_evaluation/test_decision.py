@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
-from contracts.decision import DecisionInput, decide
+import json
+from pathlib import Path
+
+from spike608_contracts.decision import DecisionInput, decide
+
+REPO = Path(__file__).resolve().parents[3]
 
 
 def _base(**overrides) -> DecisionInput:
     data = dict(
         graphify_recall=0.75,
-        baseline_id="G",
+        baseline_id="G+FO",
         n_cases=20,
         n_numerator=15,
         n_denominator=20,
@@ -45,3 +50,36 @@ def test_no_go_below_threshold() -> None:
 def test_inconclusive_when_manifest_not_frozen() -> None:
     result = decide(_base(manifest_frozen=False))
     assert result.outcome == "INCONCLUSIVE"
+
+
+def test_committed_seven_checks_fail_critical_security_gate() -> None:
+    """Checks 1–3 in the committed matrix are not measured yes → no unconditional GO."""
+    import importlib.util
+
+    script = (
+        REPO
+        / "data"
+        / "eval"
+        / "spikes"
+        / "608"
+        / "scripts"
+        / "score_and_decide.py"
+    )
+    spec = importlib.util.spec_from_file_location("score_and_decide_608", script)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    seven_path = (
+        REPO
+        / "docs"
+        / "spikes"
+        / "608-graphify-evaluation"
+        / "deliverables"
+        / "seven_checks.json"
+    )
+    seven = json.loads(seven_path.read_text(encoding="utf-8"))
+    assert mod.critical_security_ok(seven) is False
+
+    result = decide(_base(critical_security_checks_ok=False, graphify_recall=0.75))
+    assert result.outcome == "CONDITIONAL_GO"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contracts.scoring import aggregate_recall, score_paths
+from spike608_contracts.scoring import aggregate_recall, score_paths
 
 
 def test_perfect_overlap_recall_and_precision() -> None:
