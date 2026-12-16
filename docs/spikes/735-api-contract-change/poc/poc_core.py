@@ -304,6 +304,24 @@ _OASDIFF_CHECKED_KEYS = frozenset(
 )
 
 
+# oasdiff reports these on a parameter's root schema but never below it.
+_SCHEMA_LIMITS = frozenset(
+    {
+        "default",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "minLength",
+        "maxLength",
+        "minItems",
+        "maxItems",
+        "minProperties",
+        "maxProperties",
+    }
+)
+
+
 def _param_key(param: object) -> tuple[str, str] | None:
     if not isinstance(param, dict):
         return None
@@ -351,12 +369,67 @@ def _resolve_local_component_ref(node: object, root: object | None) -> object:
     return cursor if isinstance(cursor, dict) else node
 
 
+def _siblings(node: dict) -> dict:
+    """Keywords written next to ``$ref`` (they apply in OpenAPI 3.1)."""
+    return {
+        key: value
+        for key, value in node.items()
+        if key != "$ref" and key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-")
+    }
+
+
+def _deref(node: object, root: object | None) -> object:
+    """Follow local component refs to the end, keeping sibling keywords."""
+    seen: set[str] = set()
+    while isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        if node["$ref"] in seen:
+            break
+        seen.add(node["$ref"])
+        target = _resolve_local_component_ref(node, root)
+        if target is node or not isinstance(target, dict):
+            break
+        node = {**target, **_siblings(node)}
+    return node
+
+
+def _pair_members(left: list, right: list) -> list[tuple[object, object]]:
+    """Pair oneOf/anyOf/allOf members: equal ones first, the rest by position."""
+    rest_right = list(right)
+    rest_left = []
+    for member in left:
+        match = next(
+            (i for i, r in enumerate(rest_right) if _canonical(r) == _canonical(member)),
+            None,
+        )
+        if match is None:
+            rest_left.append(member)
+        else:
+            rest_right.pop(match)
+    return list(zip(rest_left, rest_right))
+
+
+def _nested_limits_differ(left: object, right: object, *, nested: bool = False) -> bool:
+    """Limits below a parameter's root schema (both sides already expanded)."""
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return False
+    if nested and any(left.get(key) != right.get(key) for key in _SCHEMA_LIMITS):
+        return True
+    pairs = [(left.get(key), right.get(key)) for key in ("items", "additionalProperties")]
+    left_props, right_props = left.get("properties"), right.get("properties")
+    if isinstance(left_props, dict) and isinstance(right_props, dict):
+        pairs += [(left_props[n], right_props[n]) for n in set(left_props) & set(right_props)]
+    for key in ("allOf", "oneOf", "anyOf"):
+        if isinstance(left.get(key), list) and isinstance(right.get(key), list):
+            pairs += _pair_members(left[key], right[key])
+    return any(_nested_limits_differ(a, b, nested=True) for a, b in pairs)
+
+
 def _param_map(params: object, root: object | None) -> dict[tuple[str, str], object]:
     out: dict[tuple[str, str], object] = {}
     if not isinstance(params, list):
         return out
     for item in params:
-        resolved = _resolve_local_component_ref(item, root)
+        resolved = _deref(item, root)
         key = _param_key(resolved)
         if key is not None:
             out[key] = resolved
@@ -373,7 +446,7 @@ def _expand(node: object, root: object | None, stack: tuple[str, ...] = ()) -> o
     if isinstance(ref, str) and ref not in stack:
         target = _resolve_local_component_ref(node, root)
         if target is not node:
-            return _expand(target, root, (*stack, ref))
+            return _expand({**target, **_siblings(node)}, root, (*stack, ref))
     out: dict[str, object] = {}
     for key, value in node.items():
         if key == "properties" and isinstance(value, dict):
@@ -381,7 +454,7 @@ def _expand(node: object, root: object | None, stack: tuple[str, ...] = ()) -> o
             out[key] = {
                 name: _expand(child, root, stack) for name, child in value.items()
             }
-        elif key not in _TEXT_ONLY_KEYS:
+        elif key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-"):
             out[key] = _expand(value, root, stack)
     return out
 
@@ -452,15 +525,20 @@ def _shared_opaque_differs(
         seen_refs = set()
 
     if isinstance(baseline, dict) and isinstance(candidate, dict):
-        if not as_map and baseline.get("$ref") != candidate.get("$ref"):
-            pair = (str(baseline.get("$ref")), str(candidate.get("$ref")))
-            if pair in seen_refs:
-                return False
-            seen_refs.add(pair)
-            baseline = _resolve_local_component_ref(baseline, root_base)
-            candidate = _resolve_local_component_ref(candidate, root_cand)
-            if not isinstance(baseline, dict) or not isinstance(candidate, dict):
-                return _canonical(baseline) != _canonical(candidate)
+        left_ref, right_ref = baseline.get("$ref"), candidate.get("$ref")
+        if not as_map and isinstance(left_ref, str) and left_ref == right_ref:
+            # Same target (walked under components); siblings can still differ.
+            if _canonical(_siblings(baseline)) != _canonical(_siblings(candidate)):
+                return True
+        elif not as_map and left_ref != right_ref:
+            # Only ref→ref pairs identify both sides; inline→ref must always be
+            # compared, because each inline copy can differ.
+            if isinstance(left_ref, str) and isinstance(right_ref, str):
+                if (left_ref, right_ref) in seen_refs:
+                    return False
+                seen_refs.add((left_ref, right_ref))
+            baseline = _deref(baseline, root_base)
+            candidate = _deref(candidate, root_cand)
 
         if not as_map:
             left_ap = baseline.get("additionalProperties", True)
@@ -469,6 +547,8 @@ def _shared_opaque_differs(
                 if left_ap != right_ap:
                     return True
             if len(baseline.get("allOf") or []) != len(candidate.get("allOf") or []):
+                return True
+            if ("items" in baseline) != ("items" in candidate):
                 return True
 
         if as_map:
@@ -513,7 +593,9 @@ def _shared_opaque_differs(
                 or _looks_like_parameter(candidate)
             )
             if use_exact:
-                if _canonical(left_ct) != _canonical(right_ct):
+                if _canonical(_expand(left_ct, root_base)) != _canonical(
+                    _expand(right_ct, root_cand)
+                ):
                     return True
             elif isinstance(left_ct, dict) and isinstance(right_ct, dict):
                 if _shared_opaque_differs(
@@ -525,7 +607,9 @@ def _shared_opaque_differs(
                     seen_refs=seen_refs,
                 ):
                     return True
-            elif _canonical(left_ct) != _canonical(right_ct):
+            elif _canonical(_expand(left_ct, root_base)) != _canonical(
+                _expand(right_ct, root_cand)
+            ):
                 return True
 
         for map_key in _MAP_CONTAINERS:
@@ -555,8 +639,10 @@ def _shared_opaque_differs(
             ):
                 return True
             if map_key == "responses":
-                if ("default" in left_map) != ("default" in right_map):
-                    return True
+                # Silent when ``default`` or a range such as ``4XX`` is added/removed.
+                for code in set(left_map) ^ set(right_map):
+                    if code == "default" or str(code).upper().endswith("XX"):
+                        return True
                 if "default" in left_map and "default" in right_map:
                     if _shared_opaque_differs(
                         left_map["default"],
@@ -584,6 +670,11 @@ def _shared_opaque_differs(
             right_map = _param_map(candidate["parameters"], root_cand)
             if left_map or right_map:
                 for key in set(left_map) & set(right_map):
+                    if _nested_limits_differ(
+                        _expand(left_map[key].get("schema"), root_base),
+                        _expand(right_map[key].get("schema"), root_cand),
+                    ):
+                        return True
                     if _shared_opaque_differs(
                         left_map[key],
                         right_map[key],
@@ -622,20 +713,20 @@ def _shared_opaque_differs(
                     ):
                         return True
                 elif isinstance(left, list) and isinstance(right, list):
-                    for index in range(min(len(left), len(right))):
-                        if isinstance(left[index], dict) and isinstance(
-                            right[index], dict
-                        ):
+                    for left_item, right_item in _pair_members(left, right):
+                        if isinstance(left_item, dict) and isinstance(right_item, dict):
                             if _shared_opaque_differs(
-                                left[index],
-                                right[index],
+                                left_item,
+                                right_item,
                                 root_base=root_base,
                                 root_cand=root_cand,
                                 seen_refs=seen_refs,
                             ):
                                 return True
                 continue
-            if _canonical(baseline[key]) != _canonical(candidate[key]):
+            if _canonical(_expand(baseline[key], root_base)) != _canonical(
+                _expand(candidate[key], root_cand)
+            ):
                 return True
 
         for key in set(baseline) | set(candidate):
@@ -663,6 +754,11 @@ def _shared_opaque_differs(
             left_map = _param_map(baseline, root_base)
             right_map = _param_map(candidate, root_cand)
             for key in set(left_map) & set(right_map):
+                if _nested_limits_differ(
+                    _expand(left_map[key].get("schema"), root_base),
+                    _expand(right_map[key].get("schema"), root_cand),
+                ):
+                    return True
                 if _shared_opaque_differs(
                     left_map[key],
                     right_map[key],

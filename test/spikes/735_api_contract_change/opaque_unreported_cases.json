@@ -272,5 +272,86 @@
         }
       }
     }
+  },
+  {
+    "id": "query_nested_items_max_length",
+    "location": "query_parameter_nested_schema",
+    "change": "items.maxLength",
+    "param_patch": {
+      "schema": {
+        "type": "array",
+        "items": {"type": "string", "maxLength": 30}
+      }
+    },
+    "cand_param_patch": {
+      "schema": {
+        "type": "array",
+        "items": {"type": "string", "maxLength": 10}
+      }
+    }
+  },
+  {
+    "id": "query_nested_property_min_length",
+    "location": "query_parameter_nested_schema",
+    "change": "properties.x.minLength",
+    "param_patch": {
+      "schema": {
+        "type": "object",
+        "properties": {"x": {"type": "string", "minLength": 2}}
+      }
+    },
+    "cand_param_patch": {
+      "schema": {
+        "type": "object",
+        "properties": {"x": {"type": "string", "minLength": 5}}
+      }
+    }
+  },
+  {
+    "id": "query_items_removed",
+    "location": "query_parameter_schema",
+    "change": "items.removed",
+    "param_patch": {
+      "schema": {"type": "array", "items": {"type": "string"}}
+    },
+    "cand_param_patch": {"schema": {"type": "array"}}
+  },
+  {
+    "id": "body_items_removed",
+    "location": "body_root_schema",
+    "change": "items.removed",
+    "body_schema": {"type": "array", "items": {"type": "string"}},
+    "cand_body_schema": {"type": "array"}
+  },
+  {
+    "id": "response_4xx_removed",
+    "location": "responses",
+    "change": "4XX.removed",
+    "kind": "range_response_removed"
+  },
+  {
+    "id": "callback_ref_payload_type",
+    "location": "callbacks",
+    "change": "payload.$ref.target.type",
+    "kind": "callback_ref_payload"
+  },
+  {
+    "id": "param_content_ref_schema",
+    "location": "query_parameter_content",
+    "change": "content.$ref.target.type",
+    "kind": "param_content_ref"
+  },
+  {
+    "id": "ref_sibling_max_length",
+    "location": "query_parameter_schema",
+    "change": "$ref.sibling.maxLength",
+    "kind": "ref_sibling_limit",
+    "openapi": "3.1.0"
+  },
+  {
+    "id": "alias_ref_retarget",
+    "location": "query_parameter_schema",
+    "change": "$ref.alias.retarget",
+    "kind": "alias_ref_retarget"
   }
 ]

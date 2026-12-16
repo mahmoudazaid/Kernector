@@ -196,23 +196,31 @@ dependent**: oasdiff often ignores most changes inside response-header
 schemas (array `items` type, nested property type/removal, `enum`,
 `pattern`, `default`, `not`, `additionalProperties`, `oneOf`/`anyOf`/`allOf`
 members, `multipleOf`, `uniqueItems`, `readOnly`/`writeOnly`, `const`); on
-query-parameter schemas it misses `multipleOf`, `uniqueItems`, boolean
+query/header/cookie parameter schemas it reports root-schema limits but
+misses the same `default` / `min*` / `max*` / `exclusive*` keywords **below**
+the root (array `items`, object properties, `allOf`/`oneOf`/`anyOf` members,
+`additionalProperties`), plus `multipleOf`, `uniqueItems`, boolean
 `additionalProperties`, added `not`/`allOf` members, `readOnly`/`writeOnly`,
 and `const`; on body-root schemas it misses `pattern` and
 `readOnly`/`writeOnly` (and `uniqueItems` on response bodies / response
-properties). Differing `$ref` targets (requestBody / response / header) and
-shared-header `content` behind an unchanged `$ref` are also silent. An engine
-`[]` (or INFO-only with an opaque miss) does **not** prove semantic identity.
+properties). It is also silent for differing `$ref` targets (including
+aliases and OpenAPI 3.1 sibling keywords next to `$ref`), shared-header
+`content` behind an unchanged `$ref`, callback / parameter-`content` /
+`not` payloads behind `$ref`, removed range responses (`1XX`–`5XX`), and
+removed array `items`. An engine `[]` (or INFO-only with an opaque miss)
+does **not** prove semantic identity.
 #738 **must** compare normalized fingerprints and a reverse-allowlist opaque
 surface of fields oasdiff does not report **at that location**, on shared
 elements only (ignore text-only fields; do not treat new endpoints or new
-properties as opaque mismatches; resolve differing `$ref`s; exact shared
-response headers): matching fingerprints may report `non_breaking` +
-`unchanged`; differing fingerprints with empty `[]`, or any opaque-surface
-mismatch without ERR, must report `unknown` + `unconfirmed_change`
-(completeness `complete`). Never map those cases to `non_breaking`. This PoC
-fixture set does **not** measure authentication or full response-schema
-coverage for #738; unreported keyword×location pairs are pinned in
+properties as opaque mismatches; fully dereference `$ref`s keeping siblings;
+exact shared response headers; nested parameter-schema limits): matching
+fingerprints may report `non_breaking` + `unchanged`; differing fingerprints
+with empty `[]`, or any opaque-surface mismatch without ERR, must report
+`unknown` + `unconfirmed_change` (completeness `complete`). Never map those
+cases to `non_breaking`. #738 **must** generate its coverage table by
+sweeping the pinned oasdiff image and treat any keyword×location pair absent
+from that table as `unknown` (hand-written lists are incomplete). Representative
+unreported pairs for this PoC are pinned in
 `test/spikes/735_api_contract_change/opaque_unreported_cases.json`.
 
 **Self-hosted constraint:** no external transmission of specifications. PoC

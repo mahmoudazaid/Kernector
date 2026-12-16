@@ -328,6 +328,193 @@ def _doc_with_response_schema(schema: dict, *, openapi: str = "3.0.3") -> dict:
     }
 
 
+def _build_unreported_pair(case: dict) -> tuple[dict, dict]:
+    openapi = case.get("openapi", "3.0.3")
+    kind = case.get("kind")
+    if kind == "range_response_removed":
+        base = {
+            "openapi": openapi,
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "responses": {
+                            "200": {"description": "ok"},
+                            "4XX": {"description": "client error"},
+                        }
+                    }
+                }
+            },
+        }
+        cand = {
+            "openapi": openapi,
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {"get": {"responses": {"200": {"description": "ok"}}}},
+                "/other": {"get": {"responses": {"200": {"description": "ok"}}}},
+            },
+        }
+        return base, cand
+    if kind == "callback_ref_payload":
+        base = {
+            "openapi": openapi,
+            "info": {"title": "t", "version": "1"},
+            "components": {
+                "schemas": {
+                    "Ev": {
+                        "type": "object",
+                        "properties": {"id": {"type": "string"}},
+                    }
+                }
+            },
+            "paths": {
+                "/items": {
+                    "post": {
+                        "callbacks": {
+                            "onEvent": {
+                                "{$request.body#/cb}": {
+                                    "post": {
+                                        "requestBody": {
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "$ref": "#/components/schemas/Ev"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "responses": {"200": {"description": "ok"}},
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+        cand = json.loads(json.dumps(base))
+        cand["components"]["schemas"]["Ev"]["properties"]["id"]["type"] = "integer"
+        cand["paths"]["/items"]["post"]["responses"]["200"]["content"] = {
+            "application/json": {
+                "schema": {
+                    "type": "object",
+                    "properties": {"nick": {"type": "string"}},
+                }
+            }
+        }
+        return base, cand
+    if kind == "param_content_ref":
+        base = {
+            "openapi": openapi,
+            "info": {"title": "t", "version": "1"},
+            "components": {
+                "schemas": {"Q": {"type": "object", "properties": {"n": {"type": "string"}}}}
+            },
+            "paths": {
+                "/items": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "filter",
+                                "in": "query",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": "#/components/schemas/Q"}
+                                    }
+                                },
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+        cand = json.loads(json.dumps(base))
+        cand["components"]["schemas"]["Q"]["properties"]["n"]["type"] = "integer"
+        return base, cand
+    if kind == "ref_sibling_limit":
+        base = {
+            "openapi": openapi,
+            "info": {"title": "t", "version": "1"},
+            "components": {
+                "schemas": {"S": {"type": "string"}},
+            },
+            "paths": {
+                "/items": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": "query",
+                                "schema": {
+                                    "$ref": "#/components/schemas/S",
+                                    "maxLength": 30,
+                                },
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+        cand = json.loads(json.dumps(base))
+        cand["paths"]["/items"]["get"]["parameters"][0]["schema"]["maxLength"] = 10
+        return base, cand
+    if kind == "alias_ref_retarget":
+        base = {
+            "openapi": openapi,
+            "info": {"title": "t", "version": "1"},
+            "components": {
+                "schemas": {
+                    "Five": {"type": "number", "multipleOf": 5},
+                    "Seven": {"type": "number", "multipleOf": 7},
+                    "Alias": {"$ref": "#/components/schemas/Five"},
+                }
+            },
+            "paths": {
+                "/items": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "step",
+                                "in": "query",
+                                "schema": {"$ref": "#/components/schemas/Alias"},
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+        cand = json.loads(json.dumps(base))
+        cand["components"]["schemas"]["Alias"] = {
+            "$ref": "#/components/schemas/Seven"
+        }
+        return base, cand
+    if "base_header" in case:
+        return (
+            _doc_with_header(case["base_header"], openapi=openapi),
+            _doc_with_header(case["cand_header"], openapi=openapi),
+        )
+    if "param_patch" in case:
+        return (
+            _doc_with_query_param(case["param_patch"], openapi=openapi),
+            _doc_with_query_param(case["cand_param_patch"], openapi=openapi),
+        )
+    if "body_schema" in case:
+        return (
+            _doc_with_request_body(case["body_schema"], openapi=openapi),
+            _doc_with_request_body(case["cand_body_schema"], openapi=openapi),
+        )
+    if "response_schema" in case:
+        return (
+            _doc_with_response_schema(case["response_schema"], openapi=openapi),
+            _doc_with_response_schema(case["cand_response_schema"], openapi=openapi),
+        )
+    raise AssertionError(f"unknown case shape: {case['id']}")
+
+
 def test_opaque_unreported_combinations_are_mismatches() -> None:
     """Measured oasdiff-silent keyword×location pairs must opaque-mismatch."""
     cases = json.loads(
@@ -335,39 +522,151 @@ def test_opaque_unreported_combinations_are_mismatches() -> None:
             encoding="utf-8"
         )
     )
-    assert len(cases) >= 28
+    assert len(cases) >= 35
     for case in cases:
-        openapi = case.get("openapi", "3.0.3")
-        if "base_header" in case:
-            base = _doc_with_header(case["base_header"], openapi=openapi)
-            cand = _doc_with_header(case["cand_header"], openapi=openapi)
-        elif "param_patch" in case:
-            base = _doc_with_query_param(case["param_patch"], openapi=openapi)
-            cand = _doc_with_query_param(case["cand_param_patch"], openapi=openapi)
-        elif "body_schema" in case:
-            base = _doc_with_request_body(case["body_schema"], openapi=openapi)
-            cand = _doc_with_request_body(case["cand_body_schema"], openapi=openapi)
-        elif "response_schema" in case:
-            base = _doc_with_response_schema(case["response_schema"], openapi=openapi)
-            cand = _doc_with_response_schema(
-                case["cand_response_schema"], openapi=openapi
-            )
-        else:
-            raise AssertionError(f"unknown case shape: {case['id']}")
+        base, cand = _build_unreported_pair(case)
         # Harmless optional property next to the silent change (as in the review matrix).
-        if "get" in cand["paths"]["/items"]:
-            resp = cand["paths"]["/items"]["get"]["responses"]["200"]
-            content = resp.setdefault("content", {}).setdefault(
-                "application/json", {"schema": {"type": "object", "properties": {}}}
-            )
-            schema = content.setdefault(
-                "schema", {"type": "object", "properties": {}}
-            )
-            schema.setdefault("properties", {})["nick"] = {"type": "string"}
+        op = cand["paths"].get("/items", {}).get("get") or cand["paths"].get(
+            "/items", {}
+        ).get("post")
+        if isinstance(op, dict) and "responses" in op:
+            resp = next(iter(op["responses"].values()))
+            if isinstance(resp, dict) and "$ref" not in resp:
+                content = resp.setdefault("content", {}).setdefault(
+                    "application/json", {"schema": {"type": "object", "properties": {}}}
+                )
+                schema = content.setdefault(
+                    "schema", {"type": "object", "properties": {}}
+                )
+                if isinstance(schema, dict) and "$ref" not in schema:
+                    schema.setdefault("properties", {})["nick"] = {"type": "string"}
         assert (
             opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(cand).encode())
             is True
         ), case["id"]
+
+
+def test_opaque_oneof_reorder_is_not_mismatch() -> None:
+    base = _doc_with_request_body(
+        {
+            "oneOf": [
+                {"type": "object", "properties": {"kind": {"const": "cat"}}},
+                {"type": "object", "properties": {"kind": {"const": "dog"}}},
+            ]
+        },
+        openapi="3.1.0",
+    )
+    reordered = _doc_with_request_body(
+        {
+            "oneOf": [
+                {"type": "object", "properties": {"kind": {"const": "bird"}}},
+                {"type": "object", "properties": {"kind": {"const": "cat"}}},
+                {"type": "object", "properties": {"kind": {"const": "dog"}}},
+            ]
+        },
+        openapi="3.1.0",
+    )
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base).encode(), json.dumps(reordered).encode()
+        )
+        is False
+    )
+
+
+def test_opaque_inline_to_shared_ref_is_repeatable() -> None:
+    """Inline→$ref replacements must not depend on set iteration order."""
+    base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "step",
+                            "in": "query",
+                            "schema": {"type": "number", "multipleOf": 5},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/b": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "step",
+                            "in": "query",
+                            "schema": {"type": "number", "multipleOf": 7},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/c": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "step",
+                            "in": "query",
+                            "schema": {"type": "number", "multipleOf": 7},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+        },
+    }
+    cand = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "components": {
+            "schemas": {"Step": {"type": "number", "multipleOf": 7}},
+        },
+        "paths": {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "step",
+                            "in": "query",
+                            "schema": {"$ref": "#/components/schemas/Step"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/b": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "step",
+                            "in": "query",
+                            "schema": {"$ref": "#/components/schemas/Step"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/c": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "step",
+                            "in": "query",
+                            "schema": {"$ref": "#/components/schemas/Step"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+        },
+    }
+    base_raw = json.dumps(base).encode()
+    cand_raw = json.dumps(cand).encode()
+    results = {opaque_surfaces_differ(base_raw, cand_raw) for _ in range(12)}
+    assert results == {True}
 
 
 def test_opaque_ref_targets_and_header_content_mismatch() -> None:
