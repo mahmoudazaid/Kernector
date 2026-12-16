@@ -1,0 +1,13 @@
+{
+  "case_id": "pair_stripe-01",
+  "planning_story": "API Updates for beta branch\n\nCodegen for openapi v217.\r\ncc @stripe/api-libraries\r\n\r\n##",
+  "producer_pre_sha": "7ea8bc64ce669b60f96febca2f9388c2fbba22ad",
+  "consumer_pre_sha": "f35e49775b3c0e8cad0b8848ba3179192ed3d1b3",
+  "producer_repo": "stripe/openapi",
+  "consumer_repo": "stripe/stripe-python",
+  "requirement_change_statement": "Planning requirement from consumer PR title/body as of open time: API Updates for beta branch",
+  "pins": {
+    "consumer_base_sha": "f35e49775b3c0e8cad0b8848ba3179192ed3d1b3",
+    "pr_created_at": "2023-01-05T19:44:33Z"
+  }
+}

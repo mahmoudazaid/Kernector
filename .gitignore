@@ -62,6 +62,10 @@ data/auth/
 # Local scratch output
 .tmp-*
 
+# Spike local clones / run scratch (not tracked)
+data/eval/spikes/**/.run/
+docs/spikes/**/poc/**/graphify-out/
+
 # Private evaluation corpora / results (raw tickets, OpenAPI, PII) — never commit
 data/eval/private/**
 !data/eval/private/README.md

@@ -1,0 +1,16 @@
+{
+  "case_id": "pair_stripe-08",
+  "status": "draft",
+  "reviewer_a": "",
+  "reviewer_b": "",
+  "affected_files": [
+    "stripe/util.py"
+  ],
+  "affected_tests": [
+    "tests/test_util.py"
+  ],
+  "excluded_paths": [],
+  "disagreements": [],
+  "notes": "Draft heuristic curation only. PROTOCOL \u00a75 requires two named human reviewers before status=frozen; do not score until then.",
+  "curation_method": "heuristic_draft_pending_human_dual_review"
+}

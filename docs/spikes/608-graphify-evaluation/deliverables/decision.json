@@ -1,0 +1,19 @@
+{
+  "scope": "issue_608_supplier_adapter_for_731",
+  "outcome": "INCONCLUSIVE",
+  "recommend_graphify_default": false,
+  "conditions": [],
+  "reasons": [
+    "cannot score: cannot score: manifest not frozen",
+    "corpus/GT must be frozen with dual human review before GO/NO_GO",
+    "remeasure Graphify at consumer_pre_sha after harness fixes"
+  ],
+  "not_734_product_decision": true,
+  "metrics_snapshot": null,
+  "sg_status": "blocked",
+  "invalidation_notes": [
+    "cannot score: cannot score: manifest not frozen",
+    "corpus/GT must be frozen with dual human review before GO/NO_GO",
+    "remeasure Graphify at consumer_pre_sha after harness fixes"
+  ]
+}

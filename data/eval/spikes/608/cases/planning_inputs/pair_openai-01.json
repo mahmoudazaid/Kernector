@@ -1,0 +1,13 @@
+{
+  "case_id": "pair_openai-01",
+  "planning_story": "[Azure] Add \"deployments.*\" commands to the CLI\n\n* Add `deployments.list`,  `deployments.get`, `deployments.delete` and `deployments.create` commands to manage deployments for azure endpoints\r\n\r\nTo use the CLI with azure endpoints:\r\n```bash\r\nexport OPENAI_API_BASE=\"...\"\r\nexport OPENAI_API_TYPE=\"azure\"\r\nexport OPENAI_API_KEY=\"...\"\r\n```",
+  "producer_pre_sha": "5b2ca2802bbe07c128d9ec1c4a6f9f5b3766201b",
+  "consumer_pre_sha": "ec4943f93c34a34e74a52ba428575bb5b3efceb0",
+  "producer_repo": "openai/openai-openapi",
+  "consumer_repo": "openai/openai-python",
+  "requirement_change_statement": "Planning requirement from consumer PR title/body as of open time: [Azure] Add \"deployments.*\" commands to the CLI",
+  "pins": {
+    "consumer_base_sha": "ec4943f93c34a34e74a52ba428575bb5b3efceb0",
+    "pr_created_at": "2023-01-03T14:58:31Z"
+  }
+}

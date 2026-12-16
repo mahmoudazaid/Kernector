@@ -1,0 +1,13 @@
+{
+  "baselines_run": [],
+  "sourcegraph": "blocked",
+  "graphify_graphs": {},
+  "leakage_controls_green": false,
+  "timings_sec_mean": {},
+  "note": "Prior tip-clone predictions invalidated. Re-run run_baselines.py after manifest/GT re-freeze. leakage_controls_green=false until per-case consumer_pre_sha graphs are recorded.",
+  "invalidated_prediction_dirs": [
+    "FO",
+    "G",
+    "G+FO"
+  ]
+}
