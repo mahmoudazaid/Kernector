@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-external-ref-7a419a1c",
+    "k735-external-ref-06fd013f",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-in3_irra:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-srulwaks:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -48,14 +48,14 @@
   "staged": {
     "baseline": {
       "sha256": "933ee2d27deb7946656371e051b3f656e50e3bbdf2a613e87806dd22ab89d58f",
-      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "opaque_digest": "75b4b3c2961221da5188a74d18a6b063bd2f54e768950d235305a7c183ec27cc",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
     },
     "candidate": {
       "sha256": "cda982cfc8dd86a41c898a5231b9b39770c29adbe73b9459101f952858fad5c0",
-      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "opaque_digest": "867ab959f61472ecc1177d2717c1eb57ec128448bdb8e7d7a42899a75fa54676",
       "bundled": false,
       "referenced_files": [],
       "unresolved_relative_refs": []
@@ -66,7 +66,7 @@
   "stderr": "Error: failed to load revision spec from \"/fixtures/candidate.json\": encountered disallowed external reference: \"https://example.invalid/schemas/Secret.json\"\n",
   "timed_out": false,
   "truncated": false,
-  "elapsed_ms": 140.2388330316171,
+  "elapsed_ms": 117.41083295783028,
   "mapped": {
     "classification": "unknown",
     "change_status": "unknown",
@@ -77,5 +77,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-16T08:25:51.967302+00:00"
+  "captured_at": "2026-12-16T08:59:03.039484+00:00"
 }

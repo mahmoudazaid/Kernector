@@ -22,6 +22,8 @@ sys.path.insert(0, str(POC_DIR))
 from poc_core import (  # noqa: E402
     _PASSWD_LINE,
     classify_oasdiff_result,
+    opaque_surface_digest,
+    opaque_surfaces_differ,
 )
 
 
@@ -104,6 +106,118 @@ def test_empty_diff_fingerprint_mismatch_is_unconfirmed() -> None:
     assert mapped["change_status"] == "unknown"
 
 
+def _minimal_openapi(*, extra_path: dict | None = None, servers=None) -> dict:
+    paths = {
+        "/items": {
+            "get": {
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {"type": "string"},
+                        "style": "form",
+                        "explode": True,
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {"id": {"type": "string"}},
+                                }
+                            }
+                        },
+                    }
+                },
+            }
+        }
+    }
+    if extra_path is not None:
+        paths.update(extra_path)
+    doc: dict = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": paths,
+    }
+    if servers is not None:
+        doc["servers"] = servers
+    return doc
+
+
+def test_opaque_safe_additions_do_not_mismatch() -> None:
+    """New endpoints / properties / param order must stay non-opaque."""
+    base = _minimal_openapi()
+    # New endpoint whose parameters set style/explode.
+    with_endpoint = _minimal_openapi(
+        extra_path={
+            "/other": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "x",
+                            "in": "query",
+                            "schema": {"type": "string"},
+                            "style": "form",
+                            "explode": True,
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    # New optional response property named ``style``.
+    with_style_prop = _minimal_openapi()
+    props = with_style_prop["paths"]["/items"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["properties"]
+    props["style"] = {"type": "string"}
+    # New optional parameter placed before one that sets style.
+    with_reordered = _minimal_openapi()
+    with_reordered["paths"]["/items"]["get"]["parameters"] = [
+        {"name": "limit", "in": "query", "schema": {"type": "integer"}},
+        *with_reordered["paths"]["/items"]["get"]["parameters"],
+    ]
+    base_raw = json.dumps(base).encode()
+    for cand in (with_endpoint, with_style_prop, with_reordered):
+        assert opaque_surfaces_differ(base_raw, json.dumps(cand).encode()) is False
+        assert opaque_surface_digest(base_raw) is not None
+        assert opaque_surface_digest(json.dumps(cand).encode()) is not None
+
+
+def test_opaque_shared_residual_mismatches() -> None:
+    base = _minimal_openapi(servers=[{"url": "/v1"}])
+    # Path-level servers change.
+    path_servers = _minimal_openapi()
+    path_servers["paths"]["/items"]["servers"] = [{"url": "/v2"}]
+    # allowEmptyValue flip on shared param.
+    empty_flip = _minimal_openapi()
+    empty_flip["paths"]["/items"]["get"]["parameters"][0]["allowEmptyValue"] = False
+    base_with_empty = _minimal_openapi()
+    base_with_empty["paths"]["/items"]["get"]["parameters"][0]["allowEmptyValue"] = True
+    # Root servers change.
+    root_servers = _minimal_openapi(servers=[{"url": "/v2"}])
+    base_raw = json.dumps(base).encode()
+    assert opaque_surfaces_differ(base_raw, json.dumps(root_servers).encode()) is True
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(_minimal_openapi()).encode(),
+            json.dumps(path_servers).encode(),
+        )
+        is True
+    )
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(base_with_empty).encode(),
+            json.dumps(empty_flip).encode(),
+        )
+        is True
+    )
+
+
 def test_info_plus_opaque_mismatch_is_unconfirmed() -> None:
     info_item = [
         {
@@ -131,22 +245,23 @@ def test_info_plus_opaque_mismatch_is_unconfirmed() -> None:
     assert mapped["changes"]
 
 
-def test_validate_evidence_passes_on_committed_artifacts() -> None:
-    """CI guard: committed evidence must keep PROTOCOL gates green."""
-    import runpy
+def test_validate_evidence_passes_on_committed_artifacts(tmp_path: Path) -> None:
+    """CI guard: committed evidence must keep PROTOCOL gates green.
 
+    Writes the recomputed report to ``tmp_path`` so a wrong committed
+    ``gate_report.json`` is not silently rewritten. Asserts the committed
+    report matches the validator output.
+    """
     validate_path = SPIKE_ROOT / "poc" / "validate_evidence.py"
+    committed = SPIKE_ROOT / "evidence" / "gate_report.json"
     assert validate_path.is_file()
-    if not (SPIKE_ROOT / "evidence" / "gate_report.json").is_file():
-        pytest.skip("evidence not generated yet")
-    # Run as __main__ would, but capture SystemExit code.
-    try:
-        runpy.run_path(str(validate_path), run_name="__not_main__")
-        # Importing without __main__ just defines helpers; invoke main().
-        sys.path.insert(0, str(POC_DIR))
-        import validate_evidence as ve  # noqa: E402
+    assert committed.is_file(), "committed gate_report.json is required"
+    committed_report = json.loads(committed.read_text(encoding="utf-8"))
+    sys.path.insert(0, str(POC_DIR))
+    import validate_evidence as ve  # noqa: E402
 
-        code = ve.main()
-    except SystemExit as exc:
-        code = int(exc.code or 0)
+    out_path = tmp_path / "gate_report.json"
+    code = ve.main(report_path=out_path)
     assert code == 0, "validate_evidence.py must exit 0 on committed evidence"
+    recomputed = json.loads(out_path.read_text(encoding="utf-8"))
+    assert recomputed == committed_report

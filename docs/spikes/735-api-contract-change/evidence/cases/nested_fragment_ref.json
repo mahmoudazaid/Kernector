@@ -17,7 +17,7 @@
     "docker",
     "run",
     "--name",
-    "k735-nested-fragment-ref-d56287da",
+    "k735-nested-fragment-ref-f74e64a1",
     "--pull=never",
     "--network=none",
     "--read-only",
@@ -31,7 +31,7 @@
     "--user",
     "501:20",
     "-v",
-    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-6hdhzw71:/fixtures:ro",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-t_t9mrtv:/fixtures:ro",
     "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
     "changelog",
     "/fixtures/baseline.json",
@@ -48,7 +48,7 @@
   "staged": {
     "baseline": {
       "sha256": "07ddc00bac297c81089cd0d6ca22135282087b041052cef68ca3b9f155ad3ee4",
-      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "opaque_digest": "7c7d9c6d401f3f2ce5f4478997438e8307ac3371e7b623508d3372c1f06d7a26",
       "bundled": false,
       "referenced_files": [
         "schemas.json"
@@ -59,7 +59,7 @@
     },
     "candidate": {
       "sha256": "756b5bd71d1936d0f78aafc23497e8a10dc7e5b8dfb98a3857ecdc8bac7c4bfb",
-      "opaque_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "opaque_digest": "d36a1c7c33965f89dbd192724e0f3699252c8185e7f601ad90ac19ea6f9f84d1",
       "bundled": false,
       "referenced_files": [
         "schemas_candidate.json"
@@ -74,7 +74,7 @@
   "stderr": "Error: failed to load base spec from \"/fixtures/baseline.json\": encountered disallowed external reference: \"./schemas.json#/components/schemas/Outer\"\n",
   "timed_out": false,
   "truncated": false,
-  "elapsed_ms": 166.69458302203566,
+  "elapsed_ms": 122.53675004467368,
   "mapped": {
     "classification": "unknown",
     "change_status": "unknown",
@@ -85,5 +85,5 @@
     "unauthorized_file_access": 0
   },
   "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
-  "captured_at": "2026-12-16T08:25:55.898970+00:00"
+  "captured_at": "2026-12-16T08:59:06.458935+00:00"
 }

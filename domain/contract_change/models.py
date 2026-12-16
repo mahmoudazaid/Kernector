@@ -212,13 +212,16 @@ class ContractDocumentInput:
 
 
 def _fingerprint_file_bytes(raw_bytes: bytes) -> str:
-    """Per-file content hash via ADR 0012 ``fingerprint_text`` (LF-normalized)."""
+    """Per-file content hash via ADR 0012 ``fingerprint_text`` (LF-normalized).
+
+    Non-UTF-8 bytes (UTF-16 YAML, Latin-1, damaged uploads) get a stable
+    ``raw:`` + SHA-256 digest so callers can still build inputs and map
+    parse failures to ``unknown`` (D5) instead of raising here.
+    """
     try:
         text = raw_bytes.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise DomainValidationError(
-            "contract document bytes must be UTF-8 for fingerprinting"
-        ) from exc
+    except UnicodeDecodeError:
+        return "raw:" + hashlib.sha256(raw_bytes).hexdigest()
     return fingerprint_text(text)
 
 

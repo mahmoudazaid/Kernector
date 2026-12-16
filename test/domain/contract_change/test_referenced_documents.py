@@ -85,3 +85,16 @@ def test_fingerprint_includes_referenced_bytes() -> None:
         ),
     )
     assert alone != with_ref
+
+
+def test_fingerprint_accepts_non_utf8_bytes() -> None:
+    """Non-UTF-8 uploads must fingerprint, not raise (D5 → unknown)."""
+    latin1 = "café".encode("latin-1")
+    digest = fingerprint_contract_document(latin1)
+    utf8 = fingerprint_contract_document("café".encode("utf-8"))
+    assert digest != utf8
+    assert fingerprint_contract_document(latin1) == digest
+    # File-level digest uses the raw: prefix inside the composite JSON.
+    from domain.contract_change.models import _fingerprint_file_bytes
+
+    assert _fingerprint_file_bytes(latin1).startswith("raw:")

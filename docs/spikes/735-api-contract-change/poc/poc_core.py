@@ -223,41 +223,300 @@ def _unknown(reason: str, completeness: str = "complete", changes: list | None =
     }
 
 
-def _collect_opaque_surface(node: object, out: list[object], path: str = "") -> None:
-    """Collect oasdiff-blind fields: servers, style/explode/allowReserved, encoding, callbacks, xml."""
+# Text/metadata ignored when comparing shared residual surfaces.
+_TEXT_ONLY_KEYS = frozenset(
+    {
+        "description",
+        "summary",
+        "title",
+        "example",
+        "examples",
+        "externalDocs",
+        "tags",
+        "deprecated",
+    }
+)
+# Name-keyed maps: compare only keys present in both (additions/removals ignored).
+_MAP_CONTAINERS = frozenset(
+    {
+        "paths",
+        "properties",
+        "content",
+        "schemas",
+        "headers",
+        "securitySchemes",
+        "definitions",
+        "webhooks",
+        "components",
+        "responses",
+    }
+)
+_PATH_OPERATIONS = frozenset(
+    {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+)
+# Fields oasdiff generally covers when present on both sides; recurse into them.
+# Reverse allowlist: anything else on a shared element is residual.
+_OASDIFF_CHECKED_KEYS = frozenset(
+    {
+        "openapi",
+        "swagger",
+        "info",
+        "jsonSchemaDialect",
+        "type",
+        "format",
+        "required",
+        "items",
+        "additionalProperties",
+        "allOf",
+        "oneOf",
+        "anyOf",
+        "not",
+        "enum",
+        "const",
+        "nullable",
+        "readOnly",
+        "writeOnly",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "minLength",
+        "maxLength",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "pattern",
+        "multipleOf",
+        "minProperties",
+        "maxProperties",
+        "requestBody",
+        "responses",
+        "schema",
+        "security",
+        "operationId",
+        "name",
+        "in",
+        "$ref",
+        "ref",
+        "parameters",
+        *_MAP_CONTAINERS,
+        *_PATH_OPERATIONS,
+    }
+)
+
+
+def _param_key(param: object) -> tuple[str, str] | None:
+    if not isinstance(param, dict):
+        return None
+    name = param.get("name")
+    location = param.get("in")
+    if isinstance(name, str) and isinstance(location, str):
+        return (location, name)
+    return None
+
+
+def _canonical(value: object) -> str:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def _is_param_list(node: object) -> bool:
+    if not isinstance(node, list) or not node:
+        return False
+    return all(isinstance(item, dict) and "in" in item and "name" in item for item in node)
+
+
+def _residual_projection(node: object) -> object:
+    """Project one tree to residual fields only (for per-doc digest / drift)."""
     if isinstance(node, list):
-        for index, item in enumerate(node):
-            _collect_opaque_surface(item, out, f"{path}/{index}")
-        return
+        if _is_param_list(node):
+            return [
+                _residual_projection(item)
+                for item in sorted(
+                    (i for i in node if _param_key(i) is not None),
+                    key=lambda i: _param_key(i) or ("", ""),
+                )
+            ]
+        return [_residual_projection(item) for item in node]
     if not isinstance(node, dict):
-        return
-    if path == "" and "servers" in node:
-        out.append(["servers", node.get("servers")])
-    for key in ("style", "explode", "allowReserved"):
-        if key in node:
-            out.append([f"{path}/{key}", node.get(key)])
-    if "encoding" in node:
-        out.append([f"{path}/encoding", node.get("encoding")])
-    if "callbacks" in node:
-        out.append([f"{path}/callbacks", node.get("callbacks")])
-    if "xml" in node:
-        out.append([f"{path}/xml", node.get("xml")])
+        return node
+    out: dict[str, object] = {}
     for key, value in node.items():
-        if key in ("servers", "encoding", "callbacks", "xml"):
+        if key in _TEXT_ONLY_KEYS or (isinstance(key, str) and key.startswith("x-")):
             continue
-        _collect_opaque_surface(value, out, f"{path}/{key}")
+        if key in _MAP_CONTAINERS or key in _PATH_OPERATIONS:
+            if isinstance(value, dict):
+                nested = {
+                    child: _residual_projection(child_val)
+                    for child, child_val in sorted(value.items())
+                }
+                # Keep empty maps so digest stays stable when only names differ.
+                out[key] = nested
+            else:
+                out[key] = _residual_projection(value)
+            continue
+        if key == "parameters" and _is_param_list(value):
+            out[key] = _residual_projection(value)
+            continue
+        if key in _OASDIFF_CHECKED_KEYS:
+            projected = _residual_projection(value)
+            if projected not in ({}, []):
+                out[key] = projected
+            continue
+        out[key] = value
+    return out
+
+
+def _shared_opaque_differs(
+    baseline: object, candidate: object, *, as_map: bool = False
+) -> bool:
+    """True when residual fields differ on elements present in both trees.
+
+    When ``as_map`` is true the node is a name-keyed map (paths, properties,
+    content, …): only shared keys are compared and additions are ignored.
+    """
+    if isinstance(baseline, dict) and isinstance(candidate, dict):
+        if as_map:
+            for child in set(baseline) & set(candidate):
+                left, right = baseline[child], candidate[child]
+                # Nested OpenAPI maps under components (schemas, …) stay maps.
+                child_as_map = (
+                    isinstance(left, dict)
+                    and isinstance(right, dict)
+                    and child in _MAP_CONTAINERS
+                )
+                if _shared_opaque_differs(left, right, as_map=child_as_map):
+                    return True
+            return False
+
+        # Name-keyed maps: compare only keys present in both.
+        for map_key in _MAP_CONTAINERS:
+            if map_key not in baseline or map_key not in candidate:
+                continue
+            left_map, right_map = baseline[map_key], candidate[map_key]
+            if not isinstance(left_map, dict) or not isinstance(right_map, dict):
+                if _canonical(left_map) != _canonical(right_map):
+                    return True
+                continue
+            if _shared_opaque_differs(left_map, right_map, as_map=True):
+                return True
+            # oasdiff misses removing/changing the ``default`` response.
+            if map_key == "responses":
+                if ("default" in left_map) != ("default" in right_map):
+                    return True
+                if "default" in left_map and "default" in right_map:
+                    if _shared_opaque_differs(
+                        left_map["default"], right_map["default"]
+                    ):
+                        return True
+
+        # Shared path operations are objects, not maps.
+        for op in _PATH_OPERATIONS:
+            if op not in baseline or op not in candidate:
+                continue
+            if _shared_opaque_differs(baseline[op], candidate[op]):
+                return True
+
+        if "parameters" in baseline and "parameters" in candidate:
+            left_params = baseline["parameters"]
+            right_params = candidate["parameters"]
+            if _is_param_list(left_params) or _is_param_list(right_params):
+                left_map = {
+                    key: item
+                    for item in (left_params if isinstance(left_params, list) else [])
+                    if (key := _param_key(item)) is not None
+                }
+                right_map = {
+                    key: item
+                    for item in (right_params if isinstance(right_params, list) else [])
+                    if (key := _param_key(item)) is not None
+                }
+                for key in set(left_map) & set(right_map):
+                    if _shared_opaque_differs(left_map[key], right_map[key]):
+                        return True
+            elif _shared_opaque_differs(left_params, right_params):
+                return True
+
+        # Recurse into other checked structural fields present on both sides.
+        for key in sorted(set(baseline) & set(candidate)):
+            if key in _TEXT_ONLY_KEYS or key in _MAP_CONTAINERS or key in _PATH_OPERATIONS:
+                continue
+            if key == "parameters":
+                continue
+            if isinstance(key, str) and key.startswith("x-"):
+                continue
+            if key in _OASDIFF_CHECKED_KEYS:
+                if _shared_opaque_differs(baseline[key], candidate[key]):
+                    return True
+                continue
+            # Residual field on a shared element.
+            if _canonical(baseline[key]) != _canonical(candidate[key]):
+                return True
+
+        # Residual keys present on only one side of a shared object.
+        for key in set(baseline) | set(candidate):
+            if key in _TEXT_ONLY_KEYS or key in _MAP_CONTAINERS or key in _PATH_OPERATIONS:
+                continue
+            if key == "parameters" or key in _OASDIFF_CHECKED_KEYS:
+                continue
+            if isinstance(key, str) and key.startswith("x-"):
+                continue
+            if (key in baseline) != (key in candidate):
+                return True
+        # oasdiff misses schema↔content switches and content-only parameter
+        # media-type changes on shared elements.
+        for key in ("schema", "content"):
+            if (key in baseline) != (key in candidate):
+                return True
+        return False
+
+    if isinstance(baseline, list) and isinstance(candidate, list):
+        if _is_param_list(baseline) or _is_param_list(candidate):
+            left_map = {
+                key: item
+                for item in baseline
+                if (key := _param_key(item)) is not None
+            }
+            right_map = {
+                key: item
+                for item in candidate
+                if (key := _param_key(item)) is not None
+            }
+            for key in set(left_map) & set(right_map):
+                if _shared_opaque_differs(left_map[key], right_map[key]):
+                    return True
+            return False
+        n = min(len(baseline), len(candidate))
+        for index in range(n):
+            if _shared_opaque_differs(baseline[index], candidate[index]):
+                return True
+        return False
+
+    return _canonical(baseline) != _canonical(candidate)
 
 
 def opaque_surface_digest(raw: bytes) -> str | None:
-    """Hash fields oasdiff is known to miss; ``None`` when the document cannot be parsed."""
+    """Digest of one document's residual projection (evidence drift checks)."""
     try:
         doc = load_document(raw)
     except (UnicodeDecodeError, ValueError):
         return None
-    surface: list[object] = []
-    _collect_opaque_surface(doc, surface)
-    encoded = json.dumps(surface, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return sha256_bytes(encoded.encode("utf-8"))
+    return sha256_bytes(_canonical(_residual_projection(doc)).encode("utf-8"))
+
+
+def opaque_surfaces_differ(baseline_raw: bytes, candidate_raw: bytes) -> bool | None:
+    """True when shared-element residual fields differ (oasdiff-blind deltas).
+
+    Only elements present in both documents are compared. Parameters match by
+    ``(in, name)``; property / path / response keys match by name. Text-only
+    fields and keys oasdiff typically covers are ignored (reverse allowlist).
+    New endpoints or newly added properties therefore do not create a mismatch.
+    """
+    try:
+        baseline = load_document(baseline_raw)
+        candidate = load_document(candidate_raw)
+    except (UnicodeDecodeError, ValueError):
+        return None
+    return _shared_opaque_differs(baseline, candidate)
 
 
 def classify_oasdiff_result(
@@ -272,18 +531,21 @@ def classify_oasdiff_result(
     candidate_fingerprint: str | None = None,
     baseline_opaque: str | None = None,
     candidate_opaque: str | None = None,
+    opaque_mismatch: bool | None = None,
 ) -> dict:
     """Map one engine outcome to ADR 0021 evidence fields.
 
     Inputs are restricted to engine output, run-control state, the
     content-derived precheck code, staged fingerprints, and opaque-surface
-    digests. Gold labels are never consulted.
+    comparison. Gold labels are never consulted.
 
     Empty ``[]`` with differing fingerprints is ``unknown`` /
     ``unconfirmed_change``. INFO-only (or empty) results still become
-    ``unknown`` when opaque-surface digests differ (servers / style /
-    explode / encoding / callbacks / xml), because those deltas can ride
-    alongside a harmless INFO finding.
+    ``unknown`` when shared-element residual fields differ (oasdiff-blind
+    deltas such as ``servers``, ``style``/``explode``, ``encoding``,
+    ``allowEmptyValue``, OAuth flows, ``links``), because those can ride
+    alongside a harmless INFO finding. New endpoints / new properties do
+    not trigger the opaque mismatch.
     """
     combined = f"{stdout}\n{stderr}"
     safety = {
@@ -361,11 +623,12 @@ def classify_oasdiff_result(
     if any(i["classification"] == "unknown" for i in items):
         return {**_unknown("unconfirmed_change", changes=items), **safety}
 
-    opaque_mismatch = (
-        baseline_opaque is not None
-        and candidate_opaque is not None
-        and baseline_opaque != candidate_opaque
-    )
+    if opaque_mismatch is None:
+        opaque_mismatch = (
+            baseline_opaque is not None
+            and candidate_opaque is not None
+            and baseline_opaque != candidate_opaque
+        )
     fingerprint_mismatch = (
         baseline_fingerprint is not None
         and candidate_fingerprint is not None

@@ -34,7 +34,7 @@
         "item_breaking_precision": 1.0,
         "transmission": 0,
         "unauthorized_file_access": 0,
-        "p95_ms": 258.9314999640919,
+        "p95_ms": 166.64262500125915,
         "p95_method": "nearest_rank_ceil",
         "repeatability": 1.0
       },

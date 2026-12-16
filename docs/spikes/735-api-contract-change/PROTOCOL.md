@@ -69,7 +69,7 @@ Minimum distribution (enforced by `poc/validate_evidence.py`):
 
 `poc/poc_core.classify_oasdiff_result` receives exit code, stdout, stderr,
 timed_out/truncated state, the precheck code, staged fingerprints, and
-opaque-surface digests (`servers`, parameter `style`/`explode`/`allowReserved`,
+opaque-surface comparison on shared elements only (reverse allowlist; e.g. `servers`, parameter `style`/`explode`/`allowReserved`,
 `encoding`, `callbacks`, `xml`). It never reads buckets, `expected_*` or gold
 items.
 
@@ -81,7 +81,7 @@ items.
 | Unparseable stdout, or exit 1 without ERR item | `unknown` + `comparison_failed` |
 | Any ERR item | `breaking` + `changed` |
 | WARN item(s), no ERR | `unknown` + `unconfirmed_change` |
-| No ERR, opaque-surface digest mismatch | `unknown` + `unconfirmed_change` (even when INFO items are present) |
+| No ERR, shared-element opaque-surface mismatch | `unknown` + `unconfirmed_change` (even when INFO items are present) |
 | INFO only, opaque surfaces match | `non_breaking` + `changed` |
 | `[]` with matching fingerprints | `non_breaking` + `unchanged` |
 | `[]` with differing fingerprints | `unknown` + `unconfirmed_change` (never `non_breaking`) |

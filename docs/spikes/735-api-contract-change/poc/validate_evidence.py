@@ -27,6 +27,7 @@ from poc_core import (  # noqa: E402
     classify_oasdiff_result,
     gold_location,
     opaque_surface_digest,
+    opaque_surfaces_differ,
     precheck_document,
     relative_ref_files,
     sha256_bytes,
@@ -135,7 +136,7 @@ def _content_pair_key(case: dict) -> tuple[str, str]:
     return (case["baseline"]["sha256"], case["candidate"]["sha256"])
 
 
-def main() -> int:
+def main(*, report_path: Path | None = None) -> int:
     payload = json.loads(CASES_PATH.read_text(encoding="utf-8"))
     cases = payload["cases"]
     errors: list[str] = []
@@ -287,21 +288,32 @@ def main() -> int:
         staged = ev.get("staged") or {}
         baseline_opaque = (staged.get("baseline") or {}).get("opaque_digest")
         candidate_opaque = (staged.get("candidate") or {}).get("opaque_digest")
-        if baseline_opaque is None or candidate_opaque is None:
-            # Recompute from fixtures when older evidence omitted opaque digests.
-            for side, key in (("baseline", "baseline_opaque"), ("candidate", "candidate_opaque")):
-                source = SPIKE_ROOT / case[side]["path"]
-                try:
-                    bundle = bundle_relative_refs(
-                        source.read_bytes(), source=source, root=source.parent
-                    )
-                    digest = opaque_surface_digest(bundle["bytes"])
-                except (ValueError, KeyError, UnicodeDecodeError, OSError):
-                    digest = None
-                if side == "baseline":
-                    baseline_opaque = baseline_opaque or digest
-                else:
-                    candidate_opaque = candidate_opaque or digest
+        opaque_mismatch = None
+        bundled_bytes: dict[str, bytes] = {}
+        for side in ("baseline", "candidate"):
+            source = SPIKE_ROOT / case[side]["path"]
+            try:
+                bundle = bundle_relative_refs(
+                    source.read_bytes(), source=source, root=source.parent
+                )
+                digest = opaque_surface_digest(bundle["bytes"])
+                bundled_bytes[side] = bundle["bytes"]
+            except (ValueError, KeyError, UnicodeDecodeError, OSError):
+                digest = None
+            stored = (staged.get(side) or {}).get("opaque_digest")
+            if digest is not None and stored is not None and stored != digest:
+                errors.append(
+                    f"{case['id']} staged {side} opaque_digest drift: "
+                    f"{stored!r} != recomputed {digest!r}"
+                )
+            if side == "baseline":
+                baseline_opaque = digest if digest is not None else baseline_opaque
+            else:
+                candidate_opaque = digest if digest is not None else candidate_opaque
+        if "baseline" in bundled_bytes and "candidate" in bundled_bytes:
+            opaque_mismatch = opaque_surfaces_differ(
+                bundled_bytes["baseline"], bundled_bytes["candidate"]
+            )
         mapped = classify_oasdiff_result(
             exit_code=ev["exit_code"],
             stdout=ev["stdout"],
@@ -313,6 +325,7 @@ def main() -> int:
             candidate_fingerprint=(staged.get("candidate") or {}).get("sha256"),
             baseline_opaque=baseline_opaque,
             candidate_opaque=candidate_opaque,
+            opaque_mismatch=opaque_mismatch,
         )
         stored = ev["mapped"]
         if any(stored.get(k) != mapped.get(k) for k in MAPPED_KEYS):
@@ -536,8 +549,9 @@ def main() -> int:
         "negotiable_failures": negotiable_failures,
         "protocol_errors": errors,
     }
-    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    out_path = report_path if report_path is not None else REPORT_PATH
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["sections"]["engine_runtime"]["metrics"], indent=2))
     if non_waivable_failures or errors:
         print("NON-WAIVABLE or PROTOCOL failures:", file=sys.stderr)

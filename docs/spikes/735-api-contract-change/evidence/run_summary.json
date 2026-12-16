@@ -16,7 +16,7 @@
     "digest_match": true
   },
   "latency_case_id": "unchanged_00",
-  "latency_p95_ms": 258.9314999640919,
+  "latency_p95_ms": 166.64262500125915,
   "p95_method": "nearest_rank_ceil",
   "repeatability_case_id": "breaking_00",
   "repeatability_rate": 1.0,

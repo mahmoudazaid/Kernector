@@ -33,6 +33,7 @@ from poc_core import (  # noqa: E402
     bundle_relative_refs,
     classify_oasdiff_result,
     opaque_surface_digest,
+    opaque_surfaces_differ,
     precheck_document,
     sha256_bytes,
     sha256_file,
@@ -249,6 +250,20 @@ def run_case(case: dict) -> dict:
             shutil.rmtree(stage_dir, ignore_errors=True)
 
     staged = record.get("staged") or {}
+    opaque_mismatch = None
+    if precheck_reason is None:
+        try:
+            bundled = {}
+            for side in ("baseline", "candidate"):
+                source = SPIKE_ROOT / case[side]["path"]
+                bundled[side] = bundle_relative_refs(
+                    source.read_bytes(), source=source, root=source.parent
+                )["bytes"]
+            opaque_mismatch = opaque_surfaces_differ(
+                bundled["baseline"], bundled["candidate"]
+            )
+        except (ValueError, KeyError, UnicodeDecodeError, OSError):
+            opaque_mismatch = None
     mapped = classify_oasdiff_result(
         exit_code=record["exit_code"],
         stdout=record["stdout"],
@@ -260,6 +275,7 @@ def run_case(case: dict) -> dict:
         candidate_fingerprint=(staged.get("candidate") or {}).get("sha256"),
         baseline_opaque=(staged.get("baseline") or {}).get("opaque_digest"),
         candidate_opaque=(staged.get("candidate") or {}).get("opaque_digest"),
+        opaque_mismatch=opaque_mismatch,
     )
     return {
         "case_id": case["id"],

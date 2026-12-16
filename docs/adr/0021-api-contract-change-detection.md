@@ -181,7 +181,7 @@ production adapter after Gate B and PoC gates.
 | Invocation | **Measured** — PoC pulls and runs `tufin/oasdiff@sha256:7e3e…be456` only (never the tag) and exits non-zero if the local repo digest differs |
 | Uniform flag set | **Measured** — every case runs `changelog -f json --fail-on ERR --allow-external-refs=false` with the same hardening flags; no per-case or per-label flags |
 | CLI exit-code mapping | **Measured** — with `--fail-on ERR`: exit 1 iff an ERR item is present, exit 0 otherwise; load failures exit 102 (unresolved ref) or 123 (disallowed external ref); signal exits (≥128) mean the run was stopped. Numeric JSON `level` 3=ERR, 2=WARN, 1=INFO |
-| ERR / WARN / INFO mapping | **Measured** — any ERR item ⇒ `breaking` + `changed`; WARN items without ERR ⇒ `unknown` + `unconfirmed_change` (completed, `change_status=unknown`); no ERR with opaque-surface mismatch (`servers`, parameter `style`/`explode`/`allowReserved`, `encoding`, `callbacks`, `xml`) ⇒ `unknown` + `unconfirmed_change` even when INFO items are present; INFO-only with matching opaque surfaces ⇒ `non_breaking` + `changed`; empty `[]` with matching fingerprints ⇒ `non_breaking` + `unchanged`; empty `[]` with differing fingerprints ⇒ `unknown` + `unconfirmed_change` (never `non_breaking`) |
+| ERR / WARN / INFO mapping | **Measured** — any ERR item ⇒ `breaking` + `changed`; WARN items without ERR ⇒ `unknown` + `unconfirmed_change` (completed, `change_status=unknown`); no ERR with opaque-surface mismatch on shared elements (reverse allowlist: fields oasdiff does not cover — e.g. `servers`, `style`/`explode`/`allowReserved`, `encoding`, `allowEmptyValue`, OAuth `flows`, `links`, `schema`↔`content` — ignoring text-only `description`/`example`/`tags`; compare only elements present in both documents, parameters by `in`+`name`, properties/paths by name) ⇒ `unknown` + `unconfirmed_change` even when INFO items are present; INFO-only with matching opaque surfaces ⇒ `non_breaking` + `changed`; empty `[]` with matching fingerprints ⇒ `non_breaking` + `unchanged`; empty `[]` with differing fingerprints ⇒ `unknown` + `unconfirmed_change` (never `non_breaking`) |
 | Version/shape precheck | **Measured requirement** — the engine diffs Swagger 2.0, `openapi: 4.0.0`, `{}` and path-less documents without error (reports ERR path removals), and `oasdiff validate` accepts `4.0.0`; callers must reject these before comparison (D2/D5) |
 | Relative `$ref` | **Measured requirement** — `--allow-external-refs=false` also refuses relative file refs; #736 normalization must bundle relative refs confined to the supplied `referenced_documents` / spec root into one document. Companion files that themselves contain fragment `#/...` refs must **not** be inlined (those fragments would re-base against the wrong document); leave them unresolved and fail closed. URI-scheme refs (`https:`, `file:`) and root escapes stay refused (`external_ref_unresolved` / `comparison_failed`) |
 
@@ -189,10 +189,13 @@ production adapter after Gate B and PoC gates.
 Swagger 2.0 input without error; misses Swagger 2.0 response schema type
 changes (returns `[]`); title/description-only changes return `[]`;
 parameter `style` / `explode` / `allowReserved`, request-body `encoding`,
-`servers`, `callbacks`, and `xml` deltas are also silent or can ride beside
-an INFO-only finding. An engine `[]` (or INFO-only with an opaque miss) does
-**not** prove semantic identity. #738 **must** compare normalized fingerprints
-and the opaque surface above: matching fingerprints may report
+`servers` (including path/operation), `callbacks`, `xml`, `allowEmptyValue`,
+OAuth `flows`, `links`, and `schema`↔`content` parameter switches are also
+silent or can ride beside an INFO-only finding. An engine `[]` (or INFO-only
+with an opaque miss) does **not** prove semantic identity. #738 **must**
+compare normalized fingerprints and a reverse-allowlist opaque surface on
+shared elements only (ignore text-only fields; do not treat new endpoints or
+new properties as opaque mismatches): matching fingerprints may report
 `non_breaking` + `unchanged`; differing fingerprints with empty `[]`, or any
 opaque-surface mismatch without ERR, must report `unknown` +
 `unconfirmed_change` (completeness `complete`). Never map those cases to
@@ -307,15 +310,17 @@ How the run was produced (re-run after PR #740 review):
 **Non-waivable failures:** none on this fixture set. **Negotiable failures:**
 none on this fixture set.
 
-**Gate B honesty — known breaking misses outside the recall figure:** four
-`known_engine_limit` cases (`explode`, `style`, `encoding`, `servers`) are
-real breaking structural deltas that oasdiff does not emit as ERR. Their
-expected result is `unknown` + `unconfirmed_change` (safe), so they are
-**excluded** from the 19/19 breaking recall numerator/denominator. If they
-were scored as required breaking detections, case recall would be 19/23
-(~83%), below the non-waivable 100% gate. Owner approval at Gate B must
-explicitly accept that these (and similar opaque misses) are handled as
-`unknown` rather than counted as breaking TPs. Authentication, parameter
+**Gate B honesty — known breaking misses outside the recall figure:** six
+cases contain a breaking structural delta whose expected result is `unknown`
++ `unconfirmed_change` (safe): four `known_engine_limit` cases (`explode`,
+`style`, `encoding`, `servers`), plus `known_limit_info_plus_opaque`
+(servers beside INFO) and `nested_fragment_ref` (type change behind a
+nested companion `#/` fragment). They are **excluded** from the 19/19
+breaking recall numerator/denominator. If they were scored as required
+breaking detections, case recall would be 19/25 (~76%), below the
+non-waivable 100% gate. Owner approval at Gate B must explicitly accept
+that these (and similar opaque misses) are handled as `unknown` rather
+than counted as breaking TPs. Authentication, parameter
 validation-constraint, and broader schema coverage are not measured here.
 
 Scope of these numbers: they cover the 61 synthetic fixtures only, including
