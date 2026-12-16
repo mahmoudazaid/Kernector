@@ -18,6 +18,7 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     ("sec-kpi", "Executive KPI Snapshot", "Headline counts, UNKNOWN reduction, eligibility funnel and measured-quality panels."),
     ("sec-heatmap", "Competitor Capability Heatmap", "Filter, search, sort and drill into every competitor x capability cell."),
     ("sec-config", "Configuration Comparison A–G", "Benchmark configurations, execution status and blockers. Null metrics render as N/A."),
+    ("sec-config-a-phases", "Config A Exploratory Phases", "Original vs citation-fix replay vs 50-doc / 589-doc / 30-case reruns. No Precision/Recall/F1 without reviewed GT."),
     ("sec-scenario", "Scenario Matrix", "Capability scenarios vs documented competitor coverage. Counts, not rankings."),
     ("sec-positioning", "Competitive Positioning", "Per-competitor documentation profile. Evidence is not comparable across competitors; no ranking."),
     ("sec-regional", "Regional Presence — Germany, EU and MENA", "Verified presence classes per region. UNKNOWN is not absence."),
@@ -152,6 +153,12 @@ const KNOWN=new Set(DATA.status_legend.map(s=>s.id).concat(['VERIFIED_CUSTOMERS'
 const scls=s=>KNOWN.has(s)?s:'NEUTRAL';
 const badge=(s,label)=>`<span class="badge st-${scls(s)}">${esc(label||s)}</span>`;
 const compName=id=>(DATA.competitors.find(c=>c.id===id)||{}).name||id;
+const configName=id=>{const c=(DATA.configuration_comparison||[]).find(x=>x.id===id);return c?(c.title||c.name||id):id;};
+const idName=(id,kind)=>{
+  if(kind==='config'){const n=configName(id);return n&&n!==id?`${esc(id)} — ${esc(n)}`:esc(id);}
+  const n=compName(id);return n&&n!==id?`${esc(id)} — ${esc(n)}`:esc(id);
+};
+const idNames=(ids,kind)=>(ids||[]).map(id=>idName(id,kind)).join(', ')||'—';
 const SHORT={VERIFIED_SUPPORTED:'S',VERIFIED_PARTIAL:'P',VERIFIED_UNSUPPORTED:'X',UNKNOWN:'?',NOT_APPLICABLE:'-'};
 let tableSeq=0;
 
@@ -299,15 +306,16 @@ function heatMatch(r){
 }
 function renderHeatmap(){
   const F=DATA.filters,opt=a=>'<option value="">All</option>'+a.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  const optComp='<option value="">All</option>'+F.competitors.map(v=>`<option value="${esc(v)}">${idName(v,'comp')}</option>`).join('');
   section('sec-heatmap').innerHTML=
-   `<div class="controls"><label>Competitor<select id="fComp">${opt(F.competitors)}</select></label>
+   `<div class="controls"><label>Competitor<select id="fComp">${optComp}</select></label>
     <label>Capability<select id="fCap">${opt(F.capabilities)}</select></label>
     <label>Status<select id="fStatus">${opt(F.statuses)}</select></label>
     <label>Evidence type<select id="fEv">${opt(F.evidence_types)}</select></label>
     <label>Search<input id="fSearch" type="search" placeholder="capability, URL, description"/></label>
     <button id="fReset" type="button">Reset</button><span class="note" id="heatCount"></span></div>
     <div class="grid-heat"><table id="heatGrid"><thead><tr><th>Competitor</th>${DATA.filters.capabilities.map(k=>`<th class="cap" data-nosort="1" title="${esc(k)}" data-cap="${esc(k)}">${esc(k)}</th>`).join('')}</tr></thead><tbody>
-    ${DATA.competitors.map(c=>`<tr><td><b>${esc(c.id)}</b> ${esc(c.name)}</td>${DATA.filters.capabilities.map(k=>{
+    ${DATA.competitors.map(c=>`<tr><td>${idName(c.id,'comp')}</td>${DATA.filters.capabilities.map(k=>{
       const h=DATA.heatmap.find(x=>x.competitor===c.id&&x.capability===k);if(!h)return '<td></td>';
       return `<td><button type="button" class="cellbtn bgc-${scls(h.status)}" data-c="${esc(c.id)}" data-k="${esc(k)}" title="${esc(c.id+' / '+k+': '+h.status)}">${SHORT[h.status]||'?'}</button></td>`;}).join('')}</tr>`).join('')}
     </tbody></table></div>
@@ -320,7 +328,7 @@ function renderHeatmap(){
       const r=DATA.heatmap.find(x=>x.competitor===b.dataset.c&&x.capability===b.dataset.k);b.classList.toggle('dim',!(r&&heatMatch(r)));});
     $('heatCount').textContent=`${rows.length} of ${DATA.heatmap.length} cells match`;
     $('heatTable').innerHTML=table(['ID','Name','Capability','Status','Evidence type','Evidence'],
-      rows.map(r=>({k:1,a:`data-drill="cell|${esc(r.competitor)}|${esc(r.capability)}"`,c:[esc(r.competitor),esc(r.name),esc(r.capability),badge(r.status),fmt(r.evidence_type),link(r.evidence_url,'link')]})),{filter:false});
+      rows.map(r=>({k:1,a:`data-drill="cell|${esc(r.competitor)}|${esc(r.capability)}"`,c:[idName(r.competitor,'comp'),esc(r.name),esc(r.capability),badge(r.status),fmt(r.evidence_type),link(r.evidence_url,'link')]})),{filter:false});
   };
   ['fComp','fCap','fStatus','fEv'].forEach(i=>$(i).addEventListener('change',apply));
   $('fSearch').addEventListener('input',apply);
@@ -333,14 +341,44 @@ function renderHeatmap(){
 
 /* 3. Configurations */
 function renderConfig(){
-  const rows=DATA.configuration_comparison.map(c=>({c:[`<b>${esc(c.id)}</b>`,esc(c.title),badge(c.status_label,c.status),c.measured?badge('MEASURED'):NA,
+  const rows=DATA.configuration_comparison.map(c=>({c:[idName(c.id,'config'),esc(c.title),badge(c.status_label,c.status),c.measured?badge('MEASURED'):NA,
     num(c.precision,3),num(c.recall,3),num(c.f1,3),fmt(c.sample_size||null),num(c.latency_p95_ms,0,' ms'),num(c.cost_per_analysis_usd,3),
     esc(c.blocker||''),esc(c.minimum_action||''),esc((c.related_issues||[]).join(', '))]}));
   section('sec-config').innerHTML=
    `<p class="note">Protocol acceptance: precision lower 95% bound &ge; ${DATA.protocol.precision_lb}, recall lower 95% bound &ge; ${DATA.protocol.recall_lb}; thresholds not relaxed. ${esc(DATA.benchmark_summary)}</p>`+
    table(['Config','Description','Status','Measured','Precision','Recall','F1','n','Latency p95','Cost / analysis','Blocker','Minimum action','Issues'],rows)+
    `<p class="note">Configuration F sub-configs (documentation-only unless noted):</p>`+
-   table(['Sub-config','Competitor','Execution status'],DATA.competitors.map(c=>({k:1,a:`data-drill="comp|${esc(c.id)}"`,c:[esc(c.id),esc(c.name),badge(c.status_label,c.execution_status)]})),{filter:false,maxh:'260px'});
+   table(['Sub-config','Competitor','Execution status'],DATA.competitors.map(c=>({k:1,a:`data-drill="comp|${esc(c.id)}"`,c:[idName(c.id,'comp'),esc(c.name),badge(c.status_label,c.execution_status)]})),{filter:false,maxh:'260px'});
+}
+
+/* 3b. Config A exploratory phase comparison */
+function renderConfigAPhases(){
+  const P=DATA.config_a_phase_comparison;if(!P){section('sec-config-a-phases').innerHTML='<p class="na">N/A — Config A phase results not loaded.</p>';return;}
+  const order=P.phase_order||[],labels=P.phase_labels||{};
+  const head=['Metric',...order.map(k=>labels[k]||k)];
+  const rows=(P.rows||[]).map(r=>({c:[esc(r.metric),...order.map(k=>{const v=(r.values||{})[k];return v==null||v===''?NA:esc(v);})]}));
+  const breakdown=order.map(k=>{
+    const ph=(P.phases||{})[k]||{};const b=ph.outcome_breakdown||{};
+    if(!ph.available)return null;
+    return `<div class="panel"><h3>${esc(labels[k]||k)} — root-cause breakdown</h3>`+
+      kv(Object.entries(b).map(([kk,vv])=>[kk,vv==null?NA:esc(vv)]))+
+      `<p class="note">Cases: ${fmt(ph.case_count)} · Indexed docs: ${fmt(ph.indexed_documents)} · Path: ${esc(ph.path||'missing')}</p></div>`;
+  }).filter(Boolean).join('');
+  const caseRows=[];
+  order.forEach(k=>{
+    const ph=(P.phases||{})[k]||{};
+    (ph.cases||[]).forEach(c=>caseRows.push({c:[
+      esc(labels[k]||k),esc(c.case_id),fmt(c.outcome),fmt(c.impact_count),
+      c.citations_valid===true?badge('VERIFIED_SUPPORTED','true'):c.citations_valid===false?badge('VERIFIED_UNSUPPORTED','false'):badge('NOT_APPLICABLE','N/A'),
+      fmt(c.claim_citation_valid)+'/'+fmt(c.claim_citation_total),fmt(c.latency_ms),fmt(c.citation_error)
+    ]}));
+  });
+  section('sec-config-a-phases').innerHTML=
+   `<p class="note">${esc(P.note||'')}</p>`+
+   table(head,rows,{filter:false})+
+   `<div class="grid2" style="margin-top:1rem">${breakdown||'<p class="na">No phase payloads available yet.</p>'}</div>`+
+   `<h3 class="note" style="margin-top:1rem;text-transform:uppercase">Per-case evidence and prediction comparison</h3>`+
+   (caseRows.length?table(['Phase','Case','Outcome','Impacts','Citations valid','Claim cite valid/total','Latency ms','Citation error'],caseRows,{maxh:'520px'}):'<p class="na">N/A — no case rows.</p>');
 }
 
 /* 4. Scenario matrix */
@@ -348,7 +386,7 @@ function renderScenario(){
   const rows=DATA.scenario_matrix.map(s=>({k:1,a:`data-drill="cap|${esc(s.capability)}"`,c:[esc(s.capability),
     (DATA.kernector[s.capability]?`${esc(DATA.kernector[s.capability].status)}`:NA),
     ...STATUS_ORDER.map(k=>esc(s.counts[k]||0)),
-    esc(s.supported_by.join(', ')||'—'),badge(s.measured_status),stack(s.counts,STATUS_ORDER)]}));
+    idNames(s.supported_by,'comp'),badge(s.measured_status),stack(s.counts,STATUS_ORDER)]}));
   section('sec-scenario').innerHTML=
    `<p class="note">Each scenario is a capability under test. Counts summarise documentation evidence across competitors and are <b>not</b> a ranking. Measured outcome is BLOCKED for every scenario until eligible_core &ge; 30.</p>`+
    table(['Scenario (capability)','Kernector maturity (unmeasured)',...STATUS_ORDER.map(s=>s.replace('VERIFIED_','')),'Competitors with VERIFIED_SUPPORTED','Measured','Mix'],rows);
@@ -406,7 +444,7 @@ function renderPricing(){
 function renderAdvantage(){
   const A=DATA.advantage_matrix;
   const rows=A.rows.map(r=>[esc(r.claim),esc(r.kernector),esc(r.competitors)]);
-  const kr=Object.entries(DATA.kernector).map(([k,v])=>({k:1,a:`data-drill="cap|${esc(k)}"`,c:[esc(k),esc(v.status),esc(v.notes||''),esc((DATA.scenario_matrix.find(s=>s.capability===k)||{supported_by:[]}).supported_by.join(', ')||'—')]}));
+  const kr=Object.entries(DATA.kernector).map(([k,v])=>({k:1,a:`data-drill="cap|${esc(k)}"`,c:[esc(k),esc(v.status),esc(v.notes||''),idNames((DATA.scenario_matrix.find(s=>s.capability===k)||{supported_by:[]}).supported_by,'comp')]}));
   section('sec-advantage').innerHTML=
    `<p class="note">${esc(A.note)} Kernector entries are maturity labels, not measured results; competitors are not ranked.</p>`+
    table(['Claim','Kernector','Competitor documentation'],rows,{filter:false})+
@@ -416,7 +454,7 @@ function renderAdvantage(){
 
 /* 10. Market entry */
 function renderMarketEntry(){
-  const rows=DATA.market_entry.map(m=>[`<b>${esc(m.title)}</b><div class="note">${esc(m.id)}</div>`,esc(m.existing_competitors.join(', ')),esc(m.target_customer_segment),
+  const rows=DATA.market_entry.map(m=>[`<b>${esc(m.title)}</b><div class="note">${esc(m.id)}</div>`,idNames(m.existing_competitors,'comp'),esc(m.target_customer_segment),
     badge('PARTIAL',m.opportunity_class),esc(m.evidence_strength),esc(m.recommended_action),esc(m.verified_competitor_coverage),esc(m.verified_differentiation),
     esc(m.adoption_friction),esc(m.switching_costs),esc((m.distribution_channels||[]).join('; ')),esc(m.implementation_readiness),
     esc((m.remaining_validation||[]).join('; ')),esc(m.customer_willingness_to_pay)]);
@@ -445,7 +483,7 @@ function renderQa(){
 
 /* 13. Sources */
 function renderSources(){
-  const rows=DATA.sources.map(s=>({c:[link(s.url),esc(s.count),esc(s.sections.join(', ')),esc(s.competitors.join(', '))]}));
+  const rows=DATA.sources.map(s=>({c:[link(s.url),esc(s.count),esc(s.sections.join(', ')),idNames(s.competitors,'comp')]}));
   section('sec-sources').innerHTML=`<p class="note">${DATA.sources.length} unique URLs. Click a URL to open in a new tab.</p>`+table(['URL','Citations','Used in','Competitors'],rows,{maxh:'640px'});
 }
 
@@ -458,7 +496,7 @@ function renderRoadmap(){
    `<p class="note">${esc(DATA.roadmap_note)}</p>`;
 }
 
-[renderKpi,renderHeatmap,renderConfig,renderScenario,renderPositioning,renderRegional,renderCustomers,renderPricing,renderAdvantage,renderMarketEntry,renderEvidence,renderQa,renderSources,renderRoadmap].forEach(f=>{try{f();}catch(err){console.error(f.name,err);}});
+[renderKpi,renderHeatmap,renderConfig,renderConfigAPhases,renderScenario,renderPositioning,renderRegional,renderCustomers,renderPricing,renderAdvantage,renderMarketEntry,renderEvidence,renderQa,renderSources,renderRoadmap].forEach(f=>{try{f();}catch(err){console.error(f.name,err);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
 const links=[...document.querySelectorAll('nav.toc a')];
 if('IntersectionObserver' in window){

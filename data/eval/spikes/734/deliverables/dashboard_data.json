@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-15T21:22:26.136554+00:00",
+  "generated_at": "2026-12-16T00:05:38.433131+00:00",
   "verification_date": "2026-12-15",
-  "commit_sha": "eb94e557dcefc239283af172f0c5ea895f7c84a8",
+  "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
   "status_legend": [
     {
       "id": "MEASURED",
@@ -8632,6 +8632,908 @@
       "note": "Acceptance gates preserved; unmet requirements → INCONCLUSIVE"
     },
     "disclaimer": "Exploratory results are not planning-time validation and must not be presented as acceptance-grade PROTOCOL outcomes."
+  },
+  "config_a_phase_comparison": {
+    "title": "Config A exploratory phases",
+    "note": "Original predictions are an immutable baseline. Replay re-validates the same predictions against the fixed citation index. Precision, Recall, F1 and semantic accuracy are omitted without reviewed ground truth.",
+    "phase_order": [
+      "original",
+      "replay_after_fix",
+      "rerun_50doc",
+      "rerun_589doc",
+      "run_30case"
+    ],
+    "phase_labels": {
+      "original": "Original",
+      "replay_after_fix": "Replay after fix",
+      "rerun_50doc": "50-doc rerun",
+      "rerun_589doc": "589-doc rerun",
+      "run_30case": "30-case run"
+    },
+    "phases": {
+      "original": {
+        "available": true,
+        "case_count": 5,
+        "indexed_documents": 50,
+        "successful_ai_execution_rate": "5/5",
+        "valid_model_response_rate": "3/5",
+        "total_predicted_impacts": 20,
+        "structurally_valid_citations": 0,
+        "unsupported_citations": 0,
+        "claim_citation_validity": null,
+        "case_citation_validity": "2/5",
+        "abstention_rate": "0/5",
+        "invalid_model_response_rate": "2/5",
+        "retrieval_coverage": "50/50",
+        "avg_latency_ms": 23823.0,
+        "p95_latency_ms": 28835.0,
+        "total_tokens": 35145,
+        "actual_cost_usd": null,
+        "outcome_breakdown": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 3,
+          "valid_prediction_with_impacts": 0,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 2,
+          "citation_validation_failure": 3,
+          "execution_failure": 0
+        },
+        "numerators": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 3,
+          "claim_citation_valid": 0,
+          "claim_citation_total": 0,
+          "case_citation_valid": 2,
+          "case_citation_applicable": 5,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 2,
+          "citation_validation_failure": 3,
+          "total_impacts": 20
+        },
+        "cases": [
+          {
+            "case_id": "SHN-187",
+            "outcome": null,
+            "impact_count": 7,
+            "citations_valid": false,
+            "claim_citation_valid": null,
+            "claim_citation_total": null,
+            "citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-361",
+            "latency_ms": 25055
+          },
+          {
+            "case_id": "SHN-533",
+            "outcome": null,
+            "impact_count": 0,
+            "citations_valid": true,
+            "claim_citation_valid": null,
+            "claim_citation_total": null,
+            "citation_error": null,
+            "latency_ms": 20021
+          },
+          {
+            "case_id": "SHN-337",
+            "outcome": null,
+            "impact_count": 8,
+            "citations_valid": false,
+            "claim_citation_valid": null,
+            "claim_citation_total": null,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-337",
+            "latency_ms": 21803
+          },
+          {
+            "case_id": "SHN-738",
+            "outcome": null,
+            "impact_count": 0,
+            "citations_valid": true,
+            "claim_citation_valid": null,
+            "claim_citation_total": null,
+            "citation_error": null,
+            "latency_ms": 29780
+          },
+          {
+            "case_id": "SHN-508",
+            "outcome": null,
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": null,
+            "claim_citation_total": null,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+            "latency_ms": 22456
+          }
+        ],
+        "label": "Original",
+        "path": "/Users/oie/development/Kernector/docs/spikes/734-planning-time-change-impact/deliverables/config_a_exploratory_results.json"
+      },
+      "replay_after_fix": {
+        "available": true,
+        "case_count": 5,
+        "indexed_documents": 50,
+        "successful_ai_execution_rate": "5/5",
+        "valid_model_response_rate": "3/5",
+        "total_predicted_impacts": 20,
+        "structurally_valid_citations": 5,
+        "unsupported_citations": 15,
+        "claim_citation_validity": "5/20",
+        "case_citation_validity": "0/3",
+        "abstention_rate": "0/5",
+        "invalid_model_response_rate": "2/5",
+        "retrieval_coverage": "50/50",
+        "avg_latency_ms": 23823.0,
+        "p95_latency_ms": 28835.0,
+        "total_tokens": 35145,
+        "actual_cost_usd": null,
+        "outcome_breakdown": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 3,
+          "valid_prediction_with_impacts": 0,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 2,
+          "citation_validation_failure": 3,
+          "execution_failure": null
+        },
+        "numerators": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 3,
+          "claim_citation_valid": 5,
+          "claim_citation_total": 20,
+          "case_citation_valid": 0,
+          "case_citation_applicable": 3,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 2,
+          "citation_validation_failure": 3,
+          "total_impacts": 20
+        },
+        "cases": [
+          {
+            "case_id": "SHN-187",
+            "outcome": "citation_validation_failure",
+            "impact_count": 7,
+            "citations_valid": false,
+            "claim_citation_valid": 3,
+            "claim_citation_total": 7,
+            "citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-337",
+            "latency_ms": 25055
+          },
+          {
+            "case_id": "SHN-533",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 20021
+          },
+          {
+            "case_id": "SHN-337",
+            "outcome": "citation_validation_failure",
+            "impact_count": 8,
+            "citations_valid": false,
+            "claim_citation_valid": 1,
+            "claim_citation_total": 8,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-361",
+            "latency_ms": 21803
+          },
+          {
+            "case_id": "SHN-738",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 29780
+          },
+          {
+            "case_id": "SHN-508",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 1,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+            "latency_ms": 22456
+          }
+        ],
+        "label": "Replay after fix",
+        "path": "/Users/oie/development/Kernector/docs/spikes/734-planning-time-change-impact/deliverables/config_a_citation_replay_results.json"
+      },
+      "rerun_50doc": {
+        "available": true,
+        "case_count": 5,
+        "indexed_documents": 50,
+        "successful_ai_execution_rate": "5/5",
+        "valid_model_response_rate": "2/5",
+        "total_predicted_impacts": 12,
+        "structurally_valid_citations": 4,
+        "unsupported_citations": 8,
+        "claim_citation_validity": "4/12",
+        "case_citation_validity": "0/2",
+        "abstention_rate": "0/5",
+        "invalid_model_response_rate": "3/5",
+        "retrieval_coverage": "50/50",
+        "avg_latency_ms": 20599.6,
+        "p95_latency_ms": 25354.8,
+        "total_tokens": 32794,
+        "actual_cost_usd": null,
+        "outcome_breakdown": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 2,
+          "valid_prediction_with_impacts": 0,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 3,
+          "citation_validation_failure": 2,
+          "execution_failure": 0
+        },
+        "numerators": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 2,
+          "claim_citation_valid": 4,
+          "claim_citation_total": 12,
+          "case_citation_valid": 0,
+          "case_citation_applicable": 2,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 3,
+          "citation_validation_failure": 2,
+          "total_impacts": 12
+        },
+        "cases": [
+          {
+            "case_id": "SHN-187",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 19542
+          },
+          {
+            "case_id": "SHN-533",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 18625
+          },
+          {
+            "case_id": "SHN-337",
+            "outcome": "citation_validation_failure",
+            "impact_count": 7,
+            "citations_valid": false,
+            "claim_citation_valid": 4,
+            "claim_citation_total": 7,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-361): shopnova-eval/SHN:SHN-361",
+            "latency_ms": 18680
+          },
+          {
+            "case_id": "SHN-738",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 26808
+          },
+          {
+            "case_id": "SHN-508",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-508",
+            "latency_ms": 19343
+          }
+        ],
+        "label": "50-doc rerun",
+        "path": "/Users/oie/development/Kernector/docs/spikes/734-planning-time-change-impact/deliverables/config_a_stage1_50doc_results.json"
+      },
+      "rerun_589doc": {
+        "available": true,
+        "case_count": 5,
+        "indexed_documents": 589,
+        "successful_ai_execution_rate": "5/5",
+        "valid_model_response_rate": "4/5",
+        "total_predicted_impacts": 30,
+        "structurally_valid_citations": 5,
+        "unsupported_citations": 25,
+        "claim_citation_validity": "5/30",
+        "case_citation_validity": "0/4",
+        "abstention_rate": "0/5",
+        "invalid_model_response_rate": "1/5",
+        "retrieval_coverage": "589/589",
+        "avg_latency_ms": 23381.4,
+        "p95_latency_ms": 28471.8,
+        "total_tokens": 34575,
+        "actual_cost_usd": null,
+        "outcome_breakdown": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 4,
+          "valid_prediction_with_impacts": 0,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 1,
+          "citation_validation_failure": 4,
+          "execution_failure": 0
+        },
+        "numerators": {
+          "successful_ai_execution": 5,
+          "valid_model_response": 4,
+          "claim_citation_valid": 5,
+          "claim_citation_total": 30,
+          "case_citation_valid": 0,
+          "case_citation_applicable": 4,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 1,
+          "citation_validation_failure": 4,
+          "total_impacts": 30
+        },
+        "cases": [
+          {
+            "case_id": "SHN-187",
+            "outcome": "citation_validation_failure",
+            "impact_count": 7,
+            "citations_valid": false,
+            "claim_citation_valid": 2,
+            "claim_citation_total": 7,
+            "citation_error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-187): shopnova-eval/SHN:SHN-187",
+            "latency_ms": 22485
+          },
+          {
+            "case_id": "SHN-533",
+            "outcome": "citation_validation_failure",
+            "impact_count": 7,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 7,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-502): shopnova-eval/SHN:SHN-533",
+            "latency_ms": 19339
+          },
+          {
+            "case_id": "SHN-337",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-337): shopnova-eval/SHN:SHN-337",
+            "latency_ms": 22025
+          },
+          {
+            "case_id": "SHN-738",
+            "outcome": "citation_validation_failure",
+            "impact_count": 11,
+            "citations_valid": false,
+            "claim_citation_valid": 3,
+            "claim_citation_total": 11,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-1032): shopnova-eval/SHN:SHN-1032",
+            "latency_ms": 29767
+          },
+          {
+            "case_id": "SHN-508",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 23291
+          }
+        ],
+        "label": "589-doc rerun",
+        "path": "/Users/oie/development/Kernector/docs/spikes/734-planning-time-change-impact/deliverables/config_a_stage2_589doc_5case_results.json"
+      },
+      "run_30case": {
+        "available": true,
+        "case_count": 30,
+        "indexed_documents": 589,
+        "successful_ai_execution_rate": "30/30",
+        "valid_model_response_rate": "18/30",
+        "total_predicted_impacts": 104,
+        "structurally_valid_citations": 5,
+        "unsupported_citations": 99,
+        "claim_citation_validity": "5/104",
+        "case_citation_validity": "0/18",
+        "abstention_rate": "0/30",
+        "invalid_model_response_rate": "12/30",
+        "retrieval_coverage": "589/589",
+        "avg_latency_ms": 23834.1,
+        "p95_latency_ms": 30909.4,
+        "total_tokens": 208813,
+        "actual_cost_usd": null,
+        "outcome_breakdown": {
+          "successful_ai_execution": 30,
+          "valid_model_response": 18,
+          "valid_prediction_with_impacts": 0,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 12,
+          "citation_validation_failure": 18,
+          "execution_failure": 0
+        },
+        "numerators": {
+          "successful_ai_execution": 30,
+          "valid_model_response": 18,
+          "claim_citation_valid": 5,
+          "claim_citation_total": 104,
+          "case_citation_valid": 0,
+          "case_citation_applicable": 18,
+          "legitimate_abstention": 0,
+          "invalid_model_response": 12,
+          "citation_validation_failure": 18,
+          "total_impacts": 104
+        },
+        "cases": [
+          {
+            "case_id": "SHN-187",
+            "outcome": "citation_validation_failure",
+            "impact_count": 10,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 10,
+            "citation_error": "citation does not resolve: SHN-337",
+            "latency_ms": 17542
+          },
+          {
+            "case_id": "SHN-533",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (work_item/shopnova-eval/SHN:SHN-533): shopnova-eval/SHN:SHN-502",
+            "latency_ms": 19387
+          },
+          {
+            "case_id": "SHN-337",
+            "outcome": "citation_validation_failure",
+            "impact_count": 8,
+            "citations_valid": false,
+            "claim_citation_valid": 3,
+            "claim_citation_total": 8,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-188): shopnova-eval/SHN:SHN-337",
+            "latency_ms": 20783
+          },
+          {
+            "case_id": "SHN-738",
+            "outcome": "citation_validation_failure",
+            "impact_count": 1,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 1,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-157): shopnova-eval/SHN:SHN-738",
+            "latency_ms": 21574
+          },
+          {
+            "case_id": "SHN-508",
+            "outcome": "citation_validation_failure",
+            "impact_count": 6,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 6,
+            "citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-509): shopnova-eval/SHN:SHN-508",
+            "latency_ms": 23293
+          },
+          {
+            "case_id": "SHN-1000",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 25402
+          },
+          {
+            "case_id": "SHN-1001",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-895): shopnova-eval/SHN:SHN-1001",
+            "latency_ms": 23910
+          },
+          {
+            "case_id": "SHN-1002",
+            "outcome": "citation_validation_failure",
+            "impact_count": 6,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 6,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-901): shopnova-eval/SHN:SHN-1002",
+            "latency_ms": 18284
+          },
+          {
+            "case_id": "SHN-1003",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-901): shopnova-eval/SHN:SHN-1003",
+            "latency_ms": 21273
+          },
+          {
+            "case_id": "SHN-1004",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 22429
+          },
+          {
+            "case_id": "SHN-1005",
+            "outcome": "citation_validation_failure",
+            "impact_count": 6,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 6,
+            "citation_error": "citation does not support claimed impact (test/shopnova-eval/SHN:SHN-1005): shopnova-eval/SHN:SHN-1012",
+            "latency_ms": 84155
+          },
+          {
+            "case_id": "SHN-1006",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 22709
+          },
+          {
+            "case_id": "SHN-1007",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-901): shopnova-eval/SHN:SHN-1007",
+            "latency_ms": 15854
+          },
+          {
+            "case_id": "SHN-1008",
+            "outcome": "citation_validation_failure",
+            "impact_count": 7,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 7,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-899): shopnova-eval/SHN:SHN-1008",
+            "latency_ms": 20164
+          },
+          {
+            "case_id": "SHN-1009",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 19361
+          },
+          {
+            "case_id": "SHN-1010",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 20955
+          },
+          {
+            "case_id": "SHN-1011",
+            "outcome": "citation_validation_failure",
+            "impact_count": 6,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 6,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-897): shopnova-eval/SHN:SHN-1011",
+            "latency_ms": 20729
+          },
+          {
+            "case_id": "SHN-1012",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 17971
+          },
+          {
+            "case_id": "SHN-1013",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 1,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-901): shopnova-eval/SHN:SHN-899",
+            "latency_ms": 16729
+          },
+          {
+            "case_id": "SHN-1014",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-901): shopnova-eval/SHN:SHN-899",
+            "latency_ms": 21917
+          },
+          {
+            "case_id": "SHN-1015",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 18551
+          },
+          {
+            "case_id": "SHN-1016",
+            "outcome": "citation_validation_failure",
+            "impact_count": 6,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 6,
+            "citation_error": "citation does not support claimed impact (requirement/UI: Warehouse Transfer Link Card - display fields): shopnova-eval/SHN:SHN-902",
+            "latency_ms": 26268
+          },
+          {
+            "case_id": "SHN-1017",
+            "outcome": "citation_validation_failure",
+            "impact_count": 6,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 6,
+            "citation_error": "citation does not support claimed impact (requirement/shopnova-eval/SHN:SHN-902): shopnova-eval/SHN:SHN-1017",
+            "latency_ms": 17391
+          },
+          {
+            "case_id": "SHN-1018",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 26082
+          },
+          {
+            "case_id": "SHN-1019",
+            "outcome": "citation_validation_failure",
+            "impact_count": 7,
+            "citations_valid": false,
+            "claim_citation_valid": 1,
+            "claim_citation_total": 7,
+            "citation_error": "citation does not support claimed impact (conflict/shopnova-eval/SHN:SHN-1019): shopnova-eval/SHN:SHN-973",
+            "latency_ms": 34707
+          },
+          {
+            "case_id": "SHN-1020",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 25834
+          },
+          {
+            "case_id": "SHN-1021",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 25002
+          },
+          {
+            "case_id": "SHN-1022",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 26230
+          },
+          {
+            "case_id": "SHN-1023",
+            "outcome": "citation_validation_failure",
+            "impact_count": 5,
+            "citations_valid": false,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 5,
+            "citation_error": "citation does not support claimed impact (requirement/Stock Item Summary Card - warehouse transfer links data source): shopnova-eval/SHN:SHN-1023",
+            "latency_ms": 23205
+          },
+          {
+            "case_id": "SHN-1026",
+            "outcome": "invalid_model_response",
+            "impact_count": 0,
+            "citations_valid": null,
+            "claim_citation_valid": 0,
+            "claim_citation_total": 0,
+            "citation_error": null,
+            "latency_ms": 17332
+          }
+        ],
+        "label": "30-case run",
+        "path": "/Users/oie/development/Kernector/docs/spikes/734-planning-time-change-impact/deliverables/config_a_stage2_589doc_30case_results.json"
+      }
+    },
+    "rows": [
+      {
+        "metric": "Execution success rate",
+        "values": {
+          "original": "5/5",
+          "replay_after_fix": "5/5",
+          "rerun_50doc": "5/5",
+          "rerun_589doc": "5/5",
+          "run_30case": "30/30"
+        }
+      },
+      {
+        "metric": "Valid model response rate",
+        "values": {
+          "original": "3/5",
+          "replay_after_fix": "3/5",
+          "rerun_50doc": "2/5",
+          "rerun_589doc": "4/5",
+          "run_30case": "18/30"
+        }
+      },
+      {
+        "metric": "Total predicted impacts",
+        "values": {
+          "original": 20,
+          "replay_after_fix": 20,
+          "rerun_50doc": 12,
+          "rerun_589doc": 30,
+          "run_30case": 104
+        }
+      },
+      {
+        "metric": "Structurally valid citations",
+        "values": {
+          "original": 0,
+          "replay_after_fix": 5,
+          "rerun_50doc": 4,
+          "rerun_589doc": 5,
+          "run_30case": 5
+        }
+      },
+      {
+        "metric": "Unsupported citations",
+        "values": {
+          "original": 0,
+          "replay_after_fix": 15,
+          "rerun_50doc": 8,
+          "rerun_589doc": 25,
+          "run_30case": 99
+        }
+      },
+      {
+        "metric": "Claim-level citation validity",
+        "values": {
+          "original": null,
+          "replay_after_fix": "5/20",
+          "rerun_50doc": "4/12",
+          "rerun_589doc": "5/30",
+          "run_30case": "5/104"
+        }
+      },
+      {
+        "metric": "Case-level citation validity",
+        "values": {
+          "original": "2/5",
+          "replay_after_fix": "0/3",
+          "rerun_50doc": "0/2",
+          "rerun_589doc": "0/4",
+          "run_30case": "0/18"
+        }
+      },
+      {
+        "metric": "Abstention rate",
+        "values": {
+          "original": "0/5",
+          "replay_after_fix": "0/5",
+          "rerun_50doc": "0/5",
+          "rerun_589doc": "0/5",
+          "run_30case": "0/30"
+        }
+      },
+      {
+        "metric": "Invalid model response rate",
+        "values": {
+          "original": "2/5",
+          "replay_after_fix": "2/5",
+          "rerun_50doc": "3/5",
+          "rerun_589doc": "1/5",
+          "run_30case": "12/30"
+        }
+      },
+      {
+        "metric": "Retrieval coverage",
+        "values": {
+          "original": "50/50",
+          "replay_after_fix": "50/50",
+          "rerun_50doc": "50/50",
+          "rerun_589doc": "589/589",
+          "run_30case": "589/589"
+        }
+      },
+      {
+        "metric": "Average latency (ms)",
+        "values": {
+          "original": 23823.0,
+          "replay_after_fix": 23823.0,
+          "rerun_50doc": 20599.6,
+          "rerun_589doc": 23381.4,
+          "run_30case": 23834.1
+        }
+      },
+      {
+        "metric": "P95 latency (ms)",
+        "values": {
+          "original": 28835.0,
+          "replay_after_fix": 28835.0,
+          "rerun_50doc": 25354.8,
+          "rerun_589doc": 28471.8,
+          "run_30case": 30909.4
+        }
+      },
+      {
+        "metric": "Token consumption",
+        "values": {
+          "original": 35145,
+          "replay_after_fix": 35145,
+          "rerun_50doc": 32794,
+          "rerun_589doc": 34575,
+          "run_30case": 208813
+        }
+      },
+      {
+        "metric": "Actual cost (USD)",
+        "values": {
+          "original": null,
+          "replay_after_fix": null,
+          "rerun_50doc": null,
+          "rerun_589doc": null,
+          "run_30case": null
+        }
+      },
+      {
+        "metric": "Case count",
+        "values": {
+          "original": 5,
+          "replay_after_fix": 5,
+          "rerun_50doc": 5,
+          "rerun_589doc": 5,
+          "run_30case": 30
+        }
+      },
+      {
+        "metric": "Indexed documents",
+        "values": {
+          "original": 50,
+          "replay_after_fix": 50,
+          "rerun_50doc": 50,
+          "rerun_589doc": 589,
+          "run_30case": 589
+        }
+      }
+    ]
   },
   "build_vs_integrate": [
     {

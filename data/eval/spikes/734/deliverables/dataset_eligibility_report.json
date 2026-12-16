@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-15T21:22:26.110866+00:00",
-  "commit_sha": "eb94e557dcefc239283af172f0c5ea895f7c84a8",
+  "generated_at": "2026-12-16T00:05:38.411669+00:00",
+  "commit_sha": "6bdb674a862877401a697096af574d9128763dad",
   "eligible_core": 0,
   "why_eligible_core_zero": [
     "ShopNova integrity_status is corpus_hash_drift_awaiting_reapproval",

@@ -1,4 +1,4 @@
-"""#734 competitive dashboard: 14 sections, status legend, no zero-filled metrics."""
+"""#734 competitive dashboard: 15 sections, status legend, no zero-filled metrics."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ EXPECTED_SECTIONS = (
     ("sec-kpi", "Executive KPI Snapshot"),
     ("sec-heatmap", "Competitor Capability Heatmap"),
     ("sec-config", "Configuration Comparison A–G"),
+    ("sec-config-a-phases", "Config A Exploratory Phases"),
     ("sec-scenario", "Scenario Matrix"),
     ("sec-positioning", "Competitive Positioning"),
     ("sec-regional", "Regional Presence — Germany, EU and MENA"),
@@ -82,13 +83,13 @@ def _embedded_data(html: str) -> dict:
     return json.loads(match.group(1).replace("<\\/", "</"))
 
 
-def test_all_14_sections_present(dashboard):
+def test_all_15_sections_present(dashboard):
     _, html, _ = dashboard
     for sid, title in EXPECTED_SECTIONS:
         assert f'id="{sid}"' in html, sid
         assert f'href="#{sid}"' in html, f"nav link for {sid}"
         assert title in html, title
-    assert html.count('<section class="sec"') == 14
+    assert html.count('<section class="sec"') == 15
 
 
 def test_status_legend_classes_present(dashboard):

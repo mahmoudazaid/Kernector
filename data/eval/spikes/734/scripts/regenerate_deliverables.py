@@ -42,6 +42,7 @@ from contracts.evaluation_modes import (  # noqa: E402
     EvaluationMode,
     assert_modes_not_mixed,
 )
+from config_a_phase_metrics import build_config_a_phase_comparison  # noqa: E402
 from dashboard_html import render_html  # noqa: E402
 
 VERIFICATION_DATE = "2026-12-15"
@@ -1269,6 +1270,7 @@ def build_dashboard_data(
         "unique_findings": {"note": "not_measured", "series": []},
         "concrete_examples": exp_body.get("concrete_examples") or [],
         "exploratory_results": exploratory,
+        "config_a_phase_comparison": build_config_a_phase_comparison(DOCS_DELIV),
         "build_vs_integrate": build_vs_integrate,
         "roadmap": roadmap,
         "roadmap_note": "Spike outputs only; does not modify GitHub milestones or production architecture. Priorities are conditional on measurement.",
@@ -1295,7 +1297,7 @@ def build_dashboard_data(
 
 
 def render_dashboard_html(data: dict[str, Any]) -> str:
-    """Render the standalone 14-section dashboard (see ``dashboard_html``)."""
+    """Render the standalone 15-section dashboard (see ``dashboard_html``)."""
     return render_html(data)
 
 

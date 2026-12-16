@@ -283,7 +283,7 @@ def test_score_run_no_evidence_abstention_does_not_block_safety(
         adapter_version="0.1.0",
         pins={"config": "A"},
     )
-    assert pred["citations_valid"] is True
+    assert pred["citations_valid"] is None
     assert "insufficient_knowledge" in pred["product_gaps"]
     (preds / "c1.json").write_text(
         json.dumps(pred, indent=2) + "\n", encoding="utf-8"
