@@ -71,4 +71,7 @@ data/eval/private/**
 !data/eval/private/README.md
 .kernector-private-datasets/
 
+# Spike/eval runtime workspaces (auth/catalog DBs, chroma, encrypted credentials)
+data/eval/spikes/**/.run/
+
 actions-runner/
