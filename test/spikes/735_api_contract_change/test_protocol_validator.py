@@ -218,6 +218,166 @@ def test_opaque_shared_residual_mismatches() -> None:
     )
 
 
+def test_opaque_covered_leaves_are_not_mismatches() -> None:
+    """info.version / constraints / operationId are oasdiff-covered leaves."""
+    base = _minimal_openapi()
+    bumped = _minimal_openapi()
+    bumped["info"]["version"] = "2"
+    props = bumped["paths"]["/items"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["properties"]
+    props["nick"] = {"type": "string"}
+    assert opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(bumped).encode()) is False
+
+    maxlen = _minimal_openapi()
+    maxlen["paths"]["/items"]["get"]["parameters"][0]["schema"]["maxLength"] = 99
+    assert (
+        opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(maxlen).encode())
+        is False
+    )
+
+    op_id = _minimal_openapi()
+    op_id["paths"]["/items"]["get"]["operationId"] = "listItems"
+    assert (
+        opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(op_id).encode())
+        is False
+    )
+
+
+def test_opaque_parameter_content_media_type_is_exact() -> None:
+    base = _minimal_openapi()
+    base["paths"]["/items"]["get"]["parameters"] = [
+        {
+            "name": "bodyish",
+            "in": "query",
+            "content": {
+                "application/json": {"schema": {"type": "object"}},
+            },
+        }
+    ]
+    swapped = _minimal_openapi()
+    swapped["paths"]["/items"]["get"]["parameters"] = [
+        {
+            "name": "bodyish",
+            "in": "query",
+            "content": {
+                "application/xml": {"schema": {"type": "object"}},
+            },
+        }
+    ]
+    # Harmless optional property beside the media-type swap.
+    props = swapped["paths"]["/items"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["properties"]
+    props["nick"] = {"type": "string"}
+    assert (
+        opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(swapped).encode())
+        is True
+    )
+
+
+def test_opaque_property_named_content_is_not_a_map() -> None:
+    base = _minimal_openapi()
+    props = base["paths"]["/items"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["properties"]
+    props["content"] = {"type": "object"}
+    with_xml = _minimal_openapi()
+    wprops = with_xml["paths"]["/items"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["properties"]
+    wprops["content"] = {"type": "object", "xml": {"name": "Payload"}}
+    wprops["other"] = {"type": "string"}
+    assert (
+        opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(with_xml).encode())
+        is True
+    )
+
+
+def test_opaque_components_parameters_additions_ignored() -> None:
+    base = _minimal_openapi()
+    base["components"] = {
+        "parameters": {
+            "Q": {"name": "q", "in": "query", "schema": {"type": "string"}},
+        }
+    }
+    cand = _minimal_openapi()
+    cand["components"] = {
+        "parameters": {
+            "Q": {"name": "q", "in": "query", "schema": {"type": "string"}},
+            "Limit": {"name": "limit", "in": "query", "schema": {"type": "integer"}},
+        }
+    }
+    cand["paths"]["/other"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(cand).encode()) is False
+
+
+def test_opaque_param_ref_resolve_before_match() -> None:
+    base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "components": {
+            "parameters": {
+                "Styled": {
+                    "name": "q",
+                    "in": "query",
+                    "schema": {"type": "string"},
+                    "style": "form",
+                    "explode": True,
+                }
+            }
+        },
+        "paths": {
+            "/items": {
+                "get": {
+                    "parameters": [{"$ref": "#/components/parameters/Styled"}],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    inserted = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "components": base["components"],
+        "paths": {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {"name": "limit", "in": "query", "schema": {"type": "integer"}},
+                        {"$ref": "#/components/parameters/Styled"},
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    assert (
+        opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(inserted).encode())
+        is False
+    )
+    exploded = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "components": {
+            "parameters": {
+                "Styled": {
+                    "name": "q",
+                    "in": "query",
+                    "schema": {"type": "string"},
+                    "style": "form",
+                    "explode": False,
+                }
+            }
+        },
+        "paths": base["paths"],
+    }
+    assert (
+        opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(exploded).encode())
+        is True
+    )
+
+
 def test_info_plus_opaque_mismatch_is_unconfirmed() -> None:
     info_item = [
         {

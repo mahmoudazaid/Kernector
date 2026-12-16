@@ -311,16 +311,17 @@ How the run was produced (re-run after PR #740 review):
 none on this fixture set.
 
 **Gate B honesty — known breaking misses outside the recall figure:** six
-cases contain a breaking structural delta whose expected result is `unknown`
-+ `unconfirmed_change` (safe): four `known_engine_limit` cases (`explode`,
-`style`, `encoding`, `servers`), plus `known_limit_info_plus_opaque`
-(servers beside INFO) and `nested_fragment_ref` (type change behind a
-nested companion `#/` fragment). They are **excluded** from the 19/19
-breaking recall numerator/denominator. If they were scored as required
-breaking detections, case recall would be 19/25 (~76%), below the
-non-waivable 100% gate. Owner approval at Gate B must explicitly accept
-that these (and similar opaque misses) are handled as `unknown` rather
-than counted as breaking TPs. Authentication, parameter
+cases contain a breaking structural delta that is **not** counted as a
+breaking TP. Five expect `unknown` + `unconfirmed_change` (safe): four
+`known_engine_limit` cases (`explode`, `style`, `encoding`, `servers`) and
+`known_limit_info_plus_opaque` (servers beside INFO). The sixth,
+`nested_fragment_ref` (type change behind a nested companion `#/` fragment),
+expects `unknown` + `comparison_failed` (fail-closed bundling). All six are
+**excluded** from the 19/19 breaking recall numerator/denominator. If they
+were scored as required breaking detections, case recall would be 19/25
+(~76%), below the non-waivable 100% gate. Owner approval at Gate B must
+explicitly accept that these (and similar opaque misses) are handled as
+`unknown` rather than counted as breaking TPs. Authentication, parameter
 validation-constraint, and broader schema coverage are not measured here.
 
 Scope of these numbers: they cover the 61 synthetic fixtures only, including
