@@ -437,7 +437,13 @@ def _param_map(params: object, root: object | None) -> dict[tuple[str, str], obj
 
 
 def _expand(node: object, root: object | None, stack: tuple[str, ...] = ()) -> object:
-    """Inline local component refs and drop text-only keys (cycle-safe)."""
+    """Inline local component refs and drop text-only keys (cycle-safe).
+
+    PoC-only helper: it materialises every path through mutual ``$ref``s, which
+    is exponential on densely cross-linked schema graphs (fine for this spike's
+    fixtures; unsuitable for large production specs). #738 must not reuse this
+    approach — compare both sides together and remember visited pairs instead.
+    """
     if isinstance(node, list):
         return [_expand(item, root, stack) for item in node]
     if not isinstance(node, dict):
@@ -457,6 +463,12 @@ def _expand(node: object, root: object | None, stack: tuple[str, ...] = ()) -> o
         elif key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-"):
             out[key] = _expand(value, root, stack)
     return out
+
+
+def _ref_with_siblings_id(node: dict) -> str:
+    """Stable identity for a ``$ref`` node including OpenAPI 3.1 siblings."""
+    ref = node.get("$ref")
+    return _canonical({"$ref": ref, **_siblings(node)})
 
 
 def _residual_projection(node: object) -> object:
@@ -532,11 +544,17 @@ def _shared_opaque_differs(
                 return True
         elif not as_map and left_ref != right_ref:
             # Only ref→ref pairs identify both sides; inline→ref must always be
-            # compared, because each inline copy can differ.
+            # compared, because each inline copy can differ. Include OpenAPI 3.1
+            # sibling keywords in the memo key so a rename that also changes a
+            # silent sibling is not skipped after the first use of the pair.
             if isinstance(left_ref, str) and isinstance(right_ref, str):
-                if (left_ref, right_ref) in seen_refs:
+                pair = (
+                    _ref_with_siblings_id(baseline),
+                    _ref_with_siblings_id(candidate),
+                )
+                if pair in seen_refs:
                     return False
-                seen_refs.add((left_ref, right_ref))
+                seen_refs.add(pair)
             baseline = _deref(baseline, root_base)
             candidate = _deref(candidate, root_cand)
 

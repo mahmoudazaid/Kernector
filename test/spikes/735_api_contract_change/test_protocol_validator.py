@@ -575,98 +575,86 @@ def test_opaque_oneof_reorder_is_not_mismatch() -> None:
 
 
 def test_opaque_inline_to_shared_ref_is_repeatable() -> None:
-    """Inline→$ref replacements must not depend on set iteration order."""
-    base = {
-        "openapi": "3.0.3",
-        "info": {"title": "t", "version": "1"},
-        "paths": {
-            "/a": {
-                "get": {
-                    "parameters": [
-                        {
-                            "name": "step",
-                            "in": "query",
-                            "schema": {"type": "number", "multipleOf": 5},
-                        }
-                    ],
-                    "responses": {"200": {"description": "ok"}},
-                }
+    """Inline→$ref replacements must not depend on path walk order.
+
+    Puts ``multipleOf: 5`` on a different endpoint each run so a memo that
+    only compared the first shared ``$ref`` pair would fail at least twice.
+    """
+
+    def _endpoint(multiple_of: int, *, use_ref: bool) -> dict:
+        schema: dict
+        if use_ref:
+            schema = {"$ref": "#/components/schemas/Step"}
+        else:
+            schema = {"type": "number", "multipleOf": multiple_of}
+        return {
+            "get": {
+                "parameters": [{"name": "step", "in": "query", "schema": schema}],
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+
+    for five_on in ("/a", "/b", "/c"):
+        base = {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                path: _endpoint(5 if path == five_on else 7, use_ref=False)
+                for path in ("/a", "/b", "/c")
             },
-            "/b": {
-                "get": {
-                    "parameters": [
-                        {
-                            "name": "step",
-                            "in": "query",
-                            "schema": {"type": "number", "multipleOf": 7},
-                        }
-                    ],
-                    "responses": {"200": {"description": "ok"}},
-                }
+        }
+        cand = {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "components": {
+                "schemas": {"Step": {"type": "number", "multipleOf": 7}},
             },
-            "/c": {
-                "get": {
-                    "parameters": [
-                        {
-                            "name": "step",
-                            "in": "query",
-                            "schema": {"type": "number", "multipleOf": 7},
-                        }
-                    ],
-                    "responses": {"200": {"description": "ok"}},
-                }
+            "paths": {
+                path: _endpoint(7, use_ref=True) for path in ("/a", "/b", "/c")
             },
-        },
-    }
-    cand = {
-        "openapi": "3.0.3",
-        "info": {"title": "t", "version": "1"},
-        "components": {
-            "schemas": {"Step": {"type": "number", "multipleOf": 7}},
-        },
-        "paths": {
-            "/a": {
-                "get": {
-                    "parameters": [
-                        {
-                            "name": "step",
-                            "in": "query",
-                            "schema": {"$ref": "#/components/schemas/Step"},
-                        }
-                    ],
-                    "responses": {"200": {"description": "ok"}},
+        }
+        assert (
+            opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(cand).encode())
+            is True
+        ), five_on
+
+
+def test_opaque_renamed_ref_keeps_sibling_keyword_mismatches() -> None:
+    """Renaming a shared $ref must still see OpenAPI 3.1 sibling changes."""
+
+    def _param(ref: str, multiple_of: int) -> dict:
+        return {
+            "name": "step",
+            "in": "query",
+            "schema": {"$ref": ref, "multipleOf": multiple_of},
+        }
+
+    def _doc(schema_name: str, multiples: dict[str, int]) -> dict:
+        return {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "components": {"schemas": {schema_name: {"type": "number"}}},
+            "paths": {
+                path: {
+                    "get": {
+                        "parameters": [
+                            _param(f"#/components/schemas/{schema_name}", multiple)
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
                 }
+                for path, multiple in multiples.items()
             },
-            "/b": {
-                "get": {
-                    "parameters": [
-                        {
-                            "name": "step",
-                            "in": "query",
-                            "schema": {"$ref": "#/components/schemas/Step"},
-                        }
-                    ],
-                    "responses": {"200": {"description": "ok"}},
-                }
-            },
-            "/c": {
-                "get": {
-                    "parameters": [
-                        {
-                            "name": "step",
-                            "in": "query",
-                            "schema": {"$ref": "#/components/schemas/Step"},
-                        }
-                    ],
-                    "responses": {"200": {"description": "ok"}},
-                }
-            },
-        },
-    }
-    base_raw = json.dumps(base).encode()
-    cand_raw = json.dumps(cand).encode()
-    results = {opaque_surfaces_differ(base_raw, cand_raw) for _ in range(12)}
-    assert results == {True}
+        }
+
+    for five_on in ("/a", "/b", "/c"):
+        multiples = {path: (5 if path == five_on else 7) for path in ("/a", "/b", "/c")}
+        base = _doc("A", multiples)
+        cand = _doc("B", {path: 7 for path in ("/a", "/b", "/c")})
+        assert (
+            opaque_surfaces_differ(json.dumps(base).encode(), json.dumps(cand).encode())
+            is True
+        ), five_on
 
 
 def test_opaque_ref_targets_and_header_content_mismatch() -> None:
