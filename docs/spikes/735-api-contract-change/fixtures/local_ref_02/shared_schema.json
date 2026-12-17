@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "marker_2": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "type": "object"
+}

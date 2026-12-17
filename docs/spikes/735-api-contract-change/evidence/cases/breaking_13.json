@@ -1,0 +1,90 @@
+{
+  "case_id": "breaking_13",
+  "bucket": "breaking",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-breaking-13-00895ffe",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-4e7nfw89:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "8b4e9a0ca5d91d2d872281e441fed252e29da42f4906134a28c668ee47edb1da",
+      "opaque_digest": "40321bef178310303d716a1b4a820e898ecd66bfd7ac3abd58486fb390f3c274",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "01dc52abae6914704b5ee88c6ba8634d7fc4f7f5b51cc68453030bf0f3107d33",
+      "opaque_digest": "7ab04ff47530d962caa6e7e20520c1417ac72cd54f9a8f0cfd8b21ed607254eb",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 1,
+  "stdout": "[{\"id\":\"request-body-added-required\",\"text\":\"added required request body\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem5\",\"path\":\"/items/5\",\"section\":\"paths\",\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":212,\"column\":9,\"endLine\":228,\"endColumn\":27},\"fingerprint\":\"71bb955d504e\"}]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 136.56670902855694,
+  "mapped": {
+    "classification": "breaking",
+    "change_status": "changed",
+    "completeness": "complete",
+    "reason_code": null,
+    "changes": [
+      {
+        "change_id": "request-body-added-required",
+        "location": "GET /items/5",
+        "classification": "breaking",
+        "severity": "err",
+        "summary": "added required request body",
+        "provenance": "oasdiff"
+      }
+    ],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:58:59.076520+00:00"
+}

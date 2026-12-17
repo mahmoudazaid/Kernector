@@ -1,0 +1,98 @@
+{
+  "case_id": "breaking_09",
+  "bucket": "breaking",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-breaking-09-b3156229",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-f_8pteyz:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "93247bade3772c638e1b62b74d41afcb091a7e066405fe915130ccb756b26e81",
+      "opaque_digest": "40321bef178310303d716a1b4a820e898ecd66bfd7ac3abd58486fb390f3c274",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "7ff4f60b7c9f8cad14f466b10cf574962a975d7cc9089d2d0169487c03457858",
+      "opaque_digest": "72dc552768b7d0de6afb48920f59af53da29e2bfc8cc017c8cc8f3cca2ab0cec",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 1,
+  "stdout": "[{\"id\":\"response-success-status-removed\",\"text\":\"removed the success response with the status `200`\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem1\",\"path\":\"/items/1\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":145,\"column\":11,\"endLine\":153,\"endColumn\":32},\"fingerprint\":\"d041e337a40e\"},{\"id\":\"response-non-success-status-added\",\"text\":\"added the non-success response with the status `500`\",\"level\":1,\"operation\":\"GET\",\"operationId\":\"getItem1\",\"path\":\"/items/1\",\"section\":\"paths\",\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":145,\"column\":11,\"endLine\":146,\"endColumn\":35},\"fingerprint\":\"4ddb88a3995c\"}]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 141.4126250310801,
+  "mapped": {
+    "classification": "breaking",
+    "change_status": "changed",
+    "completeness": "complete",
+    "reason_code": null,
+    "changes": [
+      {
+        "change_id": "response-success-status-removed",
+        "location": "GET /items/1",
+        "classification": "breaking",
+        "severity": "err",
+        "summary": "removed the success response with the status `200`",
+        "provenance": "oasdiff"
+      },
+      {
+        "change_id": "response-non-success-status-added",
+        "location": "GET /items/1",
+        "classification": "non_breaking",
+        "severity": "info",
+        "summary": "added the non-success response with the status `500`",
+        "provenance": "oasdiff"
+      }
+    ],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:58:58.247902+00:00"
+}

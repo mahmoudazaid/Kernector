@@ -1,0 +1,81 @@
+{
+  "case_id": "known_limit_style_query",
+  "bucket": "known_engine_limit",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-known-limit-style-query-853f3283",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-bp3or831:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "fa9c4c899aad32173072c5ef57f42d398025e87e73b5d8b32e6630fb88239360",
+      "opaque_digest": "cdefeb19deaaa6be293b575d47adddc17dd3a1d9d2e9f45bd61390abec3dc0cb",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "39204aaca3a264ecc0cc0dc26eba4e85c31d324602e5c6b644554afb6428c6a3",
+      "opaque_digest": "0ca110aff8d60091218f71375f2970370f443ac39b8091342549cbe7c0ff13f7",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 0,
+  "stdout": "[]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 139.85179201699793,
+  "mapped": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "unconfirmed_change",
+    "changes": [],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:06.873360+00:00"
+}

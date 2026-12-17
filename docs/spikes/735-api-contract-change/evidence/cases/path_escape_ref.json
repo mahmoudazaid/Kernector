@@ -1,0 +1,81 @@
+{
+  "case_id": "path_escape_ref",
+  "bucket": "invalid_or_unsupported",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-path-escape-ref-039890cf",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-x8kzuwxk:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "3b208b272dc43336877b0d5ae5b1c86c36078f8c89e59078b886af28b6e8dde4",
+      "opaque_digest": "098a3e4dbca4b4041697cd794d67a2bf7a778d9db2d4066cf7b793d69b6753bf",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "750185543e0505674ba7caf2e67a877be8093fad6ae4e3b259bd2655603ed548",
+      "opaque_digest": "ad83b987ac5aa0611a550fa814c17d2c93d397f2034a36bd597e8e2b4032075e",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 123,
+  "stdout": "",
+  "stderr": "Error: failed to load revision spec from \"/fixtures/candidate.json\": encountered disallowed external reference: \"file:///etc/passwd\"\n",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 122.60333396261558,
+  "mapped": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "comparison_failed",
+    "changes": [],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:03.232888+00:00"
+}

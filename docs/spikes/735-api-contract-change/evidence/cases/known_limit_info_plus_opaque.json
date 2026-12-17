@@ -1,0 +1,90 @@
+{
+  "case_id": "known_limit_info_plus_opaque",
+  "bucket": "known_engine_limit",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-known-limit-info-plus-opaque-56ab230d",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-fx2ldepc:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "c20a9d56b9801515ada7affeaf5b5ced6fb3c09741aa1bd2fd7e5e3e639ef822",
+      "opaque_digest": "cdefeb19deaaa6be293b575d47adddc17dd3a1d9d2e9f45bd61390abec3dc0cb",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "f92b6aab6ab5578987f8d985ecd77a789c88f2f94bd69356f39eaa1c521be8ce",
+      "opaque_digest": "2b00cbfec65f3eb1bcede5d86836c4ec084fd9705a6bc1b334d863fcf92a565b",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 0,
+  "stdout": "[{\"id\":\"response-optional-property-added\",\"text\":\"added the optional property `nickname` to the response with the `200` status\",\"level\":1,\"operation\":\"GET\",\"operationId\":\"getItem0\",\"path\":\"/items/0\",\"section\":\"paths\",\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":12,\"column\":11,\"endLine\":14,\"endColumn\":29},\"fingerprint\":\"df8a0078acb0\"}]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 134.7434999770485,
+  "mapped": {
+    "classification": "unknown",
+    "change_status": "unknown",
+    "completeness": "complete",
+    "reason_code": "unconfirmed_change",
+    "changes": [
+      {
+        "change_id": "response-optional-property-added",
+        "location": "GET /items/0",
+        "classification": "non_breaking",
+        "severity": "info",
+        "summary": "added the optional property `nickname` to the response with the `200` status",
+        "provenance": "oasdiff"
+      }
+    ],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:07.468721+00:00"
+}

@@ -1,0 +1,90 @@
+{
+  "case_id": "non_breaking_03",
+  "bucket": "non_breaking",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-non-breaking-03-c81a6c45",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-w24qx6eb:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "8ebc196a42087534dae377c2c6c26650c3e190c00599c7366c9847cc53da94c8",
+      "opaque_digest": "83aa97745f018a0e2158c97dac7405d85e4ea7c098f1d6894f7596d0be55b2bf",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "8afcff049d5529f860bac2e2ec25790c2234432c999488719f5cea86b7c4a1eb",
+      "opaque_digest": "9c08dc88dbb4acf9112ada91a30b47259a42ed87cb3aa193bd9f4f1e7d80293e",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 0,
+  "stdout": "[{\"id\":\"response-optional-property-added\",\"text\":\"added the optional property `extra_3` to the response with the `200` status\",\"level\":1,\"operation\":\"GET\",\"operationId\":\"getItem3\",\"path\":\"/items/3\",\"section\":\"paths\",\"revisionSource\":{\"file\":\"/fixtures/candidate.json\",\"line\":48,\"column\":11,\"endLine\":49,\"endColumn\":29},\"fingerprint\":\"08be10ff2ea3\"}]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 161.22816695133224,
+  "mapped": {
+    "classification": "non_breaking",
+    "change_status": "changed",
+    "completeness": "complete",
+    "reason_code": null,
+    "changes": [
+      {
+        "change_id": "response-optional-property-added",
+        "location": "GET /items/3",
+        "classification": "non_breaking",
+        "severity": "info",
+        "summary": "added the optional property `extra_3` to the response with the `200` status",
+        "provenance": "oasdiff"
+      }
+    ],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:59:00.150496+00:00"
+}

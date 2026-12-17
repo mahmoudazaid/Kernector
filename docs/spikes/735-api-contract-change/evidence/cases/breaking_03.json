@@ -1,0 +1,98 @@
+{
+  "case_id": "breaking_03",
+  "bucket": "breaking",
+  "precheck": {
+    "baseline": {
+      "code": null,
+      "detail": "ok"
+    },
+    "candidate": {
+      "code": null,
+      "detail": "ok"
+    }
+  },
+  "precheck_reason": null,
+  "failed_side": null,
+  "argv": [
+    "docker",
+    "run",
+    "--name",
+    "k735-breaking-03-99e71497",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--memory=512m",
+    "--cpus=1",
+    "--user",
+    "501:20",
+    "-v",
+    "/var/folders/th/ss5hd60j41l_f5bq953qwzc00000gn/T/k735-urx1exk0:/fixtures:ro",
+    "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+    "changelog",
+    "/fixtures/baseline.json",
+    "/fixtures/candidate.json",
+    "-f",
+    "json",
+    "--fail-on",
+    "ERR",
+    "--allow-external-refs=false"
+  ],
+  "engine_invoked": true,
+  "engine_started": true,
+  "interruption": null,
+  "staged": {
+    "baseline": {
+      "sha256": "8ca92cc467397d63cbf5bbb64790211b95645d114bfd26c005d2f5a08049d613",
+      "opaque_digest": "83aa97745f018a0e2158c97dac7405d85e4ea7c098f1d6894f7596d0be55b2bf",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    },
+    "candidate": {
+      "sha256": "6f5817ec536af783c4008c7fc95c714f3ec82f2885e340fde07c450d1ab133d2",
+      "opaque_digest": "8f823e6e2a35b058d145084157b53a1d109115323dc8b25dfc2c302ef9978727",
+      "bundled": false,
+      "referenced_files": [],
+      "unresolved_relative_refs": []
+    }
+  },
+  "exit_code": 1,
+  "stdout": "[{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem3\",\"path\":\"/items/3\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":176,\"column\":7,\"endLine\":188,\"endColumn\":12},\"fingerprint\":\"b1f19696e929\"},{\"id\":\"api-path-removed-without-deprecation\",\"text\":\"API path removed without deprecation\",\"level\":3,\"operation\":\"GET\",\"operationId\":\"getItem4\",\"path\":\"/items/4\",\"section\":\"paths\",\"baseSource\":{\"file\":\"/fixtures/baseline.json\",\"line\":193,\"column\":7,\"endLine\":205,\"endColumn\":12},\"fingerprint\":\"d6d9d6be213e\"}]\n",
+  "stderr": "",
+  "timed_out": false,
+  "truncated": false,
+  "elapsed_ms": 141.76174998283386,
+  "mapped": {
+    "classification": "breaking",
+    "change_status": "changed",
+    "completeness": "complete",
+    "reason_code": null,
+    "changes": [
+      {
+        "change_id": "api-path-removed-without-deprecation",
+        "location": "GET /items/3",
+        "classification": "breaking",
+        "severity": "err",
+        "summary": "API path removed without deprecation",
+        "provenance": "oasdiff"
+      },
+      {
+        "change_id": "api-path-removed-without-deprecation",
+        "location": "GET /items/4",
+        "classification": "breaking",
+        "severity": "err",
+        "summary": "API path removed without deprecation",
+        "provenance": "oasdiff"
+      }
+    ],
+    "transmission": 0,
+    "unauthorized_file_access": 0
+  },
+  "image": "tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456",
+  "captured_at": "2026-12-16T08:58:57.007795+00:00"
+}
