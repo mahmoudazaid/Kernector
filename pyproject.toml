@@ -16,11 +16,13 @@ dependencies = [
     "mcp~=2.2.0",
     "numpy>=2.5.1",
     "openai>=3.0.0",
+    "openapi-spec-validator==0.9.0",
     "pypdf>=6.16.2",
     "python-dotenv>=1.2.2",
     "python-multipart>=0.0.32",
     "rank-bm25>=0.2.2",
     "requests>=2.34.2",
+    "spec2openapi==0.8.0",
     "uvicorn>=0.40.0",
 ]
 

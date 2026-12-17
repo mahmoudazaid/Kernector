@@ -1,0 +1,156 @@
+"""Secure relative ``$ref`` bundling for contract documents (#736)."""
+
+from __future__ import annotations
+
+import copy
+import posixpath
+from typing import Any
+from urllib.parse import urlparse
+
+_MAX_DEPTH = 32
+_MAX_FILES = 64
+
+_REMOTE_SCHEMES = frozenset(
+    {"http", "https", "file", "data", "ftp", "git", "ssh"}
+)
+
+
+class BundleError(Exception):
+    """Typed bundling failure with a stable reason token."""
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.message = message
+
+
+def bundle_document(
+    document: dict[str, Any],
+    referenced: dict[str, bytes],
+    *,
+    parse_bytes,
+) -> dict[str, Any]:
+    """Return a deep-copied document with relative file refs inlined.
+
+    Companions that contain internal ``#/`` fragment refs are refused
+    (ADR 0021 nested-fragment fail-closed). Remote / absolute / escaping
+    refs are refused.
+    """
+    companions: dict[str, Any] = {}
+    for path, raw in referenced.items():
+        companions[path] = parse_bytes(raw)
+
+    root = copy.deepcopy(document)
+    used_files = 0
+
+    def resolve(node: Any, base_dir: str, stack: tuple[str, ...], depth: int) -> Any:
+        nonlocal used_files
+        if depth > _MAX_DEPTH:
+            raise BundleError("depth_exceeded", "bundle depth exceeded")
+        if isinstance(node, list):
+            return [resolve(item, base_dir, stack, depth + 1) for item in node]
+        if not isinstance(node, dict):
+            return node
+        if set(node.keys()) == {"$ref"} or ("$ref" in node and len(node) == 1):
+            return _resolve_ref(node["$ref"], base_dir, stack, depth)
+        if "$ref" in node and len(node) > 1:
+            # Sibling properties beside $ref are unsupported for bundling.
+            raise BundleError(
+                "unsupported_ref",
+                "unsupported $ref with sibling properties",
+            )
+        return {
+            key: resolve(value, base_dir, stack, depth + 1)
+            for key, value in node.items()
+        }
+
+    def _resolve_ref(
+        ref: str, base_dir: str, stack: tuple[str, ...], depth: int
+    ) -> Any:
+        nonlocal used_files
+        if not isinstance(ref, str) or not ref:
+            raise BundleError("invalid_ref", "empty or non-string $ref")
+        if ref.startswith("#"):
+            # Internal fragment — leave for the document as-is by returning
+            # a ref node (caller keeps structure). Handled by not rewriting.
+            return {"$ref": ref}
+
+        parsed = urlparse(ref)
+        if parsed.scheme and parsed.scheme.lower() in _REMOTE_SCHEMES:
+            raise BundleError(
+                "remote_ref",
+                f"remote $ref refused: {ref}",
+            )
+        if parsed.scheme:
+            raise BundleError(
+                "remote_ref",
+                f"scheme-bearing $ref refused: {ref}",
+            )
+        if ref.startswith("/") or "\\" in ref or ":" in ref.split("#", 1)[0]:
+            raise BundleError(
+                "escape_ref",
+                f"absolute or escaping $ref refused: {ref}",
+            )
+
+        path_part, _, fragment = ref.partition("#")
+        joined = posixpath.normpath(
+            posixpath.join(base_dir, path_part) if base_dir else path_part
+        )
+        if joined.startswith("../") or joined == ".." or joined.startswith("/"):
+            raise BundleError(
+                "escape_ref",
+                f"$ref escapes document root: {ref}",
+            )
+        # Strip leading ./
+        while joined.startswith("./"):
+            joined = joined[2:]
+
+        if joined in stack:
+            raise BundleError("cycle", f"$ref cycle involving {joined}")
+        if joined not in companions:
+            raise BundleError(
+                "missing_file",
+                f"missing relative $ref target: {joined}",
+            )
+        used_files += 1
+        if used_files > _MAX_FILES:
+            raise BundleError("fanout_exceeded", "bundle file count exceeded")
+
+        companion = companions[joined]
+        if not isinstance(companion, dict):
+            raise BundleError(
+                "invalid_ref",
+                f"companion {joined} must be a mapping",
+            )
+        if _contains_fragment_ref(companion):
+            raise BundleError(
+                "nested_fragment_ref",
+                f"companion {joined} contains nested #/ fragment $ref",
+            )
+        companion_dir = posixpath.dirname(joined)
+        inlined = resolve(
+            copy.deepcopy(companion),
+            companion_dir,
+            stack + (joined,),
+            depth + 1,
+        )
+        if fragment:
+            # Fragment into companion without prior #/ nodes — unsupported.
+            raise BundleError(
+                "nested_fragment_ref",
+                f"fragment on companion $ref refused: {ref}",
+            )
+        return inlined
+
+    return resolve(root, "", (), 0)
+
+
+def _contains_fragment_ref(node: Any) -> bool:
+    if isinstance(node, list):
+        return any(_contains_fragment_ref(item) for item in node)
+    if not isinstance(node, dict):
+        return False
+    ref = node.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#"):
+        return True
+    return any(_contains_fragment_ref(value) for value in node.values())

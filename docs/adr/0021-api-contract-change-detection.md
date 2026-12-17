@@ -184,6 +184,18 @@ Swagger→OpenAPI conversion (#736)" from "unsupported OpenAPI feature". The
 `failure_message` / `failed_side` fields (or a D4 reason-code amendment) must
 carry it into evidence if consumers need it.
 
+### D8.0 Offline Swagger→OpenAPI converter pin (#736)
+
+**Pinned for [#736](https://github.com/mahmoudazaid/Kernector/issues/736):**
+`spec2openapi==0.8.0` (Apache-2.0, in-process Python) +
+`openapi-spec-validator==0.9.0` (Apache-2.0). Evidence:
+`docs/spikes/736-openapi-normalization/converter_comparison.md` (offline
+smoke; network blocked). Non-empty `x-s2o.lossy` ⇒
+`NormalizationFailure(normalization_loss)`. Assumptions become warnings on
+`EQUIVALENT` success. Remote URL loads are forbidden. Rejected alternatives:
+Prance `convert` / hosted swagger-converter (transmission); inactive Node
+`swagger2openapi` 7.0.8; early `octri-spec-converter` 0.1.x deferred.
+
 ### D8. oasdiff as first adapter candidate (spike evaluation)
 
 **Candidate:** [oasdiff](https://github.com/oasdiff/oasdiff) for #738

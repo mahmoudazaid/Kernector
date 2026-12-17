@@ -20,6 +20,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FORBIDDEN_PREFIXES = {
     "oasdiff",
     "tufin",
+    "spec2openapi",
+    "openapi_spec_validator",
     "docs.spikes",
     "data.eval.spikes",
     "infrastructure.contract_change",
