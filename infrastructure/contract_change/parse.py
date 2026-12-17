@@ -90,6 +90,8 @@ def _parse_json(text: str) -> Any:
         return json.loads(text, object_pairs_hook=_reject_duplicate_keys)
     except SpecParseError:
         raise
+    except RecursionError as exc:
+        raise SpecParseError("document nesting depth exceeded") from exc
     except json.JSONDecodeError as exc:
         raise SpecParseError(f"malformed JSON: {exc.msg}") from exc
 
@@ -99,6 +101,8 @@ def _parse_yaml(text: str) -> Any:
         loaded = yaml.load(text, Loader=_DuplicateKeySafeLoader)
     except SpecParseError:
         raise
+    except RecursionError as exc:
+        raise SpecParseError("document nesting depth exceeded") from exc
     except yaml.YAMLError as exc:
         raise SpecParseError(f"malformed YAML: {exc}") from exc
     return loaded

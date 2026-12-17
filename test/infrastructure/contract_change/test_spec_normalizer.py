@@ -976,3 +976,26 @@ def test_extreme_nesting_returns_typed_failure() -> None:
     assert isinstance(result, NormalizationFailure)
     assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
     assert "nesting" in result.message or "depth" in result.message
+
+
+def test_extreme_nesting_yaml_flow_sequence_parse_failure() -> None:
+    # Raw text deeper than json.dumps can build; parser must not raise.
+    payload = "openapi: 3.0.3\nx-a: " + ("[" * 1000) + ("]" * 1000) + "\n"
+    result = normalizer().normalize(
+        make_input(payload, media_hint="yaml", declared_format="unknown")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+    assert "nesting" in result.message or "depth" in result.message
+
+
+def test_extreme_nesting_json_array_parse_failure() -> None:
+    payload = (
+        '{"openapi":"3.0.3","x-a":' + ("[" * 20000) + ("]" * 20000) + "}\n"
+    )
+    result = normalizer().normalize(
+        make_input(payload, media_hint="json", declared_format="unknown")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+    assert "nesting" in result.message or "depth" in result.message
