@@ -13,6 +13,7 @@ Network disabled during conversion smoke (`socket.connect` blocked). Validator:
 
 **Pin:** `spec2openapi==0.8.0` + `openapi-spec-validator==0.9.0`.
 
-**Loss policy:** non-empty `x-s2o.lossy` → `NORMALIZATION_LOSS`. Non-empty
-`assumptions` → warnings on `EQUIVALENT` success (not silent). Never call
-`load_spec` with remote URLs.
+**Loss policy:** non-empty `x-s2o.lossy` → `NORMALIZATION_LOSS`. Validate
+Swagger 2.0 before convert; restore source `operationId`s / drop generated
+ids; any remaining non-operationId `assumptions` → `NORMALIZATION_LOSS`
+(fail-closed, not warning-only). Never call `load_spec` with remote URLs.

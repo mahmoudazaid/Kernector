@@ -13,7 +13,7 @@ class SpecParseError(Exception):
 
 
 class _DuplicateKeySafeLoader(yaml.SafeLoader):
-    """SafeLoader that rejects duplicate mapping keys."""
+    """SafeLoader that rejects duplicate mapping keys and keeps dates as strings."""
 
 
 def _no_duplicates(loader: yaml.SafeLoader, node: yaml.nodes.MappingNode) -> dict:
@@ -30,6 +30,19 @@ _DuplicateKeySafeLoader.add_constructor(
     yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
     _no_duplicates,
 )
+
+# Keep YAML timestamps as plain strings so OpenAPI `format: date` examples
+# survive canonical JSON serialization (ADR 0021 lossless success path).
+_DuplicateKeySafeLoader.yaml_implicit_resolvers = {
+    key: list(resolvers)
+    for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+for _ch, _resolvers in list(_DuplicateKeySafeLoader.yaml_implicit_resolvers.items()):
+    _DuplicateKeySafeLoader.yaml_implicit_resolvers[_ch] = [
+        (tag, regexp)
+        for tag, regexp in _resolvers
+        if tag != "tag:yaml.org,2002:timestamp"
+    ]
 
 
 def decode_utf8(raw: bytes) -> str:
@@ -63,9 +76,20 @@ def parse_document_text(text: str, *, media_hint: str) -> Any:
     raise SpecParseError("unable to determine media type")
 
 
+def _reject_duplicate_keys(pairs: list[tuple[Any, Any]]) -> dict[Any, Any]:
+    mapping: dict[Any, Any] = {}
+    for key, value in pairs:
+        if key in mapping:
+            raise SpecParseError(f"duplicate mapping key: {key!r}")
+        mapping[key] = value
+    return mapping
+
+
 def _parse_json(text: str) -> Any:
     try:
-        return json.loads(text)
+        return json.loads(text, object_pairs_hook=_reject_duplicate_keys)
+    except SpecParseError:
+        raise
     except json.JSONDecodeError as exc:
         raise SpecParseError(f"malformed JSON: {exc.msg}") from exc
 

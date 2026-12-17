@@ -7,8 +7,8 @@ import posixpath
 from typing import Any
 from urllib.parse import urlparse
 
-_MAX_DEPTH = 32
-_MAX_FILES = 64
+_MAX_REF_DEPTH = 32
+_MAX_DISTINCT_FILES = 64
 
 _REMOTE_SCHEMES = frozenset(
     {"http", "https", "file", "data", "ftp", "git", "ssh"}
@@ -32,48 +32,54 @@ def bundle_document(
 ) -> dict[str, Any]:
     """Return a deep-copied document with relative file refs inlined.
 
-    Companions that contain internal ``#/`` fragment refs are refused
-    (ADR 0021 nested-fragment fail-closed). Remote / absolute / escaping
-    refs are refused.
+    Companions (or selected subtrees) that contain internal ``#/`` fragment
+    refs are refused (ADR 0021 nested-fragment fail-closed). Remote /
+    absolute / escaping refs are refused. Internal ``#…`` refs keep siblings.
     """
     companions: dict[str, Any] = {}
     for path, raw in referenced.items():
         companions[path] = parse_bytes(raw)
 
     root = copy.deepcopy(document)
-    used_files = 0
+    used_files: set[str] = set()
 
     def resolve(node: Any, base_dir: str, stack: tuple[str, ...], depth: int) -> Any:
-        nonlocal used_files
-        if depth > _MAX_DEPTH:
-            raise BundleError("depth_exceeded", "bundle depth exceeded")
         if isinstance(node, list):
-            return [resolve(item, base_dir, stack, depth + 1) for item in node]
+            return [resolve(item, base_dir, stack, depth) for item in node]
         if not isinstance(node, dict):
             return node
-        if set(node.keys()) == {"$ref"} or ("$ref" in node and len(node) == 1):
+
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#"):
+            # Internal fragment: preserve siblings (OAS 3.1 Reference Object).
+            return {
+                key: (value if key == "$ref" else resolve(value, base_dir, stack, depth))
+                for key, value in node.items()
+            }
+
+        if "$ref" in node:
+            if len(node) > 1:
+                raise BundleError(
+                    "unsupported_ref",
+                    "unsupported $ref with sibling properties",
+                )
             return _resolve_ref(node["$ref"], base_dir, stack, depth)
-        if "$ref" in node and len(node) > 1:
-            # Sibling properties beside $ref are unsupported for bundling.
-            raise BundleError(
-                "unsupported_ref",
-                "unsupported $ref with sibling properties",
-            )
+
         return {
-            key: resolve(value, base_dir, stack, depth + 1)
+            key: resolve(value, base_dir, stack, depth)
             for key, value in node.items()
         }
 
     def _resolve_ref(
         ref: str, base_dir: str, stack: tuple[str, ...], depth: int
     ) -> Any:
-        nonlocal used_files
         if not isinstance(ref, str) or not ref:
             raise BundleError("invalid_ref", "empty or non-string $ref")
         if ref.startswith("#"):
-            # Internal fragment — leave for the document as-is by returning
-            # a ref node (caller keeps structure). Handled by not rewriting.
             return {"$ref": ref}
+
+        if depth >= _MAX_REF_DEPTH:
+            raise BundleError("depth_exceeded", "bundle depth exceeded")
 
         parsed = urlparse(ref)
         if parsed.scheme and parsed.scheme.lower() in _REMOTE_SCHEMES:
@@ -101,7 +107,6 @@ def bundle_document(
                 "escape_ref",
                 f"$ref escapes document root: {ref}",
             )
-        # Strip leading ./
         while joined.startswith("./"):
             joined = joined[2:]
 
@@ -112,8 +117,9 @@ def bundle_document(
                 "missing_file",
                 f"missing relative $ref target: {joined}",
             )
-        used_files += 1
-        if used_files > _MAX_FILES:
+
+        used_files.add(joined)
+        if len(used_files) > _MAX_DISTINCT_FILES:
             raise BundleError("fanout_exceeded", "bundle file count exceeded")
 
         companion = companions[joined]
@@ -122,27 +128,49 @@ def bundle_document(
                 "invalid_ref",
                 f"companion {joined} must be a mapping",
             )
-        if _contains_fragment_ref(companion):
+
+        try:
+            selected = _pointer_get(companion, fragment)
+        except KeyError as exc:
+            raise BundleError(
+                "missing_file",
+                f"missing $ref pointer target: {ref}",
+            ) from exc
+
+        if _contains_fragment_ref(selected):
             raise BundleError(
                 "nested_fragment_ref",
                 f"companion {joined} contains nested #/ fragment $ref",
             )
+
         companion_dir = posixpath.dirname(joined)
-        inlined = resolve(
-            copy.deepcopy(companion),
+        return resolve(
+            copy.deepcopy(selected),
             companion_dir,
             stack + (joined,),
             depth + 1,
         )
-        if fragment:
-            # Fragment into companion without prior #/ nodes — unsupported.
-            raise BundleError(
-                "nested_fragment_ref",
-                f"fragment on companion $ref refused: {ref}",
-            )
-        return inlined
 
     return resolve(root, "", (), 0)
+
+
+def _pointer_get(node: Any, fragment: str) -> Any:
+    if not fragment or fragment == "/":
+        return node
+    current = node
+    for token in fragment.lstrip("/").split("/"):
+        token = token.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict) and token in current:
+            current = current[token]
+        elif (
+            isinstance(current, list)
+            and token.isdigit()
+            and int(token) < len(current)
+        ):
+            current = current[int(token)]
+        else:
+            raise KeyError(fragment)
+    return current
 
 
 def _contains_fragment_ref(node: Any) -> bool:

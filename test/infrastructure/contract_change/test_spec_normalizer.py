@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import socket
 
@@ -14,6 +15,7 @@ from domain.contract_change.models import (
     NormalizationSuccess,
     ReferencedContractDocument,
 )
+from infrastructure.contract_change import bundle as bundle_mod
 from test.infrastructure.contract_change.conftest import (
     MIN_OAS30,
     MIN_OAS31,
@@ -369,3 +371,418 @@ def test_build_specification_normalizer_wiring() -> None:
     assert build_specification_normalizer().__class__.__name__ == (
         "OfflineSpecificationNormalizer"
     )
+
+
+def test_parse_error_duplicate_json_keys() -> None:
+    payload = (
+        '{"openapi":"3.0.3","info":{"title":"t","version":"1"},'
+        '"paths":{"/a":{"get":{"responses":{"200":{"description":"ok"}}}},'
+        '"/a":{"post":{"responses":{"200":{"description":"ok"}}}}}}'
+    )
+    result = normalizer().normalize(
+        make_input(payload, media_hint="json", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+    assert "duplicate" in result.message
+
+
+def test_yaml_date_example_stays_string() -> None:
+    payload = """
+openapi: 3.0.3
+info:
+  title: t
+  version: "1"
+paths:
+  /x:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: string
+                format: date
+                example: 2024-01-15
+"""
+    result = normalizer().normalize(
+        make_input(payload, media_hint="yaml", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationSuccess)
+    body = json.loads(result.spec.normalized_bytes.decode("utf-8"))
+    example = body["paths"]["/x"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["example"]
+    assert example == "2024-01-15"
+
+
+def test_yaml_binary_tag_fails_closed() -> None:
+    payload = """
+openapi: 3.0.3
+info:
+  title: t
+  version: "1"
+  x-blob: !!binary aGVsbG8=
+paths: {}
+"""
+    result = normalizer().normalize(
+        make_input(payload, media_hint="yaml", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+    assert "canonical" in result.message or "serializ" in result.message.lower()
+
+
+def test_json_lone_surrogate_fails_closed() -> None:
+    payload = (
+        b'{"openapi":"3.0.3","info":{"title":"\\ud800","version":"1"},"paths":{}}\n'
+    )
+    result = normalizer().normalize(
+        make_input(payload, media_hint="json", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+
+
+def test_json_nan_fails_closed() -> None:
+    payload = (
+        b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},'
+        b'"paths":{},"x-n":NaN}\n'
+    )
+    result = normalizer().normalize(
+        make_input(payload, media_hint="json", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+
+
+def test_invalid_swagger_before_convert() -> None:
+    bad = copy.deepcopy(MIN_SWAGGER2)
+    bad["info"] = {}
+    del bad["paths"]["/pets"]["post"]["responses"]
+    result = normalizer().normalize(make_input(bad, declared_format="swagger_2"))
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.INVALID_SPEC
+
+
+def test_duplicate_swagger_operation_id_invalid() -> None:
+    bad = copy.deepcopy(MIN_SWAGGER2)
+    bad["paths"]["/pets"]["get"]["operationId"] = "pets_list"
+    bad["paths"]["/pets"]["post"]["operationId"] = "pets_list"
+    result = normalizer().normalize(make_input(bad, declared_format="swagger_2"))
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.INVALID_SPEC
+
+
+def test_swagger_operation_id_restored_and_distinguishes_rename() -> None:
+    with_dot = copy.deepcopy(MIN_SWAGGER2)
+    with_dot["paths"]["/pets"]["get"]["operationId"] = "pets.list"
+    with_dot["paths"]["/pets"]["post"]["operationId"] = "pets.create"
+    with_underscore = copy.deepcopy(with_dot)
+    with_underscore["paths"]["/pets"]["get"]["operationId"] = "pets_list"
+
+    first = normalizer().normalize(make_input(with_dot, declared_format="swagger_2"))
+    second = normalizer().normalize(
+        make_input(with_underscore, declared_format="swagger_2")
+    )
+    assert isinstance(first, NormalizationSuccess)
+    assert isinstance(second, NormalizationSuccess)
+    body = json.loads(first.spec.normalized_bytes.decode("utf-8"))
+    assert body["paths"]["/pets"]["get"]["operationId"] == "pets.list"
+    assert body["paths"]["/pets"]["post"]["operationId"] == "pets.create"
+    assert "operationId" not in json.loads(
+        normalizer()
+        .normalize(make_input(MIN_SWAGGER2, declared_format="swagger_2"))
+        .spec.normalized_bytes.decode("utf-8")  # type: ignore[union-attr]
+    )["paths"]["/pets"]["get"]
+    assert first.spec.normalized_fingerprint != second.spec.normalized_fingerprint
+
+
+def test_swagger_oas_operation_id_equivalence_pair() -> None:
+    swagger = copy.deepcopy(MIN_SWAGGER2)
+    swagger["paths"]["/pets"]["get"]["operationId"] = "pets.list"
+    swagger["paths"]["/pets"]["post"]["operationId"] = "pets.create"
+    oas = {
+        "openapi": "3.0.3",
+        "info": {"title": "Demo", "version": "1.0.0"},
+        "servers": [{"url": "https://example.com/api"}],
+        "paths": {
+            "/pets": {
+                "get": {
+                    "operationId": "pets.list",
+                    "parameters": [
+                        {
+                            "name": "tags",
+                            "in": "query",
+                            "schema": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                            },
+                            "style": "form",
+                            "explode": False,
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/Pet"}
+                                }
+                            },
+                        }
+                    },
+                },
+                "post": {
+                    "operationId": "pets.create",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/Pet"}
+                            }
+                        },
+                    },
+                    "responses": {"201": {"description": "created"}},
+                },
+            }
+        },
+        "components": {
+            "schemas": {
+                "Pet": {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": {
+                        "id": {"type": "integer", "format": "int64"},
+                        "name": {"type": "string", "nullable": True},
+                    },
+                }
+            },
+            "securitySchemes": {
+                "api_key": {"type": "apiKey", "name": "api_key", "in": "header"}
+            },
+        },
+    }
+    sw_result = normalizer().normalize(make_input(swagger, declared_format="swagger_2"))
+    oas_result = normalizer().normalize(make_input(oas, declared_format="openapi_3_0"))
+    assert isinstance(sw_result, NormalizationSuccess)
+    assert isinstance(oas_result, NormalizationSuccess)
+    sw_body = json.loads(sw_result.spec.normalized_bytes.decode("utf-8"))
+    oas_body = json.loads(oas_result.spec.normalized_bytes.decode("utf-8"))
+    assert (
+        sw_body["paths"]["/pets"]["get"]["operationId"]
+        == oas_body["paths"]["/pets"]["get"]["operationId"]
+        == "pets.list"
+    )
+    assert (
+        sw_body["paths"]["/pets"]["post"]["operationId"]
+        == oas_body["paths"]["/pets"]["post"]["operationId"]
+        == "pets.create"
+    )
+
+
+def test_internal_ref_with_siblings_allowed() -> None:
+    doc = copy.deepcopy(MIN_OAS31)
+    doc["components"] = {"schemas": {"Pet": {"type": "object"}}}
+    doc["paths"] = {
+        "/x": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pet",
+                                    "description": "a pet",
+                                }
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    }
+    result = normalizer().normalize(make_input(doc, declared_format="openapi_3_1"))
+    assert isinstance(result, NormalizationSuccess)
+    body = json.loads(result.spec.normalized_bytes.decode("utf-8"))
+    schema = body["paths"]["/x"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]
+    assert schema["$ref"] == "#/components/schemas/Pet"
+    assert schema["description"] == "a pet"
+
+
+def test_relative_ref_with_json_pointer_success() -> None:
+    companion = {"Pet": {"type": "object", "properties": {"id": {"type": "integer"}}}}
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "common.json#/Pet"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    refs = (
+        ReferencedContractDocument(
+            relative_path="common.json",
+            raw_bytes=(json.dumps(companion) + "\n").encode(),
+        ),
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationSuccess)
+    body = json.loads(result.spec.normalized_bytes.decode("utf-8"))
+    schema = body["paths"]["/x"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]
+    assert schema["type"] == "object"
+    assert "id" in schema["properties"]
+
+
+def test_pointer_subtree_fragment_ref_only_checks_selected() -> None:
+    companion = {
+        "Pet": {"type": "string"},
+        "Other": {"$ref": "#/Pet"},
+    }
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "lib.json#/Pet"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    refs = (
+        ReferencedContractDocument(
+            relative_path="lib.json",
+            raw_bytes=(json.dumps(companion) + "\n").encode(),
+        ),
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationSuccess)
+
+
+def test_deep_inline_schema_does_not_hit_ref_depth() -> None:
+    node: dict = {"type": "object", "properties": {"leaf": {"type": "string"}}}
+    for _ in range(20):
+        node = {"type": "object", "properties": {"n": node}}
+    doc = copy.deepcopy(MIN_OAS30)
+    doc["paths"] = {
+        "/x": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": node}},
+                    }
+                }
+            }
+        }
+    }
+    result = normalizer().normalize(make_input(doc, declared_format="openapi_3_0"))
+    assert isinstance(result, NormalizationSuccess)
+
+
+def test_repeated_same_companion_counts_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bundle_mod, "_MAX_DISTINCT_FILES", 1)
+    companion = {"type": "string"}
+    doc = copy.deepcopy(MIN_OAS30)
+    schema_ref = {"$ref": "schemas/Error.json"}
+    doc["paths"] = {
+        "/a": {
+            "get": {
+                "responses": {
+                    "400": {
+                        "description": "bad",
+                        "content": {"application/json": {"schema": schema_ref}},
+                    },
+                    "404": {
+                        "description": "missing",
+                        "content": {"application/json": {"schema": schema_ref}},
+                    },
+                    "500": {
+                        "description": "err",
+                        "content": {"application/json": {"schema": schema_ref}},
+                    },
+                }
+            }
+        }
+    }
+    refs = (
+        ReferencedContractDocument(
+            relative_path="schemas/Error.json",
+            raw_bytes=(json.dumps(companion) + "\n").encode(),
+        ),
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationSuccess)
+
+
+def test_distinct_file_fanout_exceeded(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bundle_mod, "_MAX_DISTINCT_FILES", 1)
+    doc = copy.deepcopy(MIN_OAS30)
+    doc["paths"] = {
+        "/a": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {"schema": {"$ref": "one.json"}}
+                        },
+                    },
+                    "201": {
+                        "description": "created",
+                        "content": {
+                            "application/json": {"schema": {"$ref": "two.json"}}
+                        },
+                    },
+                }
+            }
+        }
+    }
+    refs = (
+        ReferencedContractDocument(
+            relative_path="one.json",
+            raw_bytes=b'{"type":"string"}\n',
+        ),
+        ReferencedContractDocument(
+            relative_path="two.json",
+            raw_bytes=b'{"type":"integer"}\n',
+        ),
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
+    assert "file count" in result.message

@@ -28,6 +28,7 @@ from infrastructure.contract_change.parse import (
     parse_document_text,
 )
 
+
 class OfflineSpecificationNormalizer:
     """Parse, bundle, convert, and validate contracts without network I/O."""
 
@@ -82,6 +83,13 @@ class OfflineSpecificationNormalizer:
         working = bundled
         converted = False
         if version_kind == "swagger_2":
+            # Validate source before convert so repair assumptions cannot
+            # silently invent responses / info (ADR 0021 D2 lossless).
+            precheck = _validate_openapi(bundled)
+            if precheck is not None:
+                return _failure(
+                    NormalizationFailureCode.INVALID_SPEC, precheck, input_fp
+                )
             target = (
                 "3.1.0" if document.declared_format == "openapi_3_1" else "3.0.3"
             )
@@ -94,8 +102,7 @@ class OfflineSpecificationNormalizer:
                     else NormalizationFailureCode.INVALID_SPEC
                 )
                 return _failure(code, exc.message, input_fp)
-            assumptions = working.pop("__s2o_assumptions__", ())
-            warnings.extend(assumptions)
+            working.pop("__s2o_assumptions__", ())
             converted = True
 
         openapi_version = str(working.get("openapi", ""))
@@ -107,22 +114,21 @@ class OfflineSpecificationNormalizer:
                 input_fp,
             )
 
-        try:
-            validate(working)
-        except OpenAPISpecValidatorError as exc:
+        postcheck = _validate_openapi(working)
+        if postcheck is not None:
             return _failure(
-                NormalizationFailureCode.INVALID_SPEC,
-                f"invalid OpenAPI document: {exc}",
-                input_fp,
+                NormalizationFailureCode.INVALID_SPEC, postcheck, input_fp
             )
-        except Exception as exc:  # noqa: BLE001 — validator may raise other errors
+
+        try:
+            normalized_bytes = _canonical_json_bytes(working)
+        except (TypeError, ValueError) as exc:
             return _failure(
-                NormalizationFailureCode.INVALID_SPEC,
-                f"invalid OpenAPI document: {exc}",
+                NormalizationFailureCode.PARSE_ERROR,
+                f"canonical serialization failed: {exc}",
                 input_fp,
             )
 
-        normalized_bytes = _canonical_json_bytes(working)
         normalized_fp = fingerprint_text(normalized_bytes.decode("utf-8"))
         original_text_fp = fingerprint_text(text)
         if converted:
@@ -156,9 +162,20 @@ def _canonical_json_bytes(document: dict[str, Any]) -> bytes:
         document,
         sort_keys=True,
         ensure_ascii=False,
+        allow_nan=False,
         separators=(",", ":"),
     )
     return (text.replace("\r\n", "\n").replace("\r", "\n") + "\n").encode("utf-8")
+
+
+def _validate_openapi(document: dict[str, Any]) -> str | None:
+    try:
+        validate(document)
+    except OpenAPISpecValidatorError as exc:
+        return f"invalid OpenAPI document: {exc}"
+    except Exception as exc:  # noqa: BLE001 — validator may raise other errors
+        return f"invalid OpenAPI document: {exc}"
+    return None
 
 
 def _detect_version(document: dict[str, Any]) -> str:

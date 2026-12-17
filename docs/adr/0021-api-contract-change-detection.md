@@ -6,6 +6,10 @@
 (2026-12-17). Story N2.1 under Feature
 [#726](https://github.com/mahmoudazaid/Kernector/issues/726).
 
+**Amended (#736)** — D8.0 records the offline converter/validator pin and a
+fail-closed assumptions policy (no warning-only success for converter
+repairs or identifier rewrites). D1–D11 intent is unchanged; see D8.0.
+
 **Gate B** — explicit owner approval on **2026-12-17**, after verification that
 all non-waivable PoC acceptance gates passed on the recorded evidence from
 [#735](https://github.com/mahmoudazaid/Kernector/issues/735) /
@@ -191,8 +195,11 @@ carry it into evidence if consumers need it.
 `openapi-spec-validator==0.9.0` (Apache-2.0). Evidence:
 `docs/spikes/736-openapi-normalization/converter_comparison.md` (offline
 smoke; network blocked). Non-empty `x-s2o.lossy` ⇒
-`NormalizationFailure(normalization_loss)`. Assumptions become warnings on
-`EQUIVALENT` success. Remote URL loads are forbidden. Rejected alternatives:
+`NormalizationFailure(normalization_loss)`. Converter assumptions are
+**fail-closed** (D2 lossless): validate Swagger 2.0 before convert;
+restore source `operationId`s / drop generated ids; any remaining
+non-operationId assumption ⇒ `normalization_loss` (never warning-only
+success). Remote URL loads are forbidden. Rejected alternatives:
 Prance `convert` / hosted swagger-converter (transmission); inactive Node
 `swagger2openapi` 7.0.8; early `octri-spec-converter` 0.1.x deferred.
 
