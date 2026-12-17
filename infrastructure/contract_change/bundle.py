@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 _MAX_REF_DEPTH = 32
 _MAX_DISTINCT_FILES = 64
 _MAX_DOCUMENT_NESTING = 128
+_MAX_EXPANDED_NODES = 1_000_000
 
 _REMOTE_SCHEMES = frozenset(
     {"http", "https", "file", "data", "ftp", "git", "ssh"}
@@ -36,13 +37,15 @@ def bundle_document(
     Companions (or selected subtrees) that contain internal ``#/`` fragment
     refs are refused (ADR 0021 nested-fragment fail-closed). Remote /
     absolute / escaping refs are refused. Internal ``#…`` refs keep siblings.
+    Expanded node count is bounded so relative-ref fan-out and YAML alias
+    expansion cannot exhaust CPU/memory.
     """
     companions: dict[str, Any] = {}
     for path, raw in referenced.items():
         companions[path] = parse_bytes(raw)
         _assert_nesting_limit(companions[path])
 
-    _assert_nesting_limit(document)
+    expanded_nodes = _assert_nesting_limit(document)
     root = copy.deepcopy(document)
     used_files: set[str] = set()
 
@@ -76,6 +79,7 @@ def bundle_document(
     def _resolve_ref(
         ref: str, base_dir: str, stack: tuple[str, ...], depth: int
     ) -> Any:
+        nonlocal expanded_nodes
         if not isinstance(ref, str) or not ref:
             raise BundleError("invalid_ref", "empty or non-string $ref")
         if ref.startswith("#"):
@@ -147,6 +151,13 @@ def bundle_document(
                 f"companion {joined} contains nested #/ fragment $ref",
             )
 
+        expanded_nodes += _assert_nesting_limit(selected)
+        if expanded_nodes > _MAX_EXPANDED_NODES:
+            raise BundleError(
+                "size_exceeded",
+                "expanded document size exceeded",
+            )
+
         companion_dir = posixpath.dirname(joined)
         return resolve(
             copy.deepcopy(selected),
@@ -158,11 +169,22 @@ def bundle_document(
     return resolve(root, "", (), 0)
 
 
-def _assert_nesting_limit(node: Any) -> None:
-    """Fail closed before deepcopy/recursion on untrusted deeply nested docs."""
+def _assert_nesting_limit(node: Any) -> int:
+    """Enforce nesting depth and expanded-node budget; return node count.
+
+    Walks the structure as a tree (no identity memo), so YAML anchors/aliases
+    are charged for each expansion site.
+    """
+    count = 0
     stack: list[tuple[Any, int]] = [(node, 0)]
     while stack:
         current, depth = stack.pop()
+        count += 1
+        if count > _MAX_EXPANDED_NODES:
+            raise BundleError(
+                "size_exceeded",
+                "expanded document size exceeded",
+            )
         if depth > _MAX_DOCUMENT_NESTING:
             raise BundleError(
                 "depth_exceeded",
@@ -174,6 +196,7 @@ def _assert_nesting_limit(node: Any) -> None:
         elif isinstance(current, list):
             for item in current:
                 stack.append((item, depth + 1))
+    return count
 
 
 def _pointer_get(node: Any, fragment: str) -> Any:

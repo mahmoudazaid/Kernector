@@ -20,8 +20,13 @@ def _no_duplicates(loader: yaml.SafeLoader, node: yaml.nodes.MappingNode) -> dic
     mapping: dict[Any, Any] = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=False)
-        if key in mapping:
-            raise SpecParseError(f"duplicate mapping key: {key!r}")
+        try:
+            if key in mapping:
+                raise SpecParseError(f"duplicate mapping key: {key!r}")
+        except TypeError as exc:
+            raise SpecParseError(
+                f"unhashable mapping key: {type(key).__name__}"
+            ) from exc
         mapping[key] = loader.construct_object(value_node, deep=False)
     return mapping
 

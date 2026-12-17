@@ -259,6 +259,7 @@ def _bundle_code(reason: str) -> NormalizationFailureCode:
         "escape_ref": NormalizationFailureCode.UNSUPPORTED_FEATURE,
         "depth_exceeded": NormalizationFailureCode.UNSUPPORTED_FEATURE,
         "fanout_exceeded": NormalizationFailureCode.UNSUPPORTED_FEATURE,
+        "size_exceeded": NormalizationFailureCode.UNSUPPORTED_FEATURE,
         "unsupported_ref": NormalizationFailureCode.UNSUPPORTED_FEATURE,
         "nested_fragment_ref": NormalizationFailureCode.UNSUPPORTED_FEATURE,
         "missing_file": NormalizationFailureCode.PARSE_ERROR,

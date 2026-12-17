@@ -999,3 +999,86 @@ def test_extreme_nesting_json_array_parse_failure() -> None:
     assert isinstance(result, NormalizationFailure)
     assert result.code is NormalizationFailureCode.PARSE_ERROR
     assert "nesting" in result.message or "depth" in result.message
+
+
+def test_yaml_unhashable_mapping_key_parse_error() -> None:
+    payload = """
+openapi: 3.0.3
+info:
+  title: t
+  version: "1"
+paths: {}
+x-a:
+  ? [a, b]
+  : 1
+"""
+    result = normalizer().normalize(
+        make_input(payload, media_hint="yaml", declared_format="unknown")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+    assert "unhashable" in result.message
+
+
+def test_ref_fanout_expanded_size_exceeded(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bundle_mod, "_MAX_EXPANDED_NODES", 200)
+    companions: dict[str, dict] = {}
+    last = 5
+    companions[f"f{last}.json"] = {"type": "string"}
+    for i in range(last - 1, -1, -1):
+        nxt = f"f{i + 1}.json"
+        companions[f"f{i}.json"] = {
+            "type": "object",
+            "properties": {
+                "a": {"$ref": nxt},
+                "b": {"$ref": nxt},
+            },
+        }
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "f0.json"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    refs = tuple(
+        ReferencedContractDocument(
+            relative_path=name,
+            raw_bytes=(json.dumps(body) + "\n").encode(),
+        )
+        for name, body in companions.items()
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
+    assert "size" in result.message
+
+
+def test_yaml_alias_expansion_size_exceeded(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bundle_mod, "_MAX_EXPANDED_NODES", 500)
+    lines = ["openapi: 3.0.3", "info:", "  title: t", "  version: '1'", "paths: {}"]
+    lines.append("x-l0: &l0 [" + ", ".join(["a"] * 10) + "]")
+    for i in range(1, 5):
+        prev = f"l{i - 1}"
+        lines.append(f"x-l{i}: &l{i} [" + ", ".join([f"*{prev}"] * 10) + "]")
+    payload = "\n".join(lines) + "\n"
+    result = normalizer().normalize(
+        make_input(payload, media_hint="yaml", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
+    assert "size" in result.message
