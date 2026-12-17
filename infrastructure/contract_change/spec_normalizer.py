@@ -70,6 +70,12 @@ class OfflineSpecificationNormalizer:
             return _failure(_bundle_code(exc.reason), exc.message, input_fp)
         except SpecParseError as exc:
             return _failure(NormalizationFailureCode.PARSE_ERROR, str(exc), input_fp)
+        except RecursionError:
+            return _failure(
+                NormalizationFailureCode.UNSUPPORTED_FEATURE,
+                "document nesting depth exceeded",
+                input_fp,
+            )
 
         version_kind = _detect_version(bundled)
         if version_kind == "unsupported":

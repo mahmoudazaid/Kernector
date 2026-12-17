@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import spec2openapi
@@ -9,6 +10,14 @@ from spec2openapi import ConversionError
 
 _HTTP_METHODS = frozenset(
     {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+)
+
+# Only these fixed operationId templates are restored/ignored. Matching any
+# substring "operationId" would let path/definition names bypass fail-closed.
+_OPERATION_ID_ASSUMPTION = re.compile(
+    r": (no operationId; generated '[^']*'"
+    r"|operationId '.*' normalized to '[^']*' \(FastMCP tool-name convention\)"
+    r"|operationId '.*' already used; renamed to '[^']*')$"
 )
 
 
@@ -88,12 +97,7 @@ def _non_operation_id_assumptions(assumptions: list[Any]) -> list[str]:
     remaining: list[str] = []
     for item in assumptions:
         text = str(item)
-        lowered = text.lower()
-        if "operationid" in lowered.replace(" ", ""):
-            continue
-        if "no operationid" in lowered or "generated '" in lowered:
-            continue
-        if "normalized to" in lowered and "operationid" in lowered.replace(" ", ""):
+        if _OPERATION_ID_ASSUMPTION.search(text):
             continue
         remaining.append(text)
     return remaining

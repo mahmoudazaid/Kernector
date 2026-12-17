@@ -786,3 +786,193 @@ def test_distinct_file_fanout_exceeded(monkeypatch: pytest.MonkeyPatch) -> None:
     assert isinstance(result, NormalizationFailure)
     assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
     assert "file count" in result.message
+
+
+def _swagger_no_produces(path: str, param_name: str) -> dict:
+    return {
+        "swagger": "2.0",
+        "info": {"title": "t", "version": "1"},
+        "host": "example.com",
+        "schemes": ["https"],
+        "paths": {
+            path: {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": param_name,
+                            "in": "path",
+                            "required": True,
+                            "type": "string",
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "schema": {"type": "object"},
+                        }
+                    },
+                }
+            }
+        },
+    }
+
+
+def test_assumption_filter_not_bypassed_by_operationid_path() -> None:
+    job = normalizer().normalize(
+        make_input(
+            _swagger_no_produces("/jobs/{jobId}", "jobId"),
+            declared_format="swagger_2",
+        )
+    )
+    op = normalizer().normalize(
+        make_input(
+            _swagger_no_produces("/operations/{operationId}", "operationId"),
+            declared_format="swagger_2",
+        )
+    )
+    assert isinstance(job, NormalizationFailure)
+    assert job.code is NormalizationFailureCode.NORMALIZATION_LOSS
+    assert "produces" in job.message
+    assert isinstance(op, NormalizationFailure)
+    assert op.code is NormalizationFailureCode.NORMALIZATION_LOSS
+    assert "produces" in op.message
+
+
+def test_same_file_different_pointers_not_cycle() -> None:
+    companion = {
+        "Pet": {
+            "type": "object",
+            "properties": {"id": {"$ref": "common.json#/Id"}},
+        },
+        "Id": {"type": "integer"},
+    }
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "common.json#/Pet"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    refs = (
+        ReferencedContractDocument(
+            relative_path="common.json",
+            raw_bytes=(json.dumps(companion) + "\n").encode(),
+        ),
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationSuccess)
+    body = json.loads(result.spec.normalized_bytes.decode("utf-8"))
+    schema = body["paths"]["/x"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]
+    assert schema["properties"]["id"]["type"] == "integer"
+
+
+def test_cross_file_pointer_chain_not_cycle() -> None:
+    a = {"A": {"$ref": "b.json"}, "C": {"type": "string"}}
+    b = {"$ref": "a.json#/C"}
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "a.json#/A"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    refs = (
+        ReferencedContractDocument(
+            relative_path="a.json",
+            raw_bytes=(json.dumps(a) + "\n").encode(),
+        ),
+        ReferencedContractDocument(
+            relative_path="b.json",
+            raw_bytes=(json.dumps(b) + "\n").encode(),
+        ),
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationSuccess)
+
+
+def test_same_pointer_self_cycle_rejected() -> None:
+    companion = {"A": {"$ref": "a.json#/A"}}
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "a.json#/A"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    refs = (
+        ReferencedContractDocument(
+            relative_path="a.json",
+            raw_bytes=(json.dumps(companion) + "\n").encode(),
+        ),
+    )
+    result = normalizer().normalize(
+        make_input(doc, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.INVALID_SPEC
+    assert "cycle" in result.message
+
+
+def test_extreme_nesting_returns_typed_failure() -> None:
+    node: dict = {"type": "string"}
+    for _ in range(200):
+        node = {"type": "object", "properties": {"p": node}}
+    doc = copy.deepcopy(MIN_OAS30)
+    doc["paths"] = {
+        "/x": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": node}},
+                    }
+                }
+            }
+        }
+    }
+    result = normalizer().normalize(make_input(doc, declared_format="openapi_3_0"))
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
+    assert "nesting" in result.message or "depth" in result.message

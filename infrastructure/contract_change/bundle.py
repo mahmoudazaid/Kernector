@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 _MAX_REF_DEPTH = 32
 _MAX_DISTINCT_FILES = 64
+_MAX_DOCUMENT_NESTING = 128
 
 _REMOTE_SCHEMES = frozenset(
     {"http", "https", "file", "data", "ftp", "git", "ssh"}
@@ -39,7 +40,9 @@ def bundle_document(
     companions: dict[str, Any] = {}
     for path, raw in referenced.items():
         companions[path] = parse_bytes(raw)
+        _assert_nesting_limit(companions[path])
 
+    _assert_nesting_limit(document)
     root = copy.deepcopy(document)
     used_files: set[str] = set()
 
@@ -110,8 +113,9 @@ def bundle_document(
         while joined.startswith("./"):
             joined = joined[2:]
 
-        if joined in stack:
-            raise BundleError("cycle", f"$ref cycle involving {joined}")
+        stack_key = f"{joined}#{fragment}"
+        if stack_key in stack:
+            raise BundleError("cycle", f"$ref cycle involving {stack_key}")
         if joined not in companions:
             raise BundleError(
                 "missing_file",
@@ -147,11 +151,29 @@ def bundle_document(
         return resolve(
             copy.deepcopy(selected),
             companion_dir,
-            stack + (joined,),
+            stack + (stack_key,),
             depth + 1,
         )
 
     return resolve(root, "", (), 0)
+
+
+def _assert_nesting_limit(node: Any) -> None:
+    """Fail closed before deepcopy/recursion on untrusted deeply nested docs."""
+    stack: list[tuple[Any, int]] = [(node, 0)]
+    while stack:
+        current, depth = stack.pop()
+        if depth > _MAX_DOCUMENT_NESTING:
+            raise BundleError(
+                "depth_exceeded",
+                "document nesting depth exceeded",
+            )
+        if isinstance(current, dict):
+            for value in current.values():
+                stack.append((value, depth + 1))
+        elif isinstance(current, list):
+            for item in current:
+                stack.append((item, depth + 1))
 
 
 def _pointer_get(node: Any, fragment: str) -> Any:
