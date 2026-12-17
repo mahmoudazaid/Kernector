@@ -41,11 +41,16 @@ def bundle_document(
     expansion cannot exhaust CPU/memory.
     """
     companions: dict[str, Any] = {}
+    walked = 0
     for path, raw in referenced.items():
         companions[path] = parse_bytes(raw)
-        _assert_nesting_limit(companions[path])
+        walked += _assert_nesting_limit(
+            companions[path], budget=_MAX_EXPANDED_NODES - walked
+        )
 
-    expanded_nodes = _assert_nesting_limit(document)
+    expanded_nodes = walked + _assert_nesting_limit(
+        document, budget=_MAX_EXPANDED_NODES - walked
+    )
     root = copy.deepcopy(document)
     used_files: set[str] = set()
 
@@ -151,12 +156,9 @@ def bundle_document(
                 f"companion {joined} contains nested #/ fragment $ref",
             )
 
-        expanded_nodes += _assert_nesting_limit(selected)
-        if expanded_nodes > _MAX_EXPANDED_NODES:
-            raise BundleError(
-                "size_exceeded",
-                "expanded document size exceeded",
-            )
+        expanded_nodes += _assert_nesting_limit(
+            selected, budget=_MAX_EXPANDED_NODES - expanded_nodes
+        )
 
         companion_dir = posixpath.dirname(joined)
         return resolve(
@@ -169,18 +171,24 @@ def bundle_document(
     return resolve(root, "", (), 0)
 
 
-def _assert_nesting_limit(node: Any) -> int:
+def _assert_nesting_limit(node: Any, *, budget: int = _MAX_EXPANDED_NODES) -> int:
     """Enforce nesting depth and expanded-node budget; return node count.
 
     Walks the structure as a tree (no identity memo), so YAML anchors/aliases
-    are charged for each expansion site.
+    are charged for each expansion site. ``budget`` is the remaining shared
+    allowance across primary + companions + inlines.
     """
+    if budget <= 0:
+        raise BundleError(
+            "size_exceeded",
+            "expanded document size exceeded",
+        )
     count = 0
     stack: list[tuple[Any, int]] = [(node, 0)]
     while stack:
         current, depth = stack.pop()
         count += 1
-        if count > _MAX_EXPANDED_NODES:
+        if count > budget:
             raise BundleError(
                 "size_exceeded",
                 "expanded document size exceeded",

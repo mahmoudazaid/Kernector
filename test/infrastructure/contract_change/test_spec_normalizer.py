@@ -1082,3 +1082,30 @@ def test_yaml_alias_expansion_size_exceeded(monkeypatch: pytest.MonkeyPatch) -> 
     assert isinstance(result, NormalizationFailure)
     assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
     assert "size" in result.message
+
+
+def test_unused_companions_share_expanded_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(bundle_mod, "_MAX_EXPANDED_NODES", 2000)
+    companion_lines = ["l0: &l0 [" + ", ".join(["a"] * 10) + "]"]
+    for i in range(1, 4):
+        prev = f"l{i - 1}"
+        companion_lines.append(
+            f"l{i}: &l{i} [" + ", ".join([f"*{prev}"] * 10) + "]"
+        )
+    companion_lines.append("top: [" + ", ".join(["*l3"] * 5) + "]")
+    companion_yaml = ("\n".join(companion_lines) + "\n").encode()
+    refs = tuple(
+        ReferencedContractDocument(
+            relative_path=f"unused-{i}.yaml",
+            raw_bytes=companion_yaml,
+        )
+        for i in range(8)
+    )
+    result = normalizer().normalize(
+        make_input(MIN_OAS30, declared_format="openapi_3_0", referenced=refs)
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
+    assert "size" in result.message
