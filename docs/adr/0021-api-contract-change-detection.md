@@ -2,14 +2,31 @@
 
 ## Status
 
-**Proposed** — [#735](https://github.com/mahmoudazaid/Kernector/issues/735)
-(2026-12-14). Story N2.1 under Feature
+**Accepted** — [#735](https://github.com/mahmoudazaid/Kernector/issues/735)
+(2026-12-17). Story N2.1 under Feature
 [#726](https://github.com/mahmoudazaid/Kernector/issues/726).
 
-This ADR stays **Proposed** until **Gate B** (owner approval after PoC
-evidence). Merge of the implementing PR does **not** Accept this ADR.
+**Gate B** — explicit owner approval on **2026-12-17**, after verification that
+all non-waivable PoC acceptance gates passed on the recorded evidence from
+[#735](https://github.com/mahmoudazaid/Kernector/issues/735) /
+[PR #740](https://github.com/mahmoudazaid/Kernector/pull/740):
+`docs/spikes/735-api-contract-change/evidence/gate_report.json` (D9.1), pin
+`tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456`.
+Approval includes the six opaque / nested-`$ref` exclusions handled as
+`unknown` (not breaking TPs). Architectural decisions D1–D11 and safety
+constraints (fail-closed `unknown`, no silent `non_breaking` on incomplete
+evidence, domain/ports boundaries) are unchanged.
+
+**Remaining known limitations (accepted, not waived as breaking TPs):** opaque
+engine misses (`explode` / `style` / `encoding` / `servers` /
+`known_limit_info_plus_opaque`), nested companion `#/` fragment fail-closed
+(`nested_fragment_ref`), and unmeasured auth / parameter-constraint / broader
+schema coverage — see D9.1 honesty note. #736/#738 must still implement
+precheck, relative-`$ref` bundling, empty-`[]` fingerprint guard, and
+opaque-surface → `unknown`.
+
 Dependent Stories [#736](https://github.com/mahmoudazaid/Kernector/issues/736)–[#738](https://github.com/mahmoudazaid/Kernector/issues/738)
-must not treat this document as Accepted until Gate B.
+may proceed against this Accepted ADR.
 
 ADR numbering: ADR 0018 (client-mediated work item execution) is reserved by
 [PR #668](https://github.com/mahmoudazaid/Kernector/pull/668) and is not yet on
@@ -275,7 +292,7 @@ Automated PROTOCOL validation must recount cases, verify fixture hashes,
 require evidence artifacts, recalculate metrics, and hard-fail non-waivable
 gates.
 
-### D9.1 Measured PoC results (2026-12-16 re-run, still Proposed)
+### D9.1 Measured PoC results (2026-12-16 re-run; Gate B Accepted 2026-12-17)
 
 Evidence: `docs/spikes/735-api-contract-change/evidence/gate_report.json`,
 pin `tufin/oasdiff@sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456`
@@ -340,9 +357,9 @@ breaking TP. Five expect `unknown` + `unconfirmed_change` (safe): four
 expects `unknown` + `comparison_failed` (fail-closed bundling). All six are
 **excluded** from the 19/19 breaking recall numerator/denominator. If they
 were scored as required breaking detections, case recall would be 19/25
-(~76%), below the non-waivable 100% gate. Owner approval at Gate B must
-explicitly accept that these (and similar opaque misses) are handled as
-`unknown` rather than counted as breaking TPs. Authentication, parameter
+(~76%), below the non-waivable 100% gate. **Gate B (2026-12-17) explicitly
+accepted** that these (and similar opaque misses) are handled as `unknown`
+rather than counted as breaking TPs. Authentication, parameter
 validation-constraint, and broader schema coverage are not measured here.
 
 Scope of these numbers: they cover the 61 synthetic fixtures only, including
@@ -351,41 +368,41 @@ opaque-surface mismatch (including INFO+opaque), and nested-fragment
 fail-closed. Precheck-rejected invalid inputs remain a hard requirement for
 #736/#738, not a waived gate.
 
-**oasdiff #738 GO:** gates are green on this pin and fixture set, conditional
-on #736/#738 implementing the precheck, relative-`$ref` bundling (without
-inlining nested companion `#/` fragments), the empty-`[]` fingerprint
-guard, and opaque-surface comparison (`unknown` + `unconfirmed_change`,
-never `non_breaking`). That does **not** Accept this ADR or authorize a
-production adapter. **Gate B** (explicit owner approval) remains required
-before Status → Accepted and before #738 treats oasdiff as the selected
-adapter.
+**oasdiff #738 GO:** gates are green on this pin and fixture set. **Gate B is
+complete** (2026-12-17); Status is **Accepted**. #738 may treat oasdiff as the
+selected engine pin **subject to** #736/#738 implementing the precheck,
+relative-`$ref` bundling (without inlining nested companion `#/` fragments),
+the empty-`[]` fingerprint guard, and opaque-surface comparison (`unknown` +
+`unconfirmed_change`, never `non_breaking`). Gate B does not ship a production
+adapter; that remains #738.
 
 ### D10. Story ownership boundaries
 
 | Story | Owns |
 | --- | --- |
-| #735 (this ADR) | Ports, DTOs, arch tests, spike PoC, ADR Proposed |
+| #735 (this ADR) | Ports, DTOs, arch tests, spike PoC, ADR Accepted |
 | #736 | Swagger→OpenAPI conversion / fidelity |
 | #737 | Contract revision persistence |
 | #738 | Production oasdiff (or alternative) adapter behind `ContractChangeSource` |
 
 ### D11. Approval sequence
 
-1. **Gate A** — owner approval of this Proposed decision (types + protocol)
+1. **Gate A** — owner approval of the then-Proposed decision (types + protocol)
    before treating ports as the locked baseline for #736+.
 2. Implement synthetic contracts + arch tests + PROTOCOL + hardened PoC.
-3. Update this ADR with measured metrics (still Proposed).
-4. **Gate B** — owner approval after PoC evidence → Status **Accepted**.
+3. Update this ADR with measured metrics (was still Proposed at that step).
+4. **Gate B** — owner approval after PoC evidence → Status **Accepted**
+   (**done** 2026-12-17).
 
 ## Consequences
 
 - Domain gains a stdlib-only `contract_change` concern with fakeable ports.
 - Architecture tests ban oasdiff/converter/spike imports from
   domain+application.
-- #736–#738 can proceed against Accepted ADR 0021 after Gate B; until then
-  they remain blocked on approval, not merely on merge.
-- oasdiff GO for #738 requires non-waivable PoC gates green (or fixed) and
-  Gate B; negotiable fails need explicit owner decision.
+- #736–#738 may proceed against Accepted ADR 0021.
+- oasdiff GO for #738 requires non-waivable PoC gates green (satisfied on the
+  recorded fixture set) plus the conditional #736/#738 implementation
+  requirements in D9.1; negotiable fails need explicit owner decision.
 
 ## Rejected alternatives
 
@@ -400,6 +417,8 @@ adapter.
 ## Related docs
 
 - Spike: [`docs/spikes/735-api-contract-change/`](../spikes/735-api-contract-change/)
+- PoC evidence: `docs/spikes/735-api-contract-change/evidence/gate_report.json`
+- Implementing PR: [#740](https://github.com/mahmoudazaid/Kernector/pull/740)
 - Tests: `test/domain/contract_change/`,
   `test/architecture/test_contract_change_boundaries.py`,
   `test/spikes/735_api_contract_change/`
