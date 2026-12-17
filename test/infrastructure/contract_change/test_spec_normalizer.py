@@ -1087,15 +1087,29 @@ def test_yaml_alias_expansion_size_exceeded(monkeypatch: pytest.MonkeyPatch) -> 
 def test_unused_companions_share_expanded_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Each companion must fit under the budget alone; only the shared sum fails.
     monkeypatch.setattr(bundle_mod, "_MAX_EXPANDED_NODES", 2000)
-    companion_lines = ["l0: &l0 [" + ", ".join(["a"] * 10) + "]"]
-    for i in range(1, 4):
-        prev = f"l{i - 1}"
-        companion_lines.append(
-            f"l{i}: &l{i} [" + ", ".join([f"*{prev}"] * 10) + "]"
-        )
-    companion_lines.append("top: [" + ", ".join(["*l3"] * 5) + "]")
+    companion_lines = [
+        "l0: &l0 [" + ", ".join(["a"] * 10) + "]",
+        "l1: &l1 [" + ", ".join(["*l0"] * 10) + "]",
+        "top: [" + ", ".join(["*l1"] * 5) + "]",
+    ]
     companion_yaml = ("\n".join(companion_lines) + "\n").encode()
+
+    single = normalizer().normalize(
+        make_input(
+            MIN_OAS30,
+            declared_format="openapi_3_0",
+            referenced=(
+                ReferencedContractDocument(
+                    relative_path="unused-0.yaml",
+                    raw_bytes=companion_yaml,
+                ),
+            ),
+        )
+    )
+    assert isinstance(single, NormalizationSuccess)
+
     refs = tuple(
         ReferencedContractDocument(
             relative_path=f"unused-{i}.yaml",
