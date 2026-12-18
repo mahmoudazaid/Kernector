@@ -99,6 +99,9 @@ def _parse_json(text: str) -> Any:
         raise SpecParseError("document nesting depth exceeded") from exc
     except json.JSONDecodeError as exc:
         raise SpecParseError(f"malformed JSON: {exc.msg}") from exc
+    except ValueError as exc:
+        # e.g. integer digit-limit on huge unquoted numbers
+        raise SpecParseError(f"malformed JSON: {exc}") from exc
 
 
 def _parse_yaml(text: str) -> Any:
@@ -110,4 +113,7 @@ def _parse_yaml(text: str) -> Any:
         raise SpecParseError("document nesting depth exceeded") from exc
     except yaml.YAMLError as exc:
         raise SpecParseError(f"malformed YAML: {exc}") from exc
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError) as exc:
+        # SafeConstructor raises built-ins for bad !!int/!!float/!!bool/!!timestamp
+        raise SpecParseError(f"malformed YAML scalar: {exc}") from exc
     return loaded

@@ -155,7 +155,7 @@ def bundle_document(
 
         try:
             selected = _pointer_get(companion, fragment)
-        except KeyError as exc:
+        except (KeyError, ValueError) as exc:
             raise BundleError(
                 "missing_file",
                 f"missing $ref pointer target: {ref}",
@@ -230,6 +230,9 @@ def _pointer_get(node: Any, fragment: str) -> Any:
             isinstance(current, list)
             and token.isascii()
             and token.isdigit()
+            # Bound digit length before int(): CPython rejects >4300-digit
+            # strings, and a valid index never needs more digits than len().
+            and len(token) <= len(str(len(current)))
             and int(token) < len(current)
         ):
             current = current[int(token)]

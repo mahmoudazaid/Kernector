@@ -1233,3 +1233,120 @@ def test_schema_property_named_ref_is_not_a_reference_object() -> None:
         make_input(swagger, declared_format="swagger_2")
     )
     assert isinstance(sw_result, NormalizationSuccess)
+
+
+def test_oversized_pointer_index_is_parse_error() -> None:
+    companion = {"items": [{"type": "string"}]}
+    huge_index = "9" * 4301
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "$ref": f"c.json#/items/{huge_index}"
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    result = normalizer().normalize(
+        make_input(
+            doc,
+            declared_format="openapi_3_0",
+            referenced=(
+                ReferencedContractDocument(
+                    relative_path="c.json",
+                    raw_bytes=(json.dumps(companion) + "\n").encode("utf-8"),
+                ),
+            ),
+        )
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+
+
+@pytest.mark.parametrize(
+    "extra_line",
+    [
+        "x-v: !!int abc",
+        "x-v: !!float abc",
+        "x-v: !!timestamp 2001-13-01",
+        "x-v: !!timestamp garbage",
+        "x-v: !!bool maybe",
+        "x-v: !!int ''",
+        f"x-v: {'9' * 4301}",
+    ],
+)
+def test_malformed_yaml_scalar_is_parse_error(extra_line: str) -> None:
+    payload = (
+        "openapi: 3.0.3\n"
+        "info:\n"
+        "  title: t\n"
+        "  version: '1'\n"
+        "paths: {}\n"
+        f"{extra_line}\n"
+    )
+    result = normalizer().normalize(
+        make_input(payload, media_hint="yaml", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+
+
+def test_oversized_json_integer_is_parse_error() -> None:
+    payload = (
+        '{"openapi":"3.0.3","info":{"title":"t","version":"1"},'
+        f'"paths":{{}},"x-v":{"9" * 4301}}}\n'
+    )
+    result = normalizer().normalize(
+        make_input(payload, media_hint="json", declared_format="openapi_3_0")
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+
+
+def test_malformed_yaml_companion_scalar_is_parse_error() -> None:
+    companion = b"x-v: !!int abc\n"
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "bad.yaml"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    result = normalizer().normalize(
+        make_input(
+            doc,
+            declared_format="openapi_3_0",
+            referenced=(
+                ReferencedContractDocument(
+                    relative_path="bad.yaml",
+                    raw_bytes=companion,
+                ),
+            ),
+        )
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
