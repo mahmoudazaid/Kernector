@@ -1350,3 +1350,117 @@ def test_malformed_yaml_companion_scalar_is_parse_error() -> None:
     )
     assert isinstance(result, NormalizationFailure)
     assert result.code is NormalizationFailureCode.PARSE_ERROR
+
+
+def test_yaml12_scalars_match_json_fingerprint() -> None:
+    """YAML 1.1 yes/NO/on/12:30/= must not diverge from JSON (ADR 0021 D2)."""
+    yaml_payload = """
+openapi: 3.0.3
+info:
+  title: t
+  version: "1"
+paths:
+  /x:
+    get:
+      parameters:
+        - name: country
+          in: query
+          schema:
+            type: string
+            enum: [DK, NO, SE]
+            example: 12:30
+        - name: flag
+          in: query
+          schema:
+            type: string
+            enum: [yes, no]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [on]
+                properties:
+                  on:
+                    type: string
+                  off:
+                    type: string
+                  op:
+                    type: string
+                    enum: [=, <, ">"]
+"""
+    json_doc = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/x": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "country",
+                            "in": "query",
+                            "schema": {
+                                "type": "string",
+                                "enum": ["DK", "NO", "SE"],
+                                "example": "12:30",
+                            },
+                        },
+                        {
+                            "name": "flag",
+                            "in": "query",
+                            "schema": {
+                                "type": "string",
+                                "enum": ["yes", "no"],
+                            },
+                        },
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": ["on"],
+                                        "properties": {
+                                            "on": {"type": "string"},
+                                            "off": {"type": "string"},
+                                            "op": {
+                                                "type": "string",
+                                                "enum": ["=", "<", ">"],
+                                            },
+                                        },
+                                    }
+                                }
+                            },
+                        }
+                    },
+                }
+            }
+        },
+    }
+    yaml_result = normalizer().normalize(
+        make_input(yaml_payload, media_hint="yaml", declared_format="openapi_3_0")
+    )
+    json_result = normalizer().normalize(
+        make_input(json_doc, declared_format="openapi_3_0")
+    )
+    assert isinstance(yaml_result, NormalizationSuccess)
+    assert isinstance(json_result, NormalizationSuccess)
+    assert (
+        yaml_result.spec.normalized_fingerprint
+        == json_result.spec.normalized_fingerprint
+    )
+    body = json.loads(yaml_result.spec.normalized_bytes.decode("utf-8"))
+    params = body["paths"]["/x"]["get"]["parameters"]
+    assert params[0]["schema"]["enum"] == ["DK", "NO", "SE"]
+    assert params[0]["schema"]["example"] == "12:30"
+    assert params[1]["schema"]["enum"] == ["yes", "no"]
+    schema = body["paths"]["/x"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]
+    assert schema["required"] == ["on"]
+    assert "on" in schema["properties"]
+    assert schema["properties"]["op"]["enum"] == ["=", "<", ">"]

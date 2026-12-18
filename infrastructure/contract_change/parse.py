@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 import yaml
@@ -13,7 +14,7 @@ class SpecParseError(Exception):
 
 
 class _DuplicateKeySafeLoader(yaml.SafeLoader):
-    """SafeLoader that rejects duplicate mapping keys and keeps dates as strings."""
+    """SafeLoader that rejects duplicate keys and uses YAML 1.2 core typing."""
 
 
 def _no_duplicates(loader: yaml.SafeLoader, node: yaml.nodes.MappingNode) -> dict:
@@ -31,13 +32,31 @@ def _no_duplicates(loader: yaml.SafeLoader, node: yaml.nodes.MappingNode) -> dic
     return mapping
 
 
+def _construct_yaml12_int(loader: yaml.SafeLoader, node: yaml.nodes.ScalarNode) -> int:
+    """Parse integers per YAML 1.2 core schema (decimal, 0o, 0x; no sexagesimal)."""
+    value = loader.construct_scalar(node)
+    if value.startswith(("0o", "0O")):
+        return int(value[2:], 8)
+    if value.startswith(("0x", "0X")):
+        return int(value[2:], 16)
+    return int(value, 10)
+
+
 _DuplicateKeySafeLoader.add_constructor(
     yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
     _no_duplicates,
 )
 
-# Keep YAML timestamps as plain strings so OpenAPI `format: date` examples
-# survive canonical JSON serialization (ADR 0021 lossless success path).
+# Drop YAML 1.1-only implicit typing (bool yes/no/on/off, sexagesimal ints,
+# underscore ints, binary/octal quirks, value/=, timestamps) so OAS YAML is
+# lossless vs JSON the way oasdiff/YAML 1.2 reads it (ADR 0021 D2).
+_YAML11_ONLY = {
+    "tag:yaml.org,2002:timestamp",
+    "tag:yaml.org,2002:bool",
+    "tag:yaml.org,2002:int",
+    "tag:yaml.org,2002:float",
+    "tag:yaml.org,2002:value",
+}
 _DuplicateKeySafeLoader.yaml_implicit_resolvers = {
     key: list(resolvers)
     for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
@@ -46,9 +65,32 @@ for _ch, _resolvers in list(_DuplicateKeySafeLoader.yaml_implicit_resolvers.item
     _DuplicateKeySafeLoader.yaml_implicit_resolvers[_ch] = [
         (tag, regexp)
         for tag, regexp in _resolvers
-        if tag != "tag:yaml.org,2002:timestamp"
+        if tag not in _YAML11_ONLY
     ]
 
+# YAML 1.2 core schema; int must be registered before float.
+_DuplicateKeySafeLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:bool",
+    re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+    list("tTfF"),
+)
+_DuplicateKeySafeLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:int",
+    re.compile(r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$"),
+    list("-+0123456789"),
+)
+_DuplicateKeySafeLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:float",
+    re.compile(
+        r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+        r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$"
+    ),
+    list("-+0123456789."),
+)
+_DuplicateKeySafeLoader.add_constructor(
+    "tag:yaml.org,2002:int",
+    _construct_yaml12_int,
+)
 
 def decode_utf8(raw: bytes) -> str:
     """Decode document bytes as UTF-8 or raise SpecParseError."""
