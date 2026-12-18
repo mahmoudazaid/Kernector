@@ -1123,3 +1123,113 @@ def test_unused_companions_share_expanded_budget(
     assert isinstance(result, NormalizationFailure)
     assert result.code is NormalizationFailureCode.UNSUPPORTED_FEATURE
     assert "size" in result.message
+
+
+def test_malformed_ipv6_ref_is_parse_error() -> None:
+    doc = copy.deepcopy(MIN_OAS30)
+    doc["paths"] = {
+        "/x": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "http://[::1"}
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    }
+    result = normalizer().normalize(make_input(doc, declared_format="openapi_3_0"))
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+    assert "malformed" in result.message
+
+
+def test_non_decimal_pointer_index_is_parse_error() -> None:
+    companion = {"items": [{"type": "string"}]}
+    doc = {
+        **MIN_OAS30,
+        "paths": {
+            "/x": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "c.json#/items/²"}
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    result = normalizer().normalize(
+        make_input(
+            doc,
+            declared_format="openapi_3_0",
+            referenced=(
+                ReferencedContractDocument(
+                    relative_path="c.json",
+                    raw_bytes=(json.dumps(companion) + "\n").encode("utf-8"),
+                ),
+            ),
+        )
+    )
+    assert isinstance(result, NormalizationFailure)
+    assert result.code is NormalizationFailureCode.PARSE_ERROR
+
+
+def test_schema_property_named_ref_is_not_a_reference_object() -> None:
+    props = {
+        "$ref": {"type": "string"},
+        "$schema": {"type": "string"},
+        "id": {"type": "string"},
+    }
+    oas = {
+        **MIN_OAS30,
+        "components": {
+            "schemas": {
+                "JSONSchemaProps": {
+                    "type": "object",
+                    "properties": props,
+                }
+            }
+        },
+    }
+    oas_result = normalizer().normalize(make_input(oas, declared_format="openapi_3_0"))
+    assert isinstance(oas_result, NormalizationSuccess)
+    oas_body = json.loads(oas_result.spec.normalized_bytes.decode("utf-8"))
+    assert oas_body["components"]["schemas"]["JSONSchemaProps"]["properties"] == props
+
+    only_ref = {
+        **MIN_OAS30,
+        "components": {
+            "schemas": {
+                "OnlyRefProp": {
+                    "type": "object",
+                    "properties": {"$ref": {"type": "string"}},
+                }
+            }
+        },
+    }
+    only_result = normalizer().normalize(
+        make_input(only_ref, declared_format="openapi_3_0")
+    )
+    assert isinstance(only_result, NormalizationSuccess)
+
+    swagger = copy.deepcopy(MIN_SWAGGER2)
+    swagger["definitions"]["JSONSchemaProps"] = {
+        "type": "object",
+        "properties": props,
+    }
+    sw_result = normalizer().normalize(
+        make_input(swagger, declared_format="swagger_2")
+    )
+    assert isinstance(sw_result, NormalizationSuccess)

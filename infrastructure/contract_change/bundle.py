@@ -60,21 +60,26 @@ def bundle_document(
         if not isinstance(node, dict):
             return node
 
+        # Reference Objects carry a string $ref. A schema property literally
+        # named "$ref" (value is a schema object) must recurse like any key.
         ref = node.get("$ref")
-        if isinstance(ref, str) and ref.startswith("#"):
-            # Internal fragment: preserve siblings (OAS 3.1 Reference Object).
-            return {
-                key: (value if key == "$ref" else resolve(value, base_dir, stack, depth))
-                for key, value in node.items()
-            }
-
-        if "$ref" in node:
+        if isinstance(ref, str):
+            if ref.startswith("#"):
+                # Internal fragment: preserve siblings (OAS 3.1 Reference Object).
+                return {
+                    key: (
+                        value
+                        if key == "$ref"
+                        else resolve(value, base_dir, stack, depth)
+                    )
+                    for key, value in node.items()
+                }
             if len(node) > 1:
                 raise BundleError(
                     "unsupported_ref",
                     "unsupported $ref with sibling properties",
                 )
-            return _resolve_ref(node["$ref"], base_dir, stack, depth)
+            return _resolve_ref(ref, base_dir, stack, depth)
 
         return {
             key: resolve(value, base_dir, stack, depth)
@@ -93,7 +98,13 @@ def bundle_document(
         if depth >= _MAX_REF_DEPTH:
             raise BundleError("depth_exceeded", "bundle depth exceeded")
 
-        parsed = urlparse(ref)
+        try:
+            parsed = urlparse(ref)
+        except ValueError as exc:
+            raise BundleError(
+                "invalid_ref",
+                f"malformed $ref: {ref}",
+            ) from exc
         if parsed.scheme and parsed.scheme.lower() in _REMOTE_SCHEMES:
             raise BundleError(
                 "remote_ref",
@@ -217,6 +228,7 @@ def _pointer_get(node: Any, fragment: str) -> Any:
             current = current[token]
         elif (
             isinstance(current, list)
+            and token.isascii()
             and token.isdigit()
             and int(token) < len(current)
         ):
