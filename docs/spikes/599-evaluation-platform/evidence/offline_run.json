@@ -1,0 +1,158 @@
+{
+  "mode": "in_memory_offline",
+  "result": {
+    "A": {
+      "workload": "A",
+      "runs": [
+        {
+          "run_id": "A:irrelevant-ask",
+          "metrics": {
+            "context_relevance": 0.0,
+            "faithfulness": 1.0,
+            "answer_correctness": 1.0,
+            "citation_accuracy": 1.0,
+            "citation_completeness": 1.0
+          }
+        },
+        {
+          "run_id": "A:conflicting-ask",
+          "metrics": {
+            "context_relevance": 1.0,
+            "faithfulness": 1.0,
+            "answer_correctness": 1.0,
+            "citation_accuracy": 1.0,
+            "citation_completeness": 1.0
+          }
+        },
+        {
+          "run_id": "A:unknown-source-kind-ask",
+          "metrics": {
+            "context_relevance": 1.0,
+            "faithfulness": 1.0,
+            "answer_correctness": 1.0,
+            "citation_accuracy": 1.0,
+            "citation_completeness": 1.0
+          }
+        },
+        {
+          "run_id": "A:citation-provenance-ask",
+          "metrics": {
+            "context_relevance": 1.0,
+            "faithfulness": 1.0,
+            "answer_correctness": 1.0,
+            "citation_accuracy": 1.0,
+            "citation_completeness": 1.0
+          }
+        },
+        {
+          "run_id": "A:cross-source-ask",
+          "metrics": {
+            "context_relevance": 1.0,
+            "faithfulness": 1.0,
+            "answer_correctness": 1.0,
+            "citation_accuracy": 1.0,
+            "citation_completeness": 1.0
+          }
+        },
+        {
+          "run_id": "A:sd-password-reset-ask",
+          "metrics": {
+            "context_relevance": 1.0,
+            "faithfulness": 1.0,
+            "answer_correctness": 1.0,
+            "citation_accuracy": 1.0,
+            "citation_completeness": 1.0
+          }
+        }
+      ]
+    },
+    "B": {
+      "workload": "B",
+      "scores": {
+        "candidate_recall": 1.0,
+        "candidate_precision": 1.0,
+        "required_field_rate": 1.0,
+        "generated_coverage": 1.0
+      }
+    },
+    "C": {
+      "workload": "C",
+      "scores": {
+        "routing_accuracy": 1.0
+      },
+      "decisions": [
+        {
+          "id": "c-ready-drive",
+          "kind": "tool_workflow",
+          "reason": "workflow_ready",
+          "workflow_hint": "drive_export",
+          "ambiguous": false
+        },
+        {
+          "id": "c-incomplete-drive",
+          "kind": "clarification",
+          "reason": "incomplete_workflow",
+          "workflow_hint": "drive_export",
+          "ambiguous": false
+        },
+        {
+          "id": "c-conflict",
+          "kind": "clarification",
+          "reason": "conflicting_workflows",
+          "workflow_hint": null,
+          "ambiguous": true
+        },
+        {
+          "id": "c-project",
+          "kind": "grounded_answer",
+          "reason": "project_cues",
+          "workflow_hint": null,
+          "ambiguous": false
+        },
+        {
+          "id": "c-general",
+          "kind": "general_answer",
+          "reason": "general_cues",
+          "workflow_hint": null,
+          "ambiguous": false
+        },
+        {
+          "id": "c-mixed",
+          "kind": "clarification",
+          "reason": "mixed_cues",
+          "workflow_hint": null,
+          "ambiguous": true
+        },
+        {
+          "id": "c-default",
+          "kind": "grounded_answer",
+          "reason": "default_grounded",
+          "workflow_hint": null,
+          "ambiguous": false
+        },
+        {
+          "id": "c-tool-unavailable",
+          "kind": "clarification",
+          "reason": "tool_unavailable",
+          "workflow_hint": "drive_export",
+          "ambiguous": false
+        }
+      ]
+    }
+  },
+  "recorded_runs": [
+    "A:irrelevant-ask",
+    "A:conflicting-ask",
+    "A:unknown-source-kind-ask",
+    "A:citation-provenance-ask",
+    "A:cross-source-ask",
+    "A:sd-password-reset-ask",
+    "B:spike599-td-draft-1",
+    "C:routing-suite"
+  ],
+  "score_count": 35,
+  "datasets": [
+    "kernector.spike599.workload_a",
+    "kernector.spike599.workload_b"
+  ]
+}
