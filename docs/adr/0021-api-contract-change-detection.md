@@ -16,9 +16,10 @@ and constructor rules below). D12–D18 record identity, idempotency,
 `comparison_profile_id`, durable versus transient retry, explicit profile
 selection, persistence atomicity, workspace authorization, offline security,
 and `ChangeEvidenceReader`. D4–D6 are unchanged. Comparison profile id:
-`oasdiff@1.44.0+mapper.v1+opaque.v1` (engine 1.44.0, digest
+`oasdiff@1.44.0+mapper.v1+opaque.v1+normalizer.v1+opaque_unreported.v1`
+(engine 1.44.0, digest
 `sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456`,
-mapper v1, opaque-surface v1; normalizer contract `normalizer.v1`; coverage
+mapper v1, opaque-surface v1, normalizer contract `normalizer.v1`, coverage
 matrix `opaque_unreported.v1`).
 
 **Gate B** — explicit owner approval on **2026-12-17**, after verification that
@@ -476,10 +477,12 @@ Idempotency key:
 `(workspace_id, project_id, contract_id, baseline_revision_id, candidate_revision_id, comparison_profile_id)`.
 
 `comparison_profile_id` for this pin is
-`oasdiff@1.44.0+mapper.v1+opaque.v1`. It is not the engine name alone.
-Components: engine `oasdiff` `1.44.0` at the D8 digest, mapper v1, opaque
-v1. Profile metadata also records `normalizer.v1` and coverage matrix
-`opaque_unreported.v1`.
+`oasdiff@1.44.0+mapper.v1+opaque.v1+normalizer.v1+opaque_unreported.v1`.
+It is not the engine name alone. Components: engine `oasdiff` `1.44.0` at
+the D8 digest, mapper v1, opaque v1, normalizer `normalizer.v1`, and
+coverage matrix `opaque_unreported.v1`. A normalizer or coverage bump is a
+new profile. Normalized bytes on a revision are write-once: a later attach
+with different bytes is refused.
 
 A profile bump inserts a new row. Historical rows are not overwritten or
 deleted.
@@ -488,11 +491,13 @@ Readers and the compare use case require an explicit `comparison_profile_id`.
 There is no newest-profile fallback. A missing profile is `unavailable`.
 
 Durable outcomes (completed mapping, including `unknown`) occupy the key.
-Transient outcomes (image missing, digest drift, spawn failure before
-verified findings) do not write a durable row and may be retried. A wall-clock
-timeout or signal after the process started is durable: breaking items are
-kept with `completeness=incomplete`; a stop without verified ERR items is
-`unknown` + `incomplete_comparison`.
+Transient outcomes (image missing, digest drift, spawn failure, or Docker
+start exits 125/126/127 before verified findings) do not write a durable row
+and may be retried. A wall-clock timeout or signal after the process started
+is durable: breaking items are kept with `completeness=incomplete`; a stop
+without verified ERR items is `unknown` + `incomplete_comparison`. Truncated
+stdout is incomplete even when the remaining bytes are not valid JSON;
+complete ERR objects recovered from a truncated array are kept.
 
 ### D14. Persistence atomicity
 
@@ -503,10 +508,13 @@ re-reads the committed row. No last-write-wins merge of item lists.
 ### D15. Workspace authorization
 
 Every revision lookup, compare, persist, and read uses the trusted workspace
-bound to the store. Client-supplied workspace ids are not accepted as an
-override. A revision used as baseline or candidate must belong to the same
-workspace, project, and contract. Cross-workspace reads return not-found.
-Denied authorization returns `unavailable` and does not leak row bytes.
+bound to the store (`workspace_uuid` after the ADR 0006 cutover).
+Client-supplied workspace ids are not accepted as an override. A revision
+used as baseline or candidate must belong to the same workspace, project,
+and contract. Cross-workspace reads return not-found. Compare requires
+`project.write` and read requires `project.read`, both after
+`ProjectAccessPolicy.can_read`, using the trusted caller (ADR 0016). Denied
+authorization returns `unavailable` and does not leak row bytes.
 
 ### D16. Offline security
 
@@ -532,16 +540,18 @@ durable `non_breaking`.
 
 ### D18. Mapping precedence
 
-The production mapper follows the #735 label-blind order: precheck, malformed
-output, transient infra, timeout with ERR (keep breaking, incomplete),
-timeout without ERR (`unknown`), exit outside `{0, 1}`, any ERR, WARN without
-ERR, opaque mismatch (including beside INFO), INFO-only with matching opaque
-surfaces (`non_breaking` + `changed` — fingerprint equality is not required),
+The production mapper follows the #735 label-blind order: precheck,
+transient infra (including Docker 125/126/127), timeout or truncation with
+ERR (keep breaking, incomplete), timeout or truncation without ERR
+(`unknown`), malformed complete output, exit outside `{0, 1}`, any ERR,
+WARN without ERR, opaque mismatch (including beside INFO), coverage-matrix
+miss (`unknown`), INFO-only with matching opaque surfaces and a coverage
+hit (`non_breaking` + `changed` — fingerprint equality is not required),
 empty diff with equal fingerprints and matching opaque (`unchanged`), empty
-diff with unequal fingerprints (`unknown`), coverage-matrix miss (`unknown`).
-A keyword×location absent from the covered set and from the pinned
-unreported sample is an unknown path. INFO-only never uses fingerprint
-equality as an additional gate.
+diff with unequal fingerprints (`unknown`). A keyword×location absent from
+the generated covered set and from the generated unreported set is an
+unknown path and is checked before `non_breaking` (D8 fail-closed).
+INFO-only never uses fingerprint equality as an additional gate.
 
 ## Consequences
 

@@ -71,7 +71,7 @@ def test_pair_selection_rejects_identical_ids() -> None:
 def test_unavailable_read_result_has_no_evidence() -> None:
     result = EvidenceReadResult(
         availability=EvidenceAvailability.UNAVAILABLE,
-        comparison_profile_id="oasdiff@1.44.0+mapper.v1+opaque.v1",
+        comparison_profile_id="oasdiff@1.44.0+mapper.v1+opaque.v1+normalizer.v1+opaque_unreported.v1",
     )
     assert result.evidence is None
 

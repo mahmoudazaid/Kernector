@@ -55,9 +55,10 @@ class ContractChangeSource(Protocol):
         """Compare *baseline* to *candidate* and return evidence.
 
         Implementations raise ``TransientComparisonError`` when the engine
-        never produced verified findings (missing image, digest drift, spawn
-        failure, timeout before parseable output). That error must not be
-        persisted as durable evidence.
+        never produced verified findings (missing image, digest drift, or a
+        spawn/daemon failure before the container ran). That error must not
+        be persisted as durable evidence. A wall-clock timeout after the
+        process started is a durable incomplete result (ADR 0021 D13).
         """
         ...
 
@@ -66,12 +67,19 @@ class ContractChangeAuthorizer(Protocol):
     """Trusted-workspace authorization for revision and evidence boundaries.
 
     ``workspace_id`` is the trusted context, never a client-supplied override.
+    ``caller`` is the trusted project-access caller, never a request-body
+    principal.
     """
 
     def permit(
-        self, *, workspace_id: str, project_id: str, action: str
+        self,
+        *,
+        workspace_id: str,
+        project_id: str,
+        action: str,
+        caller: object,
     ) -> bool:
-        """Return whether *action* is allowed in the trusted workspace."""
+        """Return whether *caller* may perform *action* on *project_id*."""
         ...
 
 

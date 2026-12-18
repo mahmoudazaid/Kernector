@@ -55,7 +55,7 @@ def test_err_item_is_breaking_and_categorized() -> None:
 
 def test_info_only_with_opaque_match_is_non_breaking_despite_fingerprint() -> None:
     stdout = json.dumps(
-        [{"id": "api-path-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]
+        [{"id": "endpoint-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]
     )
     result = _map(stdout=stdout, candidate_fingerprint="different", opaque_mismatch=False)
     assert result.evidence is not None
@@ -65,7 +65,7 @@ def test_info_only_with_opaque_match_is_non_breaking_despite_fingerprint() -> No
 
 def test_info_only_with_opaque_mismatch_is_unknown() -> None:
     stdout = json.dumps(
-        [{"id": "api-path-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]
+        [{"id": "endpoint-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]
     )
     result = _map(stdout=stdout, candidate_fingerprint="different", opaque_mismatch=True)
     assert result.evidence is not None
@@ -140,5 +140,71 @@ def test_unmapped_change_id_is_unknown_category() -> None:
 
 def test_absent_keyword_location_is_unknown_path() -> None:
     assert coverage_status("enum", "response_header_schema") == "unreported"
-    assert coverage_status("type", "response_body") == "covered"
+    assert coverage_status("type", "response_body_schema") == "covered"
     assert coverage_status("made-up-keyword", "nowhere") == "unknown"
+
+
+def test_docker_start_failures_are_transient() -> None:
+    result = _map(exit_code=125, stdout="", transient=False)
+    assert result.durable is False
+    assert result.retryable is True
+    assert result.evidence is None
+
+
+def test_truncated_json_salvages_complete_err_as_breaking_incomplete() -> None:
+    stdout = (
+        '[{"id":"response-property-type-changed",'
+        '"text":"the `id` response\'s property `type` changed from `string` to `integer`",'
+        '"level":3,"operation":"GET","path":"/items/0"},{"id":"unterminated"'
+    )
+    result = _map(
+        exit_code=1,
+        stdout=stdout,
+        truncated=True,
+        candidate_fingerprint="other",
+    )
+    assert result.durable is True
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.BREAKING
+    assert result.evidence.completeness is Completeness.INCOMPLETE
+    assert result.evidence.reason_code is None
+    assert result.evidence.changes[0].change_id == "response-property-type-changed"
+
+
+def test_real_engine_text_fills_field_path_and_from_to() -> None:
+    stdout = json.dumps(
+        [
+            {
+                "id": "response-property-type-changed",
+                "text": (
+                    "the `id` response's property `type` changed from "
+                    "`string` to `integer` for status `200`"
+                ),
+                "level": 3,
+                "operation": "GET",
+                "path": "/items/0",
+            }
+        ]
+    )
+    result = _map(exit_code=1, stdout=stdout, candidate_fingerprint="other")
+    assert result.evidence is not None
+    item = result.evidence.changes[0]
+    assert item.field_path == "/items/0.id"
+    assert item.previous_value == "string"
+    assert item.new_value == "integer"
+
+
+def test_coverage_miss_is_checked_before_non_breaking() -> None:
+    stdout = json.dumps(
+        [{"id": "endpoint-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]
+    )
+    result = _map(
+        stdout=stdout,
+        candidate_fingerprint="different",
+        opaque_mismatch=False,
+        coverage_miss=True,
+    )
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.UNKNOWN
+    assert "coverage_matrix_miss" in result.evidence.comparison_limitations
+

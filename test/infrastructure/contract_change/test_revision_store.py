@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,9 @@ from domain.contract_change.models import ContractDocumentProvenance
 from domain.contract_change.revisions import ContractRevisionDraft
 from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.sql_revision_store import SqlContractRevisionStore
+
+WS_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+WS_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
 
 def _draft(raw: bytes, *, project_id: str = "proj", contract_id: str = "api") -> ContractRevisionDraft:
@@ -22,7 +27,7 @@ def _draft(raw: bytes, *, project_id: str = "proj", contract_id: str = "api") ->
 
 
 def test_ingest_is_idempotent_and_keeps_distinct_history(tmp_path: Path) -> None:
-    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", "ws-a")
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
     first = store.ingest(_draft(b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'))
     again = store.ingest(_draft(b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'))
     other = store.ingest(_draft(b'{"openapi":"3.0.3","info":{"title":"t","version":"2"},"paths":{}}'))
@@ -33,7 +38,7 @@ def test_ingest_is_idempotent_and_keeps_distinct_history(tmp_path: Path) -> None
 
 
 def test_pair_selection_roundtrip(tmp_path: Path) -> None:
-    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", "ws-a")
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
     baseline = store.ingest(_draft(b"one"))
     candidate = store.ingest(_draft(b"two"))
     selection = store.select_pair(
@@ -50,15 +55,15 @@ def test_pair_selection_roundtrip(tmp_path: Path) -> None:
 
 def test_cross_workspace_revision_is_invisible(tmp_path: Path) -> None:
     path = tmp_path / "cc.sqlite"
-    left = SqlContractRevisionStore(path, "ws-a")
-    right = SqlContractRevisionStore(path, "ws-b")
+    left = SqlContractRevisionStore(path, WS_A)
+    right = SqlContractRevisionStore(path, WS_B)
     stored = left.ingest(_draft(b"secret-bytes"))
     assert right.get(stored.revision_id) is None
     assert right.list_history(project_id="proj", contract_id="api") == ()
 
 
 def test_cross_contract_pair_is_rejected(tmp_path: Path) -> None:
-    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", "ws-a")
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
     baseline = store.ingest(_draft(b"one", contract_id="api"))
     other = store.ingest(_draft(b"two", contract_id="other"))
     with pytest.raises(ContractChangeStoreError, match="outside"):
@@ -68,3 +73,54 @@ def test_cross_contract_pair_is_rejected(tmp_path: Path) -> None:
             baseline_revision_id=baseline.revision_id,
             candidate_revision_id=other.revision_id,
         )
+
+
+def test_legacy_workspace_slug_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ContractChangeStoreError, match="workspace_uuid"):
+        SqlContractRevisionStore(tmp_path / "cc.sqlite", "ws-a")
+
+
+def test_attach_normalized_is_write_once(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    stored = store.ingest(_draft(b'{"openapi":"3.0.3"}'))
+    first = store.attach_normalized(
+        stored.revision_id,
+        normalized_bytes=b'{"openapi":"3.0.3","normalized":1}',
+        normalized_fingerprint="fp-1",
+    )
+    again = store.attach_normalized(
+        stored.revision_id,
+        normalized_bytes=b'{"openapi":"3.0.3","normalized":1}',
+        normalized_fingerprint="fp-1",
+    )
+    assert first is not None
+    assert again is not None
+    assert again.normalized_bytes == first.normalized_bytes
+    with pytest.raises(ContractChangeStoreError, match="already attached"):
+        store.attach_normalized(
+            stored.revision_id,
+            normalized_bytes=b'{"openapi":"3.0.3","normalized":2}',
+            normalized_fingerprint="fp-2",
+        )
+    loaded = store.get(stored.revision_id)
+    assert loaded is not None
+    assert loaded.normalized_bytes == first.normalized_bytes
+
+
+def test_revision_reads_wrap_sqlite_errors(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    stored = store.ingest(_draft(b"one"))
+
+    @contextmanager
+    def boom():
+        raise sqlite3.OperationalError("disk I/O error")
+        yield  # pragma: no cover
+
+    store._connect = boom  # type: ignore[method-assign]
+    with pytest.raises(ContractChangeStoreError, match="could not read"):
+        store.get(stored.revision_id)
+    with pytest.raises(ContractChangeStoreError, match="could not read"):
+        store.list_history(project_id="proj", contract_id="api")
+    with pytest.raises(ContractChangeStoreError, match="could not read"):
+        store.get_selection(project_id="proj", contract_id="api")
+

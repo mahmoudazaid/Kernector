@@ -16,6 +16,7 @@ from application.contract_change.read import (
     ReadContractChangeRequest,
 )
 from application.errors import InputRejectedError
+from domain.auth.principal import Principal
 from domain.contract_change.errors import TransientComparisonError
 from domain.contract_change.models import (
     ChangeStatus,
@@ -32,15 +33,26 @@ from domain.contract_change.revisions import (
     StoredChangeEvidence,
     availability_for_evidence,
 )
+from domain.project.access import ProjectAccessCaller
 from infrastructure.contract_change.profile import PRODUCTION_PROFILE
 from test.domain.contract_change.conftest import make_document, make_spec
+
+WS = "ws-a"
+CALLER = ProjectAccessCaller(
+    principal=Principal(user_id="usr_alice", username="alice"),
+    workspace_id=WS,
+)
+OTHER_CALLER = ProjectAccessCaller(
+    principal=Principal(user_id="usr_bob", username="bob"),
+    workspace_id="ws-other",
+)
 
 
 def _revision(revision_id: str, raw: bytes, *, project_id: str = "proj") -> ContractRevision:
     document = make_document(raw)
     return ContractRevision(
         revision_id=revision_id,
-        workspace_id="ws-a",
+        workspace_id=WS,
         project_id=project_id,
         contract_id="api",
         content_fingerprint=document.content_fingerprint,
@@ -126,7 +138,7 @@ class _Evidence:
             kwargs["comparison_profile_id"],
         )
         stored = StoredChangeEvidence(
-            workspace_id="ws-a",
+            workspace_id=WS,
             project_id=kwargs["project_id"],
             contract_id=kwargs["contract_id"],
             baseline_revision_id=kwargs["baseline_revision_id"],
@@ -154,26 +166,27 @@ class _Evidence:
 
 def _use_case(revisions, source, evidence):
     return CompareAndPersistContractChange(
-        workspace_id="ws-a",
+        workspace_id=WS,
         revisions=revisions,
         normalizer=_Normalizer(),
         source=source,
         evidence_store=evidence,
-        authorizer=TrustedWorkspaceAuthorizer("ws-a"),
+        authorizer=TrustedWorkspaceAuthorizer(WS),
         profile=PRODUCTION_PROFILE,
     )
 
 
-def _request(**overrides: str) -> CompareContractChangeRequest:
-    payload = {
+def _request(**overrides: object) -> CompareContractChangeRequest:
+    payload: dict[str, object] = {
         "project_id": "proj",
         "contract_id": "api",
         "baseline_revision_id": "rev_b",
         "candidate_revision_id": "rev_c",
         "comparison_profile_id": PRODUCTION_PROFILE.comparison_profile_id,
+        "caller": CALLER,
     }
     payload.update(overrides)
-    return CompareContractChangeRequest(**payload)
+    return CompareContractChangeRequest(**payload)  # type: ignore[arg-type]
 
 
 def test_compare_persists_once_then_returns_cached_row() -> None:
@@ -215,10 +228,17 @@ def test_transient_compare_is_retryable_and_writes_nothing() -> None:
     )
     source = _Source(boom=True)
     evidence = _Evidence()
-    result = _use_case(revisions, source, evidence).execute(_request())
+    use_case = _use_case(revisions, source, evidence)
+    result = use_case.execute(_request())
     assert result.retryable is True
     assert result.availability is EvidenceAvailability.UNAVAILABLE
     assert evidence.writes == 0
+    source.boom = False
+    retry = use_case.execute(_request())
+    assert source.calls == 2
+    assert retry.retryable is False
+    assert evidence.writes == 1
+    assert retry.evidence is not None
 
 
 def test_cross_project_revision_is_unavailable() -> None:
@@ -237,9 +257,9 @@ def test_cross_project_revision_is_unavailable() -> None:
 def test_reader_requires_profile_and_does_not_substitute() -> None:
     evidence = _Evidence()
     reader = ReadContractChangeEvidence(
-        workspace_id="ws-a",
+        workspace_id=WS,
         reader=evidence,
-        authorizer=TrustedWorkspaceAuthorizer("ws-a"),
+        authorizer=TrustedWorkspaceAuthorizer(WS),
     )
     with pytest.raises(InputRejectedError):
         reader.execute(
@@ -249,6 +269,7 @@ def test_reader_requires_profile_and_does_not_substitute() -> None:
                 baseline_revision_id="rev_b",
                 candidate_revision_id="rev_c",
                 comparison_profile_id="  ",
+                caller=CALLER,
             )
         )
     missing = reader.execute(
@@ -258,7 +279,55 @@ def test_reader_requires_profile_and_does_not_substitute() -> None:
             baseline_revision_id="rev_b",
             candidate_revision_id="rev_c",
             comparison_profile_id="some-other-profile",
+            caller=CALLER,
         )
     )
     assert missing.availability is EvidenceAvailability.UNAVAILABLE
     assert missing.evidence is None
+
+
+def test_compare_denies_caller_from_another_workspace() -> None:
+    revisions = _Revisions(
+        {
+            "rev_b": _revision("rev_b", b'{"openapi":"3.0.3"}'),
+            "rev_c": _revision("rev_c", b'{"openapi":"3.1.0"}'),
+        }
+    )
+    source = _Source()
+    evidence = _Evidence()
+    result = _use_case(revisions, source, evidence).execute(
+        _request(caller=OTHER_CALLER)
+    )
+    assert result.availability is EvidenceAvailability.UNAVAILABLE
+    assert result.evidence is None
+    assert source.calls == 0
+    assert evidence.writes == 0
+
+
+def test_reader_denies_caller_from_another_workspace() -> None:
+    evidence = _Evidence()
+    evidence.persist_durable(
+        project_id="proj",
+        contract_id="api",
+        baseline_revision_id="rev_b",
+        candidate_revision_id="rev_c",
+        comparison_profile_id=PRODUCTION_PROFILE.comparison_profile_id,
+        evidence=_evidence(),
+    )
+    reader = ReadContractChangeEvidence(
+        workspace_id=WS,
+        reader=evidence,
+        authorizer=TrustedWorkspaceAuthorizer(WS),
+    )
+    denied = reader.execute(
+        ReadContractChangeRequest(
+            project_id="proj",
+            contract_id="api",
+            baseline_revision_id="rev_b",
+            candidate_revision_id="rev_c",
+            comparison_profile_id=PRODUCTION_PROFILE.comparison_profile_id,
+            caller=OTHER_CALLER,
+        )
+    )
+    assert denied.availability is EvidenceAvailability.UNAVAILABLE
+    assert denied.evidence is None

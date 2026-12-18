@@ -1,18 +1,39 @@
 """Opaque-surface comparison promoted from the #735 spike (ADR 0021 D8).
 
-Shared-element residual fields are compared with ``seen_refs`` so repeated
-``$ref`` pairs are not re-expanded. Text-only fields and new endpoints or
-properties are ignored. A mismatch means oasdiff can miss a real delta.
+Shared-element residual fields are compared pairwise with visited ``$ref``
+pairs. Expansion of every path through mutual refs is not used. A work and
+time limit fail closed (``opaque_surfaces_differ`` returns ``None``).
+Text-only fields and new endpoints or properties are ignored. A mismatch
+means oasdiff can miss a real delta.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import time
+
+_VISIT_LIMIT = 50_000
+_TIME_LIMIT_SECONDS = 2.0
+
+
+class _OpaqueLimit(Exception):
+    """Raised when residual comparison exceeds its work or time budget."""
+
+
+class _Budget:
+    def __init__(self) -> None:
+        self.visits = 0
+        self.deadline = time.monotonic() + _TIME_LIMIT_SECONDS
+
+    def tick(self) -> None:
+        self.visits += 1
+        if self.visits > _VISIT_LIMIT or time.monotonic() > self.deadline:
+            raise _OpaqueLimit
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
 
 
 def load_document(raw: bytes) -> object:
@@ -217,10 +238,28 @@ def _pair_members(left: list, right: list) -> list[tuple[object, object]]:
     return list(zip(rest_left, rest_right))
 
 
-def _nested_limits_differ(left: object, right: object, *, nested: bool = False) -> bool:
-    """Limits below a parameter's root schema (both sides already expanded)."""
+def _nested_limits_differ(
+    left: object,
+    right: object,
+    *,
+    root_base: object | None,
+    root_cand: object | None,
+    seen: set[tuple[str, str]],
+    budget: _Budget,
+    nested: bool = False,
+) -> bool:
+    """Limits below a parameter's root schema, compared pairwise."""
+    budget.tick()
+    left = _deref(left, root_base)
+    right = _deref(right, root_cand)
     if not isinstance(left, dict) or not isinstance(right, dict):
         return False
+    left_ref, right_ref = left.get("$ref"), right.get("$ref")
+    if isinstance(left_ref, str) and isinstance(right_ref, str):
+        pair = (_ref_with_siblings_id(left), _ref_with_siblings_id(right))
+        if pair in seen:
+            return False
+        seen.add(pair)
     if nested and any(left.get(key) != right.get(key) for key in _SCHEMA_LIMITS):
         return True
     pairs = [(left.get(key), right.get(key)) for key in ("items", "additionalProperties")]
@@ -230,7 +269,18 @@ def _nested_limits_differ(left: object, right: object, *, nested: bool = False) 
     for key in ("allOf", "oneOf", "anyOf"):
         if isinstance(left.get(key), list) and isinstance(right.get(key), list):
             pairs += _pair_members(left[key], right[key])
-    return any(_nested_limits_differ(a, b, nested=True) for a, b in pairs)
+    return any(
+        _nested_limits_differ(
+            a,
+            b,
+            root_base=root_base,
+            root_cand=root_cand,
+            seen=seen,
+            budget=budget,
+            nested=True,
+        )
+        for a, b in pairs
+    )
 
 
 def _param_map(params: object, root: object | None) -> dict[tuple[str, str], object]:
@@ -245,33 +295,83 @@ def _param_map(params: object, root: object | None) -> dict[tuple[str, str], obj
     return out
 
 
-def _expand(node: object, root: object | None, stack: tuple[str, ...] = ()) -> object:
-    """Inline local component refs and drop text-only keys (cycle-safe).
-
-    PoC-only helper: it materialises every path through mutual ``$ref``s, which
-    is exponential on densely cross-linked schema graphs (fine for this spike's
-    fixtures; unsuitable for large production specs). #738 must not reuse this
-    approach — compare both sides together and remember visited pairs instead.
-    """
-    if isinstance(node, list):
-        return [_expand(item, root, stack) for item in node]
-    if not isinstance(node, dict):
-        return node
-    ref = node.get("$ref")
-    if isinstance(ref, str) and ref not in stack:
-        target = _resolve_local_component_ref(node, root)
-        if target is not node:
-            return _expand({**target, **_siblings(node)}, root, (*stack, ref))
-    out: dict[str, object] = {}
-    for key, value in node.items():
-        if key == "properties" and isinstance(value, dict):
-            # Property names are data: keep one called "title" or "description".
-            out[key] = {
-                name: _expand(child, root, stack) for name, child in value.items()
-            }
-        elif key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-"):
-            out[key] = _expand(value, root, stack)
-    return out
+def _exact_residual_differ(
+    left: object,
+    right: object,
+    *,
+    root_base: object | None,
+    root_cand: object | None,
+    seen: set[tuple[str, str]],
+    budget: _Budget,
+) -> bool:
+    """Pairwise exact compare of residual values, remembering visited ref pairs."""
+    budget.tick()
+    if isinstance(left, dict) and isinstance(right, dict):
+        left_ref, right_ref = left.get("$ref"), right.get("$ref")
+        if isinstance(left_ref, str) and isinstance(right_ref, str):
+            pair = (_ref_with_siblings_id(left), _ref_with_siblings_id(right))
+            if pair in seen:
+                return _canonical(_siblings(left)) != _canonical(_siblings(right))
+            seen.add(pair)
+        left = _deref(left, root_base)
+        right = _deref(right, root_cand)
+        if not isinstance(left, dict) or not isinstance(right, dict):
+            return _canonical(left) != _canonical(right)
+        left_keys = {
+            key
+            for key in left
+            if key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-")
+        }
+        right_keys = {
+            key
+            for key in right
+            if key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-")
+        }
+        if left_keys != right_keys:
+            return True
+        for key in left_keys:
+            if key == "properties" and isinstance(left[key], dict) and isinstance(
+                right[key], dict
+            ):
+                left_props, right_props = left[key], right[key]
+                if set(left_props) != set(right_props):
+                    return True
+                for name in left_props:
+                    if _exact_residual_differ(
+                        left_props[name],
+                        right_props[name],
+                        root_base=root_base,
+                        root_cand=root_cand,
+                        seen=seen,
+                        budget=budget,
+                    ):
+                        return True
+                continue
+            if _exact_residual_differ(
+                left[key],
+                right[key],
+                root_base=root_base,
+                root_cand=root_cand,
+                seen=seen,
+                budget=budget,
+            ):
+                return True
+        return False
+    if isinstance(left, list) and isinstance(right, list):
+        if len(left) != len(right):
+            return True
+        return any(
+            _exact_residual_differ(
+                left_item,
+                right_item,
+                root_base=root_base,
+                root_cand=root_cand,
+                seen=seen,
+                budget=budget,
+            )
+            for left_item, right_item in zip(left, right, strict=True)
+        )
+    return left != right
 
 
 def _ref_with_siblings_id(node: dict) -> str:
@@ -332,6 +432,7 @@ def _shared_opaque_differs(
     components_children: bool = False,
     exact_content: bool = False,
     seen_refs: set[tuple[str, str]] | None = None,
+    budget: _Budget | None = None,
 ) -> bool:
     """True when residual fields differ on elements present in both trees.
 
@@ -344,6 +445,9 @@ def _shared_opaque_differs(
     """
     if seen_refs is None:
         seen_refs = set()
+    if budget is None:
+        budget = _Budget()
+    budget.tick()
 
     if isinstance(baseline, dict) and isinstance(candidate, dict):
         left_ref, right_ref = baseline.get("$ref"), candidate.get("$ref")
@@ -394,6 +498,7 @@ def _shared_opaque_differs(
                     as_map=child_as_map,
                     exact_content=exact_content,
                     seen_refs=seen_refs,
+                    budget=budget,
                 ):
                     return True
             return False
@@ -409,6 +514,7 @@ def _shared_opaque_differs(
                     as_map=True,
                     components_children=True,
                     seen_refs=seen_refs,
+                    budget=budget,
                 ):
                     return True
 
@@ -420,8 +526,13 @@ def _shared_opaque_differs(
                 or _looks_like_parameter(candidate)
             )
             if use_exact:
-                if _canonical(_expand(left_ct, root_base)) != _canonical(
-                    _expand(right_ct, root_cand)
+                if _exact_residual_differ(
+                    left_ct,
+                    right_ct,
+                    root_base=root_base,
+                    root_cand=root_cand,
+                    seen=seen_refs,
+                    budget=budget,
                 ):
                     return True
             elif isinstance(left_ct, dict) and isinstance(right_ct, dict):
@@ -432,10 +543,16 @@ def _shared_opaque_differs(
                     root_cand=root_cand,
                     as_map=True,
                     seen_refs=seen_refs,
+                    budget=budget,
                 ):
                     return True
-            elif _canonical(_expand(left_ct, root_base)) != _canonical(
-                _expand(right_ct, root_cand)
+            elif _exact_residual_differ(
+                left_ct,
+                right_ct,
+                root_base=root_base,
+                root_cand=root_cand,
+                seen=seen_refs,
+                budget=budget,
             ):
                 return True
 
@@ -447,11 +564,16 @@ def _shared_opaque_differs(
             left_map, right_map = baseline[map_key], candidate[map_key]
             if not isinstance(left_map, dict) or not isinstance(right_map, dict):
                 continue
-            # Shared response headers: exact compare with refs expanded.
+            # Shared response headers: exact pairwise compare.
             if map_key == "headers":
                 for name in set(left_map) & set(right_map):
-                    if _canonical(_expand(left_map[name], root_base)) != _canonical(
-                        _expand(right_map[name], root_cand)
+                    if _exact_residual_differ(
+                        left_map[name],
+                        right_map[name],
+                        root_base=root_base,
+                        root_cand=root_cand,
+                        seen=seen_refs,
+                        budget=budget,
                     ):
                         return True
                 continue
@@ -463,6 +585,7 @@ def _shared_opaque_differs(
                 as_map=True,
                 exact_content=exact_content,
                 seen_refs=seen_refs,
+                budget=budget,
             ):
                 return True
             if map_key == "responses":
@@ -477,6 +600,7 @@ def _shared_opaque_differs(
                         root_base=root_base,
                         root_cand=root_cand,
                         seen_refs=seen_refs,
+                        budget=budget,
                     ):
                         return True
 
@@ -489,6 +613,7 @@ def _shared_opaque_differs(
                 root_base=root_base,
                 root_cand=root_cand,
                 seen_refs=seen_refs,
+                budget=budget,
             ):
                 return True
 
@@ -498,8 +623,12 @@ def _shared_opaque_differs(
             if left_map or right_map:
                 for key in set(left_map) & set(right_map):
                     if _nested_limits_differ(
-                        _expand(left_map[key].get("schema"), root_base),
-                        _expand(right_map[key].get("schema"), root_cand),
+                        left_map[key].get("schema"),
+                        right_map[key].get("schema"),
+                        root_base=root_base,
+                        root_cand=root_cand,
+                        seen=seen_refs,
+                        budget=budget,
                     ):
                         return True
                     if _shared_opaque_differs(
@@ -509,6 +638,7 @@ def _shared_opaque_differs(
                         root_cand=root_cand,
                         exact_content=True,
                         seen_refs=seen_refs,
+                        budget=budget,
                     ):
                         return True
             elif _shared_opaque_differs(
@@ -517,6 +647,7 @@ def _shared_opaque_differs(
                 root_base=root_base,
                 root_cand=root_cand,
                 seen_refs=seen_refs,
+                budget=budget,
             ):
                 return True
 
@@ -537,6 +668,7 @@ def _shared_opaque_differs(
                         root_cand=root_cand,
                         exact_content=exact_content,
                         seen_refs=seen_refs,
+                        budget=budget,
                     ):
                         return True
                 elif isinstance(left, list) and isinstance(right, list):
@@ -548,11 +680,17 @@ def _shared_opaque_differs(
                                 root_base=root_base,
                                 root_cand=root_cand,
                                 seen_refs=seen_refs,
+                                budget=budget,
                             ):
                                 return True
                 continue
-            if _canonical(_expand(baseline[key], root_base)) != _canonical(
-                _expand(candidate[key], root_cand)
+            if _exact_residual_differ(
+                baseline[key],
+                candidate[key],
+                root_base=root_base,
+                root_cand=root_cand,
+                seen=seen_refs,
+                budget=budget,
             ):
                 return True
 
@@ -582,8 +720,12 @@ def _shared_opaque_differs(
             right_map = _param_map(candidate, root_cand)
             for key in set(left_map) & set(right_map):
                 if _nested_limits_differ(
-                    _expand(left_map[key].get("schema"), root_base),
-                    _expand(right_map[key].get("schema"), root_cand),
+                    left_map[key].get("schema"),
+                    right_map[key].get("schema"),
+                    root_base=root_base,
+                    root_cand=root_cand,
+                    seen=seen_refs,
+                    budget=budget,
                 ):
                     return True
                 if _shared_opaque_differs(
@@ -593,6 +735,7 @@ def _shared_opaque_differs(
                     root_cand=root_cand,
                     exact_content=True,
                     seen_refs=seen_refs,
+                    budget=budget,
                 ):
                     return True
             return False
@@ -604,6 +747,7 @@ def _shared_opaque_differs(
                     root_base=root_base,
                     root_cand=root_cand,
                     seen_refs=seen_refs,
+                    budget=budget,
                 ):
                     return True
         return False
@@ -634,11 +778,15 @@ def opaque_surfaces_differ(baseline_raw: bytes, candidate_raw: bytes) -> bool | 
         candidate = load_document(candidate_raw)
     except (UnicodeDecodeError, ValueError):
         return None
-    return _shared_opaque_differs(
-        baseline,
-        candidate,
-        root_base=baseline,
-        root_cand=candidate,
-        seen_refs=set(),
-    )
+    try:
+        return _shared_opaque_differs(
+            baseline,
+            candidate,
+            root_base=baseline,
+            root_cand=candidate,
+            seen_refs=set(),
+            budget=_Budget(),
+        )
+    except (RecursionError, _OpaqueLimit):
+        return None
 

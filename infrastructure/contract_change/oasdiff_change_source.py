@@ -9,6 +9,7 @@ from domain.contract_change.models import (
     NormalizedContractSpec,
 )
 from infrastructure.contract_change.classify import classify_oasdiff_result
+from infrastructure.contract_change.delta import coverage_miss_for_specs
 from infrastructure.contract_change.opaque import opaque_surfaces_differ
 from infrastructure.contract_change.precheck import precheck_document
 from infrastructure.contract_change.runner import DockerRunner
@@ -73,6 +74,9 @@ class OasdiffContractChangeSource:
         opaque = opaque_surfaces_differ(
             baseline.normalized_bytes, candidate.normalized_bytes
         )
+        coverage_miss = coverage_miss_for_specs(
+            baseline.normalized_bytes, candidate.normalized_bytes
+        )
         run = self._runner.run_changelog(
             baseline=baseline.normalized_bytes,
             candidate=candidate.normalized_bytes,
@@ -89,6 +93,7 @@ class OasdiffContractChangeSource:
             baseline_fingerprint=baseline.normalized_fingerprint,
             candidate_fingerprint=candidate.normalized_fingerprint,
             opaque_mismatch=opaque,
+            coverage_miss=coverage_miss,
             normalization_warnings=warnings,
         )
         if not mapped.durable or mapped.evidence is None:

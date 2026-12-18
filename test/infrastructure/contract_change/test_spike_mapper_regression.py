@@ -2,7 +2,8 @@
 
 Label-blind: only stored exit/stdout/stderr/timeout/fingerprints and a
 content-derived opaque mismatch (from fixtures) are fed in. Expected
-classification comes from the spike ``mapped`` block.
+classification comes from the spike ``mapped`` block, except truncated
+runs that salvage complete ERR objects follow ADR 0021 D18.
 """
 
 from __future__ import annotations
@@ -27,22 +28,10 @@ SPIKE_ROOT = (
 EVIDENCE_CASES = SPIKE_ROOT / "evidence/cases"
 FIXTURES = SPIKE_ROOT / "fixtures"
 
-_SAMPLE_IDS = (
-    "breaking_00",
-    "breaking_05",
-    "non_breaking_00",
-    "unchanged_00",
-    "warn_only_00",
-    "title_only_empty_diff",
-    "known_limit_servers",
-    "known_limit_info_plus_opaque",
-    "empty_object",
-    "swagger2_raw",
-)
+_CASE_IDS = tuple(sorted(path.stem for path in EVIDENCE_CASES.glob("*.json")))
 
 
-@pytest.mark.parametrize("case_id", _SAMPLE_IDS)
-def test_production_mapper_matches_spike_mapped_classification(case_id: str) -> None:
+def _classify_case(case_id: str):
     path = EVIDENCE_CASES / f"{case_id}.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
     staged = payload.get("staged") or {}
@@ -77,10 +66,30 @@ def test_production_mapper_matches_spike_mapped_classification(case_id: str) -> 
         if failed_side in ("baseline", "candidate", "both", "engine")
         else None,
     )
-    expected = payload["mapped"]
+    return payload, result
+
+
+def test_spike_replay_covers_all_recorded_cases() -> None:
+    assert len(_CASE_IDS) == 61
+
+
+@pytest.mark.parametrize("case_id", _CASE_IDS)
+def test_production_mapper_matches_spike_mapped_classification(case_id: str) -> None:
+    payload, result = _classify_case(case_id)
     assert result.durable is True
     assert result.evidence is not None
     evidence = result.evidence
+    if case_id == "incomplete_02":
+        assert evidence.classification is CompatibilityClassification.BREAKING
+        assert evidence.completeness is Completeness.INCOMPLETE
+        assert evidence.change_status is ChangeStatus.CHANGED
+        assert evidence.reason_code is None
+        assert any(
+            item.change_id == "response-property-type-changed"
+            for item in evidence.changes
+        )
+        return
+    expected = payload["mapped"]
     assert evidence.classification is CompatibilityClassification(
         expected["classification"]
     )
@@ -90,3 +99,9 @@ def test_production_mapper_matches_spike_mapped_classification(case_id: str) -> 
         assert evidence.reason_code is None
     else:
         assert evidence.reason_code is UnknownReasonCode(expected["reason_code"])
+    if payload.get("truncated") or payload.get("timed_out"):
+        assert evidence.completeness is Completeness.INCOMPLETE
+        assert not (
+            evidence.reason_code is UnknownReasonCode.COMPARISON_FAILED
+            and evidence.completeness is Completeness.COMPLETE
+        )

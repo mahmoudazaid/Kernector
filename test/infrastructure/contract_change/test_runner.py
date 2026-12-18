@@ -66,3 +66,23 @@ def test_timeout_kills_container_and_removes_workdir(tmp_path: Path) -> None:
     assert seen_dirs
     assert not seen_dirs[0].exists()
     assert any(argv[:2] == ["docker", "kill"] for argv in calls)
+
+
+def test_docker_start_exit_125_is_transient(tmp_path: Path) -> None:
+    def run_command(argv: list[str], *, timeout: float):
+        if argv[:2] == ["docker", "run"]:
+            return subprocess.CompletedProcess(argv, 125, "leaked stdout", "start failed")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    runner = OfflineOasdiffRunner(
+        run_command=run_command,
+        inspect_digests=lambda: [IMAGE_REF],
+        temp_root=tmp_path,
+    )
+    result = runner.run_changelog(baseline=b"{}", candidate=b"{}", timeout_seconds=1)
+    assert result.transient is True
+    assert result.timed_out is False
+    assert result.stdout == ""
+    assert result.exit_code == 125
+    assert list(tmp_path.iterdir()) == []
+

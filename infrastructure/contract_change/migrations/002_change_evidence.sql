@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS change_evidence (
     evidence_id TEXT NOT NULL COLLATE BINARY,
-    workspace_id TEXT NOT NULL COLLATE BINARY,
+    workspace_uuid TEXT NOT NULL COLLATE BINARY,
     project_id TEXT NOT NULL COLLATE BINARY,
     contract_id TEXT NOT NULL COLLATE BINARY,
     baseline_revision_id TEXT NOT NULL COLLATE BINARY,
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS change_evidence (
     created_at TEXT NOT NULL,
     PRIMARY KEY (evidence_id),
     UNIQUE (
-        workspace_id,
+        workspace_uuid,
         project_id,
         contract_id,
         baseline_revision_id,
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS change_evidence (
 CREATE TABLE IF NOT EXISTS change_evidence_items (
     evidence_id TEXT NOT NULL COLLATE BINARY,
     position INTEGER NOT NULL,
-    workspace_id TEXT NOT NULL COLLATE BINARY,
+    workspace_uuid TEXT NOT NULL COLLATE BINARY,
     project_id TEXT NOT NULL COLLATE BINARY,
     contract_id TEXT NOT NULL COLLATE BINARY,
     change_id TEXT NOT NULL,

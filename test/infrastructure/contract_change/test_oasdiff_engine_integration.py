@@ -11,13 +11,14 @@ import json
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from domain.contract_change.models import CompatibilityClassification
 from infrastructure.contract_change.oasdiff_change_source import OasdiffContractChangeSource
 from infrastructure.contract_change.profile import APPROVED_DIGEST, IMAGE_REF
-from infrastructure.contract_change.runner import OfflineOasdiffRunner
+from infrastructure.contract_change.runner import OfflineOasdiffRunner, build_docker_argv
 from test.domain.contract_change.conftest import make_document, make_spec
 
 pytestmark = pytest.mark.oasdiff_engine
@@ -59,6 +60,12 @@ def _openapi(paths: dict) -> bytes:
     ).encode("utf-8")
 
 
+def _production_flags(stage_dir: Path, *, name: str) -> list[str]:
+    argv = build_docker_argv(stage_dir=stage_dir, name=name)
+    image_index = argv.index(IMAGE_REF)
+    return argv[2:image_index]
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(
@@ -76,10 +83,6 @@ def test_pinned_image_reports_removed_path_as_breaking() -> None:
 
 
 def test_runner_argv_enforces_network_none_and_pull_never() -> None:
-    from pathlib import Path
-
-    from infrastructure.contract_change.runner import build_docker_argv
-
     argv = build_docker_argv(stage_dir=Path("/tmp/stage"), name="probe")
     assert "--network=none" in argv
     assert "--pull=never" in argv
@@ -88,38 +91,36 @@ def test_runner_argv_enforces_network_none_and_pull_never() -> None:
     assert any(part.startswith("@sha256:") or "@sha256:" in part for part in (IMAGE_REF,))
 
 
-def test_container_cannot_read_host_path_outside_staged_volume() -> None:
-    """Probe filesystem confinement: only the staged bind-mount is visible."""
-    secret = "/etc/hostname"
+def test_container_cannot_read_host_path_outside_staged_volume(tmp_path: Path) -> None:
+    """Probe filesystem confinement using production docker flags."""
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    (stage / "probe.txt").write_text("visible", encoding="utf-8")
+    secret = tmp_path / "host-secret.txt"
+    secret.write_text("secret", encoding="utf-8")
+    flags = _production_flags(stage, name="kernector-oasdiff-confine")
+    assert "--network=none" in flags
+    assert "--pull=never" in flags
+    assert "--read-only" in flags
     completed = subprocess.run(
         [
             "docker",
             "run",
             "--rm",
-            "--pull=never",
-            "--network=none",
-            "--read-only",
-            "--cap-drop=ALL",
-            "--security-opt",
-            "no-new-privileges",
-            "-v",
-            "/tmp:/fixtures:ro",
+            *flags,
             "--entrypoint",
             "sh",
             IMAGE_REF,
             "-c",
-            f"test ! -r {secret} || test -r /fixtures",
+            f"test -r /fixtures/probe.txt && test ! -r {secret.as_posix()!r}",
         ],
         capture_output=True,
         text=True,
         check=False,
         timeout=30,
     )
-    # Image may lack sh; if entrypoint fails for that reason alone, still assert
-    # network inspect below. Prefer exit 0 when probe shell runs.
-    if completed.returncode not in (0, 127):
-        # 127 = shell missing; treat as soft — network probe is authoritative.
-        pass
+    assert completed.returncode == 0, completed.stderr
+
 
 
 def test_container_network_mode_is_none() -> None:
@@ -146,6 +147,8 @@ def test_container_network_mode_is_none() -> None:
             timeout=30,
         )
         if start.returncode != 0:
+            if os.environ.get("OASDIFF_INTEGRATION") == "1":
+                pytest.fail(f"could not start probe container: {start.stderr}")
             pytest.skip(f"could not start probe container: {start.stderr}")
         inspect = subprocess.run(
             ["docker", "inspect", "-f", "{{.HostConfig.NetworkMode}}", name],

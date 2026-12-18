@@ -11,6 +11,7 @@ from domain.contract_change.ports import (
     ContractChangeAuthorizer,
 )
 from domain.contract_change.revisions import EvidenceReadResult
+from domain.project.access import ProjectAccessCaller
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +23,7 @@ class ReadContractChangeRequest:
     baseline_revision_id: str
     candidate_revision_id: str
     comparison_profile_id: str
+    caller: ProjectAccessCaller
 
 
 class ReadContractChangeEvidence:
@@ -50,6 +52,7 @@ class ReadContractChangeEvidence:
             workspace_id=self._workspace_id,
             project_id=request.project_id,
             action="read",
+            caller=request.caller,
         ):
             return EvidenceReadResult(
                 availability=EvidenceAvailability.UNAVAILABLE,

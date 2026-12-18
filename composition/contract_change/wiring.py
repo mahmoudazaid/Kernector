@@ -5,15 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from application.contract_change.access import TrustedWorkspaceAuthorizer
 from application.contract_change.compare import CompareAndPersistContractChange
 from application.contract_change.read import ReadContractChangeEvidence
+from composition.contract_change.authorizer import ProjectPermissionAuthorizer
+from domain.auth.authorization import AuthorizationPolicy, RoleAssignments
+from domain.project.access import ProjectAccessPolicy
 from infrastructure.contract_change.oasdiff_change_source import OasdiffContractChangeSource
 from infrastructure.contract_change.profile import PRODUCTION_PROFILE
 from infrastructure.contract_change.runner import OfflineOasdiffRunner
 from infrastructure.contract_change.spec_normalizer import OfflineSpecificationNormalizer
 from infrastructure.contract_change.sql_evidence_store import SqlChangeEvidenceStore
 from infrastructure.contract_change.sql_revision_store import SqlContractRevisionStore
+from infrastructure.contract_change.workspace_scope import require_workspace_uuid
 
 
 def build_specification_normalizer() -> OfflineSpecificationNormalizer:
@@ -34,16 +37,27 @@ class ContractChangeServices:
 
 
 def build_contract_change_services(
-    path: Path, workspace_id: str
+    path: Path,
+    workspace_uuid: str,
+    *,
+    access_policy: ProjectAccessPolicy,
+    authz_policy: AuthorizationPolicy,
+    assignments: RoleAssignments,
 ) -> ContractChangeServices:
     """Build workspace-scoped revision, compare, and evidence services."""
+    bound = require_workspace_uuid(workspace_uuid)
     normalizer = OfflineSpecificationNormalizer()
-    revisions = SqlContractRevisionStore(path, workspace_id)
-    evidence = SqlChangeEvidenceStore(path, workspace_id)
+    revisions = SqlContractRevisionStore(path, bound)
+    evidence = SqlChangeEvidenceStore(path, bound)
     source = OasdiffContractChangeSource(OfflineOasdiffRunner())
-    authorizer = TrustedWorkspaceAuthorizer(workspace_id)
+    authorizer = ProjectPermissionAuthorizer(
+        workspace_id=bound,
+        access_policy=access_policy,
+        authz_policy=authz_policy,
+        assignments=assignments,
+    )
     compare = CompareAndPersistContractChange(
-        workspace_id=workspace_id,
+        workspace_id=bound,
         revisions=revisions,
         normalizer=normalizer,
         source=source,
@@ -52,7 +66,7 @@ def build_contract_change_services(
         profile=PRODUCTION_PROFILE,
     )
     reader = ReadContractChangeEvidence(
-        workspace_id=workspace_id,
+        workspace_id=bound,
         reader=evidence,
         authorizer=authorizer,
     )

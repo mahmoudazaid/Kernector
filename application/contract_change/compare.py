@@ -27,6 +27,7 @@ from domain.contract_change.revisions import (
     ContractRevision,
     availability_for_evidence,
 )
+from domain.project.access import ProjectAccessCaller
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,7 @@ class CompareContractChangeRequest:
     baseline_revision_id: str
     candidate_revision_id: str
     comparison_profile_id: str
+    caller: ProjectAccessCaller
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +81,7 @@ class CompareAndPersistContractChange:
             workspace_id=self._workspace_id,
             project_id=request.project_id,
             action="compare",
+            caller=request.caller,
         ):
             return _unavailable()
         if not _pair_ids(request):

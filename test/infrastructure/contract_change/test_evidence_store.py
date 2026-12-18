@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,9 @@ from domain.contract_change.revisions import ComparisonProfileMetadata
 from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.profile import PRODUCTION_PROFILE
 from infrastructure.contract_change.sql_evidence_store import SqlChangeEvidenceStore
+
+WS_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+WS_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
 
 def _profile(profile_id: str) -> ComparisonProfileMetadata:
@@ -73,8 +77,8 @@ def _persist(store: SqlChangeEvidenceStore, profile_id: str, evidence: ContractC
 
 
 def test_persist_is_idempotent_and_keeps_profile_history(tmp_path: Path) -> None:
-    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
-    profile_a = "oasdiff@1.44.0+mapper.v1+opaque.v1"
+    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", WS_A)
+    profile_a = PRODUCTION_PROFILE.comparison_profile_id
     profile_b = "oasdiff@1.44.0+mapper.v2+opaque.v1"
     first = _persist(store, profile_a, _breaking())
     second = _persist(store, profile_a, _breaking())
@@ -102,7 +106,7 @@ def test_persist_is_idempotent_and_keeps_profile_history(tmp_path: Path) -> None
 
 
 def test_unknown_evidence_reads_as_unknown(tmp_path: Path) -> None:
-    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
+    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", WS_A)
     evidence = ContractChangeEvidence(
         baseline_fingerprint="base",
         candidate_fingerprint="cand",
@@ -115,7 +119,7 @@ def test_unknown_evidence_reads_as_unknown(tmp_path: Path) -> None:
         engine_version="1.44.0",
         comparison_limitations=("opaque_surface_mismatch",),
     )
-    profile_id = "oasdiff@1.44.0+mapper.v1+opaque.v1"
+    profile_id = PRODUCTION_PROFILE.comparison_profile_id
     _persist(store, profile_id, evidence)
     result = store.get_comparison_evidence(
         project_id="proj",
@@ -130,29 +134,29 @@ def test_unknown_evidence_reads_as_unknown(tmp_path: Path) -> None:
 
 
 def test_item_insert_failure_rolls_back_summary(tmp_path: Path) -> None:
-    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
+    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", WS_A)
 
     def boom(*_args, **_kwargs):
         raise sqlite3.OperationalError("disk I/O error")
 
     store._insert_items = boom  # type: ignore[method-assign]
     with pytest.raises(ContractChangeStoreError):
-        _persist(store, "oasdiff@1.44.0+mapper.v1+opaque.v1", _breaking())
+        _persist(store, PRODUCTION_PROFILE.comparison_profile_id, _breaking())
     assert (
         store.get_durable(
             project_id="proj",
             contract_id="api",
             baseline_revision_id="rev_b",
             candidate_revision_id="rev_c",
-            comparison_profile_id="oasdiff@1.44.0+mapper.v1+opaque.v1",
+            comparison_profile_id=PRODUCTION_PROFILE.comparison_profile_id,
         )
         is None
     )
 
 
 def test_concurrent_persist_keeps_a_single_row(tmp_path: Path) -> None:
-    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
-    profile_id = "oasdiff@1.44.0+mapper.v1+opaque.v1"
+    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", WS_A)
+    profile_id = PRODUCTION_PROFILE.comparison_profile_id
     barrier = threading.Barrier(2)
     errors: list[BaseException] = []
 
@@ -182,9 +186,9 @@ def test_concurrent_persist_keeps_a_single_row(tmp_path: Path) -> None:
 
 def test_cross_workspace_evidence_is_invisible(tmp_path: Path) -> None:
     path = tmp_path / "cc.sqlite"
-    left = SqlChangeEvidenceStore(path, "ws-a")
-    right = SqlChangeEvidenceStore(path, "ws-b")
-    profile_id = "oasdiff@1.44.0+mapper.v1+opaque.v1"
+    left = SqlChangeEvidenceStore(path, WS_A)
+    right = SqlChangeEvidenceStore(path, WS_B)
+    profile_id = PRODUCTION_PROFILE.comparison_profile_id
     _persist(left, profile_id, _breaking())
     assert (
         right.get_comparison_evidence(
@@ -196,3 +200,28 @@ def test_cross_workspace_evidence_is_invisible(tmp_path: Path) -> None:
         ).availability
         is EvidenceAvailability.UNAVAILABLE
     )
+
+
+def test_legacy_workspace_slug_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ContractChangeStoreError, match="workspace_uuid"):
+        SqlChangeEvidenceStore(tmp_path / "cc.sqlite", "ws-a")
+
+
+def test_evidence_reads_wrap_sqlite_errors(tmp_path: Path) -> None:
+    store = SqlChangeEvidenceStore(tmp_path / "cc.sqlite", WS_A)
+
+    @contextmanager
+    def boom():
+        raise sqlite3.OperationalError("disk I/O error")
+        yield  # pragma: no cover
+
+    store._connect = boom  # type: ignore[method-assign]
+    with pytest.raises(ContractChangeStoreError, match="could not read"):
+        store.get_durable(
+            project_id="proj",
+            contract_id="api",
+            baseline_revision_id="rev_b",
+            candidate_revision_id="rev_c",
+            comparison_profile_id=PRODUCTION_PROFILE.comparison_profile_id,
+        )
+

@@ -2,8 +2,8 @@
 
 Inputs are exit code, stdout/stderr, timeout flags, fingerprints, opaque
 comparison, and an optional coverage miss. Gold labels are never read.
-INFO-only ``non_breaking`` requires an opaque-surface match. Fingerprint
-equality is not an extra gate on that path.
+INFO-only ``non_breaking`` requires an opaque-surface match and a coverage
+hit. Fingerprint equality is not an extra gate on that path.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from infrastructure.contract_change.category_map import change_category
 from infrastructure.contract_change.profile import ENGINE_NAME, ENGINE_VERSION
 
 _SIGNAL_EXIT_MIN = 128
+_DOCKER_START_FAILURES = frozenset({125, 126, 127})
 _PRECHECK_REASONS = {
     "parse_error": UnknownReasonCode.COMPARISON_FAILED,
     "invalid_spec": UnknownReasonCode.COMPARISON_FAILED,
@@ -33,6 +34,10 @@ _PRECHECK_REASONS = {
 }
 _EXTERNAL_REF = re.compile(r"disallowed external reference: \"https?://")
 _DETECTOR = f"{ENGINE_NAME}@{ENGINE_VERSION}"
+_BACKTICK = re.compile(r"`([^`]*)`")
+_CHANGED_FROM_TO = re.compile(
+    r"changed from `([^`]*)` to `([^`]*)`", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,48 +80,100 @@ def _optional_str(entry: dict, key: str) -> str | None:
     return None
 
 
+def _field_details(entry: dict) -> tuple[str | None, str | None, str | None]:
+    """Derive field path and before/after values from real engine keys and text."""
+    summary = str(entry.get("text") or "")
+    path = str(entry.get("path") or "")
+    field_path = _optional_str(entry, "source")
+    previous = _optional_str(entry, "from")
+    new = _optional_str(entry, "to")
+    match = _CHANGED_FROM_TO.search(summary)
+    if match is not None:
+        previous = previous or match.group(1)
+        new = new or match.group(2)
+    ticks = _BACKTICK.findall(summary)
+    if field_path is None:
+        parts = [part for part in (path, *ticks[:1]) if part]
+        field_path = ".".join(parts) if parts else None
+    return field_path, previous, new
+
+
+def _item_from_entry(entry: dict) -> ContractChangeItem | None:
+    level = _level(entry.get("level"))
+    change_id = entry.get("id")
+    summary = entry.get("text")
+    if level not in ("err", "warn", "info") or not isinstance(change_id, str):
+        return None
+    if not change_id.strip() or not isinstance(summary, str) or not summary.strip():
+        return None
+    classification = {
+        "err": CompatibilityClassification.BREAKING,
+        "warn": CompatibilityClassification.UNKNOWN,
+        "info": CompatibilityClassification.NON_BREAKING,
+    }[level]
+    field_path, previous, new = _field_details(entry)
+    return ContractChangeItem(
+        change_id=change_id,
+        location=_location(entry),
+        classification=classification,
+        severity=level,  # type: ignore[arg-type]
+        summary=summary[:200],
+        provenance=f"oasdiff:{change_id}",
+        category=change_category(change_id),
+        operation=_optional_str(entry, "operation"),
+        field_path=field_path,
+        previous_value=previous,
+        new_value=new,
+    )
+
+
+def _salvage_array(text: str) -> tuple[ContractChangeItem, ...]:
+    """Return complete changelog objects from a truncated JSON array."""
+    start = text.find("[")
+    if start < 0:
+        return ()
+    decoder = json.JSONDecoder()
+    index = start + 1
+    items: list[ContractChangeItem] = []
+    length = len(text)
+    while index < length:
+        while index < length and text[index] in " \t\r\n,":
+            index += 1
+        if index >= length or text[index] == "]":
+            break
+        try:
+            value, end = decoder.raw_decode(text, index)
+        except json.JSONDecodeError:
+            break
+        index = end
+        if not isinstance(value, dict):
+            break
+        item = _item_from_entry(value)
+        if item is None:
+            break
+        items.append(item)
+    return tuple(items)
+
+
 def _parse_items(stdout: str) -> tuple[bool, tuple[ContractChangeItem, ...]]:
-    """Return ``(ok, items)``. Invalid changelog entries fail the whole output."""
+    """Return ``(ok, items)``. Invalid changelog entries fail a complete output."""
     text = stdout.strip()
     if not text:
         return True, ()
     try:
         parsed = json.loads(text)
     except json.JSONDecodeError:
-        return False, ()
+        return False, _salvage_array(text)
     if not isinstance(parsed, list):
         return False, ()
     items: list[ContractChangeItem] = []
     for entry in parsed:
         if not isinstance(entry, dict):
             return False, ()
-        level = _level(entry.get("level"))
-        change_id = entry.get("id")
-        summary = entry.get("text")
-        if level not in ("err", "warn", "info") or not isinstance(change_id, str):
+        item = _item_from_entry(entry)
+        if item is None:
             return False, ()
-        if not change_id.strip() or not isinstance(summary, str) or not summary.strip():
-            return False, ()
-        classification = {
-            "err": CompatibilityClassification.BREAKING,
-            "warn": CompatibilityClassification.UNKNOWN,
-            "info": CompatibilityClassification.NON_BREAKING,
-        }[level]
-        items.append(
-            ContractChangeItem(
-                change_id=change_id,
-                location=_location(entry),
-                classification=classification,
-                severity=level,  # type: ignore[arg-type]
-                summary=summary[:200],
-                provenance=f"oasdiff:{change_id}",
-                category=change_category(change_id),
-                operation=_optional_str(entry, "operation"),
-                field_path=_optional_str(entry, "source"),
-                previous_value=_optional_str(entry, "from"),
-                new_value=_optional_str(entry, "to"),
-            )
-        )
+        items.append(item)
     return True, tuple(items)
 
 
@@ -194,6 +251,23 @@ def classify_oasdiff_result(
             ),
         )
 
+    docker_start_failed = exit_code in _DOCKER_START_FAILURES
+    if transient or docker_start_failed:
+        # Spawn/daemon failures happen before verified findings (D13).
+        # Timeout after start is handled below as a durable incomplete run.
+        if not timed_out:
+            return MappedEngineResult(
+                durable=False,
+                evidence=None,
+                retryable=True,
+                message=transient_message
+                or (
+                    f"docker start failed with exit {exit_code}"
+                    if docker_start_failed
+                    else "transient engine failure"
+                ),
+            )
+
     parse_ok, items = _parse_items(stdout)
     breaking = tuple(
         item
@@ -203,13 +277,6 @@ def classify_oasdiff_result(
     signalled = exit_code is not None and exit_code >= _SIGNAL_EXIT_MIN
     stopped = timed_out or truncated or signalled
 
-    if not transient and exit_code in (0, 1) and not parse_ok:
-        return _failed(
-            baseline_fingerprint,
-            candidate_fingerprint,
-            "malformed engine output",
-            normalization_warnings,
-        )
     if stopped and breaking:
         return MappedEngineResult(
             durable=True,
@@ -247,12 +314,12 @@ def classify_oasdiff_result(
                 normalization_warnings=normalization_warnings,
             ),
         )
-    if transient:
-        return MappedEngineResult(
-            durable=False,
-            evidence=None,
-            retryable=True,
-            message=transient_message or "transient engine failure",
+    if not parse_ok:
+        return _failed(
+            baseline_fingerprint,
+            candidate_fingerprint,
+            "malformed engine output",
+            normalization_warnings,
         )
     if exit_code not in (0, 1):
         reason = UnknownReasonCode.COMPARISON_FAILED
@@ -267,7 +334,7 @@ def classify_oasdiff_result(
             normalization_warnings,
             reason=reason,
         )
-    if not parse_ok or (exit_code == 1 and not breaking):
+    if exit_code == 1 and not breaking:
         return _failed(
             baseline_fingerprint,
             candidate_fingerprint,

@@ -28,9 +28,9 @@ from domain.contract_change.revisions import (
 from infrastructure.catalog import _connection
 from infrastructure.catalog.errors import CatalogError
 from infrastructure.catalog.sql_schema import apply_migrations
-from infrastructure.catalog.workspace import require_workspace_id
 from infrastructure.contract_change.errors import ContractChangeStoreError
 from infrastructure.contract_change.sql_codec import dumps_strings, loads_strings
+from infrastructure.contract_change.workspace_scope import require_workspace_uuid
 
 _MIGRATIONS = Path(__file__).resolve().parent / "migrations"
 _SCHEMA_VERSION = 2
@@ -39,8 +39,8 @@ _SCHEMA_VERSION = 2
 class SqlChangeEvidenceStore:
     """Persist and read durable evidence for one trusted workspace."""
 
-    def __init__(self, path: Path, workspace_id: str) -> None:
-        self._workspace_id = require_workspace_id(workspace_id)
+    def __init__(self, path: Path, workspace_uuid: str) -> None:
+        self._workspace_uuid = require_workspace_uuid(workspace_uuid)
         self._path = path
         try:
             apply_migrations(path, migrations_dir=_MIGRATIONS)
@@ -58,15 +58,20 @@ class SqlChangeEvidenceStore:
         candidate_revision_id: str,
         comparison_profile_id: str,
     ) -> StoredChangeEvidence | None:
-        with self._connect() as connection:
-            return self._load(
-                connection,
-                project_id=project_id,
-                contract_id=contract_id,
-                baseline_revision_id=baseline_revision_id,
-                candidate_revision_id=candidate_revision_id,
-                comparison_profile_id=comparison_profile_id,
-            )
+        try:
+            with self._connect() as connection:
+                return self._load(
+                    connection,
+                    project_id=project_id,
+                    contract_id=contract_id,
+                    baseline_revision_id=baseline_revision_id,
+                    candidate_revision_id=candidate_revision_id,
+                    comparison_profile_id=comparison_profile_id,
+                )
+        except sqlite3.Error as error:
+            raise ContractChangeStoreError(
+                f"could not read evidence at {self._path}"
+            ) from error
 
     def persist_durable(
         self,
@@ -85,7 +90,7 @@ class SqlChangeEvidenceStore:
                 "comparison_profile_id does not match profile metadata"
             )
         record = StoredChangeEvidence(
-            workspace_id=self._workspace_id,
+            workspace_id=self._workspace_uuid,
             project_id=project_id,
             contract_id=contract_id,
             baseline_revision_id=baseline_revision_id,
@@ -197,7 +202,7 @@ class SqlChangeEvidenceStore:
         evidence = record.evidence
         connection.execute(
             "INSERT INTO change_evidence ("
-            "evidence_id, workspace_id, project_id, contract_id, "
+            "evidence_id, workspace_uuid, project_id, contract_id, "
             "baseline_revision_id, candidate_revision_id, comparison_profile_id, "
             "schema_version, outcome_class, baseline_fingerprint, candidate_fingerprint, "
             "classification, change_status, completeness, detector, direction, "
@@ -209,7 +214,7 @@ class SqlChangeEvidenceStore:
             ")",
             (
                 evidence_id,
-                self._workspace_id,
+                self._workspace_uuid,
                 record.project_id,
                 record.contract_id,
                 record.baseline_revision_id,
@@ -251,14 +256,14 @@ class SqlChangeEvidenceStore:
         for position, item in enumerate(items):
             connection.execute(
                 "INSERT INTO change_evidence_items ("
-                "evidence_id, position, workspace_id, project_id, contract_id, "
+                "evidence_id, position, workspace_uuid, project_id, contract_id, "
                 "change_id, location, classification, severity, summary, provenance, "
                 "category, operation, field_path, previous_value, new_value"
                 ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     evidence_id,
                     position,
-                    self._workspace_id,
+                    self._workspace_uuid,
                     project_id,
                     contract_id,
                     item.change_id,
@@ -287,11 +292,11 @@ class SqlChangeEvidenceStore:
     ) -> StoredChangeEvidence | None:
         row = connection.execute(
             "SELECT * FROM change_evidence "
-            "WHERE workspace_id = ? AND project_id = ? AND contract_id = ? "
+            "WHERE workspace_uuid = ? AND project_id = ? AND contract_id = ? "
             "AND baseline_revision_id = ? AND candidate_revision_id = ? "
             "AND comparison_profile_id = ? AND outcome_class = 'durable'",
             (
-                self._workspace_id,
+                self._workspace_uuid,
                 project_id,
                 contract_id,
                 baseline_revision_id,
@@ -308,7 +313,7 @@ class SqlChangeEvidenceStore:
         ).fetchall()
         evidence = _evidence_from_rows(row, items)
         return StoredChangeEvidence(
-            workspace_id=str(row["workspace_id"]),
+            workspace_id=str(row["workspace_uuid"]),
             project_id=str(row["project_id"]),
             contract_id=str(row["contract_id"]),
             baseline_revision_id=str(row["baseline_revision_id"]),

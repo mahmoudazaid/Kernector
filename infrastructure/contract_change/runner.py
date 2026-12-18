@@ -19,6 +19,7 @@ from typing import Protocol
 from infrastructure.contract_change.profile import APPROVED_DIGEST, IMAGE_REF
 
 _MAX_STDOUT_CHARS = 1_000_000
+_DOCKER_START_FAILURES = frozenset({125, 126, 127})
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,13 +159,19 @@ class OfflineOasdiffRunner:
             stdout = _text(completed.stdout)
             stderr = _text(completed.stderr)
             truncated = len(stdout) > _MAX_STDOUT_CHARS
+            start_failed = completed.returncode in _DOCKER_START_FAILURES
             return EngineRun(
                 exit_code=completed.returncode,
-                stdout=stdout[:_MAX_STDOUT_CHARS],
+                stdout="" if start_failed else stdout[:_MAX_STDOUT_CHARS],
                 stderr=stderr[:_MAX_STDOUT_CHARS],
                 timed_out=False,
-                truncated=truncated,
-                transient=False,
+                truncated=False if start_failed else truncated,
+                transient=start_failed,
+                transient_message=(
+                    f"docker start failed with exit {completed.returncode}"
+                    if start_failed
+                    else None
+                ),
             )
         finally:
             _kill_container(name, self._run_command)
