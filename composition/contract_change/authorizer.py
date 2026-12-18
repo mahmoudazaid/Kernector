@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from composition.auth.project_permission import may_access_project
 from domain.auth.authorization import AuthorizationPolicy, RoleAssignments
 from domain.project.access import ProjectAccessCaller, ProjectAccessPolicy
@@ -10,6 +12,8 @@ _ACTION_PERMISSION = {
     "read": "project.read",
     "compare": "project.write",
 }
+
+AssignmentsFor = Callable[[ProjectAccessCaller], RoleAssignments]
 
 
 class ProjectPermissionAuthorizer:
@@ -21,14 +25,14 @@ class ProjectPermissionAuthorizer:
         workspace_id: str,
         access_policy: ProjectAccessPolicy,
         authz_policy: AuthorizationPolicy,
-        assignments: RoleAssignments,
+        assignments_for: AssignmentsFor,
     ) -> None:
         if not isinstance(workspace_id, str) or not workspace_id.strip():
             raise ValueError("workspace_id must be a non-empty string")
         self._workspace_id = workspace_id.strip()
         self._access_policy = access_policy
         self._authz_policy = authz_policy
-        self._assignments = assignments
+        self._assignments_for = assignments_for
 
     def permit(
         self,
@@ -47,10 +51,11 @@ class ProjectPermissionAuthorizer:
         permission = _ACTION_PERMISSION.get(action)
         if permission is None:
             return False
+        assignments = self._assignments_for(caller)
         return may_access_project(
             access_policy=self._access_policy,
             authz_policy=self._authz_policy,
-            assignments=self._assignments,
+            assignments=assignments,
             caller=caller,
             project_id=project_id,
             permission=permission,

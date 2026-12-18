@@ -92,7 +92,14 @@ class _Revisions:
     def get(self, revision_id: str) -> ContractRevision | None:
         return self.rows.get(revision_id)
 
-    def attach_normalized(self, revision_id: str, *, normalized_bytes: bytes, normalized_fingerprint: str):
+    def attach_normalized(
+        self,
+        revision_id: str,
+        *,
+        normalized_bytes: bytes,
+        normalized_fingerprint: str,
+        normalizer_version: str = "normalizer.v1",
+    ):
         return self.rows.get(revision_id)
 
 

@@ -15,23 +15,34 @@ from infrastructure.contract_change.opaque import load_document
 _OPS = frozenset(
     {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 )
-_SCHEMA_KEYWORDS = (
-    "type",
-    "format",
-    "pattern",
-    "minLength",
-    "maxLength",
-    "minimum",
-    "maximum",
-    "default",
-    "enum",
-    "nullable",
-    "readOnly",
-    "writeOnly",
-    "const",
-    "multipleOf",
-    "uniqueItems",
+_TEXT_ONLY_KEYS = frozenset(
+    {
+        "description",
+        "summary",
+        "title",
+        "example",
+        "examples",
+        "externalDocs",
+        "tags",
+        "deprecated",
+    }
+)
+_SCHEMA_WALK_KEYS = (
+    "properties",
+    "items",
     "additionalProperties",
+    "unevaluatedProperties",
+    "unevaluatedItems",
+    "contains",
+    "not",
+    "propertyNames",
+    "if",
+    "then",
+    "else",
+    "allOf",
+    "oneOf",
+    "anyOf",
+    "prefixItems",
 )
 _PARAM_IN_TO_LOCATION = {
     "query": "query_parameter_schema",
@@ -69,30 +80,41 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
         yield ("servers", "url")
     if _canonical(baseline.get("security")) != _canonical(candidate.get("security")):
         yield ("security", "removed")
+    if _canonical(baseline.get("webhooks")) != _canonical(candidate.get("webhooks")):
+        yield ("webhooks", "changed")
     for path in set(left_paths) & set(right_paths):
-        left_item = left_paths[path]
-        right_item = right_paths[path]
+        left_item = _resolve_ref(left_paths[path], baseline)
+        right_item = _resolve_ref(right_paths[path], candidate)
         if not isinstance(left_item, dict) or not isinstance(right_item, dict):
             continue
-        yield from _path_item_pairs(left_item, right_item)
+        yield from _path_item_pairs(left_item, right_item, baseline, candidate)
 
 
-def _path_item_pairs(left: dict, right: dict) -> Iterator[tuple[str, str]]:
-    yield from _parameter_list_pairs(left.get("parameters"), right.get("parameters"))
+def _path_item_pairs(
+    left: dict, right: dict, root_base: dict, root_cand: dict
+) -> Iterator[tuple[str, str]]:
+    yield from _parameter_list_pairs(
+        left.get("parameters"), right.get("parameters"), root_base, root_cand
+    )
     for op in _OPS:
         if op not in left or op not in right:
             continue
         left_op, right_op = left[op], right[op]
         if not isinstance(left_op, dict) or not isinstance(right_op, dict):
             continue
-        yield from _operation_pairs(left_op, right_op)
+        yield from _operation_pairs(left_op, right_op, root_base, root_cand)
 
 
-def _operation_pairs(left: dict, right: dict) -> Iterator[tuple[str, str]]:
+def _operation_pairs(
+    left: dict, right: dict, root_base: dict, root_cand: dict
+) -> Iterator[tuple[str, str]]:
     if _canonical(left.get("security")) != _canonical(right.get("security")):
         yield ("security", "removed")
-    yield from _parameter_list_pairs(left.get("parameters"), right.get("parameters"))
-    left_body, right_body = left.get("requestBody"), right.get("requestBody")
+    yield from _parameter_list_pairs(
+        left.get("parameters"), right.get("parameters"), root_base, root_cand
+    )
+    left_body = _resolve_ref(left.get("requestBody"), root_base)
+    right_body = _resolve_ref(right.get("requestBody"), root_cand)
     if isinstance(left_body, dict) and isinstance(right_body, dict):
         if left_body.get("required") != right_body.get("required"):
             yield ("request_body", "required")
@@ -101,13 +123,18 @@ def _operation_pairs(left: dict, right: dict) -> Iterator[tuple[str, str]]:
             right_body.get("content"),
             root_location="body_root_schema",
             property_location="request_property",
+            root_base=root_base,
+            root_cand=root_cand,
         )
+    if _canonical(left.get("callbacks")) != _canonical(right.get("callbacks")):
+        yield ("callbacks", "changed")
     left_res = left.get("responses") if isinstance(left.get("responses"), dict) else {}
     right_res = right.get("responses") if isinstance(right.get("responses"), dict) else {}
     if set(left_res) - set(right_res):
         yield ("response_status", "removed")
     for code in set(left_res) & set(right_res):
-        left_r, right_r = left_res[code], right_res[code]
+        left_r = _resolve_ref(left_res[code], root_base)
+        right_r = _resolve_ref(right_res[code], root_cand)
         if not isinstance(left_r, dict) or not isinstance(right_r, dict):
             continue
         yield from _content_schema_pairs(
@@ -115,13 +142,19 @@ def _operation_pairs(left: dict, right: dict) -> Iterator[tuple[str, str]]:
             right_r.get("content"),
             root_location="response_body_schema",
             property_location="response_property",
+            root_base=root_base,
+            root_cand=root_cand,
         )
-        yield from _header_pairs(left_r.get("headers"), right_r.get("headers"))
+        yield from _header_pairs(
+            left_r.get("headers"), right_r.get("headers"), root_base, root_cand
+        )
 
 
-def _parameter_list_pairs(left: object, right: object) -> Iterator[tuple[str, str]]:
-    left_map = _param_map(left)
-    right_map = _param_map(right)
+def _parameter_list_pairs(
+    left: object, right: object, root_base: dict, root_cand: dict
+) -> Iterator[tuple[str, str]]:
+    left_map = _param_map(left, root_base)
+    right_map = _param_map(right, root_cand)
     if set(left_map) - set(right_map):
         yield ("parameter", "removed")
     for key in set(left_map) & set(right_map):
@@ -131,17 +164,32 @@ def _parameter_list_pairs(left: object, right: object) -> Iterator[tuple[str, st
             yield ("query_parameter", "explode")
         if left_p.get("style") != right_p.get("style"):
             yield ("query_parameter", "style")
-        yield from _schema_pairs(left_p.get("schema"), right_p.get("schema"), location)
+        yield from _schema_pairs(
+            left_p.get("schema"),
+            right_p.get("schema"),
+            location,
+            root_base,
+            root_cand,
+            seen=set(),
+        )
 
 
-def _header_pairs(left: object, right: object) -> Iterator[tuple[str, str]]:
+def _header_pairs(
+    left: object, right: object, root_base: dict, root_cand: dict
+) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
         return
     for name in set(left) & set(right):
-        left_h, right_h = left[name], right[name]
+        left_h = _resolve_ref(left[name], root_base)
+        right_h = _resolve_ref(right[name], root_cand)
         if isinstance(left_h, dict) and isinstance(right_h, dict):
             yield from _schema_pairs(
-                left_h.get("schema"), right_h.get("schema"), "response_header_schema"
+                left_h.get("schema"),
+                right_h.get("schema"),
+                "response_header_schema",
+                root_base,
+                root_cand,
+                seen=set(),
             )
 
 
@@ -151,6 +199,8 @@ def _content_schema_pairs(
     *,
     root_location: str,
     property_location: str,
+    root_base: dict,
+    root_cand: dict,
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
         return
@@ -158,43 +208,162 @@ def _content_schema_pairs(
         left_m, right_m = left[media], right[media]
         if not isinstance(left_m, dict) or not isinstance(right_m, dict):
             continue
-        yield from _schema_pairs(left_m.get("schema"), right_m.get("schema"), root_location)
-        left_schema = left_m.get("schema")
-        right_schema = right_m.get("schema")
-        if isinstance(left_schema, dict) and isinstance(right_schema, dict):
-            left_props = left_schema.get("properties")
-            right_props = right_schema.get("properties")
-            if isinstance(left_props, dict) and isinstance(right_props, dict):
-                for name in set(left_props) & set(right_props):
-                    yield from _schema_pairs(
-                        left_props[name], right_props[name], property_location
-                    )
+        yield from _schema_pairs(
+            left_m.get("schema"),
+            right_m.get("schema"),
+            root_location,
+            root_base,
+            root_cand,
+            seen=set(),
+            property_location=property_location,
+        )
+
+
+def _resolve_ref(node: object, root: dict) -> object:
+    seen: set[str] = set()
+    while isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        ref = node["$ref"]
+        if not ref.startswith("#/") or ref in seen:
+            break
+        seen.add(ref)
+        cursor: object = root
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if not isinstance(cursor, dict) or part not in cursor:
+                return node
+            cursor = cursor[part]
+        if not isinstance(cursor, dict):
+            return node
+        siblings = {key: value for key, value in node.items() if key != "$ref"}
+        node = {**cursor, **siblings}
+    return node
 
 
 def _schema_pairs(
-    left: object, right: object, location: str
+    left: object,
+    right: object,
+    location: str,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str]],
+    property_location: str | None = None,
 ) -> Iterator[tuple[str, str]]:
+    if isinstance(left, dict) and isinstance(right, dict):
+        left_ref, right_ref = left.get("$ref"), right.get("$ref")
+        if left_ref != right_ref and (left_ref is not None or right_ref is not None):
+            yield (location, "$ref")
+        if isinstance(left_ref, str) and isinstance(right_ref, str):
+            pair = (left_ref, right_ref)
+            if pair in seen:
+                return
+            seen.add(pair)
+    left = _resolve_ref(left, root_base)
+    right = _resolve_ref(right, root_cand)
     if not isinstance(left, dict) or not isinstance(right, dict):
+        if _canonical(left) != _canonical(right):
+            yield (location, "schema")
         return
-    for keyword in _SCHEMA_KEYWORDS:
+    keys = {
+        key
+        for key in set(left) | set(right)
+        if key not in _TEXT_ONLY_KEYS
+        and key != "$ref"
+        and not str(key).startswith("x-")
+    }
+    for keyword in keys:
+        if keyword in _SCHEMA_WALK_KEYS:
+            continue
         if left.get(keyword) != right.get(keyword):
-            yield (location, keyword)
+            yield (location, str(keyword))
     left_items, right_items = left.get("items"), right.get("items")
-    if isinstance(left_items, dict) and isinstance(right_items, dict):
-        if left_items.get("type") != right_items.get("type"):
-            yield (location, "items.type")
+    if isinstance(left_items, dict) or isinstance(right_items, dict):
+        if isinstance(left_items, dict) and isinstance(right_items, dict):
+            if left_items.get("type") != right_items.get("type"):
+                yield (location, "items.type")
+            yield from _schema_pairs(
+                left_items,
+                right_items,
+                location,
+                root_base,
+                root_cand,
+                seen=seen,
+                property_location=property_location,
+            )
+        elif left_items != right_items:
+            yield (location, "items")
+    for nest in (
+        "additionalProperties",
+        "unevaluatedProperties",
+        "unevaluatedItems",
+        "contains",
+        "not",
+        "propertyNames",
+        "if",
+        "then",
+        "else",
+    ):
+        if nest in left or nest in right:
+            if isinstance(left.get(nest), dict) and isinstance(right.get(nest), dict):
+                yield from _schema_pairs(
+                    left.get(nest),
+                    right.get(nest),
+                    location,
+                    root_base,
+                    root_cand,
+                    seen=seen,
+                    property_location=property_location,
+                )
+            elif left.get(nest) != right.get(nest):
+                yield (location, nest)
+    for combinator in ("allOf", "oneOf", "anyOf", "prefixItems"):
+        left_list, right_list = left.get(combinator), right.get(combinator)
+        if isinstance(left_list, list) and isinstance(right_list, list):
+            if len(left_list) != len(right_list):
+                yield (location, combinator)
+            for left_item, right_item in zip(left_list, right_list):
+                yield from _schema_pairs(
+                    left_item,
+                    right_item,
+                    location,
+                    root_base,
+                    root_cand,
+                    seen=seen,
+                    property_location=property_location,
+                )
+        elif left_list != right_list:
+            yield (location, combinator)
+    left_props = left.get("properties")
+    right_props = right.get("properties")
+    nested_location = property_location or location
+    if isinstance(left_props, dict) and isinstance(right_props, dict):
+        if set(left_props) != set(right_props):
+            yield (nested_location, "properties")
+        for name in set(left_props) & set(right_props):
+            yield from _schema_pairs(
+                left_props[name],
+                right_props[name],
+                nested_location,
+                root_base,
+                root_cand,
+                seen=seen,
+                property_location=nested_location,
+            )
+    elif left_props != right_props:
+        yield (nested_location, "properties")
 
 
-def _param_map(params: object) -> dict[tuple[str, str], dict]:
+def _param_map(params: object, root: dict) -> dict[tuple[str, str], dict]:
     out: dict[tuple[str, str], dict] = {}
     if not isinstance(params, list):
         return out
     for item in params:
-        if not isinstance(item, dict):
+        resolved = _resolve_ref(item, root)
+        if not isinstance(resolved, dict):
             continue
-        name, location = item.get("name"), item.get("in")
+        name, location = resolved.get("name"), resolved.get("in")
         if isinstance(name, str) and isinstance(location, str):
-            out[(location, name)] = item
+            out[(location, name)] = resolved
     return out
 
 

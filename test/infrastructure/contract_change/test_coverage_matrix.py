@@ -16,13 +16,16 @@ _IDS = Path(__file__).resolve().parent / "changelog_check_ids.json"
 
 
 def test_production_coverage_module_does_not_read_the_spike() -> None:
-    source = (
-        Path(__file__).resolve().parents[3]
-        / "infrastructure/contract_change/coverage.py"
-    ).read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[3] / "infrastructure/contract_change"
+    source = (root / "coverage.py").read_text(encoding="utf-8")
+    generator = (root / "generate_coverage_matrix.py").read_text(encoding="utf-8")
     assert "735_api_contract_change" not in source
     assert "opaque_unreported_cases" not in source
+    assert "735_api_contract_change" not in generator
     payload = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    assert payload.get("generator") == (
+        "infrastructure/contract_change/generate_coverage_matrix.py"
+    )
     assert payload["matrix_id"] == COVERAGE_MATRIX_ID
     assert payload["covered"]
     assert payload["unreported"]
@@ -66,6 +69,328 @@ def test_unknown_changed_pair_is_a_coverage_miss(monkeypatch) -> None:
     assert coverage_miss_for_specs(baseline, candidate) is True
 
 
+def test_min_items_change_is_emitted_for_coverage() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "requestBody": {
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "x": {
+                                                "type": "array",
+                                                "items": {"type": "string"},
+                                                "minItems": 1,
+                                            }
+                                        },
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "requestBody": {
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "x": {
+                                                "type": "array",
+                                                "items": {"type": "string"},
+                                            }
+                                        },
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    status = coverage_status("minItems", "request_property")
+    assert status in {"covered", "unreported"}
+    assert coverage_miss_for_specs(baseline, candidate) is False
+
+
+def _xml_pair(document: dict) -> tuple[bytes, bytes]:
+    candidate = json.loads(json.dumps(document))
+    schema = candidate
+    for key in document["_xml_path"]:
+        schema = schema[key]
+    schema["xml"] = {"name": "value"}
+    baseline = json.loads(json.dumps(document))
+    baseline.pop("_xml_path")
+    candidate.pop("_xml_path")
+    return json.dumps(baseline).encode("utf-8"), json.dumps(candidate).encode("utf-8")
+
+
+def test_unlisted_keyword_behind_component_refs_is_a_coverage_miss() -> None:
+    cases = (
+        {
+            "_xml_path": [
+                "components",
+                "requestBodies",
+                "B",
+                "content",
+                "application/json",
+                "schema",
+            ],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "requestBody": {"$ref": "#/components/requestBodies/B"},
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+            "components": {
+                "requestBodies": {
+                    "B": {
+                        "content": {
+                            "application/json": {"schema": {"type": "string"}}
+                        }
+                    }
+                }
+            },
+        },
+        {
+            "_xml_path": ["components", "parameters", "Q", "schema"],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "parameters": [{"$ref": "#/components/parameters/Q"}],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+            "components": {
+                "parameters": {
+                    "Q": {"name": "q", "in": "query", "schema": {"type": "string"}}
+                }
+            },
+        },
+        {
+            "_xml_path": [
+                "components",
+                "pathItems",
+                "P",
+                "get",
+                "responses",
+                "200",
+                "content",
+                "application/json",
+                "schema",
+            ],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/a": {"$ref": "#/components/pathItems/P"}},
+            "components": {
+                "pathItems": {
+                    "P": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {"type": "string"}
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        },
+        {
+            "_xml_path": [
+                "components",
+                "responses",
+                "R",
+                "content",
+                "application/json",
+                "schema",
+            ],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {"get": {"responses": {"200": {"$ref": "#/components/responses/R"}}}}
+            },
+            "components": {
+                "responses": {
+                    "R": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {"schema": {"type": "string"}}
+                        },
+                    }
+                }
+            },
+        },
+        {
+            "_xml_path": ["components", "headers", "H", "schema"],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "headers": {"X": {"$ref": "#/components/headers/H"}},
+                            }
+                        }
+                    }
+                }
+            },
+            "components": {"headers": {"H": {"schema": {"type": "string"}}}},
+        },
+    )
+    for document in cases:
+        baseline, candidate = _xml_pair(document)
+        assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_callback_schema_change_is_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "callbacks": {
+                            "cb": {
+                                "{$request.body#/url}": {
+                                    "post": {
+                                        "responses": {
+                                            "200": {"description": "ok"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "callbacks": {
+                            "cb": {
+                                "{$request.body#/url}": {
+                                    "post": {
+                                        "responses": {
+                                            "200": {
+                                                "description": "ok",
+                                                "content": {
+                                                    "application/json": {
+                                                        "schema": {
+                                                            "type": "string",
+                                                            "xml": {"name": "value"},
+                                                        }
+                                                    }
+                                                },
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_status("changed", "callbacks") == "unknown"
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_unlisted_keyword_on_real_documents_is_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"type": "string"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "string",
+                                            "xml": {"name": "value"},
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_status("xml", "response_body_schema") == "unknown"
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
 def test_mapped_category_ids_exist_in_pinned_changelog() -> None:
     ids = {row["id"] for row in json.loads(_IDS.read_text(encoding="utf-8"))}
     missing = sorted(change_id for change_id in _EXACT if change_id not in ids)
@@ -84,6 +409,41 @@ def test_mapped_category_ids_exist_in_pinned_changelog() -> None:
         change_category("api-security-anonymous-access-removed")
         is ChangeCategory.AUTH_SECURITY
     )
+    assert (
+        change_category("response-required-property-removed")
+        is ChangeCategory.FIELD_REMOVED
+    )
+    assert (
+        change_category("request-property-enum-value-removed")
+        is ChangeCategory.REQUEST_SCHEMA
+    )
+    assert (
+        change_category("request-property-default-value-added")
+        is ChangeCategory.REQUEST_SCHEMA
+    )
+    assert (
+        change_category("request-property-min-length-set")
+        is ChangeCategory.REQUEST_SCHEMA
+    )
+    rows = json.loads(_IDS.read_text(encoding="utf-8"))
+    unknown = [
+        row["id"]
+        for row in rows
+        if change_category(row["id"]) is ChangeCategory.UNKNOWN
+    ]
+    assert unknown == []
+    mislabeled_fields = [
+        row["id"]
+        for row in rows
+        if change_category(row["id"])
+        in {ChangeCategory.FIELD_ADDED, ChangeCategory.FIELD_REMOVED}
+        and (
+            "enum" in row["id"]
+            or "default-value" in row["id"]
+            or "min-length" in row["id"]
+        )
+    ]
+    assert mislabeled_fields == []
     assert "api-path-added" not in ids
     for change_id in (
         "request-property-type-changed",

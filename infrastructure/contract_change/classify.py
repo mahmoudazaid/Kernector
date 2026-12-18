@@ -21,6 +21,7 @@ from domain.contract_change.models import (
     FailedSide,
     UnknownReasonCode,
 )
+from domain.errors import DomainValidationError
 from infrastructure.contract_change.category_map import change_category
 from infrastructure.contract_change.profile import ENGINE_NAME, ENGINE_VERSION
 
@@ -35,9 +36,20 @@ _PRECHECK_REASONS = {
 _EXTERNAL_REF = re.compile(r"disallowed external reference: \"https?://")
 _DETECTOR = f"{ENGINE_NAME}@{ENGINE_VERSION}"
 _BACKTICK = re.compile(r"`([^`]*)`")
-_CHANGED_FROM_TO = re.compile(
-    r"changed from `([^`]*)` to `([^`]*)`", re.IGNORECASE
+_FROM_TO = re.compile(
+    r"(?:changed|increased|decreased) from `([^`]*)` to `([^`]*)`",
+    re.IGNORECASE,
 )
+_PARAM_NAME = re.compile(
+    r"`(?:query|header|path|cookie)` request parameter `([^`]+)`",
+    re.IGNORECASE,
+)
+_PROPERTY_NAME = re.compile(
+    r"the `([^`]+)` (?:request|response)(?:'s)? property|"
+    r"(?:request|response)(?:'s)? property `([^`]+)`",
+    re.IGNORECASE,
+)
+_HEADER_NAME = re.compile(r"response header `([^`]+)`", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,22 +92,60 @@ def _optional_str(entry: dict, key: str) -> str | None:
     return None
 
 
+def _non_blank(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if not value.strip():
+        return None
+    return value
+
+
+def _join_path(path: str, name: str | None) -> str | None:
+    if name and path:
+        return f"{path}.{name}"
+    return name or path or None
+
+
+def _field_path_for(entry: dict, summary: str) -> str | None:
+    """Derive a stable field path from the rule family, or ``None``."""
+    change_id = str(entry.get("id") or "")
+    path = str(entry.get("path") or "")
+    param = _PARAM_NAME.search(summary)
+    if param is not None:
+        return _join_path(path, param.group(1))
+    prop = _PROPERTY_NAME.search(summary)
+    if prop is not None:
+        return _join_path(path, prop.group(1) or prop.group(2))
+    header = _HEADER_NAME.search(summary)
+    if header is not None:
+        return _join_path(path, header.group(1))
+    if "parameter" in change_id:
+        ticks = _BACKTICK.findall(summary)
+        names = [tick for tick in ticks if tick not in {"query", "header", "path", "cookie"}]
+        if names:
+            return _join_path(path, names[-1] if "enum value" in summary else names[0])
+    if change_id.startswith("api-version"):
+        return "info.version"
+    if path and (
+        "request-body" in change_id
+        or "response-body" in change_id
+        or change_id.startswith("api-path")
+        or change_id.startswith("endpoint-")
+    ):
+        return path
+    return None
+
+
 def _field_details(entry: dict) -> tuple[str | None, str | None, str | None]:
     """Derive field path and before/after values from real engine keys and text."""
     summary = str(entry.get("text") or "")
-    path = str(entry.get("path") or "")
-    field_path = _optional_str(entry, "source")
-    previous = _optional_str(entry, "from")
-    new = _optional_str(entry, "to")
-    match = _CHANGED_FROM_TO.search(summary)
+    previous = _non_blank(_optional_str(entry, "from"))
+    new = _non_blank(_optional_str(entry, "to"))
+    match = _FROM_TO.search(summary)
     if match is not None:
-        previous = previous or match.group(1)
-        new = new or match.group(2)
-    ticks = _BACKTICK.findall(summary)
-    if field_path is None:
-        parts = [part for part in (path, *ticks[:1]) if part]
-        field_path = ".".join(parts) if parts else None
-    return field_path, previous, new
+        previous = previous or _non_blank(match.group(1))
+        new = new or _non_blank(match.group(2))
+    return _field_path_for(entry, summary), previous, new
 
 
 def _item_from_entry(entry: dict) -> ContractChangeItem | None:
@@ -112,19 +162,31 @@ def _item_from_entry(entry: dict) -> ContractChangeItem | None:
         "info": CompatibilityClassification.NON_BREAKING,
     }[level]
     field_path, previous, new = _field_details(entry)
-    return ContractChangeItem(
-        change_id=change_id,
-        location=_location(entry),
-        classification=classification,
-        severity=level,  # type: ignore[arg-type]
-        summary=summary[:200],
-        provenance=f"oasdiff:{change_id}",
-        category=change_category(change_id),
-        operation=_optional_str(entry, "operation"),
-        field_path=field_path,
-        previous_value=previous,
-        new_value=new,
-    )
+    try:
+        return ContractChangeItem(
+            change_id=change_id,
+            location=_location(entry),
+            classification=classification,
+            severity=level,  # type: ignore[arg-type]
+            summary=summary[:200],
+            provenance=f"oasdiff:{change_id}",
+            category=change_category(change_id),
+            operation=_optional_str(entry, "operation"),
+            field_path=field_path,
+            previous_value=previous,
+            new_value=new,
+        )
+    except DomainValidationError:
+        return ContractChangeItem(
+            change_id=change_id,
+            location=_location(entry),
+            classification=classification,
+            severity=level,  # type: ignore[arg-type]
+            summary=summary[:200],
+            provenance=f"oasdiff:{change_id}",
+            category=change_category(change_id),
+            operation=_optional_str(entry, "operation"),
+        )
 
 
 def _salvage_array(text: str) -> tuple[ContractChangeItem, ...]:
@@ -366,8 +428,15 @@ def classify_oasdiff_result(
             normalization_warnings,
             limitations=("warn_without_err",),
         )
-    mismatch = True if opaque_mismatch is None else opaque_mismatch
-    if mismatch:
+    if opaque_mismatch is None:
+        return _unconfirmed(
+            baseline_fingerprint,
+            candidate_fingerprint,
+            items,
+            normalization_warnings,
+            limitations=("opaque_surface_limit",),
+        )
+    if opaque_mismatch:
         return _unconfirmed(
             baseline_fingerprint,
             candidate_fingerprint,

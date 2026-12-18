@@ -244,22 +244,27 @@ def _nested_limits_differ(
     *,
     root_base: object | None,
     root_cand: object | None,
-    seen: set[tuple[str, str]],
+    seen: set[tuple[str, str, str]],
     budget: _Budget,
     nested: bool = False,
 ) -> bool:
     """Limits below a parameter's root schema, compared pairwise."""
     budget.tick()
+    if isinstance(left, dict) and isinstance(right, dict):
+        left_ref, right_ref = left.get("$ref"), right.get("$ref")
+        if isinstance(left_ref, str) and isinstance(right_ref, str):
+            pair = (
+                "nested",
+                _ref_with_siblings_id(left),
+                _ref_with_siblings_id(right),
+            )
+            if pair in seen:
+                return False
+            seen.add(pair)
     left = _deref(left, root_base)
     right = _deref(right, root_cand)
     if not isinstance(left, dict) or not isinstance(right, dict):
         return False
-    left_ref, right_ref = left.get("$ref"), right.get("$ref")
-    if isinstance(left_ref, str) and isinstance(right_ref, str):
-        pair = (_ref_with_siblings_id(left), _ref_with_siblings_id(right))
-        if pair in seen:
-            return False
-        seen.add(pair)
     if nested and any(left.get(key) != right.get(key) for key in _SCHEMA_LIMITS):
         return True
     pairs = [(left.get(key), right.get(key)) for key in ("items", "additionalProperties")]
@@ -301,7 +306,7 @@ def _exact_residual_differ(
     *,
     root_base: object | None,
     root_cand: object | None,
-    seen: set[tuple[str, str]],
+    seen: set[tuple[str, str, str]],
     budget: _Budget,
 ) -> bool:
     """Pairwise exact compare of residual values, remembering visited ref pairs."""
@@ -309,7 +314,11 @@ def _exact_residual_differ(
     if isinstance(left, dict) and isinstance(right, dict):
         left_ref, right_ref = left.get("$ref"), right.get("$ref")
         if isinstance(left_ref, str) and isinstance(right_ref, str):
-            pair = (_ref_with_siblings_id(left), _ref_with_siblings_id(right))
+            pair = (
+                "exact",
+                _ref_with_siblings_id(left),
+                _ref_with_siblings_id(right),
+            )
             if pair in seen:
                 return _canonical(_siblings(left)) != _canonical(_siblings(right))
             seen.add(pair)
@@ -431,7 +440,7 @@ def _shared_opaque_differs(
     as_map: bool = False,
     components_children: bool = False,
     exact_content: bool = False,
-    seen_refs: set[tuple[str, str]] | None = None,
+    seen_refs: set[tuple[str, str, str]] | None = None,
     budget: _Budget | None = None,
 ) -> bool:
     """True when residual fields differ on elements present in both trees.
@@ -462,6 +471,7 @@ def _shared_opaque_differs(
             # silent sibling is not skipped after the first use of the pair.
             if isinstance(left_ref, str) and isinstance(right_ref, str):
                 pair = (
+                    "shared",
                     _ref_with_siblings_id(baseline),
                     _ref_with_siblings_id(candidate),
                 )

@@ -39,12 +39,18 @@ class _Authz:
         return permission in self.permissions
 
 
+BOB = ProjectAccessCaller(
+    principal=Principal(user_id="usr_bob", username="bob"),
+    workspace_id=WS,
+)
+
+
 def _authorizer(*, can_read: bool, permissions: frozenset[str]) -> ProjectPermissionAuthorizer:
     return ProjectPermissionAuthorizer(
         workspace_id=WS,
         access_policy=_Access(can_read),
         authz_policy=_Authz(permissions),
-        assignments=RoleAssignments(),
+        assignments_for=lambda _caller: RoleAssignments(),
     )
 
 
@@ -90,9 +96,69 @@ def test_wiring_rejects_legacy_workspace_slug(tmp_path: Path) -> None:
             "ws-a",
             access_policy=_Access(True),
             authz_policy=_Authz(frozenset({"project.read", "project.write"})),
-            assignments=RoleAssignments(),
+            assignments_for=lambda _caller: RoleAssignments(),
         )
     except ContractChangeStoreError as error:
         assert "workspace_uuid" in str(error)
     else:
         raise AssertionError("legacy workspace slug must be refused")
+
+
+def test_one_service_uses_the_request_caller_assignments() -> None:
+    writer = RoleAssignments(workspace_roles={WS: "workspace_admin"})
+    reader = RoleAssignments()
+
+    def assignments_for(caller: ProjectAccessCaller) -> RoleAssignments:
+        if caller.principal.user_id == "usr_alice":
+            return writer
+        return reader
+
+    class _ByAssignments:
+        def allows(self, assignments: RoleAssignments, permission: str, scope) -> bool:
+            if assignments is writer:
+                return permission == "project.write"
+            return False
+
+    authorizer = ProjectPermissionAuthorizer(
+        workspace_id=WS,
+        access_policy=_Access(True),
+        authz_policy=_ByAssignments(),
+        assignments_for=assignments_for,
+    )
+    assert authorizer.permit(
+        workspace_id=WS, project_id="proj", action="compare", caller=CALLER
+    )
+    assert not authorizer.permit(
+        workspace_id=WS, project_id="proj", action="compare", caller=BOB
+    )
+
+
+def test_wired_service_uses_the_request_caller_assignments(tmp_path: Path) -> None:
+    writer = RoleAssignments(workspace_roles={WS: "workspace_admin"})
+    reader = RoleAssignments()
+
+    def assignments_for(caller: ProjectAccessCaller) -> RoleAssignments:
+        if caller.principal.user_id == "usr_alice":
+            return writer
+        return reader
+
+    class _ByAssignments:
+        def allows(self, assignments: RoleAssignments, permission: str, scope) -> bool:
+            if assignments is writer:
+                return permission == "project.write"
+            return False
+
+    services = build_contract_change_services(
+        tmp_path / "cc.sqlite",
+        WS,
+        access_policy=_Access(True),
+        authz_policy=_ByAssignments(),
+        assignments_for=assignments_for,
+    )
+    authorizer = services.compare._authorizer
+    assert authorizer.permit(
+        workspace_id=WS, project_id="proj", action="compare", caller=CALLER
+    )
+    assert not authorizer.permit(
+        workspace_id=WS, project_id="proj", action="compare", caller=BOB
+    )

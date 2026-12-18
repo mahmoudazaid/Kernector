@@ -194,6 +194,85 @@ def test_real_engine_text_fills_field_path_and_from_to() -> None:
     assert item.new_value == "integer"
 
 
+def test_opaque_limit_is_not_reported_as_a_mismatch() -> None:
+    result = _map(opaque_mismatch=None, candidate_fingerprint="other")
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.UNKNOWN
+    assert "opaque_surface_limit" in result.evidence.comparison_limitations
+    assert "opaque_surface_mismatch" not in result.evidence.comparison_limitations
+
+
+def test_empty_engine_values_do_not_crash_and_paths_follow_the_rule_family() -> None:
+    stdout = json.dumps(
+        [
+            {
+                "id": "request-parameter-default-value-changed",
+                "text": (
+                    "for the `query` request parameter `q`, default value was "
+                    "changed from `` to `a`"
+                ),
+                "level": 1,
+                "operation": "GET",
+                "path": "/a",
+            },
+            {
+                "id": "request-parameter-enum-value-removed",
+                "text": "removed the enum value `b` from the `query` request parameter `q`",
+                "level": 3,
+                "operation": "GET",
+                "path": "/a",
+            },
+            {
+                "id": "request-property-enum-value-removed",
+                "text": "removed the enum value `b` of the request property `x`",
+                "level": 3,
+                "operation": "POST",
+                "path": "/a",
+            },
+            {
+                "id": "request-property-min-length-increased",
+                "text": (
+                    "the `x` request property's minLength was increased from `3` to `5`"
+                ),
+                "level": 3,
+                "operation": "POST",
+                "path": "/a",
+            },
+            {
+                "id": "api-version-changed",
+                "text": "the API version changed from `1.0.0` to `2.0.0`",
+                "level": 1,
+                "section": "info",
+            },
+            {
+                "id": "request-body-min-properties-set",
+                "text": "the request's body minProperties was set to `2`",
+                "level": 3,
+                "operation": "POST",
+                "path": "/a",
+            },
+        ]
+    )
+    result = _map(exit_code=1, stdout=stdout, candidate_fingerprint="other")
+    assert result.evidence is not None
+    items = {item.change_id: item for item in result.evidence.changes}
+    default = items["request-parameter-default-value-changed"]
+    assert default.previous_value is None
+    assert default.new_value == "a"
+    assert default.field_path == "/a.q"
+    assert items["request-parameter-enum-value-removed"].field_path == "/a.q"
+    assert items["request-property-enum-value-removed"].field_path == "/a.x"
+    increased = items["request-property-min-length-increased"]
+    assert increased.field_path == "/a.x"
+    assert increased.previous_value == "3"
+    assert increased.new_value == "5"
+    version = items["api-version-changed"]
+    assert version.field_path == "info.version"
+    assert version.previous_value == "1.0.0"
+    assert version.new_value == "2.0.0"
+    assert items["request-body-min-properties-set"].field_path == "/a"
+
+
 def test_coverage_miss_is_checked_before_non_breaking() -> None:
     stdout = json.dumps(
         [{"id": "endpoint-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]

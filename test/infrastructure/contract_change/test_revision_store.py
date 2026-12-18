@@ -107,6 +107,40 @@ def test_attach_normalized_is_write_once(tmp_path: Path) -> None:
     assert loaded.normalized_bytes == first.normalized_bytes
 
 
+def test_attach_normalized_keeps_a_later_normalizer_version(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    stored = store.ingest(_draft(b'{"openapi":"3.0.3"}'))
+    first = store.attach_normalized(
+        stored.revision_id,
+        normalized_bytes=b'{"openapi":"3.0.3"}',
+        normalized_fingerprint="fp-v1",
+        normalizer_version="normalizer.v1",
+    )
+    second = store.attach_normalized(
+        stored.revision_id,
+        normalized_bytes=b'{"openapi":"3.0.3"}\n',
+        normalized_fingerprint="fp-v2",
+        normalizer_version="normalizer.v2",
+    )
+    assert first is not None
+    assert second is not None
+    assert second.normalized_bytes == first.normalized_bytes
+    again = store.attach_normalized(
+        stored.revision_id,
+        normalized_bytes=b'{"openapi":"3.0.3"}\n',
+        normalized_fingerprint="fp-v2",
+        normalizer_version="normalizer.v2",
+    )
+    assert again is not None
+    with pytest.raises(ContractChangeStoreError, match="already attached"):
+        store.attach_normalized(
+            stored.revision_id,
+            normalized_bytes=b'{"openapi":"3.0.3","other":true}',
+            normalized_fingerprint="fp-v2-diff",
+            normalizer_version="normalizer.v2",
+        )
+
+
 def test_revision_reads_wrap_sqlite_errors(tmp_path: Path) -> None:
     store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
     stored = store.ingest(_draft(b"one"))

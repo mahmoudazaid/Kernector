@@ -123,8 +123,9 @@ class ContractRevisionStore(Protocol):
         *,
         normalized_bytes: bytes,
         normalized_fingerprint: str,
+        normalizer_version: str = "normalizer.v1",
     ) -> ContractRevision | None:
-        """Store normalized bytes on an existing revision. ``None`` if missing."""
+        """Store normalized bytes for one normalizer version. ``None`` if missing."""
         ...
 
 

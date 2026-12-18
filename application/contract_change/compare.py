@@ -113,12 +113,14 @@ class CompareAndPersistContractChange:
                 baseline.revision_id,
                 normalized_bytes=base_spec.normalized_bytes,
                 normalized_fingerprint=base_spec.normalized_fingerprint,
+                normalizer_version=self._profile.normalizer_version,
             )
         if cand_spec is not None:
             self._revisions.attach_normalized(
                 candidate.revision_id,
                 normalized_bytes=cand_spec.normalized_bytes,
                 normalized_fingerprint=cand_spec.normalized_fingerprint,
+                normalizer_version=self._profile.normalizer_version,
             )
         if base_failure is not None or cand_failure is not None:
             evidence = _normalization_evidence(

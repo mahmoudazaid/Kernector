@@ -22,6 +22,10 @@ and `ChangeEvidenceReader`. D4–D6 are unchanged. Comparison profile id:
 mapper v1, opaque-surface v1, normalizer contract `normalizer.v1`, coverage
 matrix `opaque_unreported.v1`).
 
+**D13 clarification (#738)** — Normalized bytes are write-once per revision
+and normalizer version so a later normalizer profile can compare existing
+revisions without overwriting an earlier version.
+
 **Gate B** — explicit owner approval on **2026-12-17**, after verification that
 all non-waivable PoC acceptance gates passed on the recorded evidence from
 [#735](https://github.com/mahmoudazaid/Kernector/issues/735) /
@@ -481,8 +485,10 @@ Idempotency key:
 It is not the engine name alone. Components: engine `oasdiff` `1.44.0` at
 the D8 digest, mapper v1, opaque v1, normalizer `normalizer.v1`, and
 coverage matrix `opaque_unreported.v1`. A normalizer or coverage bump is a
-new profile. Normalized bytes on a revision are write-once: a later attach
-with different bytes is refused.
+new profile. Normalized bytes are write-once per revision and normalizer
+version: a later attach of the same version with different bytes is refused.
+A later normalizer version stores a separate row and does not overwrite an
+earlier version.
 
 A profile bump inserts a new row. Historical rows are not overwritten or
 deleted.

@@ -2,10 +2,12 @@
 
 Unmapped ids become ``unknown``. That does not by itself force evidence
 ``non_breaking``. Mapping uses real v1.44.0 changelog ids; invented ids
-are not listed.
+are not listed. A wrong label is not used as a fallback.
 """
 
 from __future__ import annotations
+
+import re
 
 from domain.contract_change.models import ChangeCategory
 
@@ -17,17 +19,19 @@ _EXACT: dict[str, ChangeCategory] = {
     "api-removed-with-deprecation": ChangeCategory.ENDPOINT_REMOVED,
     "api-removed-before-sunset": ChangeCategory.ENDPOINT_REMOVED,
     "endpoint-added": ChangeCategory.ENDPOINT_ADDED,
-    "request-body-added-required": ChangeCategory.REQUEST_SCHEMA,
-    "request-body-became-required": ChangeCategory.REQUEST_SCHEMA,
-    "request-body-removed": ChangeCategory.REQUEST_SCHEMA,
-    "response-success-status-removed": ChangeCategory.HTTP_STATUS,
-    "response-success-status-added": ChangeCategory.HTTP_STATUS,
-    "api-security-removed": ChangeCategory.AUTH_SECURITY,
-    "api-security-added": ChangeCategory.AUTH_SECURITY,
-    "request-parameter-removed": ChangeCategory.PARAMETER_VALIDATION,
-    "request-parameter-became-required": ChangeCategory.PARAMETER_VALIDATION,
-    "new-required-request-parameter": ChangeCategory.PARAMETER_VALIDATION,
+    "api-schema-removed": ChangeCategory.OTHER,
 }
+
+_FIELD_ADDED = re.compile(
+    r"(?:^new-(?:optional|required)-request-property(?:-with-default)?$|"
+    r"(?:request|response)-(?:optional-|required-|required-write-only-|"
+    r"optional-write-only-)?property-added$)"
+)
+_FIELD_REMOVED = re.compile(
+    r"(?:request-property-removed(?:-before-sunset|-with-deprecation)?|"
+    r"response-(?:optional-|required-|required-write-only-|"
+    r"optional-write-only-)?property-removed(?:-before-sunset|-with-deprecation)?)$"
+)
 
 
 def change_category(change_id: str) -> ChangeCategory:
@@ -35,36 +39,68 @@ def change_category(change_id: str) -> ChangeCategory:
     exact = _EXACT.get(change_id)
     if exact is not None:
         return exact
-    lowered = change_id.lower()
-    if "security" in lowered:
+    if "security" in change_id:
         return ChangeCategory.AUTH_SECURITY
-    if lowered.startswith("endpoint-") or lowered.startswith("api-path-") or lowered.startswith(
-        "api-removed"
-    ):
-        if "added" in lowered:
+    if change_id.startswith(("endpoint-", "api-path-", "api-removed")):
+        if "added" in change_id:
             return ChangeCategory.ENDPOINT_ADDED
-        if "removed" in lowered:
+        if "removed" in change_id:
             return ChangeCategory.ENDPOINT_REMOVED
         return ChangeCategory.ENDPOINT_MODIFIED
-    if "request-body" in lowered or lowered.startswith("request-body"):
-        return ChangeCategory.REQUEST_SCHEMA
-    if "parameter" in lowered:
-        return ChangeCategory.PARAMETER_VALIDATION
-    if "status" in lowered:
-        return ChangeCategory.HTTP_STATUS
-    if "format" in lowered or "type-changed" in lowered or lowered.endswith("-type-changed"):
-        return ChangeCategory.TYPE_FORMAT
-    if "became-required" in lowered or "became-optional" in lowered or "required" in lowered:
-        return ChangeCategory.REQUIRED_OPTIONAL
-    if "property-removed" in lowered or lowered.endswith("-removed"):
-        if "property" in lowered or "schema" in lowered:
-            return ChangeCategory.FIELD_REMOVED
-    if "property-added" in lowered or (
-        lowered.endswith("-added") and "property" in lowered
+    if change_id.startswith(
+        (
+            "api-deprecated",
+            "api-invalid-stability",
+            "api-stability",
+            "api-sunset",
+            "api-operation-id",
+            "sunset-",
+        )
     ):
-        return ChangeCategory.FIELD_ADDED
-    if "property" in lowered and ("type" in lowered or "format" in lowered):
-        return ChangeCategory.TYPE_FORMAT
-    if "property" in lowered:
         return ChangeCategory.ENDPOINT_MODIFIED
+    if "request-header" in change_id or change_id == "new-required-request-header-property":
+        return ChangeCategory.PARAMETER_VALIDATION
+    if "status" in change_id and change_id.startswith("response-"):
+        return ChangeCategory.HTTP_STATUS
+    if "parameter" in change_id or change_id.startswith(
+        ("new-optional-request", "new-required-request", "new-request-path")
+    ):
+        if "property" in change_id and "parameter" not in change_id:
+            pass
+        else:
+            return ChangeCategory.PARAMETER_VALIDATION
+    if "became-required" in change_id or "became-optional" in change_id:
+        return ChangeCategory.REQUIRED_OPTIONAL
+    if _FIELD_ADDED.search(change_id):
+        return ChangeCategory.FIELD_ADDED
+    if _FIELD_REMOVED.search(change_id):
+        return ChangeCategory.FIELD_REMOVED
+    if (
+        "type-changed" in change_id
+        or "type-generalized" in change_id
+        or "type-compatible" in change_id
+        or "list-of-types" in change_id
+        or change_id.endswith("-format-changed")
+        or "-format-" in change_id
+    ):
+        return ChangeCategory.TYPE_FORMAT
+    if change_id.startswith(("request-body-", "request-property-", "request-read-only-", "request-required-property-", "request-optional-property-", "request-write-only-")):
+        return ChangeCategory.REQUEST_SCHEMA
+    if change_id.startswith(
+        (
+            "response-body-",
+            "response-property-",
+            "response-header-",
+            "response-media",
+            "response-mediatype",
+            "response-optional-",
+            "response-required-",
+            "response-write-only-",
+            "optional-response-header",
+            "required-response-header",
+        )
+    ):
+        return ChangeCategory.RESPONSE_SCHEMA
+    if change_id.startswith(("api-version", "api-tag", "webhook-")):
+        return ChangeCategory.OTHER
     return ChangeCategory.UNKNOWN

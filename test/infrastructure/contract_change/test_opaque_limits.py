@@ -61,6 +61,118 @@ def test_identical_mutual_refs_are_not_a_mismatch() -> None:
     assert opaque_surfaces_differ(raw, raw) is False
 
 
+def _recursive_param_spec() -> bytes:
+    document = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {"$ref": "#/components/schemas/Node"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+        "components": {
+            "schemas": {
+                "Node": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "child": {"$ref": "#/components/schemas/Node"},
+                    },
+                }
+            }
+        },
+    }
+    return json.dumps(document).encode("utf-8")
+
+
+def _renamed_header_and_body(*, name: str, enum: list[str]) -> bytes:
+    document = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": f"#/components/schemas/{name}"}
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                },
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "headers": {
+                                "X-Status": {
+                                    "schema": {"$ref": f"#/components/schemas/{name}"}
+                                }
+                            },
+                        }
+                    }
+                },
+            }
+        },
+        "components": {"schemas": {name: {"type": "string", "enum": enum}}},
+    }
+    return json.dumps(document).encode("utf-8")
+
+
+def test_identical_recursive_parameter_schema_is_not_a_limit() -> None:
+    raw = _recursive_param_spec()
+    assert opaque_surfaces_differ(raw, raw) is False
+
+
+def test_recursive_parameter_does_not_hide_an_unrelated_endpoint_add() -> None:
+    baseline = json.loads(_recursive_param_spec())
+    candidate = json.loads(_recursive_param_spec())
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        opaque_surfaces_differ(
+            json.dumps(baseline).encode("utf-8"),
+            json.dumps(candidate).encode("utf-8"),
+        )
+        is False
+    )
+
+
+def test_renamed_ref_header_enum_change_is_detected_across_hash_seeds() -> None:
+    import os
+    import subprocess
+    import sys
+
+    baseline = _renamed_header_and_body(name="Status", enum=["ok"])
+    candidate = _renamed_header_and_body(name="OrderStatus", enum=["ok", "void"])
+    script = (
+        "import json,sys;"
+        "from infrastructure.contract_change.opaque import opaque_surfaces_differ;"
+        "print(opaque_surfaces_differ(bytes.fromhex(sys.argv[1]), bytes.fromhex(sys.argv[2])))"
+    )
+    for seed in range(8):
+        env = os.environ.copy()
+        env["PYTHONHASHSEED"] = str(seed)
+        env["PYTHONPATH"] = "."
+        completed = subprocess.run(
+            [sys.executable, "-c", script, baseline.hex(), candidate.hex()],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert completed.stdout.strip() == "True", seed
+
+
 def test_opaque_visit_limit_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(opaque, "_VISIT_LIMIT", 1)
     result = opaque_surfaces_differ(_mutual_spec(pattern="^a"), _mutual_spec(pattern="^b"))

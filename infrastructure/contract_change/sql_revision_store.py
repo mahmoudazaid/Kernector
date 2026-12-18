@@ -70,6 +70,19 @@ class SqlContractRevisionStore:
                                 existing.revision_id,
                             ),
                         )
+                        connection.execute(
+                            "INSERT OR IGNORE INTO contract_revision_normalized ("
+                            "revision_id, workspace_uuid, normalizer_version, "
+                            "normalized_bytes, normalized_fingerprint"
+                            ") VALUES (?, ?, ?, ?, ?)",
+                            (
+                                existing.revision_id,
+                                self._workspace_uuid,
+                                "normalizer.v1",
+                                draft.normalized_bytes,
+                                draft.normalized_fingerprint,
+                            ),
+                        )
                         connection.commit()
                         return self._require(existing.revision_id)
                     if (
@@ -109,6 +122,20 @@ class SqlContractRevisionStore:
                         created_at,
                     ),
                 )
+                if draft.normalized_bytes is not None:
+                    connection.execute(
+                        "INSERT INTO contract_revision_normalized ("
+                        "revision_id, workspace_uuid, normalizer_version, "
+                        "normalized_bytes, normalized_fingerprint"
+                        ") VALUES (?, ?, ?, ?, ?)",
+                        (
+                            revision_id,
+                            self._workspace_uuid,
+                            "normalizer.v1",
+                            draft.normalized_bytes,
+                            draft.normalized_fingerprint,
+                        ),
+                    )
                 connection.commit()
             except ContractChangeStoreError:
                 connection.rollback()
@@ -257,15 +284,17 @@ class SqlContractRevisionStore:
         *,
         normalized_bytes: bytes,
         normalized_fingerprint: str,
+        normalizer_version: str = "normalizer.v1",
     ) -> ContractRevision | None:
+        if not isinstance(normalizer_version, str) or not normalizer_version.strip():
+            raise ContractChangeStoreError("normalizer_version must be a non-empty string")
+        version = normalizer_version.strip()
         current = self.get(revision_id)
         if current is None:
             return None
-        if current.normalized_bytes is not None:
-            if (
-                current.normalized_bytes == normalized_bytes
-                and current.normalized_fingerprint == normalized_fingerprint
-            ):
+        existing = self._normalized_for(revision_id, version)
+        if existing is not None:
+            if existing == (normalized_bytes, normalized_fingerprint):
                 return current
             raise ContractChangeStoreError(
                 "normalized bytes already attached and differ"
@@ -274,18 +303,41 @@ class SqlContractRevisionStore:
             try:
                 connection.execute("BEGIN IMMEDIATE")
                 connection.execute(
-                    "UPDATE contract_revisions SET normalized_bytes = ?, "
-                    "normalized_fingerprint = ? "
-                    "WHERE workspace_uuid = ? AND revision_id = ? "
-                    "AND normalized_bytes IS NULL",
+                    "INSERT INTO contract_revision_normalized ("
+                    "revision_id, workspace_uuid, normalizer_version, "
+                    "normalized_bytes, normalized_fingerprint"
+                    ") VALUES (?, ?, ?, ?, ?)",
                     (
+                        revision_id,
+                        self._workspace_uuid,
+                        version,
                         normalized_bytes,
                         normalized_fingerprint,
-                        self._workspace_uuid,
-                        revision_id,
                     ),
                 )
+                if version == "normalizer.v1" and current.normalized_bytes is None:
+                    connection.execute(
+                        "UPDATE contract_revisions SET normalized_bytes = ?, "
+                        "normalized_fingerprint = ? "
+                        "WHERE workspace_uuid = ? AND revision_id = ? "
+                        "AND normalized_bytes IS NULL",
+                        (
+                            normalized_bytes,
+                            normalized_fingerprint,
+                            self._workspace_uuid,
+                            revision_id,
+                        ),
+                    )
                 connection.commit()
+            except sqlite3.IntegrityError:
+                connection.rollback()
+                raced = self._normalized_for(revision_id, version)
+                stored = self.get(revision_id)
+                if raced == (normalized_bytes, normalized_fingerprint):
+                    return stored
+                raise ContractChangeStoreError(
+                    "normalized bytes already attached and differ"
+                )
             except sqlite3.Error as error:
                 connection.rollback()
                 raise ContractChangeStoreError(
@@ -295,16 +347,34 @@ class SqlContractRevisionStore:
                 connection.rollback()
                 raise
         stored = self.get(revision_id)
+        attached = self._normalized_for(revision_id, version)
         if stored is None:
             return None
-        if (
-            stored.normalized_bytes != normalized_bytes
-            or stored.normalized_fingerprint != normalized_fingerprint
-        ):
+        if attached != (normalized_bytes, normalized_fingerprint):
             raise ContractChangeStoreError(
                 "normalized bytes already attached and differ"
             )
         return stored
+
+    def _normalized_for(
+        self, revision_id: str, normalizer_version: str
+    ) -> tuple[bytes, str] | None:
+        try:
+            with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT normalized_bytes, normalized_fingerprint "
+                    "FROM contract_revision_normalized "
+                    "WHERE workspace_uuid = ? AND revision_id = ? "
+                    "AND normalizer_version = ?",
+                    (self._workspace_uuid, revision_id, normalizer_version),
+                ).fetchone()
+        except sqlite3.Error as error:
+            raise ContractChangeStoreError(
+                f"could not read normalized bytes at {self._path}"
+            ) from error
+        if row is None:
+            return None
+        return bytes(row["normalized_bytes"]), str(row["normalized_fingerprint"])
 
     def _require(self, revision_id: str) -> ContractRevision:
         stored = self.get(revision_id)
