@@ -10,6 +10,17 @@
 fail-closed assumptions policy (no warning-only success for converter
 repairs or identifier rewrites). D1–D11 intent is unchanged; see D8.0.
 
+**Gate A amendment (#738, with #737 persistence pointers)** — 2026-12-18.
+D7's deferred fields are now part of this Accepted decision (types, enums,
+and constructor rules below). D12–D18 record identity, idempotency,
+`comparison_profile_id`, durable versus transient retry, explicit profile
+selection, persistence atomicity, workspace authorization, offline security,
+and `ChangeEvidenceReader`. D4–D6 are unchanged. Comparison profile id:
+`oasdiff@1.44.0+mapper.v1+opaque.v1` (engine 1.44.0, digest
+`sha256:7e3e566705f9076de86bd02928d24bedeafd09194aece0ff36a9e29385bbe456`,
+mapper v1, opaque-surface v1; normalizer contract `normalizer.v1`; coverage
+matrix `opaque_unreported.v1`).
+
 **Gate B** — explicit owner approval on **2026-12-17**, after verification that
 all non-waivable PoC acceptance gates passed on the recorded evidence from
 [#735](https://github.com/mahmoudazaid/Kernector/issues/735) /
@@ -153,7 +164,7 @@ Valid combinations (invalid combinations raise `DomainValidationError`):
   `classification=non_breaking` (completed unknown items roll up to
   `unknown` + `unconfirmed_change`)
 
-### D7. Evidence shape (no persistence)
+### D7. Evidence shape
 
 `ContractChangeItem`: `change_id`, `location`, `classification`,
 `severity` (`err|warn|info|unknown`), `summary`, `provenance`.
@@ -170,23 +181,55 @@ else unsuccessful/incomplete/unconfirmed ⇒ `unknown` + `change_status=unknown`
 else only non-breaking completed findings ⇒ `non_breaking` + `changed`; else
 identical completed ⇒ `non_breaking` + `unchanged`.
 
-**Deferred typed fields (owned by [#738](https://github.com/mahmoudazaid/Kernector/issues/738)).**
-#735 keeps the D7 shape minimal. The following optional typed fields are
-explicitly **not** part of this decision and are deferred to #738, which must
-propose them (Gate A amendment of this ADR) before relying on them:
-item-level `category`, `previous_value`, `new_value`, `operation`,
-`field_path`; evidence-level `engine_name`, `engine_version`,
-`normalization_warnings`, `comparison_limitations`, `failed_side`,
-`failure_message`. Until then adapters encode operation + path in `location`
-and the engine identity in `detector`.
+**Gate A typed fields (accepted for [#738](https://github.com/mahmoudazaid/Kernector/issues/738)).**
+D4–D6 still govern classification, status, completeness, and rollup. The
+fields below are optional on the in-process types so orchestration fixtures
+keep constructing minimal evidence. Production durable engine evidence is
+stricter (see pairing rules).
 
-`conversion_required` distinguishability: D5 maps both `conversion_required`
-and `unsupported_feature` normalization failures to
-`reason_code=unsupported_feature`, so evidence alone cannot tell "needs
-Swagger→OpenAPI conversion (#736)" from "unsupported OpenAPI feature". The
-`NormalizationFailure.code` keeps the distinction upstream; #738's deferred
-`failure_message` / `failed_side` fields (or a D4 reason-code amendment) must
-carry it into evidence if consumers need it.
+`ContractChangeItem` additions:
+
+| Field | Type | Validation |
+| --- | --- | --- |
+| `category` | `ChangeCategory` or omitted | Closed enum. Unmapped engine ids use `unknown`. `unknown` does not by itself force evidence `non_breaking`. |
+| `operation` | `str` or omitted | Non-empty when set. `location` stays `"{OP} {path}"`. |
+| `field_path` | `str` or omitted | Non-empty when set. |
+| `previous_value` | `str` or omitted | Truncated to 2048 characters. No secret-bearing requirement beyond caller care. |
+| `new_value` | `str` or omitted | Same limit as `previous_value`. |
+
+`ChangeCategory`: `endpoint_removed`, `endpoint_modified`, `endpoint_added`,
+`request_schema`, `response_schema`, `field_added`, `field_removed`,
+`required_optional`, `type_format`, `auth_security`, `http_status`,
+`parameter_validation`, `other`, `unknown`.
+
+Provenance prefixes: `oasdiff:<change_id>`, `opaque_guard:`, `precheck:`,
+`orchestration:`. Other prefixes remain valid for fakes.
+
+`ContractChangeEvidence` additions:
+
+| Field | Type | Construction |
+| --- | --- | --- |
+| `engine_name` | `str` or `None` | Paired with `engine_version`. Both `None` only for orchestration (no engine run), including `evidence_from_normalization_failure` (`detector="orchestration"`). |
+| `engine_version` | `str` or `None` | Both set or both `None`. |
+| `normalization_warnings` | `tuple[str, ...]` | Default `()`. |
+| `comparison_limitations` | `tuple[str, ...]` | Default `()`. Opaque and coverage notes live here. |
+| `failed_side` | `baseline` \| `candidate` \| `both` \| `engine` or `None` | When set: `classification=unknown` and `failure_message` non-empty. `None` on breaking and non-breaking results. |
+| `failure_message` | `str` or `None` | Non-empty when set. Carries D5 distinguishability (`conversion_required` versus other `unsupported_feature` mappings). |
+
+Additional constructor rules:
+
+- `engine_name is None` if and only if `engine_version is None`.
+- When both are set, `detector` must be `{engine_name}@{engine_version}`.
+- Production `ContractChangeSource` durable results set both engine fields.
+  Schema version 2 rows written for an engine comparison require them.
+  `detector="orchestration"` may persist with both engine fields `None`.
+- `failed_side` set implies `classification=unknown` and a non-empty
+  `failure_message`.
+
+`conversion_required` distinguishability: D5 still maps both
+`conversion_required` and `unsupported_feature` to
+`reason_code=unsupported_feature`. `failure_message` keeps the normalization
+message, and `failed_side` records which document failed when that is known.
 
 ### D8.0 Offline Swagger→OpenAPI converter pin (#736)
 
@@ -412,6 +455,93 @@ adapter; that remains #738.
 3. Update this ADR with measured metrics (was still Proposed at that step).
 4. **Gate B** — owner approval after PoC evidence → Status **Accepted**
    (**done** 2026-12-17).
+
+### D12. Revision identity and idempotency (#737)
+
+A revision is scoped to `(workspace_id, project_id, contract_id)`.
+`contract_id` is an opaque string and is not a content fingerprint. The same
+contract may have many revisions. Ingest is idempotent on
+`(workspace_id, project_id, contract_id, content_fingerprint)`: the same
+bytes return the existing revision and do not create a duplicate logical
+row. A different fingerprint appends history.
+
+`ComparisonPairSelection` stores an explicit baseline (current) and candidate
+(proposed) revision id. Direction is baseline → candidate. Swapping the ids
+is a different comparison.
+
+### D13. Comparison profile, retry, and explicit selection (#738)
+
+Idempotency key:
+
+`(workspace_id, project_id, contract_id, baseline_revision_id, candidate_revision_id, comparison_profile_id)`.
+
+`comparison_profile_id` for this pin is
+`oasdiff@1.44.0+mapper.v1+opaque.v1`. It is not the engine name alone.
+Components: engine `oasdiff` `1.44.0` at the D8 digest, mapper v1, opaque
+v1. Profile metadata also records `normalizer.v1` and coverage matrix
+`opaque_unreported.v1`.
+
+A profile bump inserts a new row. Historical rows are not overwritten or
+deleted.
+
+Readers and the compare use case require an explicit `comparison_profile_id`.
+There is no newest-profile fallback. A missing profile is `unavailable`.
+
+Durable outcomes (completed mapping, including `unknown`) occupy the key.
+Transient outcomes (image missing, digest drift, spawn failure before
+verified findings) do not write a durable row and may be retried. A wall-clock
+timeout or signal after the process started is durable: breaking items are
+kept with `completeness=incomplete`; a stop without verified ERR items is
+`unknown` + `incomplete_comparison`.
+
+### D14. Persistence atomicity
+
+Summary and items commit in one transaction. A failed item write rolls back
+the summary. Concurrent inserts of the same key: one commit wins; the other
+re-reads the committed row. No last-write-wins merge of item lists.
+
+### D15. Workspace authorization
+
+Every revision lookup, compare, persist, and read uses the trusted workspace
+bound to the store. Client-supplied workspace ids are not accepted as an
+override. A revision used as baseline or candidate must belong to the same
+workspace, project, and contract. Cross-workspace reads return not-found.
+Denied authorization returns `unavailable` and does not leak row bytes.
+
+### D16. Offline security
+
+Invoke `tufin/oasdiff` by the D8 digest only. Verify the local repo digest
+before run. `docker run --network=none --pull=never`. No `--open`. Stage only
+the baseline and candidate files in a disposable directory and delete it
+after the run, including on timeout. On timeout, kill the container. Memory
+and CPU limits apply. A digest mismatch or missing image is transient, not a
+durable `non_breaking`.
+
+### D17. ChangeEvidenceReader
+
+`get_comparison_evidence(..., comparison_profile_id)` returns:
+
+| Outcome | When |
+| --- | --- |
+| `available` | Durable evidence for that exact key and profile with `classification` in `{breaking, non_breaking}` and `completeness=complete` |
+| `unavailable` | No durable row, denied access, incomplete pair, or a profile that was never stored |
+| `unknown` | Durable evidence for that profile with `classification=unknown` or `completeness=incomplete` (breaking items remain on the evidence) |
+
+`unavailable` is not `non_breaking`. This decision does not implement #727,
+#729, or #734.
+
+### D18. Mapping precedence
+
+The production mapper follows the #735 label-blind order: precheck, malformed
+output, transient infra, timeout with ERR (keep breaking, incomplete),
+timeout without ERR (`unknown`), exit outside `{0, 1}`, any ERR, WARN without
+ERR, opaque mismatch (including beside INFO), INFO-only with matching opaque
+surfaces (`non_breaking` + `changed` — fingerprint equality is not required),
+empty diff with equal fingerprints and matching opaque (`unchanged`), empty
+diff with unequal fingerprints (`unknown`), coverage-matrix miss (`unknown`).
+A keyword×location absent from the covered set and from the pinned
+unreported sample is an unknown path. INFO-only never uses fingerprint
+equality as an additional gate.
 
 ## Consequences
 

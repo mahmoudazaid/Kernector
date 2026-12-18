@@ -61,6 +61,33 @@ class UnknownReasonCode(StrEnum):
     UNCONFIRMED_CHANGE = "unconfirmed_change"
 
 
+class ChangeCategory(StrEnum):
+    """Closed item category set (ADR 0021 Gate A / #738)."""
+
+    ENDPOINT_REMOVED = "endpoint_removed"
+    ENDPOINT_MODIFIED = "endpoint_modified"
+    ENDPOINT_ADDED = "endpoint_added"
+    REQUEST_SCHEMA = "request_schema"
+    RESPONSE_SCHEMA = "response_schema"
+    FIELD_ADDED = "field_added"
+    FIELD_REMOVED = "field_removed"
+    REQUIRED_OPTIONAL = "required_optional"
+    TYPE_FORMAT = "type_format"
+    AUTH_SECURITY = "auth_security"
+    HTTP_STATUS = "http_status"
+    PARAMETER_VALIDATION = "parameter_validation"
+    OTHER = "other"
+    UNKNOWN = "unknown"
+
+
+class EvidenceAvailability(StrEnum):
+    """Reader outcome for one explicit comparison profile (ADR 0021)."""
+
+    AVAILABLE = "available"
+    UNAVAILABLE = "unavailable"
+    UNKNOWN = "unknown"
+
+
 class NormalizationFailureCode(StrEnum):
     """Why normalization refused a success result."""
 
@@ -77,6 +104,10 @@ DeclaredFormat = Literal["swagger_2", "openapi_3_0", "openapi_3_1", "unknown"]
 NormalizedFormat = Literal["openapi_3_0", "openapi_3_1"]
 SourceKind = Literal["upload", "path", "revision_ref", "synthetic_fixture"]
 ItemSeverity = Literal["err", "warn", "info", "unknown"]
+FailedSide = Literal["baseline", "candidate", "both", "engine"]
+
+# Truncate stored before/after snippets so evidence rows stay bounded (Gate A).
+MAX_CHANGE_VALUE_CHARS = 2048
 
 _LOSSLESS_FIDELITIES = frozenset(
     {NormalizationFidelity.EXACT, NormalizationFidelity.EQUIVALENT}
@@ -93,6 +124,30 @@ def _require_bytes(value: object, name: str) -> bytes:
     if not isinstance(value, (bytes, bytearray)):
         raise DomainValidationError(f"{name} must be bytes")
     return bytes(value)
+
+
+def _optional_non_empty(value: object, name: str) -> str | None:
+    if value is None:
+        return None
+    return _require_non_empty_str(value, name)
+
+
+def _optional_truncated(value: object, name: str) -> str | None:
+    if value is None:
+        return None
+    text = _require_non_empty_str(value, name)
+    if len(text) > MAX_CHANGE_VALUE_CHARS:
+        return text[:MAX_CHANGE_VALUE_CHARS]
+    return text
+
+
+def _require_string_tuple(value: object, name: str) -> tuple[str, ...]:
+    if not isinstance(value, tuple):
+        raise DomainValidationError(f"{name} must be a tuple of strings")
+    for item in value:
+        if not isinstance(item, str):
+            raise DomainValidationError(f"{name} must contain only strings")
+    return value
 
 
 @dataclass(frozen=True, slots=True)
@@ -332,6 +387,11 @@ class ContractChangeItem:
     severity: ItemSeverity
     summary: str
     provenance: str
+    category: ChangeCategory | None = None
+    operation: str | None = None
+    field_path: str | None = None
+    previous_value: str | None = None
+    new_value: str | None = None
 
     def __post_init__(self) -> None:
         _require_non_empty_str(self.change_id, "change_id")
@@ -346,6 +406,22 @@ class ContractChangeItem:
             )
         _require_non_empty_str(self.summary, "summary")
         _require_non_empty_str(self.provenance, "provenance")
+        if self.category is not None and not isinstance(self.category, ChangeCategory):
+            raise DomainValidationError("category must be a ChangeCategory when set")
+        object.__setattr__(
+            self, "operation", _optional_non_empty(self.operation, "operation")
+        )
+        object.__setattr__(
+            self, "field_path", _optional_non_empty(self.field_path, "field_path")
+        )
+        object.__setattr__(
+            self,
+            "previous_value",
+            _optional_truncated(self.previous_value, "previous_value"),
+        )
+        object.__setattr__(
+            self, "new_value", _optional_truncated(self.new_value, "new_value")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -361,6 +437,12 @@ class ContractChangeEvidence:
     reason_code: UnknownReasonCode | None = None
     changes: tuple[ContractChangeItem, ...] = ()
     direction: Literal["baseline_to_candidate"] = "baseline_to_candidate"
+    engine_name: str | None = None
+    engine_version: str | None = None
+    normalization_warnings: tuple[str, ...] = ()
+    comparison_limitations: tuple[str, ...] = ()
+    failed_side: FailedSide | None = None
+    failure_message: str | None = None
 
     def __post_init__(self) -> None:
         _require_non_empty_str(self.baseline_fingerprint, "baseline_fingerprint")
@@ -391,8 +473,63 @@ class ContractChangeEvidence:
                 raise DomainValidationError(
                     "changes must contain ContractChangeItem values"
                 )
-
+        self._validate_gate_a_fields()
         self._validate_invariants()
+
+    def _validate_gate_a_fields(self) -> None:
+        name_set = self.engine_name is not None
+        version_set = self.engine_version is not None
+        if name_set != version_set:
+            raise DomainValidationError(
+                "engine_name and engine_version must both be set or both be None"
+            )
+        if name_set:
+            object.__setattr__(
+                self,
+                "engine_name",
+                _require_non_empty_str(self.engine_name, "engine_name"),
+            )
+            object.__setattr__(
+                self,
+                "engine_version",
+                _require_non_empty_str(self.engine_version, "engine_version"),
+            )
+            expected = f"{self.engine_name}@{self.engine_version}"
+            if self.detector != expected:
+                raise DomainValidationError(
+                    "detector must be engine_name@engine_version when engine fields are set"
+                )
+        _require_string_tuple(self.normalization_warnings, "normalization_warnings")
+        _require_string_tuple(self.comparison_limitations, "comparison_limitations")
+        if self.failed_side is not None and self.failed_side not in (
+            "baseline",
+            "candidate",
+            "both",
+            "engine",
+        ):
+            raise DomainValidationError(
+                "failed_side must be baseline|candidate|both|engine when set"
+            )
+        if self.failure_message is not None:
+            object.__setattr__(
+                self,
+                "failure_message",
+                _require_non_empty_str(self.failure_message, "failure_message"),
+            )
+        if self.failed_side is not None:
+            if self.classification is not CompatibilityClassification.UNKNOWN:
+                raise DomainValidationError(
+                    "failed_side requires classification=unknown"
+                )
+            if self.failure_message is None:
+                raise DomainValidationError(
+                    "failed_side requires a non-empty failure_message"
+                )
+        elif self.classification is not CompatibilityClassification.UNKNOWN:
+            if self.failure_message is not None:
+                raise DomainValidationError(
+                    "failure_message requires failed_side or unknown classification"
+                )
 
     def _validate_invariants(self) -> None:
         cls = self.classification
@@ -550,10 +687,21 @@ def evidence_from_normalization_failure(
     baseline_fingerprint: str,
     candidate_fingerprint: str,
     detector: str = "orchestration",
+    failed_side: FailedSide | None = None,
 ) -> ContractChangeEvidence:
-    """Map a normalization failure to evidence (ADR 0021 D5)."""
+    """Map a normalization failure to evidence (ADR 0021 D5).
+
+    Engine identity stays unset (orchestration path). ``failure.message`` is
+    copied to ``failure_message`` so conversion-required stays distinguishable
+    from a generic unsupported feature. ``failed_side`` is set only when the
+    caller knows which document failed.
+    """
     if not isinstance(failure, NormalizationFailure):
         raise DomainValidationError("failure must be a NormalizationFailure")
+    if detector != "orchestration":
+        raise DomainValidationError(
+            "normalization-mapped evidence must use detector=orchestration"
+        )
     classification, reason, status, completeness = _NORMALIZATION_TO_EVIDENCE[
         failure.code
     ]
@@ -566,6 +714,11 @@ def evidence_from_normalization_failure(
         completeness=completeness,
         detector=detector,
         changes=(),
+        engine_name=None,
+        engine_version=None,
+        normalization_warnings=failure.warnings,
+        failed_side=failed_side,
+        failure_message=failure.message,
     )
 
 
@@ -577,8 +730,19 @@ def rollup_evidence(
     completeness: Completeness,
     detector: str,
     unsuccessful_reason: UnknownReasonCode | None = None,
+    engine_name: str | None = None,
+    engine_version: str | None = None,
+    normalization_warnings: tuple[str, ...] = (),
+    comparison_limitations: tuple[str, ...] = (),
+    failed_side: FailedSide | None = None,
+    failure_message: str | None = None,
 ) -> ContractChangeEvidence:
-    """Apply overall rollup rules (ADR 0021 D7)."""
+    """Apply overall rollup rules (ADR 0021 D7).
+
+    Breaking findings clear ``failed_side`` (successful breaking evidence must
+    not carry a failure side). Unknown outcomes keep the supplied side and
+    message.
+    """
     if unsuccessful_reason is not None and unsuccessful_reason not in (
         UnknownReasonCode.COMPARISON_FAILED,
         UnknownReasonCode.INCOMPLETE_COMPARISON,
@@ -612,6 +776,10 @@ def rollup_evidence(
             completeness=rolled_completeness,
             detector=detector,
             changes=changes,
+            engine_name=engine_name,
+            engine_version=engine_version,
+            normalization_warnings=normalization_warnings,
+            comparison_limitations=comparison_limitations,
         )
 
     has_unknown_item = any(
@@ -638,6 +806,12 @@ def rollup_evidence(
             else Completeness.COMPLETE,
             detector=detector,
             changes=changes,
+            engine_name=engine_name,
+            engine_version=engine_version,
+            normalization_warnings=normalization_warnings,
+            comparison_limitations=comparison_limitations,
+            failed_side=failed_side,
+            failure_message=failure_message,
         )
 
     if changes:
@@ -649,6 +823,10 @@ def rollup_evidence(
             completeness=Completeness.COMPLETE,
             detector=detector,
             changes=changes,
+            engine_name=engine_name,
+            engine_version=engine_version,
+            normalization_warnings=normalization_warnings,
+            comparison_limitations=comparison_limitations,
         )
 
     # Empty engine diff with differing fingerprints is unconfirmed, not identity.
@@ -662,6 +840,12 @@ def rollup_evidence(
             completeness=Completeness.COMPLETE,
             detector=detector,
             changes=(),
+            engine_name=engine_name,
+            engine_version=engine_version,
+            normalization_warnings=normalization_warnings,
+            comparison_limitations=comparison_limitations,
+            failed_side=failed_side,
+            failure_message=failure_message,
         )
 
     return ContractChangeEvidence(
@@ -672,4 +856,8 @@ def rollup_evidence(
         completeness=Completeness.COMPLETE,
         detector=detector,
         changes=(),
+        engine_name=engine_name,
+        engine_version=engine_version,
+        normalization_warnings=normalization_warnings,
+        comparison_limitations=comparison_limitations,
     )

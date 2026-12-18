@@ -1,0 +1,312 @@
+"""SQLite contract revision store bound to one workspace (#737)."""
+
+from __future__ import annotations
+
+import sqlite3
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+
+from domain.contract_change.revisions import (
+    ComparisonPairSelection,
+    ContractRevision,
+    ContractRevisionDraft,
+)
+from infrastructure.catalog import _connection
+from infrastructure.catalog.errors import CatalogError
+from infrastructure.catalog.sql_schema import apply_migrations
+from infrastructure.catalog.workspace import require_workspace_id
+from infrastructure.contract_change.errors import ContractChangeStoreError
+from infrastructure.contract_change.sql_codec import (
+    dumps_provenance,
+    dumps_refs,
+    loads_provenance,
+    loads_refs,
+)
+
+_MIGRATIONS = Path(__file__).resolve().parent / "migrations"
+
+
+class SqlContractRevisionStore:
+    """Persist contract revisions in a workspace-scoped SQLite file."""
+
+    def __init__(self, path: Path, workspace_id: str) -> None:
+        self._workspace_id = require_workspace_id(workspace_id)
+        self._path = path
+        try:
+            apply_migrations(path, migrations_dir=_MIGRATIONS)
+        except CatalogError as error:
+            raise ContractChangeStoreError(
+                f"could not apply contract-change migrations at {path}"
+            ) from error
+
+    def ingest(self, draft: ContractRevisionDraft) -> ContractRevision:
+        """Return the existing revision for the same fingerprint, or insert one."""
+        fingerprint = draft.content_fingerprint
+        with self._connect() as connection:
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                existing = self._select_fingerprint(
+                    connection,
+                    project_id=draft.project_id,
+                    contract_id=draft.contract_id,
+                    content_fingerprint=fingerprint,
+                )
+                if existing is not None:
+                    if (
+                        existing.normalized_bytes is None
+                        and draft.normalized_bytes is not None
+                    ):
+                        connection.execute(
+                            "UPDATE contract_revisions SET normalized_bytes = ?, "
+                            "normalized_fingerprint = ? "
+                            "WHERE workspace_id = ? AND revision_id = ?",
+                            (
+                                draft.normalized_bytes,
+                                draft.normalized_fingerprint,
+                                self._workspace_id,
+                                existing.revision_id,
+                            ),
+                        )
+                        connection.commit()
+                        return self._require(existing.revision_id)
+                    connection.rollback()
+                    return existing
+                revision_id = f"rev_{uuid.uuid4().hex}"
+                created_at = datetime.now(UTC).isoformat()
+                connection.execute(
+                    "INSERT INTO contract_revisions ("
+                    "revision_id, workspace_id, project_id, contract_id, "
+                    "content_fingerprint, original_bytes, referenced_documents_json, "
+                    "provenance_json, normalized_bytes, normalized_fingerprint, created_at"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        revision_id,
+                        self._workspace_id,
+                        draft.project_id,
+                        draft.contract_id,
+                        fingerprint,
+                        draft.original_bytes,
+                        dumps_refs(draft.referenced_documents),
+                        dumps_provenance(draft.provenance),
+                        draft.normalized_bytes,
+                        draft.normalized_fingerprint,
+                        created_at,
+                    ),
+                )
+                connection.commit()
+            except sqlite3.IntegrityError:
+                connection.rollback()
+                raced = self._select_fingerprint(
+                    connection,
+                    project_id=draft.project_id,
+                    contract_id=draft.contract_id,
+                    content_fingerprint=fingerprint,
+                )
+                if raced is not None:
+                    return raced
+                raise ContractChangeStoreError("could not ingest contract revision")
+            except sqlite3.Error as error:
+                connection.rollback()
+                raise ContractChangeStoreError(
+                    f"could not write revisions at {self._path}"
+                ) from error
+            except Exception:
+                connection.rollback()
+                raise
+        stored = self.get(revision_id)
+        if stored is None:
+            raise ContractChangeStoreError("revision missing after ingest")
+        return stored
+
+    def get(self, revision_id: str) -> ContractRevision | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM contract_revisions WHERE workspace_id = ? AND revision_id = ?",
+                (self._workspace_id, revision_id),
+            ).fetchone()
+        if row is None:
+            return None
+        return _revision_from_row(row)
+
+    def list_history(
+        self, *, project_id: str, contract_id: str
+    ) -> tuple[ContractRevision, ...]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM contract_revisions "
+                "WHERE workspace_id = ? AND project_id = ? AND contract_id = ? "
+                "ORDER BY created_at ASC, revision_id ASC",
+                (self._workspace_id, project_id, contract_id),
+            ).fetchall()
+        return tuple(_revision_from_row(row) for row in rows)
+
+    def select_pair(
+        self,
+        *,
+        project_id: str,
+        contract_id: str,
+        baseline_revision_id: str,
+        candidate_revision_id: str,
+    ) -> ComparisonPairSelection:
+        baseline = self.get(baseline_revision_id)
+        candidate = self.get(candidate_revision_id)
+        if (
+            baseline is None
+            or candidate is None
+            or baseline.project_id != project_id
+            or candidate.project_id != project_id
+            or baseline.contract_id != contract_id
+            or candidate.contract_id != contract_id
+        ):
+            raise ContractChangeStoreError(
+                "revision pair is outside the requested project and contract"
+            )
+        selection = ComparisonPairSelection(
+            baseline_revision_id=baseline_revision_id,
+            candidate_revision_id=candidate_revision_id,
+            project_id=project_id,
+            contract_id=contract_id,
+        )
+        with self._connect() as connection:
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(
+                    "INSERT INTO comparison_pair_selections ("
+                    "workspace_id, project_id, contract_id, "
+                    "baseline_revision_id, candidate_revision_id"
+                    ") VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT (workspace_id, project_id, contract_id) DO UPDATE SET "
+                    "baseline_revision_id = excluded.baseline_revision_id, "
+                    "candidate_revision_id = excluded.candidate_revision_id",
+                    (
+                        self._workspace_id,
+                        project_id,
+                        contract_id,
+                        baseline_revision_id,
+                        candidate_revision_id,
+                    ),
+                )
+                connection.commit()
+            except sqlite3.Error as error:
+                connection.rollback()
+                raise ContractChangeStoreError(
+                    f"could not store pair selection at {self._path}"
+                ) from error
+            except Exception:
+                connection.rollback()
+                raise
+        return selection
+
+    def get_selection(
+        self, *, project_id: str, contract_id: str
+    ) -> ComparisonPairSelection | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT baseline_revision_id, candidate_revision_id "
+                "FROM comparison_pair_selections "
+                "WHERE workspace_id = ? AND project_id = ? AND contract_id = ?",
+                (self._workspace_id, project_id, contract_id),
+            ).fetchone()
+        if row is None:
+            return None
+        return ComparisonPairSelection(
+            baseline_revision_id=str(row["baseline_revision_id"]),
+            candidate_revision_id=str(row["candidate_revision_id"]),
+            project_id=project_id,
+            contract_id=contract_id,
+        )
+
+    def attach_normalized(
+        self,
+        revision_id: str,
+        *,
+        normalized_bytes: bytes,
+        normalized_fingerprint: str,
+    ) -> ContractRevision | None:
+        current = self.get(revision_id)
+        if current is None:
+            return None
+        with self._connect() as connection:
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(
+                    "UPDATE contract_revisions SET normalized_bytes = ?, "
+                    "normalized_fingerprint = ? "
+                    "WHERE workspace_id = ? AND revision_id = ?",
+                    (
+                        normalized_bytes,
+                        normalized_fingerprint,
+                        self._workspace_id,
+                        revision_id,
+                    ),
+                )
+                connection.commit()
+            except sqlite3.Error as error:
+                connection.rollback()
+                raise ContractChangeStoreError(
+                    f"could not attach normalized bytes at {self._path}"
+                ) from error
+            except Exception:
+                connection.rollback()
+                raise
+        return self.get(revision_id)
+
+    def _require(self, revision_id: str) -> ContractRevision:
+        stored = self.get(revision_id)
+        if stored is None:
+            raise ContractChangeStoreError("revision missing after update")
+        return stored
+
+    def _select_fingerprint(
+        self,
+        connection: sqlite3.Connection,
+        *,
+        project_id: str,
+        contract_id: str,
+        content_fingerprint: str,
+    ) -> ContractRevision | None:
+        row = connection.execute(
+            "SELECT * FROM contract_revisions "
+            "WHERE workspace_id = ? AND project_id = ? AND contract_id = ? "
+            "AND content_fingerprint = ?",
+            (self._workspace_id, project_id, contract_id, content_fingerprint),
+        ).fetchone()
+        if row is None:
+            return None
+        return _revision_from_row(row)
+
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        try:
+            connection = _connection.connect(self._path)
+        except sqlite3.Error as error:
+            raise ContractChangeStoreError(
+                f"could not open contract-change database at {self._path}"
+            ) from error
+        try:
+            yield connection
+        finally:
+            connection.close()
+
+
+def _revision_from_row(row: sqlite3.Row) -> ContractRevision:
+    normalized = row["normalized_bytes"]
+    normalized_fingerprint = row["normalized_fingerprint"]
+    return ContractRevision(
+        revision_id=str(row["revision_id"]),
+        workspace_id=str(row["workspace_id"]),
+        project_id=str(row["project_id"]),
+        contract_id=str(row["contract_id"]),
+        content_fingerprint=str(row["content_fingerprint"]),
+        original_bytes=bytes(row["original_bytes"]),
+        referenced_documents=loads_refs(str(row["referenced_documents_json"])),
+        provenance=loads_provenance(str(row["provenance_json"])),
+        created_at=datetime.fromisoformat(str(row["created_at"])),
+        normalized_bytes=None if normalized is None else bytes(normalized),
+        normalized_fingerprint=(
+            None if normalized_fingerprint is None else str(normalized_fingerprint)
+        ),
+    )

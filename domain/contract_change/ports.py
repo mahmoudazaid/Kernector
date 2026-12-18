@@ -1,4 +1,4 @@
-"""Ports for API contract normalization and comparison (ADR 0021)."""
+"""Ports for API contract normalization, revisions, and comparison (ADR 0021)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,14 @@ from domain.contract_change.models import (
     NormalizationFailure,
     NormalizationSuccess,
     NormalizedContractSpec,
+)
+from domain.contract_change.revisions import (
+    ComparisonPairSelection,
+    ComparisonProfileMetadata,
+    ContractRevision,
+    ContractRevisionDraft,
+    EvidenceReadResult,
+    StoredChangeEvidence,
 )
 
 
@@ -44,5 +52,115 @@ class ContractChangeSource(Protocol):
         baseline: NormalizedContractSpec,
         candidate: NormalizedContractSpec,
     ) -> ContractChangeEvidence:
-        """Compare *baseline* to *candidate* and return evidence."""
+        """Compare *baseline* to *candidate* and return evidence.
+
+        Implementations raise ``TransientComparisonError`` when the engine
+        never produced verified findings (missing image, digest drift, spawn
+        failure, timeout before parseable output). That error must not be
+        persisted as durable evidence.
+        """
+        ...
+
+
+class ContractChangeAuthorizer(Protocol):
+    """Trusted-workspace authorization for revision and evidence boundaries.
+
+    ``workspace_id`` is the trusted context, never a client-supplied override.
+    """
+
+    def permit(
+        self, *, workspace_id: str, project_id: str, action: str
+    ) -> bool:
+        """Return whether *action* is allowed in the trusted workspace."""
+        ...
+
+
+class ContractRevisionStore(Protocol):
+    """Workspace-bound revision history and explicit pair selection (#737)."""
+
+    def ingest(self, draft: ContractRevisionDraft) -> ContractRevision:
+        """Insert a revision or return the existing row for the same fingerprint."""
+        ...
+
+    def get(self, revision_id: str) -> ContractRevision | None:
+        """Return the revision in this workspace, or ``None``."""
+        ...
+
+    def list_history(
+        self, *, project_id: str, contract_id: str
+    ) -> tuple[ContractRevision, ...]:
+        """Return revisions for one contract, oldest first."""
+        ...
+
+    def select_pair(
+        self,
+        *,
+        project_id: str,
+        contract_id: str,
+        baseline_revision_id: str,
+        candidate_revision_id: str,
+    ) -> ComparisonPairSelection:
+        """Record an explicit baseline → candidate selection."""
+        ...
+
+    def get_selection(
+        self, *, project_id: str, contract_id: str
+    ) -> ComparisonPairSelection | None:
+        """Return the stored selection, or ``None`` when unset."""
+        ...
+
+    def attach_normalized(
+        self,
+        revision_id: str,
+        *,
+        normalized_bytes: bytes,
+        normalized_fingerprint: str,
+    ) -> ContractRevision | None:
+        """Store normalized bytes on an existing revision. ``None`` if missing."""
+        ...
+
+
+class ChangeEvidenceStore(Protocol):
+    """Atomic durable evidence. Transient failures must not call this port."""
+
+    def get_durable(
+        self,
+        *,
+        project_id: str,
+        contract_id: str,
+        baseline_revision_id: str,
+        candidate_revision_id: str,
+        comparison_profile_id: str,
+    ) -> StoredChangeEvidence | None:
+        """Return the durable row for the idempotency key, or ``None``."""
+        ...
+
+    def persist_durable(
+        self,
+        *,
+        project_id: str,
+        contract_id: str,
+        baseline_revision_id: str,
+        candidate_revision_id: str,
+        comparison_profile_id: str,
+        evidence: ContractChangeEvidence,
+        profile: ComparisonProfileMetadata,
+    ) -> StoredChangeEvidence:
+        """Insert summary and items in one transaction, or return the existing row."""
+        ...
+
+
+class ChangeEvidenceReader(Protocol):
+    """Read evidence for an explicit profile. No newest-profile fallback."""
+
+    def get_comparison_evidence(
+        self,
+        *,
+        project_id: str,
+        contract_id: str,
+        baseline_revision_id: str,
+        candidate_revision_id: str,
+        comparison_profile_id: str,
+    ) -> EvidenceReadResult:
+        """Return available, unavailable, or unknown for the exact profile."""
         ...

@@ -1,0 +1,144 @@
+"""Deterministic oasdiff mapper precedence (ADR 0021)."""
+
+from __future__ import annotations
+
+import json
+
+from domain.contract_change.models import (
+    ChangeCategory,
+    ChangeStatus,
+    CompatibilityClassification,
+    Completeness,
+    UnknownReasonCode,
+)
+from infrastructure.contract_change.category_map import change_category
+from infrastructure.contract_change.classify import classify_oasdiff_result
+from infrastructure.contract_change.coverage import coverage_status
+
+
+def _map(**overrides: object):
+    payload: dict[str, object] = {
+        "exit_code": 0,
+        "stdout": "[]",
+        "stderr": "",
+        "timed_out": False,
+        "truncated": False,
+        "transient": False,
+        "baseline_fingerprint": "same",
+        "candidate_fingerprint": "same",
+        "opaque_mismatch": False,
+    }
+    payload.update(overrides)
+    return classify_oasdiff_result(**payload)  # type: ignore[arg-type]
+
+
+def test_err_item_is_breaking_and_categorized() -> None:
+    stdout = json.dumps(
+        [
+            {
+                "id": "api-path-removed-without-deprecation",
+                "text": "removed GET /items",
+                "level": 3,
+                "operation": "GET",
+                "path": "/items",
+            }
+        ]
+    )
+    result = _map(exit_code=1, stdout=stdout, candidate_fingerprint="other")
+    assert result.durable is True
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.BREAKING
+    assert result.evidence.changes[0].category is ChangeCategory.ENDPOINT_REMOVED
+    assert result.evidence.engine_name == "oasdiff"
+    assert result.evidence.detector == "oasdiff@1.44.0"
+
+
+def test_info_only_with_opaque_match_is_non_breaking_despite_fingerprint() -> None:
+    stdout = json.dumps(
+        [{"id": "api-path-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]
+    )
+    result = _map(stdout=stdout, candidate_fingerprint="different", opaque_mismatch=False)
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.NON_BREAKING
+    assert result.evidence.change_status is ChangeStatus.CHANGED
+
+
+def test_info_only_with_opaque_mismatch_is_unknown() -> None:
+    stdout = json.dumps(
+        [{"id": "api-path-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]
+    )
+    result = _map(stdout=stdout, candidate_fingerprint="different", opaque_mismatch=True)
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.UNKNOWN
+    assert result.evidence.reason_code is UnknownReasonCode.UNCONFIRMED_CHANGE
+
+
+def test_empty_diff_fingerprint_mismatch_is_unknown() -> None:
+    result = _map(candidate_fingerprint="other", opaque_mismatch=False)
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.UNKNOWN
+    assert result.evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_empty_diff_equal_fingerprints_is_unchanged() -> None:
+    result = _map()
+    assert result.evidence is not None
+    assert result.evidence.change_status is ChangeStatus.UNCHANGED
+
+
+def test_warn_without_err_is_unknown() -> None:
+    stdout = json.dumps([{"id": "something-warn", "text": "check this", "level": 2}])
+    result = _map(stdout=stdout)
+    assert result.evidence is not None
+    assert result.evidence.reason_code is UnknownReasonCode.UNCONFIRMED_CHANGE
+    assert result.evidence.completeness is Completeness.COMPLETE
+
+
+def test_timeout_with_err_preserves_breaking() -> None:
+    stdout = json.dumps(
+        [{"id": "response-success-status-removed", "text": "removed 200", "level": 3, "operation": "GET", "path": "/items"}]
+    )
+    result = _map(exit_code=137, stdout=stdout, timed_out=True, candidate_fingerprint="other")
+    assert result.durable is True
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.BREAKING
+    assert result.evidence.completeness is Completeness.INCOMPLETE
+
+
+def test_timeout_without_err_is_durable_unknown() -> None:
+    result = _map(exit_code=137, stdout="", timed_out=True)
+    assert result.durable is True
+    assert result.retryable is False
+    assert result.evidence is not None
+    assert result.evidence.reason_code is UnknownReasonCode.INCOMPLETE_COMPARISON
+
+
+def test_transient_spawn_does_not_produce_evidence() -> None:
+    result = _map(exit_code=None, stdout="", transient=True, transient_message="docker missing")
+    assert result.durable is False
+    assert result.retryable is True
+    assert result.evidence is None
+
+
+def test_malformed_json_is_comparison_failed() -> None:
+    result = _map(exit_code=0, stdout="not-json")
+    assert result.evidence is not None
+    assert result.evidence.reason_code is UnknownReasonCode.COMPARISON_FAILED
+    assert result.evidence.changes == ()
+
+
+def test_coverage_miss_blocks_non_breaking() -> None:
+    result = _map(coverage_miss=True)
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.UNKNOWN
+    assert "coverage_matrix_miss" in result.evidence.comparison_limitations
+
+
+def test_unmapped_change_id_is_unknown_category() -> None:
+    assert change_category("not-a-real-oasdiff-id") is ChangeCategory.UNKNOWN
+
+
+def test_absent_keyword_location_is_unknown_path() -> None:
+    assert coverage_status("enum", "response_header_schema") == "unreported"
+    assert coverage_status("type", "response_body") == "covered"
+    assert coverage_status("made-up-keyword", "nowhere") == "unknown"
