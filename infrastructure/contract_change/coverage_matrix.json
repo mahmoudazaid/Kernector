@@ -15,6 +15,14 @@
     },
     {
       "location": "body_root_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "body_root_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "body_root_schema",
       "keyword": "const"
     },
     {
@@ -83,6 +91,10 @@
     },
     {
       "location": "body_root_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "body_root_schema",
       "keyword": "required"
     },
     {
@@ -99,6 +111,10 @@
     },
     {
       "location": "cookie_parameter_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "cookie_parameter_schema",
       "keyword": "default"
     },
     {
@@ -159,7 +175,15 @@
     },
     {
       "location": "cookie_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "cookie_parameter_schema",
       "keyword": "pattern"
+    },
+    {
+      "location": "cookie_parameter_schema",
+      "keyword": "properties"
     },
     {
       "location": "cookie_parameter_schema",
@@ -175,6 +199,10 @@
     },
     {
       "location": "header_parameter_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "header_parameter_schema",
       "keyword": "default"
     },
     {
@@ -235,7 +263,15 @@
     },
     {
       "location": "header_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "header_parameter_schema",
       "keyword": "pattern"
+    },
+    {
+      "location": "header_parameter_schema",
+      "keyword": "properties"
     },
     {
       "location": "header_parameter_schema",
@@ -263,6 +299,10 @@
     },
     {
       "location": "path_parameter_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "path_parameter_schema",
       "keyword": "enum"
     },
     {
@@ -319,7 +359,15 @@
     },
     {
       "location": "path_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "path_parameter_schema",
       "keyword": "pattern"
+    },
+    {
+      "location": "path_parameter_schema",
+      "keyword": "properties"
     },
     {
       "location": "path_parameter_schema",
@@ -332,6 +380,10 @@
     {
       "location": "query_parameter_schema",
       "keyword": "$ref"
+    },
+    {
+      "location": "query_parameter_schema",
+      "keyword": "anyOf"
     },
     {
       "location": "query_parameter_schema",
@@ -395,7 +447,15 @@
     },
     {
       "location": "query_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "query_parameter_schema",
       "keyword": "pattern"
+    },
+    {
+      "location": "query_parameter_schema",
+      "keyword": "properties"
     },
     {
       "location": "query_parameter_schema",
@@ -416,6 +476,14 @@
     {
       "location": "request_property",
       "keyword": "additionalProperties"
+    },
+    {
+      "location": "request_property",
+      "keyword": "allOf"
+    },
+    {
+      "location": "request_property",
+      "keyword": "anyOf"
     },
     {
       "location": "request_property",
@@ -484,6 +552,10 @@
     {
       "location": "request_property",
       "keyword": "nullable"
+    },
+    {
+      "location": "request_property",
+      "keyword": "oneOf"
     },
     {
       "location": "request_property",
@@ -520,6 +592,14 @@
     {
       "location": "response_body_schema",
       "keyword": "additionalProperties"
+    },
+    {
+      "location": "response_body_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "response_body_schema",
+      "keyword": "anyOf"
     },
     {
       "location": "response_body_schema",
@@ -602,6 +682,10 @@
       "keyword": "type"
     },
     {
+      "location": "response_body_schema",
+      "keyword": "uniqueItems"
+    },
+    {
       "location": "response_header_schema",
       "keyword": "$ref"
     },
@@ -664,6 +748,14 @@
     {
       "location": "response_property",
       "keyword": "additionalProperties"
+    },
+    {
+      "location": "response_property",
+      "keyword": "allOf"
+    },
+    {
+      "location": "response_property",
+      "keyword": "anyOf"
     },
     {
       "location": "response_property",
@@ -735,7 +827,15 @@
     },
     {
       "location": "response_property",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "response_property",
       "keyword": "pattern"
+    },
+    {
+      "location": "response_property",
+      "keyword": "properties"
     },
     {
       "location": "response_property",
@@ -748,6 +848,10 @@
     {
       "location": "response_property",
       "keyword": "type"
+    },
+    {
+      "location": "response_property",
+      "keyword": "uniqueItems"
     },
     {
       "location": "response_property",
@@ -785,6 +889,10 @@
     },
     {
       "location": "cookie_parameter_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "cookie_parameter_schema",
       "keyword": "const"
     },
     {
@@ -806,6 +914,10 @@
     {
       "location": "header_parameter_schema",
       "keyword": "additionalProperties"
+    },
+    {
+      "location": "header_parameter_schema",
+      "keyword": "allOf"
     },
     {
       "location": "header_parameter_schema",
@@ -830,6 +942,10 @@
     {
       "location": "path_parameter_schema",
       "keyword": "additionalProperties"
+    },
+    {
+      "location": "path_parameter_schema",
+      "keyword": "allOf"
     },
     {
       "location": "path_parameter_schema",
@@ -869,6 +985,10 @@
     },
     {
       "location": "query_parameter_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "query_parameter_schema",
       "keyword": "const"
     },
     {
@@ -897,15 +1017,19 @@
     },
     {
       "location": "response_body_schema",
-      "keyword": "uniqueItems"
-    },
-    {
-      "location": "response_body_schema",
       "keyword": "writeOnly"
     },
     {
       "location": "response_header_schema",
       "keyword": "additionalProperties"
+    },
+    {
+      "location": "response_header_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "response_header_schema",
+      "keyword": "anyOf"
     },
     {
       "location": "response_header_schema",
@@ -929,7 +1053,15 @@
     },
     {
       "location": "response_header_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "response_header_schema",
       "keyword": "pattern"
+    },
+    {
+      "location": "response_header_schema",
+      "keyword": "properties"
     },
     {
       "location": "response_header_schema",
@@ -946,10 +1078,6 @@
     {
       "location": "response_header_schema",
       "keyword": "writeOnly"
-    },
-    {
-      "location": "response_property",
-      "keyword": "uniqueItems"
     },
     {
       "location": "servers",

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from infrastructure.contract_change.category_map import _EXACT, change_category
 from infrastructure.contract_change.coverage import coverage_status, covered_pairs
+from infrastructure.contract_change import delta
 from infrastructure.contract_change.delta import coverage_miss_for_specs
 from infrastructure.contract_change.profile import COMPARISON_PROFILE_ID, COVERAGE_MATRIX_ID
 from domain.contract_change.models import ChangeCategory
@@ -274,6 +275,183 @@ def test_unlisted_keyword_behind_component_refs_is_a_coverage_miss() -> None:
     for document in cases:
         baseline, candidate = _xml_pair(document)
         assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def _response_object(*, extra: bool = False, required: bool = False) -> bytes:
+    schema: dict[str, object] = {
+        "type": "object",
+        "properties": {"x": {"type": "string"}},
+    }
+    if extra:
+        schema["properties"] = {
+            "x": {"type": "string"},
+            "y": {"type": "string"},
+        }
+        if required:
+            schema["required"] = ["y"]
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {"application/json": {"schema": schema}},
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_common_property_and_combinator_pairs_are_listed() -> None:
+    assert coverage_status("properties", "response_property") != "unknown"
+    assert coverage_status("properties", "query_parameter_schema") != "unknown"
+    assert coverage_status("oneOf", "body_root_schema") != "unknown"
+    assert coverage_status("anyOf", "response_body_schema") != "unknown"
+    assert coverage_status("allOf", "request_property") != "unknown"
+    assert coverage_miss_for_specs(_response_object(), _response_object(extra=True)) is False
+    assert (
+        coverage_miss_for_specs(
+            _response_object(), _response_object(extra=True, required=True)
+        )
+        is False
+    )
+
+
+def test_callback_description_only_change_is_not_a_coverage_miss() -> None:
+    baseline = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "cb": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "responses": {"200": {"description": "ok"}}
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    candidate = json.loads(json.dumps(baseline))
+    candidate["paths"]["/a"]["post"]["callbacks"]["cb"]["{$request.body#/url}"][
+        "post"
+    ]["responses"]["200"]["description"] = "okay"
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(
+            json.dumps(baseline).encode("utf-8"),
+            json.dumps(candidate).encode("utf-8"),
+        )
+        is False
+    )
+
+
+def test_shared_ref_walk_keeps_each_schema_location() -> None:
+    def spec(*, schema_type: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/a": {
+                        "get": {
+                            "parameters": [
+                                {
+                                    "name": "q",
+                                    "in": "query",
+                                    "schema": {"$ref": "#/components/schemas/Code"},
+                                }
+                            ],
+                            "responses": {"200": {"description": "ok"}},
+                        },
+                        "post": {
+                            "requestBody": {
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "$ref": "#/components/schemas/Code"
+                                        }
+                                    }
+                                }
+                            },
+                            "responses": {"200": {"description": "ok"}},
+                        },
+                    }
+                },
+                "components": {"schemas": {"Code": {"type": schema_type}}},
+            }
+        ).encode("utf-8")
+
+    pairs = set(
+        delta._changed_pairs(
+            json.loads(spec(schema_type="string")),
+            json.loads(spec(schema_type="integer")),
+        )
+    )
+    assert ("query_parameter_schema", "type") in pairs
+    assert ("body_root_schema", "type") in pairs
+
+
+def test_coverage_walk_limit_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(delta, "_VISIT_LIMIT", 0)
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"type": "string"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"type": "integer"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_miss_for_specs(baseline, candidate) is True
 
 
 def test_callback_schema_change_is_a_coverage_miss() -> None:

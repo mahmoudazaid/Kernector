@@ -66,6 +66,141 @@ def _production_flags(stage_dir: Path, *, name: str) -> list[str]:
     return argv[2:image_index]
 
 
+def _compare(baseline: bytes, candidate: bytes):
+    return OasdiffContractChangeSource(
+        OfflineOasdiffRunner(), timeout_seconds=30
+    ).compare(
+        baseline=make_spec(make_document(baseline)),
+        candidate=make_spec(make_document(candidate)),
+    )
+
+
+def test_common_safe_schema_changes_stay_non_breaking() -> None:
+    response_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {"x": {"type": "string"}},
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    optional_added = json.loads(json.dumps(response_base))
+    optional_added["paths"]["/a"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["properties"]["y"] = {"type": "string"}
+    optional_removed_base = json.loads(json.dumps(optional_added))
+    required_added = json.loads(json.dumps(optional_added))
+    required_added["paths"]["/a"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["required"] = ["y"]
+    oneof_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [{"type": "string"}, {"type": "integer"}]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    oneof_added = json.loads(json.dumps(oneof_base))
+    oneof_added["paths"]["/a"]["post"]["requestBody"]["content"]["application/json"][
+        "schema"
+    ]["oneOf"].append({"type": "boolean"})
+    query_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "type": "object",
+                                "properties": {"x": {"type": "string"}},
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    query_added = json.loads(json.dumps(query_base))
+    query_added["paths"]["/a"]["get"]["parameters"][0]["schema"]["properties"]["y"] = {
+        "type": "string"
+    }
+    callback_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "cb": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "responses": {"200": {"description": "ok"}}
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    callback_changed = json.loads(json.dumps(callback_base))
+    callback_changed["paths"]["/a"]["post"]["callbacks"]["cb"]["{$request.body#/url}"][
+        "post"
+    ]["responses"]["200"]["description"] = "okay"
+    callback_changed["paths"]["/b"] = {
+        "get": {"responses": {"200": {"description": "ok"}}}
+    }
+    cases = (
+        (response_base, optional_added),
+        (optional_removed_base, response_base),
+        (response_base, required_added),
+        (oneof_base, oneof_added),
+        (query_base, query_added),
+        (callback_base, callback_changed),
+    )
+    for baseline, candidate in cases:
+        evidence = _compare(
+            json.dumps(baseline).encode("utf-8"),
+            json.dumps(candidate).encode("utf-8"),
+        )
+        assert evidence.classification is CompatibilityClassification.NON_BREAKING
+        assert "coverage_matrix_miss" not in evidence.comparison_limitations
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(

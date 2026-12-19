@@ -37,6 +37,7 @@ class ContractRevisionDraft:
     referenced_documents: tuple[ReferencedContractDocument, ...] = ()
     normalized_bytes: bytes | None = None
     normalized_fingerprint: str | None = None
+    normalizer_version: str | None = None
 
     def __post_init__(self) -> None:
         _require_non_empty_str(self.project_id, "project_id")
@@ -64,6 +65,13 @@ class ContractRevisionDraft:
                 _require_bytes(self.normalized_bytes, "normalized_bytes"),
             )
             _require_non_empty_str(self.normalized_fingerprint, "normalized_fingerprint")
+            version = self.normalizer_version or "normalizer.v1"
+            _require_non_empty_str(version, "normalizer_version")
+            object.__setattr__(self, "normalizer_version", version)
+        elif self.normalizer_version is not None:
+            raise DomainValidationError(
+                "normalizer_version requires normalized_bytes and normalized_fingerprint"
+            )
 
     @property
     def content_fingerprint(self) -> str:

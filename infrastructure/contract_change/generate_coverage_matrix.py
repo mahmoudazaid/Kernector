@@ -61,6 +61,16 @@ _SCHEMA_LOCATIONS = (
     "path_parameter_schema",
     "cookie_parameter_schema",
 )
+_PROPERTY_LOCATIONS = (
+    "request_property",
+    "response_property",
+    "response_header_schema",
+    "query_parameter_schema",
+    "header_parameter_schema",
+    "path_parameter_schema",
+    "cookie_parameter_schema",
+)
+_COMBINATORS = ("oneOf", "anyOf", "allOf")
 
 
 def _schema(keyword: str, value: object) -> dict:
@@ -300,45 +310,8 @@ def _structural_docs() -> list[tuple[str, str, dict, dict]]:
     webhook_changed["webhooks"] = {
         "ping": {"post": {"responses": {"200": {"description": "ok"}}}}
     }
-    props_base = {
-        "openapi": "3.0.3",
-        "info": {"title": "t", "version": "1"},
-        "paths": {
-            "/a": {
-                "post": {
-                    "requestBody": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {"x": {"type": "string"}},
-                                }
-                            }
-                        }
-                    },
-                    "responses": {"200": {"description": "ok"}},
-                }
-            }
-        },
-    }
-    props_added = json.loads(json.dumps(props_base))
-    props_added["paths"]["/a"]["post"]["requestBody"]["content"]["application/json"][
-        "schema"
-    ]["properties"]["y"] = {"type": "string"}
-    oneof_base = json.loads(json.dumps(base_path))
-    oneof_base["paths"]["/a"]["get"]["responses"]["200"]["content"] = {
-        "application/json": {
-            "schema": {"oneOf": [{"type": "string"}, {"type": "integer"}]}
-        }
-    }
-    oneof_changed = json.loads(json.dumps(oneof_base))
-    oneof_changed["paths"]["/a"]["get"]["responses"]["200"]["content"]["application/json"][
-        "schema"
-    ]["oneOf"].append({"type": "boolean"})
     return [
         ("webhooks", "changed", webhook_base, webhook_changed),
-        ("request_property", "properties", props_base, props_added),
-        ("response_body_schema", "oneOf", oneof_base, oneof_changed),
         ("path", "added", base_path, added),
         ("path", "removed", added, base_path),
         ("request_body", "required", body_optional, body_required),
@@ -349,6 +322,36 @@ def _structural_docs() -> list[tuple[str, str, dict, dict]]:
         ("query_parameter", "style", style_base, style_changed),
         ("servers", "url", servers_base, servers_changed),
     ]
+
+
+def _object_schema(*names: str) -> dict:
+    return {
+        "type": "object",
+        "properties": {name: {"type": "string"} for name in names},
+    }
+
+
+def _combinator_schema(combinator: str, *types: str) -> dict:
+    return {combinator: [{"type": item} for item in types]}
+
+
+def _schema_shape_docs() -> list[tuple[str, str, dict, dict]]:
+    """Properties and combinators at every schema location, both directions."""
+    docs: list[tuple[str, str, dict, dict]] = []
+    for location in _PROPERTY_LOCATIONS:
+        fewer = _wrap(location, _object_schema("x"))
+        more = _wrap(location, _object_schema("x", "y"))
+        docs.append((location, "properties", fewer, more))
+        docs.append((location, "properties", more, fewer))
+    for location in _SCHEMA_LOCATIONS:
+        for combinator in _COMBINATORS:
+            two = _wrap(location, _combinator_schema(combinator, "string", "integer"))
+            three = _wrap(
+                location, _combinator_schema(combinator, "string", "integer", "boolean")
+            )
+            docs.append((location, combinator, two, three))
+            docs.append((location, combinator, three, two))
+    return docs
 
 
 def _reported(runner: OfflineOasdiffRunner, baseline: dict, candidate: dict) -> bool:
@@ -368,17 +371,33 @@ def _reported(runner: OfflineOasdiffRunner, baseline: dict, candidate: dict) -> 
 
 def generate() -> dict:
     runner = OfflineOasdiffRunner()
-    covered: list[dict[str, str]] = []
-    unreported: list[dict[str, str]] = []
+    reported: dict[tuple[str, str], bool] = {}
+
+    def _record(location: str, keyword: str, baseline: dict, candidate: dict) -> None:
+        pair = (location, keyword)
+        hit = _reported(runner, baseline, candidate)
+        reported[pair] = reported.get(pair, False) or hit
+
     for location, keyword, baseline, candidate in _structural_docs():
-        bucket = covered if _reported(runner, baseline, candidate) else unreported
-        bucket.append({"location": location, "keyword": keyword})
+        _record(location, keyword, baseline, candidate)
+    for location, keyword, baseline, candidate in _schema_shape_docs():
+        _record(location, keyword, baseline, candidate)
     for location in _SCHEMA_LOCATIONS:
         for keyword, (before, after) in _KEYWORDS.items():
             baseline = _wrap(location, _schema(keyword, before))
             candidate = _wrap(location, _schema(keyword, after))
-            bucket = covered if _reported(runner, baseline, candidate) else unreported
-            bucket.append({"location": location, "keyword": keyword})
+            _record(location, keyword, baseline, candidate)
+            _record(location, keyword, candidate, baseline)
+    covered = [
+        {"location": location, "keyword": keyword}
+        for (location, keyword), hit in reported.items()
+        if hit
+    ]
+    unreported = [
+        {"location": location, "keyword": keyword}
+        for (location, keyword), hit in reported.items()
+        if not hit
+    ]
     covered.sort(key=lambda row: (row["location"], row["keyword"]))
     unreported.sort(key=lambda row: (row["location"], row["keyword"]))
     return {

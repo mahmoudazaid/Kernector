@@ -141,6 +141,77 @@ def test_attach_normalized_keeps_a_later_normalizer_version(tmp_path: Path) -> N
         )
 
 
+def test_reingest_keeps_a_later_normalizer_version(tmp_path: Path) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}'
+    provenance = ContractDocumentProvenance(source_kind="upload", locator="spec.json")
+    first = store.ingest(
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=raw,
+            provenance=provenance,
+            normalized_bytes=raw,
+            normalized_fingerprint="fp-v1",
+        )
+    )
+    again = store.ingest(
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=raw,
+            provenance=provenance,
+            normalized_bytes=raw + b"\n",
+            normalized_fingerprint="fp-v2",
+            normalizer_version="normalizer.v2",
+        )
+    )
+    assert again.revision_id == first.revision_id
+    assert store._normalized_for(first.revision_id, "normalizer.v1") == (raw, "fp-v1")
+    assert store._normalized_for(first.revision_id, "normalizer.v2") == (
+        raw + b"\n",
+        "fp-v2",
+    )
+    with pytest.raises(ContractChangeStoreError, match="already attached"):
+        store.ingest(
+            ContractRevisionDraft(
+                project_id="proj",
+                contract_id="api",
+                original_bytes=raw,
+                provenance=provenance,
+                normalized_bytes=raw + b"\n\n",
+                normalized_fingerprint="fp-v2-diff",
+                normalizer_version="normalizer.v2",
+            )
+        )
+
+
+def test_new_ingest_stores_normalized_bytes_under_the_draft_version(
+    tmp_path: Path,
+) -> None:
+    store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
+    raw = b'{"openapi":"3.0.3","info":{"title":"t","version":"2"},"paths":{}}'
+    stored = store.ingest(
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=raw,
+            provenance=ContractDocumentProvenance(
+                source_kind="upload", locator="spec.json"
+            ),
+            normalized_bytes=raw + b"\n",
+            normalized_fingerprint="fp-new-v2",
+            normalizer_version="normalizer.v2",
+        )
+    )
+    assert stored.normalized_bytes is None
+    assert store._normalized_for(stored.revision_id, "normalizer.v1") is None
+    assert store._normalized_for(stored.revision_id, "normalizer.v2") == (
+        raw + b"\n",
+        "fp-new-v2",
+    )
+
+
 def test_revision_reads_wrap_sqlite_errors(tmp_path: Path) -> None:
     store = SqlContractRevisionStore(tmp_path / "cc.sqlite", WS_A)
     stored = store.ingest(_draft(b"one"))

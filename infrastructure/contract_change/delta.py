@@ -7,10 +7,30 @@ coverage matrix. Parse failures count as a miss.
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 
 from infrastructure.contract_change.coverage import coverage_status
 from infrastructure.contract_change.opaque import load_document
+
+_VISIT_LIMIT = 50_000
+_TIME_LIMIT_SECONDS = 2.0
+
+
+class _WalkLimit(Exception):
+    """Raised when the coverage walk exceeds its work or time budget."""
+
+
+class _Budget:
+    def __init__(self) -> None:
+        self.visits = 0
+        self.deadline = time.monotonic() + _TIME_LIMIT_SECONDS
+
+    def tick(self) -> None:
+        self.visits += 1
+        if self.visits > _VISIT_LIMIT or time.monotonic() > self.deadline:
+            raise _WalkLimit
+
 
 _OPS = frozenset(
     {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
@@ -61,13 +81,18 @@ def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
         return True
     if not isinstance(baseline, dict) or not isinstance(candidate, dict):
         return True
-    for location, keyword in _changed_pairs(baseline, candidate):
-        if coverage_status(keyword, location) == "unknown":
-            return True
+    try:
+        for location, keyword in _changed_pairs(baseline, candidate):
+            if coverage_status(keyword, location) == "unknown":
+                return True
+    except (_WalkLimit, RecursionError):
+        return True
     return False
 
 
 def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]:
+    seen: set[tuple[str, str, str, str]] = set()
+    budget = _Budget()
     left_paths = baseline.get("paths") if isinstance(baseline.get("paths"), dict) else {}
     right_paths = (
         candidate.get("paths") if isinstance(candidate.get("paths"), dict) else {}
@@ -87,14 +112,27 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
         right_item = _resolve_ref(right_paths[path], candidate)
         if not isinstance(left_item, dict) or not isinstance(right_item, dict):
             continue
-        yield from _path_item_pairs(left_item, right_item, baseline, candidate)
+        yield from _path_item_pairs(
+            left_item, right_item, baseline, candidate, seen=seen, budget=budget
+        )
 
 
 def _path_item_pairs(
-    left: dict, right: dict, root_base: dict, root_cand: dict
+    left: dict,
+    right: dict,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
     yield from _parameter_list_pairs(
-        left.get("parameters"), right.get("parameters"), root_base, root_cand
+        left.get("parameters"),
+        right.get("parameters"),
+        root_base,
+        root_cand,
+        seen=seen,
+        budget=budget,
     )
     for op in _OPS:
         if op not in left or op not in right:
@@ -102,16 +140,29 @@ def _path_item_pairs(
         left_op, right_op = left[op], right[op]
         if not isinstance(left_op, dict) or not isinstance(right_op, dict):
             continue
-        yield from _operation_pairs(left_op, right_op, root_base, root_cand)
+        yield from _operation_pairs(
+            left_op, right_op, root_base, root_cand, seen=seen, budget=budget
+        )
 
 
 def _operation_pairs(
-    left: dict, right: dict, root_base: dict, root_cand: dict
+    left: dict,
+    right: dict,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
     if _canonical(left.get("security")) != _canonical(right.get("security")):
         yield ("security", "removed")
     yield from _parameter_list_pairs(
-        left.get("parameters"), right.get("parameters"), root_base, root_cand
+        left.get("parameters"),
+        right.get("parameters"),
+        root_base,
+        root_cand,
+        seen=seen,
+        budget=budget,
     )
     left_body = _resolve_ref(left.get("requestBody"), root_base)
     right_body = _resolve_ref(right.get("requestBody"), root_cand)
@@ -125,8 +176,12 @@ def _operation_pairs(
             property_location="request_property",
             root_base=root_base,
             root_cand=root_cand,
+            seen=seen,
+            budget=budget,
         )
-    if _canonical(left.get("callbacks")) != _canonical(right.get("callbacks")):
+    if _structural_canonical(left.get("callbacks")) != _structural_canonical(
+        right.get("callbacks")
+    ):
         yield ("callbacks", "changed")
     left_res = left.get("responses") if isinstance(left.get("responses"), dict) else {}
     right_res = right.get("responses") if isinstance(right.get("responses"), dict) else {}
@@ -144,14 +199,27 @@ def _operation_pairs(
             property_location="response_property",
             root_base=root_base,
             root_cand=root_cand,
+            seen=seen,
+            budget=budget,
         )
         yield from _header_pairs(
-            left_r.get("headers"), right_r.get("headers"), root_base, root_cand
+            left_r.get("headers"),
+            right_r.get("headers"),
+            root_base,
+            root_cand,
+            seen=seen,
+            budget=budget,
         )
 
 
 def _parameter_list_pairs(
-    left: object, right: object, root_base: dict, root_cand: dict
+    left: object,
+    right: object,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
     left_map = _param_map(left, root_base)
     right_map = _param_map(right, root_cand)
@@ -170,12 +238,19 @@ def _parameter_list_pairs(
             location,
             root_base,
             root_cand,
-            seen=set(),
+            seen=seen,
+            budget=budget,
         )
 
 
 def _header_pairs(
-    left: object, right: object, root_base: dict, root_cand: dict
+    left: object,
+    right: object,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
         return
@@ -189,7 +264,8 @@ def _header_pairs(
                 "response_header_schema",
                 root_base,
                 root_cand,
-                seen=set(),
+                seen=seen,
+                budget=budget,
             )
 
 
@@ -201,6 +277,8 @@ def _content_schema_pairs(
     property_location: str,
     root_base: dict,
     root_cand: dict,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
         return
@@ -214,7 +292,8 @@ def _content_schema_pairs(
             root_location,
             root_base,
             root_cand,
-            seen=set(),
+            seen=seen,
+            budget=budget,
             property_location=property_location,
         )
 
@@ -246,15 +325,17 @@ def _schema_pairs(
     root_base: dict,
     root_cand: dict,
     *,
-    seen: set[tuple[str, str]],
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
     property_location: str | None = None,
 ) -> Iterator[tuple[str, str]]:
+    budget.tick()
     if isinstance(left, dict) and isinstance(right, dict):
         left_ref, right_ref = left.get("$ref"), right.get("$ref")
         if left_ref != right_ref and (left_ref is not None or right_ref is not None):
             yield (location, "$ref")
         if isinstance(left_ref, str) and isinstance(right_ref, str):
-            pair = (left_ref, right_ref)
+            pair = (location, property_location or "", left_ref, right_ref)
             if pair in seen:
                 return
             seen.add(pair)
@@ -288,6 +369,7 @@ def _schema_pairs(
                 root_base,
                 root_cand,
                 seen=seen,
+                budget=budget,
                 property_location=property_location,
             )
         elif left_items != right_items:
@@ -312,6 +394,7 @@ def _schema_pairs(
                     root_base,
                     root_cand,
                     seen=seen,
+                    budget=budget,
                     property_location=property_location,
                 )
             elif left.get(nest) != right.get(nest):
@@ -329,6 +412,7 @@ def _schema_pairs(
                     root_base,
                     root_cand,
                     seen=seen,
+                    budget=budget,
                     property_location=property_location,
                 )
         elif left_list != right_list:
@@ -347,6 +431,7 @@ def _schema_pairs(
                 root_base,
                 root_cand,
                 seen=seen,
+                budget=budget,
                 property_location=nested_location,
             )
     elif left_props != right_props:
@@ -369,3 +454,19 @@ def _param_map(params: object, root: dict) -> dict[tuple[str, str], dict]:
 
 def _canonical(value: object) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def _without_text(value: object) -> object:
+    if isinstance(value, dict):
+        return {
+            key: _without_text(item)
+            for key, item in value.items()
+            if key not in _TEXT_ONLY_KEYS
+        }
+    if isinstance(value, list):
+        return [_without_text(item) for item in value]
+    return value
+
+
+def _structural_canonical(value: object) -> str:
+    return _canonical(_without_text(value))

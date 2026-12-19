@@ -273,6 +273,58 @@ def test_empty_engine_values_do_not_crash_and_paths_follow_the_rule_family() -> 
     assert items["request-body-min-properties-set"].field_path == "/a"
 
 
+def test_response_property_add_and_remove_texts_keep_the_field_path() -> None:
+    stdout = json.dumps(
+        [
+            {
+                "id": "response-optional-property-added",
+                "text": (
+                    "added the optional property `y` to the response with the "
+                    "`200` status"
+                ),
+                "level": 1,
+                "operation": "GET",
+                "path": "/a",
+            },
+            {
+                "id": "response-optional-property-removed",
+                "text": (
+                    "removed the optional property `y` from the response with "
+                    "the `200` status"
+                ),
+                "level": 1,
+                "operation": "GET",
+                "path": "/a",
+            },
+            {
+                "id": "response-required-property-added",
+                "text": (
+                    "added the required property `y` to the response with the "
+                    "`200` status"
+                ),
+                "level": 1,
+                "operation": "GET",
+                "path": "/a",
+            },
+            {
+                "id": "response-required-property-removed",
+                "text": (
+                    "removed the required property `y` from the response with "
+                    "the `200` status"
+                ),
+                "level": 3,
+                "operation": "GET",
+                "path": "/a",
+            },
+        ]
+    )
+    result = _map(exit_code=1, stdout=stdout, candidate_fingerprint="other")
+    assert result.evidence is not None
+    items = {item.change_id: item for item in result.evidence.changes}
+    for change_id in items:
+        assert items[change_id].field_path == "/a.y"
+
+
 def test_coverage_miss_is_checked_before_non_breaking() -> None:
     stdout = json.dumps(
         [{"id": "endpoint-added", "text": "added GET /next", "level": 1, "operation": "GET", "path": "/next"}]

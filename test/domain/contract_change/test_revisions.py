@@ -43,6 +43,27 @@ def test_draft_fingerprint_changes_when_bytes_change() -> None:
     assert first.content_fingerprint != second.content_fingerprint
 
 
+def test_draft_normalizer_version_requires_normalized_bytes() -> None:
+    provenance = ContractDocumentProvenance(source_kind="upload")
+    with pytest.raises(DomainValidationError, match="normalizer_version"):
+        ContractRevisionDraft(
+            project_id="proj",
+            contract_id="api",
+            original_bytes=b'{"openapi":"3.0.3"}',
+            provenance=provenance,
+            normalizer_version="normalizer.v2",
+        )
+    draft = ContractRevisionDraft(
+        project_id="proj",
+        contract_id="api",
+        original_bytes=b'{"openapi":"3.0.3"}',
+        provenance=provenance,
+        normalized_bytes=b'{"openapi":"3.0.3"}',
+        normalized_fingerprint="fp-1",
+    )
+    assert draft.normalizer_version == "normalizer.v1"
+
+
 def test_revision_rejects_mismatched_fingerprint() -> None:
     document = make_document()
     with pytest.raises(DomainValidationError, match="content_fingerprint"):

@@ -46,7 +46,8 @@ _PARAM_NAME = re.compile(
 )
 _PROPERTY_NAME = re.compile(
     r"the `([^`]+)` (?:request|response)(?:'s)? property|"
-    r"(?:request|response)(?:'s)? property `([^`]+)`",
+    r"(?:request|response)(?:'s)? property `([^`]+)`|"
+    r"(?:the )?(?:new )?(?:optional |required )?property `([^`]+)`",
     re.IGNORECASE,
 )
 _HEADER_NAME = re.compile(r"response header `([^`]+)`", re.IGNORECASE)
@@ -115,7 +116,7 @@ def _field_path_for(entry: dict, summary: str) -> str | None:
         return _join_path(path, param.group(1))
     prop = _PROPERTY_NAME.search(summary)
     if prop is not None:
-        return _join_path(path, prop.group(1) or prop.group(2))
+        return _join_path(path, prop.group(1) or prop.group(2) or prop.group(3))
     header = _HEADER_NAME.search(summary)
     if header is not None:
         return _join_path(path, header.group(1))

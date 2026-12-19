@@ -173,6 +173,65 @@ def test_renamed_ref_header_enum_change_is_detected_across_hash_seeds() -> None:
         assert completed.stdout.strip() == "True", seed
 
 
+def _code_root_and_nested(*, max_length: int) -> bytes:
+    document = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "one",
+                            "in": "query",
+                            "schema": {"$ref": "#/components/schemas/Code"},
+                        },
+                        {
+                            "name": "many",
+                            "in": "query",
+                            "schema": {
+                                "type": "array",
+                                "items": {"$ref": "#/components/schemas/Code"},
+                            },
+                        },
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+        "components": {
+            "schemas": {"Code": {"type": "string", "maxLength": max_length}}
+        },
+    }
+    return json.dumps(document).encode("utf-8")
+
+
+def test_nested_limit_change_is_detected_across_hash_seeds() -> None:
+    import os
+    import subprocess
+    import sys
+
+    baseline = _code_root_and_nested(max_length=5)
+    candidate = _code_root_and_nested(max_length=9)
+    script = (
+        "import sys;"
+        "from infrastructure.contract_change.opaque import opaque_surfaces_differ;"
+        "print(opaque_surfaces_differ(bytes.fromhex(sys.argv[1]), bytes.fromhex(sys.argv[2])))"
+    )
+    for seed in range(8):
+        env = os.environ.copy()
+        env["PYTHONHASHSEED"] = str(seed)
+        env["PYTHONPATH"] = "."
+        completed = subprocess.run(
+            [sys.executable, "-c", script, baseline.hex(), candidate.hex()],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert completed.stdout.strip() == "True", seed
+
+
 def test_opaque_visit_limit_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(opaque, "_VISIT_LIMIT", 1)
     result = opaque_surfaces_differ(_mutual_spec(pattern="^a"), _mutual_spec(pattern="^b"))

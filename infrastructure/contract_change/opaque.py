@@ -244,7 +244,7 @@ def _nested_limits_differ(
     *,
     root_base: object | None,
     root_cand: object | None,
-    seen: set[tuple[str, str, str]],
+    seen: set[tuple[object, ...]],
     budget: _Budget,
     nested: bool = False,
 ) -> bool:
@@ -255,6 +255,7 @@ def _nested_limits_differ(
         if isinstance(left_ref, str) and isinstance(right_ref, str):
             pair = (
                 "nested",
+                nested,
                 _ref_with_siblings_id(left),
                 _ref_with_siblings_id(right),
             )
@@ -306,7 +307,7 @@ def _exact_residual_differ(
     *,
     root_base: object | None,
     root_cand: object | None,
-    seen: set[tuple[str, str, str]],
+    seen: set[tuple[object, ...]],
     budget: _Budget,
 ) -> bool:
     """Pairwise exact compare of residual values, remembering visited ref pairs."""
@@ -440,7 +441,7 @@ def _shared_opaque_differs(
     as_map: bool = False,
     components_children: bool = False,
     exact_content: bool = False,
-    seen_refs: set[tuple[str, str, str]] | None = None,
+    seen_refs: set[tuple[object, ...]] | None = None,
     budget: _Budget | None = None,
 ) -> bool:
     """True when residual fields differ on elements present in both trees.
