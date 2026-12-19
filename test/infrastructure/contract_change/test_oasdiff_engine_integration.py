@@ -454,6 +454,155 @@ def test_nested_enum_drop_with_retargeted_combinator_ref_is_never_non_breaking()
     assert evidence.classification is not CompatibilityClassification.NON_BREAKING
 
 
+def test_tags_property_narrowing_with_retargeted_combinator_ref_is_never_non_breaking() -> (
+    None
+):
+    def _spec(*, schema_name: str, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": f"#/components/schemas/{schema_name}"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {
+                        "FilterV1": {
+                            "type": "object",
+                            "properties": {
+                                "tags": {"type": "string", "enum": enum}
+                            },
+                        },
+                        "FilterV2": {
+                            "type": "object",
+                            "properties": {
+                                "tags": {"type": "string", "enum": enum}
+                            },
+                        },
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(schema_name="FilterV1", enum=["a", "b", "c"], extra=False),
+        _spec(schema_name="FilterV2", enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_text_named_callback_schema_change_is_never_non_breaking() -> None:
+    def spec(*, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "tags": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "requestBody": {
+                                        "content": {
+                                            "application/json": {
+                                                "schema": {
+                                                    "type": "string",
+                                                    "enum": enum,
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "responses": {"200": {"description": "ok"}},
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        spec(enum=["a", "b", "c"], extra=False),
+        spec(enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_text_named_encoding_header_change_is_never_non_breaking() -> None:
+    def spec(*, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "multipart/form-data": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {"tags": {"type": "string"}},
+                                },
+                                "encoding": {
+                                    "tags": {
+                                        "headers": {
+                                            "X-Tag": {
+                                                "schema": {
+                                                    "type": "string",
+                                                    "enum": enum,
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        spec(enum=["a", "b", "c"], extra=False),
+        spec(enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(

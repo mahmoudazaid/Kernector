@@ -47,6 +47,29 @@ _TEXT_ONLY_KEYS = frozenset(
         "deprecated",
     }
 )
+_NAME_MAPS = frozenset(
+    {
+        "properties",
+        "patternProperties",
+        "dependentSchemas",
+        "dependentRequired",
+        "$defs",
+        "definitions",
+        "callbacks",
+        "headers",
+        "content",
+        "encoding",
+        "links",
+        "responses",
+        "requestBodies",
+        "schemas",
+        "securitySchemes",
+        "paths",
+        "webhooks",
+        "mapping",
+        "variables",
+    }
+)
 _SCHEMA_WALK_KEYS = (
     "properties",
     "items",
@@ -195,9 +218,9 @@ def _operation_pairs(
             seen=seen,
             budget=budget,
         )
-    if _structural_canonical(left.get("callbacks")) != _structural_canonical(
-        right.get("callbacks")
-    ):
+    if _structural_canonical(
+        left.get("callbacks"), names=True
+    ) != _structural_canonical(right.get("callbacks"), names=True):
         yield ("callbacks", "changed")
     left_res = left.get("responses") if isinstance(left.get("responses"), dict) else {}
     right_res = right.get("responses") if isinstance(right.get("responses"), dict) else {}
@@ -567,27 +590,41 @@ def _canonical(value: object) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def _without_text(value: object) -> object:
+def _without_text(value: object, *, names: bool = False) -> object:
     if isinstance(value, dict):
-        return {
-            key: _without_text(item)
-            for key, item in value.items()
-            if key not in _TEXT_ONLY_KEYS
-        }
+        out: dict[str, object] = {}
+        for key, item in value.items():
+            if names:
+                out[key] = _without_text(item)
+                continue
+            if key in _NAME_MAPS and isinstance(item, dict):
+                out[key] = _without_text(item, names=True)
+                continue
+            if key in _TEXT_ONLY_KEYS:
+                continue
+            out[key] = _without_text(item)
+        return out
     if isinstance(value, list):
-        return [_without_text(item) for item in value]
+        return [_without_text(item, names=names) for item in value]
     return value
 
 
-def _without_text_and_extensions(value: object) -> object:
+def _without_text_and_extensions(value: object, *, names: bool = False) -> object:
     if isinstance(value, dict):
-        return {
-            key: _without_text_and_extensions(item)
-            for key, item in value.items()
-            if key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-")
-        }
+        out: dict[str, object] = {}
+        for key, item in value.items():
+            if names:
+                out[key] = _without_text_and_extensions(item)
+                continue
+            if key in _NAME_MAPS and isinstance(item, dict):
+                out[key] = _without_text_and_extensions(item, names=True)
+                continue
+            if key in _TEXT_ONLY_KEYS or str(key).startswith("x-"):
+                continue
+            out[key] = _without_text_and_extensions(item)
+        return out
     if isinstance(value, list):
-        return [_without_text_and_extensions(item) for item in value]
+        return [_without_text_and_extensions(item, names=names) for item in value]
     return value
 
 
@@ -595,5 +632,5 @@ def _servers_canonical(value: object) -> str:
     return _canonical(_without_text_and_extensions(value))
 
 
-def _structural_canonical(value: object) -> str:
-    return _canonical(_without_text(value))
+def _structural_canonical(value: object, *, names: bool = False) -> str:
+    return _canonical(_without_text(value, names=names))

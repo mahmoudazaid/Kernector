@@ -80,6 +80,21 @@ _MAP_CONTAINERS = frozenset(
         "requestBodies",
     }
 )
+# Name-keyed maps that exact residual compare must not treat as text keys.
+_EXACT_NAME_MAPS = _MAP_CONTAINERS | frozenset(
+    {
+        "patternProperties",
+        "dependentSchemas",
+        "dependentRequired",
+        "$defs",
+        "callbacks",
+        "content",
+        "encoding",
+        "links",
+        "mapping",
+        "variables",
+    }
+)
 _PATH_OPERATIONS = frozenset(
     {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 )
@@ -309,10 +324,25 @@ def _exact_residual_differ(
     root_cand: object | None,
     seen: set[tuple[object, ...]],
     budget: _Budget,
+    as_map: bool = False,
 ) -> bool:
     """Pairwise exact compare of residual values, remembering visited ref pairs."""
     budget.tick()
     if isinstance(left, dict) and isinstance(right, dict):
+        if as_map:
+            if set(left) != set(right):
+                return True
+            return any(
+                _exact_residual_differ(
+                    left[name],
+                    right[name],
+                    root_base=root_base,
+                    root_cand=root_cand,
+                    seen=seen,
+                    budget=budget,
+                )
+                for name in left
+            )
         left_ref, right_ref = left.get("$ref"), right.get("$ref")
         if isinstance(left_ref, str) and isinstance(right_ref, str):
             pair = (
@@ -340,22 +370,19 @@ def _exact_residual_differ(
         if left_keys != right_keys:
             return True
         for key in left_keys:
-            if key == "properties" and isinstance(left[key], dict) and isinstance(
+            if key in _EXACT_NAME_MAPS and isinstance(left[key], dict) and isinstance(
                 right[key], dict
             ):
-                left_props, right_props = left[key], right[key]
-                if set(left_props) != set(right_props):
+                if _exact_residual_differ(
+                    left[key],
+                    right[key],
+                    root_base=root_base,
+                    root_cand=root_cand,
+                    seen=seen,
+                    budget=budget,
+                    as_map=True,
+                ):
                     return True
-                for name in left_props:
-                    if _exact_residual_differ(
-                        left_props[name],
-                        right_props[name],
-                        root_base=root_base,
-                        root_cand=root_cand,
-                        seen=seen,
-                        budget=budget,
-                    ):
-                        return True
                 continue
             if _exact_residual_differ(
                 left[key],
@@ -544,6 +571,7 @@ def _shared_opaque_differs(
                     root_cand=root_cand,
                     seen=seen_refs,
                     budget=budget,
+                    as_map=True,
                 ):
                     return True
             elif isinstance(left_ct, dict) and isinstance(right_ct, dict):
@@ -564,6 +592,7 @@ def _shared_opaque_differs(
                 root_cand=root_cand,
                 seen=seen_refs,
                 budget=budget,
+                as_map=True,
             ):
                 return True
 
@@ -702,6 +731,7 @@ def _shared_opaque_differs(
                 root_cand=root_cand,
                 seen=seen_refs,
                 budget=budget,
+                as_map=key in _EXACT_NAME_MAPS,
             ):
                 return True
 
