@@ -316,6 +316,144 @@ def test_retargeted_parameter_oneof_ref_is_never_non_breaking() -> None:
     assert evidence.classification is not CompatibilityClassification.NON_BREAKING
 
 
+def test_edit_behind_unchanged_parameter_combinator_ref_is_never_non_breaking() -> None:
+    def _object(name: str) -> dict:
+        return {"type": "object", "properties": {name: {"type": "string"}}}
+
+    def _spec(members: list[dict], *, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": "#/components/schemas/Filter"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {"schemas": {"Filter": {"oneOf": members}}},
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec([_object("a"), _object("b"), _object("c")], extra=False),
+        _spec([_object("a"), _object("b")], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_tighter_limit_behind_parameter_combinator_ref_is_never_non_breaking() -> None:
+    def _spec(*, max_length: int, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": "#/components/schemas/Name"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {"Name": {"type": "string", "maxLength": max_length}}
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(max_length=20, extra=False),
+        _spec(max_length=5, extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_nested_enum_drop_with_retargeted_combinator_ref_is_never_non_breaking() -> None:
+    def _spec(*, schema_name: str, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": f"#/components/schemas/{schema_name}"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {
+                        "Status": {"type": "string", "enum": enum},
+                        "FilterV1": {
+                            "type": "object",
+                            "properties": {
+                                "status": {"$ref": "#/components/schemas/Status"}
+                            },
+                        },
+                        "FilterV2": {
+                            "type": "object",
+                            "properties": {
+                                "status": {"$ref": "#/components/schemas/Status"}
+                            },
+                        },
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(schema_name="FilterV1", enum=["a", "b", "c"], extra=False),
+        _spec(schema_name="FilterV2", enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(

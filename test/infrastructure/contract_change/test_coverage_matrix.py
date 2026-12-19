@@ -811,6 +811,163 @@ def test_server_description_and_extension_edits_are_not_a_coverage_miss() -> Non
     assert coverage_miss_for_specs(baseline, json.dumps(moved).encode("utf-8")) is True
 
 
+def _parameter_combinator_spec(
+    *,
+    location_in: str,
+    member: dict,
+    components: dict,
+    extra: bool = False,
+) -> bytes:
+    name = "id" if location_in == "path" else "q"
+    path = "/a/{id}" if location_in == "path" else "/a"
+    parameter = {
+        "name": name,
+        "in": location_in,
+        "schema": {"oneOf": [member, {"type": "boolean"}]},
+    }
+    if location_in == "path":
+        parameter["required"] = True
+    paths: dict[str, object] = {
+        path: {
+            "get": {
+                "parameters": [parameter],
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+    }
+    if extra:
+        paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": components},
+        }
+    ).encode("utf-8")
+
+
+def test_edit_behind_unchanged_parameter_combinator_ref_is_a_coverage_miss() -> None:
+    def _object(name: str) -> dict:
+        return {"type": "object", "properties": {name: {"type": "string"}}}
+
+    for location_in in ("query", "header", "path", "cookie"):
+        baseline = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/Filter"},
+            components={"Filter": {"oneOf": [_object("a"), _object("b"), _object("c")]}},
+        )
+        candidate = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/Filter"},
+            components={"Filter": {"oneOf": [_object("a"), _object("b")]}},
+            extra=True,
+        )
+        assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_tighter_limit_behind_parameter_combinator_ref_is_a_coverage_miss() -> None:
+    cases = (
+        (
+            "Name",
+            {"type": "string", "maxLength": 20},
+            {"type": "string", "maxLength": 5},
+        ),
+        (
+            "Age",
+            {"type": "integer", "minimum": 1},
+            {"type": "integer", "minimum": 10},
+        ),
+        (
+            "Tags",
+            {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            {"type": "array", "items": {"type": "string"}, "minItems": 3},
+        ),
+    )
+    for location_in in ("query", "header", "path", "cookie"):
+        for schema_name, before, after in cases:
+            baseline = _parameter_combinator_spec(
+                location_in=location_in,
+                member={"$ref": f"#/components/schemas/{schema_name}"},
+                components={schema_name: before},
+            )
+            candidate = _parameter_combinator_spec(
+                location_in=location_in,
+                member={"$ref": f"#/components/schemas/{schema_name}"},
+                components={schema_name: after},
+                extra=True,
+            )
+            assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_nested_ref_change_with_retargeted_combinator_member_is_a_coverage_miss() -> (
+    None
+):
+    components_before = {
+        "Status": {"type": "string", "enum": ["a", "b", "c"]},
+        "FilterV1": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+        "FilterV2": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+    }
+    components_after = {
+        "Status": {"type": "string", "enum": ["a", "b"]},
+        "FilterV1": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+        "FilterV2": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+    }
+    for location_in in ("query", "header", "path", "cookie"):
+        baseline = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/FilterV1"},
+            components=components_before,
+        )
+        candidate = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/FilterV2"},
+            components=components_after,
+            extra=True,
+        )
+        assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_nested_alias_retarget_with_same_expanded_content_is_not_a_coverage_miss() -> (
+    None
+):
+    components = {
+        "Status": {"type": "string", "enum": ["a", "b", "c"]},
+        "FilterV1": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+        "FilterAlias": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+    }
+    baseline = _parameter_combinator_spec(
+        location_in="query",
+        member={"$ref": "#/components/schemas/FilterV1"},
+        components=components,
+    )
+    candidate = _parameter_combinator_spec(
+        location_in="query",
+        member={"$ref": "#/components/schemas/FilterAlias"},
+        components=components,
+        extra=True,
+    )
+    assert coverage_miss_for_specs(baseline, candidate) is False
+
+
 def test_reordered_required_list_is_not_a_coverage_miss() -> None:
     baseline = json.dumps(
         {

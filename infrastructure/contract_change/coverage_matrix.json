@@ -110,6 +110,34 @@
       "keyword": "uniqueItems"
     },
     {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "$ref"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "enum"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "format"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "items.type"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "nullable"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "properties"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "type"
+    },
+    {
       "location": "cookie_parameter_schema",
       "keyword": "$ref"
     },
@@ -183,6 +211,34 @@
     },
     {
       "location": "cookie_parameter_schema",
+      "keyword": "type"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "$ref"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "enum"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "format"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "items.type"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "nullable"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "properties"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
       "keyword": "type"
     },
     {
@@ -274,6 +330,34 @@
       "keyword": "removed"
     },
     {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "$ref"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "enum"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "format"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "items.type"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "nullable"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "properties"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "type"
+    },
+    {
       "location": "path_parameter_schema",
       "keyword": "$ref"
     },
@@ -343,6 +427,34 @@
     },
     {
       "location": "path_parameter_schema",
+      "keyword": "type"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "$ref"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "enum"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "format"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "items.type"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "nullable"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "properties"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
       "keyword": "type"
     },
     {
@@ -844,6 +956,98 @@
       "keyword": "writeOnly"
     },
     {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "additionalProperties"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "combinator.$ref"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "const"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "default"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "exclusiveMaximum"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "exclusiveMinimum"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "maxItems"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "maxLength"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "maxProperties"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "maximum"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "minItems"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "minLength"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "minProperties"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "minimum"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "multipleOf"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "pattern"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "readOnly"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "required"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "uniqueItems"
+    },
+    {
+      "location": "cookie_parameter_combinator_schema",
+      "keyword": "writeOnly"
+    },
+    {
       "location": "cookie_parameter_schema",
       "keyword": "additionalProperties"
     },
@@ -888,6 +1092,98 @@
       "keyword": "writeOnly"
     },
     {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "additionalProperties"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "combinator.$ref"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "const"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "default"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "exclusiveMaximum"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "exclusiveMinimum"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "maxItems"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "maxLength"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "maxProperties"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "maximum"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "minItems"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "minLength"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "minProperties"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "minimum"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "multipleOf"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "pattern"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "readOnly"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "required"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "uniqueItems"
+    },
+    {
+      "location": "header_parameter_combinator_schema",
+      "keyword": "writeOnly"
+    },
+    {
       "location": "header_parameter_schema",
       "keyword": "additionalProperties"
     },
@@ -929,6 +1225,98 @@
     },
     {
       "location": "header_parameter_schema",
+      "keyword": "writeOnly"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "additionalProperties"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "combinator.$ref"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "const"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "default"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "exclusiveMaximum"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "exclusiveMinimum"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "maxItems"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "maxLength"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "maxProperties"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "maximum"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "minItems"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "minLength"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "minProperties"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "minimum"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "multipleOf"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "pattern"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "readOnly"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "required"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
+      "keyword": "uniqueItems"
+    },
+    {
+      "location": "path_parameter_combinator_schema",
       "keyword": "writeOnly"
     },
     {
@@ -986,6 +1374,98 @@
     {
       "location": "query_parameter",
       "keyword": "style"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "additionalProperties"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "allOf"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "combinator.$ref"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "const"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "default"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "exclusiveMaximum"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "exclusiveMinimum"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "maxItems"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "maxLength"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "maxProperties"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "maximum"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "minItems"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "minLength"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "minProperties"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "minimum"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "multipleOf"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "pattern"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "readOnly"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "required"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "uniqueItems"
+    },
+    {
+      "location": "query_parameter_combinator_schema",
+      "keyword": "writeOnly"
     },
     {
       "location": "query_parameter_schema",

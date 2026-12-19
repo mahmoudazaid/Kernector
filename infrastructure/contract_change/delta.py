@@ -71,7 +71,15 @@ _PARAM_IN_TO_LOCATION = {
     "cookie": "cookie_parameter_schema",
 }
 _PARAMETER_SCHEMA_LOCATIONS = frozenset(_PARAM_IN_TO_LOCATION.values())
+_PARAMETER_COMBINATOR_LOCATION = {
+    "query_parameter_schema": "query_parameter_combinator_schema",
+    "header_parameter_schema": "header_parameter_combinator_schema",
+    "path_parameter_schema": "path_parameter_combinator_schema",
+    "cookie_parameter_schema": "cookie_parameter_combinator_schema",
+}
+_PARAMETER_COMBINATOR_LOCATIONS = frozenset(_PARAMETER_COMBINATOR_LOCATION.values())
 _COMBINATOR_REF_KEYWORD = "combinator.$ref"
+_COMBINATOR_REF_LOCATIONS = _PARAMETER_SCHEMA_LOCATIONS | _PARAMETER_COMBINATOR_LOCATIONS
 
 
 def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
@@ -341,7 +349,12 @@ def _schema_pairs(
     if isinstance(left, dict) and isinstance(right, dict):
         left_ref, right_ref = left.get("$ref"), right.get("$ref")
         if left_ref != right_ref and (left_ref is not None or right_ref is not None):
-            yield (location, "$ref")
+            if not (
+                location in _PARAMETER_COMBINATOR_LOCATIONS
+                and _structural_canonical(_fully_expand(left, root_base, budget))
+                == _structural_canonical(_fully_expand(right, root_cand, budget))
+            ):
+                yield (location, "$ref")
         if isinstance(left_ref, str) and isinstance(right_ref, str):
             pair = (location, property_location or "", left_ref, right_ref)
             if pair in seen:
@@ -412,23 +425,33 @@ def _schema_pairs(
         if isinstance(left_list, list) and isinstance(right_list, list):
             if len(left_list) != len(right_list):
                 yield (location, combinator)
+            member_location = _PARAMETER_COMBINATOR_LOCATION.get(location, location)
+            member_property_location = (
+                member_location
+                if location in _PARAMETER_SCHEMA_LOCATIONS
+                else property_location
+            )
             for left_item, right_item in _pair_combinator_members(left_list, right_list):
                 if (
-                    location in _PARAMETER_SCHEMA_LOCATIONS
+                    location in _COMBINATOR_REF_LOCATIONS
                     and _combinator_ref_content_changed(
-                        left_item, right_item, root_base, root_cand
+                        left_item,
+                        right_item,
+                        root_base,
+                        root_cand,
+                        budget,
                     )
                 ):
                     yield (location, _COMBINATOR_REF_KEYWORD)
                 yield from _schema_pairs(
                     left_item,
                     right_item,
-                    location,
+                    member_location,
                     root_base,
                     root_cand,
                     seen=seen,
                     budget=budget,
-                    property_location=property_location,
+                    property_location=member_property_location,
                 )
         elif left_list != right_list:
             yield (location, combinator)
@@ -468,8 +491,9 @@ def _param_map(params: object, root: dict) -> dict[tuple[str, str], dict]:
 
 
 def _pair_combinator_members(left: list, right: list) -> list[tuple[object, object]]:
-    """Pair combinator members: equal ones first, the rest by position."""
+    """Pair combinator members: equal ones first, then leftovers by position."""
     rest_right = list(right)
+    equal: list[tuple[object, object]] = []
     rest_left: list[object] = []
     for member in left:
         match = next(
@@ -483,8 +507,8 @@ def _pair_combinator_members(left: list, right: list) -> list[tuple[object, obje
         if match is None:
             rest_left.append(member)
         else:
-            rest_right.pop(match)
-    return list(zip(rest_left, rest_right))
+            equal.append((member, rest_right.pop(match)))
+    return equal + list(zip(rest_left, rest_right))
 
 
 def _combinator_ref_content_changed(
@@ -492,17 +516,43 @@ def _combinator_ref_content_changed(
     right: object,
     root_base: dict,
     root_cand: dict,
+    budget: _Budget,
 ) -> bool:
-    """True when combinator members retarget ``$ref`` and resolved content differs."""
+    """True when combinator members retarget ``$ref`` and expanded content differs."""
     left_ref = left.get("$ref") if isinstance(left, dict) else None
     right_ref = right.get("$ref") if isinstance(right, dict) else None
     if left_ref == right_ref:
         return False
     if left_ref is None and right_ref is None:
         return False
-    return _structural_canonical(_resolve_ref(left, root_base)) != _structural_canonical(
-        _resolve_ref(right, root_cand)
-    )
+    return _structural_canonical(
+        _fully_expand(left, root_base, budget)
+    ) != _structural_canonical(_fully_expand(right, root_cand, budget))
+
+
+def _fully_expand(
+    node: object,
+    root: dict,
+    budget: _Budget,
+    stack: frozenset[str] = frozenset(),
+) -> object:
+    """Expand local ``$ref``s, leaving recursive targets as the original ref."""
+    budget.tick()
+    if isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        ref = node["$ref"]
+        if not ref.startswith("#/") or ref in stack:
+            return dict(node)
+        resolved = _resolve_ref(node, root)
+        if resolved is node:
+            return dict(node)
+        return _fully_expand(resolved, root, budget, stack | {ref})
+    if isinstance(node, dict):
+        return {
+            key: _fully_expand(value, root, budget, stack) for key, value in node.items()
+        }
+    if isinstance(node, list):
+        return [_fully_expand(item, root, budget, stack) for item in node]
+    return node
 
 
 def _keyword_values_differ(keyword: str, left: object, right: object) -> bool:

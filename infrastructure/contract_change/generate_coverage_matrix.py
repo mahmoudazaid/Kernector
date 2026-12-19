@@ -61,6 +61,10 @@ _SCHEMA_LOCATIONS = (
     "header_parameter_schema",
     "path_parameter_schema",
     "cookie_parameter_schema",
+    "query_parameter_combinator_schema",
+    "header_parameter_combinator_schema",
+    "path_parameter_combinator_schema",
+    "cookie_parameter_combinator_schema",
 )
 _PROPERTY_LOCATIONS = (
     "request_property",
@@ -70,6 +74,10 @@ _PROPERTY_LOCATIONS = (
     "header_parameter_schema",
     "path_parameter_schema",
     "cookie_parameter_schema",
+    "query_parameter_combinator_schema",
+    "header_parameter_combinator_schema",
+    "path_parameter_combinator_schema",
+    "cookie_parameter_combinator_schema",
 )
 _COMBINATORS = ("oneOf", "anyOf", "allOf")
 
@@ -191,6 +199,40 @@ def _wrap(location: str, schema: dict) -> dict:
             }
         }
         path = "/a"
+    elif location.endswith("_parameter_combinator_schema"):
+        location_in = location.split("_", 1)[0]
+        name = "id" if location_in == "path" else "q"
+        path = "/a/{id}" if location_in == "path" else "/a"
+        param = {
+            "name": name,
+            "in": location_in,
+            "required": location_in == "path",
+            "schema": {
+                "oneOf": [
+                    {"$ref": "#/components/schemas/Target"},
+                    {"type": "boolean"},
+                ]
+            },
+        }
+        path_item = {
+            "get": {
+                "parameters": [param],
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+        document = {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {path: path_item},
+            "components": {
+                "schemas": {
+                    "A": {"type": "string"},
+                    "B": {"type": "integer"},
+                    "Target": schema,
+                }
+            },
+        }
+        return document
     elif location.endswith("_parameter_schema"):
         location_in = location.split("_", 1)[0]
         name = "id" if location_in == "path" else "q"
