@@ -1,7 +1,7 @@
 """Detect keyword×location deltas between two OpenAPI documents.
 
-Used to fail closed when a changed pair is absent from the generated
-coverage matrix. Parse failures count as a miss.
+Used to fail closed when a changed pair is unreported or absent from the
+generated coverage matrix. Parse failures count as a miss.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from infrastructure.contract_change.coverage import coverage_status
 from infrastructure.contract_change.opaque import load_document
 
-_VISIT_LIMIT = 50_000
+_VISIT_LIMIT = 1_000_000
 _TIME_LIMIT_SECONDS = 2.0
 
 
@@ -73,7 +73,11 @@ _PARAM_IN_TO_LOCATION = {
 
 
 def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
-    """True when a changed pair is unknown, or the documents cannot be parsed."""
+    """True when a changed pair is not covered, or the documents cannot be parsed.
+
+    Unreported pairs are known engine misses and fail closed here so a silent
+    change cannot map to ``non_breaking``.
+    """
     try:
         baseline = load_document(baseline_raw)
         candidate = load_document(candidate_raw)
@@ -83,7 +87,7 @@ def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
         return True
     try:
         for location, keyword in _changed_pairs(baseline, candidate):
-            if coverage_status(keyword, location) == "unknown":
+            if coverage_status(keyword, location) != "covered":
                 return True
     except (_WalkLimit, RecursionError):
         return True

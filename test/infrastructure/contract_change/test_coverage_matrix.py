@@ -37,6 +37,37 @@ def test_unparseable_specs_are_a_coverage_miss() -> None:
     assert coverage_miss_for_specs(b"not-json", b"{}") is True
 
 
+def test_unreported_changed_pair_is_a_coverage_miss() -> None:
+    assert coverage_status("enum", "response_header_schema") == "unreported"
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "headers": {
+                                    "X-Test": {
+                                        "schema": {
+                                            "type": "string",
+                                            "enum": ["a"],
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = baseline.replace(b'"enum": ["a"]', b'"enum": ["a", "b"]')
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
 def test_unknown_changed_pair_is_a_coverage_miss(monkeypatch) -> None:
     baseline = json.dumps(
         {
@@ -130,7 +161,7 @@ def test_min_items_change_is_emitted_for_coverage() -> None:
     ).encode("utf-8")
     status = coverage_status("minItems", "request_property")
     assert status in {"covered", "unreported"}
-    assert coverage_miss_for_specs(baseline, candidate) is False
+    assert coverage_miss_for_specs(baseline, candidate) is (status != "covered")
 
 
 def _xml_pair(document: dict) -> tuple[bytes, bytes]:
@@ -315,6 +346,8 @@ def test_common_property_and_combinator_pairs_are_listed() -> None:
     assert coverage_status("oneOf", "body_root_schema") != "unknown"
     assert coverage_status("anyOf", "response_body_schema") != "unknown"
     assert coverage_status("allOf", "request_property") != "unknown"
+    assert coverage_status("oneOf", "query_parameter_schema") == "unreported"
+    assert coverage_status("anyOf", "query_parameter_schema") == "unreported"
     assert coverage_miss_for_specs(_response_object(), _response_object(extra=True)) is False
     assert (
         coverage_miss_for_specs(
@@ -452,6 +485,55 @@ def test_coverage_walk_limit_fails_closed(monkeypatch: pytest.MonkeyPatch) -> No
         }
     ).encode("utf-8")
     assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def _large_unique_spec(*, operations: int, properties: int, extra: bool = False) -> bytes:
+    paths: dict[str, object] = {}
+    schema = {
+        "type": "object",
+        "properties": {
+            f"f{index}": {"type": "string", "minLength": 1}
+            for index in range(properties)
+        },
+    }
+    for index in range(operations):
+        paths[f"/p{index}"] = {
+            "get": {
+                "parameters": [{"name": "q", "in": "query", "schema": schema}],
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": schema}},
+                    }
+                },
+            },
+            "post": {
+                "requestBody": {
+                    "content": {"application/json": {"schema": schema}}
+                },
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": schema}},
+                    }
+                },
+            },
+        }
+    if extra:
+        paths["/new"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+        }
+    ).encode("utf-8")
+
+
+def test_large_generated_spec_stays_within_coverage_visit_budget() -> None:
+    baseline = _large_unique_spec(operations=400, properties=30)
+    candidate = _large_unique_spec(operations=400, properties=30, extra=True)
+    assert coverage_miss_for_specs(baseline, candidate) is False
 
 
 def test_callback_schema_change_is_a_coverage_miss() -> None:

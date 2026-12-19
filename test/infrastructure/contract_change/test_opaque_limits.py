@@ -236,3 +236,52 @@ def test_opaque_visit_limit_fails_closed(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(opaque, "_VISIT_LIMIT", 1)
     result = opaque_surfaces_differ(_mutual_spec(pattern="^a"), _mutual_spec(pattern="^b"))
     assert result is None
+
+
+def _large_unique_spec(*, operations: int, properties: int, extra: bool = False) -> bytes:
+    paths: dict[str, object] = {}
+    schema = {
+        "type": "object",
+        "properties": {
+            f"f{index}": {"type": "string", "minLength": 1}
+            for index in range(properties)
+        },
+    }
+    for index in range(operations):
+        paths[f"/p{index}"] = {
+            "get": {
+                "parameters": [{"name": "q", "in": "query", "schema": schema}],
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": schema}},
+                    }
+                },
+            },
+            "post": {
+                "requestBody": {
+                    "content": {"application/json": {"schema": schema}}
+                },
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": schema}},
+                    }
+                },
+            },
+        }
+    if extra:
+        paths["/new"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+        }
+    ).encode("utf-8")
+
+
+def test_large_generated_spec_stays_within_opaque_visit_budget() -> None:
+    baseline = _large_unique_spec(operations=400, properties=30)
+    candidate = _large_unique_spec(operations=400, properties=30, extra=True)
+    assert opaque_surfaces_differ(baseline, candidate) is False

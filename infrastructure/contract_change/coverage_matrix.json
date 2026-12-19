@@ -111,10 +111,6 @@
     },
     {
       "location": "cookie_parameter_schema",
-      "keyword": "anyOf"
-    },
-    {
-      "location": "cookie_parameter_schema",
       "keyword": "default"
     },
     {
@@ -175,19 +171,11 @@
     },
     {
       "location": "cookie_parameter_schema",
-      "keyword": "oneOf"
-    },
-    {
-      "location": "cookie_parameter_schema",
       "keyword": "pattern"
     },
     {
       "location": "cookie_parameter_schema",
       "keyword": "properties"
-    },
-    {
-      "location": "cookie_parameter_schema",
-      "keyword": "required"
     },
     {
       "location": "cookie_parameter_schema",
@@ -199,10 +187,6 @@
     },
     {
       "location": "header_parameter_schema",
-      "keyword": "anyOf"
-    },
-    {
-      "location": "header_parameter_schema",
       "keyword": "default"
     },
     {
@@ -263,19 +247,11 @@
     },
     {
       "location": "header_parameter_schema",
-      "keyword": "oneOf"
-    },
-    {
-      "location": "header_parameter_schema",
       "keyword": "pattern"
     },
     {
       "location": "header_parameter_schema",
       "keyword": "properties"
-    },
-    {
-      "location": "header_parameter_schema",
-      "keyword": "required"
     },
     {
       "location": "header_parameter_schema",
@@ -299,10 +275,6 @@
     },
     {
       "location": "path_parameter_schema",
-      "keyword": "anyOf"
-    },
-    {
-      "location": "path_parameter_schema",
       "keyword": "enum"
     },
     {
@@ -359,10 +331,6 @@
     },
     {
       "location": "path_parameter_schema",
-      "keyword": "oneOf"
-    },
-    {
-      "location": "path_parameter_schema",
       "keyword": "pattern"
     },
     {
@@ -371,19 +339,11 @@
     },
     {
       "location": "path_parameter_schema",
-      "keyword": "required"
-    },
-    {
-      "location": "path_parameter_schema",
       "keyword": "type"
     },
     {
       "location": "query_parameter_schema",
       "keyword": "$ref"
-    },
-    {
-      "location": "query_parameter_schema",
-      "keyword": "anyOf"
     },
     {
       "location": "query_parameter_schema",
@@ -447,19 +407,11 @@
     },
     {
       "location": "query_parameter_schema",
-      "keyword": "oneOf"
-    },
-    {
-      "location": "query_parameter_schema",
       "keyword": "pattern"
     },
     {
       "location": "query_parameter_schema",
       "keyword": "properties"
-    },
-    {
-      "location": "query_parameter_schema",
-      "keyword": "required"
     },
     {
       "location": "query_parameter_schema",
@@ -682,10 +634,6 @@
       "keyword": "type"
     },
     {
-      "location": "response_body_schema",
-      "keyword": "uniqueItems"
-    },
-    {
       "location": "response_header_schema",
       "keyword": "$ref"
     },
@@ -848,10 +796,6 @@
     {
       "location": "response_property",
       "keyword": "type"
-    },
-    {
-      "location": "response_property",
-      "keyword": "uniqueItems"
     },
     {
       "location": "response_property",
@@ -893,6 +837,10 @@
     },
     {
       "location": "cookie_parameter_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "cookie_parameter_schema",
       "keyword": "const"
     },
     {
@@ -901,7 +849,15 @@
     },
     {
       "location": "cookie_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "cookie_parameter_schema",
       "keyword": "readOnly"
+    },
+    {
+      "location": "cookie_parameter_schema",
+      "keyword": "required"
     },
     {
       "location": "cookie_parameter_schema",
@@ -921,6 +877,10 @@
     },
     {
       "location": "header_parameter_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "header_parameter_schema",
       "keyword": "const"
     },
     {
@@ -929,7 +889,15 @@
     },
     {
       "location": "header_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "header_parameter_schema",
       "keyword": "readOnly"
+    },
+    {
+      "location": "header_parameter_schema",
+      "keyword": "required"
     },
     {
       "location": "header_parameter_schema",
@@ -946,6 +914,10 @@
     {
       "location": "path_parameter_schema",
       "keyword": "allOf"
+    },
+    {
+      "location": "path_parameter_schema",
+      "keyword": "anyOf"
     },
     {
       "location": "path_parameter_schema",
@@ -961,7 +933,15 @@
     },
     {
       "location": "path_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "path_parameter_schema",
       "keyword": "readOnly"
+    },
+    {
+      "location": "path_parameter_schema",
+      "keyword": "required"
     },
     {
       "location": "path_parameter_schema",
@@ -989,6 +969,10 @@
     },
     {
       "location": "query_parameter_schema",
+      "keyword": "anyOf"
+    },
+    {
+      "location": "query_parameter_schema",
       "keyword": "const"
     },
     {
@@ -997,7 +981,15 @@
     },
     {
       "location": "query_parameter_schema",
+      "keyword": "oneOf"
+    },
+    {
+      "location": "query_parameter_schema",
       "keyword": "readOnly"
+    },
+    {
+      "location": "query_parameter_schema",
+      "keyword": "required"
     },
     {
       "location": "query_parameter_schema",
@@ -1014,6 +1006,10 @@
     {
       "location": "response_body_schema",
       "keyword": "readOnly"
+    },
+    {
+      "location": "response_body_schema",
+      "keyword": "uniqueItems"
     },
     {
       "location": "response_body_schema",
@@ -1078,6 +1074,10 @@
     {
       "location": "response_header_schema",
       "keyword": "writeOnly"
+    },
+    {
+      "location": "response_property",
+      "keyword": "uniqueItems"
     },
     {
       "location": "servers",

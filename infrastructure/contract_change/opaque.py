@@ -13,7 +13,7 @@ import hashlib
 import json
 import time
 
-_VISIT_LIMIT = 50_000
+_VISIT_LIMIT = 1_000_000
 _TIME_LIMIT_SECONDS = 2.0
 
 

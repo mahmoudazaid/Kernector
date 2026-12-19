@@ -201,6 +201,77 @@ def test_common_safe_schema_changes_stay_non_breaking() -> None:
         assert "coverage_matrix_miss" not in evidence.comparison_limitations
 
 
+def test_dropped_parameter_object_oneof_member_is_never_non_breaking() -> None:
+    def _object(name: str) -> dict:
+        return {"type": "object", "properties": {name: {"type": "string"}}}
+
+    def _spec(members: list[dict], *, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "filter",
+                            "in": "query",
+                            "schema": {"oneOf": members},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec([_object("a"), _object("b"), _object("c")], extra=False),
+        _spec([_object("a"), _object("b")], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_added_parameter_anyof_limits_are_never_non_breaking() -> None:
+    def _spec(*, limited: bool, extra: bool) -> bytes:
+        schema: dict[str, object] = {"type": "string"}
+        if limited:
+            schema = {
+                "type": "string",
+                "anyOf": [{"maxLength": 5}, {"maxLength": 9}],
+            }
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {"name": "q", "in": "query", "schema": schema}
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(limited=False, extra=False),
+        _spec(limited=True, extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(

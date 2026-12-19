@@ -1,8 +1,9 @@
 """Sweep the pinned oasdiff image and write ``coverage_matrix.json``.
 
 Each keyword×location pair is mutated in a minimal OpenAPI document. A pair
-is ``covered`` when the engine reports at least one changelog item, otherwise
-``unreported``. Run from the repository root with the digest already present:
+is ``covered`` only when every swept variant is reported in both directions,
+otherwise ``unreported``. Run from the repository root with the digest already
+present:
 
     uv run python -m infrastructure.contract_change.generate_coverage_matrix
 """
@@ -335,6 +336,10 @@ def _combinator_schema(combinator: str, *types: str) -> dict:
     return {combinator: [{"type": item} for item in types]}
 
 
+def _combinator_object_schema(combinator: str, *names: str) -> dict:
+    return {combinator: [_object_schema(name) for name in names]}
+
+
 def _schema_shape_docs() -> list[tuple[str, str, dict, dict]]:
     """Properties and combinators at every schema location, both directions."""
     docs: list[tuple[str, str, dict, dict]] = []
@@ -351,6 +356,22 @@ def _schema_shape_docs() -> list[tuple[str, str, dict, dict]]:
             )
             docs.append((location, combinator, two, three))
             docs.append((location, combinator, three, two))
+            two_obj = _wrap(location, _combinator_object_schema(combinator, "a", "b"))
+            three_obj = _wrap(
+                location, _combinator_object_schema(combinator, "a", "b", "c")
+            )
+            docs.append((location, combinator, two_obj, three_obj))
+            docs.append((location, combinator, three_obj, two_obj))
+            plain = _wrap(location, {"type": "string"})
+            limited = _wrap(
+                location,
+                {
+                    "type": "string",
+                    combinator: [{"maxLength": 5}, {"maxLength": 9}],
+                },
+            )
+            docs.append((location, combinator, plain, limited))
+            docs.append((location, combinator, limited, plain))
     return docs
 
 
@@ -376,7 +397,7 @@ def generate() -> dict:
     def _record(location: str, keyword: str, baseline: dict, candidate: dict) -> None:
         pair = (location, keyword)
         hit = _reported(runner, baseline, candidate)
-        reported[pair] = reported.get(pair, False) or hit
+        reported[pair] = hit if pair not in reported else reported[pair] and hit
 
     for location, keyword, baseline, candidate in _structural_docs():
         _record(location, keyword, baseline, candidate)
