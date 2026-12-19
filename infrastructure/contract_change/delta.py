@@ -74,6 +74,8 @@ _NAME_MAPS = frozenset(
 _TEXT_STRIPPED_SCHEMA_MAPS = frozenset(
     {"$defs", "definitions", "patternProperties", "dependentSchemas"}
 )
+_LITERAL_VALUE_KEYS = frozenset({"const", "enum", "default"})
+_LINK_LITERAL_KEYS = frozenset({"requestBody", "parameters"})
 _SCHEMA_WALK_KEYS = (
     "properties",
     "items",
@@ -605,6 +607,14 @@ def _without_text(value: object, *, names: bool = False) -> object:
             if names:
                 out[key] = _without_text(item)
                 continue
+            if key in _LITERAL_VALUE_KEYS:
+                out[key] = item
+                continue
+            if key == "links" and isinstance(item, dict):
+                out[key] = {
+                    name: _link_without_text(link) for name, link in item.items()
+                }
+                continue
             if key in _NAME_MAPS and isinstance(item, dict):
                 out[key] = _without_text(item, names=True)
                 continue
@@ -624,6 +634,15 @@ def _without_text_and_extensions(value: object, *, names: bool = False) -> objec
             if names:
                 out[key] = _without_text_and_extensions(item)
                 continue
+            if key in _LITERAL_VALUE_KEYS:
+                out[key] = item
+                continue
+            if key == "links" and isinstance(item, dict):
+                out[key] = {
+                    name: _link_without_text_and_extensions(link)
+                    for name, link in item.items()
+                }
+                continue
             if key in _NAME_MAPS and isinstance(item, dict):
                 out[key] = _without_text_and_extensions(item, names=True)
                 continue
@@ -634,6 +653,36 @@ def _without_text_and_extensions(value: object, *, names: bool = False) -> objec
     if isinstance(value, list):
         return [_without_text_and_extensions(item, names=names) for item in value]
     return value
+
+
+def _link_without_text(value: object) -> object:
+    """Strip Link Object documentation and keep requestBody/parameters as-is."""
+    if not isinstance(value, dict):
+        return _without_text(value)
+    out: dict[str, object] = {}
+    for key, item in value.items():
+        if key in _LINK_LITERAL_KEYS:
+            out[key] = item
+            continue
+        if key in _TEXT_ONLY_KEYS:
+            continue
+        out[key] = _without_text(item)
+    return out
+
+
+def _link_without_text_and_extensions(value: object) -> object:
+    """Strip Link Object documentation and ``x-`` fields; keep literals as-is."""
+    if not isinstance(value, dict):
+        return _without_text_and_extensions(value)
+    out: dict[str, object] = {}
+    for key, item in value.items():
+        if key in _LINK_LITERAL_KEYS:
+            out[key] = item
+            continue
+        if key in _TEXT_ONLY_KEYS or str(key).startswith("x-"):
+            continue
+        out[key] = _without_text_and_extensions(item)
+    return out
 
 
 def _servers_canonical(value: object) -> str:

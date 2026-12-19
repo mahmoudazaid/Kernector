@@ -96,6 +96,8 @@ _EXACT_NAME_MAPS = _MAP_CONTAINERS | frozenset(
         "parameters",
     }
 )
+_LITERAL_VALUE_KEYS = frozenset({"const", "enum", "default"})
+_LINK_LITERAL_KEYS = frozenset({"requestBody", "parameters"})
 _PATH_OPERATIONS = frozenset(
     {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 )
@@ -326,6 +328,7 @@ def _exact_residual_differ(
     seen: set[tuple[object, ...]],
     budget: _Budget,
     as_map: bool = False,
+    link_object: bool = False,
 ) -> bool:
     """Pairwise exact compare of residual values, remembering visited ref pairs."""
     budget.tick()
@@ -341,6 +344,7 @@ def _exact_residual_differ(
                     root_cand=root_cand,
                     seen=seen,
                     budget=budget,
+                    link_object=link_object,
                 )
                 for name in left
             )
@@ -371,6 +375,12 @@ def _exact_residual_differ(
         if left_keys != right_keys:
             return True
         for key in left_keys:
+            if key in _LITERAL_VALUE_KEYS or (
+                link_object and key in _LINK_LITERAL_KEYS
+            ):
+                if left[key] != right[key]:
+                    return True
+                continue
             if key in _EXACT_NAME_MAPS and isinstance(left[key], dict) and isinstance(
                 right[key], dict
             ):
@@ -382,6 +392,7 @@ def _exact_residual_differ(
                     seen=seen,
                     budget=budget,
                     as_map=True,
+                    link_object=key == "links",
                 ):
                     return True
                 continue
@@ -741,6 +752,7 @@ def _shared_opaque_differs(
                 seen=seen_refs,
                 budget=budget,
                 as_map=key in _EXACT_NAME_MAPS,
+                link_object=key == "links",
             ):
                 return True
 

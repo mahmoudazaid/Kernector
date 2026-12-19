@@ -799,6 +799,286 @@ def test_shared_example_and_nested_description_edits_stay_non_breaking() -> None
         assert nested.classification is CompatibilityClassification.NON_BREAKING
 
 
+def test_literal_object_keys_named_title_are_never_non_breaking() -> None:
+    def extra(paths: dict[str, object], yes: bool) -> dict[str, object]:
+        if yes:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return paths
+
+    def pattern_const(*, where: str, key: str, value: str, extra_path: bool) -> bytes:
+        schema = {
+            "type": "object",
+            "patternProperties": {"^x": {"const": {key: value}}},
+        }
+        if where == "query":
+            operation: dict[str, object] = {
+                "parameters": [{"name": "q", "in": "query", "schema": schema}],
+                "responses": {"200": {"description": "ok"}},
+            }
+        else:
+            operation = {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "headers": {"X-Test": {"schema": schema}},
+                    }
+                }
+            }
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra({"/a": {"get": operation}}, extra_path),
+            }
+        ).encode("utf-8")
+
+    def oneof_retarget(*, key: str, value: str, extra_path: bool) -> bytes:
+        name = "FilterV1" if value == "a" else "FilterV2"
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/a": {
+                            "get": {
+                                "parameters": [
+                                    {
+                                        "name": "q",
+                                        "in": "query",
+                                        "schema": {
+                                            "oneOf": [
+                                                {
+                                                    "$ref": (
+                                                        "#/components/schemas/"
+                                                        f"{name}"
+                                                    )
+                                                },
+                                                {"type": "boolean"},
+                                            ]
+                                        },
+                                    }
+                                ],
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        }
+                    },
+                    extra_path,
+                ),
+                "components": {
+                    "schemas": {
+                        "FilterV1": {"enum": [{key: "a"}]},
+                        "FilterV2": {"enum": [{key: value}]},
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    def callback_literal(
+        *, keyword: str, key: str, value: str, extra_path: bool
+    ) -> bytes:
+        literal: object = [{key: value}] if keyword == "enum" else {key: value}
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/a": {
+                            "post": {
+                                "callbacks": {
+                                    "onEvent": {
+                                        "{$request.body#/url}": {
+                                            "post": {
+                                                "requestBody": {
+                                                    "content": {
+                                                        "application/json": {
+                                                            "schema": {
+                                                                "type": "object",
+                                                                keyword: literal,
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "responses": {
+                                                    "200": {"description": "ok"}
+                                                },
+                                            }
+                                        }
+                                    }
+                                },
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        }
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    def link_literal(*, field: str, key: str, value: str, extra_path: bool) -> bytes:
+        link: dict[str, object] = {"operationId": "getUser"}
+        if field == "parameters":
+            link["parameters"] = {"id": {key: value}}
+        else:
+            link["requestBody"] = {key: value}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/users": {
+                            "get": {
+                                "responses": {
+                                    "200": {
+                                        "description": "ok",
+                                        "links": {"User": link},
+                                    }
+                                }
+                            }
+                        },
+                        "/users/{id}": {
+                            "get": {
+                                "operationId": "getUser",
+                                "parameters": [
+                                    {
+                                        "name": "id",
+                                        "in": "path",
+                                        "required": True,
+                                        "schema": {"type": "string"},
+                                    }
+                                ],
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        },
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    for where in ("query", "header"):
+        evidence = _compare(
+            pattern_const(where=where, key="title", value="a", extra_path=False),
+            pattern_const(where=where, key="title", value="b", extra_path=True),
+        )
+        assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+    retarget = _compare(
+        oneof_retarget(key="title", value="a", extra_path=False),
+        oneof_retarget(key="title", value="b", extra_path=True),
+    )
+    assert retarget.classification is not CompatibilityClassification.NON_BREAKING
+    for keyword in ("const", "enum", "default"):
+        evidence = _compare(
+            callback_literal(
+                keyword=keyword, key="title", value="a", extra_path=False
+            ),
+            callback_literal(
+                keyword=keyword, key="title", value="b", extra_path=True
+            ),
+        )
+        assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+    for field in ("parameters", "requestBody"):
+        evidence = _compare(
+            link_literal(field=field, key="title", value="a", extra_path=False),
+            link_literal(field=field, key="title", value="b", extra_path=True),
+        )
+        assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+    for key in ("tags", "x-tenant"):
+        evidence = _compare(
+            pattern_const(where="query", key=key, value="a", extra_path=False),
+            pattern_const(where="query", key=key, value="b", extra_path=True),
+        )
+        assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_operation_request_body_and_link_description_edits_stay_non_breaking() -> None:
+    def extra(paths: dict[str, object], yes: bool) -> dict[str, object]:
+        if yes:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return paths
+
+    def body_description(description: str, *, extra_path: bool) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/a": {
+                            "post": {
+                                "requestBody": {
+                                    "description": description,
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {"type": "string"}
+                                        }
+                                    },
+                                },
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        }
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    def link_description(description: str, *, extra_path: bool) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/users": {
+                            "get": {
+                                "responses": {
+                                    "200": {
+                                        "description": "ok",
+                                        "links": {
+                                            "User": {
+                                                "operationId": "getUser",
+                                                "description": description,
+                                            }
+                                        },
+                                    }
+                                }
+                            }
+                        },
+                        "/users/{id}": {
+                            "get": {
+                                "operationId": "getUser",
+                                "parameters": [
+                                    {
+                                        "name": "id",
+                                        "in": "path",
+                                        "required": True,
+                                        "schema": {"type": "string"},
+                                    }
+                                ],
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        },
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    body = _compare(
+        body_description("old", extra_path=False),
+        body_description("new", extra_path=True),
+    )
+    link = _compare(
+        link_description("old", extra_path=False),
+        link_description("new", extra_path=True),
+    )
+    assert body.classification is CompatibilityClassification.NON_BREAKING
+    assert link.classification is CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(

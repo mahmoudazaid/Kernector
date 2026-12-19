@@ -151,3 +151,74 @@ def test_shared_example_value_edit_is_not_an_opaque_mismatch() -> None:
         ).encode("utf-8")
 
     assert opaque_surfaces_differ(spec("old"), spec("new")) is False
+
+
+def test_literal_object_key_named_title_is_an_opaque_mismatch() -> None:
+    def pattern_const(value: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/a": {
+                        "get": {
+                            "parameters": [
+                                {
+                                    "name": "q",
+                                    "in": "query",
+                                    "schema": {
+                                        "type": "object",
+                                        "patternProperties": {
+                                            "^x": {"const": {"title": value}}
+                                        },
+                                    },
+                                }
+                            ],
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    def link_body(value: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/users": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "links": {
+                                        "User": {
+                                            "operationId": "getUser",
+                                            "requestBody": {"title": value},
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    },
+                    "/users/{id}": {
+                        "get": {
+                            "operationId": "getUser",
+                            "parameters": [
+                                {
+                                    "name": "id",
+                                    "in": "path",
+                                    "required": True,
+                                    "schema": {"type": "string"},
+                                }
+                            ],
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    },
+                },
+            }
+        ).encode("utf-8")
+
+    assert opaque_surfaces_differ(pattern_const("a"), pattern_const("b")) is True
+    assert opaque_surfaces_differ(link_body("a"), link_body("b")) is True
