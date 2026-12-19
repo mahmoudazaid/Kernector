@@ -718,3 +718,130 @@ def test_mapped_category_ids_exist_in_pinned_changelog() -> None:
 def test_profile_id_includes_normalizer_and_coverage() -> None:
     assert COMPARISON_PROFILE_ID.endswith("+normalizer.v1+opaque_unreported.v1")
     assert "mapper.v1+opaque.v1" in COMPARISON_PROFILE_ID
+
+
+def _query_combinator_ref_spec(schema_name: str) -> bytes:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": "query",
+                                "schema": {
+                                    "oneOf": [
+                                        {"$ref": f"#/components/schemas/{schema_name}"},
+                                        {"type": "boolean"},
+                                    ]
+                                },
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+            "components": {
+                "schemas": {
+                    "StatusV1": {"type": "string", "enum": ["a", "b", "c"]},
+                    "StatusV2": {"type": "string", "enum": ["a", "b"]},
+                    "StatusAlias": {"type": "string", "enum": ["a", "b", "c"]},
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_parameter_combinator_ref_retarget_is_a_coverage_miss() -> None:
+    baseline = _query_combinator_ref_spec("StatusV1")
+    candidate = json.loads(_query_combinator_ref_spec("StatusV2"))
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    candidate_raw = json.dumps(candidate).encode("utf-8")
+    assert coverage_status("combinator.$ref", "query_parameter_schema") != "covered"
+    assert coverage_miss_for_specs(baseline, candidate_raw) is True
+
+
+def test_reordered_parameter_combinator_members_are_not_a_coverage_miss() -> None:
+    baseline = _query_combinator_ref_spec("StatusV1")
+    candidate = json.loads(baseline)
+    members = candidate["paths"]["/a"]["get"]["parameters"][0]["schema"]["oneOf"]
+    candidate["paths"]["/a"]["get"]["parameters"][0]["schema"]["oneOf"] = list(
+        reversed(members)
+    )
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(baseline, json.dumps(candidate).encode("utf-8")) is False
+    )
+
+
+def test_alias_parameter_combinator_ref_with_same_content_is_not_a_coverage_miss() -> (
+    None
+):
+    baseline = _query_combinator_ref_spec("StatusV1")
+    candidate = json.loads(_query_combinator_ref_spec("StatusAlias"))
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(baseline, json.dumps(candidate).encode("utf-8")) is False
+    )
+
+
+def test_server_description_and_extension_edits_are_not_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "servers": [{"url": "https://a.example", "description": "Prod"}],
+            "paths": {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}},
+        }
+    ).encode("utf-8")
+    described = json.loads(baseline)
+    described["servers"][0]["description"] = "Production"
+    described["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    extended = json.loads(baseline)
+    extended["servers"][0]["x-foo"] = "bar"
+    extended["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    moved = json.loads(baseline)
+    moved["servers"][0]["url"] = "https://b.example"
+    moved["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert coverage_miss_for_specs(baseline, json.dumps(described).encode("utf-8")) is False
+    assert coverage_miss_for_specs(baseline, json.dumps(extended).encode("utf-8")) is False
+    assert coverage_miss_for_specs(baseline, json.dumps(moved).encode("utf-8")) is True
+
+
+def test_reordered_required_list_is_not_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": "query",
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "a": {"type": "string"},
+                                        "b": {"type": "string"},
+                                    },
+                                    "required": ["a", "b"],
+                                },
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.loads(baseline)
+    candidate["paths"]["/a"]["get"]["parameters"][0]["schema"]["required"] = ["b", "a"]
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(baseline, json.dumps(candidate).encode("utf-8")) is False
+    )

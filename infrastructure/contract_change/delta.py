@@ -70,6 +70,8 @@ _PARAM_IN_TO_LOCATION = {
     "path": "path_parameter_schema",
     "cookie": "cookie_parameter_schema",
 }
+_PARAMETER_SCHEMA_LOCATIONS = frozenset(_PARAM_IN_TO_LOCATION.values())
+_COMBINATOR_REF_KEYWORD = "combinator.$ref"
 
 
 def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
@@ -105,7 +107,9 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
         yield ("path", "removed")
     if set(right_paths) - set(left_paths):
         yield ("path", "added")
-    if _canonical(baseline.get("servers")) != _canonical(candidate.get("servers")):
+    if _servers_canonical(baseline.get("servers")) != _servers_canonical(
+        candidate.get("servers")
+    ):
         yield ("servers", "url")
     if _canonical(baseline.get("security")) != _canonical(candidate.get("security")):
         yield ("security", "removed")
@@ -359,7 +363,7 @@ def _schema_pairs(
     for keyword in keys:
         if keyword in _SCHEMA_WALK_KEYS:
             continue
-        if left.get(keyword) != right.get(keyword):
+        if _keyword_values_differ(str(keyword), left.get(keyword), right.get(keyword)):
             yield (location, str(keyword))
     left_items, right_items = left.get("items"), right.get("items")
     if isinstance(left_items, dict) or isinstance(right_items, dict):
@@ -408,7 +412,14 @@ def _schema_pairs(
         if isinstance(left_list, list) and isinstance(right_list, list):
             if len(left_list) != len(right_list):
                 yield (location, combinator)
-            for left_item, right_item in zip(left_list, right_list):
+            for left_item, right_item in _pair_combinator_members(left_list, right_list):
+                if (
+                    location in _PARAMETER_SCHEMA_LOCATIONS
+                    and _combinator_ref_content_changed(
+                        left_item, right_item, root_base, root_cand
+                    )
+                ):
+                    yield (location, _COMBINATOR_REF_KEYWORD)
                 yield from _schema_pairs(
                     left_item,
                     right_item,
@@ -456,6 +467,52 @@ def _param_map(params: object, root: dict) -> dict[tuple[str, str], dict]:
     return out
 
 
+def _pair_combinator_members(left: list, right: list) -> list[tuple[object, object]]:
+    """Pair combinator members: equal ones first, the rest by position."""
+    rest_right = list(right)
+    rest_left: list[object] = []
+    for member in left:
+        match = next(
+            (
+                index
+                for index, other in enumerate(rest_right)
+                if _canonical(other) == _canonical(member)
+            ),
+            None,
+        )
+        if match is None:
+            rest_left.append(member)
+        else:
+            rest_right.pop(match)
+    return list(zip(rest_left, rest_right))
+
+
+def _combinator_ref_content_changed(
+    left: object,
+    right: object,
+    root_base: dict,
+    root_cand: dict,
+) -> bool:
+    """True when combinator members retarget ``$ref`` and resolved content differs."""
+    left_ref = left.get("$ref") if isinstance(left, dict) else None
+    right_ref = right.get("$ref") if isinstance(right, dict) else None
+    if left_ref == right_ref:
+        return False
+    if left_ref is None and right_ref is None:
+        return False
+    return _structural_canonical(_resolve_ref(left, root_base)) != _structural_canonical(
+        _resolve_ref(right, root_cand)
+    )
+
+
+def _keyword_values_differ(keyword: str, left: object, right: object) -> bool:
+    if keyword == "required" and isinstance(left, list) and isinstance(right, list):
+        return sorted(_canonical(item) for item in left) != sorted(
+            _canonical(item) for item in right
+        )
+    return left != right
+
+
 def _canonical(value: object) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
@@ -470,6 +527,22 @@ def _without_text(value: object) -> object:
     if isinstance(value, list):
         return [_without_text(item) for item in value]
     return value
+
+
+def _without_text_and_extensions(value: object) -> object:
+    if isinstance(value, dict):
+        return {
+            key: _without_text_and_extensions(item)
+            for key, item in value.items()
+            if key not in _TEXT_ONLY_KEYS and not str(key).startswith("x-")
+        }
+    if isinstance(value, list):
+        return [_without_text_and_extensions(item) for item in value]
+    return value
+
+
+def _servers_canonical(value: object) -> str:
+    return _canonical(_without_text_and_extensions(value))
 
 
 def _structural_canonical(value: object) -> str:

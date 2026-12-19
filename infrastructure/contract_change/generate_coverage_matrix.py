@@ -341,7 +341,7 @@ def _combinator_object_schema(combinator: str, *names: str) -> dict:
 
 
 def _schema_shape_docs() -> list[tuple[str, str, dict, dict]]:
-    """Properties and combinators at every schema location, both directions."""
+    """Properties, combinators, and combinator ``$ref`` retargets, both directions."""
     docs: list[tuple[str, str, dict, dict]] = []
     for location in _PROPERTY_LOCATIONS:
         fewer = _wrap(location, _object_schema("x"))
@@ -372,6 +372,26 @@ def _schema_shape_docs() -> list[tuple[str, str, dict, dict]]:
             )
             docs.append((location, combinator, plain, limited))
             docs.append((location, combinator, limited, plain))
+            ref_before = _wrap(
+                location,
+                {
+                    combinator: [
+                        {"$ref": "#/components/schemas/A"},
+                        {"type": "boolean"},
+                    ]
+                },
+            )
+            ref_after = _wrap(
+                location,
+                {
+                    combinator: [
+                        {"$ref": "#/components/schemas/B"},
+                        {"type": "boolean"},
+                    ]
+                },
+            )
+            docs.append((location, "combinator.$ref", ref_before, ref_after))
+            docs.append((location, "combinator.$ref", ref_after, ref_before))
     return docs
 
 

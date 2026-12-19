@@ -272,6 +272,50 @@ def test_added_parameter_anyof_limits_are_never_non_breaking() -> None:
     assert evidence.classification is not CompatibilityClassification.NON_BREAKING
 
 
+def test_retargeted_parameter_oneof_ref_is_never_non_breaking() -> None:
+    def _spec(schema_name: str, *, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": f"#/components/schemas/{schema_name}"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {
+                        "StatusV1": {"type": "string", "enum": ["a", "b", "c"]},
+                        "StatusV2": {"type": "string", "enum": ["a", "b"]},
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec("StatusV1", extra=False),
+        _spec("StatusV2", extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(
