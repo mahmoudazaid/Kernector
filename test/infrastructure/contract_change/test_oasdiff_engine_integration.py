@@ -1,0 +1,700 @@
+"""Pinned oasdiff image integration.
+
+Local runs skip when the digest is not present. CI must set
+``OASDIFF_INTEGRATION=1`` after pre-pulling the pin; a missing image then
+fails this suite instead of skipping.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from domain.contract_change.models import CompatibilityClassification
+from infrastructure.contract_change.oasdiff_change_source import OasdiffContractChangeSource
+from infrastructure.contract_change.profile import APPROVED_DIGEST, IMAGE_REF
+from infrastructure.contract_change.runner import OfflineOasdiffRunner, build_docker_argv
+from test.domain.contract_change.conftest import make_document, make_spec
+
+pytestmark = pytest.mark.oasdiff_engine
+
+
+def _image_present() -> bool:
+    if shutil.which("docker") is None:
+        return False
+    completed = subprocess.run(
+        ["docker", "image", "inspect", IMAGE_REF, "--format", "{{json .RepoDigests}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return completed.returncode == 0 and APPROVED_DIGEST in completed.stdout
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _require_pinned_image() -> None:
+    if _image_present():
+        return
+    if os.environ.get("OASDIFF_INTEGRATION") == "1":
+        pytest.fail(
+            "OASDIFF_INTEGRATION=1 but the pinned image is missing. "
+            f"CI must pre-pull {IMAGE_REF} (--pull=never is used at compare time)."
+        )
+    pytest.skip(
+        "pinned oasdiff image is not present locally; CI sets OASDIFF_INTEGRATION=1"
+    )
+
+
+def _openapi(paths: dict) -> bytes:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+        }
+    ).encode("utf-8")
+
+
+def _production_flags(stage_dir: Path, *, name: str) -> list[str]:
+    argv = build_docker_argv(stage_dir=stage_dir, name=name)
+    image_index = argv.index(IMAGE_REF)
+    return argv[2:image_index]
+
+
+def _compare(baseline: bytes, candidate: bytes):
+    return OasdiffContractChangeSource(
+        OfflineOasdiffRunner(), timeout_seconds=30
+    ).compare(
+        baseline=make_spec(make_document(baseline)),
+        candidate=make_spec(make_document(candidate)),
+    )
+
+
+def test_common_safe_schema_changes_stay_non_breaking() -> None:
+    response_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {"x": {"type": "string"}},
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+    }
+    optional_added = json.loads(json.dumps(response_base))
+    optional_added["paths"]["/a"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["properties"]["y"] = {"type": "string"}
+    optional_removed_base = json.loads(json.dumps(optional_added))
+    required_added = json.loads(json.dumps(optional_added))
+    required_added["paths"]["/a"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["required"] = ["y"]
+    oneof_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [{"type": "string"}, {"type": "integer"}]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    oneof_added = json.loads(json.dumps(oneof_base))
+    oneof_added["paths"]["/a"]["post"]["requestBody"]["content"]["application/json"][
+        "schema"
+    ]["oneOf"].append({"type": "boolean"})
+    query_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "type": "object",
+                                "properties": {"x": {"type": "string"}},
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    query_added = json.loads(json.dumps(query_base))
+    query_added["paths"]["/a"]["get"]["parameters"][0]["schema"]["properties"]["y"] = {
+        "type": "string"
+    }
+    callback_base = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "cb": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "responses": {"200": {"description": "ok"}}
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    callback_changed = json.loads(json.dumps(callback_base))
+    callback_changed["paths"]["/a"]["post"]["callbacks"]["cb"]["{$request.body#/url}"][
+        "post"
+    ]["responses"]["200"]["description"] = "okay"
+    callback_changed["paths"]["/b"] = {
+        "get": {"responses": {"200": {"description": "ok"}}}
+    }
+    cases = (
+        (response_base, optional_added),
+        (optional_removed_base, response_base),
+        (response_base, required_added),
+        (oneof_base, oneof_added),
+        (query_base, query_added),
+        (callback_base, callback_changed),
+    )
+    for baseline, candidate in cases:
+        evidence = _compare(
+            json.dumps(baseline).encode("utf-8"),
+            json.dumps(candidate).encode("utf-8"),
+        )
+        assert evidence.classification is CompatibilityClassification.NON_BREAKING
+        assert "coverage_matrix_miss" not in evidence.comparison_limitations
+
+
+def test_dropped_parameter_object_oneof_member_is_never_non_breaking() -> None:
+    def _object(name: str) -> dict:
+        return {"type": "object", "properties": {name: {"type": "string"}}}
+
+    def _spec(members: list[dict], *, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "filter",
+                            "in": "query",
+                            "schema": {"oneOf": members},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec([_object("a"), _object("b"), _object("c")], extra=False),
+        _spec([_object("a"), _object("b")], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_added_parameter_anyof_limits_are_never_non_breaking() -> None:
+    def _spec(*, limited: bool, extra: bool) -> bytes:
+        schema: dict[str, object] = {"type": "string"}
+        if limited:
+            schema = {
+                "type": "string",
+                "anyOf": [{"maxLength": 5}, {"maxLength": 9}],
+            }
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {"name": "q", "in": "query", "schema": schema}
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(limited=False, extra=False),
+        _spec(limited=True, extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_retargeted_parameter_oneof_ref_is_never_non_breaking() -> None:
+    def _spec(schema_name: str, *, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": f"#/components/schemas/{schema_name}"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {
+                        "StatusV1": {"type": "string", "enum": ["a", "b", "c"]},
+                        "StatusV2": {"type": "string", "enum": ["a", "b"]},
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec("StatusV1", extra=False),
+        _spec("StatusV2", extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_edit_behind_unchanged_parameter_combinator_ref_is_never_non_breaking() -> None:
+    def _object(name: str) -> dict:
+        return {"type": "object", "properties": {name: {"type": "string"}}}
+
+    def _spec(members: list[dict], *, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": "#/components/schemas/Filter"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {"schemas": {"Filter": {"oneOf": members}}},
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec([_object("a"), _object("b"), _object("c")], extra=False),
+        _spec([_object("a"), _object("b")], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_tighter_limit_behind_parameter_combinator_ref_is_never_non_breaking() -> None:
+    def _spec(*, max_length: int, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": "#/components/schemas/Name"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {"Name": {"type": "string", "maxLength": max_length}}
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(max_length=20, extra=False),
+        _spec(max_length=5, extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_nested_enum_drop_with_retargeted_combinator_ref_is_never_non_breaking() -> None:
+    def _spec(*, schema_name: str, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": f"#/components/schemas/{schema_name}"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {
+                        "Status": {"type": "string", "enum": enum},
+                        "FilterV1": {
+                            "type": "object",
+                            "properties": {
+                                "status": {"$ref": "#/components/schemas/Status"}
+                            },
+                        },
+                        "FilterV2": {
+                            "type": "object",
+                            "properties": {
+                                "status": {"$ref": "#/components/schemas/Status"}
+                            },
+                        },
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(schema_name="FilterV1", enum=["a", "b", "c"], extra=False),
+        _spec(schema_name="FilterV2", enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_tags_property_narrowing_with_retargeted_combinator_ref_is_never_non_breaking() -> (
+    None
+):
+    def _spec(*, schema_name: str, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "schema": {
+                                "oneOf": [
+                                    {"$ref": f"#/components/schemas/{schema_name}"},
+                                    {"type": "boolean"},
+                                ]
+                            },
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {
+                    "schemas": {
+                        "FilterV1": {
+                            "type": "object",
+                            "properties": {
+                                "tags": {"type": "string", "enum": enum}
+                            },
+                        },
+                        "FilterV2": {
+                            "type": "object",
+                            "properties": {
+                                "tags": {"type": "string", "enum": enum}
+                            },
+                        },
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        _spec(schema_name="FilterV1", enum=["a", "b", "c"], extra=False),
+        _spec(schema_name="FilterV2", enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_text_named_callback_schema_change_is_never_non_breaking() -> None:
+    def spec(*, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "tags": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "requestBody": {
+                                        "content": {
+                                            "application/json": {
+                                                "schema": {
+                                                    "type": "string",
+                                                    "enum": enum,
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "responses": {"200": {"description": "ok"}},
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        spec(enum=["a", "b", "c"], extra=False),
+        spec(enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_text_named_encoding_header_change_is_never_non_breaking() -> None:
+    def spec(*, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "multipart/form-data": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {"tags": {"type": "string"}},
+                                },
+                                "encoding": {
+                                    "tags": {
+                                        "headers": {
+                                            "X-Tag": {
+                                                "schema": {
+                                                    "type": "string",
+                                                    "enum": enum,
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(
+        spec(enum=["a", "b", "c"], extra=False),
+        spec(enum=["a", "b"], extra=True),
+    )
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def test_pinned_image_reports_removed_path_as_breaking() -> None:
+    baseline = make_spec(
+        make_document(
+            _openapi({"/items": {"get": {"responses": {"200": {"description": "ok"}}}}})
+        )
+    )
+    candidate = make_spec(make_document(_openapi({})))
+    evidence = OasdiffContractChangeSource(
+        OfflineOasdiffRunner(), timeout_seconds=30
+    ).compare(baseline=baseline, candidate=candidate)
+    assert evidence.classification is CompatibilityClassification.BREAKING
+    assert evidence.engine_name == "oasdiff"
+    assert evidence.engine_version == "1.44.0"
+    assert any(item.classification is CompatibilityClassification.BREAKING for item in evidence.changes)
+
+
+def test_runner_argv_enforces_network_none_and_pull_never() -> None:
+    argv = build_docker_argv(stage_dir=Path("/tmp/stage"), name="probe")
+    assert "--network=none" in argv
+    assert "--pull=never" in argv
+    assert "--open" not in argv
+    assert IMAGE_REF in argv
+    assert any(part.startswith("@sha256:") or "@sha256:" in part for part in (IMAGE_REF,))
+
+
+def test_container_cannot_read_host_path_outside_staged_volume(tmp_path: Path) -> None:
+    """Probe filesystem confinement using production docker flags."""
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    (stage / "probe.txt").write_text("visible", encoding="utf-8")
+    secret = tmp_path / "host-secret.txt"
+    secret.write_text("secret", encoding="utf-8")
+    flags = _production_flags(stage, name="kernector-oasdiff-confine")
+    assert "--network=none" in flags
+    assert "--pull=never" in flags
+    assert "--read-only" in flags
+    completed = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            *flags,
+            "--entrypoint",
+            "sh",
+            IMAGE_REF,
+            "-c",
+            f"test -r /fixtures/probe.txt && test ! -r {secret.as_posix()!r}",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr
+
+
+
+def test_container_network_mode_is_none() -> None:
+    name = "kernector-oasdiff-netprobe"
+    subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
+    try:
+        start = subprocess.run(
+            [
+                "docker",
+                "run",
+                "-d",
+                "--name",
+                name,
+                "--pull=never",
+                "--network=none",
+                "--entrypoint",
+                "sleep",
+                IMAGE_REF,
+                "30",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        if start.returncode != 0:
+            if os.environ.get("OASDIFF_INTEGRATION") == "1":
+                pytest.fail(f"could not start probe container: {start.stderr}")
+            pytest.skip(f"could not start probe container: {start.stderr}")
+        inspect = subprocess.run(
+            ["docker", "inspect", "-f", "{{.HostConfig.NetworkMode}}", name],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        assert inspect.returncode == 0
+        assert inspect.stdout.strip() == "none"
+    finally:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)

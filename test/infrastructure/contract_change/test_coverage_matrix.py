@@ -1,0 +1,1191 @@
+"""Generated coverage matrix is the production source of truth."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from infrastructure.contract_change.category_map import _EXACT, change_category
+from infrastructure.contract_change.coverage import coverage_status, covered_pairs
+from infrastructure.contract_change import delta
+from infrastructure.contract_change.delta import coverage_miss_for_specs
+from infrastructure.contract_change.profile import COMPARISON_PROFILE_ID, COVERAGE_MATRIX_ID
+from domain.contract_change.models import ChangeCategory
+
+_MATRIX = Path(__file__).resolve().parents[3] / "infrastructure/contract_change/coverage_matrix.json"
+_IDS = Path(__file__).resolve().parent / "changelog_check_ids.json"
+
+
+def test_production_coverage_module_does_not_read_the_spike() -> None:
+    root = Path(__file__).resolve().parents[3] / "infrastructure/contract_change"
+    source = (root / "coverage.py").read_text(encoding="utf-8")
+    generator = (root / "generate_coverage_matrix.py").read_text(encoding="utf-8")
+    assert "735_api_contract_change" not in source
+    assert "opaque_unreported_cases" not in source
+    assert "735_api_contract_change" not in generator
+    payload = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    assert payload.get("generator") == (
+        "infrastructure/contract_change/generate_coverage_matrix.py"
+    )
+    assert payload["matrix_id"] == COVERAGE_MATRIX_ID
+    assert payload["covered"]
+    assert payload["unreported"]
+    assert ("path", "added") in covered_pairs()
+
+
+def test_unparseable_specs_are_a_coverage_miss() -> None:
+    assert coverage_miss_for_specs(b"not-json", b"{}") is True
+
+
+def test_unreported_changed_pair_is_a_coverage_miss() -> None:
+    assert coverage_status("enum", "response_header_schema") == "unreported"
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "headers": {
+                                    "X-Test": {
+                                        "schema": {
+                                            "type": "string",
+                                            "enum": ["a"],
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = baseline.replace(b'"enum": ["a"]', b'"enum": ["a", "b"]')
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_unknown_changed_pair_is_a_coverage_miss(monkeypatch) -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"type": "string"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = baseline.replace(b'"type": "string"', b'"type": "integer"')
+    assert coverage_status("type", "response_body_schema") == "covered"
+    assert coverage_miss_for_specs(baseline, candidate) is False
+    monkeypatch.setattr(
+        "infrastructure.contract_change.delta.coverage_status",
+        lambda keyword, location: "unknown",
+    )
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_min_items_change_is_emitted_for_coverage() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "requestBody": {
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "x": {
+                                                "type": "array",
+                                                "items": {"type": "string"},
+                                                "minItems": 1,
+                                            }
+                                        },
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "requestBody": {
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "x": {
+                                                "type": "array",
+                                                "items": {"type": "string"},
+                                            }
+                                        },
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    status = coverage_status("minItems", "request_property")
+    assert status in {"covered", "unreported"}
+    assert coverage_miss_for_specs(baseline, candidate) is (status != "covered")
+
+
+def _xml_pair(document: dict) -> tuple[bytes, bytes]:
+    candidate = json.loads(json.dumps(document))
+    schema = candidate
+    for key in document["_xml_path"]:
+        schema = schema[key]
+    schema["xml"] = {"name": "value"}
+    baseline = json.loads(json.dumps(document))
+    baseline.pop("_xml_path")
+    candidate.pop("_xml_path")
+    return json.dumps(baseline).encode("utf-8"), json.dumps(candidate).encode("utf-8")
+
+
+def test_unlisted_keyword_behind_component_refs_is_a_coverage_miss() -> None:
+    cases = (
+        {
+            "_xml_path": [
+                "components",
+                "requestBodies",
+                "B",
+                "content",
+                "application/json",
+                "schema",
+            ],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "requestBody": {"$ref": "#/components/requestBodies/B"},
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+            "components": {
+                "requestBodies": {
+                    "B": {
+                        "content": {
+                            "application/json": {"schema": {"type": "string"}}
+                        }
+                    }
+                }
+            },
+        },
+        {
+            "_xml_path": ["components", "parameters", "Q", "schema"],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "parameters": [{"$ref": "#/components/parameters/Q"}],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+            "components": {
+                "parameters": {
+                    "Q": {"name": "q", "in": "query", "schema": {"type": "string"}}
+                }
+            },
+        },
+        {
+            "_xml_path": [
+                "components",
+                "pathItems",
+                "P",
+                "get",
+                "responses",
+                "200",
+                "content",
+                "application/json",
+                "schema",
+            ],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/a": {"$ref": "#/components/pathItems/P"}},
+            "components": {
+                "pathItems": {
+                    "P": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {"type": "string"}
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        },
+        {
+            "_xml_path": [
+                "components",
+                "responses",
+                "R",
+                "content",
+                "application/json",
+                "schema",
+            ],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {"get": {"responses": {"200": {"$ref": "#/components/responses/R"}}}}
+            },
+            "components": {
+                "responses": {
+                    "R": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {"schema": {"type": "string"}}
+                        },
+                    }
+                }
+            },
+        },
+        {
+            "_xml_path": ["components", "headers", "H", "schema"],
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "headers": {"X": {"$ref": "#/components/headers/H"}},
+                            }
+                        }
+                    }
+                }
+            },
+            "components": {"headers": {"H": {"schema": {"type": "string"}}}},
+        },
+    )
+    for document in cases:
+        baseline, candidate = _xml_pair(document)
+        assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def _response_object(*, extra: bool = False, required: bool = False) -> bytes:
+    schema: dict[str, object] = {
+        "type": "object",
+        "properties": {"x": {"type": "string"}},
+    }
+    if extra:
+        schema["properties"] = {
+            "x": {"type": "string"},
+            "y": {"type": "string"},
+        }
+        if required:
+            schema["required"] = ["y"]
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {"application/json": {"schema": schema}},
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_common_property_and_combinator_pairs_are_listed() -> None:
+    assert coverage_status("properties", "response_property") != "unknown"
+    assert coverage_status("properties", "query_parameter_schema") != "unknown"
+    assert coverage_status("oneOf", "body_root_schema") != "unknown"
+    assert coverage_status("anyOf", "response_body_schema") != "unknown"
+    assert coverage_status("allOf", "request_property") != "unknown"
+    assert coverage_status("oneOf", "query_parameter_schema") == "unreported"
+    assert coverage_status("anyOf", "query_parameter_schema") == "unreported"
+    assert coverage_miss_for_specs(_response_object(), _response_object(extra=True)) is False
+    assert (
+        coverage_miss_for_specs(
+            _response_object(), _response_object(extra=True, required=True)
+        )
+        is False
+    )
+
+
+def test_callback_description_only_change_is_not_a_coverage_miss() -> None:
+    baseline = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "cb": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "responses": {"200": {"description": "ok"}}
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        },
+    }
+    candidate = json.loads(json.dumps(baseline))
+    candidate["paths"]["/a"]["post"]["callbacks"]["cb"]["{$request.body#/url}"][
+        "post"
+    ]["responses"]["200"]["description"] = "okay"
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(
+            json.dumps(baseline).encode("utf-8"),
+            json.dumps(candidate).encode("utf-8"),
+        )
+        is False
+    )
+
+
+def test_shared_ref_walk_keeps_each_schema_location() -> None:
+    def spec(*, schema_type: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/a": {
+                        "get": {
+                            "parameters": [
+                                {
+                                    "name": "q",
+                                    "in": "query",
+                                    "schema": {"$ref": "#/components/schemas/Code"},
+                                }
+                            ],
+                            "responses": {"200": {"description": "ok"}},
+                        },
+                        "post": {
+                            "requestBody": {
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "$ref": "#/components/schemas/Code"
+                                        }
+                                    }
+                                }
+                            },
+                            "responses": {"200": {"description": "ok"}},
+                        },
+                    }
+                },
+                "components": {"schemas": {"Code": {"type": schema_type}}},
+            }
+        ).encode("utf-8")
+
+    pairs = set(
+        delta._changed_pairs(
+            json.loads(spec(schema_type="string")),
+            json.loads(spec(schema_type="integer")),
+        )
+    )
+    assert ("query_parameter_schema", "type") in pairs
+    assert ("body_root_schema", "type") in pairs
+
+
+def test_coverage_walk_limit_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(delta, "_VISIT_LIMIT", 0)
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"type": "string"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"type": "integer"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def _large_unique_spec(*, operations: int, properties: int, extra: bool = False) -> bytes:
+    paths: dict[str, object] = {}
+    schema = {
+        "type": "object",
+        "properties": {
+            f"f{index}": {"type": "string", "minLength": 1}
+            for index in range(properties)
+        },
+    }
+    for index in range(operations):
+        paths[f"/p{index}"] = {
+            "get": {
+                "parameters": [{"name": "q", "in": "query", "schema": schema}],
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": schema}},
+                    }
+                },
+            },
+            "post": {
+                "requestBody": {
+                    "content": {"application/json": {"schema": schema}}
+                },
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": schema}},
+                    }
+                },
+            },
+        }
+    if extra:
+        paths["/new"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+        }
+    ).encode("utf-8")
+
+
+def test_large_generated_spec_stays_within_coverage_visit_budget() -> None:
+    baseline = _large_unique_spec(operations=400, properties=30)
+    candidate = _large_unique_spec(operations=400, properties=30, extra=True)
+    assert coverage_miss_for_specs(baseline, candidate) is False
+
+
+def test_callback_schema_change_is_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "callbacks": {
+                            "cb": {
+                                "{$request.body#/url}": {
+                                    "post": {
+                                        "responses": {
+                                            "200": {"description": "ok"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "post": {
+                        "callbacks": {
+                            "cb": {
+                                "{$request.body#/url}": {
+                                    "post": {
+                                        "responses": {
+                                            "200": {
+                                                "description": "ok",
+                                                "content": {
+                                                    "application/json": {
+                                                        "schema": {
+                                                            "type": "string",
+                                                            "xml": {"name": "value"},
+                                                        }
+                                                    }
+                                                },
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_status("changed", "callbacks") == "unknown"
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_unlisted_keyword_on_real_documents_is_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"type": "string"}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "string",
+                                            "xml": {"name": "value"},
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_status("xml", "response_body_schema") == "unknown"
+    assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_mapped_category_ids_exist_in_pinned_changelog() -> None:
+    ids = {row["id"] for row in json.loads(_IDS.read_text(encoding="utf-8"))}
+    missing = sorted(change_id for change_id in _EXACT if change_id not in ids)
+    assert missing == []
+    assert change_category("endpoint-added") is ChangeCategory.ENDPOINT_ADDED
+    assert change_category("request-property-type-changed") is ChangeCategory.TYPE_FORMAT
+    assert (
+        change_category("request-property-became-required")
+        is ChangeCategory.REQUIRED_OPTIONAL
+    )
+    assert (
+        change_category("request-parameter-enum-value-removed")
+        is ChangeCategory.PARAMETER_VALIDATION
+    )
+    assert (
+        change_category("api-security-anonymous-access-removed")
+        is ChangeCategory.AUTH_SECURITY
+    )
+    assert (
+        change_category("response-required-property-removed")
+        is ChangeCategory.FIELD_REMOVED
+    )
+    assert (
+        change_category("request-property-enum-value-removed")
+        is ChangeCategory.REQUEST_SCHEMA
+    )
+    assert (
+        change_category("request-property-default-value-added")
+        is ChangeCategory.REQUEST_SCHEMA
+    )
+    assert (
+        change_category("request-property-min-length-set")
+        is ChangeCategory.REQUEST_SCHEMA
+    )
+    rows = json.loads(_IDS.read_text(encoding="utf-8"))
+    unknown = [
+        row["id"]
+        for row in rows
+        if change_category(row["id"]) is ChangeCategory.UNKNOWN
+    ]
+    assert unknown == []
+    mislabeled_fields = [
+        row["id"]
+        for row in rows
+        if change_category(row["id"])
+        in {ChangeCategory.FIELD_ADDED, ChangeCategory.FIELD_REMOVED}
+        and (
+            "enum" in row["id"]
+            or "default-value" in row["id"]
+            or "min-length" in row["id"]
+        )
+    ]
+    assert mislabeled_fields == []
+    assert "api-path-added" not in ids
+    for change_id in (
+        "request-property-type-changed",
+        "request-property-became-required",
+        "request-parameter-enum-value-removed",
+        "api-security-anonymous-access-removed",
+        "endpoint-added",
+    ):
+        assert change_id in ids
+
+
+def test_profile_id_includes_normalizer_and_coverage() -> None:
+    assert COMPARISON_PROFILE_ID.endswith("+normalizer.v1+opaque_unreported.v1")
+    assert "mapper.v1+opaque.v1" in COMPARISON_PROFILE_ID
+
+
+def _query_combinator_ref_spec(schema_name: str) -> bytes:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": "query",
+                                "schema": {
+                                    "oneOf": [
+                                        {"$ref": f"#/components/schemas/{schema_name}"},
+                                        {"type": "boolean"},
+                                    ]
+                                },
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+            "components": {
+                "schemas": {
+                    "StatusV1": {"type": "string", "enum": ["a", "b", "c"]},
+                    "StatusV2": {"type": "string", "enum": ["a", "b"]},
+                    "StatusAlias": {"type": "string", "enum": ["a", "b", "c"]},
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_parameter_combinator_ref_retarget_is_a_coverage_miss() -> None:
+    baseline = _query_combinator_ref_spec("StatusV1")
+    candidate = json.loads(_query_combinator_ref_spec("StatusV2"))
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    candidate_raw = json.dumps(candidate).encode("utf-8")
+    assert coverage_status("combinator.$ref", "query_parameter_schema") != "covered"
+    assert coverage_miss_for_specs(baseline, candidate_raw) is True
+
+
+def test_reordered_parameter_combinator_members_are_not_a_coverage_miss() -> None:
+    baseline = _query_combinator_ref_spec("StatusV1")
+    candidate = json.loads(baseline)
+    members = candidate["paths"]["/a"]["get"]["parameters"][0]["schema"]["oneOf"]
+    candidate["paths"]["/a"]["get"]["parameters"][0]["schema"]["oneOf"] = list(
+        reversed(members)
+    )
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(baseline, json.dumps(candidate).encode("utf-8")) is False
+    )
+
+
+def test_alias_parameter_combinator_ref_with_same_content_is_not_a_coverage_miss() -> (
+    None
+):
+    baseline = _query_combinator_ref_spec("StatusV1")
+    candidate = json.loads(_query_combinator_ref_spec("StatusAlias"))
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(baseline, json.dumps(candidate).encode("utf-8")) is False
+    )
+
+
+def test_server_description_and_extension_edits_are_not_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "servers": [{"url": "https://a.example", "description": "Prod"}],
+            "paths": {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}},
+        }
+    ).encode("utf-8")
+    described = json.loads(baseline)
+    described["servers"][0]["description"] = "Production"
+    described["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    extended = json.loads(baseline)
+    extended["servers"][0]["x-foo"] = "bar"
+    extended["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    moved = json.loads(baseline)
+    moved["servers"][0]["url"] = "https://b.example"
+    moved["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert coverage_miss_for_specs(baseline, json.dumps(described).encode("utf-8")) is False
+    assert coverage_miss_for_specs(baseline, json.dumps(extended).encode("utf-8")) is False
+    assert coverage_miss_for_specs(baseline, json.dumps(moved).encode("utf-8")) is True
+
+
+def _parameter_combinator_spec(
+    *,
+    location_in: str,
+    member: dict,
+    components: dict,
+    extra: bool = False,
+) -> bytes:
+    name = "id" if location_in == "path" else "q"
+    path = "/a/{id}" if location_in == "path" else "/a"
+    parameter = {
+        "name": name,
+        "in": location_in,
+        "schema": {"oneOf": [member, {"type": "boolean"}]},
+    }
+    if location_in == "path":
+        parameter["required"] = True
+    paths: dict[str, object] = {
+        path: {
+            "get": {
+                "parameters": [parameter],
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+    }
+    if extra:
+        paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": components},
+        }
+    ).encode("utf-8")
+
+
+def test_edit_behind_unchanged_parameter_combinator_ref_is_a_coverage_miss() -> None:
+    def _object(name: str) -> dict:
+        return {"type": "object", "properties": {name: {"type": "string"}}}
+
+    for location_in in ("query", "header", "path", "cookie"):
+        baseline = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/Filter"},
+            components={"Filter": {"oneOf": [_object("a"), _object("b"), _object("c")]}},
+        )
+        candidate = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/Filter"},
+            components={"Filter": {"oneOf": [_object("a"), _object("b")]}},
+            extra=True,
+        )
+        assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_tighter_limit_behind_parameter_combinator_ref_is_a_coverage_miss() -> None:
+    cases = (
+        (
+            "Name",
+            {"type": "string", "maxLength": 20},
+            {"type": "string", "maxLength": 5},
+        ),
+        (
+            "Age",
+            {"type": "integer", "minimum": 1},
+            {"type": "integer", "minimum": 10},
+        ),
+        (
+            "Tags",
+            {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            {"type": "array", "items": {"type": "string"}, "minItems": 3},
+        ),
+    )
+    for location_in in ("query", "header", "path", "cookie"):
+        for schema_name, before, after in cases:
+            baseline = _parameter_combinator_spec(
+                location_in=location_in,
+                member={"$ref": f"#/components/schemas/{schema_name}"},
+                components={schema_name: before},
+            )
+            candidate = _parameter_combinator_spec(
+                location_in=location_in,
+                member={"$ref": f"#/components/schemas/{schema_name}"},
+                components={schema_name: after},
+                extra=True,
+            )
+            assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_nested_ref_change_with_retargeted_combinator_member_is_a_coverage_miss() -> (
+    None
+):
+    components_before = {
+        "Status": {"type": "string", "enum": ["a", "b", "c"]},
+        "FilterV1": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+        "FilterV2": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+    }
+    components_after = {
+        "Status": {"type": "string", "enum": ["a", "b"]},
+        "FilterV1": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+        "FilterV2": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+    }
+    for location_in in ("query", "header", "path", "cookie"):
+        baseline = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/FilterV1"},
+            components=components_before,
+        )
+        candidate = _parameter_combinator_spec(
+            location_in=location_in,
+            member={"$ref": "#/components/schemas/FilterV2"},
+            components=components_after,
+            extra=True,
+        )
+        assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_text_named_property_narrowing_with_retargeted_combinator_ref_is_a_coverage_miss() -> (
+    None
+):
+    for field in ("tags", "title"):
+        components_before = {
+            "FilterV1": {
+                "type": "object",
+                "properties": {field: {"type": "string", "enum": ["a", "b", "c"]}},
+            },
+            "FilterV2": {
+                "type": "object",
+                "properties": {field: {"type": "string", "enum": ["a", "b", "c"]}},
+            },
+        }
+        components_after = {
+            "FilterV1": {
+                "type": "object",
+                "properties": {field: {"type": "string", "enum": ["a", "b"]}},
+            },
+            "FilterV2": {
+                "type": "object",
+                "properties": {field: {"type": "string", "enum": ["a", "b"]}},
+            },
+        }
+        for location_in in ("query", "header", "path", "cookie"):
+            baseline = _parameter_combinator_spec(
+                location_in=location_in,
+                member={"$ref": "#/components/schemas/FilterV1"},
+                components=components_before,
+            )
+            candidate = _parameter_combinator_spec(
+                location_in=location_in,
+                member={"$ref": "#/components/schemas/FilterV2"},
+                components=components_after,
+                extra=True,
+            )
+            assert coverage_miss_for_specs(baseline, candidate) is True
+
+
+def test_alias_retarget_with_text_only_property_edits_is_not_a_coverage_miss() -> None:
+    components = {
+        "FilterV1": {
+            "type": "object",
+            "properties": {"tags": {"type": "string", "description": "old"}},
+        },
+        "FilterAlias": {
+            "type": "object",
+            "properties": {"tags": {"type": "string", "description": "new"}},
+        },
+    }
+    baseline = _parameter_combinator_spec(
+        location_in="query",
+        member={"$ref": "#/components/schemas/FilterV1"},
+        components=components,
+    )
+    candidate = _parameter_combinator_spec(
+        location_in="query",
+        member={"$ref": "#/components/schemas/FilterAlias"},
+        components=components,
+        extra=True,
+    )
+    assert coverage_miss_for_specs(baseline, candidate) is False
+
+
+def test_text_named_callback_schema_change_is_a_coverage_miss() -> None:
+    def spec(*, enum: list[str], extra: bool, description: str = "ok") -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "tags": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "requestBody": {
+                                        "content": {
+                                            "application/json": {
+                                                "schema": {
+                                                    "type": "string",
+                                                    "enum": enum,
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "responses": {
+                                        "200": {"description": description}
+                                    },
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    assert coverage_miss_for_specs(
+        spec(enum=["a", "b", "c"], extra=False),
+        spec(enum=["a", "b"], extra=True),
+    ) is True
+    assert coverage_miss_for_specs(
+        spec(enum=["a", "b"], extra=False, description="old"),
+        spec(enum=["a", "b"], extra=True, description="new"),
+    ) is False
+
+
+def test_text_named_callback_header_change_is_a_coverage_miss() -> None:
+    def spec(*, enum: list[str], extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "post": {
+                    "callbacks": {
+                        "onEvent": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "responses": {
+                                        "200": {
+                                            "description": "ok",
+                                            "headers": {
+                                                "description": {
+                                                    "schema": {
+                                                        "type": "string",
+                                                        "enum": enum,
+                                                    }
+                                                }
+                                            },
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    assert coverage_miss_for_specs(
+        spec(enum=["a", "b", "c"], extra=False),
+        spec(enum=["a", "b"], extra=True),
+    ) is True
+
+
+def test_text_named_server_variable_change_is_a_coverage_miss() -> None:
+    def spec(*, default: str, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {"get": {"responses": {"200": {"description": "ok"}}}}
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "servers": [
+                    {
+                        "url": "https://{description}.example.test",
+                        "variables": {"description": {"default": default}},
+                    }
+                ],
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    assert coverage_miss_for_specs(
+        spec(default="api", extra=False),
+        spec(default="v2", extra=True),
+    ) is True
+
+
+def test_nested_alias_retarget_with_same_expanded_content_is_not_a_coverage_miss() -> (
+    None
+):
+    components = {
+        "Status": {"type": "string", "enum": ["a", "b", "c"]},
+        "FilterV1": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+        "FilterAlias": {
+            "type": "object",
+            "properties": {"status": {"$ref": "#/components/schemas/Status"}},
+        },
+    }
+    baseline = _parameter_combinator_spec(
+        location_in="query",
+        member={"$ref": "#/components/schemas/FilterV1"},
+        components=components,
+    )
+    candidate = _parameter_combinator_spec(
+        location_in="query",
+        member={"$ref": "#/components/schemas/FilterAlias"},
+        components=components,
+        extra=True,
+    )
+    assert coverage_miss_for_specs(baseline, candidate) is False
+
+
+def test_reordered_required_list_is_not_a_coverage_miss() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": "query",
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "a": {"type": "string"},
+                                        "b": {"type": "string"},
+                                    },
+                                    "required": ["a", "b"],
+                                },
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.loads(baseline)
+    candidate["paths"]["/a"]["get"]["parameters"][0]["schema"]["required"] = ["b", "a"]
+    candidate["paths"]["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert (
+        coverage_miss_for_specs(baseline, json.dumps(candidate).encode("utf-8")) is False
+    )

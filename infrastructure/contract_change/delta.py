@@ -1,0 +1,636 @@
+"""Detect keyword×location deltas between two OpenAPI documents.
+
+Used to fail closed when a changed pair is unreported or absent from the
+generated coverage matrix. Parse failures count as a miss.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Iterator
+
+from infrastructure.contract_change.coverage import coverage_status
+from infrastructure.contract_change.opaque import load_document
+
+_VISIT_LIMIT = 1_000_000
+_TIME_LIMIT_SECONDS = 2.0
+
+
+class _WalkLimit(Exception):
+    """Raised when the coverage walk exceeds its work or time budget."""
+
+
+class _Budget:
+    def __init__(self) -> None:
+        self.visits = 0
+        self.deadline = time.monotonic() + _TIME_LIMIT_SECONDS
+
+    def tick(self) -> None:
+        self.visits += 1
+        if self.visits > _VISIT_LIMIT or time.monotonic() > self.deadline:
+            raise _WalkLimit
+
+
+_OPS = frozenset(
+    {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+)
+_TEXT_ONLY_KEYS = frozenset(
+    {
+        "description",
+        "summary",
+        "title",
+        "example",
+        "examples",
+        "externalDocs",
+        "tags",
+        "deprecated",
+    }
+)
+_NAME_MAPS = frozenset(
+    {
+        "properties",
+        "patternProperties",
+        "dependentSchemas",
+        "dependentRequired",
+        "$defs",
+        "definitions",
+        "callbacks",
+        "headers",
+        "content",
+        "encoding",
+        "links",
+        "responses",
+        "requestBodies",
+        "schemas",
+        "securitySchemes",
+        "paths",
+        "webhooks",
+        "mapping",
+        "variables",
+    }
+)
+_SCHEMA_WALK_KEYS = (
+    "properties",
+    "items",
+    "additionalProperties",
+    "unevaluatedProperties",
+    "unevaluatedItems",
+    "contains",
+    "not",
+    "propertyNames",
+    "if",
+    "then",
+    "else",
+    "allOf",
+    "oneOf",
+    "anyOf",
+    "prefixItems",
+)
+_PARAM_IN_TO_LOCATION = {
+    "query": "query_parameter_schema",
+    "header": "header_parameter_schema",
+    "path": "path_parameter_schema",
+    "cookie": "cookie_parameter_schema",
+}
+_PARAMETER_SCHEMA_LOCATIONS = frozenset(_PARAM_IN_TO_LOCATION.values())
+_PARAMETER_COMBINATOR_LOCATION = {
+    "query_parameter_schema": "query_parameter_combinator_schema",
+    "header_parameter_schema": "header_parameter_combinator_schema",
+    "path_parameter_schema": "path_parameter_combinator_schema",
+    "cookie_parameter_schema": "cookie_parameter_combinator_schema",
+}
+_PARAMETER_COMBINATOR_LOCATIONS = frozenset(_PARAMETER_COMBINATOR_LOCATION.values())
+_COMBINATOR_REF_KEYWORD = "combinator.$ref"
+_COMBINATOR_REF_LOCATIONS = _PARAMETER_SCHEMA_LOCATIONS | _PARAMETER_COMBINATOR_LOCATIONS
+
+
+def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
+    """True when a changed pair is not covered, or the documents cannot be parsed.
+
+    Unreported pairs are known engine misses and fail closed here so a silent
+    change cannot map to ``non_breaking``.
+    """
+    try:
+        baseline = load_document(baseline_raw)
+        candidate = load_document(candidate_raw)
+    except (UnicodeDecodeError, ValueError, json.JSONDecodeError):
+        return True
+    if not isinstance(baseline, dict) or not isinstance(candidate, dict):
+        return True
+    try:
+        for location, keyword in _changed_pairs(baseline, candidate):
+            if coverage_status(keyword, location) != "covered":
+                return True
+    except (_WalkLimit, RecursionError):
+        return True
+    return False
+
+
+def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]:
+    seen: set[tuple[str, str, str, str]] = set()
+    budget = _Budget()
+    left_paths = baseline.get("paths") if isinstance(baseline.get("paths"), dict) else {}
+    right_paths = (
+        candidate.get("paths") if isinstance(candidate.get("paths"), dict) else {}
+    )
+    if set(left_paths) - set(right_paths):
+        yield ("path", "removed")
+    if set(right_paths) - set(left_paths):
+        yield ("path", "added")
+    if _servers_canonical(baseline.get("servers")) != _servers_canonical(
+        candidate.get("servers")
+    ):
+        yield ("servers", "url")
+    if _canonical(baseline.get("security")) != _canonical(candidate.get("security")):
+        yield ("security", "removed")
+    if _canonical(baseline.get("webhooks")) != _canonical(candidate.get("webhooks")):
+        yield ("webhooks", "changed")
+    for path in set(left_paths) & set(right_paths):
+        left_item = _resolve_ref(left_paths[path], baseline)
+        right_item = _resolve_ref(right_paths[path], candidate)
+        if not isinstance(left_item, dict) or not isinstance(right_item, dict):
+            continue
+        yield from _path_item_pairs(
+            left_item, right_item, baseline, candidate, seen=seen, budget=budget
+        )
+
+
+def _path_item_pairs(
+    left: dict,
+    right: dict,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
+) -> Iterator[tuple[str, str]]:
+    yield from _parameter_list_pairs(
+        left.get("parameters"),
+        right.get("parameters"),
+        root_base,
+        root_cand,
+        seen=seen,
+        budget=budget,
+    )
+    for op in _OPS:
+        if op not in left or op not in right:
+            continue
+        left_op, right_op = left[op], right[op]
+        if not isinstance(left_op, dict) or not isinstance(right_op, dict):
+            continue
+        yield from _operation_pairs(
+            left_op, right_op, root_base, root_cand, seen=seen, budget=budget
+        )
+
+
+def _operation_pairs(
+    left: dict,
+    right: dict,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
+) -> Iterator[tuple[str, str]]:
+    if _canonical(left.get("security")) != _canonical(right.get("security")):
+        yield ("security", "removed")
+    yield from _parameter_list_pairs(
+        left.get("parameters"),
+        right.get("parameters"),
+        root_base,
+        root_cand,
+        seen=seen,
+        budget=budget,
+    )
+    left_body = _resolve_ref(left.get("requestBody"), root_base)
+    right_body = _resolve_ref(right.get("requestBody"), root_cand)
+    if isinstance(left_body, dict) and isinstance(right_body, dict):
+        if left_body.get("required") != right_body.get("required"):
+            yield ("request_body", "required")
+        yield from _content_schema_pairs(
+            left_body.get("content"),
+            right_body.get("content"),
+            root_location="body_root_schema",
+            property_location="request_property",
+            root_base=root_base,
+            root_cand=root_cand,
+            seen=seen,
+            budget=budget,
+        )
+    if _structural_canonical(
+        left.get("callbacks"), names=True
+    ) != _structural_canonical(right.get("callbacks"), names=True):
+        yield ("callbacks", "changed")
+    left_res = left.get("responses") if isinstance(left.get("responses"), dict) else {}
+    right_res = right.get("responses") if isinstance(right.get("responses"), dict) else {}
+    if set(left_res) - set(right_res):
+        yield ("response_status", "removed")
+    for code in set(left_res) & set(right_res):
+        left_r = _resolve_ref(left_res[code], root_base)
+        right_r = _resolve_ref(right_res[code], root_cand)
+        if not isinstance(left_r, dict) or not isinstance(right_r, dict):
+            continue
+        yield from _content_schema_pairs(
+            left_r.get("content"),
+            right_r.get("content"),
+            root_location="response_body_schema",
+            property_location="response_property",
+            root_base=root_base,
+            root_cand=root_cand,
+            seen=seen,
+            budget=budget,
+        )
+        yield from _header_pairs(
+            left_r.get("headers"),
+            right_r.get("headers"),
+            root_base,
+            root_cand,
+            seen=seen,
+            budget=budget,
+        )
+
+
+def _parameter_list_pairs(
+    left: object,
+    right: object,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
+) -> Iterator[tuple[str, str]]:
+    left_map = _param_map(left, root_base)
+    right_map = _param_map(right, root_cand)
+    if set(left_map) - set(right_map):
+        yield ("parameter", "removed")
+    for key in set(left_map) & set(right_map):
+        left_p, right_p = left_map[key], right_map[key]
+        location = _PARAM_IN_TO_LOCATION.get(key[0], "query_parameter_schema")
+        if left_p.get("explode") != right_p.get("explode"):
+            yield ("query_parameter", "explode")
+        if left_p.get("style") != right_p.get("style"):
+            yield ("query_parameter", "style")
+        yield from _schema_pairs(
+            left_p.get("schema"),
+            right_p.get("schema"),
+            location,
+            root_base,
+            root_cand,
+            seen=seen,
+            budget=budget,
+        )
+
+
+def _header_pairs(
+    left: object,
+    right: object,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
+) -> Iterator[tuple[str, str]]:
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return
+    for name in set(left) & set(right):
+        left_h = _resolve_ref(left[name], root_base)
+        right_h = _resolve_ref(right[name], root_cand)
+        if isinstance(left_h, dict) and isinstance(right_h, dict):
+            yield from _schema_pairs(
+                left_h.get("schema"),
+                right_h.get("schema"),
+                "response_header_schema",
+                root_base,
+                root_cand,
+                seen=seen,
+                budget=budget,
+            )
+
+
+def _content_schema_pairs(
+    left: object,
+    right: object,
+    *,
+    root_location: str,
+    property_location: str,
+    root_base: dict,
+    root_cand: dict,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
+) -> Iterator[tuple[str, str]]:
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return
+    for media in set(left) & set(right):
+        left_m, right_m = left[media], right[media]
+        if not isinstance(left_m, dict) or not isinstance(right_m, dict):
+            continue
+        yield from _schema_pairs(
+            left_m.get("schema"),
+            right_m.get("schema"),
+            root_location,
+            root_base,
+            root_cand,
+            seen=seen,
+            budget=budget,
+            property_location=property_location,
+        )
+
+
+def _resolve_ref(node: object, root: dict) -> object:
+    seen: set[str] = set()
+    while isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        ref = node["$ref"]
+        if not ref.startswith("#/") or ref in seen:
+            break
+        seen.add(ref)
+        cursor: object = root
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if not isinstance(cursor, dict) or part not in cursor:
+                return node
+            cursor = cursor[part]
+        if not isinstance(cursor, dict):
+            return node
+        siblings = {key: value for key, value in node.items() if key != "$ref"}
+        node = {**cursor, **siblings}
+    return node
+
+
+def _schema_pairs(
+    left: object,
+    right: object,
+    location: str,
+    root_base: dict,
+    root_cand: dict,
+    *,
+    seen: set[tuple[str, str, str, str]],
+    budget: _Budget,
+    property_location: str | None = None,
+) -> Iterator[tuple[str, str]]:
+    budget.tick()
+    if isinstance(left, dict) and isinstance(right, dict):
+        left_ref, right_ref = left.get("$ref"), right.get("$ref")
+        if left_ref != right_ref and (left_ref is not None or right_ref is not None):
+            if not (
+                location in _PARAMETER_COMBINATOR_LOCATIONS
+                and _structural_canonical(_fully_expand(left, root_base, budget))
+                == _structural_canonical(_fully_expand(right, root_cand, budget))
+            ):
+                yield (location, "$ref")
+        if isinstance(left_ref, str) and isinstance(right_ref, str):
+            pair = (location, property_location or "", left_ref, right_ref)
+            if pair in seen:
+                return
+            seen.add(pair)
+    left = _resolve_ref(left, root_base)
+    right = _resolve_ref(right, root_cand)
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        if _canonical(left) != _canonical(right):
+            yield (location, "schema")
+        return
+    keys = {
+        key
+        for key in set(left) | set(right)
+        if key not in _TEXT_ONLY_KEYS
+        and key != "$ref"
+        and not str(key).startswith("x-")
+    }
+    for keyword in keys:
+        if keyword in _SCHEMA_WALK_KEYS:
+            continue
+        if _keyword_values_differ(str(keyword), left.get(keyword), right.get(keyword)):
+            yield (location, str(keyword))
+    left_items, right_items = left.get("items"), right.get("items")
+    if isinstance(left_items, dict) or isinstance(right_items, dict):
+        if isinstance(left_items, dict) and isinstance(right_items, dict):
+            if left_items.get("type") != right_items.get("type"):
+                yield (location, "items.type")
+            yield from _schema_pairs(
+                left_items,
+                right_items,
+                location,
+                root_base,
+                root_cand,
+                seen=seen,
+                budget=budget,
+                property_location=property_location,
+            )
+        elif left_items != right_items:
+            yield (location, "items")
+    for nest in (
+        "additionalProperties",
+        "unevaluatedProperties",
+        "unevaluatedItems",
+        "contains",
+        "not",
+        "propertyNames",
+        "if",
+        "then",
+        "else",
+    ):
+        if nest in left or nest in right:
+            if isinstance(left.get(nest), dict) and isinstance(right.get(nest), dict):
+                yield from _schema_pairs(
+                    left.get(nest),
+                    right.get(nest),
+                    location,
+                    root_base,
+                    root_cand,
+                    seen=seen,
+                    budget=budget,
+                    property_location=property_location,
+                )
+            elif left.get(nest) != right.get(nest):
+                yield (location, nest)
+    for combinator in ("allOf", "oneOf", "anyOf", "prefixItems"):
+        left_list, right_list = left.get(combinator), right.get(combinator)
+        if isinstance(left_list, list) and isinstance(right_list, list):
+            if len(left_list) != len(right_list):
+                yield (location, combinator)
+            member_location = _PARAMETER_COMBINATOR_LOCATION.get(location, location)
+            member_property_location = (
+                member_location
+                if location in _PARAMETER_SCHEMA_LOCATIONS
+                else property_location
+            )
+            for left_item, right_item in _pair_combinator_members(left_list, right_list):
+                if (
+                    location in _COMBINATOR_REF_LOCATIONS
+                    and _combinator_ref_content_changed(
+                        left_item,
+                        right_item,
+                        root_base,
+                        root_cand,
+                        budget,
+                    )
+                ):
+                    yield (location, _COMBINATOR_REF_KEYWORD)
+                yield from _schema_pairs(
+                    left_item,
+                    right_item,
+                    member_location,
+                    root_base,
+                    root_cand,
+                    seen=seen,
+                    budget=budget,
+                    property_location=member_property_location,
+                )
+        elif left_list != right_list:
+            yield (location, combinator)
+    left_props = left.get("properties")
+    right_props = right.get("properties")
+    nested_location = property_location or location
+    if isinstance(left_props, dict) and isinstance(right_props, dict):
+        if set(left_props) != set(right_props):
+            yield (nested_location, "properties")
+        for name in set(left_props) & set(right_props):
+            yield from _schema_pairs(
+                left_props[name],
+                right_props[name],
+                nested_location,
+                root_base,
+                root_cand,
+                seen=seen,
+                budget=budget,
+                property_location=nested_location,
+            )
+    elif left_props != right_props:
+        yield (nested_location, "properties")
+
+
+def _param_map(params: object, root: dict) -> dict[tuple[str, str], dict]:
+    out: dict[tuple[str, str], dict] = {}
+    if not isinstance(params, list):
+        return out
+    for item in params:
+        resolved = _resolve_ref(item, root)
+        if not isinstance(resolved, dict):
+            continue
+        name, location = resolved.get("name"), resolved.get("in")
+        if isinstance(name, str) and isinstance(location, str):
+            out[(location, name)] = resolved
+    return out
+
+
+def _pair_combinator_members(left: list, right: list) -> list[tuple[object, object]]:
+    """Pair combinator members: equal ones first, then leftovers by position."""
+    rest_right = list(right)
+    equal: list[tuple[object, object]] = []
+    rest_left: list[object] = []
+    for member in left:
+        match = next(
+            (
+                index
+                for index, other in enumerate(rest_right)
+                if _canonical(other) == _canonical(member)
+            ),
+            None,
+        )
+        if match is None:
+            rest_left.append(member)
+        else:
+            equal.append((member, rest_right.pop(match)))
+    return equal + list(zip(rest_left, rest_right))
+
+
+def _combinator_ref_content_changed(
+    left: object,
+    right: object,
+    root_base: dict,
+    root_cand: dict,
+    budget: _Budget,
+) -> bool:
+    """True when combinator members retarget ``$ref`` and expanded content differs."""
+    left_ref = left.get("$ref") if isinstance(left, dict) else None
+    right_ref = right.get("$ref") if isinstance(right, dict) else None
+    if left_ref == right_ref:
+        return False
+    if left_ref is None and right_ref is None:
+        return False
+    return _structural_canonical(
+        _fully_expand(left, root_base, budget)
+    ) != _structural_canonical(_fully_expand(right, root_cand, budget))
+
+
+def _fully_expand(
+    node: object,
+    root: dict,
+    budget: _Budget,
+    stack: frozenset[str] = frozenset(),
+) -> object:
+    """Expand local ``$ref``s, leaving recursive targets as the original ref."""
+    budget.tick()
+    if isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        ref = node["$ref"]
+        if not ref.startswith("#/") or ref in stack:
+            return dict(node)
+        resolved = _resolve_ref(node, root)
+        if resolved is node:
+            return dict(node)
+        return _fully_expand(resolved, root, budget, stack | {ref})
+    if isinstance(node, dict):
+        return {
+            key: _fully_expand(value, root, budget, stack) for key, value in node.items()
+        }
+    if isinstance(node, list):
+        return [_fully_expand(item, root, budget, stack) for item in node]
+    return node
+
+
+def _keyword_values_differ(keyword: str, left: object, right: object) -> bool:
+    if keyword == "required" and isinstance(left, list) and isinstance(right, list):
+        return sorted(_canonical(item) for item in left) != sorted(
+            _canonical(item) for item in right
+        )
+    return left != right
+
+
+def _canonical(value: object) -> str:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def _without_text(value: object, *, names: bool = False) -> object:
+    if isinstance(value, dict):
+        out: dict[str, object] = {}
+        for key, item in value.items():
+            if names:
+                out[key] = _without_text(item)
+                continue
+            if key in _NAME_MAPS and isinstance(item, dict):
+                out[key] = _without_text(item, names=True)
+                continue
+            if key in _TEXT_ONLY_KEYS:
+                continue
+            out[key] = _without_text(item)
+        return out
+    if isinstance(value, list):
+        return [_without_text(item, names=names) for item in value]
+    return value
+
+
+def _without_text_and_extensions(value: object, *, names: bool = False) -> object:
+    if isinstance(value, dict):
+        out: dict[str, object] = {}
+        for key, item in value.items():
+            if names:
+                out[key] = _without_text_and_extensions(item)
+                continue
+            if key in _NAME_MAPS and isinstance(item, dict):
+                out[key] = _without_text_and_extensions(item, names=True)
+                continue
+            if key in _TEXT_ONLY_KEYS or str(key).startswith("x-"):
+                continue
+            out[key] = _without_text_and_extensions(item)
+        return out
+    if isinstance(value, list):
+        return [_without_text_and_extensions(item, names=names) for item in value]
+    return value
+
+
+def _servers_canonical(value: object) -> str:
+    return _canonical(_without_text_and_extensions(value))
+
+
+def _structural_canonical(value: object, *, names: bool = False) -> str:
+    return _canonical(_without_text(value, names=names))
