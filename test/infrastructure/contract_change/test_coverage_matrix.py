@@ -1189,3 +1189,78 @@ def test_reordered_required_list_is_not_a_coverage_miss() -> None:
     assert (
         coverage_miss_for_specs(baseline, json.dumps(candidate).encode("utf-8")) is False
     )
+
+
+def _nested_schema_keyword_spec(
+    *,
+    keyword: str,
+    description: str,
+    enum: list[str] | None = None,
+    extra: bool = False,
+) -> bytes:
+    nested: dict[str, object] = {"type": "string", "description": description}
+    if enum is not None:
+        nested["enum"] = enum
+    if keyword == "patternProperties":
+        schema: dict[str, object] = {
+            "type": "object",
+            "patternProperties": {"^x": nested},
+        }
+    elif keyword == "dependentSchemas":
+        schema = {
+            "type": "object",
+            "properties": {"x": {"type": "string"}},
+            "dependentSchemas": {"x": nested},
+        }
+    elif keyword == "definitions":
+        schema = {"type": "object", "definitions": {"X": nested}}
+    else:
+        schema = {"type": "object", "$defs": {"X": nested}}
+    paths: dict[str, object] = {
+        "/a": {
+            "post": {
+                "requestBody": {
+                    "content": {"application/json": {"schema": schema}},
+                },
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+    }
+    if extra:
+        paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    openapi = "3.0.3" if keyword == "definitions" else "3.1.0"
+    return json.dumps(
+        {
+            "openapi": openapi,
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+        }
+    ).encode("utf-8")
+
+
+def test_nested_schema_keyword_description_edit_is_not_a_coverage_miss() -> None:
+    for keyword in ("$defs", "patternProperties", "dependentSchemas", "definitions"):
+        assert (
+            coverage_miss_for_specs(
+                _nested_schema_keyword_spec(keyword=keyword, description="old"),
+                _nested_schema_keyword_spec(
+                    keyword=keyword, description="new", extra=True
+                ),
+            )
+            is False
+        )
+
+
+def test_nested_schema_keyword_enum_narrowing_is_a_coverage_miss() -> None:
+    for keyword in ("$defs", "patternProperties", "dependentSchemas"):
+        assert (
+            coverage_miss_for_specs(
+                _nested_schema_keyword_spec(
+                    keyword=keyword, description="d", enum=["a", "b", "c"]
+                ),
+                _nested_schema_keyword_spec(
+                    keyword=keyword, description="d", enum=["a", "b"], extra=True
+                ),
+            )
+            is True
+        )

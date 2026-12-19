@@ -603,6 +603,202 @@ def test_text_named_encoding_header_change_is_never_non_breaking() -> None:
     assert evidence.classification is not CompatibilityClassification.NON_BREAKING
 
 
+def test_text_named_link_parameter_change_is_never_non_breaking() -> None:
+    def spec(
+        *,
+        param: str,
+        expr: str,
+        include: bool = True,
+        extra: bool = False,
+        via_ref: bool = False,
+        callback: bool = False,
+    ) -> bytes:
+        link: dict[str, object] = {"operationId": "getUser"}
+        if include:
+            link["parameters"] = {param: expr}
+        else:
+            link["parameters"] = {}
+        response_link: object = (
+            {"$ref": "#/components/links/UserLink"} if via_ref else link
+        )
+        paths: dict[str, object] = {
+            "/users/{id}": {
+                "get": {
+                    "operationId": "getUser",
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if callback:
+            paths["/a"] = {
+                "post": {
+                    "callbacks": {
+                        "onEvent": {
+                            "{$request.body#/url}": {
+                                "post": {
+                                    "responses": {
+                                        "200": {
+                                            "description": "ok",
+                                            "links": {"Next": response_link},
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        else:
+            paths["/users"] = {
+                "get": {
+                    "responses": {
+                        "200": {"description": "ok", "links": {"User": response_link}}
+                    }
+                }
+            }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        document: dict[str, object] = {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+        }
+        if via_ref:
+            document["components"] = {"links": {"UserLink": link}}
+        return json.dumps(document).encode("utf-8")
+
+    for via_ref in (False, True):
+        for callback in (False, True):
+            for param in ("x-tenant", "tags"):
+                changed = _compare(
+                    spec(
+                        param=param,
+                        expr="$response.body#/id",
+                        via_ref=via_ref,
+                        callback=callback,
+                    ),
+                    spec(
+                        param=param,
+                        expr="$response.body#/userId",
+                        extra=True,
+                        via_ref=via_ref,
+                        callback=callback,
+                    ),
+                )
+                removed = _compare(
+                    spec(
+                        param=param,
+                        expr="$response.body#/id",
+                        via_ref=via_ref,
+                        callback=callback,
+                    ),
+                    spec(
+                        param=param,
+                        expr="$response.body#/id",
+                        include=False,
+                        extra=True,
+                        via_ref=via_ref,
+                        callback=callback,
+                    ),
+                )
+                assert (
+                    changed.classification
+                    is not CompatibilityClassification.NON_BREAKING
+                )
+                assert (
+                    removed.classification
+                    is not CompatibilityClassification.NON_BREAKING
+                )
+
+
+def test_shared_example_and_nested_description_edits_stay_non_breaking() -> None:
+    def shared_example(*, value: str, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"type": "string"},
+                                    "examples": {
+                                        "sample": {"$ref": "#/components/examples/Sample"}
+                                    },
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+                "components": {"examples": {"Sample": {"value": value}}},
+            }
+        ).encode("utf-8")
+
+    def nested_description(*, keyword: str, description: str, extra: bool) -> bytes:
+        nested = {"type": "string", "description": description}
+        if keyword == "patternProperties":
+            schema: dict[str, object] = {
+                "type": "object",
+                "patternProperties": {"^x": nested},
+            }
+        elif keyword == "dependentSchemas":
+            schema = {
+                "type": "object",
+                "properties": {"x": {"type": "string"}},
+                "dependentSchemas": {"x": nested},
+            }
+        elif keyword == "definitions":
+            schema = {"type": "object", "definitions": {"X": nested}}
+        else:
+            schema = {"type": "object", "$defs": {"X": nested}}
+        paths: dict[str, object] = {
+            "/a": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": schema}},
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        openapi = "3.0.3" if keyword == "definitions" else "3.1.0"
+        return json.dumps(
+            {"openapi": openapi, "info": {"title": "t", "version": "1"}, "paths": paths}
+        ).encode("utf-8")
+
+    evidence = _compare(
+        shared_example(value="old", extra=False),
+        shared_example(value="new", extra=True),
+    )
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
+    for keyword in ("$defs", "patternProperties", "dependentSchemas", "definitions"):
+        nested = _compare(
+            nested_description(keyword=keyword, description="old", extra=False),
+            nested_description(keyword=keyword, description="new", extra=True),
+        )
+        assert nested.classification is CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(

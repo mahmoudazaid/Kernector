@@ -68,7 +68,11 @@ _NAME_MAPS = frozenset(
         "webhooks",
         "mapping",
         "variables",
+        "parameters",
     }
+)
+_TEXT_STRIPPED_SCHEMA_MAPS = frozenset(
+    {"$defs", "definitions", "patternProperties", "dependentSchemas"}
 )
 _SCHEMA_WALK_KEYS = (
     "properties",
@@ -583,6 +587,10 @@ def _keyword_values_differ(keyword: str, left: object, right: object) -> bool:
         return sorted(_canonical(item) for item in left) != sorted(
             _canonical(item) for item in right
         )
+    if keyword in _TEXT_STRIPPED_SCHEMA_MAPS:
+        return _without_text_and_extensions(
+            left, names=True
+        ) != _without_text_and_extensions(right, names=True)
     return left != right
 
 

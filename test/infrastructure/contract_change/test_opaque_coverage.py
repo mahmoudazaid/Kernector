@@ -48,3 +48,106 @@ def test_representative_header_pattern_is_an_opaque_mismatch() -> None:
 def test_identical_documents_are_not_an_opaque_mismatch() -> None:
     raw = _spec({"schema": {"type": "string"}})
     assert opaque_surfaces_differ(raw, raw) is False
+
+
+def _link_spec(
+    *, param: str, expr: str, include: bool = True, via_ref: bool = False
+) -> bytes:
+    link: dict[str, object] = {"operationId": "getUser"}
+    if include:
+        link["parameters"] = {param: expr}
+    else:
+        link["parameters"] = {}
+    response_link: object = (
+        {"$ref": "#/components/links/UserLink"} if via_ref else link
+    )
+    document: dict[str, object] = {
+        "openapi": "3.0.3",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/users": {
+                "get": {
+                    "responses": {
+                        "200": {"description": "ok", "links": {"User": response_link}}
+                    }
+                }
+            },
+            "/users/{id}": {
+                "get": {
+                    "operationId": "getUser",
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+        },
+    }
+    if via_ref:
+        document["components"] = {"links": {"UserLink": link}}
+    return json.dumps(document).encode("utf-8")
+
+
+def test_text_named_link_parameter_change_is_an_opaque_mismatch() -> None:
+    for via_ref in (False, True):
+        for param in ("tenant", "x-tenant", "tags"):
+            assert (
+                opaque_surfaces_differ(
+                    _link_spec(param=param, expr="$response.body#/id", via_ref=via_ref),
+                    _link_spec(
+                        param=param, expr="$response.body#/userId", via_ref=via_ref
+                    ),
+                )
+                is True
+            )
+            assert (
+                opaque_surfaces_differ(
+                    _link_spec(param=param, expr="$response.body#/id", via_ref=via_ref),
+                    _link_spec(
+                        param=param,
+                        expr="$response.body#/id",
+                        include=False,
+                        via_ref=via_ref,
+                    ),
+                )
+                is True
+            )
+
+
+def test_shared_example_value_edit_is_not_an_opaque_mismatch() -> None:
+    def spec(value: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/a": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {"type": "string"},
+                                            "examples": {
+                                                "sample": {
+                                                    "$ref": "#/components/examples/Sample"
+                                                }
+                                            },
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    }
+                },
+                "components": {"examples": {"Sample": {"value": value}}},
+            }
+        ).encode("utf-8")
+
+    assert opaque_surfaces_differ(spec("old"), spec("new")) is False

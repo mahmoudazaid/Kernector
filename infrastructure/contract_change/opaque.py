@@ -93,6 +93,7 @@ _EXACT_NAME_MAPS = _MAP_CONTAINERS | frozenset(
         "links",
         "mapping",
         "variables",
+        "parameters",
     }
 )
 _PATH_OPERATIONS = frozenset(
@@ -450,6 +451,12 @@ def _residual_projection(node: object) -> object:
         if key == "parameters" and _is_param_list(value):
             out[key] = _residual_projection(value)
             continue
+        if key == "parameters" and isinstance(value, dict):
+            out[key] = {
+                name: _residual_projection(item)
+                for name, item in sorted(value.items())
+            }
+            continue
         if key in _OASDIFF_CHECKED_KEYS:
             projected = _residual_projection(value)
             if projected not in ({}, []):
@@ -522,6 +529,8 @@ def _shared_opaque_differs(
 
         if as_map:
             for child in set(baseline) & set(candidate):
+                if components_children and child == "examples":
+                    continue
                 left, right = baseline[child], candidate[child]
                 child_as_map = (
                     components_children
