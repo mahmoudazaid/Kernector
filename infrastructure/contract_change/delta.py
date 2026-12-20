@@ -12,6 +12,13 @@ from collections.abc import Iterator
 
 from infrastructure.contract_change.coverage import coverage_status
 from infrastructure.contract_change.opaque import json_values_differ, load_document
+from infrastructure.contract_change.pairing import (
+    AmbiguousPairing,
+    header_key,
+    media_type_key,
+    pair_map_keys,
+    path_template_key,
+)
 
 _VISIT_LIMIT = 1_000_000
 _TIME_LIMIT_SECONDS = 2.0
@@ -128,7 +135,7 @@ def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
         for location, keyword in _changed_pairs(baseline, candidate):
             if coverage_status(keyword, location) != "covered":
                 return True
-    except (_WalkLimit, RecursionError):
+    except (_WalkLimit, RecursionError, AmbiguousPairing):
         return True
     return False
 
@@ -140,9 +147,12 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
     right_paths = (
         candidate.get("paths") if isinstance(candidate.get("paths"), dict) else {}
     )
-    if set(left_paths) - set(right_paths):
+    shared_paths, removed_paths, added_paths = pair_map_keys(
+        left_paths, right_paths, path_template_key
+    )
+    if removed_paths:
         yield ("path", "removed")
-    if set(right_paths) - set(left_paths):
+    if added_paths:
         yield ("path", "added")
     if _servers_canonical(baseline.get("servers")) != _servers_canonical(
         candidate.get("servers")
@@ -152,9 +162,9 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
         yield ("security", "removed")
     if _canonical(baseline.get("webhooks")) != _canonical(candidate.get("webhooks")):
         yield ("webhooks", "changed")
-    for path in set(left_paths) & set(right_paths):
-        left_item = _resolve_ref(left_paths[path], baseline)
-        right_item = _resolve_ref(right_paths[path], candidate)
+    for left_path, right_path in shared_paths:
+        left_item = _resolve_ref(left_paths[left_path], baseline)
+        right_item = _resolve_ref(right_paths[right_path], candidate)
         if not isinstance(left_item, dict) or not isinstance(right_item, dict):
             continue
         yield from _path_item_pairs(
@@ -171,22 +181,29 @@ def _path_item_pairs(
     seen: set[tuple[str, str, str, str]],
     budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
-    yield from _parameter_list_pairs(
-        left.get("parameters"),
-        right.get("parameters"),
-        root_base,
-        root_cand,
-        seen=seen,
-        budget=budget,
-    )
-    for op in _OPS:
-        if op not in left or op not in right:
-            continue
+    shared_ops = [op for op in _OPS if op in left and op in right]
+    if not shared_ops:
+        yield from _parameter_list_pairs(
+            left.get("parameters"),
+            right.get("parameters"),
+            root_base,
+            root_cand,
+            seen=seen,
+            budget=budget,
+        )
+    for op in shared_ops:
         left_op, right_op = left[op], right[op]
         if not isinstance(left_op, dict) or not isinstance(right_op, dict):
             continue
         yield from _operation_pairs(
-            left_op, right_op, root_base, root_cand, seen=seen, budget=budget
+            left_op,
+            right_op,
+            root_base,
+            root_cand,
+            seen=seen,
+            budget=budget,
+            left_path_parameters=left.get("parameters"),
+            right_path_parameters=right.get("parameters"),
         )
 
 
@@ -198,12 +215,14 @@ def _operation_pairs(
     *,
     seen: set[tuple[str, str, str, str]],
     budget: _Budget,
+    left_path_parameters: object = None,
+    right_path_parameters: object = None,
 ) -> Iterator[tuple[str, str]]:
     if _canonical(left.get("security")) != _canonical(right.get("security")):
         yield ("security", "removed")
     yield from _parameter_list_pairs(
-        left.get("parameters"),
-        right.get("parameters"),
+        _merged_parameters(left_path_parameters, left.get("parameters")),
+        _merged_parameters(right_path_parameters, right.get("parameters")),
         root_base,
         root_cand,
         seen=seen,
@@ -299,9 +318,10 @@ def _header_pairs(
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
         return
-    for name in set(left) & set(right):
-        left_h = _resolve_ref(left[name], root_base)
-        right_h = _resolve_ref(right[name], root_cand)
+    shared, _removed, _added = pair_map_keys(left, right, header_key)
+    for left_name, right_name in shared:
+        left_h = _resolve_ref(left[left_name], root_base)
+        right_h = _resolve_ref(right[right_name], root_cand)
         if isinstance(left_h, dict) and isinstance(right_h, dict):
             yield from _schema_pairs(
                 left_h.get("schema"),
@@ -327,8 +347,9 @@ def _content_schema_pairs(
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
         return
-    for media in set(left) & set(right):
-        left_m, right_m = left[media], right[media]
+    shared, _removed, _added = pair_map_keys(left, right, media_type_key)
+    for left_media, right_media in shared:
+        left_m, right_m = left[left_media], right[right_media]
         if not isinstance(left_m, dict) or not isinstance(right_m, dict):
             continue
         yield from _schema_pairs(
@@ -460,7 +481,9 @@ def _schema_pairs(
                 if location in _PARAMETER_SCHEMA_LOCATIONS
                 else property_location
             )
-            for left_item, right_item in _pair_combinator_members(left_list, right_list):
+            for left_item, right_item in _pair_combinator_members(
+                left_list, right_list, budget
+            ):
                 if (
                     location in _COMBINATOR_REF_LOCATIONS
                     and _combinator_ref_content_changed(
@@ -519,24 +542,39 @@ def _param_map(params: object, root: dict) -> dict[tuple[str, str], dict]:
     return out
 
 
-def _pair_combinator_members(left: list, right: list) -> list[tuple[object, object]]:
+def _merged_parameters(path_parameters: object, operation_parameters: object) -> list:
+    """Merge path and operation parameters; the operation wins on a clash."""
+    merged: list = []
+    if isinstance(path_parameters, list):
+        merged.extend(path_parameters)
+    if isinstance(operation_parameters, list):
+        merged.extend(operation_parameters)
+    return merged
+
+
+def _pair_combinator_members(
+    left: list, right: list, budget: _Budget | None = None
+) -> list[tuple[object, object]]:
     """Pair combinator members: equal ones first, then leftovers by position."""
-    rest_right = list(right)
+    used = [False] * len(right)
+    index: dict[str, list[int]] = {}
+    for position, member in enumerate(right):
+        if budget is not None:
+            budget.tick()
+        index.setdefault(_canonical(member), []).append(position)
     equal: list[tuple[object, object]] = []
     rest_left: list[object] = []
     for member in left:
-        match = next(
-            (
-                index
-                for index, other in enumerate(rest_right)
-                if _canonical(other) == _canonical(member)
-            ),
-            None,
-        )
-        if match is None:
-            rest_left.append(member)
+        if budget is not None:
+            budget.tick()
+        slots = index.get(_canonical(member))
+        if slots:
+            match = slots.pop(0)
+            used[match] = True
+            equal.append((member, right[match]))
         else:
-            equal.append((member, rest_right.pop(match)))
+            rest_left.append(member)
+    rest_right = [right[position] for position, taken in enumerate(used) if not taken]
     return equal + list(zip(rest_left, rest_right))
 
 

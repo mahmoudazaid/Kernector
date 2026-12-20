@@ -285,3 +285,43 @@ def test_large_generated_spec_stays_within_opaque_visit_budget() -> None:
     baseline = _large_unique_spec(operations=400, properties=30)
     candidate = _large_unique_spec(operations=400, properties=30, extra=True)
     assert opaque_surfaces_differ(baseline, candidate) is False
+
+
+def test_fully_renamed_enum_of_several_thousand_values_finishes_inside_budget() -> None:
+    import time
+
+    def spec(prefix: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/items": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "string",
+                                                "enum": [
+                                                    f"{prefix}{index}"
+                                                    for index in range(4000)
+                                                ],
+                                            }
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    started = time.monotonic()
+    result = opaque_surfaces_differ(spec("left-"), spec("right-"))
+    elapsed = time.monotonic() - started
+    assert elapsed < 2.5
+    assert result in (False, None)

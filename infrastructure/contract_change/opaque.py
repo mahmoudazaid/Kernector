@@ -13,6 +13,14 @@ import hashlib
 import json
 import time
 
+from infrastructure.contract_change.pairing import (
+    AmbiguousPairing,
+    header_key,
+    media_type_key,
+    pair_map_keys,
+    path_template_key,
+)
+
 _VISIT_LIMIT = 1_000_000
 _TIME_LIMIT_SECONDS = 2.0
 
@@ -273,19 +281,26 @@ def _deref(node: object, root: object | None) -> object:
     return node
 
 
-def _pair_members(left: list, right: list) -> list[tuple[object, object]]:
+def _pair_members(
+    left: list, right: list, budget: _Budget | None = None
+) -> list[tuple[object, object]]:
     """Pair oneOf/anyOf/allOf members: equal ones first, the rest by position."""
-    rest_right = list(right)
+    used = [False] * len(right)
+    index: dict[str, list[int]] = {}
+    for position, member in enumerate(right):
+        if budget is not None:
+            budget.tick()
+        index.setdefault(_canonical(member), []).append(position)
     rest_left = []
     for member in left:
-        match = next(
-            (i for i, r in enumerate(rest_right) if _canonical(r) == _canonical(member)),
-            None,
-        )
-        if match is None:
-            rest_left.append(member)
+        if budget is not None:
+            budget.tick()
+        slots = index.get(_canonical(member))
+        if slots:
+            used[slots.pop(0)] = True
         else:
-            rest_right.pop(match)
+            rest_left.append(member)
+    rest_right = [right[position] for position, taken in enumerate(used) if not taken]
     return list(zip(rest_left, rest_right))
 
 
@@ -327,7 +342,7 @@ def _nested_limits_differ(
         pairs += [(left_props[n], right_props[n]) for n in set(left_props) & set(right_props)]
     for key in ("allOf", "oneOf", "anyOf"):
         if isinstance(left.get(key), list) and isinstance(right.get(key), list):
-            pairs += _pair_members(left[key], right[key])
+            pairs += _pair_members(left[key], right[key], budget)
     return any(
         _nested_limits_differ(
             a,
@@ -512,6 +527,69 @@ def _residual_projection(node: object) -> object:
     return out
 
 
+def _merge_parameter_lists(path_parameters: object, operation_parameters: object) -> list:
+    merged: list = []
+    if isinstance(path_parameters, list):
+        merged.extend(path_parameters)
+    if isinstance(operation_parameters, list):
+        merged.extend(operation_parameters)
+    return merged
+
+
+def _path_item_with_merged_parameters(item: object) -> object:
+    """Copy a path item so each operation sees inherited path parameters."""
+    if not isinstance(item, dict):
+        return item
+    path_parameters = item.get("parameters")
+    out = dict(item)
+    for op in _PATH_OPERATIONS:
+        operation = out.get(op)
+        if not isinstance(operation, dict):
+            continue
+        merged = _merge_parameter_lists(path_parameters, operation.get("parameters"))
+        if merged:
+            copied = dict(operation)
+            copied["parameters"] = merged
+            out[op] = copied
+    return out
+
+
+def _paired_content_differs(
+    left: dict,
+    right: dict,
+    *,
+    root_base: object | None,
+    root_cand: object | None,
+    seen_refs: set[tuple[object, ...]],
+    budget: _Budget,
+    exact: bool,
+) -> bool:
+    shared, removed, added = pair_map_keys(left, right, media_type_key)
+    if exact and (removed or added):
+        return True
+    for left_media, right_media in shared:
+        if exact:
+            if _exact_residual_differ(
+                left[left_media],
+                right[right_media],
+                root_base=root_base,
+                root_cand=root_cand,
+                seen=seen_refs,
+                budget=budget,
+            ):
+                return True
+        elif _shared_opaque_differs(
+            left[left_media],
+            right[right_media],
+            root_base=root_base,
+            root_cand=root_cand,
+            seen_refs=seen_refs,
+            budget=budget,
+        ):
+            return True
+    return False
+
+
 def _shared_opaque_differs(
     baseline: object,
     candidate: object,
@@ -618,26 +696,15 @@ def _shared_opaque_differs(
                 or _looks_like_parameter(baseline)
                 or _looks_like_parameter(candidate)
             )
-            if use_exact:
-                if _exact_residual_differ(
+            if isinstance(left_ct, dict) and isinstance(right_ct, dict):
+                if _paired_content_differs(
                     left_ct,
                     right_ct,
                     root_base=root_base,
                     root_cand=root_cand,
-                    seen=seen_refs,
-                    budget=budget,
-                    as_map=True,
-                ):
-                    return True
-            elif isinstance(left_ct, dict) and isinstance(right_ct, dict):
-                if _shared_opaque_differs(
-                    left_ct,
-                    right_ct,
-                    root_base=root_base,
-                    root_cand=root_cand,
-                    as_map=True,
                     seen_refs=seen_refs,
                     budget=budget,
+                    exact=use_exact,
                 ):
                     return True
             elif _exact_residual_differ(
@@ -661,13 +728,32 @@ def _shared_opaque_differs(
                 continue
             # Shared response headers: exact pairwise compare.
             if map_key == "headers":
-                for name in set(left_map) & set(right_map):
+                shared, _removed, _added = pair_map_keys(left_map, right_map, header_key)
+                for left_name, right_name in shared:
                     if _exact_residual_differ(
-                        left_map[name],
-                        right_map[name],
+                        left_map[left_name],
+                        right_map[right_name],
                         root_base=root_base,
                         root_cand=root_cand,
                         seen=seen_refs,
+                        budget=budget,
+                    ):
+                        return True
+                continue
+            if map_key == "paths":
+                shared, _removed, _added = pair_map_keys(
+                    left_map, right_map, path_template_key
+                )
+                for left_path, right_path in shared:
+                    left_item = left_map[left_path]
+                    right_item = right_map[right_path]
+                    if _shared_opaque_differs(
+                        _path_item_with_merged_parameters(left_item),
+                        _path_item_with_merged_parameters(right_item),
+                        root_base=root_base,
+                        root_cand=root_cand,
+                        exact_content=exact_content,
+                        seen_refs=seen_refs,
                         budget=budget,
                     ):
                         return True
@@ -767,7 +853,7 @@ def _shared_opaque_differs(
                     ):
                         return True
                 elif isinstance(left, list) and isinstance(right, list):
-                    for left_item, right_item in _pair_members(left, right):
+                    for left_item, right_item in _pair_members(left, right, budget):
                         if isinstance(left_item, dict) and isinstance(right_item, dict):
                             if _shared_opaque_differs(
                                 left_item,
@@ -866,9 +952,10 @@ def opaque_surfaces_differ(baseline_raw: bytes, candidate_raw: bytes) -> bool | 
 
     Only elements present in both documents are compared. Parameters match by
     ``(in, name)`` (resolving local ``#/components/parameters/...`` refs);
-    property / path / response keys match by name. Text-only fields and
-    oasdiff-covered leaves *at locations where oasdiff reports them* are
-    ignored. New endpoints or newly added properties do not create a mismatch.
+    paths match by template, headers by case-insensitive name, and media types
+    without parameters. Text-only fields and oasdiff-covered leaves *at
+    locations where oasdiff reports them* are ignored. New endpoints or newly
+    added properties do not create a mismatch.
     """
     try:
         baseline = load_document(baseline_raw)
@@ -886,4 +973,6 @@ def opaque_surfaces_differ(baseline_raw: bytes, candidate_raw: bytes) -> bool | 
         )
     except (RecursionError, _OpaqueLimit):
         return None
+    except AmbiguousPairing:
+        return True
 

@@ -337,7 +337,9 @@ def classify_oasdiff_result(
         for item in items
         if item.classification is CompatibilityClassification.BREAKING
     )
-    signalled = exit_code is not None and exit_code >= _SIGNAL_EXIT_MIN
+    signalled = exit_code is not None and (
+        exit_code < 0 or exit_code >= _SIGNAL_EXIT_MIN
+    )
     stopped = timed_out or truncated or signalled
 
     if stopped and breaking:

@@ -339,3 +339,33 @@ def test_coverage_miss_is_checked_before_non_breaking() -> None:
     assert result.evidence.classification is CompatibilityClassification.UNKNOWN
     assert "coverage_matrix_miss" in result.evidence.comparison_limitations
 
+
+def test_negative_exit_code_is_treated_as_signal_without_stdout() -> None:
+    result = _map(exit_code=-9, stdout="[]", candidate_fingerprint="different")
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.UNKNOWN
+    assert result.evidence.completeness is Completeness.INCOMPLETE
+    assert result.evidence.reason_code is UnknownReasonCode.INCOMPLETE_COMPARISON
+
+
+def test_negative_exit_code_keeps_breaking_items_and_marks_incomplete() -> None:
+    stdout = json.dumps(
+        [
+            {
+                "id": "api-path-removed-without-deprecation",
+                "text": "removed GET /items",
+                "level": 3,
+                "operation": "GET",
+                "path": "/items",
+            }
+        ]
+    )
+    result = _map(exit_code=-9, stdout=stdout, candidate_fingerprint="different")
+    assert result.evidence is not None
+    assert result.evidence.classification is CompatibilityClassification.BREAKING
+    assert result.evidence.completeness is Completeness.INCOMPLETE
+    assert any(
+        item.classification is CompatibilityClassification.BREAKING
+        for item in result.evidence.changes
+    )
+
