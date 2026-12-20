@@ -3391,6 +3391,135 @@ def test_pinned_engine_webhook_breaking_schema_gaps_are_not_non_breaking() -> No
     )
 
 
+def _pet_discriminator_openapi(*, mapping: bool, bark_type: str = "string", extra: bool = False) -> bytes:
+    pet: dict[str, object] = {
+        "type": "object",
+        "properties": {
+            "petType": {"type": "string"},
+            "name": {"type": "string"},
+        },
+        "discriminator": {"propertyName": "petType"},
+    }
+    if mapping:
+        pet["discriminator"] = {
+            "propertyName": "petType",
+            "mapping": {"dog": "#/components/schemas/Dog"},
+        }
+    paths: dict[str, object] = {
+        "/pets": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {"$ref": "#/components/schemas/Pet"},
+                                }
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {
+                "schemas": {
+                    "Pet": pet,
+                    "Dog": {
+                        "allOf": [
+                            {"$ref": "#/components/schemas/Pet"},
+                            {
+                                "type": "object",
+                                "properties": {"bark": {"type": bark_type}},
+                            },
+                        ]
+                    },
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_pinned_engine_discriminator_subtype_change_is_not_non_breaking() -> None:
+    for mapping in (True, False):
+        _not_non_breaking(
+            _compare(
+                _pet_discriminator_openapi(mapping=mapping),
+                _pet_discriminator_openapi(
+                    mapping=mapping, bark_type="integer", extra=True
+                ),
+            )
+        )
+    control = _compare(
+        _pet_discriminator_openapi(mapping=True),
+        json.dumps(
+            {
+                **json.loads(_pet_discriminator_openapi(mapping=True, extra=True)),
+                "components": {
+                    "schemas": {
+                        **json.loads(_pet_discriminator_openapi(mapping=True))[
+                            "components"
+                        ]["schemas"],
+                        "Pet": {
+                            **json.loads(_pet_discriminator_openapi(mapping=True))[
+                                "components"
+                            ]["schemas"]["Pet"],
+                            "properties": {
+                                "petType": {"type": "string"},
+                                "name": {"type": "integer"},
+                            },
+                        },
+                    }
+                },
+            }
+        ).encode("utf-8"),
+    )
+    assert control.classification is CompatibilityClassification.BREAKING
+
+
+def _components_only_openapi(*, version: str, id_type: str = "string") -> bytes:
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": version},
+            "components": {
+                "schemas": {
+                    "Order": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": id_type},
+                            "total": {"type": "number"},
+                        },
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_pinned_engine_components_only_schema_change_is_not_non_breaking() -> None:
+    _not_non_breaking(
+        _compare(
+            _components_only_openapi(version="1.0.0"),
+            _components_only_openapi(version="1.1.0", id_type="integer"),
+        )
+    )
+    version_only = _compare(
+        _components_only_openapi(version="1.0.0"),
+        _components_only_openapi(version="1.1.0"),
+    )
+    assert version_only.classification is CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_engine_stability_drop_keeps_new_deprecation() -> None:
     def _spec(*, alpha: bool, deprecated: bool, param_deprecated: bool) -> bytes:
         get: dict[str, object] = {

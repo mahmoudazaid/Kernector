@@ -1607,6 +1607,206 @@ def test_webhook_undeclared_required_and_parameter_changes_are_coverage_misses()
     )
 
 
+def _pet_discriminator_spec(
+    *,
+    mapping: bool,
+    bark_type: str = "string",
+    bark_required: bool = True,
+    extra: bool = False,
+    request: bool = False,
+    webhook: bool = False,
+    puppy_wag: str | None = None,
+    collar_type: str | None = None,
+    drop_dog: bool = False,
+) -> bytes:
+    pet: dict[str, object] = {
+        "type": "object",
+        "required": ["petType", "name"],
+        "properties": {
+            "petType": {"type": "string"},
+            "name": {"type": "string"},
+        },
+        "discriminator": {"propertyName": "petType"},
+    }
+    if mapping:
+        pet["discriminator"] = {
+            "propertyName": "petType",
+            "mapping": {"dog": "#/components/schemas/Dog"},
+        }
+    dog_properties: dict[str, object] = {"bark": {"type": bark_type}}
+    if collar_type is not None:
+        dog_properties["collar"] = {"$ref": "#/components/schemas/Collar"}
+    dog_object: dict[str, object] = {
+        "type": "object",
+        "properties": dog_properties,
+    }
+    if bark_required:
+        dog_object["required"] = ["bark"]
+    operation: dict[str, object]
+    if request:
+        operation = {
+            "requestBody": {
+                "content": {
+                    "application/json": {"schema": {"$ref": "#/components/schemas/Pet"}}
+                }
+            },
+            "responses": {"200": {"description": "ok"}},
+        }
+        path_item = {"post": operation}
+    else:
+        operation = {
+            "responses": {
+                "200": {
+                    "description": "ok",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "array",
+                                "items": {"$ref": "#/components/schemas/Pet"},
+                            }
+                        }
+                    },
+                }
+            }
+        }
+        path_item = {"get": operation}
+    paths: dict[str, object] = {"/pets": path_item}
+    document: dict[str, object] = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": paths,
+        "components": {
+            "schemas": {
+                "Pet": pet,
+                "Dog": {
+                    "allOf": [
+                        {"$ref": "#/components/schemas/Pet"},
+                        dog_object,
+                    ]
+                },
+            }
+        },
+    }
+    schemas = document["components"]["schemas"]  # type: ignore[index]
+    if drop_dog:
+        del schemas["Dog"]  # type: ignore[attr-defined]
+    if puppy_wag is not None:
+        schemas["Puppy"] = {  # type: ignore[index]
+            "allOf": [
+                {"$ref": "#/components/schemas/Dog"},
+                {
+                    "type": "object",
+                    "properties": {"wag": {"type": puppy_wag}},
+                },
+            ]
+        }
+    if collar_type is not None:
+        schemas["Collar"] = {  # type: ignore[index]
+            "type": "object",
+            "properties": {"size": {"type": collar_type}},
+        }
+    if webhook:
+        document["paths"] = {
+            "/keep": {"get": {"responses": {"200": {"description": "ok"}}}}
+        }
+        document["webhooks"] = {"pets": path_item}
+    if extra:
+        paths = dict(document["paths"])  # type: ignore[arg-type]
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        document["paths"] = paths
+    return json.dumps(document).encode("utf-8")
+
+
+def test_discriminator_subtype_changes_are_coverage_misses() -> None:
+    for mapping in (True, False):
+        assert coverage_miss_for_specs(
+            _pet_discriminator_spec(mapping=mapping),
+            _pet_discriminator_spec(mapping=mapping, bark_type="integer", extra=True),
+        )
+        assert coverage_miss_for_specs(
+            _pet_discriminator_spec(mapping=mapping),
+            _pet_discriminator_spec(mapping=mapping, bark_required=False, extra=True),
+        )
+    assert coverage_miss_for_specs(
+        _pet_discriminator_spec(mapping=True, request=True),
+        _pet_discriminator_spec(
+            mapping=True, request=True, bark_type="integer", extra=True
+        ),
+    )
+    assert coverage_miss_for_specs(
+        _pet_discriminator_spec(mapping=True, webhook=True),
+        _pet_discriminator_spec(
+            mapping=True, webhook=True, bark_type="integer", extra=True
+        ),
+    )
+    assert coverage_miss_for_specs(
+        _pet_discriminator_spec(mapping=True, puppy_wag="string"),
+        _pet_discriminator_spec(mapping=True, puppy_wag="integer", extra=True),
+    )
+    assert coverage_miss_for_specs(
+        _pet_discriminator_spec(mapping=True, collar_type="string"),
+        _pet_discriminator_spec(mapping=True, collar_type="integer", extra=True),
+    )
+    assert coverage_miss_for_specs(
+        _pet_discriminator_spec(mapping=True),
+        _pet_discriminator_spec(mapping=True, drop_dog=True, extra=True),
+    )
+
+
+def _components_only_spec(
+    *,
+    version: str,
+    id_type: str = "string",
+    drop_total: bool = False,
+    openapi: str = "3.1.0",
+    paths: dict | None = None,
+) -> bytes:
+    schema: dict[str, object] = {
+        "type": "object",
+        "properties": {"id": {"type": id_type}, "total": {"type": "number"}},
+    }
+    if drop_total:
+        properties = dict(schema["properties"])  # type: ignore[arg-type]
+        del properties["total"]
+        schema["properties"] = properties
+    document: dict[str, object] = {
+        "openapi": openapi,
+        "info": {"title": "t", "version": version},
+        "components": {"schemas": {"Order": schema}},
+    }
+    if paths is not None:
+        document["paths"] = paths
+    return json.dumps(document).encode("utf-8")
+
+
+def test_components_only_schema_changes_are_coverage_misses() -> None:
+    assert coverage_miss_for_specs(
+        _components_only_spec(version="1.0.0"),
+        _components_only_spec(version="1.1.0", id_type="integer"),
+    )
+    assert coverage_miss_for_specs(
+        _components_only_spec(version="1.0.0"),
+        _components_only_spec(version="1.1.0", drop_total=True),
+    )
+    assert coverage_miss_for_specs(
+        _components_only_spec(version="1.0.0", paths={}),
+        _components_only_spec(version="1.1.0", id_type="integer", paths={}),
+    )
+    assert coverage_miss_for_specs(
+        _components_only_spec(version="1.0.0", openapi="3.0.3", paths={}),
+        _components_only_spec(
+            version="1.1.0", id_type="integer", openapi="3.0.3", paths={}
+        ),
+    )
+    assert (
+        coverage_miss_for_specs(
+            _components_only_spec(version="1.0.0"),
+            _components_only_spec(version="1.1.0"),
+        )
+        is False
+    )
+
+
 def test_required_change_declared_on_schema_or_allof_is_not_a_coverage_miss() -> None:
     declared = {"type": "object", "properties": {"email": {"type": "string"}}}
     declared_required = {

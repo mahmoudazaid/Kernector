@@ -201,6 +201,186 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
             left_path=f"webhook:{name}",
             right_path=f"webhook:{name}",
         )
+    if _discriminator_subtypes_changed(baseline, candidate, budget):
+        yield ("discriminator", "subtype")
+    if (
+        not _document_has_operations(baseline)
+        and not _document_has_operations(candidate)
+        and _component_schemas_changed(baseline, candidate)
+    ):
+        yield ("components", "schema")
+
+
+def _document_has_operations(document: dict) -> bool:
+    paths = document.get("paths")
+    if isinstance(paths, dict) and paths:
+        return True
+    webhooks = document.get("webhooks")
+    return isinstance(webhooks, dict) and bool(webhooks)
+
+
+def _component_schemas(document: dict) -> dict:
+    components = document.get("components")
+    if not isinstance(components, dict):
+        return {}
+    schemas = components.get("schemas")
+    return schemas if isinstance(schemas, dict) else {}
+
+
+def _schema_component_name(ref: object) -> str | None:
+    if not isinstance(ref, str) or not ref.startswith("#/components/schemas/"):
+        return None
+    name = ref.rsplit("/", 1)[-1]
+    return name.replace("~1", "/").replace("~0", "~")
+
+
+def _component_schemas_changed(baseline: dict, candidate: dict) -> bool:
+    left = _component_schemas(baseline)
+    right = _component_schemas(candidate)
+    for name in set(left) | set(right):
+        if name not in right:
+            return True
+        if name not in left:
+            continue
+        if _structural_canonical(left[name]) != _structural_canonical(right[name]):
+            return True
+    return False
+
+
+def _discriminator_subtypes_changed(
+    baseline: dict, candidate: dict, budget: _Budget
+) -> bool:
+    names = _discriminator_related_names(
+        baseline, budget
+    ) | _discriminator_related_names(candidate, budget)
+    left = _component_schemas(baseline)
+    right = _component_schemas(candidate)
+    parents = _discriminator_parent_names(baseline, budget) | _discriminator_parent_names(
+        candidate, budget
+    )
+    for name in names - parents:
+        budget.tick()
+        if name not in left or name not in right:
+            if name in left or name in right:
+                return True
+            continue
+        if _structural_canonical(left[name]) != _structural_canonical(right[name]):
+            return True
+        if _schema_refs_changed(left[name], right[name], baseline, candidate, budget):
+            return True
+    return False
+
+
+def _discriminator_parent_names(document: dict, budget: _Budget) -> set[str]:
+    parents: set[str] = set()
+    for name, schema in _component_schemas(document).items():
+        budget.tick()
+        resolved = _resolve_ref(schema, document)
+        if isinstance(resolved, dict) and isinstance(resolved.get("discriminator"), dict):
+            parents.add(str(name))
+    return parents
+
+
+def _discriminator_related_names(document: dict, budget: _Budget) -> set[str]:
+    schemas = _component_schemas(document)
+    parents = _discriminator_parent_names(document, budget)
+    related = set(parents)
+    for name in parents:
+        resolved = _resolve_ref(schemas.get(name), document)
+        if not isinstance(resolved, dict):
+            continue
+        discriminator = resolved.get("discriminator")
+        mapping = discriminator.get("mapping") if isinstance(discriminator, dict) else None
+        if isinstance(mapping, dict):
+            for target in mapping.values():
+                mapped = _schema_component_name(target)
+                if mapped:
+                    related.add(mapped)
+    changed = True
+    while changed:
+        changed = False
+        for name, schema in schemas.items():
+            budget.tick()
+            if name in related:
+                continue
+            if _allof_parent_names(schema, document) & related:
+                related.add(str(name))
+                changed = True
+    related -= parents
+    pending = list(related)
+    seen = set(related)
+    while pending:
+        current = pending.pop()
+        for ref_name in _schema_ref_names(schemas.get(current), budget):
+            if ref_name in schemas and ref_name not in seen and ref_name not in parents:
+                seen.add(ref_name)
+                related.add(ref_name)
+                pending.append(ref_name)
+    return related
+
+
+def _allof_parent_names(schema: object, document: dict) -> set[str]:
+    resolved = _resolve_ref(schema, document)
+    if not isinstance(resolved, dict):
+        return set()
+    names: set[str] = set()
+    members = resolved.get("allOf")
+    if not isinstance(members, list):
+        return names
+    for member in members:
+        if isinstance(member, dict):
+            parent = _schema_component_name(member.get("$ref"))
+            if parent:
+                names.add(parent)
+    return names
+
+
+def _schema_ref_names(node: object, budget: _Budget) -> set[str]:
+    names: set[str] = set()
+    stack = [node]
+    while stack:
+        budget.tick()
+        current = stack.pop()
+        if isinstance(current, dict):
+            mapped = _schema_component_name(current.get("$ref"))
+            if mapped:
+                names.add(mapped)
+            stack.extend(current.values())
+        elif isinstance(current, list):
+            stack.extend(current)
+    return names
+
+
+def _schema_refs_changed(
+    left: object,
+    right: object,
+    baseline: dict,
+    candidate: dict,
+    budget: _Budget,
+) -> bool:
+    left_schemas = _component_schemas(baseline)
+    right_schemas = _component_schemas(candidate)
+    names = _schema_ref_names(left, budget) | _schema_ref_names(right, budget)
+    pending = list(names)
+    seen = set(names)
+    while pending:
+        name = pending.pop()
+        budget.tick()
+        if name not in left_schemas or name not in right_schemas:
+            if name in left_schemas or name in right_schemas:
+                return True
+            continue
+        if _structural_canonical(left_schemas[name]) != _structural_canonical(
+            right_schemas[name]
+        ):
+            return True
+        for ref_name in _schema_ref_names(left_schemas[name], budget) | _schema_ref_names(
+            right_schemas[name], budget
+        ):
+            if ref_name not in seen:
+                seen.add(ref_name)
+                pending.append(ref_name)
+    return False
 
 
 def _path_item_pairs(
