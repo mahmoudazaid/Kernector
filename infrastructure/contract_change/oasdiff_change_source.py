@@ -138,44 +138,68 @@ class OasdiffContractChangeSource:
         )
         if secondary.transient and not secondary.timed_out:
             return secondary
-        return _merge_runs(primary, secondary)
+        return _merge_runs(primary, secondary, baseline_raw)
 
 
-def _merge_runs(primary: EngineRun, secondary: EngineRun) -> EngineRun:
+def _merge_runs(
+    primary: EngineRun, secondary: EngineRun, baseline_raw: bytes
+) -> EngineRun:
     """Combine two durable engine runs for classification.
 
     Args:
         primary (EngineRun): Run on the original documents.
         secondary (EngineRun): Run on lifecycle-stripped copies.
+        baseline_raw (bytes): Original baseline bytes.
 
     Returns:
         EngineRun: Merged stdout and the stricter stop or exit state.
     """
     timed_out = primary.timed_out or secondary.timed_out
     truncated = primary.truncated or secondary.truncated
-    merged = None
-    if not truncated:
-        merged = merge_lifecycle_stdout(primary.stdout, secondary.stdout)
-    if merged is None and not truncated:
+    merged = merge_lifecycle_stdout(
+        primary.stdout,
+        secondary.stdout,
+        salvage_primary=_run_stopped(primary),
+        salvage_secondary=_run_stopped(secondary),
+        baseline_raw=baseline_raw,
+    )
+    stderr = "\n".join(part for part in (primary.stderr, secondary.stderr) if part)
+    if merged is None:
+        signal = _signal_exit(primary, secondary)
         return EngineRun(
-            exit_code=2,
+            exit_code=signal if signal is not None else 2,
             stdout="",
-            stderr="lifecycle changelog merge failed",
+            stderr=stderr or "lifecycle changelog merge failed",
             timed_out=timed_out,
-            truncated=False,
+            truncated=truncated,
             transient=False,
         )
-    stdout = merged if merged is not None else primary.stdout
-    exit_code = _merged_exit(primary, secondary, stdout, timed_out, truncated)
-    stderr = "\n".join(part for part in (primary.stderr, secondary.stderr) if part)
+    exit_code = _merged_exit(primary, secondary, merged, timed_out, truncated)
     return EngineRun(
         exit_code=exit_code,
-        stdout=stdout,
+        stdout=merged,
         stderr=stderr,
         timed_out=timed_out,
         truncated=truncated,
         transient=False,
     )
+
+
+def _run_stopped(run: EngineRun) -> bool:
+    if run.timed_out or run.truncated:
+        return True
+    return _is_signal_exit(run.exit_code)
+
+
+def _is_signal_exit(exit_code: int | None) -> bool:
+    return exit_code is not None and (exit_code < 0 or exit_code >= 128)
+
+
+def _signal_exit(primary: EngineRun, secondary: EngineRun) -> int | None:
+    for run in (primary, secondary):
+        if _is_signal_exit(run.exit_code):
+            return run.exit_code
+    return None
 
 
 def _merged_exit(
@@ -185,10 +209,10 @@ def _merged_exit(
     timed_out: bool,
     truncated: bool,
 ) -> int | None:
+    signal = _signal_exit(primary, secondary)
+    if signal is not None:
+        return signal
     if timed_out or truncated:
-        for run in (primary, secondary):
-            if run.exit_code is not None and (run.exit_code < 0 or run.exit_code >= 128):
-                return run.exit_code
         return primary.exit_code if primary.exit_code is not None else secondary.exit_code
     for run in (primary, secondary):
         if run.exit_code not in (0, 1, None):

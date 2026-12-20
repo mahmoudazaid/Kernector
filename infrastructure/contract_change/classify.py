@@ -272,32 +272,47 @@ def _evidence(
     )
 
 
-def merge_lifecycle_stdout(primary: str, secondary: str) -> str | None:
-    """Union two changelog arrays, dropping second-run reactivation notes.
+def merge_lifecycle_stdout(
+    primary: str,
+    secondary: str,
+    *,
+    salvage_primary: bool = False,
+    salvage_secondary: bool = False,
+    baseline_raw: bytes | None = None,
+) -> str | None:
+    """Union two changelog arrays, dropping second-run lifecycle artifacts.
 
     Args:
         primary (str): Changelog JSON from the original documents.
         secondary (str): Changelog JSON from lifecycle-stripped copies.
+        salvage_primary (bool): Recover complete objects from a stopped first run.
+        salvage_secondary (bool): Recover complete objects from a stopped second run.
+        baseline_raw (bytes | None): Original baseline bytes used to tell a
+            real deprecation from a strip artifact.
 
     Returns:
-        str | None: Merged JSON array, or None when either output is not a
+        str | None: Merged JSON array, or None when a complete output is not a
         changelog array of objects.
     """
-    first = _changelog_entries(primary)
-    second = _changelog_entries(secondary)
+    first = _changelog_entries(primary, salvage_incomplete=salvage_primary)
+    second = _changelog_entries(secondary, salvage_incomplete=salvage_secondary)
     if first is None or second is None:
         return None
+    baseline = _baseline_document(baseline_raw)
     merged: list[dict] = []
     seen: set[tuple[object, ...]] = set()
+    first_deprecations: set[tuple[object, ...]] = set()
     for entry in first:
         key = _entry_key(entry)
         if key in seen:
             continue
         seen.add(key)
         merged.append(entry)
+        identity = _deprecation_identity(entry)
+        if identity is not None:
+            first_deprecations.add(identity)
     for entry in second:
-        change_id = entry.get("id")
-        if isinstance(change_id, str) and "reactivated" in change_id:
+        if _drop_second_run_note(entry, first_deprecations, baseline):
             continue
         key = _entry_key(entry)
         if key in seen:
@@ -307,13 +322,17 @@ def merge_lifecycle_stdout(primary: str, secondary: str) -> str | None:
     return json.dumps(merged)
 
 
-def _changelog_entries(stdout: str) -> list[dict] | None:
+def _changelog_entries(
+    stdout: str, *, salvage_incomplete: bool = False
+) -> list[dict] | None:
     text = stdout.strip()
     if not text:
         return []
     try:
         parsed = json.loads(text)
     except json.JSONDecodeError:
+        if salvage_incomplete:
+            return _salvage_objects(text)
         return None
     if not isinstance(parsed, list):
         return None
@@ -323,6 +342,235 @@ def _changelog_entries(stdout: str) -> list[dict] | None:
             return None
         entries.append(entry)
     return entries
+
+
+def _salvage_objects(text: str) -> list[dict]:
+    """Return complete changelog objects from a truncated JSON array."""
+    start = text.find("[")
+    if start < 0:
+        return []
+    decoder = json.JSONDecoder()
+    index = start + 1
+    entries: list[dict] = []
+    length = len(text)
+    while index < length:
+        while index < length and text[index] in " \t\r\n,":
+            index += 1
+        if index >= length or text[index] == "]":
+            break
+        try:
+            value, end = decoder.raw_decode(text, index)
+        except json.JSONDecodeError:
+            break
+        index = end
+        if not isinstance(value, dict) or _item_from_entry(value) is None:
+            break
+        entries.append(value)
+    return entries
+
+
+def _drop_second_run_note(
+    entry: dict,
+    first_deprecations: set[tuple[object, ...]],
+    baseline: dict | None,
+) -> bool:
+    change_id = entry.get("id")
+    if isinstance(change_id, str) and "reactivated" in change_id:
+        return True
+    identity = _deprecation_identity(entry)
+    if identity is None:
+        return False
+    if identity in first_deprecations:
+        return True
+    return _baseline_target_deprecated(baseline, entry) is True
+
+
+def _deprecation_identity(entry: dict) -> tuple[object, ...] | None:
+    change_id = entry.get("id")
+    if not isinstance(change_id, str):
+        return None
+    if not (
+        change_id.endswith("-deprecated")
+        or change_id.endswith("-deprecated-with-sunset")
+    ):
+        return None
+    return (
+        change_id.removesuffix("-with-sunset"),
+        entry.get("operation"),
+        entry.get("path"),
+        _deprecation_field(entry),
+    )
+
+
+def _deprecation_field(entry: dict) -> str | None:
+    text = str(entry.get("text") or "")
+    param = _PARAM_NAME.search(text)
+    if param is not None:
+        return param.group(1)
+    prop = _PROPERTY_NAME.search(text)
+    if prop is None:
+        return None
+    return prop.group(1) or prop.group(2) or prop.group(3)
+
+
+def _baseline_document(baseline_raw: bytes | None) -> dict | None:
+    if baseline_raw is None:
+        return None
+    try:
+        parsed = json.loads(baseline_raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _baseline_target_deprecated(baseline: dict | None, entry: dict) -> bool | None:
+    if baseline is None:
+        return None
+    change_id = str(entry.get("id") or "")
+    path = str(entry.get("path") or "")
+    operation = str(entry.get("operation") or "").lower()
+    target = _operation_object(baseline, path, operation)
+    if target is None:
+        return None
+    if change_id.startswith("endpoint-deprecated"):
+        return target.get("deprecated") is True
+    field = _deprecation_field(entry)
+    if change_id.startswith("request-parameter-deprecated"):
+        if field is None:
+            return None
+        return _parameter_deprecated(baseline, path, target, field)
+    if change_id.startswith("request-property-deprecated"):
+        if field is None:
+            return None
+        return _property_deprecated(baseline, _request_schemas(target), field)
+    if change_id.startswith("response-property-deprecated"):
+        if field is None:
+            return None
+        return _property_deprecated(baseline, _response_schemas(target), field)
+    return None
+
+
+def _operation_object(document: dict, path: str, operation: str) -> dict | None:
+    paths = document.get("paths")
+    if not isinstance(paths, dict) or not operation:
+        return None
+    item = paths.get(path)
+    if not isinstance(item, dict):
+        return None
+    target = item.get(operation)
+    return target if isinstance(target, dict) else None
+
+
+def _parameter_deprecated(
+    document: dict, path: str, operation: dict, name: str
+) -> bool | None:
+    found: list[bool] = []
+    paths = document.get("paths")
+    item = paths.get(path) if isinstance(paths, dict) else None
+    for container in (item, operation):
+        if not isinstance(container, dict):
+            continue
+        parameters = container.get("parameters")
+        if not isinstance(parameters, list):
+            continue
+        for parameter in parameters:
+            resolved = _deref(parameter, document)
+            if isinstance(resolved, dict) and resolved.get("name") == name:
+                found.append(resolved.get("deprecated") is True)
+    if not found:
+        return None
+    if all(found):
+        return True
+    if not any(found):
+        return False
+    return None
+
+
+def _request_schemas(operation: dict) -> list[object]:
+    body = operation.get("requestBody")
+    return _content_schemas(body)
+
+
+def _response_schemas(operation: dict) -> list[object]:
+    responses = operation.get("responses")
+    if not isinstance(responses, dict):
+        return []
+    schemas: list[object] = []
+    for response in responses.values():
+        schemas.extend(_content_schemas(response))
+    return schemas
+
+
+def _content_schemas(node: object) -> list[object]:
+    if not isinstance(node, dict):
+        return []
+    content = node.get("content")
+    if not isinstance(content, dict):
+        return []
+    schemas: list[object] = []
+    for media in content.values():
+        if isinstance(media, dict) and "schema" in media:
+            schemas.append(media.get("schema"))
+    return schemas
+
+
+def _property_deprecated(
+    document: dict, schemas: list[object], name: str
+) -> bool | None:
+    found: list[bool] = []
+    seen: set[int] = set()
+    stack = list(schemas)
+    while stack:
+        current = _deref(stack.pop(), document)
+        if not isinstance(current, dict):
+            continue
+        marker = id(current)
+        if marker in seen:
+            continue
+        seen.add(marker)
+        properties = current.get("properties")
+        if isinstance(properties, dict):
+            match = properties.get(name)
+            resolved = _deref(match, document)
+            if isinstance(resolved, dict):
+                found.append(resolved.get("deprecated") is True)
+            for value in properties.values():
+                stack.append(value)
+        for key in ("items", "additionalProperties", "not"):
+            if key in current:
+                stack.append(current.get(key))
+        for key in ("allOf", "anyOf", "oneOf", "prefixItems"):
+            members = current.get(key)
+            if isinstance(members, list):
+                stack.extend(members)
+    if not found:
+        return None
+    if all(found):
+        return True
+    if not any(found):
+        return False
+    return None
+
+
+def _deref(node: object, document: dict) -> object:
+    seen: set[str] = set()
+    current = node
+    while isinstance(current, dict) and isinstance(current.get("$ref"), str):
+        ref = current["$ref"]
+        if ref in seen or not ref.startswith("#/components/"):
+            break
+        seen.add(ref)
+        parts = ref[2:].split("/")
+        cursor: object = document
+        for part in parts:
+            part = part.replace("~1", "/").replace("~0", "~")
+            if not isinstance(cursor, dict) or part not in cursor:
+                return current
+            cursor = cursor[part]
+        if not isinstance(cursor, dict):
+            return current
+        current = cursor
+    return current
 
 
 def _entry_key(entry: dict) -> tuple[object, ...]:

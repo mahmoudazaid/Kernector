@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from domain.contract_change.errors import TransientComparisonError
-from domain.contract_change.models import CompatibilityClassification
+from domain.contract_change.models import CompatibilityClassification, Completeness
 from infrastructure.contract_change.oasdiff_change_source import OasdiffContractChangeSource
 from infrastructure.contract_change.runner import EngineRun
 from test.domain.contract_change.conftest import make_document, make_spec
@@ -121,3 +121,124 @@ def test_cyclic_schema_compare_does_not_recurse_without_bound() -> None:
         CompatibilityClassification.NON_BREAKING,
         CompatibilityClassification.UNKNOWN,
     }
+
+
+class _SequenceRunner:
+    def __init__(self, runs: list[EngineRun]) -> None:
+        self.runs = runs
+        self.calls = 0
+
+    def run_changelog(
+        self, *, baseline: bytes, candidate: bytes, timeout_seconds: float
+    ) -> EngineRun:
+        run = self.runs[self.calls]
+        self.calls += 1
+        return run
+
+
+def _lifecycle_specs() -> tuple[object, object]:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/a": {
+                    "get": {
+                        "x-stability-level": "alpha",
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {},
+        }
+    ).encode("utf-8")
+    return make_spec(make_document(baseline)), make_spec(make_document(candidate))
+
+
+_BREAKING_STDOUT = json.dumps(
+    [
+        {
+            "id": "api-path-removed-without-deprecation",
+            "text": "removed GET /a",
+            "level": 3,
+            "operation": "GET",
+            "path": "/a",
+        }
+    ]
+)
+_PARTIAL_BREAKING_STDOUT = (
+    '[{"id":"api-path-removed-without-deprecation","text":"removed GET /a",'
+    '"level":3,"operation":"GET","path":"/a"},{"id":"unterminated"'
+)
+_INCOMPLETE_OBJECT_STDOUT = (
+    '[{"id":"api-path-removed-without-deprecation","text":"removed GET /a"'
+)
+
+
+def _assert_breaking_incomplete(evidence) -> None:
+    assert evidence.classification is CompatibilityClassification.BREAKING
+    assert evidence.completeness is Completeness.INCOMPLETE
+    assert evidence.changes
+    assert evidence.changes[0].change_id == "api-path-removed-without-deprecation"
+
+
+def test_killed_second_lifecycle_run_keeps_first_run_breaking_findings() -> None:
+    baseline, candidate = _lifecycle_specs()
+    runner = _SequenceRunner(
+        [
+            EngineRun(1, _BREAKING_STDOUT, "", False, False, False),
+            EngineRun(-9, _PARTIAL_BREAKING_STDOUT, "", False, False, False),
+        ]
+    )
+    evidence = OasdiffContractChangeSource(runner).compare(
+        baseline=baseline, candidate=candidate
+    )
+    _assert_breaking_incomplete(evidence)
+
+
+def test_timed_out_second_lifecycle_run_keeps_first_run_breaking_findings() -> None:
+    baseline, candidate = _lifecycle_specs()
+    runner = _SequenceRunner(
+        [
+            EngineRun(1, _BREAKING_STDOUT, "", False, False, False),
+            EngineRun(None, _PARTIAL_BREAKING_STDOUT, "", True, False, False),
+        ]
+    )
+    evidence = OasdiffContractChangeSource(runner).compare(
+        baseline=baseline, candidate=candidate
+    )
+    _assert_breaking_incomplete(evidence)
+
+
+def test_truncated_second_lifecycle_run_keeps_salvaged_breaking_findings() -> None:
+    baseline, candidate = _lifecycle_specs()
+    runner = _SequenceRunner(
+        [
+            EngineRun(0, "[]", "", False, False, False),
+            EngineRun(1, _PARTIAL_BREAKING_STDOUT, "", False, True, False),
+        ]
+    )
+    evidence = OasdiffContractChangeSource(runner).compare(
+        baseline=baseline, candidate=candidate
+    )
+    _assert_breaking_incomplete(evidence)
+
+
+def test_truncated_first_lifecycle_run_keeps_second_run_breaking_findings() -> None:
+    baseline, candidate = _lifecycle_specs()
+    runner = _SequenceRunner(
+        [
+            EngineRun(1, _INCOMPLETE_OBJECT_STDOUT, "", False, True, False),
+            EngineRun(1, _BREAKING_STDOUT, "", False, False, False),
+        ]
+    )
+    evidence = OasdiffContractChangeSource(runner).compare(
+        baseline=baseline, candidate=candidate
+    )
+    _assert_breaking_incomplete(evidence)

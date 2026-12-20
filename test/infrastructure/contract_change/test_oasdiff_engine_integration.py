@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from domain.contract_change.models import CompatibilityClassification
+from domain.contract_change.models import CompatibilityClassification, Completeness
 from infrastructure.contract_change.oasdiff_change_source import OasdiffContractChangeSource
 from infrastructure.contract_change.profile import APPROVED_DIGEST, IMAGE_REF
 from infrastructure.contract_change.runner import OfflineOasdiffRunner, build_docker_argv
@@ -2809,3 +2809,244 @@ def test_pinned_engine_default_json_schema_dialect_stays_non_breaking() -> None:
     ).encode("utf-8")
     evidence = _compare(baseline, candidate)
     assert evidence.classification is CompatibilityClassification.NON_BREAKING
+
+
+def _change_ids(evidence) -> list[str]:
+    return [item.change_id for item in evidence.changes]
+
+
+def test_pinned_engine_expired_sunset_extension_does_not_invent_deprecation() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "delete": {
+                    "deprecated": True,
+                    "x-sunset": "2020-01-01",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "delete": {
+                    "deprecated": True,
+                    "x-sunset": "2099-01-01",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    evidence = _compare(baseline, candidate)
+    assert "endpoint-deprecated-with-sunset" not in _change_ids(evidence)
+    assert "endpoint-deprecated" not in _change_ids(evidence)
+
+
+def test_pinned_engine_beta_deprecation_is_recorded_once() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "delete": {
+                    "x-stability-level": "beta",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "delete": {
+                    "x-stability-level": "beta",
+                    "deprecated": True,
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    evidence = _compare(baseline, candidate)
+    assert _change_ids(evidence).count("endpoint-deprecated") == 1
+
+
+def test_pinned_engine_alpha_deprecation_is_kept_from_lifecycle_run() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "delete": {
+                    "x-stability-level": "alpha",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "delete": {
+                    "x-stability-level": "alpha",
+                    "deprecated": True,
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    evidence = _compare(baseline, candidate)
+    assert "endpoint-deprecated" in _change_ids(evidence)
+
+
+def test_pinned_engine_parameter_sunset_extension_does_not_invent_deprecation() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "deprecated": True,
+                            "x-sunset": "2020-01-01",
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "deprecated": True,
+                            "x-sunset": "2099-01-01",
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    evidence = _compare(baseline, candidate)
+    assert "request-parameter-deprecated" not in _change_ids(evidence)
+
+
+def test_pinned_engine_property_sunset_extension_does_not_invent_deprecation() -> None:
+    def _spec(sunset: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/items": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "fax": {
+                                                        "type": "string",
+                                                        "deprecated": True,
+                                                        "x-sunset": sunset,
+                                                    }
+                                                },
+                                            }
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(_spec("2020-01-01"), _spec("2099-01-01"))
+    assert "response-property-deprecated-with-sunset" not in _change_ids(evidence)
+    assert "response-property-deprecated" not in _change_ids(evidence)
+
+
+def test_pinned_engine_request_property_sunset_extension_does_not_invent_deprecation() -> None:
+    def _spec(sunset: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/items": {
+                        "post": {
+                            "requestBody": {
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "properties": {
+                                                "fax": {
+                                                    "type": "string",
+                                                    "deprecated": True,
+                                                    "x-sunset": sunset,
+                                                }
+                                            },
+                                        }
+                                    }
+                                }
+                            },
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(_spec("2020-01-01"), _spec("2099-01-01"))
+    assert "request-property-deprecated-with-sunset" not in _change_ids(evidence)
+    assert "request-property-deprecated" not in _change_ids(evidence)
+
+
+def test_pinned_engine_truncated_alpha_type_changes_keep_breaking_findings() -> None:
+    def _bulk(schema_type: str) -> bytes:
+        paths = {}
+        for index in range(400):
+            paths[f"/p{index}"] = {
+                "get": {
+                    "x-stability-level": "alpha",
+                    "parameters": [
+                        {
+                            "name": f"q{param}",
+                            "in": "query",
+                            "schema": {"type": schema_type},
+                        }
+                        for param in range(10)
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    evidence = OasdiffContractChangeSource(
+        OfflineOasdiffRunner(), timeout_seconds=60
+    ).compare(
+        baseline=make_spec(make_document(_bulk("string"))),
+        candidate=make_spec(make_document(_bulk("integer"))),
+    )
+    assert evidence.classification is CompatibilityClassification.BREAKING
+    assert evidence.completeness is Completeness.INCOMPLETE
+    assert any(
+        item.classification is CompatibilityClassification.BREAKING
+        for item in evidence.changes
+    )
