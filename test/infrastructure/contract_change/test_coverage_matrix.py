@@ -2372,3 +2372,433 @@ def test_shared_required_schema_undeclared_use_is_a_coverage_miss() -> None:
             )
             assert completed.returncode == 0, completed.stderr
             assert completed.stdout.strip() == "True"
+
+
+def _wrapped_parent_request_subtype_spec(
+    kind: str, *, optional: bool = False, extra: bool = False
+) -> bytes:
+    dog_member: dict[str, object] = {
+        "type": "object",
+        "properties": {"bark": {"type": "string"}},
+    }
+    if not optional:
+        dog_member["required"] = ["bark"]
+    puppy_member: dict[str, object] = {
+        "type": "object",
+        "properties": {"pup": {"type": "string"}},
+    }
+    if not optional:
+        puppy_member["required"] = ["pup"]
+    schemas: dict[str, object]
+    response_schema: dict[str, object]
+    request_path: str
+    request_schema: str
+    if kind == "envelope":
+        schemas = {
+            "Envelope": {
+                "type": "object",
+                "properties": {"data": {"$ref": "#/components/schemas/Page"}},
+            },
+            "Page": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {"$ref": "#/components/schemas/Pet"},
+                    }
+                },
+            },
+            "Pet": {
+                "type": "object",
+                "properties": {
+                    "petType": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+                "discriminator": {"propertyName": "petType"},
+            },
+            "Dog": {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Pet"},
+                    dog_member,
+                ]
+            },
+        }
+        response_schema = {"$ref": "#/components/schemas/Envelope"}
+        request_path = "/dogs"
+        request_schema = "Dog"
+    elif kind == "grandchild":
+        schemas = {
+            "Pet": {
+                "type": "object",
+                "properties": {"petType": {"type": "string"}},
+                "discriminator": {"propertyName": "petType"},
+            },
+            "Dog": {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Pet"},
+                    {"type": "object", "properties": {"bark": {"type": "string"}}},
+                ]
+            },
+            "Puppy": {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Dog"},
+                    puppy_member,
+                ]
+            },
+        }
+        response_schema = {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/Pet"},
+        }
+        request_path = "/puppies"
+        request_schema = "Puppy"
+    elif kind == "mapping":
+        dog: dict[str, object] = {
+            "type": "object",
+            "properties": {
+                "petType": {"type": "string"},
+                "bark": {"type": "string"},
+            },
+        }
+        if not optional:
+            dog["required"] = ["bark"]
+        schemas = {
+            "Pet": {
+                "type": "object",
+                "properties": {"petType": {"type": "string"}},
+                "discriminator": {
+                    "propertyName": "petType",
+                    "mapping": {"dog": "Dog"},
+                },
+            },
+            "Dog": dog,
+        }
+        response_schema = {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/Pet"},
+        }
+        request_path = "/dogs"
+        request_schema = "Dog"
+    else:
+        raise AssertionError(kind)
+    paths: dict[str, object] = {
+        "/pets": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {"schema": response_schema}
+                        },
+                    }
+                }
+            }
+        },
+        request_path: {
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": f"#/components/schemas/{request_schema}"
+                            }
+                        }
+                    }
+                },
+                "responses": {"200": {"description": "ok"}},
+            }
+        },
+    }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_wrapped_and_nested_discriminator_request_use_is_a_coverage_miss() -> None:
+    for kind in ("envelope", "grandchild", "mapping"):
+        assert coverage_miss_for_specs(
+            _wrapped_parent_request_subtype_spec(kind),
+            _wrapped_parent_request_subtype_spec(kind, optional=True, extra=True),
+        )
+
+
+def _array_mapping_spec(*, optional_dog: bool = False, extra: bool = False) -> bytes:
+    dog_props: dict[str, object] = {
+        "petType": {"type": "string"},
+        "bark": {"type": "string"},
+    }
+    if optional_dog:
+        dog_props["nick"] = {"type": "string"}
+    paths: dict[str, object] = {
+        "/pets": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {"$ref": "#/components/schemas/Pet"},
+                                }
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {
+                "schemas": {
+                    "Pet": {
+                        "oneOf": [
+                            {"$ref": "#/components/schemas/Dog"},
+                            {"$ref": "#/components/schemas/Cat"},
+                        ],
+                        "discriminator": {
+                            "propertyName": "petType",
+                            "mapping": {
+                                "dog": "#/components/schemas/Dog",
+                                "cat": "#/components/schemas/Cat",
+                            },
+                        },
+                    },
+                    "Dog": {"type": "object", "properties": dog_props},
+                    "Cat": {
+                        "type": "object",
+                        "properties": {
+                            "petType": {"type": "string"},
+                            "meow": {"type": "string"},
+                        },
+                    },
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_array_mapping_optional_subtype_field_is_not_a_coverage_miss() -> None:
+    assert (
+        coverage_miss_for_specs(
+            _array_mapping_spec(),
+            _array_mapping_spec(optional_dog=True, extra=True),
+        )
+        is False
+    )
+
+
+def test_four_hundred_discriminator_subtypes_endpoint_only_is_not_a_coverage_miss() -> (
+    None
+):
+    assert (
+        coverage_miss_for_specs(
+            _safe_discriminator_spec(subtypes=400),
+            _safe_discriminator_spec(subtypes=400, extra=True),
+        )
+        is False
+    )
+
+
+def _removed_reached_subtype_spec(
+    *, rename_cat: bool = False, bark_type: str = "string"
+) -> bytes:
+    schemas: dict[str, object] = {
+        "Pet": {
+            "type": "object",
+            "properties": {"petType": {"type": "string"}},
+            "discriminator": {"propertyName": "petType"},
+        },
+        "Dog": {
+            "allOf": [
+                {"$ref": "#/components/schemas/Pet"},
+                {
+                    "type": "object",
+                    "properties": {"bark": {"type": bark_type}},
+                },
+            ]
+        },
+    }
+    if rename_cat:
+        schemas["Kitty"] = {
+            "allOf": [
+                {"$ref": "#/components/schemas/Pet"},
+                {"type": "object", "properties": {"meow": {"type": "string"}}},
+            ]
+        }
+        cat_ref = "#/components/schemas/Kitty"
+    else:
+        schemas["Cat"] = {
+            "allOf": [
+                {"$ref": "#/components/schemas/Pet"},
+                {"type": "object", "properties": {"meow": {"type": "string"}}},
+            ]
+        }
+        cat_ref = "#/components/schemas/Cat"
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/pets": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "$ref": "#/components/schemas/Pet"
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                },
+                "/cats": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": cat_ref}
+                                    }
+                                },
+                            }
+                        }
+                    }
+                },
+            },
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_removed_reached_subtype_does_not_hide_other_subtype_misses() -> None:
+    script = (
+        "import json,sys\n"
+        "from infrastructure.contract_change.delta import coverage_miss_for_specs\n"
+        "baseline, candidate = json.loads(sys.stdin.read())\n"
+        "print(coverage_miss_for_specs(baseline.encode(), candidate.encode()))\n"
+    )
+    root = Path(__file__).resolve().parents[3]
+    payload = json.dumps(
+        [
+            _removed_reached_subtype_spec().decode("utf-8"),
+            _removed_reached_subtype_spec(
+                rename_cat=True, bark_type="integer"
+            ).decode("utf-8"),
+        ]
+    )
+    for seed in ("0", "1", "2", "3", "4", "5", "6", "7"):
+        env = os.environ.copy()
+        env["PYTHONHASHSEED"] = seed
+        env["PYTHONPATH"] = str(root)
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            input=payload,
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=root,
+            env=env,
+        )
+        assert completed.returncode == 0, completed.stderr
+        assert completed.stdout.strip() == "True"
+
+
+def test_components_compare_when_baseline_has_no_operations() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "components": {
+                "schemas": {
+                    "X": {
+                        "type": "object",
+                        "properties": {"a": {"type": "string"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    changed = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "2"},
+            "paths": {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}},
+            "components": {
+                "schemas": {
+                    "X": {
+                        "type": "object",
+                        "properties": {"a": {"type": "integer"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    added_path_only = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}},
+            "components": {
+                "schemas": {
+                    "X": {
+                        "type": "object",
+                        "properties": {"a": {"type": "string"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    empty_paths = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {},
+            "components": {
+                "parameters": {
+                    "Q": {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {"type": "string"},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    changed_parameter = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "2"},
+            "paths": {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}},
+            "components": {
+                "parameters": {
+                    "Q": {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {"type": "integer"},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_miss_for_specs(baseline, changed)
+    assert coverage_miss_for_specs(empty_paths, changed_parameter)
+    assert coverage_miss_for_specs(baseline, added_path_only) is False

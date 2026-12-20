@@ -3887,6 +3887,337 @@ def test_pinned_engine_components_only_schema_change_is_not_non_breaking() -> No
     _not_non_breaking(
         _compare(json.dumps(response).encode("utf-8"), json.dumps(changed_response).encode("utf-8"))
     )
+    baseline = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "components": {
+            "schemas": {
+                "X": {"type": "object", "properties": {"a": {"type": "string"}}}
+            }
+        },
+    }
+    changed = json.loads(json.dumps(baseline))
+    changed["info"]["version"] = "2"
+    changed["paths"] = {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}}
+    changed["components"]["schemas"]["X"]["properties"]["a"]["type"] = "integer"
+    _not_non_breaking(
+        _compare(json.dumps(baseline).encode("utf-8"), json.dumps(changed).encode("utf-8"))
+    )
+    added_only = json.loads(json.dumps(baseline))
+    added_only["paths"] = {"/a": {"get": {"responses": {"200": {"description": "ok"}}}}}
+    added = _compare(
+        json.dumps(baseline).encode("utf-8"), json.dumps(added_only).encode("utf-8")
+    )
+    assert added.classification is CompatibilityClassification.NON_BREAKING
+    empty_paths = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": {},
+        "components": {
+            "parameters": {
+                "Q": {"name": "q", "in": "query", "schema": {"type": "string"}}
+            }
+        },
+    }
+    changed_parameter = json.loads(json.dumps(empty_paths))
+    changed_parameter["info"]["version"] = "2"
+    changed_parameter["paths"] = {
+        "/a": {"get": {"responses": {"200": {"description": "ok"}}}}
+    }
+    changed_parameter["components"]["parameters"]["Q"]["schema"]["type"] = "integer"
+    _not_non_breaking(
+        _compare(
+            json.dumps(empty_paths).encode("utf-8"),
+            json.dumps(changed_parameter).encode("utf-8"),
+        )
+    )
+
+
+def _wrapped_parent_request_subtype_openapi(
+    kind: str, *, optional: bool = False, extra: bool = False
+) -> bytes:
+    dog_member: dict[str, object] = {
+        "type": "object",
+        "properties": {"bark": {"type": "string"}},
+    }
+    if not optional:
+        dog_member["required"] = ["bark"]
+    puppy_member: dict[str, object] = {
+        "type": "object",
+        "properties": {"pup": {"type": "string"}},
+    }
+    if not optional:
+        puppy_member["required"] = ["pup"]
+    if kind == "envelope":
+        schemas: dict[str, object] = {
+            "Envelope": {
+                "type": "object",
+                "properties": {"data": {"$ref": "#/components/schemas/Page"}},
+            },
+            "Page": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {"$ref": "#/components/schemas/Pet"},
+                    }
+                },
+            },
+            "Pet": {
+                "type": "object",
+                "properties": {
+                    "petType": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+                "discriminator": {"propertyName": "petType"},
+            },
+            "Dog": {"allOf": [{"$ref": "#/components/schemas/Pet"}, dog_member]},
+        }
+        response_schema: dict[str, object] = {"$ref": "#/components/schemas/Envelope"}
+        request_path = "/dogs"
+        request_name = "Dog"
+    elif kind == "grandchild":
+        schemas = {
+            "Pet": {
+                "type": "object",
+                "properties": {"petType": {"type": "string"}},
+                "discriminator": {"propertyName": "petType"},
+            },
+            "Dog": {
+                "allOf": [
+                    {"$ref": "#/components/schemas/Pet"},
+                    {"type": "object", "properties": {"bark": {"type": "string"}}},
+                ]
+            },
+            "Puppy": {"allOf": [{"$ref": "#/components/schemas/Dog"}, puppy_member]},
+        }
+        response_schema = {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/Pet"},
+        }
+        request_path = "/puppies"
+        request_name = "Puppy"
+    elif kind == "mapping":
+        dog: dict[str, object] = {
+            "type": "object",
+            "properties": {
+                "petType": {"type": "string"},
+                "bark": {"type": "string"},
+            },
+        }
+        if not optional:
+            dog["required"] = ["bark"]
+        schemas = {
+            "Pet": {
+                "type": "object",
+                "properties": {"petType": {"type": "string"}},
+                "discriminator": {
+                    "propertyName": "petType",
+                    "mapping": {"dog": "Dog"},
+                },
+            },
+            "Dog": dog,
+        }
+        response_schema = {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/Pet"},
+        }
+        request_path = "/dogs"
+        request_name = "Dog"
+    else:
+        raise AssertionError(kind)
+    paths: dict[str, object] = {
+        "/pets": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": response_schema}},
+                    }
+                }
+            }
+        },
+        request_path: {
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": f"#/components/schemas/{request_name}"}
+                        }
+                    }
+                },
+                "responses": {"200": {"description": "ok"}},
+            }
+        },
+    }
+    if extra:
+        paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+
+
+def test_pinned_engine_wrapped_discriminator_request_use_is_not_non_breaking() -> None:
+    for kind in ("envelope", "grandchild", "mapping"):
+        _not_non_breaking(
+            _compare(
+                _wrapped_parent_request_subtype_openapi(kind),
+                _wrapped_parent_request_subtype_openapi(
+                    kind, optional=True, extra=True
+                ),
+            )
+        )
+
+
+def test_pinned_engine_array_mapping_and_removed_subtype_stay_closed() -> None:
+    dog_props = {"petType": {"type": "string"}, "bark": {"type": "string"}}
+    array_base = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/pets": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/Pet"
+                                        },
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        },
+        "components": {
+            "schemas": {
+                "Pet": {
+                    "oneOf": [
+                        {"$ref": "#/components/schemas/Dog"},
+                        {"$ref": "#/components/schemas/Cat"},
+                    ],
+                    "discriminator": {
+                        "propertyName": "petType",
+                        "mapping": {
+                            "dog": "#/components/schemas/Dog",
+                            "cat": "#/components/schemas/Cat",
+                        },
+                    },
+                },
+                "Dog": {"type": "object", "properties": dog_props},
+                "Cat": {
+                    "type": "object",
+                    "properties": {
+                        "petType": {"type": "string"},
+                        "meow": {"type": "string"},
+                    },
+                },
+            }
+        },
+    }
+    array_after = json.loads(json.dumps(array_base))
+    array_after["paths"]["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    array_after["components"]["schemas"]["Dog"]["properties"]["nick"] = {
+        "type": "string"
+    }
+    optional = _compare(
+        json.dumps(array_base).encode("utf-8"),
+        json.dumps(array_after).encode("utf-8"),
+    )
+    assert optional.classification is CompatibilityClassification.NON_BREAKING
+    many = _compare(
+        _safe_discriminator_openapi(subtypes=400),
+        _safe_discriminator_openapi(subtypes=400, extra=True),
+    )
+    assert many.classification is CompatibilityClassification.NON_BREAKING
+    removed_base = {
+        "openapi": "3.1.0",
+        "info": {"title": "t", "version": "1"},
+        "paths": {
+            "/pets": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/Pet"}
+                                }
+                            },
+                        }
+                    }
+                }
+            },
+            "/cats": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/Cat"}
+                                }
+                            },
+                        }
+                    }
+                }
+            },
+        },
+        "components": {
+            "schemas": {
+                "Pet": {
+                    "type": "object",
+                    "properties": {"petType": {"type": "string"}},
+                    "discriminator": {"propertyName": "petType"},
+                },
+                "Dog": {
+                    "allOf": [
+                        {"$ref": "#/components/schemas/Pet"},
+                        {
+                            "type": "object",
+                            "properties": {"bark": {"type": "string"}},
+                        },
+                    ]
+                },
+                "Cat": {
+                    "allOf": [
+                        {"$ref": "#/components/schemas/Pet"},
+                        {
+                            "type": "object",
+                            "properties": {"meow": {"type": "string"}},
+                        },
+                    ]
+                },
+            }
+        },
+    }
+    removed_after = json.loads(json.dumps(removed_base))
+    removed_after["paths"]["/cats"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["$ref"] = "#/components/schemas/Kitty"
+    removed_after["components"]["schemas"]["Kitty"] = removed_after["components"][
+        "schemas"
+    ].pop("Cat")
+    removed_after["components"]["schemas"]["Dog"]["allOf"][1]["properties"]["bark"][
+        "type"
+    ] = "integer"
+    _not_non_breaking(
+        _compare(
+            json.dumps(removed_base).encode("utf-8"),
+            json.dumps(removed_after).encode("utf-8"),
+        )
+    )
 
 
 def test_pinned_engine_stability_drop_keeps_new_deprecation() -> None:
