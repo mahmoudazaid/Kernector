@@ -16,8 +16,11 @@ import time
 from infrastructure.contract_change.pairing import (
     AmbiguousPairing,
     header_key,
-    media_type_key,
+    media_type_parameters,
     pair_map_keys,
+    pair_media_type_keys,
+    parameter_identity,
+    path_parameter_slots,
     path_template_key,
 )
 
@@ -178,13 +181,15 @@ _SCHEMA_LIMITS = frozenset(
 )
 
 
-def _param_key(param: object) -> tuple[str, str] | None:
+def _param_key(
+    param: object, path_slots: dict[str, str] | None = None
+) -> tuple[str, str] | None:
     if not isinstance(param, dict):
         return None
     name = param.get("name")
     location = param.get("in")
     if isinstance(name, str) and isinstance(location, str):
-        return (location, name)
+        return parameter_identity(location, name, path_slots=path_slots)
     return None
 
 
@@ -357,13 +362,16 @@ def _nested_limits_differ(
     )
 
 
-def _param_map(params: object, root: object | None) -> dict[tuple[str, str], object]:
+def _param_map(
+    params: object, root: object | None, path: str = ""
+) -> dict[tuple[str, str], object]:
     out: dict[tuple[str, str], object] = {}
     if not isinstance(params, list):
         return out
+    slots = path_parameter_slots(path) if path else None
     for item in params:
         resolved = _deref(item, root)
-        key = _param_key(resolved)
+        key = _param_key(resolved, slots)
         if key is not None:
             out[key] = resolved
     return out
@@ -536,6 +544,50 @@ def _merge_parameter_lists(path_parameters: object, operation_parameters: object
     return merged
 
 
+def _align_path_parameters(item: object, path: str, root: object | None) -> object:
+    """Rename path parameters to template positions so renames still pair."""
+    resolved = _deref(item, root)
+    if not isinstance(resolved, dict):
+        return item
+    slots = path_parameter_slots(path)
+    out = dict(resolved)
+    out["parameters"] = _rewrite_path_parameter_names(
+        out.get("parameters"), slots, root
+    )
+    for op in _PATH_OPERATIONS:
+        operation = out.get(op)
+        if not isinstance(operation, dict):
+            continue
+        copied = dict(operation)
+        copied["parameters"] = _rewrite_path_parameter_names(
+            copied.get("parameters"), slots, root
+        )
+        out[op] = copied
+    return out
+
+
+def _rewrite_path_parameter_names(
+    params: object, slots: dict[str, str], root: object | None
+) -> object:
+    if not isinstance(params, list):
+        return params
+    rewritten: list[object] = []
+    for item in params:
+        resolved = _deref(item, root)
+        if (
+            isinstance(resolved, dict)
+            and resolved.get("in") == "path"
+            and isinstance(resolved.get("name"), str)
+            and resolved["name"] in slots
+        ):
+            copied = dict(resolved)
+            copied["name"] = f"__path_slot_{slots[resolved['name']]}"
+            rewritten.append(copied)
+            continue
+        rewritten.append(item)
+    return rewritten
+
+
 def _path_item_with_merged_parameters(item: object) -> object:
     """Copy a path item so each operation sees inherited path parameters."""
     if not isinstance(item, dict):
@@ -564,10 +616,12 @@ def _paired_content_differs(
     budget: _Budget,
     exact: bool,
 ) -> bool:
-    shared, removed, added = pair_map_keys(left, right, media_type_key)
+    shared, removed, added = pair_media_type_keys(left, right)
     if exact and (removed or added):
         return True
     for left_media, right_media in shared:
+        if media_type_parameters(left_media) != media_type_parameters(right_media):
+            return True
         if exact:
             if _exact_residual_differ(
                 left[left_media],
@@ -748,8 +802,12 @@ def _shared_opaque_differs(
                     left_item = left_map[left_path]
                     right_item = right_map[right_path]
                     if _shared_opaque_differs(
-                        _path_item_with_merged_parameters(left_item),
-                        _path_item_with_merged_parameters(right_item),
+                        _path_item_with_merged_parameters(
+                            _align_path_parameters(left_item, left_path, root_base)
+                        ),
+                        _path_item_with_merged_parameters(
+                            _align_path_parameters(right_item, right_path, root_cand)
+                        ),
                         root_base=root_base,
                         root_cand=root_cand,
                         exact_content=exact_content,
@@ -951,11 +1009,13 @@ def opaque_surfaces_differ(baseline_raw: bytes, candidate_raw: bytes) -> bool | 
     """True when shared-element residual fields differ (oasdiff-blind deltas).
 
     Only elements present in both documents are compared. Parameters match by
-    ``(in, name)`` (resolving local ``#/components/parameters/...`` refs);
+    ``(in, name)`` (resolving local ``#/components/parameters/...`` refs),
+    path parameters by template position, and header parameters without case;
     paths match by template, headers by case-insensitive name, and media types
-    without parameters. Text-only fields and oasdiff-covered leaves *at
-    locations where oasdiff reports them* are ignored. New endpoints or newly
-    added properties do not create a mismatch.
+    first by exact name, then by identity without parameters. Text-only
+    fields and oasdiff-covered leaves *at locations where oasdiff reports
+    them* are ignored. New endpoints or newly added properties do not create
+    a mismatch.
     """
     try:
         baseline = load_document(baseline_raw)

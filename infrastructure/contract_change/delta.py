@@ -15,8 +15,10 @@ from infrastructure.contract_change.opaque import json_values_differ, load_docum
 from infrastructure.contract_change.pairing import (
     AmbiguousPairing,
     header_key,
-    media_type_key,
     pair_map_keys,
+    pair_media_type_keys,
+    parameter_identity,
+    path_parameter_slots,
     path_template_key,
 )
 
@@ -168,7 +170,14 @@ def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]
         if not isinstance(left_item, dict) or not isinstance(right_item, dict):
             continue
         yield from _path_item_pairs(
-            left_item, right_item, baseline, candidate, seen=seen, budget=budget
+            left_item,
+            right_item,
+            baseline,
+            candidate,
+            seen=seen,
+            budget=budget,
+            left_path=left_path,
+            right_path=right_path,
         )
 
 
@@ -180,6 +189,8 @@ def _path_item_pairs(
     *,
     seen: set[tuple[str, str, str, str]],
     budget: _Budget,
+    left_path: str = "",
+    right_path: str = "",
 ) -> Iterator[tuple[str, str]]:
     shared_ops = [op for op in _OPS if op in left and op in right]
     if not shared_ops:
@@ -190,6 +201,8 @@ def _path_item_pairs(
             root_cand,
             seen=seen,
             budget=budget,
+            left_path=left_path,
+            right_path=right_path,
         )
     for op in shared_ops:
         left_op, right_op = left[op], right[op]
@@ -204,6 +217,8 @@ def _path_item_pairs(
             budget=budget,
             left_path_parameters=left.get("parameters"),
             right_path_parameters=right.get("parameters"),
+            left_path=left_path,
+            right_path=right_path,
         )
 
 
@@ -217,6 +232,8 @@ def _operation_pairs(
     budget: _Budget,
     left_path_parameters: object = None,
     right_path_parameters: object = None,
+    left_path: str = "",
+    right_path: str = "",
 ) -> Iterator[tuple[str, str]]:
     if _canonical(left.get("security")) != _canonical(right.get("security")):
         yield ("security", "removed")
@@ -227,6 +244,8 @@ def _operation_pairs(
         root_cand,
         seen=seen,
         budget=budget,
+        left_path=left_path,
+        right_path=right_path,
     )
     left_body = _resolve_ref(left.get("requestBody"), root_base)
     right_body = _resolve_ref(right.get("requestBody"), root_cand)
@@ -284,9 +303,11 @@ def _parameter_list_pairs(
     *,
     seen: set[tuple[str, str, str, str]],
     budget: _Budget,
+    left_path: str = "",
+    right_path: str = "",
 ) -> Iterator[tuple[str, str]]:
-    left_map = _param_map(left, root_base)
-    right_map = _param_map(right, root_cand)
+    left_map = _param_map(left, root_base, left_path)
+    right_map = _param_map(right, root_cand, right_path)
     if set(left_map) - set(right_map):
         yield ("parameter", "removed")
     for key in set(left_map) & set(right_map):
@@ -347,7 +368,7 @@ def _content_schema_pairs(
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
         return
-    shared, _removed, _added = pair_map_keys(left, right, media_type_key)
+    shared, _removed, _added = pair_media_type_keys(left, right)
     for left_media, right_media in shared:
         left_m, right_m = left[left_media], right[right_media]
         if not isinstance(left_m, dict) or not isinstance(right_m, dict):
@@ -528,17 +549,20 @@ def _schema_pairs(
         yield (nested_location, "properties")
 
 
-def _param_map(params: object, root: dict) -> dict[tuple[str, str], dict]:
+def _param_map(
+    params: object, root: dict, path: str = ""
+) -> dict[tuple[str, str], dict]:
     out: dict[tuple[str, str], dict] = {}
     if not isinstance(params, list):
         return out
+    slots = path_parameter_slots(path)
     for item in params:
         resolved = _resolve_ref(item, root)
         if not isinstance(resolved, dict):
             continue
         name, location = resolved.get("name"), resolved.get("in")
         if isinstance(name, str) and isinstance(location, str):
-            out[(location, name)] = resolved
+            out[parameter_identity(location, name, path_slots=slots)] = resolved
     return out
 
 

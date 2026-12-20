@@ -1838,3 +1838,609 @@ def test_pinned_engine_json_schema_dialect_change_is_not_non_breaking() -> None:
         ),
     )
     assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+
+def _not_non_breaking(evidence) -> None:
+    assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+    assert evidence.classification in {
+        CompatibilityClassification.BREAKING,
+        CompatibilityClassification.UNKNOWN,
+    }
+
+
+def test_pinned_engine_stability_downgrade_without_prior_level_is_not_non_breaking() -> None:
+    baseline = _openapi({"/items": {"get": {"responses": {"200": {"description": "ok"}}}}})
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "x-stability-level": "alpha",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_stability_downgrade_stable_to_beta_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "x-stability-level": "stable",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "x-stability-level": "beta",
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_required_header_named_stability_level_removal_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "headers": {
+                                "x-stability-level": {
+                                    "required": True,
+                                    "schema": {"type": "string"},
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "responses": {"200": {"description": "ok", "headers": {}}}
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_query_parameter_removed_after_sunset_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "deprecated": True,
+                            "x-sunset": "2020-01-01",
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {"parameters": [], "responses": {"200": {"description": "ok"}}}
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_request_property_removed_after_sunset_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string",
+                                            "deprecated": True,
+                                            "x-sunset": "2020-01-01",
+                                        },
+                                        "id": {"type": "string"},
+                                    },
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {"id": {"type": "string"}},
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_required_response_property_removed_after_sunset_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": ["name", "id"],
+                                        "properties": {
+                                            "name": {
+                                                "type": "string",
+                                                "deprecated": True,
+                                                "x-sunset": "2020-01-01",
+                                            },
+                                            "id": {"type": "string"},
+                                        },
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "responses": {
+                        "200": {
+                            "description": "ok",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": ["id"],
+                                        "properties": {"id": {"type": "string"}},
+                                    }
+                                }
+                            },
+                        }
+                    }
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_path_item_ref_removal_after_sunset_is_not_non_breaking() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/items": {"$ref": "#/components/pathItems/Item"}},
+            "components": {
+                "pathItems": {
+                    "Item": {
+                        "delete": {
+                            "deprecated": True,
+                            "x-sunset": "2020-01-01",
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/next": {"get": {"responses": {"200": {"description": "ok"}}}}},
+            "components": {
+                "pathItems": {
+                    "Item": {
+                        "delete": {
+                            "deprecated": True,
+                            "x-sunset": "2020-01-01",
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_renamed_path_parameter_multiple_of_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/users/{id}": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer", "multipleOf": 2},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/users/{userId}": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "userId",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer", "multipleOf": 4},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_renamed_path_parameter_matrix_style_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/users/{id}": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/users/{userId}": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "userId",
+                            "in": "path",
+                            "required": True,
+                            "style": "matrix",
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_header_parameter_case_rename_still_reports_explode() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "X-Ids",
+                            "in": "header",
+                            "explode": False,
+                            "schema": {"type": "array", "items": {"type": "string"}},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "x-ids",
+                            "in": "header",
+                            "explode": True,
+                            "schema": {"type": "array", "items": {"type": "string"}},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_renamed_request_media_type_still_compares_root_pattern() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": {"type": "string"}}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/vnd.x+json": {
+                                "schema": {"type": "string", "pattern": "^a"}
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_request_media_type_version_parameter_change_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json;version=1": {"schema": {"type": "string"}}
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json;version=2": {"schema": {"type": "string"}}
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_path_parameter_rename_alone_stays_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/users/{id}": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/users/{userId}": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "userId",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    evidence = _compare(baseline, candidate)
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
+
+
+def test_pinned_engine_versioned_media_types_stay_non_breaking_when_unchanged() -> None:
+    paths = {
+        "/items": {
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json;version=1": {"schema": {"type": "string"}},
+                        "application/json;version=2": {"schema": {"type": "string"}},
+                    }
+                },
+                "responses": {"200": {"description": "ok"}},
+            }
+        }
+    }
+    candidate_paths = dict(paths)
+    candidate_paths["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    evidence = _compare(_openapi(paths), _openapi(candidate_paths))
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
+
+
+def test_pinned_engine_versioned_media_type_pattern_change_is_not_non_breaking() -> None:
+    baseline = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json;version=1": {"schema": {"type": "string"}},
+                            "application/json;version=2": {"schema": {"type": "string"}},
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    )
+    candidate = _openapi(
+        {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json;version=1": {
+                                "schema": {"type": "string", "pattern": "^a"}
+                            },
+                            "application/json;version=2": {"schema": {"type": "string"}},
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+        }
+    )
+    _not_non_breaking(_compare(baseline, candidate))
+
+
+def test_pinned_engine_openapi_patch_bump_stays_non_breaking() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.2",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/items": {"get": {"responses": {"200": {"description": "ok"}}}}},
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {"get": {"responses": {"200": {"description": "ok"}}}},
+                "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+            },
+        }
+    ).encode("utf-8")
+    evidence = _compare(baseline, candidate)
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
+
+
+def test_pinned_engine_openapi_31_patch_bump_stays_non_breaking() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/items": {"get": {"responses": {"200": {"description": "ok"}}}}},
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.1.1",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {"get": {"responses": {"200": {"description": "ok"}}}},
+                "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+            },
+        }
+    ).encode("utf-8")
+    evidence = _compare(baseline, candidate)
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
+
+
+def test_pinned_engine_default_json_schema_dialect_stays_non_breaking() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/items": {"get": {"responses": {"200": {"description": "ok"}}}}},
+        }
+    ).encode("utf-8")
+    candidate = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "jsonSchemaDialect": "https://spec.openapis.org/oas/3.1/dialect/base",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {"get": {"responses": {"200": {"description": "ok"}}}},
+                "/next": {"get": {"responses": {"200": {"description": "ok"}}}},
+            },
+        }
+    ).encode("utf-8")
+    evidence = _compare(baseline, candidate)
+    assert evidence.classification is CompatibilityClassification.NON_BREAKING
