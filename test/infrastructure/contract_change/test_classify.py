@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 from domain.contract_change.models import (
     ChangeCategory,
@@ -12,7 +13,10 @@ from domain.contract_change.models import (
     UnknownReasonCode,
 )
 from infrastructure.contract_change.category_map import change_category
-from infrastructure.contract_change.classify import classify_oasdiff_result
+from infrastructure.contract_change.classify import (
+    classify_oasdiff_result,
+    merge_lifecycle_stdout,
+)
 from infrastructure.contract_change.coverage import coverage_status
 
 
@@ -346,6 +350,142 @@ def test_negative_exit_code_is_treated_as_signal_without_stdout() -> None:
     assert result.evidence.classification is CompatibilityClassification.UNKNOWN
     assert result.evidence.completeness is Completeness.INCOMPLETE
     assert result.evidence.reason_code is UnknownReasonCode.INCOMPLETE_COMPARISON
+
+
+def _sunset_note(path: str, change_id: str = "response-property-deprecated-with-sunset") -> dict:
+    return {
+        "id": change_id,
+        "text": "response property `fax` deprecated with sunset date `2099-01-01`",
+        "level": 1,
+        "operation": "GET",
+        "path": path,
+    }
+
+
+def test_lifecycle_merge_drops_second_run_deprecation_on_ordinary_operations() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "t", "version": "1"},
+            "paths": {"/keep": {"get": {"responses": {"200": {"description": "ok"}}}}},
+            "webhooks": {
+                "item": {
+                    "post": {
+                        "deprecated": True,
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    note = {
+        "id": "endpoint-deprecated-with-sunset",
+        "text": "endpoint deprecated with sunset date `2099-01-01`",
+        "level": 1,
+        "operation": "POST",
+        "path": "webhook:item",
+    }
+    merged = merge_lifecycle_stdout("[]", json.dumps([note]), baseline_raw=baseline)
+    assert json.loads(merged or "null") == []
+
+
+def test_lifecycle_merge_keeps_new_alpha_property_deprecation() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "x-stability-level": "alpha",
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    note = {
+        "id": "response-property-deprecated",
+        "text": "response property `fax` deprecated",
+        "level": 1,
+        "operation": "GET",
+        "path": "/items",
+    }
+    merged = merge_lifecycle_stdout("[]", json.dumps([note]), baseline_raw=baseline)
+    assert json.loads(merged or "null") == [note]
+
+
+def test_lifecycle_merge_drops_already_deprecated_alpha_endpoint_note() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "x-stability-level": "alpha",
+                        "deprecated": True,
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    note = {
+        "id": "endpoint-deprecated-with-sunset",
+        "text": "endpoint deprecated with sunset date `2099-01-01`",
+        "level": 1,
+        "operation": "GET",
+        "path": "/items",
+    }
+    merged = merge_lifecycle_stdout("[]", json.dumps([note]), baseline_raw=baseline)
+    assert json.loads(merged or "null") == []
+
+
+def test_lifecycle_merge_of_many_second_run_notes_stays_bounded() -> None:
+    schemas = {
+        f"S{index}": {
+            "type": "object",
+            "properties": {
+                "fax": {"type": "string", "deprecated": True},
+                "next": {"$ref": f"#/components/schemas/S{(index + 1) % 400}"},
+            },
+        }
+        for index in range(400)
+    }
+    paths = {
+        f"/p{index}": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": f"#/components/schemas/S{index % 400}"
+                                }
+                            }
+                        },
+                    }
+                }
+            }
+        }
+        for index in range(400)
+    }
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": schemas},
+        }
+    ).encode("utf-8")
+    notes = [_sunset_note(f"/p{index}") for index in range(400)]
+    started = time.process_time()
+    merged = merge_lifecycle_stdout("[]", json.dumps(notes), baseline_raw=baseline)
+    elapsed = time.process_time() - started
+    assert json.loads(merged or "null") == []
+    assert elapsed < 0.15
 
 
 def test_negative_exit_code_keeps_breaking_items_and_marks_incomplete() -> None:

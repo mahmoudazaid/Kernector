@@ -415,6 +415,8 @@ def _schema_pairs(
     seen: set[tuple[str, str, str, str]],
     budget: _Budget,
     property_location: str | None = None,
+    left_allof_parent: object = None,
+    right_allof_parent: object = None,
 ) -> Iterator[tuple[str, str]]:
     budget.tick()
     if isinstance(left, dict) and isinstance(right, dict):
@@ -448,7 +450,18 @@ def _schema_pairs(
         if keyword in _SCHEMA_WALK_KEYS:
             continue
         if _keyword_values_differ(str(keyword), left.get(keyword), right.get(keyword)):
-            yield (location, str(keyword))
+            if str(keyword) == "required" and _required_change_undeclared(
+                left,
+                right,
+                root_base,
+                root_cand,
+                budget,
+                left_allof_parent,
+                right_allof_parent,
+            ):
+                yield (location, "required-undeclared")
+            else:
+                yield (location, str(keyword))
     left_items, right_items = left.get("items"), right.get("items")
     if isinstance(left_items, dict) or isinstance(right_items, dict):
         if isinstance(left_items, dict) and isinstance(right_items, dict):
@@ -525,6 +538,8 @@ def _schema_pairs(
                     seen=seen,
                     budget=budget,
                     property_location=member_property_location,
+                    left_allof_parent=left if combinator == "allOf" else None,
+                    right_allof_parent=right if combinator == "allOf" else None,
                 )
         elif left_list != right_list:
             yield (location, combinator)
@@ -644,6 +659,81 @@ def _fully_expand(
     if isinstance(node, list):
         return [_fully_expand(item, root, budget, stack) for item in node]
     return node
+
+
+def _required_names(value: object) -> set[str] | None:
+    if value is None:
+        return set()
+    if not isinstance(value, list):
+        return None
+    names: set[str] = set()
+    for item in value:
+        if not isinstance(item, str):
+            return None
+        names.add(item)
+    return names
+
+
+def _required_change_undeclared(
+    left: dict,
+    right: dict,
+    root_base: dict,
+    root_cand: dict,
+    budget: _Budget,
+    left_parent: object,
+    right_parent: object,
+) -> bool:
+    left_names = _required_names(left.get("required"))
+    right_names = _required_names(right.get("required"))
+    if left_names is None or right_names is None:
+        return True
+    for name in left_names - right_names:
+        if not _required_declared(left, name, root_base, budget, left_parent):
+            return True
+    for name in right_names - left_names:
+        if not _required_declared(right, name, root_cand, budget, right_parent):
+            return True
+    return False
+
+
+def _required_declared(
+    schema: object,
+    name: str,
+    root: dict,
+    budget: _Budget,
+    parent: object,
+) -> bool:
+    if _schema_declares_property(schema, name, root, budget):
+        return True
+    return parent is not None and _schema_declares_property(parent, name, root, budget)
+
+
+def _schema_declares_property(
+    schema: object,
+    name: str,
+    root: dict,
+    budget: _Budget,
+    seen: set[int] | None = None,
+) -> bool:
+    budget.tick()
+    resolved = _resolve_ref(schema, root)
+    if not isinstance(resolved, dict):
+        return False
+    marker = id(resolved)
+    visited = seen if seen is not None else set()
+    if marker in visited:
+        return False
+    visited.add(marker)
+    properties = resolved.get("properties")
+    if isinstance(properties, dict) and name in properties:
+        return True
+    members = resolved.get("allOf")
+    if isinstance(members, list):
+        return any(
+            _schema_declares_property(member, name, root, budget, visited)
+            for member in members
+        )
+    return False
 
 
 def _keyword_values_differ(keyword: str, left: object, right: object) -> bool:

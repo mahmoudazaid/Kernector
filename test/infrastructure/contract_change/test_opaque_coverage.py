@@ -316,3 +316,44 @@ def test_boolean_and_number_literals_are_an_opaque_mismatch() -> None:
     assert opaque_surfaces_differ(nested_default(1), nested_default(True)) is True
     assert opaque_surfaces_differ(link_param(1), link_param(True)) is True
     assert opaque_surfaces_differ(query_const(1), query_const(1.0)) is False
+
+
+def _parameter_content_spec(media: str, location: str = "query") -> bytes:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": location,
+                                "content": {media: {"schema": {"type": "object"}}},
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_parameter_content_media_type_rename_is_an_opaque_mismatch() -> None:
+    baseline = _parameter_content_spec("application/json")
+    for media in (
+        "application/xml",
+        "text/plain",
+        "application/cbor",
+        "application/vnd.x+json",
+    ):
+        assert opaque_surfaces_differ(baseline, _parameter_content_spec(media)) is True
+    assert (
+        opaque_surfaces_differ(
+            _parameter_content_spec("application/json", "cookie"),
+            _parameter_content_spec("application/xml", "cookie"),
+        )
+        is True
+    )

@@ -16,6 +16,7 @@ import time
 from infrastructure.contract_change.pairing import (
     AmbiguousPairing,
     header_key,
+    media_type_key,
     media_type_parameters,
     pair_map_keys,
     pair_media_type_keys,
@@ -620,6 +621,8 @@ def _paired_content_differs(
     if exact and (removed or added):
         return True
     for left_media, right_media in shared:
+        if exact and media_type_key(left_media) != media_type_key(right_media):
+            return True
         if media_type_parameters(left_media) != media_type_parameters(right_media):
             return True
         if exact:

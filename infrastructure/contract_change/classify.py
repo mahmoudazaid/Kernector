@@ -287,8 +287,8 @@ def merge_lifecycle_stdout(
         secondary (str): Changelog JSON from lifecycle-stripped copies.
         salvage_primary (bool): Recover complete objects from a stopped first run.
         salvage_secondary (bool): Recover complete objects from a stopped second run.
-        baseline_raw (bytes | None): Original baseline bytes used to tell a
-            real deprecation from a strip artifact.
+        baseline_raw (bytes | None): Original baseline bytes used to tell
+            ``alpha``/``draft`` operations from ordinary ones.
 
     Returns:
         str | None: Merged JSON array, or None when a complete output is not a
@@ -369,6 +369,9 @@ def _salvage_objects(text: str) -> list[dict]:
     return entries
 
 
+_SILENCED_STABILITY = frozenset({"alpha", "draft"})
+
+
 def _drop_second_run_note(
     entry: dict,
     first_deprecations: set[tuple[object, ...]],
@@ -382,7 +385,24 @@ def _drop_second_run_note(
         return False
     if identity in first_deprecations:
         return True
-    return _baseline_target_deprecated(baseline, entry) is True
+    if baseline is None:
+        return False
+    operation = _operation_object(
+        baseline,
+        str(entry.get("path") or ""),
+        str(entry.get("operation") or "").lower(),
+    )
+    if operation is None or not _silenced_operation(operation):
+        return True
+    return (
+        str(change_id).startswith("endpoint-deprecated")
+        and operation.get("deprecated") is True
+    )
+
+
+def _silenced_operation(operation: dict) -> bool:
+    level = operation.get("x-stability-level")
+    return isinstance(level, str) and level.strip().lower() in _SILENCED_STABILITY
 
 
 def _deprecation_identity(entry: dict) -> tuple[object, ...] | None:
@@ -423,133 +443,22 @@ def _baseline_document(baseline_raw: bytes | None) -> dict | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-def _baseline_target_deprecated(baseline: dict | None, entry: dict) -> bool | None:
-    if baseline is None:
-        return None
-    change_id = str(entry.get("id") or "")
-    path = str(entry.get("path") or "")
-    operation = str(entry.get("operation") or "").lower()
-    target = _operation_object(baseline, path, operation)
-    if target is None:
-        return None
-    if change_id.startswith("endpoint-deprecated"):
-        return target.get("deprecated") is True
-    field = _deprecation_field(entry)
-    if change_id.startswith("request-parameter-deprecated"):
-        if field is None:
-            return None
-        return _parameter_deprecated(baseline, path, target, field)
-    if change_id.startswith("request-property-deprecated"):
-        if field is None:
-            return None
-        return _property_deprecated(baseline, _request_schemas(target), field)
-    if change_id.startswith("response-property-deprecated"):
-        if field is None:
-            return None
-        return _property_deprecated(baseline, _response_schemas(target), field)
-    return None
-
-
 def _operation_object(document: dict, path: str, operation: str) -> dict | None:
-    paths = document.get("paths")
-    if not isinstance(paths, dict) or not operation:
+    if not operation:
         return None
-    item = paths.get(path)
+    if path.startswith("webhook:"):
+        container = document.get("webhooks")
+        key = path.split(":", 1)[1]
+    else:
+        container = document.get("paths")
+        key = path
+    if not isinstance(container, dict):
+        return None
+    item = _deref(container.get(key), document)
     if not isinstance(item, dict):
         return None
     target = item.get(operation)
     return target if isinstance(target, dict) else None
-
-
-def _parameter_deprecated(
-    document: dict, path: str, operation: dict, name: str
-) -> bool | None:
-    found: list[bool] = []
-    paths = document.get("paths")
-    item = paths.get(path) if isinstance(paths, dict) else None
-    for container in (item, operation):
-        if not isinstance(container, dict):
-            continue
-        parameters = container.get("parameters")
-        if not isinstance(parameters, list):
-            continue
-        for parameter in parameters:
-            resolved = _deref(parameter, document)
-            if isinstance(resolved, dict) and resolved.get("name") == name:
-                found.append(resolved.get("deprecated") is True)
-    if not found:
-        return None
-    if all(found):
-        return True
-    if not any(found):
-        return False
-    return None
-
-
-def _request_schemas(operation: dict) -> list[object]:
-    body = operation.get("requestBody")
-    return _content_schemas(body)
-
-
-def _response_schemas(operation: dict) -> list[object]:
-    responses = operation.get("responses")
-    if not isinstance(responses, dict):
-        return []
-    schemas: list[object] = []
-    for response in responses.values():
-        schemas.extend(_content_schemas(response))
-    return schemas
-
-
-def _content_schemas(node: object) -> list[object]:
-    if not isinstance(node, dict):
-        return []
-    content = node.get("content")
-    if not isinstance(content, dict):
-        return []
-    schemas: list[object] = []
-    for media in content.values():
-        if isinstance(media, dict) and "schema" in media:
-            schemas.append(media.get("schema"))
-    return schemas
-
-
-def _property_deprecated(
-    document: dict, schemas: list[object], name: str
-) -> bool | None:
-    found: list[bool] = []
-    seen: set[int] = set()
-    stack = list(schemas)
-    while stack:
-        current = _deref(stack.pop(), document)
-        if not isinstance(current, dict):
-            continue
-        marker = id(current)
-        if marker in seen:
-            continue
-        seen.add(marker)
-        properties = current.get("properties")
-        if isinstance(properties, dict):
-            match = properties.get(name)
-            resolved = _deref(match, document)
-            if isinstance(resolved, dict):
-                found.append(resolved.get("deprecated") is True)
-            for value in properties.values():
-                stack.append(value)
-        for key in ("items", "additionalProperties", "not"):
-            if key in current:
-                stack.append(current.get(key))
-        for key in ("allOf", "anyOf", "oneOf", "prefixItems"):
-            members = current.get(key)
-            if isinstance(members, list):
-                stack.extend(members)
-    if not found:
-        return None
-    if all(found):
-        return True
-    if not any(found):
-        return False
-    return None
 
 
 def _deref(node: object, document: dict) -> object:

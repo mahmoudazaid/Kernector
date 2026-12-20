@@ -1324,3 +1324,151 @@ def test_nested_schema_keyword_enum_narrowing_is_a_coverage_miss() -> None:
             )
             is True
         )
+
+
+def _request_schema_spec(schema: dict) -> bytes:
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "post": {
+                        "requestBody": {
+                            "content": {"application/json": {"schema": schema}}
+                        },
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_required_change_without_declared_property_is_a_coverage_miss() -> None:
+    any_of = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name"]},
+        ]
+    }
+    any_of_changed = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name", "email"]},
+        ]
+    }
+    one_of = {
+        "oneOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name"]},
+        ]
+    }
+    one_of_changed = {
+        "oneOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name", "email"]},
+        ]
+    }
+    mapped = {"type": "object", "additionalProperties": {"type": "string"}}
+    mapped_required = {
+        "type": "object",
+        "additionalProperties": {"type": "string"},
+        "required": ["email"],
+    }
+    assert (
+        coverage_miss_for_specs(
+            _request_schema_spec(any_of), _request_schema_spec(any_of_changed)
+        )
+        is True
+    )
+    assert (
+        coverage_miss_for_specs(
+            _request_schema_spec(one_of), _request_schema_spec(one_of_changed)
+        )
+        is True
+    )
+    assert (
+        coverage_miss_for_specs(
+            _request_schema_spec(mapped), _request_schema_spec(mapped_required)
+        )
+        is True
+    )
+    response_required = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "additionalProperties": {"type": "string"},
+                                            "required": ["email"],
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    response_optional = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "responses": {
+                            "200": {
+                                "description": "ok",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "additionalProperties": {"type": "string"},
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    assert coverage_miss_for_specs(response_required, response_optional) is True
+
+
+def test_required_change_declared_on_schema_or_allof_is_not_a_coverage_miss() -> None:
+    declared = {"type": "object", "properties": {"email": {"type": "string"}}}
+    declared_required = {
+        "type": "object",
+        "properties": {"email": {"type": "string"}},
+        "required": ["email"],
+    }
+    allof = {"allOf": [{"type": "object", "properties": {"email": {"type": "string"}}}]}
+    allof_required = {
+        "allOf": [{"type": "object", "properties": {"email": {"type": "string"}}}],
+        "required": ["email"],
+    }
+    assert (
+        coverage_miss_for_specs(
+            _request_schema_spec(declared), _request_schema_spec(declared_required)
+        )
+        is False
+    )
+    assert (
+        coverage_miss_for_specs(
+            _request_schema_spec(allof), _request_schema_spec(allof_required)
+        )
+        is False
+    )

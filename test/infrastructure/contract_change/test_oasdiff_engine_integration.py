@@ -3050,3 +3050,193 @@ def test_pinned_engine_truncated_alpha_type_changes_keep_breaking_findings() -> 
         item.classification is CompatibilityClassification.BREAKING
         for item in evidence.changes
     )
+
+
+def _with_added_endpoint(paths: dict) -> dict:
+    updated = dict(paths)
+    updated["/next"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    return updated
+
+
+def test_pinned_engine_undeclared_required_change_is_not_non_breaking() -> None:
+    def _post(schema: dict, *, added: bool) -> bytes:
+        paths = {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": schema}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        return _openapi(_with_added_endpoint(paths) if added else paths)
+
+    any_of = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name"]},
+        ]
+    }
+    any_of_changed = {
+        "anyOf": [
+            {"type": "object", "required": ["email"]},
+            {"type": "object", "required": ["name", "email"]},
+        ]
+    }
+    _not_non_breaking(
+        _compare(_post(any_of, added=False), _post(any_of_changed, added=True))
+    )
+    mapped = {"type": "object", "additionalProperties": {"type": "string"}}
+    mapped_required = {
+        "type": "object",
+        "additionalProperties": {"type": "string"},
+        "required": ["email"],
+    }
+    _not_non_breaking(
+        _compare(_post(mapped, added=False), _post(mapped_required, added=True))
+    )
+
+
+def test_pinned_engine_parameter_content_media_type_rename_is_not_non_breaking() -> None:
+    def _param(media: str, *, added: bool) -> bytes:
+        paths = {
+            "/items": {
+                "get": {
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "in": "query",
+                            "content": {media: {"schema": {"type": "object"}}},
+                        }
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        return _openapi(_with_added_endpoint(paths) if added else paths)
+
+    _not_non_breaking(
+        _compare(
+            _param("application/json", added=False),
+            _param("application/xml", added=True),
+        )
+    )
+
+
+def test_pinned_engine_nested_sunset_extension_does_not_invent_deprecation() -> None:
+    def _spec(sunset: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/items": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "$ref": "#/components/schemas/Item"
+                                            }
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    }
+                },
+                "components": {
+                    "schemas": {
+                        "Item": {
+                            "type": "object",
+                            "properties": {
+                                "wrap": {
+                                    "type": "object",
+                                    "properties": {
+                                        "fax": {
+                                            "type": "string",
+                                            "deprecated": True,
+                                            "x-sunset": sunset,
+                                        }
+                                    },
+                                }
+                            },
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(_spec("2020-01-01"), _spec("2099-01-01"))
+    assert "response-property-deprecated-with-sunset" not in _change_ids(evidence)
+    assert "response-property-deprecated" not in _change_ids(evidence)
+
+
+def test_pinned_engine_webhook_sunset_extension_does_not_invent_deprecation() -> None:
+    def _spec(sunset: str) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/keep": {"get": {"responses": {"200": {"description": "ok"}}}}
+                },
+                "webhooks": {
+                    "item": {
+                        "post": {
+                            "deprecated": True,
+                            "x-sunset": sunset,
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(_spec("2020-01-01"), _spec("2099-01-01"))
+    assert "endpoint-deprecated-with-sunset" not in _change_ids(evidence)
+    assert "endpoint-deprecated" not in _change_ids(evidence)
+
+
+def test_pinned_engine_alpha_nested_property_deprecation_is_kept() -> None:
+    def _spec(*, deprecated: bool) -> bytes:
+        fax: dict[str, object] = {"type": "string"}
+        if deprecated:
+            fax["deprecated"] = True
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/items": {
+                        "get": {
+                            "x-stability-level": "alpha",
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "wrap": {
+                                                        "type": "object",
+                                                        "properties": {"fax": fax},
+                                                    }
+                                                },
+                                            }
+                                        }
+                                    },
+                                }
+                            },
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    evidence = _compare(_spec(deprecated=False), _spec(deprecated=True))
+    assert "response-property-deprecated" in _change_ids(evidence)
