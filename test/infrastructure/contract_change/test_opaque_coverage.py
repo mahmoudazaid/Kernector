@@ -222,3 +222,97 @@ def test_literal_object_key_named_title_is_an_opaque_mismatch() -> None:
 
     assert opaque_surfaces_differ(pattern_const("a"), pattern_const("b")) is True
     assert opaque_surfaces_differ(link_body("a"), link_body("b")) is True
+
+
+def test_boolean_and_number_literals_are_an_opaque_mismatch() -> None:
+    def query_const(value: object) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/a": {
+                        "get": {
+                            "parameters": [
+                                {
+                                    "name": "q",
+                                    "in": "query",
+                                    "schema": {"const": value},
+                                }
+                            ],
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    def nested_default(value: object) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/a": {
+                        "get": {
+                            "parameters": [
+                                {
+                                    "name": "q",
+                                    "in": "query",
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {"default": value},
+                                    },
+                                }
+                            ],
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    }
+                },
+            }
+        ).encode("utf-8")
+
+    def link_param(value: object) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": {
+                    "/users": {
+                        "get": {
+                            "responses": {
+                                "200": {
+                                    "description": "ok",
+                                    "links": {
+                                        "User": {
+                                            "operationId": "getUser",
+                                            "parameters": {"id": value},
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    },
+                    "/users/{id}": {
+                        "get": {
+                            "operationId": "getUser",
+                            "parameters": [
+                                {
+                                    "name": "id",
+                                    "in": "path",
+                                    "required": True,
+                                    "schema": {"type": "string"},
+                                }
+                            ],
+                            "responses": {"200": {"description": "ok"}},
+                        }
+                    },
+                },
+            }
+        ).encode("utf-8")
+
+    assert opaque_surfaces_differ(query_const(1), query_const(True)) is True
+    assert opaque_surfaces_differ(query_const(0), query_const(False)) is True
+    assert opaque_surfaces_differ(nested_default(1), nested_default(True)) is True
+    assert opaque_surfaces_differ(link_param(1), link_param(True)) is True
+    assert opaque_surfaces_differ(query_const(1), query_const(1.0)) is False

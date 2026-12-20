@@ -1079,6 +1079,176 @@ def test_operation_request_body_and_link_description_edits_stay_non_breaking() -
     assert link.classification is CompatibilityClassification.NON_BREAKING
 
 
+def test_boolean_and_number_literals_are_never_non_breaking() -> None:
+    def extra(paths: dict[str, object], yes: bool) -> dict[str, object]:
+        if yes:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return paths
+
+    def query_schema(schema: dict[str, object], *, extra_path: bool) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/a": {
+                            "get": {
+                                "parameters": [
+                                    {"name": "q", "in": "query", "schema": schema}
+                                ],
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        }
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    def header_const(value: object, *, extra_path: bool) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/a": {
+                            "get": {
+                                "responses": {
+                                    "200": {
+                                        "description": "ok",
+                                        "headers": {
+                                            "X-Test": {"schema": {"const": value}}
+                                        },
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    def encoding_header_const(value: object, *, extra_path: bool) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/a": {
+                            "post": {
+                                "requestBody": {
+                                    "content": {
+                                        "multipart/form-data": {
+                                            "schema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "f": {"type": "string"}
+                                                },
+                                            },
+                                            "encoding": {
+                                                "f": {
+                                                    "headers": {
+                                                        "X-Test": {
+                                                            "schema": {
+                                                                "const": value
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                        }
+                                    }
+                                },
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        }
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    def link_param(value: object, *, extra_path: bool) -> bytes:
+        return json.dumps(
+            {
+                "openapi": "3.0.3",
+                "info": {"title": "t", "version": "1"},
+                "paths": extra(
+                    {
+                        "/users": {
+                            "get": {
+                                "responses": {
+                                    "200": {
+                                        "description": "ok",
+                                        "links": {
+                                            "User": {
+                                                "operationId": "getUser",
+                                                "parameters": {"id": value},
+                                            }
+                                        },
+                                    }
+                                }
+                            }
+                        },
+                        "/users/{id}": {
+                            "get": {
+                                "operationId": "getUser",
+                                "parameters": [
+                                    {
+                                        "name": "id",
+                                        "in": "path",
+                                        "required": True,
+                                        "schema": {"type": "string"},
+                                    }
+                                ],
+                                "responses": {"200": {"description": "ok"}},
+                            }
+                        },
+                    },
+                    extra_path,
+                ),
+            }
+        ).encode("utf-8")
+
+    cases = (
+        (query_schema({"const": 1}, extra_path=False), query_schema({"const": True}, extra_path=True)),
+        (query_schema({"const": 0}, extra_path=False), query_schema({"const": False}, extra_path=True)),
+        (
+            query_schema({"type": "array", "items": {"default": 1}}, extra_path=False),
+            query_schema({"type": "array", "items": {"default": True}}, extra_path=True),
+        ),
+        (
+            query_schema(
+                {"type": "object", "patternProperties": {"^x": {"const": 1}}},
+                extra_path=False,
+            ),
+            query_schema(
+                {"type": "object", "patternProperties": {"^x": {"const": True}}},
+                extra_path=True,
+            ),
+        ),
+        (header_const(1, extra_path=False), header_const(True, extra_path=True)),
+        (
+            encoding_header_const(1, extra_path=False),
+            encoding_header_const(True, extra_path=True),
+        ),
+        (link_param(1, extra_path=False), link_param(True, extra_path=True)),
+    )
+    for baseline, candidate in cases:
+        evidence = _compare(baseline, candidate)
+        assert evidence.classification is not CompatibilityClassification.NON_BREAKING
+
+    same_number = _compare(
+        query_schema({"const": 1}, extra_path=False),
+        query_schema({"const": 1.0}, extra_path=True),
+    )
+    assert same_number.classification is CompatibilityClassification.NON_BREAKING
+
+
 def test_pinned_image_reports_removed_path_as_breaking() -> None:
     baseline = make_spec(
         make_document(

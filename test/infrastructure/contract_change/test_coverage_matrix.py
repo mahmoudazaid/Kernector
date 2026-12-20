@@ -1285,6 +1285,32 @@ def test_pattern_properties_const_literal_title_key_change_is_a_coverage_miss() 
     assert coverage_miss_for_specs(spec("a", extra=False), spec("b", extra=True)) is True
 
 
+def test_query_const_boolean_and_number_change_is_a_coverage_miss() -> None:
+    def spec(value: object, *, extra: bool) -> bytes:
+        paths: dict[str, object] = {
+            "/a": {
+                "get": {
+                    "parameters": [
+                        {"name": "q", "in": "query", "schema": {"const": value}}
+                    ],
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        if extra:
+            paths["/b"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        return json.dumps(
+            {
+                "openapi": "3.1.0",
+                "info": {"title": "t", "version": "1"},
+                "paths": paths,
+            }
+        ).encode("utf-8")
+
+    assert coverage_miss_for_specs(spec(1, extra=False), spec(True, extra=True)) is True
+    assert coverage_miss_for_specs(spec(1, extra=False), spec(1.0, extra=True)) is False
+
+
 def test_nested_schema_keyword_enum_narrowing_is_a_coverage_miss() -> None:
     for keyword in ("$defs", "patternProperties", "dependentSchemas"):
         assert (

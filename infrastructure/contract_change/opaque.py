@@ -184,6 +184,39 @@ def _canonical(value: object) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
+def json_values_differ(left: object, right: object) -> bool:
+    """Return whether two JSON values differ under JSON Schema equality.
+
+    Booleans stay distinct from numbers, including inside lists and objects.
+    ``1`` and ``1.0`` stay equal. ``1`` and ``true`` do not.
+
+    Args:
+        left (object): Baseline JSON value.
+        right (object): Candidate JSON value.
+
+    Returns:
+        bool: ``True`` when the values are not JSON-equal.
+    """
+    if isinstance(left, bool) or isinstance(right, bool):
+        return not (isinstance(left, bool) and isinstance(right, bool) and left == right)
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return left != right
+    if isinstance(left, dict) and isinstance(right, dict):
+        if left.keys() != right.keys():
+            return True
+        return any(json_values_differ(left[key], right[key]) for key in left)
+    if isinstance(left, list) and isinstance(right, list):
+        if len(left) != len(right):
+            return True
+        return any(
+            json_values_differ(left_item, right_item)
+            for left_item, right_item in zip(left, right, strict=True)
+        )
+    if type(left) is not type(right):
+        return True
+    return left != right
+
+
 def _is_param_list(node: object) -> bool:
     if not isinstance(node, list) or not node:
         return False
@@ -284,7 +317,9 @@ def _nested_limits_differ(
     right = _deref(right, root_cand)
     if not isinstance(left, dict) or not isinstance(right, dict):
         return False
-    if nested and any(left.get(key) != right.get(key) for key in _SCHEMA_LIMITS):
+    if nested and any(
+        json_values_differ(left.get(key), right.get(key)) for key in _SCHEMA_LIMITS
+    ):
         return True
     pairs = [(left.get(key), right.get(key)) for key in ("items", "additionalProperties")]
     left_props, right_props = left.get("properties"), right.get("properties")
@@ -378,7 +413,7 @@ def _exact_residual_differ(
             if key in _LITERAL_VALUE_KEYS or (
                 link_object and key in _LINK_LITERAL_KEYS
             ):
-                if left[key] != right[key]:
+                if json_values_differ(left[key], right[key]):
                     return True
                 continue
             if key in _EXACT_NAME_MAPS and isinstance(left[key], dict) and isinstance(
@@ -420,7 +455,7 @@ def _exact_residual_differ(
             )
             for left_item, right_item in zip(left, right, strict=True)
         )
-    return left != right
+    return json_values_differ(left, right)
 
 
 def _ref_with_siblings_id(node: dict) -> str:

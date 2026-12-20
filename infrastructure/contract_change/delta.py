@@ -11,7 +11,7 @@ import time
 from collections.abc import Iterator
 
 from infrastructure.contract_change.coverage import coverage_status
-from infrastructure.contract_change.opaque import load_document
+from infrastructure.contract_change.opaque import json_values_differ, load_document
 
 _VISIT_LIMIT = 1_000_000
 _TIME_LIMIT_SECONDS = 2.0
@@ -590,10 +590,11 @@ def _keyword_values_differ(keyword: str, left: object, right: object) -> bool:
             _canonical(item) for item in right
         )
     if keyword in _TEXT_STRIPPED_SCHEMA_MAPS:
-        return _without_text_and_extensions(
-            left, names=True
-        ) != _without_text_and_extensions(right, names=True)
-    return left != right
+        return json_values_differ(
+            _without_text_and_extensions(left, names=True),
+            _without_text_and_extensions(right, names=True),
+        )
+    return json_values_differ(left, right)
 
 
 def _canonical(value: object) -> str:
