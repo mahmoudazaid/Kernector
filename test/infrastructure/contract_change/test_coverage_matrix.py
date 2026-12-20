@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from infrastructure.contract_change.category_map import _EXACT, change_category
@@ -1472,3 +1475,108 @@ def test_required_change_declared_on_schema_or_allof_is_not_a_coverage_miss() ->
         )
         is False
     )
+
+
+def _shared_required_schema_docs(*, two_operations: bool, candidate: bool) -> bytes:
+    needs = {"type": "object", "required": ["name", "email"] if candidate else ["name"]}
+    account = {
+        "type": "object",
+        "properties": {"name": {"type": "string"}, "email": {"type": "string"}},
+        "required": ["name", "email"],
+    }
+    declared = {
+        "allOf": [
+            {"$ref": "#/components/schemas/Account"},
+            {"$ref": "#/components/schemas/Needs"},
+        ]
+    }
+    undeclared = {
+        "anyOf": [
+            {"$ref": "#/components/schemas/Needs"},
+            {"type": "object", "required": ["phone"]},
+        ]
+    }
+    if two_operations:
+        paths = {
+            "/account": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": declared}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+            "/contact": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": undeclared}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            },
+        }
+    else:
+        paths = {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "account": declared,
+                                        "contact": undeclared,
+                                    },
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+    return json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": paths,
+            "components": {"schemas": {"Account": account, "Needs": needs}},
+        }
+    ).encode("utf-8")
+
+
+def test_shared_required_schema_undeclared_use_is_a_coverage_miss() -> None:
+    script = (
+        "import json,sys\n"
+        "from infrastructure.contract_change.delta import coverage_miss_for_specs\n"
+        "baseline, candidate = json.loads(sys.stdin.read())\n"
+        "print(coverage_miss_for_specs(baseline.encode(), candidate.encode()))\n"
+    )
+    root = Path(__file__).resolve().parents[3]
+    for two_operations in (False, True):
+        payload = json.dumps(
+            [
+                _shared_required_schema_docs(
+                    two_operations=two_operations, candidate=False
+                ).decode("utf-8"),
+                _shared_required_schema_docs(
+                    two_operations=two_operations, candidate=True
+                ).decode("utf-8"),
+            ]
+        )
+        for seed in ("0", "1", "2", "3", "4", "5"):
+            env = os.environ.copy()
+            env["PYTHONHASHSEED"] = seed
+            env["PYTHONPATH"] = str(root)
+            completed = subprocess.run(
+                [sys.executable, "-c", script],
+                input=payload,
+                capture_output=True,
+                text=True,
+                check=False,
+                cwd=root,
+                env=env,
+            )
+            assert completed.returncode == 0, completed.stderr
+            assert completed.stdout.strip() == "True"

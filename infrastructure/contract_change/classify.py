@@ -288,7 +288,8 @@ def merge_lifecycle_stdout(
         salvage_primary (bool): Recover complete objects from a stopped first run.
         salvage_secondary (bool): Recover complete objects from a stopped second run.
         baseline_raw (bytes | None): Original baseline bytes used to tell
-            ``alpha``/``draft`` operations from ordinary ones.
+            ``alpha``/``draft`` operations from ordinary ones. First-run
+            stability findings also mark an operation as silenced.
 
     Returns:
         str | None: Merged JSON array, or None when a complete output is not a
@@ -302,6 +303,7 @@ def merge_lifecycle_stdout(
     merged: list[dict] = []
     seen: set[tuple[object, ...]] = set()
     first_deprecations: set[tuple[object, ...]] = set()
+    silenced_operations: set[tuple[str, str]] = set()
     for entry in first:
         key = _entry_key(entry)
         if key in seen:
@@ -311,8 +313,13 @@ def merge_lifecycle_stdout(
         identity = _deprecation_identity(entry)
         if identity is not None:
             first_deprecations.add(identity)
+        silenced = _stability_silenced_operation(entry)
+        if silenced is not None:
+            silenced_operations.add(silenced)
     for entry in second:
-        if _drop_second_run_note(entry, first_deprecations, baseline):
+        if _drop_second_run_note(
+            entry, first_deprecations, baseline, silenced_operations
+        ):
             continue
         key = _entry_key(entry)
         if key in seen:
@@ -370,12 +377,16 @@ def _salvage_objects(text: str) -> list[dict]:
 
 
 _SILENCED_STABILITY = frozenset({"alpha", "draft"})
+_STABILITY_SILENCE_IDS = frozenset(
+    {"api-stability-decreased", "api-invalid-stability-level"}
+)
 
 
 def _drop_second_run_note(
     entry: dict,
     first_deprecations: set[tuple[object, ...]],
     baseline: dict | None,
+    silenced_operations: set[tuple[str, str]],
 ) -> bool:
     change_id = entry.get("id")
     if isinstance(change_id, str) and "reactivated" in change_id:
@@ -387,17 +398,30 @@ def _drop_second_run_note(
         return True
     if baseline is None:
         return False
-    operation = _operation_object(
-        baseline,
-        str(entry.get("path") or ""),
-        str(entry.get("operation") or "").lower(),
+    path = str(entry.get("path") or "")
+    method = str(entry.get("operation") or "").lower()
+    operation = _operation_object(baseline, path, method)
+    silenced = (path, method) in silenced_operations or (
+        operation is not None and _silenced_operation(operation)
     )
-    if operation is None or not _silenced_operation(operation):
+    if not silenced:
         return True
     return (
         str(change_id).startswith("endpoint-deprecated")
+        and operation is not None
         and operation.get("deprecated") is True
     )
+
+
+def _stability_silenced_operation(entry: dict) -> tuple[str, str] | None:
+    change_id = entry.get("id")
+    if change_id not in _STABILITY_SILENCE_IDS:
+        return None
+    path = entry.get("path")
+    operation = entry.get("operation")
+    if not isinstance(path, str) or not isinstance(operation, str) or not operation:
+        return None
+    return (path, operation.lower())
 
 
 def _silenced_operation(operation: dict) -> bool:

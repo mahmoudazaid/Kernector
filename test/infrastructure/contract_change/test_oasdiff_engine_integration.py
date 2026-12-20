@@ -3240,3 +3240,92 @@ def test_pinned_engine_alpha_nested_property_deprecation_is_kept() -> None:
 
     evidence = _compare(_spec(deprecated=False), _spec(deprecated=True))
     assert "response-property-deprecated" in _change_ids(evidence)
+
+
+def test_pinned_engine_shared_required_schema_undeclared_use_is_not_non_breaking() -> None:
+    def _docs(*, candidate: bool, added: bool) -> bytes:
+        needs = {
+            "type": "object",
+            "required": ["name", "email"] if candidate else ["name"],
+        }
+        schema = {
+            "type": "object",
+            "properties": {
+                "account": {
+                    "allOf": [
+                        {"$ref": "#/components/schemas/Account"},
+                        {"$ref": "#/components/schemas/Needs"},
+                    ]
+                },
+                "contact": {
+                    "anyOf": [
+                        {"$ref": "#/components/schemas/Needs"},
+                        {"type": "object", "required": ["phone"]},
+                    ]
+                },
+            },
+        }
+        paths = {
+            "/items": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": schema}}
+                    },
+                    "responses": {"200": {"description": "ok"}},
+                }
+            }
+        }
+        document = {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": _with_added_endpoint(paths) if added else paths,
+            "components": {
+                "schemas": {
+                    "Account": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "email": {"type": "string"},
+                        },
+                        "required": ["name", "email"],
+                    },
+                    "Needs": needs,
+                }
+            },
+        }
+        return json.dumps(document).encode("utf-8")
+
+    _not_non_breaking(
+        _compare(_docs(candidate=False, added=False), _docs(candidate=True, added=True))
+    )
+
+
+def test_pinned_engine_stability_drop_keeps_new_deprecation() -> None:
+    def _spec(*, alpha: bool, deprecated: bool, param_deprecated: bool) -> bytes:
+        get: dict[str, object] = {
+            "parameters": [
+                {
+                    "name": "q",
+                    "in": "query",
+                    "schema": {"type": "string"},
+                    **({"deprecated": True} if param_deprecated else {}),
+                }
+            ],
+            "responses": {"200": {"description": "ok"}},
+        }
+        if alpha:
+            get["x-stability-level"] = "alpha"
+        if deprecated:
+            get["deprecated"] = True
+        return _openapi({"/items": {"get": get}})
+
+    endpoint = _compare(
+        _spec(alpha=False, deprecated=False, param_deprecated=False),
+        _spec(alpha=True, deprecated=True, param_deprecated=False),
+    )
+    assert "endpoint-deprecated" in _change_ids(endpoint)
+    parameter = _compare(
+        _spec(alpha=False, deprecated=False, param_deprecated=False),
+        _spec(alpha=True, deprecated=False, param_deprecated=True),
+    )
+    assert "request-parameter-deprecated" in _change_ids(parameter)

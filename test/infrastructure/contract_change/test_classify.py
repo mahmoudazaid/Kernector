@@ -442,6 +442,79 @@ def test_lifecycle_merge_drops_already_deprecated_alpha_endpoint_note() -> None:
     assert json.loads(merged or "null") == []
 
 
+def test_lifecycle_merge_keeps_deprecation_when_stability_decreases() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {"responses": {"200": {"description": "ok"}}},
+                }
+            },
+        }
+    ).encode("utf-8")
+    first = {
+        "id": "api-stability-decreased",
+        "text": "endpoint stability level decreased from `stable` to `alpha`",
+        "level": 3,
+        "operation": "GET",
+        "path": "/items",
+    }
+    note = {
+        "id": "endpoint-deprecated",
+        "text": "endpoint deprecated",
+        "level": 1,
+        "operation": "GET",
+        "path": "/items",
+    }
+    merged = merge_lifecycle_stdout(
+        json.dumps([first]), json.dumps([note]), baseline_raw=baseline
+    )
+    assert json.loads(merged or "null") == [first, note]
+
+
+def test_lifecycle_merge_keeps_parameter_deprecation_when_stability_is_invalid() -> None:
+    baseline = json.dumps(
+        {
+            "openapi": "3.0.3",
+            "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/items": {
+                    "get": {
+                        "parameters": [
+                            {
+                                "name": "q",
+                                "in": "query",
+                                "schema": {"type": "string"},
+                            }
+                        ],
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+    first = {
+        "id": "api-invalid-stability-level",
+        "text": "stability level `\"nope\"` is not one of `draft`, `alpha`, `beta` or `stable`",
+        "level": 3,
+        "operation": "GET",
+        "path": "/items",
+    }
+    note = {
+        "id": "request-parameter-deprecated",
+        "text": "`query` request parameter `q` was deprecated",
+        "level": 1,
+        "operation": "GET",
+        "path": "/items",
+    }
+    merged = merge_lifecycle_stdout(
+        json.dumps([first]), json.dumps([note]), baseline_raw=baseline
+    )
+    assert json.loads(merged or "null") == [first, note]
+
+
 def test_lifecycle_merge_of_many_second_run_notes_stays_bounded() -> None:
     schemas = {
         f"S{index}": {

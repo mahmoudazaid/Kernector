@@ -24,6 +24,7 @@ from infrastructure.contract_change.pairing import (
 
 _VISIT_LIMIT = 1_000_000
 _TIME_LIMIT_SECONDS = 2.0
+_SchemaRefVisit = tuple[str, str, str, str, bool]
 
 
 class _WalkLimit(Exception):
@@ -143,7 +144,7 @@ def coverage_miss_for_specs(baseline_raw: bytes, candidate_raw: bytes) -> bool:
 
 
 def _changed_pairs(baseline: dict, candidate: dict) -> Iterator[tuple[str, str]]:
-    seen: set[tuple[str, str, str, str]] = set()
+    seen: set[_SchemaRefVisit] = set()
     budget = _Budget()
     left_paths = baseline.get("paths") if isinstance(baseline.get("paths"), dict) else {}
     right_paths = (
@@ -187,7 +188,7 @@ def _path_item_pairs(
     root_base: dict,
     root_cand: dict,
     *,
-    seen: set[tuple[str, str, str, str]],
+    seen: set[_SchemaRefVisit],
     budget: _Budget,
     left_path: str = "",
     right_path: str = "",
@@ -228,7 +229,7 @@ def _operation_pairs(
     root_base: dict,
     root_cand: dict,
     *,
-    seen: set[tuple[str, str, str, str]],
+    seen: set[_SchemaRefVisit],
     budget: _Budget,
     left_path_parameters: object = None,
     right_path_parameters: object = None,
@@ -301,7 +302,7 @@ def _parameter_list_pairs(
     root_base: dict,
     root_cand: dict,
     *,
-    seen: set[tuple[str, str, str, str]],
+    seen: set[_SchemaRefVisit],
     budget: _Budget,
     left_path: str = "",
     right_path: str = "",
@@ -334,7 +335,7 @@ def _header_pairs(
     root_base: dict,
     root_cand: dict,
     *,
-    seen: set[tuple[str, str, str, str]],
+    seen: set[_SchemaRefVisit],
     budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
@@ -363,7 +364,7 @@ def _content_schema_pairs(
     property_location: str,
     root_base: dict,
     root_cand: dict,
-    seen: set[tuple[str, str, str, str]],
+    seen: set[_SchemaRefVisit],
     budget: _Budget,
 ) -> Iterator[tuple[str, str]]:
     if not isinstance(left, dict) or not isinstance(right, dict):
@@ -412,7 +413,7 @@ def _schema_pairs(
     root_base: dict,
     root_cand: dict,
     *,
-    seen: set[tuple[str, str, str, str]],
+    seen: set[_SchemaRefVisit],
     budget: _Budget,
     property_location: str | None = None,
     left_allof_parent: object = None,
@@ -429,7 +430,21 @@ def _schema_pairs(
             ):
                 yield (location, "$ref")
         if isinstance(left_ref, str) and isinstance(right_ref, str):
-            pair = (location, property_location or "", left_ref, right_ref)
+            pair = (
+                location,
+                property_location or "",
+                left_ref,
+                right_ref,
+                _shared_ref_required_undeclared(
+                    left,
+                    right,
+                    root_base,
+                    root_cand,
+                    budget,
+                    left_allof_parent,
+                    right_allof_parent,
+                ),
+            )
             if pair in seen:
                 return
             seen.add(pair)
@@ -659,6 +674,34 @@ def _fully_expand(
     if isinstance(node, list):
         return [_fully_expand(item, root, budget, stack) for item in node]
     return node
+
+
+def _shared_ref_required_undeclared(
+    left: object,
+    right: object,
+    root_base: dict,
+    root_cand: dict,
+    budget: _Budget,
+    left_parent: object,
+    right_parent: object,
+) -> bool:
+    resolved_left = _resolve_ref(left, root_base)
+    resolved_right = _resolve_ref(right, root_cand)
+    if not isinstance(resolved_left, dict) or not isinstance(resolved_right, dict):
+        return False
+    if not _keyword_values_differ(
+        "required", resolved_left.get("required"), resolved_right.get("required")
+    ):
+        return False
+    return _required_change_undeclared(
+        resolved_left,
+        resolved_right,
+        root_base,
+        root_cand,
+        budget,
+        left_parent,
+        right_parent,
+    )
 
 
 def _required_names(value: object) -> set[str] | None:
